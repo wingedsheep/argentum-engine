@@ -7258,6 +7258,14 @@ effect = Effects.ReturnToHand(t) then Effects.AddMana(Color.RED)
 exile (no projection needed). The client routes a union to its cross-zone card picker, grouping the
 valid targets into per-(owner, zone) tabs — "Your Graveyard", "Your Exile", etc.
 
+### Targets are re-checked at resolution (CR 608.2b)
+
+Every requirement's own filter is checked again as the spell or ability resolves, for permanents, cards
+and **stack objects** alike (`ResolutionTargetValidator`): a spell that no longer "targets a permanent you
+control" because that permanent left isn't countered (Rebuff the Wicked). A card needs no extra
+resolution-time condition for its target's printed restriction. Source-relative filters read an ability
+source that has left through its last-known information (Declaration of Naught's chosen name).
+
 ### Spell-or-permanent targets (`TargetSpellOrPermanent`)
 
 One target that may be either a spell on the stack **or** a permanent on the battlefield —
@@ -8844,26 +8852,16 @@ work for abilities-on-stack (which carry no `CardComponent`).
   source's characteristics (CR 113.3b/c), so a type predicate on the ability entity is never true;
   this predicate redirects the match onto `ActivatedAbilityOnStackComponent.sourceId` /
   `TriggeredAbilityOnStackComponent.sourceId` and evaluates `subfilter` there, inheriting the outer
-  `PredicateContext`. **Last known information:** the source is read from the projection while it is
-  on the battlefield and from its printed characteristics once it has left, so a dead creature's
-  dies trigger still counts as "from a creature source" (CR 113.7a; CR 608.2b for the
-  resolution-time re-check) — equivalent source resolution to what
-  `CantBeTargetedBySourceTypeAbilities` uses (a parallel implementation, not shared code). When the
-  source entity is *gone entirely* — a **token** swept by CR 704.5d — the predicate falls back to
-  `ActivatedAbilityOnStackComponent.lastKnownSourceSnapshot`, the `EntitySnapshot` frozen when the
-  ability's self-sacrifice/self-exile cost was paid, and evaluates the subfilter against it via
-  `PredicateEvaluator.matchesSnapshot`. That is what makes a cracked **Clue**/**Food**/**Blood**
-  token's ability a legal target for "from an artifact source".
+  `PredicateContext`. **Last known information** (CR 113.7a, 608.2b): once the source has paid itself as
+  a cost or left the battlefield with the ability on the stack, its `lastKnownSourceSnapshot` answers
+  (via `PredicateEvaluator.matchesSnapshot`) — a cracked **Clue** is still "an artifact source", a crewed
+  Vehicle that died in response still "a creature source". Until then, and for a source that was already
+  elsewhere when the ability went on the stack (a dies trigger), the live entity answers.
   Never matches a spell. Build it with `GameObjectFilter.abilitySourceMatches(...)` /
   `TargetFilter.abilitySourceMatches(...)`, or the ready-made
   `TargetObject(filter = TargetFilter.ActivatedOrTriggeredAbilityOnStack.youControl().abilitySourceMatches(sourceFilter))`.
-  Remaining limits, inherited from where the engine captures snapshots: a **nontoken** source that
-  left the battlefield some other way is read off the card in its new zone, so a type a continuous
-  effect had granted it (animated land, crewed Vehicle) is no longer visible — its *printed* types
-  answer; a deleted **token** source is only recoverable for an *activated* ability whose cost
-  sacrificed/exiled it, not for a triggered ability; and the snapshot arm answers only card types,
-  sub/supertypes, keywords, token-ness and controller, so a subfilter asking for a mana value, a
-  color or a P/T comparison does not match a deleted-token source.
+  Remaining limits: a **token** source already gone when its trigger was put onto the stack can't be
+  read, and a subfilter the snapshot doesn't answer (see `matchesSnapshot`) doesn't match a departed source.
 - `CardPredicate.HasNonManaActivatedAbility` — matches a permanent whose printed activated abilities
   include at least one that isn't a mana ability and isn't a loyalty ability (battlefield-activatable).
   Backed by the precomputed `CardComponent.hasNonManaActivatedAbility` flag (set at entity creation from
