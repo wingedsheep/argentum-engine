@@ -62,10 +62,12 @@ class BattlefieldStaticsIndex private constructor(
      */
     val attachmentsByTarget: Map<EntityId, List<EntityId>>
 ) {
+    /** [gainedAt]: when the source gained the static from a resolved effect, null for one it has itself. */
     data class WardGrantProvider(
         val sourceId: EntityId,
         val grant: GrantWard,
         val sourceControllerId: EntityId,
+        val gainedAt: Long? = null,
     )
 
     data class WardSuppressor(
@@ -163,10 +165,11 @@ class BattlefieldStaticsIndex private constructor(
                 if (!state.getBattlefield().contains(grant.entityId)) continue
                 // Face-down permanents have no abilities (CR 708.2), granted ones included.
                 if (state.getEntity(grant.entityId)?.has<FaceDownComponent>() != false) continue
+                if (projected.abilityGrantLost(grant.entityId, grant.layerTimestamp)) continue
                 if (!GrantDurationGate.holds(state, grant.entityId, grant.sourceId, grant.duration)) continue
                 val holderControllerId = projected.getController(grant.entityId) ?: continue
                 (wardGrants ?: mutableListOf<WardGrantProvider>().also { wardGrants = it })
-                    .add(WardGrantProvider(grant.entityId, ward, holderControllerId))
+                    .add(WardGrantProvider(grant.entityId, ward, holderControllerId, grant.layerTimestamp))
             }
 
             if (triggerGrants == null && wardGrants == null && suppressors == null && attachments == null) {

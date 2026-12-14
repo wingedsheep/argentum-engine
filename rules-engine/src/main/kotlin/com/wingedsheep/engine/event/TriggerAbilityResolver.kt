@@ -318,14 +318,10 @@ class TriggerAbilityResolver(
         val selfGrantedAbilities = if (hasLostAbilities) emptyList()
             else getSelfGrantedTriggeredAbilities(entityId, state)
 
-        // Generate ward triggered abilities from intrinsic keyword abilities and GrantWard
-        val wardAbilities = if (hasLostAbilities) emptyList()
-            else getWardTriggeredAbilities(entityId, cardDefinitionId, state, statics)
-
-        // Flanking (CR 702.25) — keyword-derived triggered ability. Projected keyword check
-        // already accounts for lost-all-abilities, but guard for symmetry with the other grants.
-        val flankingAbilities = if (hasLostAbilities) emptyList()
-            else getFlankingTriggeredAbilities(entityId, state)
+        // Ward and flanking (CR 702.25) judge an ability loss themselves: one another permanent
+        // gives survives an older loss (CR 613.7).
+        val wardAbilities = getWardTriggeredAbilities(entityId, cardDefinitionId, state, statics)
+        val flankingAbilities = getFlankingTriggeredAbilities(entityId, state)
 
         // The Ring emblem's abilities belong to the emblem (a player object), not the creature, so
         // they survive "loses all abilities" effects on the Ring-bearer (CR 701.54c).
@@ -643,6 +639,9 @@ class TriggerAbilityResolver(
      *    continuous effects rather than characteristics of the object, so they keep applying to a
      *    face-down permanent.
      *
+     * A "loses all abilities" effect takes the intrinsic ward whenever it came, and a gained or granted
+     * one when it came later than that grant (CR 613.7).
+     *
      * Each found ward produces a TriggeredAbility that fires on BecomesTargetEvent
      * by an opponent, with a WardCounterEffect for the appropriate cost.
      *
@@ -667,7 +666,9 @@ class TriggerAbilityResolver(
 
         // 1. Intrinsic ward — from the face-down characteristic-defining effect while face down,
         // from the card definition otherwise.
-        if (targetContainer.has<FaceDownComponent>()) {
+        if (projected.hasLostAllAbilities(entityId)) {
+            // None of its own left.
+        } else if (targetContainer.has<FaceDownComponent>()) {
             targetContainer.get<FaceDownModeComponent>()?.mode?.faceDownWard?.let {
                 result.add(createWardTriggeredAbility(it, "facedown"))
             }
@@ -708,13 +709,14 @@ class TriggerAbilityResolver(
         // 1b. Ward this permanent gained from a resolved effect — "until end of turn, this land
         // becomes a 7/7 blue Giant creature with ward {3}" (Hall of Storm Giants) composes the
         // animation with a Scope.Self GrantWard handed over by GrantStaticAbilityEffect. The layer
-        // system already projects the WARD keyword through that record, so the projected keyword
-        // is the gate: a later "loses all abilities" takes the trigger away along with the keyword.
+        // system already projects the WARD keyword through that record, so the trigger needs the
+        // projected keyword too.
         if (state.grantedStaticAbilities.isNotEmpty() && projected.hasKeyword(entityId, Keyword.WARD)) {
             state.grantedStaticAbilities.forEachIndexed { index, grant ->
                 if (grant.entityId != entityId || grant.layerTimestamp == null) return@forEachIndexed
                 val ward = grant.ability as? GrantWard ?: return@forEachIndexed
                 if (ward.filter.scope !is Scope.Self) return@forEachIndexed
+                if (projected.abilityGrantLost(entityId, grant.layerTimestamp)) return@forEachIndexed
                 if (!GrantDurationGate.holds(state, entityId, grant.sourceId, grant.duration)) return@forEachIndexed
                 result.add(createWardTriggeredAbility(ward.cost, "gained_$index"))
             }
@@ -729,6 +731,7 @@ class TriggerAbilityResolver(
             val sourceControllerId = provider.sourceControllerId
 
             if (!predicateEvaluator.matchesStaticGroup(state, projected, permanentId, entityId, ability.filter, sourceControllerId)) continue
+            if (projected.abilityGrantFromLost(entityId, permanentId, isManaAbility = false, provider.gainedAt)) continue
 
             result.add(createWardTriggeredAbility(ability.cost, "granted_${permanentId.value}"))
         }
@@ -738,7 +741,8 @@ class TriggerAbilityResolver(
             val container = state.getEntity(permanentId) ?: continue
 
             val card = container.get<CardComponent>() ?: continue
-            if (container.has<FaceDownComponent>()) continue
+            if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) continue
+            if (projected.abilityGrantFromLost(entityId, permanentId, isManaAbility = false)) continue
 
             val sourceDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             val classLevel = container.get<ClassLevelComponent>()?.currentLevel

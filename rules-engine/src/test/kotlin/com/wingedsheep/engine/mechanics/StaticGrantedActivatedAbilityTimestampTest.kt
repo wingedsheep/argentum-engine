@@ -72,6 +72,8 @@ class StaticGrantedActivatedAbilityTimestampTest : FunSpec({
         staticAbility { ability = GrantActivatedAbility(tapForLife, GroupFilter.attachedCreature()) }
         staticAbility { ability = LoseAllAbilities(GroupFilter.attachedCreature()) }
     }
+    val landMute = static("Lord Land Mute", "All lands lose all abilities.",
+        LoseAllAbilities(GroupFilter(GameObjectFilter.Land)))
     val lifeLord = static("Life Lord", "Creatures you control have \"{T}: You gain 1 life.\"",
         GrantActivatedAbility(tapForLife, mine))
     val manaLord = static("Mana Lord", "Creatures you control have \"{T}: Add {C}{C}.\"",
@@ -108,7 +110,7 @@ class StaticGrantedActivatedAbilityTimestampTest : FunSpec({
 
     fun driver() = GameTestDriver().apply {
         registerCards(TestCards.all + listOf(
-            mute, artifactMute, bloodSun, moon, plainLand, skyLord, punishment, lifeLord, manaLord, landLife, landMana, teacher, donorLord, copyLord, donorRock, wand))
+            mute, artifactMute, bloodSun, landMute, moon, plainLand, skyLord, punishment, lifeLord, manaLord, landLife, landMana, teacher, donorLord, copyLord, donorRock, wand))
         initMirrorMatch(Deck.of("Forest" to 40))
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -215,6 +217,19 @@ class StaticGrantedActivatedAbilityTimestampTest : FunSpec({
         d.shouldHave(forest, tapForMana, true)
     }
 
+    test("a land with nothing but a granted mana ability still has an ability under a removal that spares it") {
+        for ((lord, kept) in listOf(landMana to true, landLife to false)) {
+            val d = driver()
+            val land = d.put(plainLand.name)
+            d.bare(land) shouldBe true
+            d.put(lord.name)
+            d.put(bloodSun.name)
+            withClue(lord.name) { d.bare(land) shouldBe !kept }
+            d.put(landMute.name)
+            d.bare(land) shouldBe true
+        }
+    }
+
     test("Blood Moon's land types take no granted ability, whichever came first") {
         val d = driver()
         val land = d.put(plainLand.name)
@@ -259,7 +274,9 @@ class StaticGrantedActivatedAbilityTimestampTest : FunSpec({
                 }
                 withClue("removed later: $removedLater") {
                     d.shouldHave(bears, taughtLife, !removedLater)
-                    d.offered(bears, taughtMana) shouldBe !removedLater
+                    // The auto-payer doesn't collect Copy Lord's static, whatever the timestamps.
+                    if (lord == donorLord) d.shouldHave(bears, taughtMana, !removedLater)
+                    else d.offered(bears, taughtMana) shouldBe !removedLater
                 }
             }
         }

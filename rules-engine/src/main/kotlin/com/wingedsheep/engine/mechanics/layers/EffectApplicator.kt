@@ -141,12 +141,20 @@ internal class EffectApplicator(
         if (!conditionsHold(effect, state, projectedValues)) return
 
         // A donor pool is the same for every recipient, so it's read once.
+        val unprojected = effect.modification as? Modification.GrantUnprojectedAbility
+        val donorPool by lazy(LazyThreadSafetyMode.NONE) {
+            unprojected?.donated?.let { donated ->
+                donorCards(
+                    state, effect.sourceId, conditionEvaluator.predicates, donated.donors, donated.cardFilter,
+                    buildIntermediateProjectedState(state, projectedValues)
+                ).map { it.second }
+            }
+        }
         val grantsAbility by lazy(LazyThreadSafetyMode.NONE) {
-            val donated = (effect.modification as? Modification.GrantUnprojectedAbility)?.donated
-            donated == null || donorCards(
-                state, effect.sourceId, conditionEvaluator.predicates, donated.donors, donated.cardFilter,
-                buildIntermediateProjectedState(state, projectedValues)
-            ).any { AbilityPresence.hasActivatedAbilityToDonate(it.second) }
+            donorPool?.any(AbilityPresence::hasActivatedAbilityToDonate) ?: true
+        }
+        val grantsManaAbility by lazy(LazyThreadSafetyMode.NONE) {
+            donorPool?.any(AbilityPresence::hasManaAbilityToDonate) ?: (unprojected?.isManaAbility == true)
         }
         for (entityId in effect.affectedEntities) {
             val values = projectedValues.getOrPut(entityId) { MutableProjectedValues() }
@@ -619,7 +627,8 @@ internal class EffectApplicator(
                     if (!mod.exceptManaAbilities) values.lostManaAbilitiesTimestamp =
                         maxOf(values.lostManaAbilitiesTimestamp ?: effect.timestamp, effect.timestamp)
                     values.hasExileOnDeathAbility = false
-                    values.hasUnprojectedAbility = false
+                    if (!mod.exceptManaAbilities) values.hasUnprojectedManaAbility = false
+                    values.hasUnprojectedAbility = values.hasUnprojectedManaAbility
                 }
                 is Modification.RemoveGraveyardAbilities -> {
                     // Marked by StateProjector before Layer 6; it changes nothing about a permanent.
@@ -629,6 +638,7 @@ internal class EffectApplicator(
                 }
                 is Modification.GrantUnprojectedAbility -> {
                     if (grantsAbility) values.hasUnprojectedAbility = true
+                    if (grantsManaAbility) values.hasUnprojectedManaAbility = true
                 }
                 is Modification.NoOp -> {
                     // No-op: effect doesn't modify projected state
