@@ -2,15 +2,17 @@ package com.wingedsheep.mtg.sets.definitions.ons.cards
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.AddCreatureTypeByCounter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.GrantKeywordByCounter
-import com.wingedsheep.sdk.dsl.Triggers
+import com.wingedsheep.sdk.scripting.CompositeStaticAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GrantKeyword
+import com.wingedsheep.sdk.scripting.GrantSubtype
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Aurification
@@ -35,8 +37,16 @@ val Aurification = card("Aurification") {
         effect = Effects.AddCounters(CounterType.GOLD, 1, EffectTarget.TriggeringEntity)
     }
 
-    staticAbility { ability = AddCreatureTypeByCounter("Wall", CounterType.GOLD) }
-    staticAbility { ability = GrantKeywordByCounter(Keyword.DEFENDER, CounterType.GOLD) }
+    // One printed ability over two layers, so both halves apply to the same creatures (CR 613.6).
+    val gilded = GroupFilter(GameObjectFilter.Creature.withCounter(CounterType.GOLD))
+    staticAbility {
+        ability = CompositeStaticAbility(
+            listOf(
+                GrantSubtype(Subtype.WALL.value, gilded),
+                GrantKeyword(Keyword.DEFENDER, gilded),
+            )
+        )
+    }
 
     triggeredAbility {
         trigger = Triggers.self.leaves()

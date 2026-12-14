@@ -1,6 +1,5 @@
 package com.wingedsheep.sdk.scripting
 
-import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.effects.WardCost
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
@@ -227,24 +226,4 @@ data class GrantLandwalkOfChosenType(
         val newFilter = filter.applyTextReplacement(replacer)
         return if (newFilter !== filter) copy(filter = newFilter) else this
     }
-}
-
-/**
- * Grants a keyword to all creatures that have a specific counter type.
- * Used for Aurification: "Each creature with a gold counter on it has defender."
- * With [controllerOnly] = true, only affects creatures you control (e.g., outlast lords).
- *
- * @property keyword The keyword to grant
- * @property counterType The counter type that creatures must have
- * @property controllerOnly If true, only affects creatures you control
- */
-@SerialName("GrantKeywordByCounter")
-@Serializable
-data class GrantKeywordByCounter(
-    val keyword: Keyword,
-    val counterType: CounterType,
-    val controllerOnly: Boolean = false
-) : StaticAbility {
-    override val description: String =
-        "Each creature ${if (controllerOnly) "you control " else ""}with a ${counterType.printed} counter on it has ${keyword.name.lowercase().replace('_', ' ')}"
 }

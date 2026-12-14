@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ChooseTargetsDecision
+import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -43,13 +44,18 @@ class QuicksilverFountainScenarioTest : FunSpec({
     }
 
     /**
-     * Pass priority until a decision is raised, without `passPriorityUntil`'s auto-resolve — which
-     * would answer the Fountain's own target decision before the test could look at it.
+     * Pass priority until the Fountain asks for a land, without `passPriorityUntil`'s auto-resolve —
+     * which would answer that decision before the test could look at it. Discards to hand size on
+     * the way are answered.
      */
     fun GameTestDriver.passUntilDecision(maxPasses: Int = 60) {
         repeat(maxPasses) {
-            if (state.pendingDecision != null) return
-            state.priorityPlayerId?.let { passPriority(it) }
+            when (val decision = state.pendingDecision) {
+                is ChooseTargetsDecision -> return
+                is SelectCardsDecision ->
+                    submitCardSelection(decision.playerId, decision.options.take(decision.minSelections)).error shouldBe null
+                else -> state.priorityPlayerId?.let { passPriority(it) }
+            }
         }
         error("no decision was raised within $maxPasses passes (step ${state.step})")
     }
@@ -59,6 +65,15 @@ class QuicksilverFountainScenarioTest : FunSpec({
 
     fun GameTestDriver.isIsland(land: EntityId): Boolean =
         state.projectedState.getSubtypes(land).any { it.equals("Island", ignoreCase = true) }
+
+    /** Run to the next upkeep trigger and have its player flood [land]. */
+    fun GameTestDriver.flood(land: EntityId) {
+        passUntilDecision()
+        val decision = state.pendingDecision as ChooseTargetsDecision
+        submitTargetSelection(decision.playerId, listOf(land)).error shouldBe null
+        repeat(4) { if (state.pendingDecision == null && state.stack.isNotEmpty()) bothPass() }
+        floodCounters(land) shouldBe 1
+    }
 
     test("the upkeep choice is made by the player whose upkeep it is, over their own land") {
         val d = driver()
@@ -91,18 +106,43 @@ class QuicksilverFountainScenarioTest : FunSpec({
             d.isIsland(theirs) shouldBe true
             d.isIsland(mine) shouldBe false
         }
+        withClue("being an Island replaces the Forest type (CR 305.7)") {
+            d.state.projectedState.getSubtypes(theirs) shouldBe setOf("Island")
+        }
+    }
+
+    test("a flooded land stays an Island after the Fountain leaves, until the counter is gone") {
+        val d = driver()
+        val fountain = d.putPermanentOnBattlefield(d.player1, "Quicksilver Fountain")
+        d.putLandOnBattlefield(d.player1, "Forest")
+        val land = d.putLandOnBattlefield(d.player2, "Forest")
+        d.flood(land)
+
+        d.moveToGraveyard(fountain)
+        d.state.projectedState.getSubtypes(land) shouldBe setOf("Island")
+
+        d.addComponent(land, CountersComponent())
+        d.state.projectedState.getSubtypes(land) shouldBe setOf("Forest")
+    }
+
+    test("a flood counter the Fountain did not put there changes nothing") {
+        val d = driver()
+        d.putPermanentOnBattlefield(d.player1, "Quicksilver Fountain")
+        val land = d.putLandOnBattlefield(d.player1, "Forest")
+        d.addComponent(land, CountersComponent(mapOf(CounterType.FLOOD to 1)))
+
+        d.isIsland(land) shouldBe false
     }
 
     test("an already-flooded land is not offered again — it is an Island now") {
-        // The Layer 4 static is what enforces this, not a card-level exclusion: "non-Island land"
-        // reads projected subtypes, and a flooded land projects as an Island. It is why the card
-        // spreads across a board instead of piling counters on one land.
+        // "Non-Island land" reads projected subtypes, and a flooded land projects as an Island.
         val d = driver()
         d.putPermanentOnBattlefield(d.player1, "Quicksilver Fountain")
         val flooded = d.putLandOnBattlefield(d.player2, "Forest")
-        d.addComponent(flooded, CountersComponent(mapOf(CounterType.FLOOD to 1)))
         val dry = d.putLandOnBattlefield(d.player2, "Forest")
+        d.flood(flooded)
 
+        // Player 1 controls no lands, so their upkeep asks nothing; the next choice is player 2's.
         d.passUntilDecision()
 
         val decision = d.state.pendingDecision as ChooseTargetsDecision
@@ -117,8 +157,8 @@ class QuicksilverFountainScenarioTest : FunSpec({
         d.putPermanentOnBattlefield(d.player1, "Quicksilver Fountain")
         val mine = d.putLandOnBattlefield(d.player1, "Forest")
         val theirs = d.putLandOnBattlefield(d.player2, "Forest")
-        d.addComponent(mine, CountersComponent(mapOf(CounterType.FLOOD to 1)))
-        d.addComponent(theirs, CountersComponent(mapOf(CounterType.FLOOD to 1)))
+        d.flood(theirs)
+        d.flood(mine)
 
         withClue("both lands are Islands only because of their counters") {
             d.isIsland(mine) shouldBe true
@@ -141,10 +181,10 @@ class QuicksilverFountainScenarioTest : FunSpec({
     test("the sweep does not fire while any non-Island land is on the battlefield") {
         val d = driver()
         d.putPermanentOnBattlefield(d.player1, "Quicksilver Fountain")
-        val flooded = d.putLandOnBattlefield(d.player1, "Forest")
-        d.addComponent(flooded, CountersComponent(mapOf(CounterType.FLOOD to 1)))
         // One dry Forest anywhere is enough to hold the intervening-if false (CR 603.4).
-        d.putLandOnBattlefield(d.player2, "Forest")
+        d.putLandOnBattlefield(d.player1, "Forest")
+        val flooded = d.putLandOnBattlefield(d.player2, "Forest")
+        d.flood(flooded)
 
         d.passPriorityUntil(Step.END)
         d.bothPass()

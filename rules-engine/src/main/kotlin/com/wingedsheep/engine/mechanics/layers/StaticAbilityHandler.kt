@@ -36,8 +36,6 @@ import com.wingedsheep.sdk.scripting.ModifyDamageAmount
 import com.wingedsheep.sdk.scripting.PreventDamage
 import com.wingedsheep.sdk.scripting.ReplaceDamageWithCounters
 import com.wingedsheep.sdk.scripting.PreventLifeGain
-import com.wingedsheep.sdk.scripting.AddCreatureTypeByCounter
-import com.wingedsheep.sdk.scripting.AddLandTypeByCounter
 import com.wingedsheep.sdk.scripting.CantBeBlocked
 import com.wingedsheep.sdk.scripting.CantAttack
 import com.wingedsheep.sdk.scripting.CantBlock
@@ -57,7 +55,6 @@ import com.wingedsheep.sdk.scripting.FreeFirstEquipEachTurn
 import com.wingedsheep.sdk.scripting.ReduceEquipCost
 import com.wingedsheep.sdk.scripting.SetEnchantedLandType
 import com.wingedsheep.sdk.scripting.SetEnchantedLandTypeFromChosen
-import com.wingedsheep.sdk.scripting.GrantKeywordByCounter
 import com.wingedsheep.sdk.scripting.GrantProtection
 import com.wingedsheep.sdk.scripting.GrantSubtype
 import com.wingedsheep.sdk.scripting.GrantChosenSubtype
@@ -1112,27 +1109,6 @@ class StaticAbilityHandler(
                 ContinuousEffectData(
                     modification = Modification.GrantLandwalkFromChosen,
                     affectsFilter = convertGroupFilter(ability.filter)
-                )
-            }
-            is GrantKeywordByCounter -> {
-                ContinuousEffectData(
-                    modification = Modification.GrantKeyword(ability.keyword.name),
-                    affectsFilter = if (ability.controllerOnly)
-                        AffectsFilter.OwnCreaturesWithCounter(ability.counterType)
-                    else
-                        AffectsFilter.CreaturesWithCounter(ability.counterType)
-                )
-            }
-            is AddCreatureTypeByCounter -> {
-                ContinuousEffectData(
-                    modification = Modification.AddSubtype(ability.creatureType),
-                    affectsFilter = AffectsFilter.CreaturesWithCounter(ability.counterType)
-                )
-            }
-            is AddLandTypeByCounter -> {
-                ContinuousEffectData(
-                    modification = Modification.AddSubtype(ability.landType),
-                    affectsFilter = AffectsFilter.LandsWithCounter(ability.counterType)
                 )
             }
             is GrantSubtype -> {

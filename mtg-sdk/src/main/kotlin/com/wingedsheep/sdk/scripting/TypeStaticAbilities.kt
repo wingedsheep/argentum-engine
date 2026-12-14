@@ -1,7 +1,6 @@
 package com.wingedsheep.sdk.scripting
 
 import com.wingedsheep.sdk.core.Zone
-import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.text.TextReplacer
@@ -387,49 +386,6 @@ data class GrantChosenColor(
 data object ChangeAllColorWordsToChosenColor : StaticAbility {
     override val description: String =
         "All instances of color words in the text of spells and permanents are changed to the chosen color word"
-}
-
-/**
- * Adds a creature type to all creatures that have a specific counter type.
- * Used for Aurification: "Each creature with a gold counter on it is a Wall."
- *
- * @property creatureType The creature type to add
- * @property counterType The counter type that creatures must have
- */
-@SerialName("AddCreatureTypeByCounter")
-@Serializable
-data class AddCreatureTypeByCounter(
-    val creatureType: String,
-    val counterType: CounterType
-) : StaticAbility {
-    override val description: String =
-        "Each creature with a ${counterType.printed} counter on it is a $creatureType in addition to its other creature types"
-    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
-        val newCreatureType = replacer.replaceCreatureType(creatureType)
-        return if (newCreatureType != creatureType) copy(creatureType = newCreatureType) else this
-    }
-}
-
-/**
- * Adds a basic land type to all lands that have a specific counter type, in addition to their other types.
- * Used for Eluge, the Shoreless Sea: "It's an Island in addition to its other types for as long as it has a flood counter on it."
- *
- * This is a Layer 4 (type-changing) continuous effect that adds a land subtype.
- * Unlike SetEnchantedLandType, this does NOT replace existing land subtypes.
- *
- * @property landType The basic land type to add (e.g., "Island", "Plains")
- * @property counterType The counter type that lands must have
- */
-@SerialName("AddLandTypeByCounter")
-@Serializable
-data class AddLandTypeByCounter(
-    val landType: String,
-    val counterType: CounterType
-) : StaticAbility {
-    override val description: String =
-        "Each land with a ${counterType.printed} counter on it is ${
-            if (landType.first().lowercaseChar() in "aeiou") "an" else "a"
-        } $landType in addition to its other types"
 }
 
 /**

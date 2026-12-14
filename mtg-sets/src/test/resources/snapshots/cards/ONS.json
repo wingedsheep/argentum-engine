@@ -997,14 +997,43 @@
         ],
         "staticAbilities": [
             {
-                "type": "AddCreatureTypeByCounter",
-                "creatureType": "Wall",
-                "counterType": "GOLD"
-            },
-            {
-                "type": "GrantKeywordByCounter",
-                "keyword": "DEFENDER",
-                "counterType": "GOLD"
+                "type": "CompositeStaticAbility",
+                "abilities": [
+                    {
+                        "type": "GrantSubtype",
+                        "subtype": "Wall",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    {
+                                        "type": "HasCounter",
+                                        "counterType": "GOLD"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    {
+                        "type": "GrantKeyword",
+                        "keyword": "DEFENDER",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    {
+                                        "type": "HasCounter",
+                                        "counterType": "GOLD"
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                ]
             }
         ]
     },

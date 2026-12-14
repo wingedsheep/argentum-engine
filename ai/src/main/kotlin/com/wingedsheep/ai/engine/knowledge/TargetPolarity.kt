@@ -97,6 +97,9 @@ import com.wingedsheep.sdk.scripting.effects.LoseLifeEffect
 import com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
+import com.wingedsheep.sdk.scripting.CostModification
+import com.wingedsheep.sdk.scripting.CostReductionSource
+import com.wingedsheep.sdk.scripting.ModifySpellCost
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.effects.AdaptAsThoughNoCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AdaptEffect
@@ -655,15 +658,7 @@ object TargetPolarityAnalyzer {
         // base P/T or keyword the target keeps while it bears the counter ("put a feather counter on
         // target creature … that creature has base power and toughness 3/1 and has flying for as long
         // as it has a feather counter on it", Aven Mimeomancer): what the counter leases reads the slot.
-        val leases = targetLeaves(effect).mapNotNullTo(HashSet()) { leaf ->
-            val (duration, leased) = when (leaf) {
-                is BecomeCreatureEffect -> leaf.duration to leaf.target
-                is SetBaseStatsEffect -> leaf.duration to leaf.target
-                is GrantKeywordEffect -> leaf.duration to leaf.target
-                else -> return@mapNotNullTo null
-            }
-            (duration as? Duration.WhileAffectedHasCounter)?.let { it.counterType to leased }
-        }
+        val leases = counterLeases(effect)
         for (leaf in targetLeaves(effect)) {
             if (blinks.any { it === leaf }) continue
             if (leaf is AddCountersEffect && (leaf.counterType to leaf.target) in leases) continue
@@ -2840,9 +2835,17 @@ object TargetPolarityAnalyzer {
             // attack names Islands (Sealock Monster's "can't attack unless defending player controls
             // an Island", or islandwalk): the type is handed to the defending player's land to open
             // that attack, so the slot is aimed at an opponent's land — see [LandTypeAttackEnabler].
-            // The mana ability the type brings them is the price. Any other added type stays unread.
-            is AddSubtypeEffect -> if (LandTypeAttackEnabler.of(source, leaf)) leaf.target to TargetPolarity.HARMFUL
-                else return emptyList()
+            // The mana ability the type brings them is the price. A type leased to a counter the card
+            // itself cares about (Eluge's flood counters) goes where that counter is wanted. Any other
+            // added basic land type (Aquitect's Will) fixes our colours or opens a landwalk on theirs:
+            // either side, as [SetLandTypeEffect]. Any other added type stays unread.
+            is AddSubtypeEffect -> leaf.target to when {
+                LandTypeAttackEnabler.of(source, leaf) -> TargetPolarity.HARMFUL
+                leaf.subtype !in Subtype.ALL_BASIC_LAND_TYPES -> return emptyList()
+                else -> (leaf.duration as? Duration.WhileAffectedHasCounter)
+                    ?.let { markerCounterPolarity(source, it.counterType, definitions) }
+                    ?: TargetPolarity.FLEXIBLE
+            }
             // "If a triggered ability of that creature triggers, it triggers an additional time"
             // (Lwaxana Troi, Charming Guest): a doubler only ever repeats its holder's controller's
             // own triggers, so it is aimed at a creature of yours.
@@ -3109,7 +3112,8 @@ object TargetPolarityAnalyzer {
      * targeting half of that removal, so it goes on theirs. A blink beside the removal (its
      * other fate ability) is a choice either side can use and doesn't overturn it; a card whose
      * keyed abilities only help or only disagree reads that way. Null when no ability of
-     * [source] keys a target on the counter. The keyed abilities are read without [source], so
+     * [source] keys a target on the counter and no static of it does either
+     * ([counterCarrierPolarity]). The keyed abilities are read without [source], so
      * a marker reading never recurses into another.
      */
     internal fun markerCounterPolarity(source: CardDefinition?, type: CounterType, definitions: CardLookup): TargetPolarity? {
@@ -3125,12 +3129,58 @@ object TargetPolarityAnalyzer {
             keyed.mapNotNull { slots.getOrNull(it) }
         }.filter { it != TargetPolarity.UNKNOWN }.toSet()
         return when {
-            readings.isEmpty() -> null
+            readings.isEmpty() -> counterCarrierPolarity(source, type)
             TargetPolarity.HARMFUL in readings && TargetPolarity.BENEFICIAL !in readings -> TargetPolarity.HARMFUL
             readings.size == 1 -> readings.single()
             else -> TargetPolarity.FLEXIBLE
         }
     }
+
+    /**
+     * What [source]'s static abilities do to a permanent that carries a [type] counter. "Each creature
+     * with a gold counter on it … has defender" (Aurification) locks it down; a discount "for each land
+     * you control with a flood counter on it" (Eluge) wants the counter on our own side.
+     */
+    internal fun counterCarrierPolarity(source: CardDefinition, type: CounterType): TargetPolarity? {
+        fun reading(static: StaticAbility): List<TargetPolarity> = when (static) {
+            is CompositeStaticAbility -> static.abilities.flatMap(::reading)
+            is ConditionalStaticAbility -> reading(static.ability)
+            is GrantKeyword -> listOfNotNull(
+                keywordPolarity(static.keyword).takeIf {
+                    static.filter.baseFilter.statePredicates.any { p -> p is StatePredicate.HasCounter && p.counterType == type }
+                }
+            )
+            is ModifySpellCost -> {
+                val counted = when (val modification = static.modification) {
+                    is CostModification.ReduceGenericBy -> modification.source
+                    is CostModification.ReduceColoredPerUnit -> modification.countSource
+                    else -> null
+                }
+                listOfNotNull(TargetPolarity.BENEFICIAL.takeIf {
+                    counted is CostReductionSource.PermanentsWithCounterYouControl && counted.counterType == type
+                })
+            }
+            else -> emptyList()
+        }
+        return source.script.staticAbilities.flatMap(::reading).toSet().singleOrNull()
+    }
+
+    /**
+     * The (counter, target) pairs in [effect] whose counter only times another effect on the same
+     * target ("… for as long as it has a flood counter on it", [Duration.WhileAffectedHasCounter]).
+     */
+    internal fun counterLeases(effect: Effect): Set<Pair<CounterType, EffectTarget>> =
+        targetLeaves(effect).mapNotNullTo(HashSet()) { leaf ->
+            val (duration, leased) = when (leaf) {
+                is BecomeCreatureEffect -> leaf.duration to leaf.target
+                is SetBaseStatsEffect -> leaf.duration to leaf.target
+                is GrantKeywordEffect -> leaf.duration to leaf.target
+                is SetLandTypeEffect -> leaf.duration to leaf.target
+                is AddSubtypeEffect -> leaf.duration to leaf.target
+                else -> return@mapNotNullTo null
+            }
+            (duration as? Duration.WhileAffectedHasCounter)?.let { it.counterType to leased }
+        }
 
     private val BENEFICIAL_COUNTERS = setOf(
         // Loyalty is what a planeswalker spends and what damage takes away: more is always better

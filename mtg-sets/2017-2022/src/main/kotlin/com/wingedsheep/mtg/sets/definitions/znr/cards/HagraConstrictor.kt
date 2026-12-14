@@ -5,7 +5,9 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EntersWithCounters
-import com.wingedsheep.sdk.scripting.GrantKeywordByCounter
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GrantKeyword
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 /**
  * Hagra Constrictor — Zendikar Rising #105
@@ -32,7 +34,10 @@ val HagraConstrictor = card("Hagra Constrictor") {
     )
 
     staticAbility {
-        ability = GrantKeywordByCounter(Keyword.MENACE, CounterType.PLUS_ONE_PLUS_ONE, controllerOnly = true)
+        ability = GrantKeyword(
+            Keyword.MENACE,
+            GroupFilter(GameObjectFilter.Creature.youControl().withCounter(CounterType.PLUS_ONE_PLUS_ONE)),
+        )
     }
 
     metadata {

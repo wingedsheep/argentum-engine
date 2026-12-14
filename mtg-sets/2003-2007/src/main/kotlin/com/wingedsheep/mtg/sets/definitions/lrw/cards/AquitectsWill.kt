@@ -17,18 +17,12 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Put a flood counter on target land. That land is an Island in addition to its other types for
  * as long as it has a flood counter on it. If you control a Merfolk, draw a card.
  *
- * The Island half is a **resolution-created continuous effect with no permanent behind it** — the
- * sorcery is in the graveyard by the time the effect matters — so it cannot use the
- * [com.wingedsheep.sdk.scripting.AddLandTypeByCounter] static that Quicksilver Fountain and Eluge
- * carry: that one is a global Layer 4 static borne by a battlefield permanent and stops applying
- * when its source leaves. [Duration.WhileAffectedHasCounter] is the source-independent form of the
- * same gate, watching the counter on the *affected* land rather than on a source, which is exactly
- * what "for as long as it has a flood counter on it" (CR 611.2b) says. Losing the counter ends the
- * effect for good: re-adding one does not resurrect it, matching the rule that a "for as long as"
- * effect whose condition has become false is over rather than suspended.
+ * The Island half belongs to the resolved spell and lasts while the land keeps its counter
+ * ([Duration.WhileAffectedHasCounter], CR 611.2b). Losing the counter ends the effect for good:
+ * putting another one on does not bring it back.
  *
- * Layer 4 `AddSubtype("Island")` is the same modification the static path emits, so the land gains
- * the intrinsic `{T}: Add {U}` (CR 305.6) and keeps its own land types and abilities.
+ * `AddSubtype("Island")` gives the land the intrinsic `{T}: Add {U}` (CR 305.6); it keeps its own
+ * land types and abilities.
  *
  * "If you control a Merfolk" is the bare tribal noun, so it reads *permanents* rather than
  * creatures — Lorwyn's Kindred noncreature Merfolk (Merrow Commerce, a resolved Kindred permanent)

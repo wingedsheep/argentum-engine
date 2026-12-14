@@ -8,8 +8,12 @@ import com.wingedsheep.mtg.sets.definitions.ktk.cards.AbzanFalconer
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.RemoveCardType
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -22,6 +26,13 @@ import io.kotest.matchers.shouldBe
 class AbzanFalconerTest : FunSpec({
 
     val projector = StateProjector()
+
+    val bearsAreNotCreatures = card("Bears Are Not Creatures") {
+        typeLine = "Enchantment"
+        staticAbility {
+            ability = RemoveCardType("Creature", GroupFilter(GameObjectFilter.Creature.withSubtype("Bear")))
+        }
+    }
 
     fun createDriver(): GameTestDriver {
         val driver = GameTestDriver()
@@ -97,5 +108,38 @@ class AbzanFalconerTest : FunSpec({
         // Opponent's creature should NOT have flying
         val projected = projector.project(driver.state)
         projected.hasKeyword(opponentCreature, Keyword.FLYING) shouldBe false
+    }
+
+    test("an animated land with a +1/+1 counter is a creature and gains flying") {
+        val driver = createDriver()
+        driver.initMirrorMatch(deck = Deck.of("Plains" to 40))
+        val you = driver.activePlayer!!
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+
+        driver.putCreatureOnBattlefield(you, "Abzan Falconer")
+        val forest = driver.putLandOnBattlefield(you, "Forest")
+        addCounters(driver, forest, CounterType.PLUS_ONE_PLUS_ONE, 1)
+        driver.state.projectedState.hasKeyword(forest, Keyword.FLYING) shouldBe false
+
+        // "All Forests are 1/1 creatures that are still lands."
+        driver.putPermanentOnBattlefield(you, "Living Lands")
+        driver.state.projectedState.hasKeyword(forest, Keyword.FLYING) shouldBe true
+    }
+
+    test("a countered permanent that stopped being a creature has no flying") {
+        val driver = createDriver()
+        driver.registerCard(bearsAreNotCreatures)
+        driver.initMirrorMatch(deck = Deck.of("Plains" to 40))
+        val you = driver.activePlayer!!
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+
+        driver.putCreatureOnBattlefield(you, "Abzan Falconer")
+        val bears = driver.putCreatureOnBattlefield(you, "Grizzly Bears")
+        addCounters(driver, bears, CounterType.PLUS_ONE_PLUS_ONE, 1)
+        driver.state.projectedState.hasKeyword(bears, Keyword.FLYING) shouldBe true
+
+        driver.putPermanentOnBattlefield(you, bearsAreNotCreatures.name)
+        driver.state.projectedState.isCreature(bears) shouldBe false
+        driver.state.projectedState.hasKeyword(bears, Keyword.FLYING) shouldBe false
     }
 })

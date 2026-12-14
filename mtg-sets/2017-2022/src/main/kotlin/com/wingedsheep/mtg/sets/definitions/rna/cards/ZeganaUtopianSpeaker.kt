@@ -9,14 +9,15 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.GrantKeywordByCounter
+import com.wingedsheep.sdk.scripting.GrantKeyword
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 /**
  * Zegana, Utopian Speaker — Ravnica Allegiance #214
  * {2}{G}{U} · Legendary Creature — Merfolk Wizard · 4 / 4
  *
  * An intervening-if enters trigger (`Conditions.YouControl(... withCounter, excludeSelf = true)`),
- * an `Effects.Adapt(4)` activated ability, and the controller-only `GrantKeywordByCounter` trample
+ * an `Effects.Adapt(4)` activated ability, and the controller-only `GrantKeyword` trample
  * static shared with Trollbred Guardian.
  */
 val ZeganaUtopianSpeaker = card("Zegana, Utopian Speaker") {
@@ -45,7 +46,10 @@ val ZeganaUtopianSpeaker = card("Zegana, Utopian Speaker") {
     }
 
     staticAbility {
-        ability = GrantKeywordByCounter(Keyword.TRAMPLE, CounterType.PLUS_ONE_PLUS_ONE, controllerOnly = true)
+        ability = GrantKeyword(
+            Keyword.TRAMPLE,
+            GroupFilter(GameObjectFilter.Creature.youControl().withCounter(CounterType.PLUS_ONE_PLUS_ONE)),
+        )
     }
 
     metadata {
