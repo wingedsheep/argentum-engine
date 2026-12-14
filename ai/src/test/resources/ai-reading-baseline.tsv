@@ -12,7 +12,7 @@ A Little Chat
 A Realm Reborn
 A Tale for the Ages
 A-Orcish Bowmasters
-A-The One Ring	intent: GrantPlayerProtectionEffect
+A-The One Ring
 A.I.M. Labs
 A.I.M. Scientists
 A.I.M. Synthoids
@@ -21189,7 +21189,7 @@ Teething Wurmlet
 Teferi's Ageless Insight
 Teferi's Care
 Teferi's Moat
-Teferi's Protection	intent: ForEach>PhaseOutEffect; intent: GrantPlayerProtectionEffect; intent: LockLifeGainEffect; intent: LockLifeLossEffect
+Teferi's Protection
 Teferi's Protege
 Teferi's Puzzle Box
 Teferi's Response
@@ -21600,7 +21600,7 @@ The Neutrinos
 The Nipton Lottery
 The Notary Hobbits
 The Odd Acorn Gang
-The One Ring	intent: GrantPlayerProtectionEffect
+The One Ring
 The Ooze
 The Ozolith
 The Phasing of Zhalfir	intent: PhaseOutEffect; polarity: PhaseOutEffect
@@ -21638,7 +21638,7 @@ The Speed Demon
 The Spirit Oasis
 The Spot's Portal
 The Spot, Living Portal	intent: Pipeline(FromLinkedExile→hand)
-The Stasis Coffin	combat: GrantPlayerProtectionEffect; intent: GrantPlayerProtectionEffect
+The Stasis Coffin
 The Stone Brain
 The Super Hero Civil War
 The Surgical Bay
@@ -22712,7 +22712,7 @@ Unauthorized Exit
 Unbender Tine
 Unblinking Observer
 Unbreakable Bond
-Unbreakable Formation	timing: ForEach>GrantKeywordEffect
+Unbreakable Formation
 Unbreathing Horde
 Unbridled Growth
 Unburden
