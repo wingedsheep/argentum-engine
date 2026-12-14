@@ -632,6 +632,9 @@ class ProjectedState(
             ?.takeIf { it != Long.MIN_VALUE }
     }
 
+    /** [graveyardAbilitiesLostAt] for the one battlefield permanent [entityId], or null if it removes nothing. */
+    fun removesGraveyardAbilitiesAt(entityId: EntityId): Long? = projectedValues[entityId]?.removesGraveyardAbilitiesAt
+
     /**
      * Whether [entityId] is a card in a graveyard that has lost the abilities printed on it.
      *

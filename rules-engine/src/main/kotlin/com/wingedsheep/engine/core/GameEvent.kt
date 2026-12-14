@@ -126,6 +126,10 @@ data class ZoneChangeEvent(
 ) : GameEvent {
     /** A meld partner arrives as a card; it is not another permanent leaving (CR 712.21). */
     val isBattlefieldDeparture: Boolean get() = fromZone == Zone.BATTLEFIELD && meldedPermanent == null
+
+    /** Set when the departed permanent was making graveyard cards lose all abilities (Yixlid Jailer). */
+    val removedGraveyardAbilitiesAt: Long?
+        get() = lastKnown?.removedGraveyardAbilitiesAt?.takeIf { isBattlefieldDeparture }
 }
 
 @Serializable

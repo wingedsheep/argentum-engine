@@ -74,7 +74,9 @@ internal class CardActiveEffectsProjector(
         effects += redirectRecipientBadges(state, entityId)
         effects += combatRequirementBadges(state, entityId)
         // Check for triggered ability condition indicators (intervening-if progress)
-        effects += conditionBadges.triggerConditionBadges(state, entityId)
+        if (!state.projectedState.hasLostAbilitiesInGraveyard(entityId)) {
+            effects += conditionBadges.triggerConditionBadges(state, entityId)
+        }
         if (projectedState != null) {
             effects += typeChangeBadges(state, entityId, projectedState)
             effects += colorChangeBadges(state, entityId, projectedState)

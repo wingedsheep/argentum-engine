@@ -2106,8 +2106,8 @@ class DynamicAmountEvaluator(
         val value = (if (isPower) card.baseStats?.power else card.baseStats?.toughness) ?: return null
         if (value is CharacteristicValue.Fixed) return value.value
         // With its characteristic-defining ability gone (Yixlid Jailer), a graveyard card's * is 0
-        // (CR 208.2a): Tarmogoyf's "*/1+*" is 0/1.
-        if ((projectedState ?: state.projectedState).hasLostAbilitiesInGraveyard(entityId)) {
+        // (CR 208.5): Tarmogoyf's "*/1+*" is 0/1.
+        if (resolveProjection(state, projectedState).hasLostAbilitiesInGraveyard(entityId)) {
             return (value as? CharacteristicValue.DynamicWithOffset)?.offset ?: 0
         }
         val controllerId = container.get<ControllerComponent>()?.playerId ?: card.ownerId ?: return null

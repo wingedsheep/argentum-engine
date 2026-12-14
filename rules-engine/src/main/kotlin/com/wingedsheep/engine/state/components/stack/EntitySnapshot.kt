@@ -423,6 +423,14 @@ data class EntitySnapshot(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val colors: Set<String>? = null,
+    /**
+     * When this permanent was making cards in graveyards lose all abilities (Yixlid Jailer), the
+     * timestamp of that effect. Frozen because a graveyard card's trigger that looks back at the
+     * departure (CR 603.10a) was already lost when the removal left with its source.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val removedGraveyardAbilitiesAt: Long? = null,
 ) : EntityView {
     companion object {
         /**
@@ -446,6 +454,7 @@ data class EntitySnapshot(
                 basePower = projected.getBasePower(entityId),
                 baseToughness = projected.getBaseToughness(entityId),
                 colors = projected.getColors(entityId),
+                removedGraveyardAbilitiesAt = projected.removesGraveyardAbilitiesAt(entityId),
                 subtypes = projected.getSubtypes(entityId),
                 supertypes = projected.getSupertypes(entityId),
                 controllerId = projected.getController(entityId),

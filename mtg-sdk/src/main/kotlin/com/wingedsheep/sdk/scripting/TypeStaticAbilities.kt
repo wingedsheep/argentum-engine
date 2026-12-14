@@ -433,7 +433,7 @@ data class AddLandTypeByCounter(
 }
 
 /**
- * Causes the target permanent to lose all abilities.
+ * The affected permanents, or every card in graveyards ([affectedZone]), lose all abilities.
  * Used for Deep Freeze: "Enchanted creature loses all other abilities."
  * Also used for Humility, Overwhelming Splendor, and similar effects.
  *

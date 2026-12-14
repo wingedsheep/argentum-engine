@@ -605,6 +605,7 @@ class ZoneTransitionService(
                 basePower = state.projectedState.getBasePower(entityId),
                 baseToughness = state.projectedState.getBaseToughness(entityId),
                 colors = state.projectedState.getColors(entityId),
+                removedGraveyardAbilitiesAt = state.projectedState.removesGraveyardAbilitiesAt(entityId),
                 // Mirror the projected type line's subtypes into the snapshot's own `subtypes`
                 // field so it carries the same meaning here as on the `fromProjection` path.
                 // Read by `TriggeringEntityWas` ("if it wasn't a Demon" — Infernal Vessel),
