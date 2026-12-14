@@ -6851,7 +6851,7 @@ Extinguish
 Extinguish All Hope
 Extinguish the Light
 Extinguisher Battleship
-Extra Arms	polarity: Aura>DealDamageEffect
+Extra Arms
 Extract a Confession
 Extract the Truth
 Extraction Specialist
@@ -10537,7 +10537,7 @@ Infesting Radroach
 Infiltrate
 Infiltration Lens
 Infiltrator il-Kor
-Infinite Authority	polarity: Aura>CreateDelayedTriggerEffect; polarity: Aura>GatherCardsEffect
+Infinite Authority
 Infinite Coursework
 Infinite Diversity	polarity: CastFromCollectionWithoutPayingCostEffect; polarity: CopyCollectionIntoCollectionEffect; polarity: Pipeline(ChosenTargets→exile)
 Infinite Guideline Station
@@ -20289,7 +20289,7 @@ Stitched Assistant
 Stitched Drake
 Stitched Mangler
 Stitcher's Apprentice
-Stitcher's Graft	intent: GrantKeywordEffect
+Stitcher's Graft
 Stitcher's Supplier
 Stitchwing Skaab
 Stock Up
@@ -23211,7 +23211,7 @@ Vengeful Vampire
 Vengeful Villagers
 Vengeful Warchief
 Vengevine
-Venom	polarity: Aura>CreateDelayedTriggerEffect
+Venom
 Venom Connoisseur
 Venom Sliver
 Venom's Hunger
