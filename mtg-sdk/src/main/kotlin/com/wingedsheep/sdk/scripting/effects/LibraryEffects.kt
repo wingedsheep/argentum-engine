@@ -439,6 +439,10 @@ data class ExileLibraryUntilManaValueEffect(
  * and paid (the card's mana value doesn't change). Stamped on the card for this one cast only and
  * removed if the cast never initiates. A free cast has nothing to reduce, so it needs a price.
  *
+ * **Split cards.** A split card is cast as one half (CR 709.3). If no earlier
+ * [SelectionMode.ChooseSpell] picked the face, the caster is asked which half, among those that
+ * could be cast; with none castable nothing is cast.
+ *
  * **Casting it face down.** Set [castFaceDown] for "you may cast that card face down as a 2/2
  * creature spell without paying its mana cost" (Illusionary Mask). The spell is a face-down spell
  * exactly as a morph cast makes one (CR 708.2, 708.4: a nameless, colorless 2/2 creature spell with no

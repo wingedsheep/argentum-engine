@@ -5,6 +5,7 @@ import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.CastFromCollectionAnnounceXContinuation
+import com.wingedsheep.engine.core.CastFromCollectionHalfContinuation
 import com.wingedsheep.engine.core.CastFromCollectionTargetsContinuation
 import com.wingedsheep.engine.core.ChooseTargetsDecision
 import com.wingedsheep.engine.core.DecisionContext
@@ -12,6 +13,7 @@ import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.TargetRequirementInfo
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PipelineState
 import com.wingedsheep.engine.handlers.continuations.exposeCollectionsToNextFrame
 import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.handlers.TargetingSourceType
@@ -45,6 +47,9 @@ import kotlin.reflect.KClass
  *
  * Reads the (typically 0..1) cards stored under [CastFromCollectionWithoutPayingCostEffect.from],
  * grants the first one free-cast permission, then casts it through the normal pipeline.
+ *
+ * A split card with no half chosen yet asks its caster which half first
+ * ([CastFromCollectionHalfContinuation]), then runs again with the answer.
  *
  * Two paths after granting permission:
  *  - **Targetless or modal spell**: invoke `CastSpellHandler` directly. The handler pauses
@@ -84,12 +89,6 @@ class CastFromCollectionWithoutPayingCostExecutor(
         val cards: List<EntityId> = context.pipeline.storedCollections[effect.from].orEmpty()
         if (cards.isEmpty()) return EffectResult.success(state)
         val cardId = cards.first()
-        val chosenFace = context.pipeline.storedNumbers[
-            com.wingedsheep.engine.handlers.PipelineState.spellFaceKey(effect.from)
-        ]
-        val faceIndex = chosenFace?.takeIf { it >= 0 }
-        val castFused = chosenFace == com.wingedsheep.engine.mechanics.SplitSpellCasts.FUSED_FACE
-        val castTransformed = effect.castTransformed || chosenFace == -2
         // `Chooser.Controller` (the default) is `context.controllerId`; the only other value a
         // printed card needs is `SourceController`, which survives the per-iteration controller
         // swap `ForEachPlayerEffect` performs (Jetsam casts from each opponent's graveyard, but
@@ -101,6 +100,25 @@ class CastFromCollectionWithoutPayingCostExecutor(
                 as? ChooserResolution.Outcome.Resolved
             )?.playerId ?: context.controllerId
 
+        // A split card is cast as one half (CR 709.3). When no earlier spell selection said which
+        // ("you may cast the copy"), the caster says so now, and the cast runs again with the answer.
+        val selectedFace = context.pipeline.storedNumbers[PipelineState.spellFaceKey(effect.from)]
+        val halves = if (selectedFace != null || effect.castFaceDown || effect.castTransformed) null
+            else castableHalves(state, controllerId, cardId, castSpellHandlerProvider(), cardRegistry, targetFinder)
+        if (halves != null && halves.isEmpty()) return EffectResult.success(state)
+        if (halves != null && halves.size > 1) {
+            val sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name }
+            return EffectResult.from(state.suspendForDecision(
+                SelectFromCollectionExecutor.spellFaceQuestion(
+                    state, cardRegistry, controllerId, context.sourceId, sourceName, cardId, halves
+                ),
+                CastFromCollectionHalfContinuation(effect = effect, effectContext = context, halves = halves),
+            ))
+        }
+        val chosenFace = selectedFace ?: halves?.single()
+        val faceIndex = chosenFace?.takeIf { it >= 0 }
+        val castFused = chosenFace == com.wingedsheep.engine.mechanics.SplitSpellCasts.FUSED_FACE
+        val castTransformed = effect.castTransformed || chosenFace == -2
         // "Cast it transformed" needs a face to turn over to. A card with no back face — a token,
         // or a single-faced card that became a copy of a transforming one — simply isn't cast, and
         // per the CR 310.12b ruling it stays where it is (in exile, for the Siege defeat trigger)
@@ -303,6 +321,31 @@ class CastFromCollectionWithoutPayingCostExecutor(
                 state, cardId, casterId, cardRegistry, targetFinder,
                 castTransformed = face == -2, faceIndex = faceIndex, castFused = castFused,
             ) !is TargetPrep.NoLegalTargets
+        }
+
+        /**
+         * The halves of split card [cardId] that [casterId] could cast right now during a
+         * resolution ([faceCastable]), as face keys — fused too, when it is in their hand and has
+         * fuse (CR 702.102a). Empty when neither can be cast; null when the card isn't split, so
+         * there is no half to choose.
+         */
+        fun castableHalves(
+            state: GameState,
+            casterId: EntityId,
+            cardId: EntityId,
+            castSpellHandler: CastSpellHandler,
+            cardRegistry: CardRegistry,
+            targetFinder: TargetFinder,
+        ): List<Int>? {
+            val definition = state.getEntity(cardId)?.get<CardComponent>()
+                ?.let { cardRegistry.getCard(it.cardDefinitionId) }
+                ?.takeIf { it.isSplit } ?: return null
+            val fused = com.wingedsheep.engine.mechanics.SplitSpellCasts.FUSED_FACE.takeIf {
+                com.wingedsheep.engine.mechanics.SplitSpellCasts.hasFuse(definition) && cardId in state.getHand(casterId)
+            }
+            return (definition.cardFaces.indices.toList() + listOfNotNull(fused)).filter { face ->
+                faceCastable(state, casterId, cardId, face, castSpellHandler, cardRegistry, targetFinder)
+            }
         }
 
         /**

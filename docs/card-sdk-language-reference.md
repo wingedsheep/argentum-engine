@@ -368,7 +368,8 @@ carries the other side for the hover preview's flip toggle.
     (Aftermath)", `sourceZone = GRAVEYARD`) for its own printed cost at its normal timing; the hand enumerator skips
     it, and `CastPermissionUtils.castFaceZoneFailure` — consulted by both the cast validator (via
     `reasonCannotCast`) and the final legal-action filter — rejects a cast of it from any zone other than a
-    graveyard (hand, exile, library, command zone), whatever permission offered it. The other half stays an
+    graveyard (hand, exile, library, command zone), whatever permission offered it; a cast an effect makes while
+    resolving (cascade, a copy in exile) is held to the same rule. The other half stays an
     ordinary split half and gains no graveyard permission. A graveyard-cast aftermath half is stamped, as it goes on
     the stack, with the on-any-exit `AfterResolveDestinationComponent(onlyIfResolved = false)`, so it is exiled
     when it resolves, fizzles, or is countered (any counter destination). The single source of truth is the engine's
@@ -9410,6 +9411,10 @@ can qualify without the primary face qualifying. Preparation spells are excluded
 picker chooses the physical card; if several faces qualify, the existing option picker chooses the
 spell name. The selection carries its face alongside the selected collection through continuations;
 `CastFromCollectionWithoutPayingCost` consumes that choice for targeting, permission, and casting.
+With no such choice ("you may cast the copy": **Isochron Scepter**), a **split card** asks its
+caster which half at the cast (CR 709.3). Only halves that could be cast are offered, a lone one is cast unasked, and
+with none the card stays put. Cascade and discover ask the same way. Any other layout is cast as its front face, so
+use `chooseSpell` when an Adventure or modal back face must be offered.
 `SelectionMode.ChooseSpell(required = true)` (`chooseSpell(from, required = true)`) is "cast it **if
 able**" — a cast that can't be declined but still lets the caster choose which spell to cast (a split
 half, an Adventure, a modal back face). Only faces that could be cast right now are offered (no cast
