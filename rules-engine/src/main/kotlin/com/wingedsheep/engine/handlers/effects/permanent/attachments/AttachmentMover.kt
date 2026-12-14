@@ -25,7 +25,7 @@ import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.EquipmentAttachRestriction
 
 /**
- * The one "attach an Aura or Equipment that is already on the battlefield to a permanent" operation
+ * The one "attach an Aura or Equipment that is already on the battlefield to another host" operation
  * (CR 701.3a), shared by every effect that moves an attachment between hosts.
  */
 object AttachmentMover {
@@ -39,9 +39,9 @@ object AttachmentMover {
      * creature without reconfigure (CR 301.5c), not a creature with protection from one of its
      * colors (CR 702.16d), and not one its own [EquipmentAttachRestriction] rules out. A Fortification
      * can only fortify a land, and not while it is itself a creature (CR 301.6). Anything else
-     * can't be attached at all (CR 701.3b). A host off the battlefield is a card, which only an Aura
-     * whose enchant ability names cards in that zone can enchant (Spellweaver Volute). Reads the projected state so layer-4 type and control
-     * changes are seen.
+     * can't be attached at all (CR 701.3b). A host off the battlefield is a card, which
+     * only an Aura whose enchant ability names cards in that zone can enchant (CR 702.5a;
+     * Spellweaver Volute). Reads the projected state so layer-4 type and control changes are seen.
      */
     fun canAttach(
         state: GameState,

@@ -68,7 +68,7 @@ class AttachmentMoverTest : ScenarioTestBase() {
                 legal(game, "Leonin Scimitar", "Forest") shouldBe false
                 legal(game, "Grizzly Bears", "Craw Wurm") shouldBe false
             }
-            test("only an Aura whose enchant ability names cards in a graveyard can go to one there (CR 303.4a)") {
+            test("only an Aura whose enchant ability names cards in a graveyard can go to one there (CR 702.5a)") {
                 val card = game.findCardsInGraveyard(2, "Grizzly Bears").single()
                 fun toCard(attachment: String) = AttachmentMover.canAttach(
                     game.state, services.predicateEvaluator, cardRegistry, game.findPermanent(attachment)!!, card

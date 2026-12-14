@@ -1,1 +1,1 @@
-- #5255 The AI aims Spellweaver Volute at the best instant in any graveyard, reads it as repeatable card advantage instead of removal, and ranks instants and sorceries it can cast again from a graveyard by mana value
+- #5255 The AI aims Spellweaver Volute at the best instant in any graveyard, reads it as repeatable card advantage instead of removal, and ranks graveyard instants and sorceries by mana value and above lands

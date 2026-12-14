@@ -522,8 +522,9 @@ data class AttachTargetEquipmentToCreatureEffect(
 }
 
 /**
- * Attach an Aura or Equipment that is already on the battlefield to **another** permanent that the
- * effect's controller chooses at resolution — the new host is not a target. Models "Attach target
+ * Attach an Aura or Equipment that is already on the battlefield to **another** permanent, or
+ * a card in [hostZone], that the effect's controller chooses at resolution — the new host is not a
+ * target. Models "Attach target
  * Aura attached to a creature to another creature" (Autumn-Tail, Kitsune Sage; Crown of the Ages)
  * and "Attach it to another permanent it can enchant" (Aura Graft).
  *
@@ -540,7 +541,7 @@ data class AttachTargetEquipmentToCreatureEffect(
  *
  * With [hostZone] set to another zone the new host is a **card** there, in any player's zone, instead
  * of a permanent — "attach this Aura to another instant card in a graveyard" (Spellweaver Volute).
- * Only an Aura whose enchant ability names cards in that zone can go there (CR 303.4a), and an Aura
+ * Only an Aura whose enchant ability names cards in that zone can go there (CR 702.5a), and an Aura
  * attached to nothing may be attached too: its old host left as an earlier part of the same effect.
  *
  * @property attachment The Aura or Equipment to move (e.g. the ability's target). Ignored when

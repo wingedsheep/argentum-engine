@@ -1,6 +1,8 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.ChooseTargetsDecision
+import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
@@ -27,7 +29,8 @@ class SpellweaverVoluteScenarioTest : ScenarioTestBase() {
         mine: List<String> = emptyList(),
         theirs: List<String> = emptyList(),
         hand: List<String> = emptyList(),
-        opponentHand: List<String> = emptyList()
+        opponentHand: List<String> = emptyList(),
+        creatures: List<String> = emptyList()
     ) = scenario()
         .withPlayers("Player", "Opponent")
         .withCardInHand(1, volute)
@@ -36,6 +39,7 @@ class SpellweaverVoluteScenarioTest : ScenarioTestBase() {
             hand.forEach { withCardInHand(1, it) }
             opponentHand.forEach { withCardInHand(2, it) }
             mine.forEach { withCardInGraveyard(1, it) }
+            creatures.forEach { withCardOnBattlefield(1, it) }
             theirs.forEach { withCardInGraveyard(2, it) }
             repeat(5) { withCardInLibrary(1, "Island"); withCardInLibrary(2, "Island") }
         }
@@ -152,6 +156,39 @@ class SpellweaverVoluteScenarioTest : ScenarioTestBase() {
             game.findCardsInGraveyard(1, "Lightning Bolt") shouldContainExactly listOf(bolt)
             game.host() shouldBe bolt
             game.getLifeTotal(2) shouldBe 17
+        }
+
+        test("a copy that can't be cast leaves the enchanted card and the Aura where they are") {
+            val game = board(mine = listOf("Giant Growth"), theirs = listOf("Shock"))
+            val growth = game.enchant(1, "Giant Growth")
+            game.castSorcery()
+            game.resolveStack()
+            game.answerYesNo(true).error shouldBe null
+            withClue("no creature to target") { game.hasPendingDecision() shouldBe false }
+            game.resolveStack()
+
+            game.findCardsInGraveyard(1, "Giant Growth") shouldContainExactly listOf(growth)
+            game.host() shouldBe growth
+            game.getLifeTotal(2) shouldBe 17
+        }
+
+        test("a copy of a split card is cast as the half its caster chooses (CR 709.3)") {
+            val game = board(
+                mine = listOf("Wax // Wane"), theirs = listOf("Shock"), creatures = listOf("Grizzly Bears")
+            )
+            game.enchant(1, "Wax // Wane")
+            game.castSorcery()
+            game.resolveStack()
+            game.answerYesNo(true).error shouldBe null
+
+            val half = game.getPendingDecision().shouldBeInstanceOf<ChooseOptionDecision>()
+            half.options shouldContainExactly listOf("Wax", "Wane")
+            game.submitDecision(OptionChosenResponse(half.id, half.options.indexOf("Wane"))).error shouldBe null
+            game.selectTargets(listOf(game.findPermanent(volute)!!)).error shouldBe null
+            game.isInExile(1, "Wax // Wane") shouldBe true
+            game.selectTargets(game.findCardsInGraveyard(2, "Shock")).error shouldBe null
+            game.resolveStack()
+            withClue("Wane destroyed the enchantment it targeted") { game.isInGraveyard(1, volute) shouldBe true }
         }
 
         test("casting an instant doesn't trigger it") {

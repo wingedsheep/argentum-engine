@@ -41,16 +41,21 @@ val SpellweaverVolute = card("Spellweaver Volute") {
             val copy = copyCard(EffectTarget.EnchantedPermanent)
             ifNotEmpty(copy) {
                 run(Effects.May(
-                    Effects.IfYouDo(
-                        action = Effects.CastFromCollectionWithoutPayingCost(copy, storeCastTo = "castCopy"),
-                        then = Effects.Move(EffectTarget.EnchantedPermanent, Zone.EXILE, fromZone = Zone.GRAVEYARD) then
-                            Effects.AttachToChosenHost(
+                    Effects.Pipeline {
+                        // Which half, for a split card (CR 709.3); any other copy is taken as it is.
+                        val spell = chooseSpell(copy, required = true)
+                        run(Effects.IfYouDo(
+                            action = Effects.CastFromCollectionWithoutPayingCost(spell, storeCastTo = "castCopy"),
+                            then = Effects.Move(
+                                EffectTarget.EnchantedPermanent, Zone.EXILE, fromZone = Zone.GRAVEYARD
+                            ) then Effects.AttachToChosenHost(
                                 EffectTarget.Self,
                                 hostFilter = GameObjectFilter.Instant,
                                 hostZone = Zone.GRAVEYARD
                             ),
-                        successCriterion = SuccessCriterion.CollectionNonEmpty("castCopy"),
-                    ),
+                            successCriterion = SuccessCriterion.CollectionNonEmpty("castCopy"),
+                        ))
+                    },
                     descriptionOverride = "You may cast the copy of the enchanted card without paying its mana cost. " +
                         "If you do, exile the enchanted card and attach Spellweaver Volute to another instant card " +
                         "in a graveyard.",
@@ -75,23 +80,28 @@ val SpellweaverVolute = card("Spellweaver Volute") {
         )
         ruling(
             "2007-05-01",
-            "After you finish casting it, the enchanted card is exiled and you must choose a new instant card in " +
-                "a graveyard to attach Spellweaver Volute to. If you can't, Spellweaver Volute remains on the " +
-                "battlefield attached to nothing and is then put into the graveyard the next time state-based " +
+            "When you cast a sorcery spell, Spellweaver Volute's ability triggers. It will make a copy of the " +
+                "enchanted card. The copy will exist in the graveyard. You'll have the option to cast the copy. If " +
+                "you don't, the copy remains in the graveyard and ceases to exist the next time state-based actions " +
+                "are checked. If you do cast the copy, the copy is cast from the graveyard. After you finish " +
+                "casting it, the enchanted card is exiled and you must choose a new instant card in a graveyard " +
+                "to attach Spellweaver Volute to. If you can't, Spellweaver Volute remains on the battlefield " +
+                "attached to nothing and is then put into the graveyard the next time state-based " +
                 "actions are checked."
         )
         ruling(
             "2007-05-01",
             "Say Spellweaver Volute's ability triggers, then the enchanted instant card is exiled in response. " +
-                "When the Volute's ability resolves, it will check its last existence on the battlefield and " +
-                "identify the \"enchanted card\" as \"nothing,\" so no copy is created."
+                "Spellweaver Volute, which is now enchanting nothing, is put into its owner's graveyard as a " +
+                "state-based action. When the Volute's ability resolves, it will check its last existence on " +
+                "the battlefield and identify the \"enchanted card\" as \"nothing,\" so no copy is created."
         )
         ruling(
             "2007-05-01",
             "Say Spellweaver Volute's ability triggers, then Spellweaver Volute leaves the battlefield in " +
                 "response. Then the instant card that was enchanted is removed from the graveyard in response. " +
-                "When the Volute's ability resolves, it will identify the \"enchanted card\" as that instant " +
-                "card, so the card is copied and controller of the triggered ability may cast it."
+                "When the Volute's ability resolves, it will check its last existence on the battlefield " +
+                "and identify the \"enchanted card\" as that instant card, so the card is copied and controller of the triggered ability may cast it."
         )
     }
 }

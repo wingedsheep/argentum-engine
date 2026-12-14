@@ -4137,40 +4137,54 @@
                                 "type": "Gated",
                                 "gate": "Gate.MayDecide",
                                 "then": {
-                                    "type": "Gated",
-                                    "gate": {
-                                        "type": "Gate.DoAction",
-                                        "action": {
-                                            "type": "CastFromCollectionWithoutPayingCost",
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "SelectFromCollection",
                                             "from": "copy0",
-                                            "storeCastTo": "castCopy"
-                                        },
-                                        "successCriterion": {
-                                            "type": "SuccessCriterion.CollectionNonEmpty",
-                                            "name": "castCopy"
-                                        }
-                                    },
-                                    "then": {
-                                        "type": "Composite",
-                                        "effects": [
-                                            {
-                                                "type": "MoveToZone",
-                                                "target": "EnchantedPermanent",
-                                                "destination": "Exile",
-                                                "fromZone": "Graveyard"
+                                            "selection": {
+                                                "type": "ChooseSpell",
+                                                "required": true
                                             },
-                                            {
-                                                "type": "AttachToChosenHost",
-                                                "attachment": "Self",
-                                                "hostFilter": {
-                                                    "cardPredicates": [
-                                                        "IsInstant"
-                                                    ]
+                                            "storeSelected": "selected2"
+                                        },
+                                        {
+                                            "type": "Gated",
+                                            "gate": {
+                                                "type": "Gate.DoAction",
+                                                "action": {
+                                                    "type": "CastFromCollectionWithoutPayingCost",
+                                                    "from": "selected2",
+                                                    "storeCastTo": "castCopy"
                                                 },
-                                                "hostZone": "Graveyard"
+                                                "successCriterion": {
+                                                    "type": "SuccessCriterion.CollectionNonEmpty",
+                                                    "name": "castCopy"
+                                                }
+                                            },
+                                            "then": {
+                                                "type": "Composite",
+                                                "effects": [
+                                                    {
+                                                        "type": "MoveToZone",
+                                                        "target": "EnchantedPermanent",
+                                                        "destination": "Exile",
+                                                        "fromZone": "Graveyard"
+                                                    },
+                                                    {
+                                                        "type": "AttachToChosenHost",
+                                                        "attachment": "Self",
+                                                        "hostFilter": {
+                                                            "cardPredicates": [
+                                                                "IsInstant"
+                                                            ]
+                                                        },
+                                                        "hostZone": "Graveyard"
+                                                    }
+                                                ]
                                             }
-                                        ]
-                                    }
+                                        }
+                                    ]
                                 },
                                 "descriptionOverride": "You may cast the copy of the enchanted card without paying its mana cost. If you do, exile the enchanted card and attach Spellweaver Volute to another instant card in a graveyard."
                             }
@@ -4200,15 +4214,15 @@
             },
             {
                 "date": "2007-05-01",
-                "text": "After you finish casting it, the enchanted card is exiled and you must choose a new instant card in a graveyard to attach Spellweaver Volute to. If you can't, Spellweaver Volute remains on the battlefield attached to nothing and is then put into the graveyard the next time state-based actions are checked."
+                "text": "When you cast a sorcery spell, Spellweaver Volute's ability triggers. It will make a copy of the enchanted card. The copy will exist in the graveyard. You'll have the option to cast the copy. If you don't, the copy remains in the graveyard and ceases to exist the next time state-based actions are checked. If you do cast the copy, the copy is cast from the graveyard. After you finish casting it, the enchanted card is exiled and you must choose a new instant card in a graveyard to attach Spellweaver Volute to. If you can't, Spellweaver Volute remains on the battlefield attached to nothing and is then put into the graveyard the next time state-based actions are checked."
             },
             {
                 "date": "2007-05-01",
-                "text": "Say Spellweaver Volute's ability triggers, then the enchanted instant card is exiled in response. When the Volute's ability resolves, it will check its last existence on the battlefield and identify the \"enchanted card\" as \"nothing,\" so no copy is created."
+                "text": "Say Spellweaver Volute's ability triggers, then the enchanted instant card is exiled in response. Spellweaver Volute, which is now enchanting nothing, is put into its owner's graveyard as a state-based action. When the Volute's ability resolves, it will check its last existence on the battlefield and identify the \"enchanted card\" as \"nothing,\" so no copy is created."
             },
             {
                 "date": "2007-05-01",
-                "text": "Say Spellweaver Volute's ability triggers, then Spellweaver Volute leaves the battlefield in response. Then the instant card that was enchanted is removed from the graveyard in response. When the Volute's ability resolves, it will identify the \"enchanted card\" as that instant card, so the card is copied and controller of the triggered ability may cast it."
+                "text": "Say Spellweaver Volute's ability triggers, then Spellweaver Volute leaves the battlefield in response. Then the instant card that was enchanted is removed from the graveyard in response. When the Volute's ability resolves, it will check its last existence on the battlefield and identify the \"enchanted card\" as that instant card, so the card is copied and controller of the triggered ability may cast it."
             }
         ]
     },

@@ -101,10 +101,15 @@ object TargetSelection {
             // priced a creature card there below a land. It is worth what it would be once it
             // lands: [BoardPresence.spellValue]'s printed-stats reading, a land a flat little. It is
             // nobody's permanent, so it keeps the sign of one of ours. An instant or sorcery never
-            // lands; its mana value only orders such cards among themselves — the dearest is the
-            // best to cast again for free — and never past a permanent.
+            // lands; in a graveyard it is worth a little more than a land, the dearest most — the
+            // best to cast again for free. On the stack it stays unranked.
             -(BoardPresence.spellValue(state, projected, card, playerId, intents)
-                ?: if (card.isLand) OFF_BATTLEFIELD_LAND else card.manaValue * OFF_BATTLEFIELD_SPELL_PER_MANA)
+                ?: when {
+                    card.isLand -> OFF_BATTLEFIELD_LAND
+                    inAGraveyard(state, entityId) ->
+                        OFF_BATTLEFIELD_SPELL + card.manaValue * OFF_BATTLEFIELD_SPELL_PER_MANA
+                    else -> 0.0
+                })
         } else if (card != null && intents.isEnabled) {
             // Phase 6. This branch used to be a flat `0.0`, which meant an opponent's Oblivion
             // Ring ranked exactly as high as an untapped Forest and *equally* as high as nothing —
@@ -890,7 +895,10 @@ object TargetSelection {
     /** A land card off the battlefield, for [rank]: worth having back, less than any spell. */
     private const val OFF_BATTLEFIELD_LAND = 0.5
 
-    /** Per point of mana value of an instant or sorcery card off the battlefield: a tie-break, no more. */
+    /** An instant or sorcery card in a graveyard: a spell to use again beats a land. */
+    private const val OFF_BATTLEFIELD_SPELL = 0.6
+
+    /** Added to [OFF_BATTLEFIELD_SPELL] per point of mana value: a tie-break, no more. */
     private const val OFF_BATTLEFIELD_SPELL_PER_MANA = 0.01
 
     /**

@@ -7047,6 +7047,7 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   it last existed, including a token that has ceased to exist.
 - `EnchantedPermanent` — same `AttachedToComponent` resolution as `EnchantedCreature`, but type-agnostic; use for
   Auras that enchant non-creature permanents (e.g. Wellspring enchants a land: "gain control of enchanted land").
+  For an Aura on a card in a graveyard (Spellweaver Volute) it is that card.
 - `AttackedBy(attacker = TriggeringEntity)` — "the player or planeswalker [attacker] is attacking":
   the defender itself, so an attacked planeswalker is named rather than its controller (Raid
   Bombardment, Hellrider: `Triggers.a(Creature.youControl()).attacks()` +

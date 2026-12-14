@@ -11,6 +11,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.CopyOfComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.CopyCardIntoCollectionEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -50,11 +51,13 @@ class CopyCardIntoCollectionExecutor : EffectExecutor<CopyCardIntoCollectionEffe
             updatedCollections = mapOf(effect.storeAs to emptyList())
         )
 
-        val sourceId = context.resolveTarget(effect.source, state)
-            ?: departedHost(effect.source, state, context)
-            ?: return emptyResult
+        val present = context.resolveTarget(effect.source, state)
+        val sourceId = present ?: departedHost(effect.source, state, context) ?: return emptyResult
         val sourceCard = state.getEntity(sourceId)?.get<CardComponent>() ?: return emptyResult
-        val sourceZone = findEntityZone(state, sourceId) ?: return emptyResult
+        val currentZone = findEntityZone(state, sourceId)?.zoneType ?: return emptyResult
+        // A card the departed Aura enchanted is copied as it last was: in a graveyard, not in the
+        // hand or library it may have reached since (CR 608.2h, 707.12).
+        val copyZone = if (present == null && currentZone != Zone.BATTLEFIELD) Zone.GRAVEYARD else currentZone
 
         val controllerId = context.controllerId
 
@@ -74,7 +77,7 @@ class CopyCardIntoCollectionExecutor : EffectExecutor<CopyCardIntoCollectionEffe
         val (copyId, stateWithId) = state.newEntity()
         val newState = stateWithId
             .withEntity(copyId, container)
-            .addToZone(ZoneKey(controllerId, sourceZone.zoneType), copyId)
+            .addToZone(ZoneKey(controllerId, copyZone), copyId)
 
         return EffectResult.success(newState).copy(
             updatedCollections = mapOf(effect.storeAs to listOf(copyId))
