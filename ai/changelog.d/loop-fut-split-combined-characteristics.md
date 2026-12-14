@@ -1,1 +1,1 @@
-- #PRNUM The AI reads a split card's and a Room's mana value and colours from both halves in every zone, places it on the deck's curve at its cheaper half, splits lands for one half at a time, weighs a cast at the half it pays for, and keeps an opening hand for either half it can cast.
+- #5271 The AI reads a split card's and a Room's mana value and colours from both halves in every zone, places it on the deck's curve at its cheaper half, splits lands for one half at a time, weighs a cast at the half it pays for, and keeps an opening hand for either half it can cast.
