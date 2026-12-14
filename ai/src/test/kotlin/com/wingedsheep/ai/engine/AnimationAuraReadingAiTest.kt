@@ -82,5 +82,35 @@ class AnimationAuraReadingAiTest : ScenarioTestBase() {
                 game.state.projectedState.getController(host) shouldBe game.player1Id
             }
         }
+
+        test("Animate Artifact skips our creature and our mana value 0 artifact") {
+            val game = scenario()
+                .withPlayers()
+                .withTurnNumber(4)
+                .withActivePlayer(1)
+                .withLandsOnBattlefield(1, "Island", 4)
+                .withCardInHand(1, "Animate Artifact")
+                .withCardOnBattlefield(1, "Darksteel Colossus")
+                .withCardOnBattlefield(1, "Darksteel Citadel")
+                .withCardOnBattlefield(1, "Mind Stone")
+                .withCardInLibrary(1, "Island")
+                .withCardInLibrary(2, "Forest")
+                .build()
+                .advanceToPriority(1, Step.PRECOMBAT_MAIN)
+
+            val aura = game.state.getZone(game.player1Id, Zone.HAND)
+                .single { game.state.getEntity(it)?.get<CardComponent>()?.name == "Animate Artifact" }
+            val cast = GameSimulator(cardRegistry).getLegalActions(game.state, game.player1Id)
+                .first { (it.action as? CastSpell)?.cardId == aura }
+            val filled = TargetSelection.fillHeuristically(
+                game.state, cast, game.player1Id, fillPartialRequirements = true,
+                intents = IntentCatalog.of(cardRegistry), polarityFromEffect = true,
+            ) as CastSpell
+
+            val host = (filled.targets.single() as ChosenTarget.Permanent).entityId
+            withClue("it does nothing for an artifact creature and kills a mana value 0 artifact") {
+                game.state.getEntity(host)?.get<CardComponent>()?.name shouldBe "Mind Stone"
+            }
+        }
     }
 }

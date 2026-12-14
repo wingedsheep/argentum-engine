@@ -366,6 +366,10 @@ class IntentCatalog private constructor(private val registry: CardRegistry?) {
     fun spellHostSplit(cardName: String): HostSplit? =
         registry?.getCard(cardName)?.let { TargetPolarityAnalyzer.hostSplit(it, ::tokenDefinition) }
 
+    /** Which hosts the Aura called [cardName] raises a body on — see [HostAnimation]. Null for every other card. */
+    fun spellHostAnimation(cardName: String): HostAnimation? =
+        registry?.getCard(cardName)?.let(TargetPolarityAnalyzer::hostAnimation)
+
     /**
      * What the printed activated ability [abilityId] on the card called [cardName] does to the
      * permanent that card is attached to — Strands of Undeath's "{B}: Regenerate enchanted

@@ -29,7 +29,7 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
  *
  * - The upkeep trigger is Archon of Falling Stars' optional graveyard-to-battlefield return; an
  *   Aura returned this way is attached as it enters without targeting (rulings).
- * - The animation is March of the Machines' two group statics — Layer 4 [GrantCardType] CREATURE
+ * - The animation is two group statics — Layer 4 [GrantCardType] CREATURE
  *   and Layer 7b [SetBasePowerToughnessDynamicStatic] fed each permanent's own mana value — over
  *   the other non-Aura enchantments you control, both gated on
  *   [Conditions.YouControlAtLeast] five enchantments (Starfield itself counts toward the five).

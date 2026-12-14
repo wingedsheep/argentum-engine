@@ -3,6 +3,7 @@ package com.wingedsheep.ai.engine
 import com.wingedsheep.sdk.scripting.effects.PreventDamageEffect
 import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
+import com.wingedsheep.ai.engine.knowledge.HostAnimation
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.TargetPolarity
@@ -144,6 +145,16 @@ object TargetSelection {
             // removal ranking; [slotRanker] then gives a slot read as beneficial its own order.
             val polarity = polarities(state, action, intents).distinct().singleOrNull()
             if (polarity == TargetPolarity.BENEFICIAL) {
+                // An Aura that raises a body on its host (Animate Artifact) is wasted on a permanent it
+                // does nothing for: behind every host of ours that gets one, ahead of theirs.
+                hostAnimation(state, action, intents)?.let { animation ->
+                    return { entityId ->
+                        val manaValue = state.getEntity(entityId)?.get<CardComponent>()?.manaValue ?: 0
+                        if (animation.raisesBody(state.projectedState, entityId, manaValue) || isTheirs(state, entityId, playerId)) {
+                            -rank(state, entityId, playerId, intents)
+                        } else 0.0
+                    }
+                }
                 // Our best permanent first, theirs last; ourselves ahead of an opponent.
                 return { entityId -> -rank(state, entityId, playerId, intents) }
             }
@@ -182,6 +193,13 @@ object TargetSelection {
         val split = intents.spellHostSplit(name) ?: return null
         val projected = state.projectedState
         return { entityId -> split.polarityFor(split.trait.of(projected, entityId)) }
+    }
+
+    private fun hostAnimation(state: GameState, action: LegalAction, intents: IntentCatalog): HostAnimation? {
+        val cast = action.action as? CastSpell ?: return null
+        if (cast.castFaceDown || cast.faceIndex != null || cast.castFused) return null
+        val name = state.getEntity(cast.cardId)?.get<CardComponent>()?.name ?: return null
+        return intents.spellHostAnimation(name)
     }
 
     /** [rank] read for a candidate of one-sided [polarity], [RIGHT_SIDE] ahead when it sits on that side. */
@@ -252,16 +270,17 @@ object TargetSelection {
      * a slot whose own reading is [TargetPolarity.BENEFICIAL] beside a harmful one ("target creature
      * you control deals damage equal to its power to target creature you don't control") would
      * keep the removal ranking, which orders our own creatures worst first. That slot ranks our
-     * best first instead; every other slot keeps [actionRanker].
+     * best first instead; every other slot, and an action's only slot, keeps [actionRanker].
      */
     fun slotRanker(
         state: GameState,
         playerId: EntityId,
         intents: IntentCatalog,
         actionRanker: (EntityId) -> Double,
-        slotPolarity: TargetPolarity?,
+        slotPolarities: List<TargetPolarity>,
+        index: Int,
     ): (EntityId) -> Double =
-        if (slotPolarity == TargetPolarity.BENEFICIAL) { entityId -> -rank(state, entityId, playerId, intents) }
+        if (slotPolarities.size > 1 && slotPolarities.getOrNull(index) == TargetPolarity.BENEFICIAL) { entityId -> -rank(state, entityId, playerId, intents) }
         else actionRanker
 
     /**
@@ -695,7 +714,7 @@ object TargetSelection {
                 counts += 0
                 continue
             }
-            val picks = pick(state, info, worth, slotRanker(state, playerId, intents, rankTarget, slotPolarities.getOrNull(index)))
+            val picks = pick(state, info, worth, slotRanker(state, playerId, intents, rankTarget, slotPolarities, index))
             if (picks.isEmpty()) {
                 return if (targetInfos.drop(index).all { it.minTargets == 0 }) {
                     finish()

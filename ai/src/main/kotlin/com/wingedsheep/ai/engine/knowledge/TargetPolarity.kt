@@ -232,6 +232,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.targets.TargetSpellOrPermanent
 import com.wingedsheep.sdk.scripting.values.Aggregation
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
+import com.wingedsheep.sdk.scripting.values.EntityNumericProperty
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -278,6 +279,16 @@ enum class TargetPolarity {
  */
 data class HostSplit(val trait: HostTrait, val whenIs: TargetPolarity, val otherwise: TargetPolarity) {
     fun polarityFor(hostHasTrait: Boolean): TargetPolarity = if (hostHasTrait) whenIs else otherwise
+}
+
+/**
+ * Which hosts an Aura that raises a body on its host ([TargetPolarityAnalyzer.animatesHost]) does
+ * something for. Animate Artifact's "as long as enchanted artifact isn't a creature" [skipsCreatures],
+ * and a body "equal to its mana value" ([sizedByManaValue]) kills a host with mana value 0.
+ */
+data class HostAnimation(val skipsCreatures: Boolean, val sizedByManaValue: Boolean) {
+    fun raisesBody(projected: ProjectedState, entityId: EntityId, manaValue: Int): Boolean =
+        !(skipsCreatures && projected.isCreature(entityId)) && !(sizedByManaValue && manaValue == 0)
 }
 
 /** What a [HostSplit] asks of a candidate host, read off its projected characteristics. */
@@ -3583,6 +3594,25 @@ object TargetPolarityAnalyzer {
                     (it.power ?: 0) >= 2 && (it.toughness ?: 0) >= 2) ||
                     (it is SetBasePowerToughnessDynamicStatic && reachesHost(it.filter))
             }
+    }
+
+    /** What [card] asks of the host it animates, or null when it is no such Aura. */
+    fun hostAnimation(card: CardDefinition): HostAnimation? {
+        if (card.script.auraTarget == null || !animatesHost(card.script.staticAbilities)) return null
+        val parts = card.script.staticAbilities.flatMap { if (it is CompositeStaticAbility) it.abilities else listOf(it) }
+        return HostAnimation(
+            skipsCreatures = parts.any { part ->
+                part is GrantCardType && part.cardType == "CREATURE" &&
+                    part.filter.baseFilter.cardPredicates.any {
+                        it == CardPredicate.IsNoncreature || it == CardPredicate.Not(CardPredicate.IsCreature)
+                    }
+            },
+            sizedByManaValue = parts.any {
+                it is SetBasePowerToughnessDynamicStatic && it.toughness == DynamicAmount.EntityProperty(
+                    EffectTarget.AffectedEntity, EntityNumericProperty.ManaValue,
+                )
+            },
+        )
     }
 
     /**

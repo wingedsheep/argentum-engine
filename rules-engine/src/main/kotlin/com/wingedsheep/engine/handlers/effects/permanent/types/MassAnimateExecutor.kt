@@ -27,7 +27,8 @@ import kotlin.reflect.KClass
  * The dynamic P/T is resolved per affected permanent, so a formula like
  * `EntityProperty(AffectedEntity, ManaValue)` gives each animated permanent its own mana value —
  * not the source's. This is the one-shot "this effect continues until end of turn" companion to the
- * continuous group statics (GrantCardType + LoseAllAbilities + SetBasePowerToughnessDynamicStatic)
+ * continuous group statics (a CompositeStaticAbility of GrantCardType + LoseAllAbilities +
+ * SetBasePowerToughnessDynamicStatic)
  * used while the generating permanent (e.g. Titania's Song) is on the battlefield.
  */
 class MassAnimateExecutor(
