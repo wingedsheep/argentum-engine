@@ -5586,7 +5586,9 @@ object CardIntentAnalyzer {
             static.players == Player.Each -> setOf(IntentTag.SYMMETRIC_RULE)
             else -> emptySet()
         }
-        is CantAttack -> attackLockTags(static.filter)
+        // On the creature itself it is a drawback, usually conditional (Giant Turtle: "can't attack if
+        // it attacked during your last turn"), as "can't block" is below.
+        is CantAttack -> if (static.filter.scope == Scope.Self) setOf(IntentTag.COMBAT_RESTRICTION) else attackLockTags(static.filter)
         // "Your opponents can't block with creatures with even mana values" (Void Winnower), "creatures
         // your opponents control can't block": a lasting [CantBlockGroupEffect] on their side of the
         // table — evasion for every attacker you have, as the one-shot form reads.

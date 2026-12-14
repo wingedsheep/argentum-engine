@@ -1,0 +1,1 @@
+- #5258 The AI counts a creature's own "can't attack" clause (Giant Turtle) as a drawback when it judges and drafts the card, instead of missing it
