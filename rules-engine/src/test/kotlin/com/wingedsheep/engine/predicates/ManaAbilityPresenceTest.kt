@@ -85,7 +85,8 @@ class ManaAbilityPresenceTest : ScenarioTestBase() {
             val id = game.findPermanent("Presence mana land")!!
             game.state = game.state.updateEntity(id) { it.with(FaceDownComponent) }
             matches(game, "Presence mana land") shouldBe false
-            game.state = game.state.copy(grantedActivatedAbilities = listOf(GrantedActivatedAbility(id, mana, Duration.EndOfTurn)))
+            game.state = game.state.copy(grantedActivatedAbilities = listOf(
+                GrantedActivatedAbility(id, mana, Duration.EndOfTurn, timestamp = game.state.timestamp)))
             matches(game, "Presence mana land") shouldBe true
         }
         test("removed abilities use supplied projection and later grants still count") {

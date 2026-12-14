@@ -182,6 +182,20 @@ class GrantedAbilityTimestampTest : FunSpec({
         d.bare(spawn) shouldBe true
     }
 
+    test("a token's own mana ability is gone while it is face down, a granted one isn't") {
+        val d = driver()
+        val before = d.state.getBattlefield().toSet()
+        d.run(Effects.CreateToken(power = 0, toughness = 1, creatureTypes = setOf("Eldrazi", "Spawn"),
+            activatedAbilities = listOf(tapForMana)))
+        val spawn = (d.state.getBattlefield() - before).single()
+        d.removeSummoningSickness(spawn)
+        d.manaFrom(spawn) shouldBe true
+        d.replaceState(d.state.updateEntity(spawn) { it.with(FaceDownComponent) })
+        d.manaFrom(spawn) shouldBe false
+        d.give(tapForMana.copy(id = AbilityId("stamp-mana-granted")), spawn)
+        d.manaFrom(spawn) shouldBe true
+    }
+
     test("a face-down creature's granted dies trigger still looks back, unless a later removal took it") {
         for (removed in listOf(false, true)) {
             val d = driver()
