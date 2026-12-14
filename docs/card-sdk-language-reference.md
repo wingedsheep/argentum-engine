@@ -18361,8 +18361,9 @@ answer it and would silently return `false`.
     **your** hand" (`Zone.HAND`; negated, **Phage the Untouchable**), and addendum's "if you cast this
     spell". False for a player who stole the spell, and for a card cast from an opponent's hand. A
     *non-self* `EntersWithCounters` (`selfOnly = false`) evaluates it against the entering creature with
-    "you" as the replacement's controller: **Leonardo, Sewer Samurai** (`Zone.GRAVEYARD`) and **Mikey &
-    Don** (`Zone.LIBRARY`), "if you cast a spell this way, that creature enters with …".
+    "you" as the replacement's controller: **Mikey & Don** (`Zone.LIBRARY`). "If you cast a spell this
+    way, it enters with a finality counter" over a graveyard permission is the permission's own rider,
+    `MayCastFromGraveyard(entersWithCounter = …)` (**Leonardo, Sewer Samurai**).
   - `Conditions.WasCastFromHand` / `WasCastFromYourGraveyard` — "if this spell was cast from **your**
     hand" (**Approach of the Second Sun**), "if it was cast from your graveyard" (**Rocket-Powered Goblin
     Glider**). "Cast from anywhere other than your hand" is `All(WasCast, Not(WasCastFromHand))`, so a copy

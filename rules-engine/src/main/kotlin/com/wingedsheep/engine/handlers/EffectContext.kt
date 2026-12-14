@@ -503,6 +503,10 @@ data class EffectContext(
      */
     val spellCastBy: EntityId get() = originalCasterId ?: effectControllerId ?: controllerId
 
+    /** This context with "you" meaning [playerId], one player of an iteration; [effectControllerId] keeps the real one. */
+    fun forIteratedPlayer(playerId: EntityId): EffectContext =
+        copy(controllerId = playerId, effectControllerId = effectControllerId ?: controllerId)
+
     val activatedAbilityId: com.wingedsheep.sdk.scripting.AbilityId?
         get() = activatedAbility?.id
 

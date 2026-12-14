@@ -177,10 +177,18 @@ data class WasCast(
     val caster: Player? = null,
     val zoneOwner: Player? = null
 ) : Condition {
+    init {
+        require(zoneOwner == null || zone?.hasOwner == true) { "zoneOwner needs a zone each player has their own of" }
+    }
+
     override val description: String = describeCast(
         if (zone == null) "it" else "this spell", zone, caster, zoneOwner
     )
 }
+
+/** Whether each player has their own of this zone, so "your hand" names one. */
+internal val Zone.hasOwner: Boolean
+    get() = this == Zone.HAND || this == Zone.GRAVEYARD || this == Zone.LIBRARY
 
 /** "you cast it from your hand", "this spell was cast from a graveyard", "it was cast". */
 internal fun describeCast(subject: String, zone: Zone?, caster: Player?, zoneOwner: Player?): String = buildString {

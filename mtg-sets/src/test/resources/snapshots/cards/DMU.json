@@ -14482,10 +14482,19 @@
                     "gate": {
                         "type": "Gate.WhenCondition",
                         "condition": {
-                            "type": "IsInPhase",
-                            "phases": [
-                                "PRECOMBAT_MAIN",
-                                "POSTCOMBAT_MAIN"
+                            "type": "All",
+                            "conditions": [
+                                {
+                                    "type": "WasCast",
+                                    "caster": "You"
+                                },
+                                {
+                                    "type": "IsInPhase",
+                                    "phases": [
+                                        "PRECOMBAT_MAIN",
+                                        "POSTCOMBAT_MAIN"
+                                    ]
+                                }
                             ]
                         }
                     },

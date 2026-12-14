@@ -19,6 +19,7 @@ import com.wingedsheep.sdk.scripting.conditions.NotCondition
 import com.wingedsheep.sdk.scripting.conditions.NumberMatches
 import com.wingedsheep.sdk.scripting.conditions.NumberProperty
 import com.wingedsheep.sdk.scripting.conditions.WasCast as WasCastCondition
+import com.wingedsheep.sdk.scripting.conditions.hasOwner
 import com.wingedsheep.sdk.scripting.conditions.NoManaSpentToCast as NoManaSpentToCastCondition
 import com.wingedsheep.sdk.scripting.conditions.NoManaSpentToCastEntered as NoManaSpentToCastEnteredCondition
 import com.wingedsheep.sdk.scripting.conditions.SourceInZone as SourceInZoneCondition
@@ -1049,7 +1050,7 @@ object Conditions {
 
     /** [Player.You] for a zone each player has their own of; null for a shared one ("cast it from exile"). */
     private fun yoursIfOwned(zone: Zone?): Player? =
-        Player.You.takeIf { zone == Zone.HAND || zone == Zone.GRAVEYARD || zone == Zone.LIBRARY }
+        Player.You.takeIf { zone?.hasOwner == true }
 
     /**
      * "if it wasn't cast or no mana was spent to cast it" — the free-cast payoff clause.

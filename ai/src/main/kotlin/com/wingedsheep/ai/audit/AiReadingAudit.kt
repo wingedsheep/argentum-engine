@@ -511,9 +511,8 @@ object AiReadingAudit {
                             (ExpiringGrantWindow.shieldsFromDestructionThisTurn(leaf) && IntentTag.PROTECTION in intent.tags) ||
                             // The same over our creatures (Unbreakable Formation), with what its addendum
                             // hands those creatures: HoldPolicy lets the cast go while that extra is live.
-                            (IntentTag.PROTECTION in intent.tags && leaf is ForEachEffect && EffectWalker.leaves(spell).any {
-                                ExpiringGrantWindow.shieldsOurGroupFromDestructionThisTurn(it) && (it as ForEachEffect).space == leaf.space
-                            }) ||
+                            (IntentTag.PROTECTION in intent.tags && leaf is ForEachEffect &&
+                                ExpiringGrantWindow.groupShields(spell).any { it == (leaf.space as? IterationSpace.Group)?.filter }) ||
                             // A shield from opposing spells for the turn (Autumn's Veil, Veil of
                             // Summer's uncounterable half): HoldPolicy holds it for the counter or
                             // removal it answers.

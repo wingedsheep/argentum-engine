@@ -82,6 +82,10 @@ data class TriggeringEntityWasCast(
     val caster: Player? = null,
     val zoneOwner: Player? = null
 ) : Condition {
+    init {
+        require(zoneOwner == null || zone?.hasOwner == true) { "zoneOwner needs a zone each player has their own of" }
+    }
+
     override val description: String = "if " + describeCast("it", zone, caster, zoneOwner)
 }
 

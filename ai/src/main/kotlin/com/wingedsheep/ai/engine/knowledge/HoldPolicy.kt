@@ -33,6 +33,7 @@ import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.Gate
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 /**
  * "Is this the window for this card?" — the timing half of Phase 6.
@@ -585,8 +586,7 @@ class HoldPolicy(
     /**
      * Whether [cast] resolves a protection spent only if its permanent would leave before cleanup:
      * a death-return grant ([ExpiringGrantWindow.returnsFromDeathThisTurn]) or indestructible
-     * until end of turn ([ExpiringGrantWindow.shieldsFromDestructionThisTurn], Renegade's Getaway),
-     * on one permanent or over our creatures ([ExpiringGrantWindow.shieldsOurGroupFromDestructionThisTurn]).
+     * until end of turn ([ExpiringGrantWindow.shieldsFromDestructionThisTurn], Renegade's Getaway).
      */
     private fun castProtectsUntilCleanup(state: GameState, cast: CastSpell?): Boolean {
         if (cast == null) return false
@@ -595,19 +595,40 @@ class HoldPolicy(
         return castEffects(definition, cast)?.any { effect ->
             EffectWalker.payoffLeaves(effect).any {
                 ExpiringGrantWindow.returnsFromDeathThisTurn(it) || ExpiringGrantWindow.shieldsFromDestructionThisTurn(it) ||
-                    ExpiringGrantWindow.shieldsOurGroupFromDestructionThisTurn(it) ||
                     ExpiringGrantWindow.shieldsFromSpellsThisTurn(it)
             }
         } == true
     }
 
-    /** Whether [cast] shields our creatures as a group, so any of them in a fight is its window. */
-    private fun castShieldsOurGroup(state: GameState, cast: CastSpell): Boolean {
-        val name = state.getEntity(cast.cardId)?.get<CardComponent>()?.name ?: return false
-        val definition = intents.definition(name) ?: return false
-        return castEffects(definition, cast)?.any { effect ->
-            EffectWalker.payoffLeaves(effect).any(ExpiringGrantWindow::shieldsOurGroupFromDestructionThisTurn)
-        } == true
+    /** The groups of ours [cast] shields from destruction, when it surely does nothing else ([ExpiringGrantWindow.groupShields]). */
+    private fun castGroupShields(state: GameState, cast: CastSpell?): List<GroupFilter> {
+        if (cast == null) return emptyList()
+        val name = state.getEntity(cast.cardId)?.get<CardComponent>()?.name ?: return emptyList()
+        val definition = intents.definition(name) ?: return emptyList()
+        // Every mode chosen has to be a shield: one that isn't may be what the spell is cast for.
+        val shields = castEffects(definition, cast).orEmpty().map(ExpiringGrantWindow::groupShields)
+        return if (shields.any { it.isEmpty() }) emptyList() else shields.flatten()
+    }
+
+    /**
+     * When a spell that only shields a group of ours is worth its card: one of them is threatened on
+     * the stack or in a fight, or its conditional extra is live. Otherwise the shield expires unused.
+     */
+    private fun groupShieldVerdict(
+        state: GameState,
+        playerId: EntityId,
+        intent: CardIntent,
+        cast: CastSpell,
+        shields: List<GroupFilter>,
+    ): TimingVerdict {
+        if (conditionalExtraIsLive(state, playerId, cast)) return TimingVerdict.Neutral
+        val covered = ExpiringGrantWindow.coveredBy(state, playerId, shields, intents)
+        return when {
+            state.stack.isNotEmpty() -> responseWindowFor(state, playerId, intent, castTargets = covered)
+            covered.any { ExpiringGrantWindow.inFightNow(state, it) } -> TimingVerdict.Neutral
+            Patience.releasedOutright(state, state.projectedState, playerId) -> TimingVerdict.Neutral
+            else -> TimingVerdict.NoWindow
+        }
     }
 
     /**
@@ -855,6 +876,17 @@ class HoldPolicy(
         }
 
         val stackHasSomething = state.stack.isNotEmpty()
+        val groupShields = if (refuseUnspendableGrants && IntentTag.PROTECTION in intent.tags) {
+            castGroupShields(state, cast)
+        } else {
+            emptyList()
+        }
+        // What the shield would save, whatever its type: Heroic Intervention answers a planeswalker's removal.
+        val covered = if (stackHasSomething && groupShields.isNotEmpty()) {
+            ExpiringGrantWindow.coveredBy(state, playerId, groupShields, intents)
+        } else {
+            emptySet()
+        }
 
         return when {
             // A counterspell with nothing to counter is not a play, it is a discard.
@@ -881,11 +913,11 @@ class HoldPolicy(
             IntentTag.COMBAT_TRICK in intent.tags || (holdUnusablePumps && intent.expiringGroupPump) -> when {
                 (refuseUnspendableGrants || holdUnusablePumps) && cast != null &&
                     trickTargetSitsOutTheFight(state, playerId, cast, intent) ->
-                    responseWindowFor(state, playerId, intent)
+                    responseWindowFor(state, playerId, intent, castTargets = covered)
                 holdUnusablePumps && state.isActiveTurnFor(playerId) && state.step == Step.BEGIN_COMBAT ->
-                    responseWindowFor(state, playerId, intent)
+                    responseWindowFor(state, playerId, intent, castTargets = covered)
                 state.step in combatWindow -> TimingVerdict.Adjust(COMBAT_WINDOW)
-                else -> responseWindowFor(state, playerId, intent)
+                else -> responseWindowFor(state, playerId, intent, castTargets = covered)
             }
 
             // "Until end of turn, target creature gains 'when this creature dies, return it to its
@@ -904,12 +936,13 @@ class HoldPolicy(
                 stackHasSomething -> responseWindowFor(state, playerId, intent, castTargets = castPermanentTargets(cast))
                 cast!!.targets.any { (it as? ChosenTarget.Permanent)?.entityId?.let { id -> ExpiringGrantWindow.inFightNow(state, id) } == true } ->
                     TimingVerdict.Neutral
-                castShieldsOurGroup(state, cast) && state.projectedState.getBattlefieldControlledBy(playerId)
-                    .any { ExpiringGrantWindow.inFightNow(state, it) } -> TimingVerdict.Neutral
-                conditionalExtraIsLive(state, playerId, cast) -> TimingVerdict.Neutral
                 Patience.releasedOutright(state, state.projectedState, playerId) -> TimingVerdict.Neutral
                 else -> TimingVerdict.NoWindow
             }
+
+            // "Creatures you control gain indestructible until end of turn" (Unbreakable Formation): the
+            // same protection over a group, held for a threat to any of them.
+            groupShields.isNotEmpty() -> groupShieldVerdict(state, playerId, intent, cast!!, groupShields)
 
             // A permanent with flash, deployed where the ambush window is still ahead of us.
             //

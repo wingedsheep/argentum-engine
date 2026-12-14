@@ -13227,25 +13227,8 @@
             {
                 "type": "MayCastFromGraveyard",
                 "filter": "artifact",
-                "lifeCost": 3
-            }
-        ],
-        "replacementEffects": [
-            {
-                "type": "EntersWithCounters",
-                "counterType": "FINALITY",
-                "count": 1,
-                "condition": {
-                    "type": "WasCast",
-                    "zone": "Graveyard",
-                    "caster": "You",
-                    "zoneOwner": "You"
-                },
-                "appliesTo": {
-                    "type": "ZoneChangeEvent",
-                    "filter": "artifact ctrl:you",
-                    "to": "Battlefield"
-                }
+                "lifeCost": 3,
+                "entersWithCounter": "FINALITY"
             }
         ]
     },

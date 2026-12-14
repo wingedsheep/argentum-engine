@@ -48,7 +48,7 @@ val MikeyAndDonPartyPlanners = card("Mikey & Don, Party Planners") {
 
     // "If you cast a creature spell this way, it enters with an additional +1/+1 counter" — a
     // selfOnly = false EntersWithCounters gated on the entering creature being cast from the
-    // library (CastFromLibraryComponent + YouCastIt(LIBRARY)).
+    // library (CastFromLibraryComponent + YouCastIt(Zone.LIBRARY)).
     replacementEffect(
         EntersWithCounters(
             counterType = CounterType.PLUS_ONE_PLUS_ONE,

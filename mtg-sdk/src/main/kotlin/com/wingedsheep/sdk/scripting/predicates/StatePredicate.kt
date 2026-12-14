@@ -1756,8 +1756,8 @@ sealed interface StatePredicate {
      * that's the second spell cast this turn" is `WasCast(nthSpellThisTurn = 2)`. A copy that
      * wasn't cast has no position, and neither does a later copy of the Nth spell.
      *
-     * Stack-only: a permanent's "was cast" history is the `WasCast` / `WasCastFromZone`
-     * [com.wingedsheep.sdk.scripting.conditions] family instead.
+     * Stack-only: a permanent's "was cast" history is the
+     * [com.wingedsheep.sdk.scripting.conditions.WasCast] condition instead.
      */
     @SerialName("WasCast")
     @Serializable

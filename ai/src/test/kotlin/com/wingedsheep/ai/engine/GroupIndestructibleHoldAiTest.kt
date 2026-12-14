@@ -8,6 +8,7 @@ import com.wingedsheep.ai.engine.knowledge.TimingVerdict
 import com.wingedsheep.ai.puzzles.advanceToPriority
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
@@ -24,7 +25,7 @@ class GroupIndestructibleHoldAiTest : ScenarioTestBase() {
 
     private val intents by lazy { IntentCatalog.of(cardRegistry) }
 
-    private fun game(activePlayer: Int, step: Step, spell: String) = scenario().withPlayers()
+    private fun game(activePlayer: Int, step: Step, spell: String, attack: Boolean = false) = scenario().withPlayers()
         .withActivePlayer(activePlayer)
         .withCardOnBattlefield(1, "Grizzly Bears")
         .withCardInHand(1, spell)
@@ -33,7 +34,12 @@ class GroupIndestructibleHoldAiTest : ScenarioTestBase() {
         .withLandsOnBattlefield(2, "Swamp", 3)
         .withCardInLibrary(1, "Plains")
         .withCardInLibrary(2, "Swamp")
-        .build().advanceToPriority(activePlayer, step)
+        .build().let { game ->
+            if (!attack) return@let game.advanceToPriority(activePlayer, step)
+            game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+            game.declareAttackers(mapOf("Grizzly Bears" to 2)).error shouldBe null
+            game
+        }
 
     private fun verdict(game: TestGame, spell: String): TimingVerdict =
         HoldPolicy(intents, refuseUnspendableGrants = true).verdictFor(
@@ -56,6 +62,31 @@ class GroupIndestructibleHoldAiTest : ScenarioTestBase() {
                     TimingVerdict.Neutral
             }
             verdict(game(1, Step.PRECOMBAT_MAIN, "Flawless Maneuver"), "Flawless Maneuver") shouldBe TimingVerdict.NoWindow
+        }
+
+        test("a creature of ours in a fight is a window") {
+            val game = game(1, Step.DECLARE_ATTACKERS, "Flawless Maneuver", attack = true)
+            verdict(game, "Flawless Maneuver") shouldNotBe TimingVerdict.NoWindow
+        }
+
+        test("a spell that also leaves something behind isn't held for the shield") {
+            val bodies = game(2, Step.PRECOMBAT_MAIN, "Rootborn Defenses")
+            verdict(bodies, "Rootborn Defenses") shouldBe TimingVerdict.Neutral
+        }
+
+        test("a shield over permanents answers removal aimed at a noncreature one") {
+            val game = scenario().withPlayers()
+                .withActivePlayer(2)
+                .withCardOnBattlefield(1, "Renegade Map")
+                .withCardInHand(1, "Heroic Intervention")
+                .withLandsOnBattlefield(1, "Forest", 2)
+                .withCardInHand(2, "Shatter")
+                .withLandsOnBattlefield(2, "Mountain", 2)
+                .withCardInLibrary(1, "Forest")
+                .withCardInLibrary(2, "Mountain")
+                .build().advanceToPriority(2, Step.PRECOMBAT_MAIN)
+            game.castSpell(2, "Shatter", game.findPermanent("Renegade Map")!!).error shouldBe null
+            verdict(game, "Heroic Intervention") shouldNotBe TimingVerdict.NoWindow
         }
 
         test("The One Ring's protection from everything is protection") {

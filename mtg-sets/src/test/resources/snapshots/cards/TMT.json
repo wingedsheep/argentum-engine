@@ -5499,20 +5499,8 @@
                         }
                     ]
                 },
-                "duringYourTurnOnly": true
-            }
-        ],
-        "replacementEffects": [
-            {
-                "type": "EntersWithCounters",
-                "counterType": "FINALITY",
-                "count": 1,
-                "condition": {
-                    "type": "WasCast",
-                    "zone": "Graveyard",
-                    "caster": "You",
-                    "zoneOwner": "You"
-                }
+                "duringYourTurnOnly": true,
+                "entersWithCounter": "FINALITY"
             }
         ]
     },
