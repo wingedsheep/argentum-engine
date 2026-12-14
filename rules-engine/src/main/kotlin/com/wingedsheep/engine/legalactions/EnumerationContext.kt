@@ -55,12 +55,14 @@ class EnumerationContext(
     val predicateEvaluator: PredicateEvaluator,
     val conditionEvaluator: ConditionEvaluator,
     val turnManager: TurnManager,
-    val mode: EnumerationMode = EnumerationMode.FULL
+    val mode: EnumerationMode = EnumerationMode.FULL,
+    /** The pass this one reprices: what doesn't depend on prices is read from it, not recomputed. */
+    private val repriced: EnumerationContext? = null,
 ) {
     /** This pass again, pricing every spell for one way of paying its either/or additional costs. */
     fun withCostLeg(leg: Int): EnumerationContext = EnumerationContext(
         state, playerId, cardRegistry, manaSolver, costCalculator.withCostLeg(leg), predicateEvaluator,
-        conditionEvaluator, turnManager, mode,
+        conditionEvaluator, turnManager, mode, repriced = this,
     )
 
     val reservedLife: Int by lazy {
@@ -98,12 +100,14 @@ class EnumerationContext(
 
     // Available mana sources (cached per enumeration pass — avoids redundant battlefield scans)
     val availableManaSources: List<ManaSource> by lazy {
-        manaSolver.findAvailableManaSources(state, playerId)
+        repriced?.availableManaSources ?: manaSolver.findAvailableManaSources(state, playerId)
     }
 
     // Mana-relevant battlefield statics (aura color overrides, mana-ability grants, tap bonuses).
     // Built once per pass instead of once per permanent being labelled — see ManaStaticsIndex.
-    val manaStatics: ManaStaticsIndex by lazy { ManaStaticsIndex.build(state, cardRegistry, conditionEvaluator) }
+    val manaStatics: ManaStaticsIndex by lazy {
+        repriced?.manaStatics ?: ManaStaticsIndex.build(state, cardRegistry, conditionEvaluator)
+    }
 
     // Timing flags. CR 805.5a — on a shared team turn either teammate may take sorcery-speed
     // actions, so this is gated on the active *team*, not the single active player.
@@ -185,9 +189,9 @@ class EnumerationContext(
     // Cast restrictions — blanket, spell-independent locks (a Silence-style CantCastSpellsComponent
     // or a RestrictSpellsCastPerTurn per-turn limit). Cached once per enumeration pass.
     val cantCastSpells: Boolean by lazy {
-        state.bindingCastBans(playerId)
+        repriced?.cantCastSpells ?: (state.bindingCastBans(playerId)
             .any { it.spellFilter == com.wingedsheep.sdk.scripting.GameObjectFilter.Any } ||
-            castPermissionUtils.hasReachedSpellCastLimit(state, playerId)
+            castPermissionUtils.hasReachedSpellCastLimit(state, playerId))
     }
 
     // Loyalty-activation restriction (Revel in Silence etc.)
@@ -213,7 +217,7 @@ class EnumerationContext(
     // Whether any per-spell cast restriction (Mana Maze, PlayersCantCastSpells) is in play at all —
     // a cheap guard so cantCastSpell() stays O(1) when none exists (the common case).
     val perSpellCastRestrictionPresent: Boolean by lazy {
-        castPermissionUtils.anyPerSpellCastRestrictionPresent(state)
+        repriced?.perSpellCastRestrictionPresent ?: castPermissionUtils.anyPerSpellCastRestrictionPresent(state)
     }
 
     /**

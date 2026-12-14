@@ -117,7 +117,7 @@ class CastFromZoneEnumerator(
                 val leg = legsOf(offer).takeIf { it.size > 1 }?.getOrNull(index) ?: return@mapNotNull null
                 val action = offer.action as CastSpell
                 val label = legLabel(SpellCostEnumeration(legContext, action.cardId), leg)
-                (action to offer.description) to offer.copy(
+                action to offer.copy(
                     description = if (label == null) offer.description else "${offer.description} ($label)",
                     action = action.copy(additionalCostChoices = action.additionalCostChoices + leg.choices),
                 )
@@ -1333,16 +1333,18 @@ class CastFromZoneEnumerator(
             AdditionalCostData(description = it.description.replaceFirstChar(Char::uppercase), costType = "PayLife")
         }
         val info = withOthers(blight, withOthers(life, pickers))
-        fun AdditionalCostData.countingFromListed(): AdditionalCostData = copy(
-            genericBeforeReduction = if (reductionPerPick > 0) listedCost?.genericAmount else genericBeforeReduction,
-            alsoRequired = alsoRequired.map { it.countingFromListed() },
-        )
         return OwedCosts(
-            info?.countingFromListed(),
+            info?.countingFrom(listedCost),
             payable && (blight == null || blight.validBlightTargets.isNotEmpty()),
             maxOfferReduction(context, offer),
         )
     }
+
+    /** This payload with its per-pick discount counting down from [listedCost]. */
+    private fun AdditionalCostData.countingFrom(listedCost: ManaCost?): AdditionalCostData = copy(
+        genericBeforeReduction = if (reductionPerPick > 0) listedCost?.genericAmount else genericBeforeReduction,
+        alsoRequired = alsoRequired.map { it.countingFrom(listedCost) },
+    )
 
     /** Paying [life] as the cast's alternative cost, with the [others] it owes. */
     private fun payLifeData(life: Int, others: AdditionalCostData?): AdditionalCostData? =
@@ -1350,14 +1352,18 @@ class CastFromZoneEnumerator(
 
     /**
      * One payload for what a permission charges and the [others] the spell itself asks for. A life
-     * payment has no picker, and the client and the AI only open pickers behind a leading one, so it is
-     * named in the first picker's description instead of taking its place.
+     * payment has no picker, and the client and the AI open one for every entry behind a leading one, so
+     * whichever side it is on it is named in the first picker's description instead of taking a place.
      */
     private fun withOthers(permission: AdditionalCostData?, others: AdditionalCostData?): AdditionalCostData? = when {
         permission == null -> others
         others == null -> permission
         permission.costType in PICKERLESS_COSTS ->
             others.copy(description = "${permission.description} and ${others.description.replaceFirstChar { it.lowercase() }}")
+        others.costType in PICKERLESS_COSTS -> permission.copy(
+            description = "${permission.description} and ${others.description.replaceFirstChar { it.lowercase() }}",
+            alsoRequired = permission.alsoRequired + others.alsoRequired,
+        )
         else -> permission.copy(alsoRequired = permission.alsoRequired + others.copy(alsoRequired = emptyList()) + others.alsoRequired)
     }
 
@@ -3393,8 +3399,13 @@ class CastFromZoneEnumerator(
                         fromZone = sourceZone?.let { zone -> Zone.entries.firstOrNull { it.name == zone } },
                     )
                     val targetReqs = kickedPricing.targetRequirements
-                    val kickedCost = kickedPricing.cost
-                    val kickedCostByTargetCount = kickedPricing.costByTargetCount
+                    // What the plain cast owes is owed kicked too: its pickers ride along, and a discount
+                    // picked while casting comes off the kicked price.
+                    val castReduction = owedCosts(context, cardId, cardDef, kickedPricing.cost).maxReduction
+                    val castCostInfo = originalAction.additionalCostInfo?.countingFrom(kickedPricing.cost)
+                    val kickedCost = kickedPricing.cost.reduceGeneric(castReduction)
+                    val kickedCostByTargetCount = if (castReduction == 0) kickedPricing.costByTargetCount
+                        else kickedPricing.costByTargetCount?.mapValues { ManaCost.parse(it.value).reduceGeneric(castReduction).toString() }
                     // This enumerator only enumerates non-hand-zone casts (command, library, exile,
                     // graveyard, …) — `sourceZone` is never "HAND" here. Mark accordingly so
                     // [ManaRestriction.CastFromNonHandOnly] mana is eligible for the kicked variant.
@@ -3563,7 +3574,7 @@ class CastFromZoneEnumerator(
                                     manaCostString = kickedCostString,
                                     manaCostByTargetCount = kickedCostByTargetCount,
                                     autoTapPreview = kickedAutoTapPreview,
-                                    additionalCostInfo = kickerCostInfo,
+                                    additionalCostInfo = withOthers(castCostInfo, kickerCostInfo),
                                     requiresDamageDistribution = kickerRequiresDamageDistribution,
                                     totalDamageToDistribute = kickerTotalDamage,
                                     minDamagePerTarget = kickerMinDamagePerTarget,
@@ -3590,7 +3601,7 @@ class CastFromZoneEnumerator(
                                     manaCostString = kickedCostString,
                                     manaCostByTargetCount = kickedCostByTargetCount,
                                     autoTapPreview = kickedAutoTapPreview,
-                                    additionalCostInfo = kickerCostInfo,
+                                    additionalCostInfo = withOthers(castCostInfo, kickerCostInfo),
                                     requiresDamageDistribution = kickerRequiresDamageDistribution,
                                     totalDamageToDistribute = kickerTotalDamage,
                                     minDamagePerTarget = kickerMinDamagePerTarget,
@@ -3613,7 +3624,7 @@ class CastFromZoneEnumerator(
                             manaCostString = kickedCostString,
                             manaCostByTargetCount = kickedCostByTargetCount,
                             autoTapPreview = kickedAutoTapPreview,
-                            additionalCostInfo = kickerCostInfo,
+                            additionalCostInfo = withOthers(castCostInfo, kickerCostInfo),
                             sourceZone = sourceZone,
                             additionalLifeCost = originalAction.additionalLifeCost
                         ))

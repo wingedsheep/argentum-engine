@@ -1,11 +1,13 @@
 package com.wingedsheep.engine.mechanics
 
 import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.core.PaymentStrategy
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.state.components.player.MayCastCreaturesFromGraveyardWithForageComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.mtg.sets.definitions.blc.cards.ZinniaValleysVoice
 import com.wingedsheep.mtg.sets.definitions.dom.cards.TorgaarFamineIncarnate
 import com.wingedsheep.mtg.sets.definitions.ecl.cards.CinderStrike
 import com.wingedsheep.mtg.sets.definitions.eld.cards.DeafeningSilence
@@ -13,6 +15,7 @@ import com.wingedsheep.mtg.sets.definitions.eld.cards.EmberethShieldbreaker
 import com.wingedsheep.mtg.sets.definitions.eoe.cards.TimelineCuller
 import com.wingedsheep.mtg.sets.definitions.hob.cards.MyPrecious
 import com.wingedsheep.mtg.sets.definitions.inv.cards.ManaMaze
+import com.wingedsheep.mtg.sets.definitions.lrw.cards.SilvergillAdept
 import com.wingedsheep.mtg.sets.definitions.mh3.cards.LethalThrowdown
 import com.wingedsheep.mtg.sets.definitions.mid.cards.EatenAlive
 import com.wingedsheep.mtg.sets.definitions.mid.cards.LierDiscipleOfTheDrowned
@@ -65,12 +68,18 @@ class CastOfferLegalityTest : FunSpec({
         staticAbility { ability = MayCastSelfFromZones(listOf(Zone.GRAVEYARD)) }
     }
 
+    val food = card("Test Food") {
+        manaCost = "{1}"
+        typeLine = "Artifact — Food"
+    }
+
     fun driver() = GameTestDriver().apply {
         registerCards(TestCards.all + listOf(
             DeafeningSilence, ManaMaze, EmberethShieldbreaker, MyPrecious, BatteringCraghorn, LierDiscipleOfTheDrowned, FutureSight,
             EatenAlive, DemandAnswers, LethalThrowdown, DuskMangler, CinderStrike, UnderworldBreach, TorgaarFamineIncarnate,
             ScottyMiracleWorker, ExtusOriqOverlord, TimelineCuller, BayouGroff,
-            redSpell, blackSpell, graveTorgaar,
+            SilvergillAdept, ZinniaValleysVoice,
+            redSpell, blackSpell, graveTorgaar, food,
         ))
         initMirrorMatch(deck = Deck.of("Swamp" to 40), skipMulligans = true, startingPlayer = 0)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
@@ -333,5 +342,52 @@ class CastOfferLegalityTest : FunSpec({
         ))
         d.getGraveyard(d.player1) shouldContain bears
         d.getExile(d.player1) shouldContainExactlyInAnyOrder exiled
+    }
+
+    test("offspring paid from the library top keeps each half of Silvergill Adept's either/or") {
+        val d = driver()
+        d.putPermanentOnBattlefield(d.player1, "Future Sight")
+        d.putCreatureOnBattlefield(d.player1, "Zinnia, Valley's Voice")
+        val merfolk = d.putCardInHand(d.player1, "Silvergill Adept")
+        val adept = d.putCardOnTopOfLibrary(d.player1, "Silvergill Adept")
+        d.giveMana(d.player1, Color.BLUE, 7)
+
+        val offspring = d.casts(adept).filter { it.actionType == "CastWithKicker" }
+        offspring.map { it.additionalCostInfo?.costType to it.manaCostString } shouldContainExactlyInAnyOrder
+            listOf("RevealCard" to "{3}{U}", null to "{6}{U}")
+        val reveal = offspring.single { it.additionalCostInfo != null }
+        d.submitSuccess((reveal.action as CastSpell).copy(
+            additionalCostPayment = AdditionalCostPayment(revealedCards = listOf(merfolk)),
+            paymentStrategy = PaymentStrategy.FromPool,
+        ))
+    }
+
+    test("foraging for Dusk Mangler and paying its life asks only for the forage") {
+        val d = driver()
+        d.addComponent(d.player1, MayCastCreaturesFromGraveyardWithForageComponent())
+        val exiled = List(3) { d.putCardInGraveyard(d.player1, "Swamp") }
+        val mangler = d.putCardInGraveyard(d.player1, "Dusk Mangler")
+        d.giveMana(d.player1, Color.BLACK, 7)
+
+        val offer = d.casts(mangler).single { (it.action as CastSpell).additionalCostChoices.values.single() == 2 }
+        // The client opens a picker for every entry, and paying life has none.
+        offer.additionalCostInfo!!.costType shouldBe "ExileFromGraveyard"
+        offer.additionalCostInfo!!.alsoRequired shouldBe emptyList()
+        offer.additionalCostInfo!!.description.endsWith("and pay 4 life") shouldBe true
+        d.submitSuccess((offer.action as CastSpell).copy(additionalCostPayment = AdditionalCostPayment(exiledCards = exiled)))
+        d.getLifeTotal(d.player1) shouldBe 16
+    }
+
+    test("with two ways to forage, a half that can't be paid isn't left greyed beside one that can") {
+        val d = driver()
+        d.addComponent(d.player1, MayCastCreaturesFromGraveyardWithForageComponent())
+        d.putCreatureOnBattlefield(d.player1, "Grizzly Bears")
+        d.putPermanentOnBattlefield(d.player1, "Test Food")
+        repeat(3) { d.putCardInGraveyard(d.player1, "Swamp") }
+        val groff = d.putCardInGraveyard(d.player1, "Bayou Groff")
+        d.giveMana(d.player1, Color.GREEN, 2)
+
+        val offers = d.legalActions(d.player1).filter { (it.action as? CastSpell)?.cardId == groff }
+        offers.map { it.affordable } shouldBe listOf(true, true)
     }
 })
