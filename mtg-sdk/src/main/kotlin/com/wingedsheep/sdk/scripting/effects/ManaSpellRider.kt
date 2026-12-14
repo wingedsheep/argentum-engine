@@ -16,10 +16,25 @@ import kotlinx.serialization.Serializable
  *
  * The set of riders consumed during payment is collected by the cast pipeline and
  * applied to the spell as it goes on the stack.
+ *
+ * Mana isn't the only thing that can attach one: [GrantNextSpellRiderEffect] hands it to the next
+ * matching spell, and a top-of-library cast permission to the spells cast through it
+ * ([com.wingedsheep.sdk.scripting.PlayLandsAndCastFilteredFromTopOfLibrary.castThisWayRider]).
  */
 @Serializable
 sealed interface ManaSpellRider {
     val description: String
+
+    /** Which spells the rider does anything for. */
+    val spellFilter: GameObjectFilter
+
+    /** What the rider does, without what attached it: "it gains haste until end of turn". */
+    val outcome: String
+
+    /** The rider worded for a cast permission: "If you cast a creature spell this way, …". */
+    val castThisWayDescription: String
+        get() = "If you cast ${if (spellFilter == GameObjectFilter.Any) "a" else article(spellFilter.description)} " +
+            "spell this way, $outcome"
 
     /**
      * "That spell can't be countered." (Cavern of Souls, with the default [spellFilter].)
@@ -36,11 +51,13 @@ sealed interface ManaSpellRider {
     @SerialName("MakesSpellUncounterable")
     @Serializable
     data class MakesSpellUncounterable(
-        val spellFilter: GameObjectFilter = GameObjectFilter.Any
+        override val spellFilter: GameObjectFilter = GameObjectFilter.Any
     ) : ManaSpellRider {
+        override val outcome: String get() = "that spell can't be countered"
+
         override val description: String =
-            if (spellFilter == GameObjectFilter.Any) "That spell can't be countered"
-            else "If that mana is spent on ${article(spellFilter.description)} spell, that spell can't be countered"
+            if (spellFilter == GameObjectFilter.Any) outcome.replaceFirstChar { it.uppercase() }
+            else "If that mana is spent on ${article(spellFilter.description)} spell, $outcome"
     }
 
     /**
@@ -61,6 +78,11 @@ sealed interface ManaSpellRider {
     @SerialName("ScryOnSharedTypeWithCommander")
     @Serializable
     data class ScryOnSharedTypeWithCommander(val amount: Int = 1) : ManaSpellRider {
+        override val spellFilter: GameObjectFilter get() = GameObjectFilter.Creature
+
+        override val outcome: String
+            get() = "if it shares a creature type with your commander, scry $amount"
+
         override val description: String =
             "When that mana is spent to cast a creature spell that shares a creature type with your commander, scry $amount"
     }
@@ -92,12 +114,13 @@ sealed interface ManaSpellRider {
     @SerialName("TriggersWhenSpent")
     @Serializable
     data class TriggersWhenSpent(
-        val spellFilter: GameObjectFilter,
+        override val spellFilter: GameObjectFilter,
         val effect: Effect,
     ) : ManaSpellRider {
+        override val outcome: String get() = effect.description.replaceFirstChar { it.lowercase() }
+
         override val description: String =
-            "When you spend this mana to cast ${article(spellFilter.description)} spell, " +
-                effect.description.replaceFirstChar { it.lowercase() }
+            "When you spend this mana to cast ${article(spellFilter.description)} spell, $outcome"
     }
 
     /**
@@ -130,7 +153,7 @@ sealed interface ManaSpellRider {
     @Serializable
     data class GrantsKeywordWhenSpent(
         val keyword: String,
-        val spellFilter: GameObjectFilter,
+        override val spellFilter: GameObjectFilter,
         val duration: Duration = Duration.EndOfTurn,
     ) : ManaSpellRider {
         init {
@@ -142,10 +165,12 @@ sealed interface ManaSpellRider {
         constructor(keyword: Keyword, spellFilter: GameObjectFilter, duration: Duration = Duration.EndOfTurn) :
             this(keyword.name, spellFilter, duration)
 
-        override val description: String =
-            "If that mana is spent on ${article(spellFilter.description)} spell, it gains " +
-                keyword.lowercase().replace('_', ' ') +
+        override val outcome: String
+            get() = "it gains " + keyword.lowercase().replace('_', ' ') +
                 (if (duration == Duration.Permanent) "" else " until end of turn")
+
+        override val description: String =
+            "If that mana is spent on ${article(spellFilter.description)} spell, $outcome"
     }
 
     /**
@@ -172,7 +197,7 @@ sealed interface ManaSpellRider {
     @SerialName("EntersWithCountersWhenSpent")
     @Serializable
     data class EntersWithCountersWhenSpent(
-        val spellFilter: GameObjectFilter,
+        override val spellFilter: GameObjectFilter,
         val counterType: CounterType = CounterType.PLUS_ONE_PLUS_ONE,
         val count: Int = 1,
     ) : ManaSpellRider {
@@ -180,10 +205,13 @@ sealed interface ManaSpellRider {
             require(count > 0) { "EntersWithCountersWhenSpent needs a positive count, got $count" }
         }
 
-        override val description: String =
-            "If that mana is spent on ${article(spellFilter.description)} spell, that creature enters with " +
+        override val outcome: String
+            get() = "that creature enters with " +
                 (if (count == 1) "an additional ${counterType.printed} counter" else "$count additional ${counterType.printed} counters") +
                 " on it"
+
+        override val description: String =
+            "If that mana is spent on ${article(spellFilter.description)} spell, $outcome"
     }
 }
 

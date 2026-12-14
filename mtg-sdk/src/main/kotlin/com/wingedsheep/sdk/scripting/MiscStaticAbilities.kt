@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
 import com.wingedsheep.sdk.scripting.effects.ManaSpentAsAnyColor
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
@@ -730,13 +731,11 @@ data class PlayFromTopWithAlternativeCost(
  *   through this permission — Falco Spara, Pactweaver's "by removing a counter from a creature you
  *   control in addition to paying their other costs". Not owed when another cost-free permission
  *   (Future Sight, a costless grant) also covers the card. Null for none.
- * @property castThisWayKeyword The cast-this-way rider: a spell cast from the top through this
- *   permission gains this keyword, and the permanent it becomes keeps it for
- *   [castThisWayKeywordDuration] — Thundermane Dragon's "If you cast a creature spell this way, it
- *   gains haste until end of turn". Frozen onto the spell as it is cast, so it holds even if the
- *   granting permanent leaves before the spell resolves; a spell that never resolves carries
- *   nothing. Null for none.
- * @property castThisWayKeywordDuration How long the resulting permanent keeps [castThisWayKeyword].
+ * @property castThisWayRider What a spell cast from the top through this permission gets — Thundermane
+ *   Dragon's "If you cast a creature spell this way, it gains haste until end of turn". The rider's
+ *   own filter is the printed "a creature spell". Frozen onto the spell as it is cast, so it holds
+ *   even if the granting permanent leaves before the spell resolves; a spell that never resolves
+ *   carries nothing. Null for none.
  */
 @SerialName("CastSpellTypesFromTopOfLibrary")
 @Serializable
@@ -749,15 +748,14 @@ data class CastSpellTypesFromTopOfLibrary(
      */
     val maxCastsPerTurn: Int? = null,
     val additionalCost: AdditionalCost? = null,
-    val castThisWayKeyword: Keyword? = null,
-    val castThisWayKeywordDuration: Duration = Duration.EndOfTurn,
+    val castThisWayRider: ManaSpellRider? = null,
 ) : StaticAbility {
     init {
         // The engine grants the rider whenever this permission covers the cast and no other route
         // (a card-specific MayPlay, a payment-changing play-from-top grant) takes it over; a limit
         // or extra cost would need the rider tied to the use that is actually charged.
-        require(castThisWayKeyword == null || (maxCastsPerTurn == null && additionalCost == null)) {
-            "castThisWayKeyword is only supported on unlimited, cost-free top-of-library permissions"
+        require(castThisWayRider == null || (maxCastsPerTurn == null && additionalCost == null)) {
+            "castThisWayRider is only supported on unlimited, cost-free top-of-library permissions"
         }
     }
     override val description: String = buildString {
@@ -770,11 +768,7 @@ data class CastSpellTypesFromTopOfLibrary(
             append(" by ${additionalCost.description.replaceFirstChar { it.lowercase() }} in addition to paying their other costs")
         }
         append(".")
-        if (castThisWayKeyword != null) {
-            append(" If you cast a spell this way, it gains ${castThisWayKeyword.displayName.lowercase()}")
-            castThisWayKeywordDuration.description.takeIf { it.isNotEmpty() }?.let { append(" $it") }
-            append(".")
-        }
+        if (castThisWayRider != null) append(" ${castThisWayRider.castThisWayDescription}.")
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
@@ -886,18 +880,24 @@ data object PlayersRevealTopOfLibrary : StaticAbility {
  *   Defaults to every land; Isu the Abominable narrows it to snow lands ("you may play snow lands and
  *   cast snow spells from the top of your library"). Evaluated against the card in the library, so
  *   only printed characteristics are seen.
+ * @property castThisWayRider What a spell cast from the top through this permission gets — Mikey & Don,
+ *   Party Planners' "If you cast a creature spell this way, that creature enters with an additional
+ *   +1/+1 counter on it". The same axis as [CastSpellTypesFromTopOfLibrary.castThisWayRider]: frozen
+ *   onto the spell as it is cast, and never given to a spell cast from the top by another route.
  */
 @SerialName("PlayLandsAndCastFilteredFromTopOfLibrary")
 @Serializable
 data class PlayLandsAndCastFilteredFromTopOfLibrary(
     val spellFilter: GameObjectFilter?,
-    val landFilter: GameObjectFilter = GameObjectFilter.Land
+    val landFilter: GameObjectFilter = GameObjectFilter.Land,
+    val castThisWayRider: ManaSpellRider? = null,
 ) : StaticAbility {
     override val description: String = buildString {
         append("You may play ")
         append(if (landFilter == GameObjectFilter.Land) "lands" else "${landFilter.description}s")
         if (spellFilter != null) append(" and cast spells matching ${spellFilter.description}")
         append(" from the top of your library.")
+        if (castThisWayRider != null) append(" ${castThisWayRider.castThisWayDescription}.")
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newSpellFilter = spellFilter?.applyTextReplacement(replacer)

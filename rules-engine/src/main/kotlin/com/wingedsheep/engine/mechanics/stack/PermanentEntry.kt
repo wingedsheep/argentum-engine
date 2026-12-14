@@ -368,8 +368,7 @@ internal class PermanentEntry(
             updated = updated.with(com.wingedsheep.engine.state.components.battlefield.CastFromGraveyardComponent)
         }
 
-        // Track if this permanent was cast from a library (e.g. "cast from the top of your
-        // library" permissions — Mikey & Don's +1/+1 rider on creatures cast this way).
+        // Track if this permanent was cast from a library ("if you cast it from your library").
         if (spellComponent.castFromZone == Zone.LIBRARY) {
             updated = updated.with(com.wingedsheep.engine.state.components.battlefield.CastFromLibraryComponent)
         }

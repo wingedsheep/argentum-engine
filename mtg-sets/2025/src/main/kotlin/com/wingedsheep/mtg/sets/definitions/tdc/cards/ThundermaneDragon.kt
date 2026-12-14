@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.CastSpellTypesFromTopOfLibrary
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.LookAtTopOfLibrary
+import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
 
 /**
  * Thundermane Dragon — Tarkir: Dragonstorm Commander #38 (canonical printing)
@@ -16,7 +17,7 @@ import com.wingedsheep.sdk.scripting.LookAtTopOfLibrary
  * You may cast creature spells with power 4 or greater from the top of your library. If you cast
  * a creature spell this way, it gains haste until end of turn.
  *
- * The haste is the permission's cast-this-way rider (`castThisWayKeyword`), frozen onto the spell
+ * The haste is the permission's cast-this-way rider (`castThisWayRider`), frozen onto the spell
  * as it is cast, so the creature keeps it even if the Dragon leaves before the spell resolves.
  */
 val ThundermaneDragon = card("Thundermane Dragon") {
@@ -38,7 +39,7 @@ val ThundermaneDragon = card("Thundermane Dragon") {
     staticAbility {
         ability = CastSpellTypesFromTopOfLibrary(
             filter = GameObjectFilter.Creature.powerAtLeast(4),
-            castThisWayKeyword = Keyword.HASTE,
+            castThisWayRider = ManaSpellRider.GrantsKeywordWhenSpent(Keyword.HASTE, GameObjectFilter.Creature),
         )
     }
 

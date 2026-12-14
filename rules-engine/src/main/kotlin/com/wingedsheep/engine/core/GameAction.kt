@@ -233,7 +233,15 @@ data class CastSpell(
      * as fully as they legally can, earlier groups first. A client that knows the boundaries should
      * send them; an inferred split is the legal one, but not always the one the player meant.
      */
-    val targetGroupCounts: List<Int>? = null
+    val targetGroupCounts: List<Int>? = null,
+    /**
+     * Which cast-this-way rider the caster wants when several top-of-library permissions with
+     * different riders cover this spell (Mikey & Don's counter, Thundermane Dragon's haste): a spell
+     * is cast through one permission, so it gets one of them. The enumerator offers one cast per
+     * rider. `null` lets the engine pick. Only a permission that really covers the cast supplies a
+     * rider, so naming any other one does nothing.
+     */
+    val topLibraryCastRider: com.wingedsheep.sdk.scripting.effects.ManaSpellRider? = null,
 ) : GameAction
 
 /**

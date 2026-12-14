@@ -15354,7 +15354,7 @@ concerns — the `ClientStateTransformer` reveals the top card for `PlayFromTopO
   controller (`target = EffectTarget.Controller`, so it outlives Xanathar)
   `PlayFromTopWithAlternativeCost(libraryOwner = opponent, withAnyManaColor = true)` plus
   `LookAtTopOfLibrary(libraryOwner = opponent)` until end of turn.
-- `PlayLandsAndCastFilteredFromTopOfLibrary(spellFilter, landFilter = GameObjectFilter.Land)` — like
+- `PlayLandsAndCastFilteredFromTopOfLibrary(spellFilter, landFilter = GameObjectFilter.Land, castThisWayRider = null)` — like
   `PlayFromTopOfLibrary` but only spells matching `spellFilter` are castable (`null` = lands only),
   only lands matching `landFilter` are playable, and **no public reveal** (pair with
   `LookAtTopOfLibrary` to let just the controller see). `landFilter` is checked against the card's
@@ -15367,7 +15367,21 @@ concerns — the `ClientStateTransformer` reveals the top card for `PlayFromTopO
   `ConditionalStaticAbility` wrapper — the play/cast-from-top readers unwrap the conditional and
   evaluate its gate against the granting permanent, so the permission can be time-restricted (The
   Lunar Whale: `condition = Conditions.SourceAttackedThisTurn` — only after the Whale attacked).
-- `CastSpellTypesFromTopOfLibrary(filter, maxCastsPerTurn?)` — cast only matching spell types from
+  `castThisWayRider` (also on `CastSpellTypesFromTopOfLibrary`) is a [`ManaSpellRider`](#manaspellrider)
+  given to a spell cast through this permission — "If you cast a creature spell this way, …". Put the
+  printed "creature spell" on the rider's own filter: Mikey & Don, Party Planners =
+  `ManaSpellRider.EntersWithCountersWhenSpent(GameObjectFilter.Creature)`, Thundermane Dragon =
+  `ManaSpellRider.GrantsKeywordWhenSpent(Keyword.HASTE, GameObjectFilter.Creature)`. It is frozen onto
+  the spell as it is cast, so it holds if the granting permanent leaves first. A spell cast from the
+  top through another permission alone gets nothing, nor does one that isn't a spell the permission
+  allows as cast (a face-down card, another face), nor a cast the engine routes through a card-specific
+  MayPlay or a payment-changing `PlayFromTopWithAlternativeCost` (Bolas's Citadel, Gwenom). When a
+  rider-free permission also covers the card the rider still applies (the caster would choose it); a
+  spell covered by several rider-bearing permissions gets one rider, and when they differ the caster
+  picks: each is offered as its own cast (`CastSpell.topLibraryCastRider`).
+  Don't spell this wording as `EntersWithCounters` + `YouCastIt(Zone.LIBRARY)`, which catches every
+  cast from the library and is lost with the permanent.
+- `CastSpellTypesFromTopOfLibrary(filter, maxCastsPerTurn?, additionalCost?, castThisWayRider?)` — cast only matching spell types from
   the top; no land play, no full public reveal. `maxCastsPerTurn` limits each granting permanent's
   permission independently and resets at cleanup; when that permanent leaves and returns, the new
   object has a fresh allowance. (Precognition Field = unlimited instants/sorceries; Johann,
@@ -15385,15 +15399,8 @@ concerns — the `ClientStateTransformer` reveals the top card for `PlayFromTopO
   `CastSpellTypesFromTopOfLibrary(GameObjectFilter.Creature.withChosenSubtype())` + `EntersWithChoice(
   CREATURE_TYPE)`; a changeling card matches any chosen type, no choice matches nothing), and
   `sharingCardTypeWithLinkedExile()` its linked-exile pile (Cemetery Illuminator).
-  `castThisWayKeyword` (+ `castThisWayKeywordDuration`, default `Duration.EndOfTurn`) is the
-  cast-this-way rider: a spell cast off the top that this permission covers gains the keyword, and the
-  permanent it becomes keeps it for the duration — Thundermane Dragon = `CastSpellTypesFromTopOfLibrary(
-  GameObjectFilter.Creature.powerAtLeast(4), castThisWayKeyword = Keyword.HASTE)`. It is frozen onto the
-  spell as it is cast (the `GrantKeywordToSpell` entry path), so it holds if the granter leaves first;
-  when another permission also covers the card the rider still applies (the caster would choose it),
-  but a card only another permission covers gets nothing, and so does a cast the engine routes through
-  a card-specific MayPlay or a payment-changing `PlayFromTopWithAlternativeCost` (Bolas's Citadel,
-  Gwenom). Only unlimited, cost-free permissions may carry it (`maxCastsPerTurn`/`additionalCost`
+  `castThisWayRider` is the same cast-this-way rider as on `PlayLandsAndCastFilteredFromTopOfLibrary`
+  above; only unlimited, cost-free permissions may carry it here (`maxCastsPerTurn`/`additionalCost`
   with a rider is rejected).
 - `LookAtTopOfLibrary(libraryOwner = EffectTarget.Controller)` — *private*: the holder may look at the
   top card of a library any time (revealed only to them). Default is their own (Lens of Clarity,
@@ -20555,7 +20562,9 @@ restriction matches the spell context.
 
 ### `ManaSpellRider`<a id="manaspellrider"></a>
 
-Side-effects attached to mana that fire when the mana is spent on a spell. Orthogonal to
+Side-effects attached to mana that fire when the mana is spent on a spell. The same vocabulary is
+attached without mana by `GrantNextSpellRiderEffect` (the next matching spell) and by
+`castThisWayRider` on the top-of-library cast permissions (a spell cast through them). Orthogonal to
 `ManaRestriction`: the restriction controls *where* the mana may be spent; the rider
 controls *what happens to the spell* when it is spent. The cast pipeline either mutates the
 spell directly (e.g. stamps a component) or queues a triggered ability onto the stack above

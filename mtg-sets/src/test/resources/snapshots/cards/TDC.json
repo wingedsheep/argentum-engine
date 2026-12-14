@@ -1780,7 +1780,15 @@
             {
                 "type": "CastSpellTypesFromTopOfLibrary",
                 "filter": "creature pow>=4",
-                "castThisWayKeyword": "HASTE"
+                "castThisWayRider": {
+                    "type": "GrantsKeywordWhenSpent",
+                    "keyword": "HASTE",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ]
+                    }
+                }
             }
         ]
     },

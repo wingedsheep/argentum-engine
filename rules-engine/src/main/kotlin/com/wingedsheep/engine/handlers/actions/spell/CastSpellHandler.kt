@@ -638,7 +638,10 @@ class CastSpellHandler(
             action, cardDef, cardComponent, targeting.requirements,
             castFromZone = castCostTotaller.castSourceZone(state, action.cardId)
         )
-        val (afterManaRiders, riderTriggers) = castTriggers.applyManaRiders(currentState, spell, paid.payment.consumedRiders)
+        val (afterPermissionRider, permissionTriggers) =
+            castTriggers.applyTopLibraryRider(currentState, spell, authorization.topLibraryRiders)
+        val (afterManaRiders, riderTriggers) =
+            castTriggers.applyManaRiders(afterPermissionRider, spell, paid.payment.consumedRiders)
         currentState = castRecords.consumeCastPermissions(
             afterManaRiders, state, action, cardDef, cardComponent, authorization, castingFromGraveyardViaMuldrotha
         )
@@ -652,7 +655,7 @@ class CastSpellHandler(
         // the cast events (including additional-cost events like a sacrifice). Within a player's own
         // triggers that order is kept, so Storm goes on the stack just above the spell that caused it
         // (CR 702.40a), and APNAP order puts non-active players' triggers above.
-        val synthesizedTriggers = riderTriggers + copyTriggers
+        val synthesizedTriggers = permissionTriggers + riderTriggers + copyTriggers
         if (synthesizedTriggers.isNotEmpty()) {
             currentState = currentState.copy(pendingTriggers = currentState.pendingTriggers + synthesizedTriggers)
         }

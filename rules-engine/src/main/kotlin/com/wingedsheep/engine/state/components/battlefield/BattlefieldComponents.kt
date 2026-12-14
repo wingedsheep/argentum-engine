@@ -126,8 +126,8 @@ data object CastFromGraveyardComponent : Component
 /**
  * Marks a permanent as having been cast from a library (e.g. an ongoing "you may cast … from
  * the top of your library" permission). Added when a spell resolves with castFromZone == LIBRARY.
- * Used by riders that care whether an entering creature was cast from the library (e.g. Mikey &
- * Don: "if you cast a creature spell this way, it enters with an additional +1/+1 counter").
+ * Read by "if you cast it from your library" conditions. A permission's own "if you cast a spell
+ * this way" is its `castThisWayRider`, frozen onto the spell, not this mark.
  */
 @Serializable
 data object CastFromLibraryComponent : Component
