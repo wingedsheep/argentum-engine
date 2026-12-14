@@ -327,7 +327,7 @@ class CastFromCollectionWithoutPayingCostExecutor(
          * The halves of split card [cardId] that [casterId] could cast right now during a
          * resolution ([faceCastable]), as face keys — fused too, when it is in their hand and has
          * fuse (CR 702.102a). Empty when neither can be cast; null when the card isn't split, so
-         * there is no half to choose.
+         * there is no half to choose. Like [faceCastable], this doesn't price a cast that is paid for.
          */
         fun castableHalves(
             state: GameState,

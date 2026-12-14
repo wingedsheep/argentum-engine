@@ -9412,8 +9412,9 @@ picker chooses the physical card; if several faces qualify, the existing option 
 spell name. The selection carries its face alongside the selected collection through continuations;
 `CastFromCollectionWithoutPayingCost` consumes that choice for targeting, permission, and casting.
 With no such choice ("you may cast the copy": **Isochron Scepter**), a **split card** asks its
-caster which half at the cast (CR 709.3). Only halves that could be cast are offered, a lone one is cast unasked, and
-with none the card stays put. Cascade and discover ask the same way. Any other layout is cast as its front face, so
+caster which half at the cast (CR 709.3). Only halves with legal targets and no prohibition are offered, a lone one is
+cast unasked, and with none the card stays put. When the cast is paid for, whether the caster can afford a half isn't
+checked up front. Cascade and discover ask the same way. Any other layout is cast as its front face, so
 use `chooseSpell` when an Adventure or modal back face must be offered.
 `SelectionMode.ChooseSpell(required = true)` (`chooseSpell(from, required = true)`) is "cast it **if
 able**" — a cast that can't be declined but still lets the caster choose which spell to cast (a split

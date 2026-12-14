@@ -21,8 +21,10 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
@@ -74,11 +76,20 @@ class SplitHalfResolutionCastTest : FunSpec({
             }
         }
     }
+    val freeFromHand = card("Test Free From Hand") {
+        manaCost = "{0}"
+        typeLine = "Sorcery"
+        spell {
+            effect = Effects.Pipeline {
+                castOneForFree(gather(CardSource.FromZone(Zone.HAND, Player.You, GameObjectFilter.Sorcery)))
+            }
+        }
+    }
     val scepterAbility = IsochronScepter.activatedAbilities.single().id
 
     fun driver(): GameTestDriver {
         val d = GameTestDriver()
-        d.registerCards(TestCards.all + listOf(WaxWane, InsultInjury, IsochronScepter, discover, cascade, enchantment, payingCopy))
+        d.registerCards(TestCards.all + listOf(WaxWane, InsultInjury, IsochronScepter, discover, cascade, enchantment, payingCopy, freeFromHand))
         d.initMirrorMatch(deck = Deck.of("Swamp" to 40), skipMulligans = true, startingPlayer = 0)
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
         return d
@@ -223,6 +234,19 @@ class SplitHalfResolutionCastTest : FunSpec({
         withClue("Insult is the only half that can be cast from exile") { d.pendingDecision shouldBe null }
         d.resolveAll()
         d.state.pendingDecision shouldBe null
+        d.getGraveyardCardNames(d.player1) shouldContain "Insult // Injury"
+    }
+
+    test("an optional spell choice doesn't offer an aftermath half from hand either") {
+        val d = driver()
+        d.putCreatureOnBattlefield(d.player1, "Grizzly Bears")
+        val split = d.putCardInHand(d.player1, "Insult // Injury")
+        d.castSpell(d.player1, d.putCardInHand(d.player1, "Test Free From Hand")).error shouldBe null
+        d.resolveAll()
+        d.submitCardSelection(d.player1, listOf(split)).error shouldBe null
+
+        withClue("Insult is the only face, so no face question") { d.pendingDecision shouldBe null }
+        d.resolveAll()
         d.getGraveyardCardNames(d.player1) shouldContain "Insult // Injury"
     }
 })

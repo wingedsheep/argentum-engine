@@ -603,7 +603,13 @@ class SelectFromCollectionExecutor(
                         oracleText = face.oracleText, baseKeywords = face.keywords, colors = face.manaCost.colors
                     ))
                 }
-            }.filter { (_, face) -> !face.typeLine.isLand }.filter { (_, face) ->
+            }.filter { (index, face) ->
+                // Nor is an aftermath half anywhere but in a graveyard (CR 702.127a).
+                !face.typeLine.isLand && com.wingedsheep.engine.mechanics.AftermathCasts.zoneFailure(
+                    state, definition,
+                    com.wingedsheep.engine.core.CastSpell(context.controllerId, id, faceIndex = index.takeIf { it >= 0 })
+                ) == null
+            }.filter { (_, face) ->
                 val candidateState = if (face === card) state else state.updateEntity(id) { it.with(face) }
                 // The candidate is outside the battlefield; its face overlay changes no projected permanent.
                 predicateEvaluator.matches(candidateState, state.projectedState, id, effect.filter, predicateContext)
@@ -788,8 +794,8 @@ class SelectFromCollectionExecutor(
     companion object {
         /**
          * "Choose which spell to cast": the option prompt naming each castable face of [cardId]
-         * ([faces], indexed as [SelectFromCollectionContinuation.spellFaces] holds them). Its answer
-         * resumes a [SelectFromCollectionContinuation] whose `selectedSpellCard` is [cardId].
+         * ([faces], indexed as [SelectFromCollectionContinuation.spellFaces] holds them). The
+         * caller supplies the continuation, which reads the answer as an index into [faces].
          */
         fun spellFaceQuestion(
             state: GameState,
