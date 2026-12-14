@@ -5,12 +5,14 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.permanent.types.buildCardComponentForDfcFace
+import com.wingedsheep.engine.handlers.effects.permanent.types.dfcBackFaceManaValue
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.FlashGrant
 import com.wingedsheep.engine.state.components.player.FlashGrantsComponent
+import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GrantFlashToSpellType
@@ -53,7 +55,12 @@ import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
  * [activeGrant] does that unwrapping, evaluating the gate against the granting permanent. An
  * unconditional grant passes through unchanged, so Quick Sliver et al. are unaffected.
  *
- * ### Face-down casts and land plays
+ * ### The face being cast, face-down casts and land plays
+ *
+ * Only the characteristics the spell will have are judged: an Adventure's (CR 716.3a), a split
+ * half's (CR 709.3a) or either side of a modal double-faced card (CR 712.8c), through the `castAs`
+ * definition the caller passes. A grant over creature spells so never reaches a creature card's
+ * sorcery Adventure, and one over sorcery spells does.
  *
  * A card cast face down is judged by its face-down characteristics (CR 708.4), so a grant over
  * creature spells covers any morph card and one over Sliver spells covers none; its own
@@ -71,7 +78,8 @@ object FlashTypeGrants {
      * Whether [spellCardId] may currently be cast as though it had flash by something other than a
      * printed flash keyword. Callers `||` this with their own printed-keyword check.
      * [casterId] is explicit because the player casting a card may differ from its owner.
-     * [castFaceDown] asks about casting it face down as a 2/2 creature instead.
+     * [castFaceDown] asks about casting it face down as a 2/2 creature instead, and [castAs] about
+     * casting it as one of its other faces, whose definition it is.
      */
     fun hasGrantedFlash(
         state: GameState,
@@ -82,11 +90,12 @@ object FlashTypeGrants {
         conditionEvaluator: ConditionEvaluator,
         xValue: Int? = null,
         castFaceDown: Boolean = false,
+        castAs: CardDefinition? = null,
     ): Boolean {
-        // 1. The card's own conditionalFlash (e.g. Ferocious).
-        val spellDef = state.getEntity(spellCardId)?.get<CardComponent>()
+        // 1. The card's own conditionalFlash (e.g. Ferocious), read off the face being cast.
+        val printed = state.getEntity(spellCardId)?.get<CardComponent>()
             ?.let { cardRegistry.getCard(it.cardDefinitionId) }
-        val conditionalFlash = if (castFaceDown) null else spellDef?.script?.conditionalFlash
+        val conditionalFlash = if (castFaceDown) null else (castAs ?: printed)?.script?.conditionalFlash
         if (conditionalFlash != null) {
             val effectContext = EffectContext(sourceId = spellCardId, controllerId = casterId, xValue = xValue)
             if (conditionEvaluator.evaluate(state, conditionalFlash, effectContext)) return true
@@ -95,7 +104,11 @@ object FlashTypeGrants {
         val context = PredicateContext(controllerId = casterId)
         // Built on first use: most calls find no grant at all, and this runs per card per enumeration.
         val judged by lazy(LazyThreadSafetyMode.NONE) {
-            if (castFaceDown) FaceDownSpell.proposed(state, spellCardId) else state
+            when {
+                castFaceDown -> FaceDownSpell.proposed(state, spellCardId)
+                castAs != null -> proposedFace(state, spellCardId, printed, castAs)
+                else -> state
+            }
         }
 
         // 2. Duration-bounded grants on the caster (Borne Upon a Wind, Teferi, Time Raveler's +1,
@@ -133,6 +146,14 @@ object FlashTypeGrants {
             }
         }
         return false
+    }
+
+    /** [state] with the card carrying the characteristics of the face it is cast as — for matching only. */
+    private fun proposedFace(state: GameState, cardId: EntityId, printed: CardDefinition?, castAs: CardDefinition): GameState {
+        val card = state.getEntity(cardId)?.get<CardComponent>() ?: return state
+        // A transformed back keeps the front's mana value (CR 202.3b); every other face has its own.
+        val manaValue = if (castAs === printed?.backFace) dfcBackFaceManaValue(printed, card.manaValue) else null
+        return state.updateEntity(cardId) { it.with(buildCardComponentForDfcFace(card, castAs, manaValue)) }
     }
 
     /** Whether [playerId] holds any grant that could let a land be played at instant speed — the cheap pre-check. */

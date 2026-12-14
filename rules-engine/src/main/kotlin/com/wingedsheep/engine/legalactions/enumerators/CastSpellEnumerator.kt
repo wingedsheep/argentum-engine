@@ -3371,7 +3371,7 @@ class CastSpellEnumerator(
      * as any other cast.
      *
      * Casting the back face grants no timing permission of its own, so a permanent back is
-     * sorcery-speed unless it has flash.
+     * sorcery-speed unless it has flash, its own or granted to that face.
      *
      * The caller has already applied the two whole-card gates — `cantCastSpell` and the front-face
      * `castRestrictions` — and skipped this card entirely if either failed, so neither is re-checked
@@ -3388,9 +3388,7 @@ class CastSpellEnumerator(
         val state = context.state
         val playerId = context.playerId
 
-        val hasFlash = back.keywords.contains(Keyword.FLASH) ||
-            context.castPermissionUtils.hasGrantedFlash(state, cardId, context.playerId)
-        if (!back.typeLine.isInstant && !hasFlash && !context.canPlaySorcerySpeed) return
+        if (!context.castTimingAllows(cardId, back)) return
 
         val description = "Cast ${back.name}"
         val backAction = CastSpell(
@@ -3501,12 +3499,12 @@ class CastSpellEnumerator(
         val face = cardDef.cardFaces.firstOrNull() ?: return false
         state.getEntity(playerId) ?: return false
 
-        val isInstantAdventure = face.typeLine.isInstant
-        if (!isInstantAdventure && !context.canPlaySorcerySpeed) return false
+        val faceDef = context.costCalculator.faceCharacteristics(cardDef, face)
+        if (!context.castTimingAllows(cardId, faceDef)) return false
 
         // Priced as the face alone (CR 715.3b), by the face's own target count.
         val pricing = context.costCalculator.priceByTargets(
-            state, context.costCalculator.faceCharacteristics(cardDef, face), playerId, cardId,
+            state, faceDef, playerId, cardId,
             withTable = !context.skipAutoTapPreview, card = cardDef,
         )
         val cachedSources = context.availableManaSources
@@ -3567,7 +3565,7 @@ class CastSpellEnumerator(
                 state, playerId, precomputedSources = cachedSources, spellContext = spellContext
             )
             context.costCalculator.maxAffordableX(
-                state, context.costCalculator.faceCharacteristics(cardDef, face), playerId, cardId,
+                state, faceDef, playerId, cardId,
                 payable = availableSources - context.manaSolver.leastManaOwed(state, playerId, effectiveCost), xCount = effectiveCost.xCount,
             )
         } else null
