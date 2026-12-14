@@ -1707,7 +1707,7 @@ data class GameState(
             resolutionControls = resolutionControls.filterNot {
                 it.resolvingObject.entityId == entityId && !isResolving(it.resolvingObject)
             },
-        ).withoutObjectGrants(entityId)
+        ).withoutObjectGrants(entityId).withoutObjectKeywordGrants(entityId)
 
     /**
      * Drop the triggered, state-triggered and activated abilities granted to [entityId] — the

@@ -201,15 +201,24 @@ class GrantedAbilityTimestampTest : FunSpec({
         }
     }
 
-    test("a granted state trigger is lost to a later removal") {
-        val d = driver()
-        val bears = d.bears()
+    test("a granted state trigger fires, also face down, unless a later removal took it") {
         val ability = StateTriggeredAbility(
-            id = AbilityId("stamp-state"), condition = Conditions.LifeAtMost(-100), effect = Effects.GainLife(1))
-        d.run(Effects.GrantStateTriggeredAbility(ability, it0, Duration.Permanent), bears)
-        d.bare(bears) shouldBe false
-        d.mine(mute.name)
-        d.bare(bears) shouldBe true
+            id = AbilityId("stamp-state"), condition = Conditions.LifeAtMost(20), effect = Effects.GainLife(1))
+        for (faceDown in listOf(false, true)) for (removedLater in listOf(false, true)) {
+            val d = driver()
+            val bears = d.bears()
+            if (faceDown) d.replaceState(d.state.updateEntity(bears) { it.with(FaceDownComponent) })
+            if (!removedLater) d.mine(mute.name)
+            d.run(Effects.GrantStateTriggeredAbility(ability, it0, Duration.Permanent), bears)
+            if (removedLater) d.mine(mute.name)
+            d.bare(bears) shouldBe removedLater
+            d.bothPass()
+            var guard = 0
+            while (d.stackSize > 0 && guard++ < 10) d.bothPass()
+            withClue("face down: $faceDown, removed later: $removedLater") {
+                d.getLifeTotal(d.activePlayer!!) shouldBe if (removedLater) 20 else 21
+            }
+        }
     }
 
     test("a graveyard card has the scavenge or escape a permanent gives it, until Yixlid Jailer's effect") {

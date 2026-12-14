@@ -91,7 +91,7 @@ object OffspringGrants {
 
     /**
      * Record the offspring the spell [cardId] gained "as you cast" it, paid for or not: an ability of
-     * the spell and of the permanent it becomes (CR 400.7a). [castOrigin] is the state the cast began
+     * the spell and of the permanent it becomes (CR 400.7b). [castOrigin] is the state the cast began
      * in, so a granter sacrificed to pay for the spell still counts; [state] has the spell on the
      * stack, judged as it was cast.
      */

@@ -139,7 +139,8 @@ internal class PermanentSpellResolver(
         // The resolving spell has already been taken off the stack (SpellResolver does that before
         // a permanent spell's entry), so it only needs its stack-only components stripped and a
         // place in its new zone — what [StackExitRider.moveOffStack] does for a spell still there.
-        val offStack = if (spellId in state.stack) state.removeFromStack(spellId) else state
+        val offStack = if (spellId in state.stack) state.removeFromStack(spellId)
+        else state.withoutObjectGrants(spellId).withoutObjectKeywordGrants(spellId)
         var newState = com.wingedsheep.engine.mechanics.CastCharacteristics.end(offStack, spellId)
         // A spell that took on a copied identity as it would enter (a Clone copying Mox Diamond)
         // is its printed card again once it goes elsewhere (CR 400.7).

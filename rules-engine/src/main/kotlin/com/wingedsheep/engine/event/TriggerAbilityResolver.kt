@@ -646,8 +646,8 @@ class TriggerAbilityResolver(
      * Each found ward produces a TriggeredAbility that fires on BecomesTargetEvent
      * by an opponent, with a WardCounterEffect for the appropriate cost.
      *
-     * Public because [TriggerDetector] indexes face-down permanents through this method alone:
-     * ward is the only triggered-ability family a face-down permanent can have.
+     * Public because [TriggerDetector] indexes face-down permanents through this method alone, so
+     * ward is the only event-triggered family read off one while it is on the battlefield.
      */
     fun getWardTriggeredAbilities(
         entityId: EntityId,

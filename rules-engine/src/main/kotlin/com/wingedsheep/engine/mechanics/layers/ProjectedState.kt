@@ -621,11 +621,12 @@ class ProjectedState(
      * Whether an ability the permanent [entityId] was granted at [grantTimestamp] is gone: a "loses
      * all abilities" effect with a later timestamp took it (CR 613.7). A null timestamp is an ability
      * of the object itself kept in a grant store (a token's own mana ability, a copy exception), gone
-     * with any removal. A removal that spares mana abilities (Blood Sun) leaves an [isManaAbility]
-     * grant. Every reader of a grant store asks this, or the shared
+     * with any removal and while the object is face down (CR 708.2). A removal that spares mana abilities (Blood Sun) leaves an [isManaAbility]
+     * grant. Readers of the activated, state-triggered and keyword grant stores ask this, or the shared
      * [GrantDurationGate] check built on it.
      */
     fun abilityGrantLost(entityId: EntityId, grantTimestamp: Long?, isManaAbility: Boolean = false): Boolean {
+        if (grantTimestamp == null && projectedValues[entityId]?.isFaceDown == true) return true
         val lostAt =
             if (isManaAbility) projectedValues[entityId]?.lostManaAbilitiesTimestamp else abilitiesStrippedAt(entityId)
         return !GrantDurationGate.survivesAbilityLoss(grantTimestamp, lostAt)

@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.PaymentStrategy
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
+import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.blc.cards.ZinniaValleysVoice
@@ -90,5 +91,26 @@ class ZinniaValleysVoiceScenarioTest : FunSpec({
         while (d.stackSize > 0 && guard++ < 40) d.bothPass()
         (bears in d.state.getBattlefield()) shouldBe false
         noAbilities(bears) shouldBe true
+    }
+
+    test("a countered creature spell leaves its offspring behind") {
+        val d = GameTestDriver()
+        d.registerCards(TestCards.all + ZinniaValleysVoice)
+        d.initMirrorMatch(Deck.of("Forest" to 40))
+        d.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        val p1 = d.activePlayer!!
+        val p2 = d.getOpponent(p1)
+        d.putCreatureOnBattlefield(p1, "Zinnia, Valley's Voice")
+        val bears = d.putCardInHand(p1, "Grizzly Bears")
+        d.giveMana(p1, Color.GREEN, 2)
+        d.submit(CastSpell(p1, bears, paymentStrategy = PaymentStrategy.FromPool)).error shouldBe null
+        d.passPriority(p1)
+        val counter = d.putCardInHand(p2, "Counterspell")
+        d.giveMana(p2, Color.BLUE, 2)
+        d.castSpellWithTargets(p2, counter, listOf(ChosenTarget.Spell(bears))).error shouldBe null
+        d.bothPass()
+
+        (bears in d.getGraveyard(p1)) shouldBe true
+        d.state.grantedKeywordAbilities.none { it.entityId == bears } shouldBe true
     }
 })
