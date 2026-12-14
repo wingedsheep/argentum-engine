@@ -1,0 +1,1 @@
+- #5277 The AI now reads cards searched out of an opponent's library inside a loop and put onto its own battlefield (Dichotomancy) as free permanents for itself and a loss for that opponent, instead of an effect it has no intent for

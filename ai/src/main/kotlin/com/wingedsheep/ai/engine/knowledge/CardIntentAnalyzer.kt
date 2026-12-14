@@ -2346,21 +2346,7 @@ object CardIntentAnalyzer {
      */
     private fun handToBattlefieldTags(root: Effect): Set<IntentTag> {
         val leaves = readingLeaves(root)
-        val fromHand = HashMap<String, Boolean>()
-        for (leaf in leaves) {
-            val source = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone ?: continue
-            val ownHand = source.zone == Zone.HAND && source.player == Player.You
-            val theirLibrary = source.zone == Zone.LIBRARY && source.player != Player.You
-            if (ownHand || theirLibrary) fromHand[leaf.storeAs] = isLandOnly(source.filter)
-        }
-        if (fromHand.isEmpty()) return emptySet()
-        do {
-            val before = fromHand.size
-            for (leaf in leaves) for (from in sourcesOf(leaf)) {
-                val landOnly = fromHand[from] ?: continue
-                derivedCollections(leaf, setOf(from)).forEach { fromHand.putIfAbsent(it, landOnly) }
-            }
-        } while (fromHand.size != before)
+        val fromHand = handOrTheirLibraryCards(leaves)
         return leaves.flatMapTo(HashSet()) { leaf ->
             val move = leaf as? MoveCollectionEffect ?: return@flatMapTo emptySet()
             val landOnly = fromHand[move.from] ?: return@flatMapTo emptySet()
@@ -2368,6 +2354,39 @@ object CardIntentAnalyzer {
             if (move.faceDown != null || to.zone != Zone.BATTLEFIELD || to.player != Player.You || move.underOwnersControl) emptySet()
             else setOf(if (landOnly) IntentTag.RAMP else IntentTag.FREE_SPELL)
         }
+    }
+
+    /**
+     * The collections [handToBattlefieldTags] follows — gathered from our own hand or another player's
+     * library, and every one picked from them — each with whether it holds only lands.
+     *
+     * A loop over permanents that hands its finds out ([ForEachEffect.collectCollections]) hands these
+     * out too: "for each tapped nonland permanent target opponent controls, search that player's
+     * library for a card with the same name … put those cards onto the battlefield under your control"
+     * (Dichotomancy) searches inside the loop and moves every find at once after it. A loop over
+     * players is left alone: `you` in its body is each player in turn.
+     */
+    private fun handOrTheirLibraryCards(leaves: List<Effect>): Map<String, Boolean> {
+        val cards = HashMap<String, Boolean>()
+        for (leaf in leaves) {
+            if (leaf is ForEachEffect && leaf.collectCollections.isNotEmpty() && leaf.space !is IterationSpace.Players) {
+                val inner = handOrTheirLibraryCards(readingLeaves(leaf.body))
+                for ((each, all) in leaf.collectCollections) inner[each]?.let { cards[all] = it }
+            }
+            val source = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone ?: continue
+            val ownHand = source.zone == Zone.HAND && source.player == Player.You
+            val theirLibrary = source.zone == Zone.LIBRARY && source.player != Player.You
+            if (ownHand || theirLibrary) cards[leaf.storeAs] = isLandOnly(source.filter)
+        }
+        if (cards.isEmpty()) return cards
+        do {
+            val before = cards.size
+            for (leaf in leaves) for (from in sourcesOf(leaf)) {
+                val landOnly = cards[from] ?: continue
+                derivedCollections(leaf, setOf(from)).forEach { cards.putIfAbsent(it, landOnly) }
+            }
+        } while (cards.size != before)
+        return cards
     }
 
     /**
