@@ -34,7 +34,7 @@ object BeamMeUp {
         val printed = if (projected.hasLostAbilitiesInGraveyard(cardId)) emptyList()
         else definition.keywordAbilities.filterIsInstance<KeywordAbility.BeamMeUp>()
         val grants = GraveyardCastGrants.castKeyword<GraveyardCastKeyword.BeamMeUp>(state, cardId, playerId, registry, predicates)
-            .filterNot { (_, grant) -> grant.cost == null && definition.hasNoManaCost }
+            .filterNot { (_, grant) -> grant.cost == null && definition.hasNoWholeCardCost }
             .toList()
         if (printed.isEmpty() && grants.isEmpty()) return emptyList()
 

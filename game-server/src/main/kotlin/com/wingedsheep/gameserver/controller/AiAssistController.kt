@@ -127,7 +127,7 @@ class AiAssistController(
 
     private fun CardDefinition.toCardSummary() = CardSummary(
         name = name,
-        manaCost = if (manaCost.symbols.isEmpty()) null else manaCost.toString(),
+        manaCost = printedManaCost.ifBlank { null },
         typeLine = typeLine.toString(),
         rarity = metadata.rarity.name,
         imageUri = metadata.imageUri,

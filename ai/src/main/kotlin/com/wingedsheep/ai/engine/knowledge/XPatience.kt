@@ -49,13 +49,14 @@ object XPatience {
         playerId: EntityId,
         action: LegalAction,
         boardPresenceWeight: Double,
+        intents: IntentCatalog = IntentCatalog.NONE,
     ): Double {
         val cast = action.action as? CastSpell ?: return 0.0
         if (!action.hasXCost) return 0.0
         val x = cast.xValue ?: return 0.0
         if (state.stack.isNotEmpty()) return 0.0
         if (xGatesTargets(action)) return 0.0
-        val card = state.getEntity(cast.cardId)?.get<CardComponent>() ?: return 0.0
+        val card = state.getEntity(cast.cardId)?.get<CardComponent>()?.let { intents.asCast(it, cast) } ?: return 0.0
         if (card.isCreature || !card.manaCost.hasX) return 0.0
 
         val projected = state.projectedState

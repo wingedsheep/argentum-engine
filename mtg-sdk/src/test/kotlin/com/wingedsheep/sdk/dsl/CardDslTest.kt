@@ -1017,6 +1017,13 @@ class CardDslTest : DescribeSpec({
             annex.oracleText shouldBe
                 "At the beginning of your end step, draw a card.\n//\nWhen this enters, do something."
 
+            // So is the mana cost: both halves' symbols, kept apart (CR 709.4b), and as printed.
+            annex.manaCost.toString() shouldBe "{2}{B}{3}{B}{B}"
+            annex.cmc shouldBe 8
+            annex.colors shouldBe setOf(Color.BLACK)
+            annex.hasNoManaCost shouldBe false
+            annex.printedManaCost shouldBe "{2}{B} // {3}{B}{B}"
+
             val unholy = annex.cardFaces[0]
             val ritual = annex.cardFaces[1]
             unholy.name shouldBe "Unholy Annex"

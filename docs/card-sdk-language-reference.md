@@ -354,6 +354,12 @@ carries the other side for the hover preview's flip toggle.
   half (Room) carries triggered/activated/static abilities instead. A half's own `additionalCost(...)` (Finish's "sacrifice a creature",
   **Start // Finish**) is owed only when that half is cast (CR 709.3): it gates the half's offer — from hand or, for an
   aftermath half, from the graveyard — and rides on it as the cost picker; a fused cast owes both halves' costs.
+  - **Combined characteristics (CR 709.4)** — leave the card's own `manaCost`, `typeLine` and `oracleText` blank and the
+    builder derives them from the faces: every half's mana symbols side by side (so `cmc` and `colors` cover both,
+    709.4b), the union of their types (709.4c) and both texts. That is what the card is in hand, library, graveyard and
+    exile. On the stack the engine narrows it to the half being cast, and a Room permanent has the cost and colors of
+    its *unlocked* halves only (709.5) — mana value 0 with both doors locked, as when an effect puts it onto the
+    battlefield or a token copies it. `CardDefinition.printedManaCost` is the display form, `{2}{B} // {3}{B}{B}`.
   - **Fuse (CR 702.102)** is `keywords(Keyword.FUSE)` on the split card itself (card level, as
     Scryfall lists it; not on the faces). The hand action menu offers
     each half and **Cast … (fused)**. `CastSpell.castFused = true` casts both halves as one spell;

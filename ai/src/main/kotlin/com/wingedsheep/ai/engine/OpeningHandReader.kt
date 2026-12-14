@@ -39,16 +39,16 @@ object OpeningHandReader {
      */
     fun shouldMulligan(hand: List<CardSummary>, onThePlay: Boolean): Boolean {
         val lands = hand.filter(::isLand)
-        val spells = hand.filterNot(::isLand).map(::spell)
+        val spells = hand.filterNot(::isLand).map(::halves)
         if (spells.isEmpty() || lands.isEmpty()) return false
         val landColours = lands.map(::coloursOf)
         val available = landColours.flatMapTo(mutableSetOf()) { it }
 
-        if (spells.none { it.colourable(available) }) return true
+        if (spells.none { halves -> halves.any { it.colourable(available) } }) return true
 
         if (lands.size == 2) {
-            val onTwo = spells.count { it.manaValue <= 2 && it.payableBy(landColours) }
-            val byThree = spells.count { it.manaValue <= 3 && it.colourable(available) }
+            val onTwo = spells.count { halves -> halves.any { it.manaValue <= 2 && it.payableBy(landColours) } }
+            val byThree = spells.count { halves -> halves.any { it.manaValue <= 3 && it.colourable(available) } }
             return if (onThePlay) onTwo < 2 else onTwo < 1 || byThree < 2
         }
         return false
@@ -87,10 +87,20 @@ object OpeningHandReader {
         }
     }
 
-    private fun spell(card: CardSummary): Spell {
+    /**
+     * The spells [card] can be cast as from hand: a split card's cost reads `{1}{R} // {1}{U}`, one
+     * per half, less an aftermath half, which is always the second (CR 702.127a).
+     */
+    private fun halves(card: CardSummary): List<Spell> {
+        val costs = card.manaCost.orEmpty().split("//")
+        val fromHand = if ("Aftermath" in card.oracleText.orEmpty()) costs.take(1) else costs
+        return fromHand.map(::spell)
+    }
+
+    private fun spell(cost: String): Spell {
         var manaValue = 0
         val pips = mutableListOf<Set<Char>>()
-        for (match in SYMBOL.findAll(card.manaCost.orEmpty())) {
+        for (match in SYMBOL.findAll(cost)) {
             val symbol = match.groupValues[1].uppercase()
             val parts = symbol.split('/')
             when {

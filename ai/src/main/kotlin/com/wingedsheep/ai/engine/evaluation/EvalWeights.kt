@@ -66,7 +66,7 @@ data class EvaluationWeights(
             ),
             cardAdvantage to CardAdvantage.Bound(
                 topdeckPenalty, landDropIsNotCardLoss, priceLandsInHandAsMana, surplusAwareLands,
-                surplusLandsReadTheHand = surplusLandsReadTheHand,
+                surplusLandsReadTheHand = surplusLandsReadTheHand, intents = intents,
             ),
             threatAssessment to BoardFeature { state, projected, playerId ->
                 ThreatAssessment.score(

@@ -30,9 +30,9 @@ import com.wingedsheep.engine.state.components.combat.PlayerAttackersLastTurnCom
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
-import com.wingedsheep.engine.state.components.identity.RoomComponent
 import com.wingedsheep.engine.state.components.identity.HasMorphAbilityComponent
 import com.wingedsheep.engine.state.components.identity.MorphDataComponent
+import com.wingedsheep.engine.state.components.identity.roomDoors
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.EntityId
@@ -873,7 +873,7 @@ internal class AffectsFilterResolver(
             counters != null && counters.getCount(predicate.counterType) >= predicate.minCount
         }
         StatePredicate.HasLockedDoor ->
-            container.get<RoomComponent>()?.lockedFaces?.isNotEmpty() == true
+            container.roomDoors?.lockedFaces?.isNotEmpty() == true
         is StatePredicate.Or -> predicate.predicates.any {
             matchesStatePredicateForProjection(state, entityId, it, container, isFaceDown, projectedValues, sourceController, sourceId, relationalProjection)
         }

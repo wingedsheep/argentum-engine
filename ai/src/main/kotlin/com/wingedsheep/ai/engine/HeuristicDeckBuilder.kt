@@ -222,7 +222,7 @@ private fun lightSplash(
         val withSplash = mainColors + color
         val copies = mutableMapOf<String, Int>()
         val cards = offColour
-            .filter { fitsDeckColors(it, withSplash, fixed, colorless) && strictPips(it, color) == 1 && !DeckDependencies.inert(it, taken) }
+            .filter { fitsDeckColors(it, withSplash, fixed, colorless) && it.pipsPerCast(color) == 1 && !DeckDependencies.inert(it, taken) }
             .sortedByDescending { ratings[it] ?: 0.0 }
             .filter { card ->
                 val n = (takenNames[card.name] ?: 0) + (copies[card.name] ?: 0)
@@ -365,13 +365,13 @@ private class SpellSelection(private val ranked: List<RankedCopy>, private val s
             if (PipDemand.shortfall(allocation, floors, fixedSources) == 0) return
 
             val minor = colors.minByOrNull { demand[it] ?: 0.0 } ?: return
-            val heaviest = selected.maxOfOrNull { strictPips(it.card, minor) } ?: return
+            val heaviest = selected.maxOfOrNull { it.card.pipsPerCast(minor) } ?: return
             if (heaviest == 0) return
-            val victim = selected.filter { strictPips(it.card, minor) == heaviest }
+            val victim = selected.filter { it.card.pipsPerCast(minor) == heaviest }
                 .minByOrNull { value[it] ?: 0.0 } ?: return
             excluded += victim.card.name
             selected.filter { it.card.name == victim.card.name }.forEach(::drop)
-            fill { strictPips(it.card, minor) < heaviest && !DeckDependencies.inert(it.card, cards()) }
+            fill { it.card.pipsPerCast(minor) < heaviest && !DeckDependencies.inert(it.card, cards()) }
         }
     }
 }
@@ -424,18 +424,20 @@ private val ANSWER_TAGS = setOf(
     IntentTag.REMOVAL, IntentTag.EXILE_REMOVAL, IntentTag.SWEEPER, IntentTag.NEUTRALIZE, IntentTag.FIGHT,
 )
 
-/** Plain colored pips of [color] in [card]'s cost — the pips no other color or generic can pay. */
-private fun strictPips(card: CardDefinition, color: Color): Int = card.manaCost.colorCount[color] ?: 0
-
 /**
  * [card]'s pips per deck color for the basic split: plain pips count 1; a hybrid pip counts 1 for
  * its only on-color side or ½ for each when both are; Phyrexian and `{2/C}` pips count ½, since
- * they can be paid another way.
+ * they can be paid another way. A split card asks for its more demanding half's in each color.
  */
 private fun pipsFor(card: CardDefinition, colors: Set<Color>): Map<Color, Double> {
+    val perCost = card.costsToPay.map { pipsFor(it, colors) }
+    return perCost.flatMapTo(mutableSetOf()) { it.keys }.associateWith { color -> perCost.maxOf { it[color] ?: 0.0 } }
+}
+
+private fun pipsFor(cost: ManaCost, colors: Set<Color>): Map<Color, Double> {
     val out = mutableMapOf<Color, Double>()
     fun add(color: Color, amount: Double) { if (color in colors) out[color] = (out[color] ?: 0.0) + amount }
-    for (symbol in card.manaCost.symbols) {
+    for (symbol in cost.symbols) {
         when (symbol) {
             is ManaSymbol.Colored -> add(symbol.color, 1.0)
             is ManaSymbol.Phyrexian -> add(symbol.color, 0.5)
@@ -456,7 +458,7 @@ private fun pipDemand(spells: List<Pair<CardDefinition, Int>>, colors: Set<Color
     val demand = mutableMapOf<Color, Double>()
     for ((card, count) in spells) {
         for ((color, pips) in pipsFor(card, colors)) {
-            demand[color] = (demand[color] ?: 0.0) + PipDemand.weight(pips, card.cmc.toDouble()) * count
+            demand[color] = (demand[color] ?: 0.0) + PipDemand.weight(pips, card.castingManaValue.toDouble()) * count
         }
     }
     return demand
@@ -465,7 +467,7 @@ private fun pipDemand(spells: List<Pair<CardDefinition, Int>>, colors: Set<Color
 /** Each color's source floor: what its most demanding card in [spells] needs ([PipDemand.sourcesNeeded]). */
 private fun sourceFloors(spells: List<Pair<CardDefinition, Int>>, colors: Set<Color>, landCount: Int): Map<Color, Int> =
     colors.associateWith { color ->
-        spells.maxOfOrNull { (card, _) -> PipDemand.sourcesNeeded(strictPips(card, color).toDouble(), landCount) } ?: 0
+        spells.maxOfOrNull { (card, _) -> PipDemand.sourcesNeeded(card.pipsPerCast(color).toDouble(), landCount) } ?: 0
     }
 
 /**
@@ -631,15 +633,7 @@ internal fun rankByMarginalValue(
  * devoid makes a card colorless (CR 702.114a) without making its `{U}` payable with any mana.
  */
 internal fun spellColors(card: CardDefinition): Set<Color> =
-    card.manaCost.colors + (card.colorIndicator ?: emptySet()) + facesToCast(card).flatMap { it.colors }
-
-/**
- * The costs a card with no mana cost of its own is cast for: each half of a split card or Room
- * (CR 709.3, 709.5) lives on its face. Empty for every other card — an Adventure's own cost is
- * the creature's, and its face is an alternative, not the price of the card.
- */
-private fun facesToCast(card: CardDefinition): List<ManaCost> =
-    if (card.manaCost.symbols.isEmpty()) card.cardFaces.map { it.manaCost }.filter { it.symbols.isNotEmpty() } else emptyList()
+    card.manaCost.colors + (card.colorIndicator ?: emptySet())
 
 /**
  * Whether a deck whose mana comes from [deckColors] basics can pay [card]'s mana cost. Every pip
@@ -652,13 +646,11 @@ private fun facesToCast(card: CardDefinition): List<ManaCost> =
  */
 internal fun castableWithColors(card: CardDefinition, deckColors: Set<Color>, colorless: Boolean = false): Boolean {
     if (card.manaCost.symbols.isEmpty()) {
-        // A split card or Room is cast one half at a time; a deck that can't cast every half is
-        // playing half a card (Funeral Room // Awakening Hall, {2}{B} // {6}{B}{B}, in a G/W deck).
-        val faces = facesToCast(card)
-        if (faces.isNotEmpty()) return faces.all { manaCostPayableWith(it, deckColors, colorless) }
         return (card.colorIndicator ?: emptySet()).all { it in deckColors }
     }
-    return manaCostPayableWith(card.manaCost, deckColors, colorless)
+    // A split card or Room is cast one half at a time; a deck that can't cast every half is
+    // playing half a card (Funeral Room // Awakening Hall, {2}{B} // {6}{B}{B}, in a G/W deck).
+    return card.costsToPay.all { manaCostPayableWith(it, deckColors, colorless) }
 }
 
 /**

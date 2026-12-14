@@ -7,6 +7,7 @@ import com.wingedsheep.engine.mechanics.layers.containsKeyword
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureType
 import com.wingedsheep.engine.state.components.battlefield.chosenSubtype
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureOf
+import com.wingedsheep.engine.state.components.identity.roomDoors
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.engine.state.components.battlefield.entitiesChoice
 import com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent
@@ -51,7 +52,6 @@ import com.wingedsheep.engine.state.components.combat.PlayerAttackersLastTurnCom
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
-import com.wingedsheep.engine.state.components.identity.RoomComponent
 import com.wingedsheep.engine.state.components.identity.HasMorphAbilityComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.MorphDataComponent
@@ -69,7 +69,6 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.core.ManaCost
-import com.wingedsheep.sdk.model.CardLayout
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
@@ -128,27 +127,14 @@ class PredicateEvaluator(
     /**
      * [entityId]'s mana cost as CR 202.1 reads it in its current zone, or null when it has none
      * (CR 202.1b: a land, a card printed with no mana symbols, a token that wasn't given one, a
-     * face-down permanent). A printed {0} is a mana cost and is returned. A split card off the
-     * stack combines its halves' costs (CR 709.4b — Fire // Ice is {2}{U}{R}), read off its
-     * definition because the card component carries a single cost; a Room on the battlefield has
-     * only its unlocked halves' costs (CR 709.5).
+     * face-down permanent). A printed {0} is a mana cost and is returned. The card component already
+     * holds the cost in force: a split card's halves combined (CR 709.4b), one half on the stack
+     * (CR 709.3b), or a Room's unlocked halves on the battlefield (CR 709.5).
      */
     fun manaCostOf(state: GameState, entityId: EntityId): ManaCost? {
         val entity = state.getEntity(entityId) ?: return null
         if (entity.has<FaceDownComponent>()) return null
-        val card = entity.get<CardComponent>() ?: return null
-        // A Room keeps its RoomComponent after it leaves the battlefield, but CR 709.5 only
-        // hides a locked half's cost on a permanent; elsewhere both halves combine (709.4b).
-        val room = entity.get<RoomComponent>()?.takeIf { entityId in state.getBattlefield() }
-        val cost = when {
-            room != null -> room.unlockedFaces.fold(ManaCost.ZERO) { acc, face -> acc + face.manaCost }
-            entityId !in state.stack -> cardRegistry?.getCard(card.cardDefinitionId)
-                ?.takeIf { it.layout == CardLayout.SPLIT && it.cardFaces.size >= 2 }
-                ?.cardFaces?.fold(ManaCost.ZERO) { acc, face -> acc + face.manaCost }
-                ?: card.manaCost
-            else -> card.manaCost
-        }
-        return cost.takeIf { it.symbols.isNotEmpty() }
+        return entity.get<CardComponent>()?.manaCost?.takeIf { it.symbols.isNotEmpty() }
     }
 
     internal fun duringManaAbilityQuery(entityId: EntityId): PredicateEvaluator =
@@ -1017,7 +1003,7 @@ class PredicateEvaluator(
                     true
                 } else {
                     val controlledDoorNames = state.getBattlefield().flatMapTo(mutableSetOf<String>()) { id ->
-                        val room = state.getEntity(id)?.get<RoomComponent>()
+                        val room = state.getEntity(id)?.roomDoors
                         if (room == null || projected.getController(id) != controllerId) {
                             emptyList()
                         } else {
@@ -2835,7 +2821,7 @@ class PredicateEvaluator(
             // Rooms: has at least one locked door (CR 709.5c). The unlock-a-door targeting
             // restriction — a fully-unlocked Room (or any non-Room) has no door to unlock.
             StatePredicate.HasLockedDoor ->
-                container.get<RoomComponent>()?.lockedFaces?.isNotEmpty() == true
+                container.roomDoors?.lockedFaces?.isNotEmpty() == true
 
             // Composite / logical combinators
             is StatePredicate.Or -> predicate.predicates.any { matchesStatePredicate(state, entityId, it, context, projected) }

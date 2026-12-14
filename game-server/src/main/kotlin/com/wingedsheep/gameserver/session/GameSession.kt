@@ -979,7 +979,11 @@ class GameSession(
             ServerMessage.MulliganCardInfo(
                 name = cardComponent?.name ?: "Unknown",
                 imageUri = imageUri,
-                manaCost = cardComponent?.manaCost?.toString(),
+                // A split card in hand is cast one half at a time, so its halves' costs stay apart.
+                manaCost = cardComponent?.let { card ->
+                    cardRegistry.getCard(card.cardDefinitionId)?.takeIf { it.isSplit }?.printedManaCost
+                        ?: card.manaCost.toString()
+                },
                 typeLine = cardComponent?.typeLine?.toString(),
                 power = cardComponent?.baseStats?.basePower,
                 toughness = cardComponent?.baseStats?.baseToughness,

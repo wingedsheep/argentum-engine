@@ -70,7 +70,7 @@ import { SvgGlyph } from '@/assets/icons/SvgGlyph'
 import { RenderProfiler } from '@/utils/renderProfiler'
 import { useCardInteractionState } from './useCardInteractionState'
 import { buildActionOptions, handCostRange } from '@/utils/actionOptions.ts'
-import { getRemainingCostAfterConvoke, parseManaCost, pickConvokeColor, totalManaNeeded } from '@/utils/manaCost.ts'
+import { getRemainingCostAfterConvoke, parseManaCost, pickConvokeColor, priceAgainstPrinted } from '@/utils/manaCost.ts'
 
 /** Shared empty list for cards that can never be played from where they are — see GameCardImpl. */
 const NO_LEGAL_ACTIONS: readonly LegalActionInfo[] = Object.freeze([])
@@ -577,13 +577,10 @@ function GameCardImpl({
     // The tint compares the *cheapest* way to play the card against the printed cost, so it says
     // "cheaper or dearer than the card claims". Judging the dear end instead would paint a kicker red
     // for merely offering a pricier mode, when its base price never moved.
-    const printedMana = totalManaNeeded(parseManaCost(card.manaCost))
-    const lowMana = totalManaNeeded(parseManaCost(range.low))
     return {
       cost: range.high,
       floor: range.isRange ? range.low : null,
-      isReduced: lowMana < printedMana,
-      isIncreased: lowMana > printedMana,
+      ...priceAgainstPrinted(card.manaCost, range.low),
     }
   }, [showCastCostOverlay, faceDown, playableActions, card])
 
@@ -2657,7 +2654,12 @@ function GameCardImpl({
             {handCostInfo.floor && (
               <span aria-hidden style={{ color: '#9aa4b8', fontSize: responsive.badges.manaCostFontSize - 2, lineHeight: 1 }}>–</span>
             )}
-            <ManaCost cost={handCostInfo.cost} size={responsive.badges.manaCostFontSize} gap={1} />
+            {/* A split card's printed cost stacks its halves, for the same reason a range does. */}
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+              {handCostInfo.cost.split(' // ').map((half, index) => (
+                <ManaCost key={index} cost={half} size={responsive.badges.manaCostFontSize} gap={1} />
+              ))}
+            </div>
           </div>
         </div>
       )}

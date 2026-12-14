@@ -113,7 +113,7 @@ class LlmSealedDeckBuildService(
                     val stats = if (card.creatureStats != null) " ${card.creatureStats}" else ""
                     val oracle = if (card.oracleText.isNotBlank()) " — ${card.oracleText.replace("\n", " / ")}" else ""
                     val count = if (copies.size > 1) "${copies.size}x " else ""
-                    appendLine("  $count${card.name} ${card.manaCost} — ${card.typeLine}$stats$oracle")
+                    appendLine("  $count${card.name} ${card.printedManaCost} — ${card.typeLine}$stats$oracle")
                 }
             }
             if (poolLands.isNotEmpty()) {

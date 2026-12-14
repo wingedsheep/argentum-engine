@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine.deck
 
+import com.wingedsheep.ai.engine.castingCost
 import com.wingedsheep.ai.draftsim.DraftsimDeckBuilder
 import com.wingedsheep.ai.draftsim.DraftsimDeckShape
 import com.wingedsheep.ai.draftsim.DraftsimPoolCard
@@ -11,6 +12,7 @@ import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.DeckSynergy
 import com.wingedsheep.ai.engine.knowledge.SynergyAxes
 import com.wingedsheep.ai.engine.landFitsColors
+import com.wingedsheep.ai.engine.pipsPerCast
 import com.wingedsheep.ai.engine.producedColors
 import com.wingedsheep.ai.engine.spellColors
 import com.wingedsheep.engine.limited.BoosterGenerator
@@ -263,7 +265,7 @@ class ConstructedDeckGenerator(
         // Each colour's floor is what its hungriest card needs at this land count ([PipDemand]'s
         // limited table, scaled): a one-pip card in a 24-land deck wants about nine sources.
         val floors = used.associateWith { colour ->
-            deckCards.maxOfOrNull { PipDemand.sourcesNeeded((it.manaCost.colorCount[colour] ?: 0).toDouble(), landSlots) } ?: 0
+            deckCards.maxOfOrNull { PipDemand.sourcesNeeded(it.pipsPerCast(colour).toDouble(), landSlots) } ?: 0
         }
         val basics = BasicLandSplit.split(
             deckCards, used, landSlots - duals.values.sum(), MIN_COLOUR_SHARE, floors,
@@ -706,16 +708,12 @@ class ConstructedDeckGenerator(
         fun castableIn(card: CardDefinition, colours: Set<Color>): Boolean = fitsDeckColors(card, colours)
 
         /**
-         * The mana value a card is played at: a split card or Room (no cost of its own) at its
+         * The mana value a card is played at: a split card or Room at its
          * cheapest half, and an X spell for at least two more than its printed MV.
          */
         fun manaValue(card: CardDefinition): Int {
-            val printed = if (card.manaCost.symbols.isEmpty() && card.cardFaces.isNotEmpty()) {
-                card.cardFaces.minOf { it.manaCost.cmc }
-            } else {
-                card.cmc
-            }
-            return printed + if (card.manaCost.hasX) 2 else 0
+            val cost = card.castingCost
+            return cost.cmc + if (cost.hasX) 2 else 0
         }
 
         fun curveBucket(card: CardDefinition): Int = manaValue(card).coerceIn(1, CURVE.size - 1)

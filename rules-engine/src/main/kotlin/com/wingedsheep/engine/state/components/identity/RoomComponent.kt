@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.state.components.identity
 
 import com.wingedsheep.engine.state.Component
+import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.sdk.core.ManaCost
 import kotlinx.serialization.Serializable
 
@@ -57,3 +58,12 @@ data class RoomComponent(
     /** Faces whose doors are currently unlocked (the "lock a door" effect targets these). */
     val unlockedFaces: List<RoomFace> get() = faces.filter { it.id in unlocked }
 }
+
+/**
+ * The doors of this permanent while it is a Room, null otherwise. The unlocked designations belong
+ * to the permanent (CR 709.5c), so its [RoomComponent] outlives a copy effect that made it a Room;
+ * the halves they name do not (CR 709.5b). Ask this, not the component, whenever the question is
+ * what doors a permanent *has*.
+ */
+val ComponentContainer.roomDoors: RoomComponent?
+    get() = get<RoomComponent>()?.takeIf { get<CardComponent>()?.typeLine?.isRoom == true }

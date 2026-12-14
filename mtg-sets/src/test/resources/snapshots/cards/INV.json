@@ -985,7 +985,7 @@
 // Assault // Battery
 {
     "name": "Assault // Battery",
-    "manaCost": "",
+    "manaCost": "{R}{3}{G}",
     "typeLine": "Sorcery",
     "oracleText": "Assault deals 2 damage to any target.\n//\nCreate a 3/3 green Elephant creature token.",
     "metadata": {
@@ -1045,8 +1045,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Atalya, Samite Master
@@ -8725,7 +8724,7 @@
 // Pain // Suffering
 {
     "name": "Pain // Suffering",
-    "manaCost": "",
+    "manaCost": "{B}{3}{R}",
     "typeLine": "Sorcery",
     "oracleText": "Target player discards a card.\n//\nDestroy target land.",
     "metadata": {
@@ -8824,8 +8823,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Phyrexian Altar
@@ -13278,7 +13276,7 @@
 // Spite // Malice
 {
     "name": "Spite // Malice",
-    "manaCost": "",
+    "manaCost": "{3}{U}{3}{B}",
     "typeLine": "Instant",
     "oracleText": "Counter target noncreature spell.\n//\nDestroy target nonblack creature. It can't be regenerated.",
     "metadata": {
@@ -13358,8 +13356,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Spreading Plague
@@ -13521,7 +13518,7 @@
 // Stand // Deliver
 {
     "name": "Stand // Deliver",
-    "manaCost": "",
+    "manaCost": "{W}{2}{U}",
     "typeLine": "Instant",
     "oracleText": "Prevent the next 2 damage that would be dealt to target creature this turn.\n//\nReturn target permanent to its owner's hand.",
     "metadata": {
@@ -13589,8 +13586,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Stand or Fall
@@ -17680,7 +17676,7 @@
 // Wax // Wane
 {
     "name": "Wax // Wane",
-    "manaCost": "",
+    "manaCost": "{G}{W}",
     "typeLine": "Instant",
     "oracleText": "Target creature gets +2/+2 until end of turn.\n//\nDestroy target enchantment.",
     "metadata": {
@@ -17753,8 +17749,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Wayfaring Giant

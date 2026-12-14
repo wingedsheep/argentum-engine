@@ -163,7 +163,7 @@
 // Alive // Well
 {
     "name": "Alive // Well",
-    "manaCost": "",
+    "manaCost": "{3}{G}{W}",
     "typeLine": "Sorcery",
     "oracleText": "Create a 3/3 green Centaur creature token.\nFuse (You may cast one or both halves of this card from your hand.)\n//\nYou gain 2 life for each creature you control.\nFuse (You may cast one or both halves of this card from your hand.)",
     "keywords": [
@@ -254,14 +254,13 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Armed // Dangerous
 {
     "name": "Armed // Dangerous",
-    "manaCost": "",
+    "manaCost": "{1}{R}{3}{G}",
     "typeLine": "Sorcery",
     "oracleText": "Target creature gets +1/+1 and gains double strike until end of turn.\nFuse (You may cast one or both halves of this card from your hand.)\n//\nAll creatures able to block target creature this turn do so.\nFuse (You may cast one or both halves of this card from your hand.)",
     "keywords": [
@@ -390,8 +389,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Armored Wolf-Rider
@@ -657,7 +655,7 @@
 // Beck // Call
 {
     "name": "Beck // Call",
-    "manaCost": "",
+    "manaCost": "{G}{U}{4}{W}{U}",
     "typeLine": "Sorcery",
     "oracleText": "Whenever a creature enters this turn, you may draw a card.\nFuse (You may cast one or both halves of this card from your hand.)\n//\nCreate four 1/1 white Bird creature tokens with flying.\nFuse (You may cast one or both halves of this card from your hand.)",
     "keywords": [
@@ -771,8 +769,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Beetleform Mage
@@ -1406,7 +1403,7 @@
 // Breaking // Entering
 {
     "name": "Breaking // Entering",
-    "manaCost": "",
+    "manaCost": "{U}{B}{4}{B}{R}",
     "typeLine": "Sorcery",
     "oracleText": "Target player mills eight cards.\nFuse (You may cast one or both halves of this card from your hand.)\n//\nPut a creature card from a graveyard onto the battlefield under your control. It gains haste until end of turn.\nFuse (You may cast one or both halves of this card from your hand.)",
     "keywords": [
@@ -1575,8 +1572,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Bred for the Hunt
@@ -1757,7 +1753,7 @@
 // Catch // Release
 {
     "name": "Catch // Release",
-    "manaCost": "",
+    "manaCost": "{1}{U}{R}{4}{R}{W}",
     "typeLine": "Sorcery",
     "oracleText": "Gain control of target permanent until end of turn. Untap it. It gains haste until end of turn.\nFuse (You may cast one or both halves of this card from your hand.)\n//\nEach player sacrifices an artifact, a creature, an enchantment, a land, and a planeswalker of their choice.\nFuse (You may cast one or both halves of this card from your hand.)",
     "keywords": [
@@ -1918,8 +1914,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Clear a Path
@@ -2350,7 +2345,7 @@
 // Down // Dirty
 {
     "name": "Down // Dirty",
-    "manaCost": "",
+    "manaCost": "{3}{B}{2}{G}",
     "typeLine": "Sorcery",
     "oracleText": "Target player discards two cards.\nFuse (You may cast one or both halves of this card from your hand.)\n//\nReturn target card from your graveyard to your hand.\nFuse (You may cast one or both halves of this card from your hand.)",
     "keywords": [
@@ -2494,8 +2489,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Dragonshift
@@ -2920,7 +2914,7 @@
 // Far // Away
 {
     "name": "Far // Away",
-    "manaCost": "",
+    "manaCost": "{1}{U}{2}{B}",
     "typeLine": "Instant",
     "oracleText": "Return target creature to its owner's hand.\nFuse (You may cast one or both halves of this card from your hand.)\n//\nTarget player sacrifices a creature of their choice.\nFuse (You may cast one or both halves of this card from your hand.)",
     "keywords": [
@@ -3031,8 +3025,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Fatal Fumes
@@ -3081,7 +3074,7 @@
 // Flesh // Blood
 {
     "name": "Flesh // Blood",
-    "manaCost": "",
+    "manaCost": "{3}{B}{G}{R}{G}",
     "typeLine": "Sorcery",
     "oracleText": "Exile target creature card from a graveyard. Put X +1/+1 counters on target creature, where X is the power of the card you exiled.\nFuse (You may cast one or both halves of this card from your hand.)\n//\nTarget creature you control deals damage equal to its power to any target.\nFuse (You may cast one or both halves of this card from your hand.)",
     "keywords": [
@@ -3257,8 +3250,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Fluxcharger
@@ -3399,7 +3391,7 @@
 // Give // Take
 {
     "name": "Give // Take",
-    "manaCost": "",
+    "manaCost": "{2}{G}{2}{U}",
     "typeLine": "Sorcery",
     "oracleText": "Put three +1/+1 counters on target creature.\nFuse (You may cast one or both halves of this card from your hand.)\n//\nRemove all +1/+1 counters from target creature you control. Draw that many cards.\nFuse (You may cast one or both halves of this card from your hand.)",
     "keywords": [
@@ -3545,8 +3537,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Gleam of Battle
@@ -6333,7 +6324,7 @@
 // Profit // Loss
 {
     "name": "Profit // Loss",
-    "manaCost": "",
+    "manaCost": "{1}{W}{2}{B}",
     "typeLine": "Instant",
     "oracleText": "Creatures you control get +1/+1 until end of turn.\nFuse (You may cast one or both halves of this card from your hand.)\n//\nCreatures your opponents control get -1/-1 until end of turn.\nFuse (You may cast one or both halves of this card from your hand.)",
     "keywords": [
@@ -6451,8 +6442,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Progenitor Mimic
@@ -6540,7 +6530,7 @@
 // Protect // Serve
 {
     "name": "Protect // Serve",
-    "manaCost": "",
+    "manaCost": "{2}{W}{1}{U}",
     "typeLine": "Instant",
     "oracleText": "Target creature gets +2/+4 until end of turn.\nFuse (You may cast one or both halves of this card from your hand.)\n//\nTarget creature gets -6/-0 until end of turn.\nFuse (You may cast one or both halves of this card from your hand.)",
     "keywords": [
@@ -6664,8 +6654,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Punish the Enemy
@@ -7113,7 +7102,7 @@
 // Ready // Willing
 {
     "name": "Ready // Willing",
-    "manaCost": "",
+    "manaCost": "{1}{G}{W}{1}{W}{B}",
     "typeLine": "Instant",
     "oracleText": "Creatures you control gain indestructible until end of turn. Untap each creature you control.\nFuse (You may cast one or both halves of this card from your hand.)\n//\nCreatures you control gain deathtouch and lifelink until end of turn.\nFuse (You may cast one or both halves of this card from your hand.)",
     "keywords": [
@@ -7268,8 +7257,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Reap Intellect
@@ -9228,7 +9216,7 @@
 // Toil // Trouble
 {
     "name": "Toil // Trouble",
-    "manaCost": "",
+    "manaCost": "{2}{B}{2}{R}",
     "typeLine": "Sorcery",
     "oracleText": "Target player draws two cards and loses 2 life.\nFuse (You may cast one or both halves of this card from your hand.)\n//\nTrouble deals damage to target player equal to the number of cards in that player's hand.\nFuse (You may cast one or both halves of this card from your hand.)",
     "keywords": [
@@ -9362,8 +9350,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Trait Doctoring
@@ -9561,7 +9548,7 @@
 // Turn // Burn
 {
     "name": "Turn // Burn",
-    "manaCost": "",
+    "manaCost": "{2}{U}{1}{R}",
     "typeLine": "Instant",
     "oracleText": "Until end of turn, target creature loses all abilities and becomes a red Weird with base power and toughness 0/1.\nFuse (You may cast one or both halves of this card from your hand.)\n//\nBurn deals 2 damage to any target.\nFuse (You may cast one or both halves of this card from your hand.)",
     "keywords": [
@@ -9732,8 +9719,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Ubul Sar Gatekeepers
@@ -10508,7 +10494,7 @@
 // Wear // Tear
 {
     "name": "Wear // Tear",
-    "manaCost": "",
+    "manaCost": "{1}{R}{W}",
     "typeLine": "Instant",
     "oracleText": "Destroy target artifact.\nFuse (You may cast one or both halves of this card from your hand.)\n//\nDestroy target enchantment.\nFuse (You may cast one or both halves of this card from your hand.)",
     "keywords": [
@@ -10612,8 +10598,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Woodlot Crawler

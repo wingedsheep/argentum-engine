@@ -81,7 +81,7 @@ internal object CounterTax {
         val theirMana = intents.availableMana(state, casterId) ?: return Reading.Silent
         if (theirMana < tax) return Reading.Silent
 
-        val stacked = tax + stackableTaxes(state, playerId, cast.cardId, intents)
+        val stacked = tax + stackableTaxes(state, playerId, cast, intents)
         if (theirMana >= stacked) return Reading.Futile
 
         val card = spell.get<CardComponent>() ?: return Reading.Silent
@@ -93,27 +93,27 @@ internal object CounterTax {
     }
 
     /**
-     * The taxes of the other tax counters in our hand that the mana left after casting [castCardId]
+     * The taxes of the other tax counters in our hand that the mana left after casting [cast]
      * can still pay for, cheapest first — the most tax we can stack behind this one.
      */
     private fun stackableTaxes(
         state: GameState,
         playerId: EntityId,
-        castCardId: EntityId,
+        cast: CastSpell,
         intents: IntentCatalog,
     ): Int {
         val ourMana = intents.availableMana(state, playerId) ?: return 0
-        val thisCost = state.getEntity(castCardId)?.get<CardComponent>()?.manaCost?.cmc ?: return 0
+        val thisCost = state.getEntity(cast.cardId)?.get<CardComponent>()?.let { intents.asCast(it, cast) }?.manaValue ?: return 0
         var left = ourMana - thisCost
         var taxes = 0
         val others = state.getZone(playerId, Zone.HAND)
-            .filter { it != castCardId }
+            .filter { it != cast.cardId }
             .mapNotNull { id ->
                 val card = state.getEntity(id)?.get<CardComponent>() ?: return@mapNotNull null
                 val other = intents.forName(card.name) ?: return@mapNotNull null
                 val otherTax = other.counterTax ?: return@mapNotNull null
                 if (other.speed != Speed.INSTANT) return@mapNotNull null
-                card.manaCost.cmc to otherTax
+                intents.asCast(card).manaValue to otherTax
             }
             .sortedBy { it.first }
         for ((cost, otherTax) in others) {

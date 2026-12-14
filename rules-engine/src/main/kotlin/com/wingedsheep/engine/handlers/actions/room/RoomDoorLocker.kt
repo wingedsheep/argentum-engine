@@ -7,6 +7,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.RoomComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceId
+import com.wingedsheep.engine.state.components.identity.roomDoors
 import com.wingedsheep.sdk.model.EntityId
 
 /**
@@ -40,7 +41,7 @@ object RoomDoorLocker {
         staticAbilityHandler: StaticAbilityHandler,
     ): Pair<GameState, List<GameEvent>> {
         val container = state.getEntity(roomId) ?: return state to emptyList()
-        val room = container.get<RoomComponent>() ?: return state to emptyList()
+        val room = container.roomDoors ?: return state to emptyList()
         val face = room.faces.find { it.id == faceId } ?: return state to emptyList()
         if (!room.isUnlocked(faceId)) return state to emptyList()
 

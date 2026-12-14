@@ -295,6 +295,8 @@ class StaticAbilityHandler(
         container: ComponentContainer,
         cardDefinition: CardDefinition
     ): ComponentContainer {
+        // A Room's mana cost and colors follow its doors (CR 709.5), so settle them with its abilities.
+        val container = com.wingedsheep.engine.mechanics.RoomCharacteristics.settle(container, cardDefinition)
         var result = container
 
         // Effective static abilities, including class-level abilities and — for a Room permanent —

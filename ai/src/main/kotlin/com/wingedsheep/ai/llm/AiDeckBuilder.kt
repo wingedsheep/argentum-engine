@@ -155,7 +155,7 @@ class AiDeckBuilder(
                 val stats = if (card.creatureStats != null) " ${card.creatureStats}" else ""
                 val rarity = card.metadata.rarity.name.lowercase().replaceFirstChar { it.uppercase() }
                 val oracle = if (card.oracleText.isNotBlank()) " — ${card.oracleText.replace("\n", " / ")}" else ""
-                appendLine("$prefix${card.name} ${card.manaCost} — ${card.typeLine}$stats [$rarity]$oracle")
+                appendLine("$prefix${card.name} ${card.printedManaCost} — ${card.typeLine}$stats [$rarity]$oracle")
             }
             appendLine()
         }

@@ -1,7 +1,5 @@
 package com.wingedsheep.sdk.model
 
-import com.wingedsheep.sdk.core.ManaCost
-
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.scripting.CompanionCondition
@@ -112,11 +110,7 @@ object CompanionEligibility {
         val typeLine = card.typeLine
         // CR 709.4b: off the stack a split card's mana cost is its halves' costs combined, and an
         // effect reading its symbols sees each half's symbols ({1}{R} // {1}{U} holds {1} twice).
-        val manaCost = if (card.isSplit && card.cardFaces.isNotEmpty()) {
-            ManaCost(card.cardFaces.flatMap { it.manaCost.symbols })
-        } else {
-            card.manaCost
-        }
+        val manaCost = card.manaCost
         // CR 202.3e / the companion rulings: X in a card's mana cost counts as 0 off the stack.
         val manaValue = manaCost.cmc
         return when (predicate) {

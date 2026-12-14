@@ -1,8 +1,11 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.mtg.sets.definitions.inv.cards.SpiteMalice
+import com.wingedsheep.mtg.sets.definitions.inv.cards.WaxWane
 import com.wingedsheep.mtg.sets.definitions.mrd.cards.IsochronScepter
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.Deck
@@ -105,5 +108,22 @@ class IsochronScepterScenarioTest : FunSpec({
             d.getExileCardNames(d.player1) shouldBe emptyList()
             d.findCardInHand(d.player1, "Grizzly Bears") shouldBe bears
         }
+    }
+
+    test("a split card is judged by both halves' mana value together") {
+        val d = driver()
+        // {G} // {W}: mana value 2. {3}{U} // {3}{B}: mana value 8 (CR 202.3d).
+        d.registerCards(listOf(WaxWane, SpiteMalice))
+        val wax = d.putCardInHand(d.player1, "Wax // Wane")
+        val spite = d.putCardInHand(d.player1, "Spite // Malice")
+        d.castScepter()
+
+        d.submitYesNo(d.player1, true).error shouldBe null
+        withClue("Spite // Malice is too big to imprint") {
+            (d.state.pendingDecision as SelectCardsDecision).let { (wax in it.options) to (spite in it.options) } shouldBe
+                (true to false)
+        }
+        d.submitCardSelection(d.player1, listOf(wax)).error shouldBe null
+        d.getExileCardNames(d.player1) shouldBe listOf("Wax // Wane")
     }
 })

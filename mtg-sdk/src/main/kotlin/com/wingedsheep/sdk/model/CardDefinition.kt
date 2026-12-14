@@ -473,6 +473,14 @@ data class CardDefinition(
     val isDoubleFaced: Boolean get() = backFace != null
     val isFlip: Boolean get() = flipSide != null
     val isSplit: Boolean get() = layout == CardLayout.SPLIT
+
+    /**
+     * The mana cost as the card prints it: a split card's halves side by side (`{1}{R} // {1}{U}`),
+     * since only one is paid at a time (CR 709.3), and [manaCost] for every other card. Empty when
+     * the card has none.
+     */
+    val printedManaCost: String
+        get() = if (isSplit) cardFaces.joinToString(" // ") { it.manaCost.toString() } else manaCost.toString()
     val isAdventure: Boolean get() = layout == CardLayout.ADVENTURE
     val isOmen: Boolean get() = layout == CardLayout.OMEN
     val isPreparation: Boolean get() = layout == CardLayout.PREPARE

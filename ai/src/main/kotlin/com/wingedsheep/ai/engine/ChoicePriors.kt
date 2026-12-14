@@ -176,7 +176,8 @@ internal class ChoicePriors(private val cardRegistry: CardRegistry) {
     private fun ownColorDemand(state: GameState, playerId: EntityId): Map<Color, Double> {
         val demand = HashMap<Color, Double>()
         for (card in hiddenCards(state, playerId)) {
-            card.manaCost.colorCount.forEach { (color, pips) -> demand.merge(color, pips.toDouble(), Double::plus) }
+            val pipsPerCast = cardRegistry.getCard(card.cardDefinitionId)?.pipsPerCast ?: card.manaCost.colorCount
+            pipsPerCast.forEach { (color, pips) -> demand.merge(color, pips.toDouble(), Double::plus) }
         }
         val projected = state.projectedState
         val supply = HashMap<Color, Int>()

@@ -3,6 +3,7 @@ package com.wingedsheep.ai.draftsim
 import com.wingedsheep.ai.engine.ActivationMana
 import com.wingedsheep.ai.engine.deck.ManaFixing
 import com.wingedsheep.ai.llm.CardSummary
+import com.wingedsheep.ai.engine.castingManaValue
 import com.wingedsheep.sdk.model.CardDefinition
 
 /**
@@ -74,9 +75,9 @@ fun CardSummary.toScorerCard(): ScorerCard = CardSummaryScorerCard(this)
 
 private class CardDefinitionScorerCard(private val def: CardDefinition) : ScorerCard {
     override val name: String = def.name
-    override val manaCost: String = if (def.manaCost.symbols.isEmpty()) "" else def.manaCost.toString()
+    override val manaCost: String = def.printedManaCost
     override val typeLine: String = def.typeLine.toString()
-    override val cmc: Double = def.cmc.toDouble()
+    override val cmc: Double = def.castingManaValue.toDouble()
     // The Draftsim ladder only recognizes mythic/rare/uncommon/common; any other enum name (special,
     // bonus, …) lowercases to a key the ladder lacks and falls to the common floor. Acceptable —
     // those rarities don't appear in normal limited packs — but rate via the name table, not this.
@@ -94,7 +95,7 @@ private class CardSummaryScorerCard(private val summary: CardSummary) : ScorerCa
     override val name: String = summary.name
     override val manaCost: String = summary.manaCost ?: ""
     override val typeLine: String = summary.typeLine ?: ""
-    override val cmc: Double = DraftsimMana.cmc(summary.manaCost ?: "")
+    override val cmc: Double = DraftsimMana.castingCmc(summary.manaCost ?: "")
     override val rarity: String? = summary.rarity?.lowercase()
     override val colors: List<String> = emptyList()
     override val colorIdentity: List<String> = emptyList()

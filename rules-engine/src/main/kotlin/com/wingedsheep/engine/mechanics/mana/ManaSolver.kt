@@ -1565,25 +1565,14 @@ class ManaSolver private constructor(
             val card = container.get<CardComponent>() ?: continue
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
 
-            // Get mana cost
-            val manaCost = cardDef.manaCost
-
-            // Count colored symbols per color in this card's cost
-            val cardColorCounts = mutableMapOf<Color, Int>()
-            for (symbol in manaCost.symbols) {
-                when (symbol) {
-                    is ManaSymbol.Colored -> {
-                        cardColorCounts[symbol.color] = (cardColorCounts[symbol.color] ?: 0) + 1
-                    }
-                    // Hybrid symbols don't strictly require either color
-                    else -> {}
+            // A split card is cast one half at a time (CR 709.3), so each half is its own demand.
+            val costs = if (cardDef.isSplit) cardDef.cardFaces.map { it.manaCost } else listOf(cardDef.manaCost)
+            for (manaCost in costs) {
+                // Hybrid symbols don't strictly require either color
+                val counts = manaCost.symbols.filterIsInstance<ManaSymbol.Colored>().groupingBy { it.color }.eachCount()
+                for ((color, count) in counts) {
+                    colorRequirements[color] = maxOf(colorRequirements[color] ?: 0, count)
                 }
-            }
-
-            // Update max requirements per color
-            for ((color, count) in cardColorCounts) {
-                val current = colorRequirements[color] ?: 0
-                colorRequirements[color] = maxOf(current, count)
             }
         }
 

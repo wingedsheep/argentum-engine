@@ -5,6 +5,7 @@ import com.wingedsheep.ai.draftsim.DraftsimDeckShape
 import com.wingedsheep.ai.draftsim.DraftsimPoolCard
 import com.wingedsheep.ai.draftsim.toScorerCard
 import com.wingedsheep.ai.engine.fitsDeckColors
+import com.wingedsheep.ai.engine.pipsPerCast
 import com.wingedsheep.ai.engine.spellColors
 import com.wingedsheep.engine.limited.BoosterGenerator
 import com.wingedsheep.engine.registry.CardRegistry
@@ -169,7 +170,7 @@ internal class PrimordialDeckBuilder(
     private fun basicsFor(picks: Map<CardDefinition, Int>, colours: Set<Color>, landSlots: Int): Map<String, Int> {
         if (landSlots <= 0) return emptyMap()
         val pips = colours.associateWith { colour ->
-            picks.entries.sumOf { (card, n) -> (card.manaCost.colorCount[colour] ?: 0) * n }.coerceAtLeast(1)
+            picks.entries.sumOf { (card, n) -> card.pipsPerCast(colour) * n }.coerceAtLeast(1)
         }
         val total = pips.values.sum()
         val split = LinkedHashMap<String, Int>()

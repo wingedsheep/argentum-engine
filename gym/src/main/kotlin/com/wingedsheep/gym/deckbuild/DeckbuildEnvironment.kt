@@ -142,7 +142,7 @@ class DeckbuildEnvironment(
         val card = cardByName[name]
         return PoolCardView(
             name = name,
-            manaCost = card?.manaCost?.toString() ?: "",
+            manaCost = card?.printedManaCost ?: "",
             manaValue = card?.cmc ?: 0,
             colors = card?.colors?.mapTo(mutableSetOf()) { it.name } ?: emptySet(),
             types = card?.typeLine?.cardTypes?.mapTo(mutableSetOf()) { it.name } ?: emptySet(),

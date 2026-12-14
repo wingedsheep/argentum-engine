@@ -133,6 +133,9 @@ internal object DraftsimMana {
         return out
     }
 
+    /** The mana value a card is played at: its cheapest face's. */
+    fun castingCmc(cost: String): Double = faces(cost).minOf { cmc(it) }
+
     private fun faces(cost: String): List<String> =
         if ("//" in cost) cost.split("//").map { it.trim() } else listOf(cost)
 
@@ -154,9 +157,19 @@ internal object DraftsimMana {
     /**
      * Colored requirements of a cost: plain colored pips by color, plus each hybrid/Phyrexian
      * symbol's color sides as a group (paid from whichever side has mana). Generic pips are ignored
-     * — `G4` checks color availability, not total mana.
+     * — `G4` checks color availability, not total mana. A split card is cast one face at a time, so
+     * it asks for each color's most demanding face rather than the sum.
      */
-    fun castRequirement(cost: String): CastRequirement {
+    fun castRequirement(cost: String): CastRequirement = faces(cost).map(::faceRequirement).reduce { a, b ->
+        CastRequirement(
+            (a.plainPips.keys + b.plainPips.keys).associateWith { maxOf(a.plainPips[it] ?: 0, b.plainPips[it] ?: 0) },
+            b.hybridGroups.fold(a.hybridGroups to a.hybridGroups) { (all, unmatched), group ->
+                if (group in unmatched) all to (unmatched - listOf(group)) else (all + listOf(group)) to unmatched
+            }.first,
+        )
+    }
+
+    private fun faceRequirement(cost: String): CastRequirement {
         val plain = HashMap<String, Int>()
         val groups = mutableListOf<List<String>>()
         for (s in symbols(cost)) {
@@ -188,9 +201,14 @@ internal object DraftsimMana {
     /**
      * `CX(cost, allowed?)` pip counting (`SPEC_deckbuild.md` §2). Hybrid: one allowed side → +1 to it,
      * both → +0.5 each, neither → nothing; no `allowed` → +0.5 to each color side. Phyrexian → +0.5 to
-     * its color. Plain colored → +1.
+     * its color. Plain colored → +1. A split card counts each color's most demanding face.
      */
-    fun pipCounts(cost: String, allowed: Collection<String>? = null): Map<String, Double> {
+    fun pipCounts(cost: String, allowed: Collection<String>? = null): Map<String, Double> =
+        faces(cost).map { facePipCounts(it, allowed) }.reduce { a, b ->
+            (a.keys + b.keys).associateWith { maxOf(a[it] ?: 0.0, b[it] ?: 0.0) }
+        }
+
+    private fun facePipCounts(cost: String, allowed: Collection<String>?): Map<String, Double> {
         val a = allowed?.toSet()
         val out = HashMap<String, Double>()
         fun add(c: String, amt: Double) { out[c] = (out[c] ?: 0.0) + amt }

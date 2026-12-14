@@ -1,12 +1,12 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.state.components.identity.roomDoors
 import com.wingedsheep.sdk.scripting.SpecialActionKind
 import com.wingedsheep.engine.core.UnlockRoomDoor
 import com.wingedsheep.engine.legalactions.ActionEnumerator
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
-import com.wingedsheep.engine.state.components.identity.RoomComponent
 
 /**
  * Enumerates door-unlock special actions for Room permanents the player controls
@@ -29,7 +29,7 @@ class UnlockRoomDoorEnumerator : ActionEnumerator {
 
         for (entityId in context.battlefieldPermanents) {
             val container = state.getEntity(entityId) ?: continue
-            val room = container.get<RoomComponent>() ?: continue
+            val room = container.roomDoors ?: continue
 
             for (face in room.lockedFaces) {
                 val cost = context.specialActionCostReducer.effectiveCost(state, playerId, SpecialActionKind.UNLOCK_DOOR, face.manaCost)

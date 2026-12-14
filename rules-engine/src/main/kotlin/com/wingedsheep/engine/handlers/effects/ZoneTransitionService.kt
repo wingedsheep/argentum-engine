@@ -1360,6 +1360,7 @@ class ZoneTransitionService(
             newState = com.wingedsheep.engine.mechanics.BestowCasts.end(newState, entityId)
             newState = com.wingedsheep.engine.mechanics.PrototypeCasts.end(newState, entityId)
             newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, entityId)
+            newState = com.wingedsheep.engine.mechanics.RoomCharacteristics.combine(newState, entityId, cardRegistry)
             newState = restoreDfcFrontFace(newState, cardRegistry, entityId)
         }
 
@@ -1881,6 +1882,9 @@ class ZoneTransitionService(
             // a permanent that re-enters the battlefield is a new object with no memory of
             // its previous existence, so it should not retain links to previously exiled cards)
             updated = updated.without<LinkedExileComponent>()
+            // A Room card keeps its door state for leaves-the-battlefield lookups; the new object
+            // has both doors locked (CR 709.5d).
+            updated = updated.without<com.wingedsheep.engine.state.components.identity.RoomComponent>()
             updated = updated.without<com.wingedsheep.engine.state.components.battlefield.NotedExileComponent>()
 
             // Same for CraftedFromExiledComponent (CR 702.167c materials link): the

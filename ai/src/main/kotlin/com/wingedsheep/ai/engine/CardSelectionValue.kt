@@ -69,7 +69,7 @@ internal class CardSelectionValue private constructor(
 
     /** Higher = more valuable to keep. */
     fun score(cardId: EntityId): Double {
-        val card = state.getEntity(cardId)?.get<CardComponent>() ?: return 0.0
+        val card = state.getEntity(cardId)?.get<CardComponent>()?.let(intents::asCast) ?: return 0.0
         return if (card.isLand) landScore(cardId, card) else spellScore(cardId, card)
     }
 
@@ -114,7 +114,8 @@ internal class CardSelectionValue private constructor(
         else (librarySize.toDouble() / sources).coerceIn(1.0, NEVER_TURNS)
 
     private fun spellScore(cardId: EntityId, card: CardComponent): Double {
-        val turns = turnsUntilCastable(cardId, card)
+        // A split card is castable once either half is, and the cheaper one may be the wrong colour.
+        val turns = intents.handCasts(card).minOf { turnsUntilCastable(cardId, it) }
         var score = SPELL_BASE + card.manaValue * MANA_VALUE_WEIGHT
 
         if (card.isCreature) {
@@ -171,8 +172,11 @@ internal class CardSelectionValue private constructor(
         val produces = landColors(card)
         if (produces.isNotEmpty()) {
             val available = inPlayColors + otherHandLands.map { it.second }
+            fun missing(spell: CardComponent) = spell.manaCost.colorCount.keys.filter { color -> available.none { color in it } }
+            // A split card waits on a colour only while neither half is in reach.
             val unlocked = handSpells.count { (_, spell) ->
-                spell.manaCost.colorCount.keys.any { color -> color in produces && available.none { color in it } }
+                val waits = intents.handCasts(spell).map(::missing)
+                waits.none { it.isEmpty() } && waits.any { wait -> wait.any { it in produces } }
             }
             score += minOf(unlocked, 3) * 1.0
         }
@@ -262,7 +266,7 @@ internal class CardSelectionValue private constructor(
             val hand = state.getZone(playerId, Zone.HAND)
                 .mapNotNull { id -> state.getEntity(id)?.get<CardComponent>()?.let { id to it } }
             val handLands = hand.filter { it.second.isLand }.map { it.first to landColors(it.second) }
-            val handSpells = hand.filter { !it.second.isLand }
+            val handSpells = hand.filter { !it.second.isLand }.map { (id, card) -> id to intents.asCast(card) }
 
             val drops = state.getEntity(playerId)?.get<LandDropsComponent>()?.remaining ?: 0
             val landDropNow = state.activePlayerId == playerId && drops > 0 &&
