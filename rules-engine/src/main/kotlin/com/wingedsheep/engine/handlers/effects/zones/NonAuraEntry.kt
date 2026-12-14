@@ -40,8 +40,8 @@ data class NonAuraEntry(
         val newState = withId.addFloatingEffects(listOf(retype)).tick()
         return newState.copy(
             grantedTriggeredAbilities = newState.grantedTriggeredAbilities + grantedTriggeredAbilities.map {
-                GrantedTriggeredAbility(entityId, it, Duration.Permanent, sourceId = entityId)
+                GrantedTriggeredAbility(entityId, it, Duration.Permanent, sourceId = entityId, timestamp = newState.timestamp)
             }
-        )
+        ).tick()
     }
 }

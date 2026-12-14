@@ -102,8 +102,8 @@ internal object AbilityPresence {
     /** An ability a resolved effect gave the object, read from the grant stores the layers don't carry. */
     private fun hasResolvedGrant(state: GameState, projected: ProjectedState, entityId: EntityId): Boolean =
         state.grantedTriggeredAbilities.any {
-            it.entityId == entityId && GrantDurationGate.holds(state, entityId, it.sourceId, it.duration) &&
-                (it.timestamp == null || !projected.lostAllAbilitiesAfter(entityId, it.timestamp)) &&
+            it.entityId == entityId &&
+                GrantDurationGate.triggeredGrantLive(state, it, projected.abilitiesStrippedAt(entityId)) &&
                 !projected.graveyardGrantLost(entityId, it.timestamp)
         } ||
             state.grantedStateTriggeredAbilities.any { it.entityId == entityId } ||

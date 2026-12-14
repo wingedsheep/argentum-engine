@@ -12,6 +12,8 @@ import com.wingedsheep.sdk.scripting.SagaChapterAbility
 import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.conditions.EntityMatches
+import com.wingedsheep.sdk.scripting.effects.MoveType
+import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CantAttackEffect
 import com.wingedsheep.sdk.scripting.effects.CantBlockEffect
 import com.wingedsheep.sdk.scripting.effects.CardSource
@@ -329,6 +331,7 @@ object EffectWalker {
      */
     fun readableEffect(trigger: TriggeredAbility): Effect {
         diedObjectReturn(trigger)?.let { return it }
+        combatPairRemoval(trigger)?.let { return it }
         val standIn = capturedStandIn(trigger.trigger) ?: return trigger.effect
         if (leaves(trigger.effect).none(::readsCaptured)) return trigger.effect
         return CompositeEffect(
@@ -351,6 +354,26 @@ object EffectWalker {
         val move = trigger.effect as? MoveToZoneEffect ?: return null
         if (move.target != EffectTarget.TriggeringEntity || move.fromZone != null) return null
         return move.copy(fromZone = Zone.GRAVEYARD)
+    }
+
+    /**
+     * "Whenever equipped creature blocks or becomes blocked by a creature, destroy both creatures"
+     * (Dead-Iron Sledge): a per-partner trigger captures its own creature and the partner, so moving
+     * that pair off the battlefield removes the partner, with our creature as the price. Read as the
+     * removal of the [EffectTarget.TriggeringEntity] it amounts to.
+     */
+    private fun combatPairRemoval(trigger: TriggeredAbility): Effect? {
+        val pattern = trigger.trigger as? EventPattern.BlocksOrBecomesBlockedByEvent ?: return null
+        if (pattern.oncePerCombat) return null
+        val move = leaves(trigger.effect).singleOrNull() as? MoveCollectionEffect ?: return null
+        val zone = (move.destination as? CardDestination.ToZone)?.zone ?: return null
+        if (!readsCaptured(move)) return null
+        return MoveToZoneEffect(
+            target = EffectTarget.TriggeringEntity,
+            destination = zone,
+            byDestruction = move.moveType == MoveType.Destroy,
+            fromZone = Zone.BATTLEFIELD,
+        )
     }
 
     /** What [pattern]'s captured collection holds, as a gather source; null when it can't say. */

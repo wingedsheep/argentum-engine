@@ -10421,7 +10421,7 @@
         ],
         "activatedAbilities": [
             {
-                "id": "Lyra, Tolarian Archangel:3",
+                "id": "Lyra, Tolarian Archangel:2",
                 "cost": {
                     "type": "CostAtomWrapper",
                     "atom": {
@@ -10430,26 +10430,25 @@
                     }
                 },
                 "effect": {
-                    "type": "GrantTriggeredAbility",
-                    "ability": {
-                        "id": "Lyra, Tolarian Archangel:2",
-                        "trigger": {
+                    "type": "CreateDelayedTrigger",
+                    "effect": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 2
+                        }
+                    },
+                    "trigger": {
+                        "event": {
                             "type": "DealsDamageEvent",
                             "damageType": "DamageCombat",
                             "recipient": {
                                 "type": "RecipientPlayer",
                                 "player": "Any"
                             }
-                        },
-                        "effect": {
-                            "type": "DrawCards",
-                            "count": {
-                                "type": "Fixed",
-                                "amount": 2
-                            }
                         }
                     },
-                    "target": "Self"
+                    "watchedTarget": "Self"
                 },
                 "descriptionOverride": "Until end of turn, whenever Lyra deals combat damage to a player, draw two cards."
             }

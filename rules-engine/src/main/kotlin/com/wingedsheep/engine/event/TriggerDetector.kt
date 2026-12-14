@@ -1360,8 +1360,8 @@ class TriggerDetector(
                             )
                     }
                     val firingPartners = if (specEvent.oncePerCombat) matchingPartners.take(1) else matchingPartners
-                    val capturedPartners = matchingPartners.takeIf { specEvent.oncePerCombat }
                     for (partnerId in firingPartners) {
+                        val captured = if (specEvent.oncePerCombat) matchingPartners else listOf(watched, partnerId)
                         if (delayed.fireOnce && delayed.id in firedOnceIds) continue
                         if (delayed.fireOnce) firedOnceIds.add(delayed.id)
                         triggers.add(
@@ -1380,8 +1380,8 @@ class TriggerDetector(
                                 controllerId = delayed.controllerId,
                                 triggerContext = TriggerContext(
                                     triggeringEntityId = partnerId,
-                                    capturedEntityIds = capturedPartners,
-                                    capturedObjects = capturedPartners?.mapNotNull { state.objectRef(it) },
+                                    capturedEntityIds = captured,
+                                    capturedObjects = captured.mapNotNull { state.objectRef(it) },
                                     capturedEntitySnapshots = delayed.capturedEntitySnapshots.ifEmpty { null }
                                 ),
                                 consumesDelayedTriggerId = if (delayed.fireOnce) delayed.id else null,
@@ -1492,14 +1492,20 @@ class TriggerDetector(
 
     /**
      * Whether [entityId] is still the object [watched] names. An object no longer on the battlefield
-     * (the damage that killed it) is still judged the same; one back on the battlefield is a new
-     * object (CR 400.7). No recorded identity always matches.
+     * (the damage that killed it) is still judged the same if that was its only move; one back on the
+     * battlefield, or one that left again since, is a new object (CR 400.7). No recorded identity
+     * always matches, and so does a token that has ceased to exist.
      */
     private fun isWatchedObject(
         entityId: EntityId,
         watched: com.wingedsheep.engine.state.ObjectRef?,
         state: GameState,
-    ): Boolean = watched == null || entityId !in state.getBattlefield() || state.objectRef(entityId) == watched
+    ): Boolean {
+        if (watched == null) return true
+        val current = state.objectRef(entityId) ?: return true
+        if (current == watched) return true
+        return entityId !in state.getBattlefield() && state.successorZone(watched) != null
+    }
 
     /**
      * Whether [event] is a cast the watched entity of a spell-cast delayed trigger scopes in: a
@@ -1570,6 +1576,9 @@ class TriggerDetector(
             is com.wingedsheep.sdk.scripting.EventPattern.DealsDamageEvent -> {
                 if (event !is com.wingedsheep.engine.core.DamageDealtEvent) return false
                 if (watchedEntityId != null && event.sourceId != watchedEntityId) return false
+                // Only the source object the trigger was created for: a blinked creature is a new
+                // object (CR 400.7). One already gone (it died dealing this damage) stays it.
+                if (watchedEntityId != null && !isWatchedObject(watchedEntityId, watchedObject, state)) return false
                 // Recipient-scoped ("…to *that player* this turn"): the damaged entity must be
                 // the baked recipient. The spec's recipient filter still applies on top.
                 if (watchedRecipientId != null && event.targetId != watchedRecipientId) return false
@@ -2041,11 +2050,14 @@ class TriggerDetector(
                         // Slug), so collapse to the first matching partner — it still binds an "it".
                         // The single trigger also captures every matching partner under the
                         // trigger's captured collection — "you may exile one of those creatures"
-                        // (Godsend) chooses among them at resolution, untargeted.
+                        // (Godsend) chooses among them at resolution, untargeted. A per-partner
+                        // trigger captures its pair — "destroy both creatures" (Dead-Iron Sledge)
+                        // names the creature equipped as it triggered, wherever the Equipment is now.
                         val firingPartners =
                             if (trigger.oncePerCombat) matchingPartners.take(1) else matchingPartners
-                        val capturedPartners = matchingPartners.takeIf { trigger.oncePerCombat }
                         for (partnerId in firingPartners) {
+                            val captured = if (trigger.oncePerCombat) matchingPartners
+                                else listOfNotNull(combatCreatureId, partnerId)
                             triggers.add(
                                 PendingTrigger(
                                     ability = ability,
@@ -2054,8 +2066,8 @@ class TriggerDetector(
                                     controllerId = controllerId,
                                     triggerContext = TriggerContext(
                                         triggeringEntityId = partnerId,
-                                        capturedEntityIds = capturedPartners,
-                                        capturedObjects = capturedPartners?.mapNotNull { state.objectRef(it) }
+                                        capturedEntityIds = captured,
+                                        capturedObjects = captured.mapNotNull { state.objectRef(it) }
                                     )
                                 )
                             )

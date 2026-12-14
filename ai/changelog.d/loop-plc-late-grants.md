@@ -1,0 +1,1 @@
+- #5260 The AI reads Dead-Iron Sledge's "destroy both creatures" as repeatable removal, so it values the Equipment in play as a removal source instead of a generic ability

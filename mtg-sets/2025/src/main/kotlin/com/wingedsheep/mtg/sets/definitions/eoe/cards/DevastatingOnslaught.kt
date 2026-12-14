@@ -1,15 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.eoe.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.CollectionSlot
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.core.Step
 
 /**
  * Devastating Onslaught
@@ -20,10 +19,8 @@ import com.wingedsheep.sdk.core.Step
  * Those tokens gain haste until end of turn. Sacrifice them at the beginning
  * of the next end step.
  *
- * Implementation note: each token is created with permanent haste plus a granted
- * "At the beginning of the end step, sacrifice this token" triggered ability.
- * Since the very next end step sacrifices the token, the haste-until-end-of-turn
- * window is indistinguishable from permanent haste in practice.
+ * Neither the haste nor the sacrifice is part of what the tokens copy: haste is granted to the created
+ * tokens for the turn, and the sacrifice is a delayed trigger that works whatever they lose.
  */
 val DevastatingOnslaught = card("Devastating Onslaught") {
     manaCost = "{X}{X}{R}"
@@ -32,18 +29,15 @@ val DevastatingOnslaught = card("Devastating Onslaught") {
     oracleText = "Create X tokens that are copies of target artifact or creature you control. " +
         "Those tokens gain haste until end of turn. Sacrifice them at the beginning of the next end step."
 
-    val sacrificeAtEndStep = TriggeredAbility.create(
-        trigger = Triggers.anyPlayer.beginningOf(Step.END),
-        effect = Effects.SacrificeTarget(EffectTarget.Self)
-    )
-
     spell {
         val t = target(TargetFilter.CreatureOrArtifact.youControl())
         effect = Effects.CreateTokenCopyOfTarget(
             target = t,
             count = DynamicAmounts.xValue(),
-            addedKeywords = setOf(Keyword.HASTE),
-            triggeredAbilities = listOf(sacrificeAtEndStep)
+            sacrificeAtStep = Step.END,
+        ) then Effects.ForEachInCollection(
+            CollectionSlot.CreatedTokens,
+            Effects.GrantKeyword(Keyword.HASTE, EffectTarget.IterationEntity)
         )
     }
 

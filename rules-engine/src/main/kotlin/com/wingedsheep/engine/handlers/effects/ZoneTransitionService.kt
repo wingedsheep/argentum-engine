@@ -375,7 +375,7 @@ class ZoneTransitionService(
             // (e.g., Jackdaw Savior: "whenever a creature you control with flying dies").
             lastKnownKeywords = projected.getKeywords(entityId)
             // Capture whether the entity had its abilities stripped at leaving time so the
-            // dies / leaves-battlefield detectors can suppress the entity's own triggers
+            // dies / leaves-battlefield look-back drops the abilities it had lost
             // (e.g., Xu-Ifit reanimating Festering Goblin without its "When this dies" trigger).
             lastKnownLostAllAbilities = projected.hasLostAllAbilities(entityId)
             if (lastKnownAttachedTo == null) {
@@ -617,6 +617,7 @@ class ZoneTransitionService(
                 counters = lastKnownCounters,
                 keywords = lastKnownKeywords,
                 lostAllAbilities = lastKnownLostAllAbilities,
+                lostAllAbilitiesTimestamp = state.projectedState.abilitiesStrippedAt(entityId),
                 typeLine = lastKnownTypeLine,
                 cardDefinitionId = cardComponent.cardDefinitionId,
                 numberChoices = com.wingedsheep.engine.state.components.stack.numberChoicesOf(state, entityId),

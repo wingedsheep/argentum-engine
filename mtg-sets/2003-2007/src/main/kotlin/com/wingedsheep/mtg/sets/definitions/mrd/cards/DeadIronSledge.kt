@@ -1,14 +1,10 @@
 package com.wingedsheep.mtg.sets.definitions.mrd.cards
 
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
-import com.wingedsheep.sdk.scripting.TriggeredAbility
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Dead-Iron Sledge — Mirrodin #162
@@ -18,20 +14,11 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Equip {2}
  *
  * Modeling notes:
- *  - The combat trigger is **granted to the equipped creature** ([GrantTriggeredAbility] over
- *    [Filters.EquippedCreature], the Pirate Hat / Dire Blunderbuss idiom) rather than living on
- *    the Equipment with an `ATTACHED` binding. That is what makes the 2006-10-15 ruling fall out
- *    for free: *"Moving Dead-Iron Sledge after the ability triggers will not affect which
- *    creatures are destroyed."* Because the granted ability's source is the creature, the
- *    instance already on the stack keeps pointing at that creature — `EffectTarget.Self` resolves
- *    to it — even if the Sledge is moved to another creature (or leaves the battlefield) in
- *    response. An `ATTACHED`-bound ability on the Equipment would re-read the Sledge's *current*
- *    attachment at resolution and destroy the wrong pair.
- *  - "Destroy **both** creatures" = the equipped creature ([EffectTarget.Self] of the granted
- *    ability) and the combat partner ([EffectTarget.TriggeringEntity], which
- *    `Triggers.<subject>.blocksOrBecomesBlocked(by, oncePerCombat)` sets to the blocking/blocked creature). They are
- *    destroyed by one resolution; dies-triggers from both still go on the stack together
- *    afterwards, since triggers wait for the resolving ability to finish (CR 603.3b).
+ *  - The trigger is the Equipment's own ability (`Triggers.attached`), so it still works when the
+ *    equipped creature has lost all abilities.
+ *  - "Destroy **both** creatures" destroys the pair the trigger captured as it fired. That is the
+ *    2006-10-15 ruling: *"Moving Dead-Iron Sledge after the ability triggers will not affect which
+ *    creatures are destroyed."*
  *  - Nothing targets, so a creature with hexproof/shroud is still destroyed, and neither
  *    destruction is prevented by the other's death. Both are ordinary destruction, so
  *    indestructible and regeneration apply as usual.
@@ -43,16 +30,10 @@ val DeadIronSledge = card("Dead-Iron Sledge") {
     oracleText = "Whenever equipped creature blocks or becomes blocked by a creature, destroy both creatures.\n" +
         "Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)"
 
-    staticAbility {
-        ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.self.blocksOrBecomesBlocked(GameObjectFilter.Creature),
-                effect = Effects.Destroy(EffectTarget.Self) then
-                    Effects.Destroy(EffectTarget.TriggeringEntity),
-                descriptionOverride = "Whenever this creature blocks or becomes blocked by a creature, destroy both creatures."
-            ),
-            filter = Filters.EquippedCreature
-        )
+    triggeredAbility {
+        trigger = Triggers.attached.blocksOrBecomesBlocked(GameObjectFilter.Creature)
+        effect = Effects.Pipeline { destroy(triggerCaptured) }
+        description = "Whenever equipped creature blocks or becomes blocked by a creature, destroy both creatures."
     }
 
     equipAbility("{2}")

@@ -2475,6 +2475,35 @@
     "typeLine": "Artifact — Equipment",
     "oracleText": "Whenever equipped creature blocks or becomes blocked by a creature, destroy both creatures.\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
     "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Dead-Iron Sledge:1",
+                "trigger": {
+                    "type": "BlocksOrBecomesBlockedByEvent",
+                    "partnerFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ]
+                    }
+                },
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveCollection",
+                            "from": "trigger.captured",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Destroy"
+                        }
+                    ]
+                },
+                "descriptionOverride": "Whenever equipped creature blocks or becomes blocked by a creature, destroy both creatures."
+            }
+        ],
         "activatedAbilities": [
             {
                 "id": "Dead-Iron Sledge:2",
@@ -2503,40 +2532,6 @@
                 ],
                 "timing": "SorcerySpeed",
                 "isEquipAbility": true
-            }
-        ],
-        "staticAbilities": [
-            {
-                "type": "GrantTriggeredAbility",
-                "ability": {
-                    "id": "Dead-Iron Sledge:1",
-                    "trigger": {
-                        "type": "BlocksOrBecomesBlockedByEvent",
-                        "partnerFilter": {
-                            "cardPredicates": [
-                                "IsCreature"
-                            ]
-                        }
-                    },
-                    "effect": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "MoveToZone",
-                                "target": "Self",
-                                "destination": "Graveyard",
-                                "byDestruction": true
-                            },
-                            {
-                                "type": "MoveToZone",
-                                "target": "TriggeringEntity",
-                                "destination": "Graveyard",
-                                "byDestruction": true
-                            }
-                        ]
-                    },
-                    "descriptionOverride": "Whenever this creature blocks or becomes blocked by a creature, destroy both creatures."
-                }
             }
         ]
     },

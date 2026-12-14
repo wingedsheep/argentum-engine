@@ -1617,7 +1617,9 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
      * Binding SELF = "when this creature blocks or becomes blocked by [filter]".
      *
      * TriggerContext.triggeringEntityId = the combat partner (the creature that matched the filter).
-     * Used for Corrosive Ooze.
+     * Used for Corrosive Ooze. The trigger's captured collection (`CollectionSlot.TriggerCaptured`)
+     * is the pair — this (or the attached) creature, then the partner — fixed as it triggers, so
+     * "destroy both creatures" (Dead-Iron Sledge) survives the Equipment moving in response.
      */
     @SerialName("BlocksOrBecomesBlockedByEvent")
     @Serializable
