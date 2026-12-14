@@ -86,9 +86,10 @@ object SplitSpellCasts {
      * (CR 712.8f) is on the stack with only that face's characteristics — the face's mana cost, so
      * its mana value, plus its type line, colors and keywords. The cast rails already evaluate the
      * face on their own (CR 715.3a / 720.3a), so this only reshapes the stack object, the way a
-     * split half is reshaped; [end] restores the card when it leaves the stack. The card keeps its
-     * own name — a simplification of the rule, which name-keyed trackers rely on. Null for any
-     * other cast.
+     * split half is reshaped; [end] restores the card when it leaves the stack. The card component
+     * keeps the card's own name, which name-keyed trackers rely on; the face's name is
+     * [com.wingedsheep.engine.state.components.stack.SpellOnStackComponent.faceName], and
+     * [ObjectNames.of] answers with it. Null for any other cast.
      */
     private fun alternativeFaceDefinition(printed: CardDefinition, action: CastSpell): CardDefinition? {
         if (printed.layout !in ALTERNATIVE_FACE_LAYOUTS) return null

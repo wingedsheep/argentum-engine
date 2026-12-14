@@ -3194,8 +3194,9 @@ class TriggerMatcher(
     ): Boolean = when (predicate) {
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.SharesNameWithSpellCastThisTurn ->
             com.wingedsheep.engine.handlers.predicates.sharesNameWithSpellCastThisTurn(
-                state, state.projectedState.getName(entityId)
-                    ?: state.getEntity(entityId)?.get<CardComponent>()?.name
+                state, state.getEntity(entityId)?.let {
+                    com.wingedsheep.engine.mechanics.ObjectNames.of(it, state.projectedState.getName(entityId))
+                }
             )
 
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.StartedTurnUntapped ->

@@ -279,6 +279,9 @@ internal class SpellCaster(
             phyrexianLifePips = phyrexianLifePips,
             faceIndex = faceIndex,
             castFused = castFused,
+            faceName = faceIndex?.let {
+                cardRegistry.getCard(cardComponent.cardDefinitionId)?.cardFaces?.getOrNull(it)?.name
+            },
             castTimeValues = castTimeValues
         )
         newState = newState.updateEntity(cardId) { c ->

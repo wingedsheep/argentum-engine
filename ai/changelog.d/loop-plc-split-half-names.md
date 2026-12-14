@@ -1,0 +1,1 @@
+- #5274 When it names a card, the AI now counts an opponent's split cards and names the half worth more, instead of passing them over

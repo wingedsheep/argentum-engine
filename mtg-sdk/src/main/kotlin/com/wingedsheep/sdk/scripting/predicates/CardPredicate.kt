@@ -347,6 +347,12 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
     // Name Predicates
     // =============================================================================
 
+    /**
+     * Matches an object that has [name] as one of its names. A split card has both halves' names
+     * (CR 709.4a), a spell cast as one half only that half's (CR 709.3b), an Adventure or Omen on
+     * the stack only its own, a Room only its unlocked doors'; a face-down object has none. The
+     * chosen-name predicates below read names the same way.
+     */
     @SerialName("NameEquals")
     @Serializable
     data class NameEquals(val name: String) : CardPredicate {

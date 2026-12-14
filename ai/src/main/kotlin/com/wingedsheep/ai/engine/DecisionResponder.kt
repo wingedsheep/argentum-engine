@@ -1577,8 +1577,9 @@ class DecisionResponder(
         }
 
         val creatureTypes = options.all { it.lowercase() in CREATURE_TYPES_LOWER }
-        if (!creatureTypes && options.take(3).any { simulator.cardRegistry.getCard(it) == null }) {
-            // A long list that is neither creature types nor card names: no prior applies.
+        if (!creatureTypes && options.none { simulator.cardRegistry.getCard(it) != null }) {
+            // A long list that is neither creature types nor card names: no prior applies. One hit
+            // is enough: a split half or an Adventure is a name to choose but no registered card.
             return OptionChosenResponse(decision.id, options.indices.maxByOrNull(simulate)!!)
         }
         val ours = listOf(playerId)

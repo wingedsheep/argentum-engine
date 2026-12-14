@@ -8197,6 +8197,10 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   `target(TargetFilter.SpellOnStack.namedFromChosenComponent())` is "target spell with the chosen name" (Declaration
   of Naught). A face-down permanent or a spell cast face down has no name and never matches (likewise `.named` /
   `.namedFromVariable`).
+  **Names are sets.** Every name predicate (`.named`, the chosen-name ones, `SharesNameWith…`) asks whether the
+  object has *one of* the names: a split card has both halves' off the stack, a spell cast as one half only that
+  half's and a fused spell both, an Adventure or Omen on the stack only its own, a Room only its unlocked doors'.
+  So naming "Wear" stops Wear and the fused Wear // Tear, and Tear can still be cast (Voidstone Gargoyle).
 - `.ofChosenCardTypeComponent(slot = ChoiceSlot.CARD_TYPE)` — `CardPredicate.CardTypeEqualsChosenComponent`:
   the card-type analogue of `.namedFromChosenComponent`. Matches cards whose **card type** equals the type
   **durably chosen by the source permanent** (read from its `CastChoicesComponent` under `slot`). Same
@@ -21358,7 +21362,9 @@ offers every registered name that is neither an artifact nor a land (Lost Legacy
 card name"); `CardNamePool.NONCREATURE_NONLAND` offers every registered name that is neither a creature nor a land
 (Council of the Absolute's "choose a noncreature, nonland card name"); `CardNamePool.CREATURE` offers every registered name whose type line includes Creature (Infinite
 Obliteration's "choose a creature card name"); `CardNamePool.ANY` offers every registered card
-name (Sorcerous Spyglass / Pithing Needle's "choose any card name"). Set
+name (Sorcerous Spyglass / Pithing Needle's "choose any card name"). Every pool offers each half of a split
+card and never "A // B" (CR 201.4b), plus the alternative name of an adventurer, omen or preparation card
+(CR 201.4f), each judged by its own type line. Set
 `lookAtOpponentHand = true` to first reveal an opponent's hand to the controller as the permanent
 enters, immediately before the choice (durable reveal via `RevealedToComponent`, correctly masked to
 show only to the controller; purely informational — it never restricts the name chosen, so an empty

@@ -1415,7 +1415,8 @@ class CastZoneResolver(
                 is CardPredicate.HasBasicLandType ->
                     card.typeLine.hasSubtype(com.wingedsheep.sdk.core.Subtype(predicate.landType))
                 // --- Name / origin ---
-                is CardPredicate.NameEquals -> card.name == predicate.name
+                is CardPredicate.NameEquals ->
+                    com.wingedsheep.engine.mechanics.ObjectNames.share(card.name, predicate.name)
                 is CardPredicate.OriginallyPrintedInSet ->
                     card.originalSetCode?.equals(predicate.setCode, ignoreCase = true) == true
                 // --- Keywords ---
@@ -1485,7 +1486,11 @@ class CastZoneResolver(
                     if (state == null || source == null || card.name.isBlank()) false else {
                         com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExileLookup
                             .exiledCards(state, source)
-                            .any { state.getEntity(it)?.get<CardComponent>()?.name == card.name }
+                            .any {
+                                com.wingedsheep.engine.mechanics.ObjectNames.share(
+                                    state.getEntity(it)?.get<CardComponent>()?.name, card.name
+                                )
+                            }
                     }
                 }
                 // "creature spells of the chosen type" (Realmwalker). Judged against the granting

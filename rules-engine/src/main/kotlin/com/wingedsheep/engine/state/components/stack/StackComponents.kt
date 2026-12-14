@@ -295,6 +295,13 @@ data class SpellOnStackComponent(
     /** The spell has both split halves; copied with the spell and cleared when it leaves the stack. */
     val castFused: Boolean = false,
     /**
+     * The name of the one face this spell was cast as — a split half (CR 709.3b), an Adventure, an
+     * Omen, a prepare spell — which is the only name it has on the stack. Null for a spell with its
+     * card's own name, a fused one included. Copied with the spell; read through
+     * [com.wingedsheep.engine.mechanics.ObjectNames.of].
+     */
+    val faceName: String? = null,
+    /**
      * The "as you cast this spell" captures (CR 601.2i), by name, evaluated the moment this spell
      * finished being cast. Frozen here so the resolving effect reads the cast-time board via
      * [com.wingedsheep.sdk.scripting.values.DynamicAmount.CapturedAtCast] (Lethal Exploit's "for

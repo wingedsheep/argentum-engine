@@ -144,7 +144,7 @@ object PermanentEntryReplacements {
             CardNameSource.ANY_CARD -> pool.toList()
             CardNameSource.OPPONENTS_REVEALED_HANDS -> state.getOpponents(controllerId)
                 .flatMap { state.getHand(it) }
-                .mapNotNull { state.getEntity(it)?.get<CardComponent>()?.name }
+                .flatMap { com.wingedsheep.engine.mechanics.ObjectNames.each(state.getEntity(it)?.get<CardComponent>()?.name) }
                 .filter { it in pool }
                 .distinct()
         }

@@ -32,6 +32,7 @@ import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.HasMorphAbilityComponent
 import com.wingedsheep.engine.state.components.identity.MorphDataComponent
+import com.wingedsheep.engine.mechanics.ObjectNames
 import com.wingedsheep.engine.state.components.identity.roomDoors
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
@@ -363,7 +364,7 @@ internal class AffectsFilterResolver(
                 is CardPredicate.NameEqualsChosenComponent -> {
                     val choice = state.getEntity(sourceId)?.get<CastChoicesComponent>()?.chosen?.get(predicate.slot)
                     !isFaceDown && choice is ChoiceValue.TextChoice &&
-                        (projected?.name ?: card.name).equals(choice.text, ignoreCase = true)
+                        ObjectNames.share(ObjectNames.of(container, projected?.name), choice.text)
                 }
                 CardPredicate.HasChosenColor -> sourceChosenColor?.name?.let { it in colors } == true
                 is CardPredicate.And -> predicate.predicates.all(::matchesPredicate)
@@ -626,7 +627,7 @@ internal class AffectsFilterResolver(
             becameTappedOnlyOnceThisTurn(container, state.turnNumber)
         StatePredicate.SharesNameWithSpellCastThisTurn ->
             com.wingedsheep.engine.handlers.predicates.sharesNameWithSpellCastThisTurn(
-                state, projectedValues[entityId]?.name ?: container.get<CardComponent>()?.name
+                state, ObjectNames.of(container, projectedValues[entityId]?.name)
             )
         is StatePredicate.WasDealtDamageThisTurn ->
             container.get<WasDealtDamageThisTurnComponent>()?.matches(predicate.damageType) == true
@@ -1110,7 +1111,7 @@ internal class AffectsFilterResolver(
             if (isFaceDown) false
             else card.manaCost.coloredSymbolCount(predicate.colors.toSet()) >= predicate.min
         // Face-down objects have no name (CR 708.2).
-        is CardPredicate.NameEquals -> !isFaceDown && (projected?.name ?: card.name) == predicate.name
+        is CardPredicate.NameEquals -> !isFaceDown && ObjectNames.share(ObjectNames.of(container, projected?.name), predicate.name)
         // Room-name distinctness is a resolution-time search filter, not a continuous/static
         // affects-filter concern.
         CardPredicate.NameNotSharedWithControlledRoom -> false

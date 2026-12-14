@@ -2495,12 +2495,15 @@ class ConditionEvaluator(
         val entityId = (target as? com.wingedsheep.engine.state.components.stack.ChosenTarget.Permanent)
             ?.entityId ?: return false
         val targetEntity = state.getEntity(entityId) ?: return false
-        if (targetEntity.has<FaceDownComponent>()) return false
-        val targetName = targetEntity.get<CardComponent>()?.name ?: return false
+        val projected = state.projectedState
+        val targetName = com.wingedsheep.engine.mechanics.ObjectNames.of(targetEntity, projected.getName(entityId))
+            ?: return false
         return state.getBattlefield().any { otherId ->
             if (otherId == entityId) return@any false
             val other = state.getEntity(otherId) ?: return@any false
-            !other.has<FaceDownComponent>() && other.get<CardComponent>()?.name == targetName
+            com.wingedsheep.engine.mechanics.ObjectNames.share(
+                com.wingedsheep.engine.mechanics.ObjectNames.of(other, projected.getName(otherId)), targetName
+            )
         }
     }
 
@@ -2539,7 +2542,7 @@ class ConditionEvaluator(
             manaValue = ManaValues.of(state, triggeringId, card),
             colors = state.projectedState.colorSetOf(triggeringId),
             isFaceDown = entity.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>(),
-            name = card.name
+            name = com.wingedsheep.engine.mechanics.ObjectNames.of(entity)
         )
         return predicates.matchesFilter(triggeringRecord, filter, PredicateContext.fromEffectContext(context), state)
     }

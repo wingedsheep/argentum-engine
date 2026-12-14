@@ -6425,6 +6425,77 @@
     ]
 }
 
+// Voidstone Gargoyle
+{
+    "name": "Voidstone Gargoyle",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Creature — Gargoyle",
+    "oracleText": "Flying\nAs this creature enters, choose a nonland card name.\nSpells with the chosen name can't be cast.\nActivated abilities of sources with the chosen name can't be activated.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "PlayersCantCastSpells",
+                "affected": "Each",
+                "spellFilter": {
+                    "cardPredicates": [
+                        "NameEqualsChosenComponent"
+                    ]
+                }
+            },
+            {
+                "type": "PreventActivatedAbilities",
+                "filter": {
+                    "cardPredicates": [
+                        "NameEqualsChosenComponent"
+                    ]
+                },
+                "anyZone": true
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "CARD_NAME",
+                "cardNamePool": "NONLAND"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "21",
+        "rarity": "RARE",
+        "artist": "Terese Nielsen",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/8/583741a1-0faf-4fb3-8536-b9b1cc8a3b6f.jpg?1783943167",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "The named card can be cast face down."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "You can name either half of a split card, but not both. If you do so, that half (and both halves, if the split card has fuse) can’t be cast. The other half is unaffected."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "Voidstone Gargoyle stops activated abilities that are mana abilities from being activated, unlike Pithing Needle."
+            },
+            {
+                "date": "2007-07-15",
+                "text": "Activated abilities of copies of a spell with that name (such as Lightning Storm) cannot be activated."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Vorosh, the Hunter
 {
     "name": "Vorosh, the Hunter",
