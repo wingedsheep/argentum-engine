@@ -44,7 +44,7 @@ val BreathOfFury = card("Breath of Fury") {
     triggeredAbility {
         trigger = Triggers.attached.dealsCombatDamage(Recipient.AnyPlayer)
         effect = Effects.Pipeline {
-            run(Effects.SacrificeTarget(EffectTarget.EnchantedCreature))
+            run(Effects.SacrificeTarget(EffectTarget.DamageSource))
             val hosts = gather(CardSource.ControlledPermanents(filter = GameObjectFilter.Creature))
             val newHost = chooseExactly(
                 1,

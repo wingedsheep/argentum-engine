@@ -34,7 +34,7 @@ val FrozenSolid = card("Frozen Solid") {
     triggeredAbility {
         trigger = Triggers.attached.isDealtDamage()
         effect = Effects.Move(
-            target = EffectTarget.EnchantedCreature,
+            target = EffectTarget.TriggeringEntity,
             destination = Zone.GRAVEYARD,
             byDestruction = true
         )

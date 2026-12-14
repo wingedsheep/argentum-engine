@@ -1542,9 +1542,9 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
          * SELF / ATTACHED with a blocker [filter] only: fire **once** per blocking event however
          * many matching creatures block — the "becomes blocked by **one or more** [filter]
          * creatures" wording (Hedron Blade; CR 509.3e's "at least a certain number" case) — instead
-         * of once per matching blocker. `TriggerContext.triggeringEntityId` is the first matching
-         * blocker and every matching blocker is captured (`CollectionSlot.TriggerCaptured`), the
-         * same shape as [BlocksOrBecomesBlockedByEvent.oncePerCombat]. An effect that later adds a
+         * of once per matching blocker. The triggering entity is the creature that became
+         * blocked ("it gains deathtouch"), as in the unfiltered form, and every matching blocker is
+         * captured (`CollectionSlot.TriggerCaptured`). An effect that later adds a
          * matching blocker can trigger it again.
          */
         val oncePerCombat: Boolean = false

@@ -32,7 +32,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * that omits the filter would silently make itself a Soldier).
  *
  * The combat ability stays on the Aura: `Triggers.or(attached.attacks(), attached.blocks())`, so
- * "you" is the Aura's controller and "it" is [EffectTarget.EnchantedCreature]. "Any number of
+ * "you" is the Aura's controller and "it" is [EffectTarget.TriggeringEntity]. "Any number of
  * target Equipment you control" is a `TargetObject(unlimited = true)` (minimum zero) fanned out
  * with [Effects.ForEachTarget] so each chosen Equipment is attached independently by
  * [Effects.AttachTargetEquipmentToCreature].
@@ -74,7 +74,7 @@ val SuperSoldierSerum = card("Super-Soldier Serum") {
         effect = Effects.ForEachTarget(
             Effects.AttachTargetEquipmentToCreature(
                 equipmentTarget = EffectTarget.ContextTarget(0),
-                creatureTarget = EffectTarget.EnchantedCreature,
+                creatureTarget = EffectTarget.TriggeringEntity,
             )
         )
         description = "Whenever enchanted creature attacks or blocks, attach any number of target " +

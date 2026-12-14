@@ -26,7 +26,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  *
  * Two delayed triggers, one created by the other. The block trigger gathers both creatures while
  * it still knows them — the partner ("it") and the enchanted creature ("the first creature",
- * read off the Aura's last host if the Aura has gone) — and each delayed trigger carries those
+ * first of the pair the trigger captured, wherever the Aura is now) — and each delayed trigger carries those
  * collections forward, so they keep naming the same objects (CR 603.7c). The end-of-combat one
  * destroys the partner; only a creature that was actually destroyed this way (not regenerated, not
  * indestructible) schedules the end-step counter, which settles the "if" at the moment it's decided.
@@ -45,7 +45,7 @@ val InfiniteAuthority = card("Infinite Authority") {
         trigger = Triggers.attached.blocksOrBecomesBlocked(GameObjectFilter.Creature.toughnessAtMost(3))
         effect = Effects.Pipeline {
             val other = gather(CardSource.Entity(EffectTarget.TriggeringEntity), name = "otherCreature")
-            val first = gather(CardSource.Entity(EffectTarget.EnchantedCreature), name = "firstCreature")
+            val first = gather(CardSource.Entity(triggerCaptured.asTarget(0)), name = "firstCreature")
             run(
                 Effects.CreateDelayedTrigger(
                     step = Step.END_COMBAT,

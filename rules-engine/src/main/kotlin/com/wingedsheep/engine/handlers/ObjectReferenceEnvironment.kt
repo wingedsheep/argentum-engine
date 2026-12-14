@@ -43,7 +43,17 @@ data class ObjectReferenceEnvironment(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val granter: ObjectRef? = null,
+    /**
+     * The object that dealt the damage of a deals-damage trigger — what `EffectTarget.DamageSource`
+     * names — captured with its identity as the trigger fired (CR 400.7). Null outside those triggers.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val damageSource: ObjectRef? = null,
 ) {
+    /** Whether a captured [damageSource] has since become a new object. */
+    fun isDamageSourceLost(state: GameState): Boolean = damageSource?.let { !isCurrent(it, state) } ?: false
+
     /** Whether a captured [granter] has since become a new object. */
     fun isGranterLost(state: GameState): Boolean = granter?.let { !isCurrent(it, state) } ?: false
 

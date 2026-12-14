@@ -47,7 +47,7 @@ val PainForAll = card("Pain for All") {
         effect = Effects.DealDamage(
             amount = DynamicAmounts.triggerDamageAmount(),
             target = EffectTarget.PlayerRef(Player.EachOpponent),
-            damageSource = EffectTarget.EnchantedCreature
+            damageSource = EffectTarget.TriggeringEntity
         )
     }
 

@@ -50,7 +50,7 @@ val StitchersGraft = card("Stitcher's Graft") {
         trigger = Triggers.attached.attacks()
         effect = Effects.GrantKeyword(
             AbilityFlag.DOESNT_UNTAP,
-            EffectTarget.EquippedCreature,
+            EffectTarget.TriggeringEntity,
             Duration.UntilAfterAffectedControllersNextUntap()
         )
         description = "Whenever equipped creature attacks, it doesn't untap during its " +

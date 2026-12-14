@@ -37,7 +37,7 @@ val OrdealOfThassa = card("Ordeal of Thassa") {
     // Then if it has three or more +1/+1 counters on it, sacrifice this Aura.
     triggeredAbility {
         trigger = Triggers.attached.attacks()
-        effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.EnchantedCreature) then
+        effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.TriggeringEntity) then
             Effects.If(
                 condition = Conditions.CompareAmounts(
                     left = DynamicAmounts.countersOnTriggering(CounterType.PLUS_ONE_PLUS_ONE),

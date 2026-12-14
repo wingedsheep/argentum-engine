@@ -627,10 +627,10 @@ object PredefinedTokens {
         triggeredAbility {
             trigger = Triggers.attached.attacks()
             interveningIf = Conditions.EntityMatches(
-                EffectTarget.EnchantedCreature,
+                EffectTarget.TriggeringEntity,
                 GameObjectFilter.Creature.toughnessAtMost(3)
             )
-            effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.EnchantedCreature)
+            effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.TriggeringEntity)
         }
 
         metadata {

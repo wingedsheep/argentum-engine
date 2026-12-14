@@ -7651,7 +7651,7 @@
                     "effects": [
                         {
                             "type": "TapUntap",
-                            "target": "EquippedCreature",
+                            "target": "TriggeringEntity",
                             "tap": false
                         },
                         "AddCombatPhase"

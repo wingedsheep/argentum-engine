@@ -33,6 +33,7 @@ import com.wingedsheep.sdk.scripting.ModifySpellCost
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.ModifyStats
 import com.wingedsheep.sdk.scripting.SpellCostTarget
+import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.TimingRule
@@ -1550,6 +1551,12 @@ object AiReadingAudit {
      */
     private fun untapsFriendlyHost(leaf: Effect, source: CardDefinition?): Boolean {
         if (leaf !is TapUntapEffect || leaf.tap || source == null) return false
+        // "Whenever equipped creature attacks alone, untap it" (S.H.I.E.L.D. Spy Kit).
+        if (source.isEquipment && source.script.triggeredAbilities.any {
+                it.binding == TriggerBinding.ATTACHED && leaf.target in TargetPolarityAnalyzer.hostNames(it) &&
+                    leaf in EffectWalker.payoffLeaves(it.effect)
+            }
+        ) return true
         return when (leaf.target) {
             EffectTarget.EquippedCreature -> source.isEquipment
             EffectTarget.EnchantedCreature, EffectTarget.EnchantedPermanent ->

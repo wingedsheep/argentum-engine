@@ -2717,7 +2717,7 @@
                 "binding": "ATTACHED",
                 "effect": {
                     "type": "MoveToZone",
-                    "target": "EnchantedCreature",
+                    "target": "TriggeringEntity",
                     "destination": "Graveyard",
                     "byDestruction": true
                 }
@@ -17193,7 +17193,7 @@
                 "binding": "ATTACHED",
                 "effect": {
                     "type": "MoveToZone",
-                    "target": "EnchantedCreature",
+                    "target": "TriggeringEntity",
                     "destination": "Graveyard",
                     "byDestruction": true
                 },

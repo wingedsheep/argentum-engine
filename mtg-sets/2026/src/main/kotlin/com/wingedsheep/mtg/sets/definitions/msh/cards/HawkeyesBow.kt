@@ -27,7 +27,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *   on the equipped permanent, so it fires for *any* tap (attacking, crew, an opponent's
  *   tapper), not only for taps the controller causes.
  * - "**it** deals 1 damage" — the damage source is the equipped creature, not the Equipment,
- *   so `damageSource = EffectTarget.EquippedCreature` (matters for lifelink/deathtouch and for
+ *   so `damageSource = EffectTarget.TriggeringEntity` (matters for lifelink/deathtouch and for
  *   damage-source predicates); the recipient is [Player.EachOpponent], not a target.
  */
 val HawkeyesBow = card("Hawkeye's Bow") {
@@ -51,7 +51,7 @@ val HawkeyesBow = card("Hawkeye's Bow") {
         effect = Effects.DealDamage(
             amount = 1,
             target = EffectTarget.PlayerRef(Player.EachOpponent),
-            damageSource = EffectTarget.EquippedCreature,
+            damageSource = EffectTarget.TriggeringEntity,
         )
     }
 

@@ -33,7 +33,7 @@ val Dwindle = card("Dwindle") {
 
     triggeredAbility {
         trigger = Triggers.attached.blocks()
-        effect = Effects.Destroy(EffectTarget.EnchantedCreature)
+        effect = Effects.Destroy(EffectTarget.TriggeringEntity)
         description = "When enchanted creature blocks, destroy it."
     }
 

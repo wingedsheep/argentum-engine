@@ -25,7 +25,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *    ([TriggerBinding.ATTACHED]) with the "attacks alone" predicate
  *    ([AttackPredicate.Alone] — `AttachmentTriggerDetector` applies the attack predicates on
  *    the ATTACHED path too, the Bilbo's Ring shape). "Untap it" is the attacking equipped
- *    creature ([EffectTarget.EquippedCreature], the Genji Glove idiom), and the scry is the
+ *    creature ([EffectTarget.TriggeringEntity], the Genji Glove idiom), and the scry is the
  *    Equipment controller's ([Patterns.Library.scry], CR 701.22).
  */
 val ShieldSpyKit = card("S.H.I.E.L.D. Spy Kit") {
@@ -43,7 +43,7 @@ val ShieldSpyKit = card("S.H.I.E.L.D. Spy Kit") {
 
     triggeredAbility {
         trigger = Triggers.attached.attacks(setOf(AttackPredicate.Alone))
-        effect = Effects.Untap(EffectTarget.EquippedCreature) then Patterns.Library.scry(1)
+        effect = Effects.Untap(EffectTarget.TriggeringEntity) then Patterns.Library.scry(1)
         description = "Whenever equipped creature attacks alone, untap it and scry 1."
     }
 

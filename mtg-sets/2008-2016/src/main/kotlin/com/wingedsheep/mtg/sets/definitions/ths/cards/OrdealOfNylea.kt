@@ -44,7 +44,7 @@ val OrdealOfNylea = card("Ordeal of Nylea") {
         trigger = Triggers.attached.attacks()
         // EffectTarget.TriggeringEntity resolves to the enchanted (attacking) creature here —
         // AttachmentTriggerDetector sets triggeringEntityId to the attached entity.
-        effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.EnchantedCreature) then
+        effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.TriggeringEntity) then
             Effects.If(
                 condition = Conditions.CompareAmounts(
                     left = DynamicAmounts.countersOnTriggering(CounterType.PLUS_ONE_PLUS_ONE),

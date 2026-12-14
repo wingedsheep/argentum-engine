@@ -1826,7 +1826,7 @@ Types that are not effects no longer carry the `Effect` suffix, so the rule has 
 or enchanted creature (Infiltration Lens); add `oncePerCombat = true` for "by one or more [filter]
 creatures" (Hedron Blade). Omit `by` for one trigger when that creature first becomes
 blocked. The source and controller remain the attachment; the triggering entity is the blocker with
-`by`, or the attached creature without it. Both declared blocks and later blocking relationships use
+`by`, or the attached creature without it or with `oncePerCombat`. Both declared blocks and later blocking relationships use
 this path, with blocker filters evaluated against projected state.
 
 ### Junk token creation
@@ -6689,7 +6689,8 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   (`TriggerContext.damageSourceId`), where `TriggeringEntity` is the damage's recipient. Fixed when the
   trigger fires, so on an ATTACHED-bound trigger it still names the creature that dealt the damage after
   the Equipment moved or left in response — unlike `EquippedCreature`, which re-reads the attachment at
-  resolution. Read live (a departed source makes the effect a no-op). Ogre-Head Helm: "whenever
+  resolution. Read live (a departed source makes the effect a no-op, even if it came back as a new object,
+  CR 400.7). Ogre-Head Helm: "whenever
   equipped creature deals combat damage to a player, you may sacrifice it" is
   `Effects.SacrificeTarget(EffectTarget.DamageSource)`.
 - `EffectTarget.DamageRecipient` — "that creature / that planeswalker" in a deals-damage trigger: what
@@ -7045,6 +7046,12 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   (CR 608.2h): an action does nothing if that object has left too (CR 400.7, even when it came back under the
   same id), while a value read — a damage source's keywords, its owner, controller or power — uses the host as
   it last existed, including a token that has ceased to exist.
+  Because the host is read at resolution, don't use these for the "it" / "that creature" of a trigger about
+  that creature ("whenever enchanted creature attacks, put a +1/+1 counter on it"): the Aura or Equipment may
+  have moved since. Name the creature the trigger saw with `TriggeringEntity`, with `DamageSource` when it dealt
+  the damage, or with `triggerCaptured.asTarget(0)` on a per-partner `blocksOrBecomesBlocked(by)`.
+  `CardLinter.AttachedTriggerRereadsHost` fails the build otherwise. "Equipped creature" in a trigger about
+  something else ("landfall — equipped creature gets +2/+2") is the host at resolution, as written.
 - `EnchantedPermanent` — same `AttachedToComponent` resolution as `EnchantedCreature`, but type-agnostic; use for
   Auras that enchant non-creature permanents (e.g. Wellspring enchants a land: "gain control of enchanted land").
   For an Aura on a card in a graveyard (Spellweaver Volute) it is that card.
@@ -9978,13 +9985,13 @@ The shapes in this family, with their engine notes.
 - `Triggers.self.becomesBlocked(by = filter, oncePerCombat = true)` /
   `Triggers.attached.becomesBlocked(by = filter, oncePerCombat = true)` — "becomes blocked by **one or
   more** [filter] creatures" (CR 509.3e's "at least a certain number" case): **one** trigger per
-  blocking event however many matching creatures block, none when no blocker matches. The first
-  matching blocker is the `TriggeringEntity` and every matching blocker is captured
-  (`CollectionSlot.TriggerCaptured`) — the same shape as `blocksOrBecomesBlocked(oncePerCombat)`.
+  blocking event however many matching creatures block, none when no blocker matches. The creature
+  that became blocked is the `TriggeringEntity`, as in the unfiltered form, and every matching blocker
+  is captured (`CollectionSlot.TriggerCaptured`).
   An effect that later adds a matching blocker can trigger it again. Requires `by`
   (`BecomesBlockedEvent.oncePerCombat`). Hedron Blade: `Triggers.attached.becomesBlocked(by =
   Creature.withCardPredicate(IsColorless), oncePerCombat = true)` +
-  `Effects.GrantKeyword(DEATHTOUCH, EffectTarget.EquippedCreature)`.
+  `Effects.GrantKeyword(DEATHTOUCH, EffectTarget.TriggeringEntity)`.
 - `Triggers.<subject>.blocks(attackerFilter, minBlockedAttackers)` — `filter`
   constrains the blocker (ANY binding). `attackerFilter` constrains the blocked attacker — requires
   SELF binding for "whenever this creature blocks a [filter]" (Skystinger), or ATTACHED for

@@ -58,7 +58,7 @@ val CrackedSkull = card("Cracked Skull") {
     // When enchanted creature is dealt damage, destroy it.
     triggeredAbility {
         trigger = Triggers.attached.isDealtDamage()
-        effect = Effects.Destroy(EffectTarget.EnchantedCreature)
+        effect = Effects.Destroy(EffectTarget.TriggeringEntity)
     }
 
     metadata {

@@ -19,8 +19,8 @@ val FatalMutation = card("Fatal Mutation") {
 
     triggeredAbility {
         trigger = Triggers.attached.turnedFaceUp()
-        effect = Effects.CantBeRegenerated(EffectTarget.EnchantedCreature) then
-                Effects.Move(EffectTarget.EnchantedCreature, Zone.GRAVEYARD, byDestruction = true)
+        effect = Effects.CantBeRegenerated(EffectTarget.TriggeringEntity) then
+                Effects.Move(EffectTarget.TriggeringEntity, Zone.GRAVEYARD, byDestruction = true)
     }
 
     metadata {

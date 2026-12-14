@@ -120,6 +120,7 @@ object CardLinter {
         checkOpponentChoosers(card.name, explicitTree, withinActivatedAbility = false, findings)
         checkDynamicTargetCounts(card.name, explicitTree, findings)
         checkAttachedScope(card, findings)
+        checkAttachedTriggerHost(card.name, fullTree, findings)
         checkProwessTrigger(card, findings)
         checkManaAbilityClassification(card.name, fullTree, findings)
         return findings
@@ -433,6 +434,68 @@ object CardLinter {
                     "other permanents pass an explicit battlefield-scoped GroupFilter."
             )
         )
+    }
+
+    /** Serial names of the references that read the source's attachment when the effect resolves. */
+    private val HOST_REFERENCES = setOf("EnchantedCreature", "EquippedCreature", "EnchantedPermanent")
+
+    /**
+     * "Whenever enchanted creature attacks, put a +1/+1 counter on **it**": "it" is the creature the
+     * trigger saw, so an ATTACHED-bound trigger may not name the host through [HOST_REFERENCES],
+     * which follow the attachment if it moves in response.
+     *
+     * Not flagged: triggers whose event is not about the host ([namesHostInContext]), since nothing
+     * else names the host there — a step trigger ("at the beginning of the upkeep of enchanted
+     * creature's controller") even means the host at resolution.
+     */
+    private fun checkAttachedTriggerHost(
+        cardName: String,
+        tree: JsonElement,
+        findings: MutableList<CardValidationError>
+    ) {
+        when (tree) {
+            is JsonObject -> {
+                val trigger = tree["trigger"] as? JsonObject
+                val bound = (tree["binding"] as? JsonPrimitive)?.contentOrNull == "ATTACHED"
+                if (trigger != null && bound && namesHostInContext(trigger) &&
+                    listOf("effect", "elseEffect", "interveningIf").any { key ->
+                        tree[key]?.let { body -> anyNode(body) { _, type -> type in HOST_REFERENCES } } == true
+                    }
+                ) {
+                    findings.add(
+                        CardValidationError.AttachedTriggerRereadsHost(
+                            cardName = cardName,
+                            message = "'$cardName' has a trigger about the enchanted/equipped permanent that " +
+                                "names it with EffectTarget.EnchantedCreature/EquippedCreature/" +
+                                "EnchantedPermanent. Those read the attachment as the effect resolves, so " +
+                                "an Aura or Equipment that moved in response affects the wrong permanent. " +
+                                "Use EffectTarget.TriggeringEntity, EffectTarget.DamageSource for a " +
+                                "deals-damage trigger, or triggerCaptured.asTarget(0) for " +
+                                "blocksOrBecomesBlocked(by)."
+                        )
+                    )
+                }
+                tree.values.forEach { checkAttachedTriggerHost(cardName, it, findings) }
+            }
+            is JsonArray -> tree.forEach { checkAttachedTriggerHost(cardName, it, findings) }
+            else -> {}
+        }
+    }
+
+    /**
+     * Whether an ATTACHED-bound [trigger] hands its resolution the host itself, under some name.
+     * The exceptions name only the other object: the activated ability, or the creature a filtered
+     * block was about.
+     */
+    private fun namesHostInContext(trigger: JsonObject): Boolean {
+        fun present(field: String) = trigger[field].let { it != null && it !is JsonNull }
+        return when (trigger.typeName()) {
+            "StepEvent", "AbilityActivatedEvent" -> false
+            "BecomesBlockedEvent" ->
+                !present("filter") || (trigger["oncePerCombat"] as? JsonPrimitive)?.contentOrNull == "true"
+            "BlockEvent" -> !present("attackerFilter")
+            else -> true
+        }
     }
 
     /**

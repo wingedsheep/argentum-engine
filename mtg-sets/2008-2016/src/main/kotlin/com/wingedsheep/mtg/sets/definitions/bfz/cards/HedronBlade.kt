@@ -21,8 +21,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Equip {2}
  *
  * "One or more" is a single trigger however many colorless creatures block
- * (`becomesBlocked(oncePerCombat = true)`); "it" is the equipped creature, read with last-known
- * attachment if the Blade leaves before the trigger resolves.
+ * (`becomesBlocked(oncePerCombat = true)`); "it" is the creature that became blocked, wherever the
+ * Blade is when the trigger resolves.
  */
 val HedronBlade = card("Hedron Blade") {
     manaCost = "{1}"
@@ -42,7 +42,7 @@ val HedronBlade = card("Hedron Blade") {
             by = GameObjectFilter.Creature.withCardPredicate(CardPredicate.IsColorless),
             oncePerCombat = true
         )
-        effect = Effects.GrantKeyword(Keyword.DEATHTOUCH, EffectTarget.EquippedCreature)
+        effect = Effects.GrantKeyword(Keyword.DEATHTOUCH, EffectTarget.TriggeringEntity)
     }
 
     equipAbility("{2}")

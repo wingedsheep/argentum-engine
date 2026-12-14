@@ -62,14 +62,19 @@ sealed interface EffectTarget {
         override val description: String = "this creature"
     }
 
-    /** The creature enchanted by this aura */
+    /**
+     * The creature enchanted by this aura, read when the effect resolves. Inside a trigger about
+     * that creature ("whenever enchanted creature attacks, … it"), "it" is the creature the trigger
+     * saw even if the Aura has moved since: name it with [TriggeringEntity], or [DamageSource] when
+     * it dealt the damage. The card linter rejects a host reference there.
+     */
     @SerialName("EnchantedCreature")
     @Serializable
     data object EnchantedCreature : SingleEntity {
         override val description: String = "enchanted creature"
     }
 
-    /** The creature this equipment is attached to */
+    /** The creature this equipment is attached to, read when the effect resolves; see [EnchantedCreature]. */
     @SerialName("EquippedCreature")
     @Serializable
     data object EquippedCreature : SingleEntity {
@@ -353,7 +358,7 @@ sealed interface EffectTarget {
      * Unlike [EquippedCreature]/[EnchantedCreature], which re-read the attachment at resolution,
      * this is fixed when the trigger fires, so it still names the creature that dealt the damage
      * after the Equipment moved or left in response. Read live: once that creature has left the
-     * battlefield, an effect on it does nothing. Its controller ("that creature's controller")
+     * battlefield, an effect on it does nothing, even if it came back as a new object (CR 400.7). Its controller ("that creature's controller")
      * is [ControllerOfDamageSource], which keeps last-known information.
      */
     @SerialName("DamageSource")

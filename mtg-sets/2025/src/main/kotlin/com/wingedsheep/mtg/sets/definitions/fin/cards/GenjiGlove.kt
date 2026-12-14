@@ -22,7 +22,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Mirrors the Raph & Leo / Éomer shape: attack trigger with an anti-infinite-loop limiter,
  * untap the attacker, then [Effects.AddCombatPhase] to add a second combat phase (combat only,
  * no trailing main phase). The trigger binds to the attached creature via [TriggerBinding.ATTACHED],
- * and "untap it" untaps that same equipped creature via [EffectTarget.EquippedCreature].
+ * and "untap it" untaps that same equipped creature via [EffectTarget.TriggeringEntity].
  *
  * **Approximation note:** the printed rider is *"if it's the first combat phase of the turn"*
  * (intervening-if), but the engine has no "first combat phase" condition today. The same
@@ -48,7 +48,7 @@ val GenjiGlove = card("Genji Glove") {
         trigger = Triggers.attached.attacks()
         oncePerTurn = true
         // "untap it" — the attacking equipped creature.
-        effect = Effects.Untap(EffectTarget.EquippedCreature) then
+        effect = Effects.Untap(EffectTarget.TriggeringEntity) then
             // "After this phase, there is an additional combat phase." (combat only — no main)
             Effects.AddCombatPhase
     }

@@ -34,7 +34,7 @@ val Cryoshatter = card("Cryoshatter") {
     triggeredAbility {
         trigger = Triggers.attached.becomesTapped()
         effect = Effects.Move(
-            target = EffectTarget.EnchantedCreature,
+            target = EffectTarget.TriggeringEntity,
             destination = Zone.GRAVEYARD,
             byDestruction = true
         )
@@ -43,7 +43,7 @@ val Cryoshatter = card("Cryoshatter") {
     triggeredAbility {
         trigger = Triggers.attached.isDealtDamage()
         effect = Effects.Move(
-            target = EffectTarget.EnchantedCreature,
+            target = EffectTarget.TriggeringEntity,
             destination = Zone.GRAVEYARD,
             byDestruction = true
         )

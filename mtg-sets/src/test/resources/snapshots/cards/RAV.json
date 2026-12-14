@@ -1482,7 +1482,7 @@
                     "effects": [
                         {
                             "type": "SacrificeTarget",
-                            "target": "EnchantedCreature"
+                            "target": "DamageSource"
                         },
                         {
                             "type": "GatherCards",
