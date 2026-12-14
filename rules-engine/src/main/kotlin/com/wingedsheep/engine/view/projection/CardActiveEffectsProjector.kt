@@ -343,7 +343,8 @@ internal class CardActiveEffectsProjector(
             .filter { floating ->
                 entityId in floating.effect.affectedEntities &&
                     floating.duration != Duration.Permanent &&
-                    !hasOwnBadge(state, floating.effect.modification)
+                    !hasOwnBadge(state, floating.effect.modification) &&
+                    !grantedKeywordLost(state, floating, entityId)
             }
             .groupBy { publicSourceName(state, it) to durationPhrase(state, it) }
             .map { (key, group) ->
@@ -356,6 +357,18 @@ internal class CardActiveEffectsProjector(
                     icon = "temporary-effect"
                 ).lasting(ending)
             }
+
+    /** A keyword or protection [floating] granted [entityId] that a later "loses all abilities" effect took (CR 613.7). */
+    private fun grantedKeywordLost(state: GameState, floating: ActiveFloatingEffect, entityId: EntityId): Boolean {
+        val projected = state.projectedState
+        val gone = when (val modification = floating.effect.modification) {
+            is SerializableModification.GrantKeyword -> !projected.hasKeyword(entityId, modification.keyword)
+            is SerializableModification.GrantProtectionFromColor,
+            is SerializableModification.GrantProtectionFromCardType -> true
+            else -> false
+        }
+        return gone && projected.abilityGrantLost(entityId, floating.timestamp)
+    }
 
     /**
      * The source's name as every player may read it: a face-down source (a morph that granted the
@@ -1157,15 +1170,18 @@ internal class CardActiveEffectsProjector(
         }
         for (granted in state.grantedStateTriggeredAbilities) {
             if (granted.entityId != entityId) continue
+            if (state.projectedState.abilityGrantLost(entityId, granted.timestamp)) continue
             grant("granted_state_trig_${granted.ability.id.value}", granted.ability.description)
         }
         for (granted in state.grantedActivatedAbilities) {
             if (granted.entityId != entityId) continue
+            if (com.wingedsheep.engine.mechanics.durations.GrantDurationGate.activatedGrantLost(state.projectedState, granted)) continue
             if (state.projectedState.graveyardGrantLost(entityId, granted.timestamp)) continue
             grant("granted_act_${granted.ability.id.value}", granted.ability.description)
         }
         for (granted in state.grantedKeywordAbilities) {
             if (granted.entityId != entityId) continue
+            if (state.projectedState.abilityGrantLost(entityId, granted.timestamp)) continue
             if (state.projectedState.graveyardGrantLost(entityId, granted.timestamp)) continue
             grant("granted_kw_${granted.ability.keyword?.name ?: "keyword"}", granted.ability.description)
         }

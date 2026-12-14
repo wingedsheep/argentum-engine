@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
 import com.wingedsheep.engine.handlers.actions.ability.hasTapCost
+import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.mechanics.cost.SharedCreatureTypeTapCost
@@ -104,7 +105,7 @@ class ManaAbilityEnumerator(
 
             // Include granted activated abilities that are mana abilities (both temporary and static)
             val grantedManaAbilities = state.grantedActivatedAbilities
-                .filter { it.entityId == entityId }
+                .filter { it.entityId == entityId && !GrantDurationGate.activatedGrantLost(projected, it) }
                 .map { it.ability }
                 .filter { it.isManaAbility && it.activateFromZone == Zone.BATTLEFIELD }
             // …including those an emblem grants (Liliana of the Dark Realms' Swamps), the same

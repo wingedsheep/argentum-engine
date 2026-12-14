@@ -65,7 +65,7 @@ class GrantHarmonizeExecutor : EffectExecutor<GrantHarmonizeEffect> {
 
         val newState = state.copy(
             grantedKeywordAbilities = state.grantedKeywordAbilities + grant
-        )
+        ).tick()
 
         return EffectResult.success(newState)
     }

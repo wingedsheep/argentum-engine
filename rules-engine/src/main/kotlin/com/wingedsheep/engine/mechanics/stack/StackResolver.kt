@@ -50,7 +50,9 @@ class StackResolver(
     private val staticAbilityHandler: StaticAbilityHandler = StaticAbilityHandler(cardRegistry)
 ) {
     private val spellCaster = SpellCaster(
-        cardRegistry, staticAbilityHandler, EventPresentationFactory(Visibility(cardRegistry, conditionEvaluator = predicateEvaluator.conditions))
+        cardRegistry, staticAbilityHandler,
+        EventPresentationFactory(Visibility(cardRegistry, conditionEvaluator = predicateEvaluator.conditions)),
+        predicateEvaluator
     )
     private val targetValidator = ResolutionTargetValidator(predicateEvaluator)
     private val entersWithChoicePrompt = EntersWithChoicePrompt(cardRegistry)

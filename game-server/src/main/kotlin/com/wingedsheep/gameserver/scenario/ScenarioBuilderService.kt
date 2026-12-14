@@ -304,7 +304,9 @@ class ScenarioBuilderService(
             val playerId = playerFor(playerNumber)
             val cardId = createCard(cardName, playerId)
 
-            state = state.addToZone(ZoneKey(playerId, Zone.BATTLEFIELD), cardId)
+            // Stamped like a real entry (CR 613.7d), so what happens later sorts after its statics.
+            state = com.wingedsheep.engine.mechanics.layers.LayerTimestamps.renew(
+                state.addToZone(ZoneKey(playerId, Zone.BATTLEFIELD), cardId), cardId)
 
             var container = state.getEntity(cardId)!!
             container = container.with(ControllerComponent(playerId))

@@ -1,0 +1,1 @@
+- #5262 The AI counts a creature turned into a Treasure (Vraska, Betrayal's Sting) as a mana source it can bank, and stops counting a granted Treasure ability once something takes it away.

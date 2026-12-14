@@ -665,7 +665,7 @@ class ZoneTransitionService(
             )
         } else null
 
-        var newState = state.withoutEscapeGrants(entityId)
+        var newState = state.withoutObjectKeywordGrants(entityId)
         val events = mutableListOf<EngineGameEvent>()
 
         // 4. EXIT CLEANUP if leaving battlefield

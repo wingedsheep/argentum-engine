@@ -198,7 +198,6 @@ class DeathAndLeaveTriggerDetector(
             val departure = events.subList(index + 1, events.size).filterIsInstance<ZoneChangeEvent>()
                 .firstOrNull { it.entityId == event.entityId && it.isBattlefieldDeparture } ?: continue
             val lastKnown = departure.lastKnown
-            if (lastKnown?.wasFaceDown == true) continue
             val info = resolveDyingEntity(state, departure) ?: continue
             val controllerId = lastKnown?.controllerId ?: departure.ownerId
             for (ability in abilityResolver.getDepartedTriggeredAbilities(departure, info.cardDefinitionId, state, statics)) {

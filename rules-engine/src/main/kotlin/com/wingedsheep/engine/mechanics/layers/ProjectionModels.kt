@@ -615,7 +615,7 @@ sealed interface Modification {
      * indestructible until end of turn" that resolved before a Blood Moon entered survives it. The
      * projector realises it by collecting such a removal at [RULES_TEXT_REMOVAL_TIMESTAMP], so it
      * applies first in Layer 6, and the timestamp-aware readers
-     * ([com.wingedsheep.engine.mechanics.layers.ProjectedState.lostAllAbilitiesAfter]) see every
+     * ([com.wingedsheep.engine.mechanics.layers.ProjectedState.abilityGrantLost]) see every
      * grant as gained after it.
      */
     @Serializable
@@ -1057,6 +1057,8 @@ internal data class MutableProjectedValues(
     var keepsManaAbilities: Boolean = false,
     /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.lostAllAbilitiesTimestamp]. */
     var lostAllAbilitiesTimestamp: Long? = null,
+    /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.lostManaAbilitiesTimestamp]. */
+    var lostManaAbilitiesTimestamp: Long? = null,
     /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.removesGraveyardAbilitiesAt]. */
     var removesGraveyardAbilitiesAt: Long? = null,
     var hasExileOnDeathAbility: Boolean = false,

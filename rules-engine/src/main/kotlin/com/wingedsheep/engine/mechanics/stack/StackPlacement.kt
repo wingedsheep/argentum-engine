@@ -51,9 +51,9 @@ internal object StackPlacement {
         newState = newState.pushToStack(abilityId)
             .copy(priorityPassedBy = emptySet())
 
-        // The only ability a face-down permanent can put on the stack is the ward its face-down
-        // mode grants (CR 702.168a disguise / 701.58a cloak), and reporting `ability.sourceName`
-        // for it announced exactly which card had just refused to be targeted.
+        // A face-down permanent can put the ward its face-down mode grants (CR 702.168a disguise /
+        // 701.58a cloak) or an ability it was given on the stack, and reporting
+        // `ability.sourceName` for it would announce which card it is.
         val sourceDisplayName = nameVisibleToAll(state, ability.sourceId, ability.sourceName)
 
         val events = mutableListOf<GameEvent>(

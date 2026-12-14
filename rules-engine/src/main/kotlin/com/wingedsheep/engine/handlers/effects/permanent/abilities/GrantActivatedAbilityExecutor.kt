@@ -58,12 +58,13 @@ class GrantActivatedAbilityExecutor : EffectExecutor<GrantActivatedAbilityEffect
             duration = effect.duration,
             sourceId = context.sourceId,
             sourceObject = exiledSourceObject(state, effect, context),
-            controllerId = context.effectControllerId ?: context.controllerId
+            controllerId = context.effectControllerId ?: context.controllerId,
+            timestamp = state.timestamp
         )
 
         val newState = state.copy(
             grantedActivatedAbilities = state.grantedActivatedAbilities + grant
-        )
+        ).tick()
 
         return EffectResult.success(newState)
     }

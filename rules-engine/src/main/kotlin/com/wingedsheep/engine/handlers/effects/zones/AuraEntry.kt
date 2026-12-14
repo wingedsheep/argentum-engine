@@ -82,8 +82,8 @@ data class AuraEntry(
                     controllerId = controllerId, layerTimestamp = timestamp)
             },
             grantedActivatedAbilities = newState.grantedActivatedAbilities + grantedAbilities.map {
-                GrantedActivatedAbility(entityId, it, Duration.Permanent, sourceId = entityId)
+                GrantedActivatedAbility(entityId, it, Duration.Permanent, sourceId = entityId, timestamp = timestamp)
             },
-        )
+        ).tick()
     }
 }

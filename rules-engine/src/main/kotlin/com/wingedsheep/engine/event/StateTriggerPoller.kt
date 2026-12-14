@@ -66,16 +66,16 @@ class StateTriggerPoller(
         for (permanentId in state.getBattlefield()) {
             val container = state.getEntity(permanentId) ?: continue
             val card = container.get<CardComponent>() ?: continue
-            if (container.has<FaceDownComponent>()) continue
             val controllerId = projected.getController(permanentId) ?: continue
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             // Fold in unlocked Room-face state triggers (CR 709.5) so a locked door's state
             // trigger stays inert until its door is unlocked (Promising Stairs).
-            val printed = if (projected.hasLostAllAbilities(permanentId)) emptyList() else com.wingedsheep.engine.state.components.identity.RoomFaceStatics
+            // A face-down permanent has no printed ability (CR 708.2), only what it was granted.
+            val printed = if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) emptyList() else com.wingedsheep.engine.state.components.identity.RoomFaceStatics
                 .activeStateTriggeredAbilities(container, cardDef)
             // A granted ability has its own id, so it has an independent lifecycle.
             val granted = state.grantedStateTriggeredAbilities
-                .filter { it.entityId == permanentId }
+                .filter { it.entityId == permanentId && !projected.abilityGrantLost(permanentId, it.timestamp) }
                 .map { it.ability }
             val textReplacement = TextChanges.of(state, permanentId)
             val effectivePrinted = printed.applyTextReplacement(textReplacement)

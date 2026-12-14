@@ -23,9 +23,8 @@ import kotlin.reflect.KClass
  *  - Layer 6 (ABILITY): RemoveAllAbilities when [BecomeArtifactEffect.loseAllAbilities]
  *
  * The optional [BecomeArtifactEffect.grantedAbility] is recorded in
- * [GameState.grantedActivatedAbilities] (NOT as a floating projection effect), so it survives the
- * Layer 6 "lose all abilities" wipe — the legal-action enumerator and mana-ability enumerator read
- * granted activated abilities after the projected `lostAllAbilities` check. That's how Vraska, the
+ * [GameState.grantedActivatedAbilities] (NOT as a floating projection effect) with the wipe's own
+ * timestamp, so it survives this Layer 6 "lose all abilities" but not a later one (CR 613.7). That's how Vraska, the
  * Silencer's returned card is a bare Treasure whose only functional ability is the granted sac-for-
  * mana ability.
  *
@@ -122,7 +121,7 @@ class BecomeArtifactExecutor(
             )
         }
 
-        // Grant the single activated ability (survives RemoveAllAbilities — stored separately).
+        // Grant the single activated ability (same timestamp as the wipe above, which it survives).
         effect.grantedAbility?.let { ability ->
             newState = newState.copy(
                 grantedActivatedAbilities = newState.grantedActivatedAbilities +
@@ -131,9 +130,10 @@ class BecomeArtifactExecutor(
                         ability = ability,
                         duration = effect.duration,
                         sourceId = context.sourceId,
-                        controllerId = context.effectControllerId ?: context.controllerId
+                        controllerId = context.effectControllerId ?: context.controllerId,
+                        timestamp = newState.timestamp
                     )
-            )
+            ).tick()
         }
 
         // Grant static abilities by appending to the permanent's own continuous-effect source list,

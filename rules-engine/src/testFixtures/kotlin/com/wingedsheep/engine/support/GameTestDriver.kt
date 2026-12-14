@@ -912,7 +912,8 @@ class GameTestDriver {
 
         // Add to battlefield
         val battlefieldZone = ZoneKey(playerId, Zone.BATTLEFIELD)
-        _state = _state.addToZone(battlefieldZone, cardId)
+        // Stamped like a real entry (CR 613.7d), so what happens later sorts after its statics.
+        _state = com.wingedsheep.engine.mechanics.layers.LayerTimestamps.renew(_state.addToZone(battlefieldZone, cardId), cardId)
 
         return cardId
     }
@@ -984,7 +985,8 @@ class GameTestDriver {
         _state = _state.withEntity(cardId, container)
 
         val battlefieldZone = ZoneKey(playerId, Zone.BATTLEFIELD)
-        _state = _state.addToZone(battlefieldZone, cardId)
+        // Stamped like a real entry (CR 613.7d), so what happens later sorts after its statics.
+        _state = com.wingedsheep.engine.mechanics.layers.LayerTimestamps.renew(_state.addToZone(battlefieldZone, cardId), cardId)
 
         return cardId
     }
@@ -1088,7 +1090,8 @@ class GameTestDriver {
 
         // Add to battlefield
         val battlefieldZone = ZoneKey(playerId, Zone.BATTLEFIELD)
-        _state = _state.addToZone(battlefieldZone, cardId)
+        // Stamped like a real entry (CR 613.7d), so what happens later sorts after its statics.
+        _state = com.wingedsheep.engine.mechanics.layers.LayerTimestamps.renew(_state.addToZone(battlefieldZone, cardId), cardId)
 
         return cardId
     }

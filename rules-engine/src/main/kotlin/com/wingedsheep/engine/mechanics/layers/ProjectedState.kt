@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.layers
 
+import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.core.Keyword
@@ -146,6 +147,8 @@ data class ProjectedValues(
      * which it survives, from a later one, which strips it (CR 613.7).
      */
     val lostAllAbilitiesTimestamp: Long? = null,
+    /** [lostAllAbilitiesTimestamp] over the effects that didn't spare mana abilities ([keepsManaAbilities]). */
+    val lostManaAbilitiesTimestamp: Long? = null,
     /**
      * The layer-6 timestamp of this permanent's working "Cards in graveyards lose all abilities"
      * ([Modification.RemoveGraveyardAbilities]), or null. Read through
@@ -615,12 +618,19 @@ class ProjectedState(
         projectedValues[entityId]?.let { it.isFaceDown || (it.lostAllAbilities && !it.keepsManaAbilities) } == true
 
     /**
-     * Whether an ability-adding effect with layer-6 [timestamp] is undone by a "loses all
-     * abilities" effect on [entityId] — one with a later timestamp (CR 613.7). See
-     * [ProjectedValues.lostAllAbilitiesTimestamp].
+     * Whether an ability the permanent [entityId] was granted at [grantTimestamp] is gone: a "loses
+     * all abilities" effect with a later timestamp took it (CR 613.7). A null timestamp is an ability
+     * of the object itself kept in a grant store (a token's own mana ability, a copy exception), gone
+     * with any removal and while the object is face down (CR 708.2). A removal that spares mana abilities (Blood Sun) leaves an [isManaAbility]
+     * grant. Readers of the activated, state-triggered and keyword grant stores ask this, or the shared
+     * [GrantDurationGate] check built on it.
      */
-    fun lostAllAbilitiesAfter(entityId: EntityId, timestamp: Long): Boolean =
-        projectedValues[entityId]?.lostAllAbilitiesTimestamp?.let { it > timestamp } == true
+    fun abilityGrantLost(entityId: EntityId, grantTimestamp: Long?, isManaAbility: Boolean = false): Boolean {
+        if (grantTimestamp == null && projectedValues[entityId]?.isFaceDown == true) return true
+        val lostAt =
+            if (isManaAbility) projectedValues[entityId]?.lostManaAbilitiesTimestamp else abilitiesStrippedAt(entityId)
+        return !GrantDurationGate.survivesAbilityLoss(grantTimestamp, lostAt)
+    }
 
     /**
      * The timestamp at which cards in graveyards lost all abilities (Yixlid Jailer), or null when
@@ -741,6 +751,7 @@ internal fun buildIntermediateProjectedState(
             manaAbilityLifeTax = v.manaAbilityLifeTax,
             lostAllAbilities = v.lostAllAbilities,
             lostAllAbilitiesTimestamp = v.lostAllAbilitiesTimestamp,
+            lostManaAbilitiesTimestamp = v.lostManaAbilitiesTimestamp,
             removesGraveyardAbilitiesAt = v.removesGraveyardAbilitiesAt,
             keepsManaAbilities = v.keepsManaAbilities,
             hasExileOnDeathAbility = v.hasExileOnDeathAbility,

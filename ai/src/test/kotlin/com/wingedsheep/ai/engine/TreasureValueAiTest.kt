@@ -7,8 +7,12 @@ import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.core.PassPriority
 import com.wingedsheep.engine.core.SubmitDecision
+import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
@@ -100,6 +104,29 @@ class TreasureValueAiTest : ScenarioTestBase() {
             printed("Clue") shouldBe false
             printed("Food") shouldBe false
             printed("Blood") shouldBe false
+        }
+
+        // Vraska, Betrayal's Sting: the creature loses every ability but the Treasure one it is given.
+        // Losing that one too, to a later removal, leaves nothing to bank.
+        test("a creature turned into a Treasure is one mana, until it loses that ability as well") {
+            val game = scenario().withPlayers()
+                .withLandsOnBattlefield(1, "Forest", 3)
+                .withCardOnBattlefield(1, "Grizzly Bears")
+                .build()
+            val bears = game.findPermanent("Grizzly Bears")!!
+            val term = OneShotMana(IntentCatalog.of(cardRegistry))
+            fun score() = term.score(game.state, game.state.projectedState, game.player1Id)
+            fun run(effect: Effect) {
+                game.state = services.effectExecutorRegistry.execute(
+                    game.state, effect, EffectContext(sourceId = bears, controllerId = game.player1Id)).state
+            }
+            score() shouldBe 0.0
+            run(Effects.BecomeArtifact(
+                EffectTarget.Self, subtypes = setOf("Treasure"),
+                grantedAbility = cardRegistry.requireCard("Treasure").activatedAbilities.first()))
+            score() shouldBe OneShotMana.value(lands = 3, sources = 1)
+            run(Effects.RemoveAllAbilities(EffectTarget.Self))
+            score() shouldBe 0.0
         }
     }
 }

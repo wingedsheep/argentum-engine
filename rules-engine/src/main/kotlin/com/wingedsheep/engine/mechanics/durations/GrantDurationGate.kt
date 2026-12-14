@@ -8,7 +8,9 @@ import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.EncodedOnComponent
+import com.wingedsheep.engine.event.GrantedActivatedAbility
 import com.wingedsheep.engine.event.GrantedTriggeredAbility
+import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.sdk.model.EntityId
@@ -50,8 +52,9 @@ object GrantDurationGate {
 
     /**
      * Whether a granted triggered ability is live right now: its duration gate [holds], and no
-     * "loses all abilities" effect has stripped it ([survivesAbilityLoss]). Unlike the duration, the second half is not latched: the ability comes back
-     * when the removal ends, as an ability-adding effect does once a later removal stops applying.
+     * "loses all abilities" effect has stripped it ([survivesAbilityLoss]). Unlike the duration, the
+     * second half is not latched: the ability comes back when the removal ends, as an ability-adding
+     * effect does once a later removal stops applying.
      */
     fun triggeredGrantLive(
         state: GameState,
@@ -68,6 +71,17 @@ object GrantDurationGate {
      */
     fun survivesAbilityLoss(gainedAt: Long?, strippedAt: Long?): Boolean =
         strippedAt == null || (gainedAt != null && gainedAt >= strippedAt)
+
+    /** [triggeredGrantLive] for an activated ability; one that is a mana ability outlives Blood Sun. */
+    fun activatedGrantLive(
+        state: GameState,
+        grant: GrantedActivatedAbility,
+        projected: ProjectedState = state.projectedState,
+    ): Boolean = holds(state, grant.entityId, grant.sourceId, grant.duration) && !activatedGrantLost(projected, grant)
+
+    /** The ability-removal half of [activatedGrantLive], for a reader that leaves durations to the latch. */
+    fun activatedGrantLost(projected: ProjectedState, grant: GrantedActivatedAbility): Boolean =
+        projected.abilityGrantLost(grant.entityId, grant.timestamp, grant.ability.isManaAbility)
 
     /**
      * Whether a *source-keyed* "for as long as …" gate still holds for the grant/effect made by

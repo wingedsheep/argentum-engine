@@ -96,7 +96,7 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
 
         val newState = state.copy(
             grantedStaticAbilities = state.grantedStaticAbilities + grant
-        )
+        ).tick()
 
         return EffectResult.success(newState, listOf(StaticAbilityGrantedEvent(targetId)))
     }

@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
 import com.wingedsheep.engine.legalactions.utils.CastPermissionUtils
+import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.mechanics.mana.IntrinsicManaAbilities
 import com.wingedsheep.engine.mechanics.mana.ManaAbilityLifeCost
 import com.wingedsheep.engine.registry.CardRegistry
@@ -156,6 +157,7 @@ internal class ActivatedAbilityResolver(
         state.grantedActivatedAbilities
             .firstOrNull {
                 it.entityId == sourceId && it.ability.id == abilityId &&
+                    !GrantDurationGate.activatedGrantLost(state.projectedState, it) &&
                     !(lost(it.ability) && state.projectedState.graveyardGrantLost(sourceId, it.timestamp))
             }
             ?.ability

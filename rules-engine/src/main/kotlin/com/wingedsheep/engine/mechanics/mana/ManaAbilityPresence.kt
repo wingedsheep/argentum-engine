@@ -2,6 +2,7 @@ package com.wingedsheep.engine.mechanics.mana
 
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.legalactions.utils.CastPermissionUtils
+import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -69,7 +70,8 @@ object ManaAbilityPresence {
             }
         }
         if (state.grantedActivatedAbilities.any {
-                it.entityId == entityId && it.ability.isManaAbility && it.ability.activateFromZone == Zone.BATTLEFIELD
+                it.entityId == entityId && it.ability.isManaAbility && it.ability.activateFromZone == Zone.BATTLEFIELD &&
+                    !GrantDurationGate.activatedGrantLost(projected, it)
             }) return true
         if (state.grantedStaticAbilities.any {
                 it.entityId == entityId && isTriggeredManaAbility(it.ability)
