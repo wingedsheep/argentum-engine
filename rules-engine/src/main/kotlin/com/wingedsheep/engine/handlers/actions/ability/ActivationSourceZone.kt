@@ -47,6 +47,7 @@ internal fun activationSourceLastKnown(
         subtypes = card.typeLine.subtypes.map { it.value }.toSet(),
         supertypes = card.typeLine.supertypes.map { it.name }.toSet(),
         colors = card.colors.map { it.name }.toSet(),
-        keywords = card.baseKeywords.map { it.name }.toSet(),
+        keywords = if (stateBeforeActivation.projectedState.hasLostAbilitiesInGraveyard(sourceId)) emptySet()
+        else card.baseKeywords.map { it.name }.toSet(),
     )
 }

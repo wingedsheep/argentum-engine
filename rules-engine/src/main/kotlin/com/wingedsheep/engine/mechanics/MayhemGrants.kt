@@ -36,12 +36,18 @@ object MayhemGrants {
         cardRegistry: CardRegistry? = null,
         predicateEvaluator: PredicateEvaluator? = null,
     ): KeywordAbility.Mayhem? {
-        cardDef?.keywordAbilities
+        // "Cards in graveyards lose all abilities" (Yixlid Jailer) takes the printed one, and any
+        // grant it postdates; a later grant is kept (CR 613.7).
+        val projected = state.projectedState
+        cardDef?.takeUnless { projected.hasLostAbilitiesInGraveyard(cardId) }?.keywordAbilities
             ?.firstOrNull { it is KeywordAbility.Mayhem }
             ?.let { return it as KeywordAbility.Mayhem }
 
         state.grantedKeywordAbilities
-            .lastOrNull { it.entityId == cardId && it.ability is KeywordAbility.Mayhem }
+            .lastOrNull {
+                it.entityId == cardId && it.ability is KeywordAbility.Mayhem &&
+                    !projected.graveyardGrantLost(cardId, it.timestamp)
+            }
             ?.let { return it.ability as KeywordAbility.Mayhem }
 
         if (controllerId != null && cardRegistry != null && predicateEvaluator != null) {

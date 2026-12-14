@@ -23,10 +23,13 @@ import kotlinx.serialization.Serializable
  * @property entityId The card that has the granted keyword ability
  * @property ability The granted keyword ability (e.g., [KeywordAbility.Harmonize])
  * @property duration How long the grant lasts (until end of turn for Songcrafter Mage)
+ * @property timestamp When the grant was made — its layer-6 timestamp, so a "Cards in graveyards lose
+ *   all abilities" that came later takes it and an earlier one doesn't (CR 613.7).
  */
 @Serializable
 data class GrantedKeywordAbility(
     val entityId: EntityId,
     val ability: KeywordAbility,
-    val duration: Duration
+    val duration: Duration,
+    val timestamp: Long? = null
 )

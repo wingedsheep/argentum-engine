@@ -9,6 +9,7 @@ import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.EscalateCosts
 import com.wingedsheep.engine.mechanics.WarpGrants
 import com.wingedsheep.engine.mechanics.EscapeCasts
+import com.wingedsheep.engine.mechanics.FlashbackGrants
 import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -109,13 +110,12 @@ class CastAdditionalCosts(
             ) {
                 add(Costs.additional.ReturnToHand(GameObjectFilter.Creature))
             }
-            // Flashback's bundled additional cost (e.g., Behold three Elementals)
+            // Flashback's bundled additional cost (e.g., Behold three Elementals), off the flashback
+            // being used: a granted one has none, even on a card whose printed one does.
             if (action.altAllows(AlternativeCostType.FLASHBACK) &&
                 zoneResolver.hasFlashbackPermission(state, action.playerId, action.cardId)
             ) {
-                cardDef.keywordAbilities
-                    .filterIsInstance<KeywordAbility.Flashback>()
-                    .firstOrNull()
+                FlashbackGrants.effectiveFlashback(state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator)
                     ?.additionalCost
                     ?.let { add(it) }
             }

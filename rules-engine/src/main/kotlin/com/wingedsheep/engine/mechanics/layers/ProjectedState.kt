@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Supertype
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -145,6 +146,12 @@ data class ProjectedValues(
      * which it survives, from a later one, which strips it (CR 613.7).
      */
     val lostAllAbilitiesTimestamp: Long? = null,
+    /**
+     * The layer-6 timestamp of this permanent's working "Cards in graveyards lose all abilities"
+     * ([Modification.RemoveGraveyardAbilities]), or null. Read through
+     * [ProjectedState.hasLostAbilitiesInGraveyard].
+     */
+    val removesGraveyardAbilitiesAt: Long? = null,
     /**
      * True when every "loses all abilities" effect on this object spared its mana abilities
      * (Blood Sun: "all lands lose all abilities except mana abilities"). Only meaningful with
@@ -615,6 +622,52 @@ class ProjectedState(
     fun lostAllAbilitiesAfter(entityId: EntityId, timestamp: Long): Boolean =
         projectedValues[entityId]?.lostAllAbilitiesTimestamp?.let { it > timestamp } == true
 
+    /**
+     * The timestamp at which cards in graveyards lost all abilities (Yixlid Jailer), or null when
+     * nothing is doing that: the latest of the working "Cards in graveyards lose all abilities"
+     * effects. An ability such a card gained later survives (CR 613.7).
+     */
+    val graveyardAbilitiesLostAt: Long? by lazy(LazyThreadSafetyMode.NONE) {
+        projectedValues.values.maxOfOrNull { it.removesGraveyardAbilitiesAt ?: Long.MIN_VALUE }
+            ?.takeIf { it != Long.MIN_VALUE }
+    }
+
+    /** [graveyardAbilitiesLostAt] for the one battlefield permanent [entityId], or null if it removes nothing. */
+    fun removesGraveyardAbilitiesAt(entityId: EntityId): Long? = projectedValues[entityId]?.removesGraveyardAbilitiesAt
+
+    /**
+     * Whether [entityId] is a card in a graveyard that has lost the abilities printed on it.
+     *
+     * Separate from [hasLostAllAbilities], which is about permanents and stays false here: a card
+     * leaving a graveyard still enters with its own replacement effects, and one put there from the
+     * battlefield still has its "dies" triggers (they look back), so each reader of an ability that
+     * functions *in* the graveyard asks this one explicitly. Abilities the card was granted go
+     * through [graveyardGrantLost], which compares timestamps.
+     */
+    fun hasLostAbilitiesInGraveyard(entityId: EntityId): Boolean =
+        graveyardAbilitiesLostAt != null && baseState.logicalZone(entityId)?.zoneType == Zone.GRAVEYARD
+
+    /**
+     * Whether an ability granted to the graveyard card [entityId] at [grantTimestamp] is gone: the
+     * removal came later (CR 613.7). A null timestamp is a grant that recorded none, read as older.
+     */
+    fun graveyardGrantLost(entityId: EntityId, grantTimestamp: Long?): Boolean {
+        val lostAt = graveyardAbilitiesLostAt ?: return false
+        return lostAt > (grantTimestamp ?: Long.MIN_VALUE) && hasLostAbilitiesInGraveyard(entityId)
+    }
+
+    /**
+     * [graveyardGrantLost] for an ability the battlefield permanent [granterId] gives a group of
+     * graveyard cards ("Each artifact creature card in your graveyard has encore"): its effect has
+     * the granter's own timestamp (CR 613.7a).
+     */
+    fun graveyardGrantFromLost(entityId: EntityId, granterId: EntityId): Boolean =
+        graveyardAbilitiesLostAt != null && graveyardGrantLost(
+            entityId,
+            baseState.getEntity(granterId)
+                ?.get<com.wingedsheep.engine.state.components.battlefield.TimestampComponent>()?.timestamp
+        )
+
     /** See [Modification.GrantExileOnDeathAbility]. */
     fun hasExileOnDeathAbility(entityId: EntityId): Boolean =
         projectedValues[entityId]?.hasExileOnDeathAbility == true
@@ -681,6 +734,7 @@ internal fun buildIntermediateProjectedState(
             manaAbilityLifeTax = v.manaAbilityLifeTax,
             lostAllAbilities = v.lostAllAbilities,
             lostAllAbilitiesTimestamp = v.lostAllAbilitiesTimestamp,
+            removesGraveyardAbilitiesAt = v.removesGraveyardAbilitiesAt,
             keepsManaAbilities = v.keepsManaAbilities,
             hasExileOnDeathAbility = v.hasExileOnDeathAbility,
             hasUnprojectedAbility = v.hasUnprojectedAbility,

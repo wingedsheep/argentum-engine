@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
@@ -432,7 +433,7 @@ data class AddLandTypeByCounter(
 }
 
 /**
- * Causes the target permanent to lose all abilities.
+ * The affected permanents, or every card in graveyards ([affectedZone]), lose all abilities.
  * Used for Deep Freeze: "Enchanted creature loses all other abilities."
  * Also used for Humility, Overwhelming Splendor, and similar effects.
  *
@@ -444,17 +445,45 @@ data class AddLandTypeByCounter(
  * mana abilities (CR 605.1a — abilities that produce mana, not ones that cost it). A full
  * removal applied alongside it still takes the mana abilities too.
  *
+ * [affectedZone] is the zone the affected objects are in. `Zone.GRAVEYARD` is "Cards in graveyards
+ * lose all abilities" (Yixlid Jailer): the source still functions on the battlefield, and every
+ * card in every graveyard loses its flashback, graveyard-activated and graveyard-triggered
+ * abilities, keywords and characteristic-defining power and toughness. That form reaches *all* such
+ * cards unconditionally, so it takes neither a narrower [filter] nor [exceptManaAbilities].
+ *
  * @property filter What this ability applies to (typically AttachedCreature for auras)
  * @property exceptManaAbilities Whether the affected objects keep their mana abilities
+ * @property affectedZone The zone the affected objects are in: the battlefield or graveyards
  */
 @SerialName("LoseAllAbilities")
 @Serializable
 data class LoseAllAbilities(
     val filter: GroupFilter = GroupFilter.attachedCreature(),
-    val exceptManaAbilities: Boolean = false
+    val exceptManaAbilities: Boolean = false,
+    val affectedZone: Zone = Zone.BATTLEFIELD
 ) : StaticAbility {
-    override val description: String =
-        if (exceptManaAbilities) "loses all abilities except mana abilities" else "loses all abilities"
+    init {
+        require(affectedZone == Zone.BATTLEFIELD || affectedZone == Zone.GRAVEYARD) {
+            "LoseAllAbilities reaches the battlefield or graveyards, not $affectedZone"
+        }
+        require(affectedZone == Zone.BATTLEFIELD || (filter == CARDS_IN_GRAVEYARDS && !exceptManaAbilities)) {
+            "LoseAllAbilities over graveyards reaches every card there: use LoseAllAbilities.cardsInGraveyards()"
+        }
+    }
+
+    override val description: String = when {
+        affectedZone == Zone.GRAVEYARD -> "Cards in graveyards lose all abilities"
+        exceptManaAbilities -> "loses all abilities except mana abilities"
+        else -> "loses all abilities"
+    }
+
+    companion object {
+        private val CARDS_IN_GRAVEYARDS = GroupFilter(GameObjectFilter.Any)
+
+        /** "Cards in graveyards lose all abilities." (Yixlid Jailer) */
+        fun cardsInGraveyards(): LoseAllAbilities =
+            LoseAllAbilities(filter = CARDS_IN_GRAVEYARDS, affectedZone = Zone.GRAVEYARD)
+    }
 }
 
 /**

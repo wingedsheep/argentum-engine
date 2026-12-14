@@ -41,7 +41,8 @@ object ManaAbilityPresence {
         val card = container.get<CardComponent>() ?: return false
         val onBattlefield = entityId in state.getBattlefield()
         val faceDown = container.has<FaceDownComponent>()
-        val removed = onBattlefield && projected.hasLostManaAbilities(entityId)
+        val removed = if (onBattlefield) projected.hasLostManaAbilities(entityId)
+        else projected.hasLostAbilitiesInGraveyard(entityId)
         val intrinsic = if (onBattlefield) {
             projected.hasType(entityId, "LAND") && projected.getSubtypes(entityId).any { it in basicLandTypes }
         } else {

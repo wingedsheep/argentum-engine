@@ -124,9 +124,11 @@ class SneakCastEnumerator : ActionEnumerator {
         // "creature cards in your graveyard have sneak {cost}" grant, their graveyard creature
         // cards are castable for that granted cost. Purely additive — the hand loop above (printed
         // Sneak) is unchanged.
-        val graveyardSneakCost = SneakWindow.graveyardSneakGrantCost(state, playerId, context.cardRegistry)
-        if (graveyardSneakCost != null) {
+        if (SneakWindow.graveyardSneakGrantCost(state, playerId, context.cardRegistry) != null) {
             for (cardId in state.getGraveyard(playerId)) {
+                val graveyardSneakCost = SneakWindow.graveyardSneakGrantCost(
+                    state, playerId, context.cardRegistry, cardId
+                ) ?: continue
                 val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
                 if (!cardComponent.typeLine.isCreature) continue
                 if (context.cantCastSpell(cardId)) continue

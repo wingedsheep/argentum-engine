@@ -12106,6 +12106,16 @@ staticAbility {
   else `hasLostAllAbilities`. An object entering while a battlefield static would strip it has
   already lost its own "enters tapped", "enters with", "as this enters" and "enters as a copy"
   replacements and its enters triggers (CR 614.12) — this also holds under Blood Moon.
+  **`LoseAllAbilities.cardsInGraveyards()`** (`affectedZone = Zone.GRAVEYARD`) is "Cards in graveyards
+  lose all abilities" (Yixlid Jailer): every card in every graveyard, with no filter and no
+  mana-ability exception. A card there has no flashback, escape, unearth, dredge, morph, flash,
+  graveyard trigger, graveyard static or characteristic-defining ability, and keeps its "would be put
+  into a graveyard" replacements and its dies triggers, which look back to the zone it left. It ends
+  with its source, or when the source itself loses its abilities. An ability another effect gives the
+  card survives only when that grant is newer than the removal (CR 613.7). Engine readers of a
+  graveyard card's printed abilities ask `ProjectedState.hasLostAbilitiesInGraveyard`; readers of a
+  granted one ask `graveyardGrantLost(id, timestamp)` or `graveyardGrantFromLost(id, granterId)`.
+  `hasLostAllAbilities` stays about permanents.
 - `SetEnchantedLandTypeFromChosen` — "Enchanted land is the chosen type" — same (types and
   rules-text abilities), but reads the
   type from the source's `ChosenLandTypeComponent` (paired with

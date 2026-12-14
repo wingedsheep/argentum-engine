@@ -183,6 +183,7 @@ object KeywordActionReplacements {
             for (cardId in state.getGraveyard(ownerId)) {
                 val definitionId = state.getEntity(cardId)?.get<CardComponent>()?.cardDefinitionId ?: continue
                 val definition = cardRegistry.getCard(definitionId) ?: continue
+                if (state.projectedState.hasLostAbilitiesInGraveyard(cardId)) continue
                 consider(cardId, ownerId, definition.script.replacementEffects, Zone.GRAVEYARD)
             }
         }

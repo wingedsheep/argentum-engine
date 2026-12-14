@@ -63,6 +63,7 @@ import com.wingedsheep.engine.state.components.identity.emblemStaticAbilitiesOf
 import com.wingedsheep.sdk.scripting.MayCastSelfFromZones
 import com.wingedsheep.engine.handlers.actions.spell.CastZoneResolver
 import com.wingedsheep.engine.mechanics.DisturbCasts
+import com.wingedsheep.engine.mechanics.FlashTypeGrants
 import com.wingedsheep.engine.mechanics.FlashbackGrants
 import com.wingedsheep.engine.mechanics.AftermathCasts
 import com.wingedsheep.engine.mechanics.HarmonizeGrants
@@ -149,7 +150,7 @@ class CastFromZoneEnumerator(
             // A flash that hangs on the announced X (Silver Scrutiny) caps it outside sorcery speed,
             // as it does for a hand cast, unless the permission to play the card gives flash itself.
             val flashHangsOnX = payableX != null && !context.canPlaySorcerySpeed && action.faceIndex == null &&
-                cardDef?.script?.conditionalFlash != null && !card.typeLine.isInstant && Keyword.FLASH !in cardDef.keywords &&
+                cardDef?.script?.conditionalFlash != null && !card.typeLine.isInstant && !FlashTypeGrants.hasPrintedFlash(state, action.cardId, cardDef) &&
                 state.activeMayPlayFor(action.cardId, playerId, context.conditionEvaluator, context.cardRegistry).none { it.asThoughFlash }
             val maxAffordableX = if (flashHangsOnX) {
                 context.castPermissionUtils.maxFlashX(state, action.cardId, playerId, payableX) ?: payableX
@@ -221,7 +222,7 @@ class CastFromZoneEnumerator(
             val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
 
             val isInstant = cardComponent.typeLine.isInstant
-            val hasFlash = cardDef.keywords.contains(com.wingedsheep.sdk.core.Keyword.FLASH) ||
+            val hasFlash = FlashTypeGrants.hasPrintedFlash(state, cardId, cardDef) ||
                 context.castPermissionUtils.hasGrantedFlash(state, cardId, context.playerId)
             if (!isInstant && !hasFlash && !context.canPlaySorcerySpeed) continue
             if (context.cantCastSpell(cardId)) continue
@@ -1291,6 +1292,8 @@ class CastFromZoneEnumerator(
                 // A card exiled face down has no characteristics (CR 406.3a), so its own
                 // "you may cast this card from exile" doesn't function (Eternal Scourge ruling).
                 if (container.has<FaceDownComponent>()) continue
+                // Nor does a graveyard card's, once it has lost its abilities (Yixlid Jailer).
+                if (state.projectedState.hasLostAbilitiesInGraveyard(cardId)) continue
                 val cardComponent = container.get<CardComponent>() ?: continue
                 val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
                 // The card grants its own cast-from-zone permission only if some MayCastSelfFromZones
@@ -1574,6 +1577,7 @@ class CastFromZoneEnumerator(
         val state = context.state
         val playerId = context.playerId
         for (cardId in state.getZone(ZoneKey(playerId, Zone.GRAVEYARD))) {
+            if (state.projectedState.hasLostAbilitiesInGraveyard(cardId)) continue
             val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
             val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
             if (cardDef.layout != com.wingedsheep.sdk.model.CardLayout.SPLIT) continue
@@ -1750,7 +1754,7 @@ class CastFromZoneEnumerator(
             val card = state.getEntity(cardId)?.get<CardComponent>() ?: continue
             val definition = context.cardRegistry.getCard(card.cardDefinitionId) ?: continue
             if (!card.typeLine.isInstant && !context.canPlaySorcerySpeed &&
-                Keyword.FLASH !in definition.keywords &&
+                !FlashTypeGrants.hasPrintedFlash(state, cardId, definition) &&
                 !context.castPermissionUtils.hasGrantedFlash(state, cardId, playerId)) continue
             if (!context.legality.castRestrictionsMet(state, playerId, definition.script.castRestrictions)) continue
             val offers = BeamMeUp.options(state, cardId, playerId, context.cardRegistry, context.predicateEvaluator)
@@ -1848,7 +1852,7 @@ class CastFromZoneEnumerator(
 
             // Timing: Mayhem grants no permission — instants/flash any time, else sorcery speed.
             val isInstant = cardComponent.typeLine.isInstant
-            val hasFlash = cardDef.keywords.contains(com.wingedsheep.sdk.core.Keyword.FLASH) ||
+            val hasFlash = FlashTypeGrants.hasPrintedFlash(state, cardId, cardDef) ||
                 context.castPermissionUtils.hasGrantedFlash(state, cardId, context.playerId)
             if (!isInstant && !hasFlash && !context.canPlaySorcerySpeed) continue
 
@@ -2086,6 +2090,7 @@ class CastFromZoneEnumerator(
             val cardComponent = container.get<CardComponent>() ?: continue
             val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
 
+            if (state.projectedState.hasLostAbilitiesInGraveyard(cardId)) continue
             val disturb = DisturbCasts.printedDisturb(cardDef) ?: continue
             val backFace = DisturbCasts.castFace(cardDef) ?: continue
 
@@ -2389,7 +2394,8 @@ class CastFromZoneEnumerator(
 
             // Graveyard casts are only legal for warp abilities that explicitly opt in
             // (CR 702.185a — default warp is hand-only).
-            if (zone == Zone.GRAVEYARD && !warpAbility.fromGraveyard) continue
+            if (zone == Zone.GRAVEYARD && (!warpAbility.fromGraveyard ||
+                    state.projectedState.hasLostAbilitiesInGraveyard(cardId))) continue
 
             // Warp adds no timing permission of its own.
             if (!context.castTimingAllows(cardId)) continue
@@ -2673,7 +2679,7 @@ class CastFromZoneEnumerator(
         // rather than waiving timing; the dash ruling spells it out: "You can cast a creature
         // spell for its dash cost only when you otherwise could cast that creature spell."
         // Flash — printed or granted — lets it be cast whenever its controller could otherwise cast it.
-        val instantSpeed = cardComponent.typeLine.isInstant || cardDef.keywords.contains(Keyword.FLASH) ||
+        val instantSpeed = cardComponent.typeLine.isInstant || FlashTypeGrants.hasPrintedFlash(state, cardId, cardDef) ||
             context.castPermissionUtils.hasGrantedFlash(state, cardId, playerId)
         if (!instantSpeed && !context.canPlaySorcerySpeed) return
 
@@ -3036,7 +3042,9 @@ class CastFromZoneEnumerator(
                 grant.entityId == playerId -> permissions.add(GraveyardCastPermission(ability, grant.entityId, null))
                 grant.entityId in battlefield && controller == playerId ->
                     permissions.add(GraveyardCastPermission(ability, grant.entityId, null))
-                grant.entityId in graveyard -> permissions.add(GraveyardCastPermission(ability, grant.entityId, grant.entityId))
+                // The card's own gained permission goes with its abilities (Yixlid Jailer, CR 613.7).
+                grant.entityId in graveyard && !(grant.isAbility &&
+                    state.projectedState.graveyardGrantLost(grant.entityId, grant.layerTimestamp)) -> permissions.add(GraveyardCastPermission(ability, grant.entityId, grant.entityId))
             }
         }
 

@@ -52,7 +52,10 @@ object FlashbackGrants {
         cardRegistry: CardRegistry? = null,
         predicateEvaluator: PredicateEvaluator? = null,
     ): KeywordAbility.Flashback? {
-        cardDef?.keywordAbilities
+        // "Cards in graveyards lose all abilities" (Yixlid Jailer) takes the printed one, and any
+        // grant it postdates; a later grant is kept (CR 613.7).
+        val projected = state.projectedState
+        cardDef?.takeUnless { projected.hasLostAbilitiesInGraveyard(cardId) }?.keywordAbilities
             ?.firstOrNull { it is KeywordAbility.Flashback }
             ?.let { it as KeywordAbility.Flashback }
             ?.let { printed ->
@@ -60,7 +63,10 @@ object FlashbackGrants {
             }
 
         state.grantedKeywordAbilities
-            .lastOrNull { it.entityId == cardId && it.ability is KeywordAbility.Flashback }
+            .lastOrNull {
+                it.entityId == cardId && it.ability is KeywordAbility.Flashback &&
+                    !projected.graveyardGrantLost(cardId, it.timestamp)
+            }
             ?.let { return it.ability as KeywordAbility.Flashback }
 
         if (controllerId != null && cardRegistry != null && predicateEvaluator != null) {

@@ -30,13 +30,14 @@ object BeamMeUp {
         // "Only instant and sorcery spells can be cast this way" (Scotty's reminder text).
         if (!card.typeLine.isInstant && !card.typeLine.isSorcery) return emptyList()
         val definition = registry.getCard(card.cardDefinitionId) ?: return emptyList()
-        val printed = definition.keywordAbilities.filterIsInstance<KeywordAbility.BeamMeUp>()
+        val projected = state.projectedState
+        val printed = if (projected.hasLostAbilitiesInGraveyard(cardId)) emptyList()
+        else definition.keywordAbilities.filterIsInstance<KeywordAbility.BeamMeUp>()
         val grants = GraveyardCastGrants.castKeyword<GraveyardCastKeyword.BeamMeUp>(state, cardId, playerId, registry, predicates)
             .filterNot { (_, grant) -> grant.cost == null && definition.hasNoManaCost }
             .toList()
         if (printed.isEmpty() && grants.isEmpty()) return emptyList()
 
-        val projected = state.projectedState
         val creatures = state.controlledBattlefield(playerId).filter {
             projected.isCreature(it) && !projected.hasKeyword(it, AbilityFlag.CANT_BE_BEAMED_UP)
         }

@@ -5865,7 +5865,11 @@ object CardIntentAnalyzer {
         // controls lose all abilities and have base power and toughness 1/1" (Overwhelming
         // Splendor) leave the creatures on the battlefield, no longer threats worth the name, and so
         // does a toothless "has base power and toughness 0/2" (Illusory Wrappings, Reduce in Stature).
-        is LoseAllAbilities -> neutralizeTags(static.filter)
+        // The graveyard form (Yixlid Jailer) touches no permanent: it answers flashback, unearth and
+        // recursion before they are used, as exiling the graveyard would.
+        is LoseAllAbilities ->
+            if (static.affectedZone == Zone.GRAVEYARD) setOf(IntentTag.GRAVEYARD_HATE)
+            else neutralizeTags(static.filter)
         // "You control enchanted creature" (Control Magic, Illusory Gains): the host changes sides,
         // taken as [GainControlEffect] takes it — a steal, priced as removal.
         ControlEnchantedPermanent -> setOf(IntentTag.REMOVAL)
@@ -6295,11 +6299,13 @@ object CardIntentAnalyzer {
             }
             // A graveyard answered every turn (Scavenging Ooze, Ashnod's Harvester) keeps a
             // recursion deck honest, but answers nothing on the board — a third of removal's term.
+            // A static that answers them all while it stands (Yixlid Jailer) is the same thing.
             val repeatableHate = !repeatableRemoval && scripts.any { script ->
-                script.activatedAbilities.any { ability ->
-                    activatesRepeatedly(ability) &&
-                        IntentTag.GRAVEYARD_HATE in analyzeEffect(ability.effect, ability.targetRequirements).tags
-                }
+                script.staticAbilities.any { IntentTag.GRAVEYARD_HATE in staticTags(it) } ||
+                    script.activatedAbilities.any { ability ->
+                        activatesRepeatedly(ability) &&
+                            IntentTag.GRAVEYARD_HATE in analyzeEffect(ability.effect, ability.targetRequirements).tags
+                    }
             }
             val amplifier = if (IntentTag.DAMAGE_AMPLIFIER in intent.tags) 1.5 else 0.0
             // A creature that counters whatever targets it (Glyph Keeper) shrugs off the first

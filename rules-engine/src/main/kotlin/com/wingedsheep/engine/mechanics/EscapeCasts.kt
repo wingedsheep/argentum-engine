@@ -22,9 +22,15 @@ object EscapeCasts {
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator,
     ): List<KeywordAbility.Escape> = buildList {
-        addAll(cardDef?.keywordAbilities?.filterIsInstance<KeywordAbility.Escape>().orEmpty())
+        // "Cards in graveyards lose all abilities" (Yixlid Jailer) takes the printed ones, and any
+        // grant it postdates (CR 613.7).
+        val projected = state.projectedState
+        if (!projected.hasLostAbilitiesInGraveyard(cardId)) {
+            addAll(cardDef?.keywordAbilities?.filterIsInstance<KeywordAbility.Escape>().orEmpty())
+        }
         for (grant in state.grantedKeywordAbilities) {
-            if (grant.entityId == cardId && grant.ability is KeywordAbility.Escape) add(grant.ability)
+            if (grant.entityId == cardId && grant.ability is KeywordAbility.Escape &&
+                !projected.graveyardGrantLost(cardId, grant.timestamp)) add(grant.ability)
         }
         val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return@buildList
         val grants = GraveyardCastGrants.reaching<GraveyardCardsHaveEscape>(

@@ -81,6 +81,7 @@ object ManaPaymentWindow {
             it.playerId == playerId && it.action.timing == com.wingedsheep.sdk.scripting.effects.PlayerActionTiming.ManaAbility
         } || OFF_BATTLEFIELD_MANA_ZONES.any { zone ->
             state.getZone(ZoneKey(playerId, zone)).any { cardId ->
+                if (state.projectedState.hasLostAbilitiesInGraveyard(cardId)) return@any false
                 val card = state.getEntity(cardId)?.get<CardComponent>() ?: return@any false
                 cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities
                     ?.any { it.isManaAbility && it.activateFromZone == zone } == true

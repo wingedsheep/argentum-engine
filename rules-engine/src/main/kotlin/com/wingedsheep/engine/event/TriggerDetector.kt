@@ -139,8 +139,14 @@ class TriggerDetector(
      * - Grant providers, ward grants, ward suppressors and attachments-by-target, via
      *   [BattlefieldStaticsIndex] — one walk that every per-entity ability resolution reads
      * - Damage observer trigger lists for specialized detection methods
+     *
+     * [graveyardAbilitiesLostAt] builds the index as of before a source of "Cards in graveyards lose
+     * all abilities" (Yixlid Jailer) with that timestamp left the battlefield — see [detectTriggers].
      */
-    private fun buildTriggerIndex(state: GameState): TriggerIndex {
+    private fun buildTriggerIndex(
+        state: GameState,
+        graveyardAbilitiesLostAt: Long? = state.projectedState.graveyardAbilitiesLostAt,
+    ): TriggerIndex {
         val projected = state.projectedState
 
         // Phase 1: One walk for every battlefield-wide fact the per-entity ability resolution below
@@ -227,11 +233,14 @@ class TriggerDetector(
                     val cardComponent = container.get<CardComponent>() ?: continue
                     // Only the abilities that function from this zone: a battlefield-only trigger
                     // must not fire from the graveyard beside a graveyard one.
+                    val lostAt = graveyardAbilitiesLostAt.takeIf { zone == Zone.GRAVEYARD }
                     val abilities = abilityResolver.getTriggeredAbilities(
                         entityId, cardComponent.cardDefinitionId, state, statics,
-                        // A card exiled face down has no printed abilities (CR 406.3a).
-                        printed = zone != Zone.EXILE || !container.has<FaceDownComponent>(),
-                    ).filter { zone in it.activeZones }
+                        // A card exiled face down has no printed abilities (CR 406.3a), and under
+                        // "Cards in graveyards lose all abilities" (Yixlid Jailer) neither does a
+                        // graveyard card — "put into a graveyard from anywhere" doesn't look back.
+                        printed = lostAt == null && (zone != Zone.EXILE || !container.has<FaceDownComponent>()),
+                    ).filter { zone in it.activeZones && (lostAt == null || !grantLostInGraveyard(state, entityId, it, lostAt)) }
                     if (abilities.isEmpty()) continue
                     // The controller of a card outside the battlefield is its owner.
                     val ownerId = cardComponent.ownerId
@@ -288,6 +297,18 @@ class TriggerDetector(
         val battlefieldDepartures = events.asSequence().filterIsInstance<ZoneChangeEvent>()
             .filter { it.isBattlefieldDeparture }.associateBy { it.entityId }
 
+        // A Yixlid Jailer that left in this batch had stripped the graveyards' abilities until then.
+        // [indexBefore] is the index as it stood: it answers for events that came before the Jailer
+        // left, and for triggers that look back at permanents leaving (CR 603.10a), itself included.
+        val removalLeftAt = events.indexOfLast { (it as? ZoneChangeEvent)?.removedGraveyardAbilitiesAt != null }
+        val indexBefore = if (removalLeftAt < 0) index else buildTriggerIndex(
+            state,
+            listOfNotNull(
+                state.projectedState.graveyardAbilitiesLostAt,
+                battlefieldDepartures.values.mapNotNull { it.removedGraveyardAbilitiesAt }.maxOrNull(),
+            ).maxOrNull(),
+        )
+
         for ((eventIndex, event) in events.withIndex()) {
             // DrawEvent firing counts are derived from CardsDrawnThisTurnComponent, which `state`
             // holds at its POST-batch value. When one execution emits several CardsDrawnEvents for
@@ -300,7 +321,9 @@ class TriggerDetector(
                     .filter { it.playerId == event.playerId }
                     .sumOf { it.count }
             } else 0
-            val detected = detectTriggersForEvent(state, event, index, samePlayerDrawsLaterInBatch, battlefieldDepartures)
+            val departure = event is ZoneChangeEvent && event.isBattlefieldDeparture
+            val eventIndexed = if (event is PermanentsSacrificedEvent || (eventIndex < removalLeftAt && !departure)) indexBefore else index
+            val detected = detectTriggersForEvent(state, event, eventIndexed, samePlayerDrawsLaterInBatch, battlefieldDepartures, indexBefore)
                 .let { foldSimultaneousDamage(it, event, triggers, combatDamageSlots) }
             triggers.addAll(detected.mapNotNull { pending ->
                 val selfZoneEvent = event is ZoneChangeEvent && event.entityId == pending.sourceId
@@ -425,7 +448,7 @@ class TriggerDetector(
         // Detect "whenever you sacrifice one or more [permanents]" batching triggers
         // (e.g., Camellia, the Seedmiser). Groups sacrifice events per controller
         // and fires the trigger at most once per controller.
-        detectSacrificeBatchTriggers(state, events, triggers, index)
+        detectSacrificeBatchTriggers(state, events, triggers, indexBefore)
 
         // Detect "whenever one or more [filtered] permanents become tapped" batching triggers
         // (e.g., Deeproot Pilgrimage). Fires the trigger at most once per source regardless of how
@@ -458,25 +481,25 @@ class TriggerDetector(
         // Detect "whenever one or more [creatures] you control deal combat damage to a player"
         // batching triggers (e.g., Kastral, the Windcrested). Groups combat damage events
         // and fires the trigger at most once per observer.
-        detectCombatDamageBatchTriggers(state, events, triggers, state.projectedState, index)
+        detectCombatDamageBatchTriggers(state, events, triggers, state.projectedState, indexBefore)
 
         // Detect recipient-side "whenever one or more [creatures] are dealt [excess] damage"
         // batching triggers (DealsDamageEvent(batch = true), e.g. Magmatic Galleon). Fires the
         // trigger at most once per observer regardless of how many recipients were damaged
         // simultaneously; the per-event observer path skips batch triggers.
-        damageDetector.detectDamageObserverBatchTriggers(state, events, triggers, index)
+        damageDetector.detectDamageObserverBatchTriggers(state, events, triggers, indexBefore)
 
         // Detect "whenever one or more creatures you control leave the battlefield without dying"
         // batching triggers (e.g., Dour Port-Mage). Groups zone changes from battlefield to
         // non-graveyard zones and fires the trigger at most once per observer.
-        detectLeaveBattlefieldWithoutDyingBatchTriggers(state, events, triggers, index)
+        detectLeaveBattlefieldWithoutDyingBatchTriggers(state, events, triggers, indexBefore)
 
         // Detect "whenever one or more [other] creatures you control die" batching triggers
         // (e.g., Vengeful Townsfolk). Groups battlefield→graveyard zone changes by each dying
         // creature's last-known controller and fires the trigger at most once per controller —
         // so a board wipe that kills several of a player's creatures fires the trigger once,
         // not once per creature (the over-counting a per-creature death trigger would suffer).
-        detectCreaturesDiedBatchTriggers(state, events, triggers, index)
+        detectCreaturesDiedBatchTriggers(state, events, triggers, indexBefore)
 
         // Detect "whenever one or more [filtered] permanents you control enter the battlefield"
         // batching triggers (e.g., Builder's Talent). Groups zone changes to battlefield
@@ -1713,6 +1736,7 @@ class TriggerDetector(
         index: TriggerIndex,
         samePlayerDrawsLaterInBatch: Int = 0,
         battlefieldDepartures: Map<EntityId, ZoneChangeEvent> = emptyMap(),
+        indexBefore: TriggerIndex = index,
     ): List<PendingTrigger> {
         val triggers = mutableListOf<PendingTrigger>()
         val projected = state.projectedState
@@ -2333,6 +2357,12 @@ class TriggerDetector(
                     event.entityId == entityId &&
                     matcher.battlefieldExitAtoms(ability.trigger).isNotEmpty()
                 ) continue
+                // One watching *another* permanent leave (Nether Traitor) looks back too: it doesn't
+                // trigger if a Yixlid Jailer leaving alongside had already taken the ability.
+                if (indexBefore !== index && event is ZoneChangeEvent && event.isBattlefieldDeparture &&
+                    matcher.battlefieldExitAtoms(ability.trigger).isNotEmpty() &&
+                    indexBefore.outsideBattlefield.none { it.entityId == entityId && ability in it.abilities }
+                ) continue
                 if (isGraveyardToHandSelfTrigger(ability, event, entityId)) continue
                 val millTrigger = ability.trigger as? EventPattern.MillEvent
                 if (millTrigger != null && event is com.wingedsheep.engine.core.CardsMilledEvent) {
@@ -2821,6 +2851,16 @@ class TriggerDetector(
         }
     }
 
+    /** Whether [ability], granted to the graveyard card [entityId], went with its other abilities (CR 613.7). */
+    private fun grantLostInGraveyard(
+        state: GameState,
+        entityId: EntityId,
+        ability: com.wingedsheep.sdk.scripting.TriggeredAbility,
+        lostAt: Long,
+    ): Boolean = state.grantedTriggeredAbilities.any {
+        it.entityId == entityId && it.ability.id == ability.id && lostAt > (it.timestamp ?: Long.MIN_VALUE)
+    }
+
     /**
      * Detect cycling triggers on the card that was cycled.
      * Cards like Renewed Faith have "When you cycle this card, you may gain 2 life."
@@ -2841,6 +2881,8 @@ class TriggerDetector(
         val container = state.getEntity(entityId) ?: return
         val cardComponent = container.get<CardComponent>() ?: return
 
+        // It triggers from the graveyard, so a card that lost its abilities there doesn't.
+        if (state.projectedState.hasLostAbilitiesInGraveyard(entityId)) return
         val abilities = abilityResolver.getTriggeredAbilities(entityId, cardComponent.cardDefinitionId, state, statics)
 
         for (ability in abilities) {
@@ -2887,6 +2929,8 @@ class TriggerDetector(
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
 
+            // As for a cycled card, it triggers from the graveyard the discard put it in.
+            if (state.projectedState.hasLostAbilitiesInGraveyard(entityId)) continue
             val abilities =
                 abilityResolver.getTriggeredAbilities(entityId, cardComponent.cardDefinitionId, state, statics)
 
@@ -2928,6 +2972,8 @@ class TriggerDetector(
         event: ZoneChangeEvent,
         triggers: MutableList<PendingTrigger>
     ) {
+        // Looks back (CR 603.10a) to a card that had already lost the ability there (Yixlid Jailer).
+        if (event.hadLostGraveyardAbilities) return
         val card = state.getEntity(event.entityId)?.get<CardComponent>() ?: return
         val abilities = abilityResolver.getTriggeredAbilities(event.entityId, card.cardDefinitionId, state, statics)
         for (ability in abilities) {

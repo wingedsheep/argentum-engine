@@ -42,7 +42,8 @@ class GrantEscapeExecutor(private val cardRegistry: com.wingedsheep.engine.regis
         val grant = GrantedKeywordAbility(
             entityId = targetId,
             ability = KeywordAbility.Escape(escapeCost, effect.additionalCost),
-            duration = effect.duration
+            duration = effect.duration,
+            timestamp = state.timestamp
         )
 
         return EffectResult.success(

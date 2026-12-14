@@ -1,10 +1,10 @@
 package com.wingedsheep.engine.handlers.effects.zones
 
 import com.wingedsheep.engine.core.EffectResult
-import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.GraveyardEntryTurnComponent
@@ -21,7 +21,9 @@ import kotlin.reflect.KClass
  * GraveyardEntryTurnComponent matching the current turn number, and returns
  * them to their owner's hand.
  */
-class ReturnCreaturesPutInGraveyardThisTurnExecutor : EffectExecutor<ReturnCreaturesPutInGraveyardThisTurnEffect> {
+class ReturnCreaturesPutInGraveyardThisTurnExecutor(
+    private val zones: ZoneTransitionService
+) : EffectExecutor<ReturnCreaturesPutInGraveyardThisTurnEffect> {
 
     override val effectType: KClass<ReturnCreaturesPutInGraveyardThisTurnEffect> =
         ReturnCreaturesPutInGraveyardThisTurnEffect::class
@@ -51,25 +53,9 @@ class ReturnCreaturesPutInGraveyardThisTurnExecutor : EffectExecutor<ReturnCreat
         val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
 
         for (entityId in creaturesToReturn) {
-            val cardComponent = newState.getEntity(entityId)?.get<CardComponent>() ?: continue
-            val ownerId = cardComponent.ownerId ?: playerId
-            val handKey = ZoneKey(ownerId, Zone.HAND)
-
-            newState = newState.removeFromZone(graveyardKey, entityId)
-            val oldObjectRef = newState.objectRef(entityId)
-            newState = newState.addToZone(handKey, entityId)
-
-            events.add(
-                ZoneChangeEvent(
-                    entityId = entityId,
-                    entityName = cardComponent.name,
-                    fromZone = Zone.GRAVEYARD,
-                    toZone = Zone.HAND,
-                    ownerId = ownerId,
-                    oldObject = oldObjectRef,
-                    newObject = newState.objectRef(entityId)
-                )
-            )
+            val moved = zones.moveToZone(newState, entityId, Zone.HAND)
+            newState = moved.state
+            events.addAll(moved.events)
         }
 
         return EffectResult.success(newState, events)

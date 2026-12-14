@@ -77,6 +77,7 @@ class ZoneActivatedAbilityEnumerator(
             // definition has no zone ability at all must still be considered.
             val grantedZoneAbilities = state.grantedActivatedAbilities
                 .filter { it.entityId == entityId && it.ability.activateFromZone == zone }
+                .filterNot { state.projectedState.graveyardGrantLost(entityId, it.timestamp) }
                 .map { it.ability }
             // A card exiled face down has no characteristics (CR 406.3a), so its printed
             // exile-zone ability (Torrent Elemental's "put this card from exile onto the
@@ -372,7 +373,9 @@ class ZoneActivatedAbilityEnumerator(
     }
 
     private fun hasNoPrintedAbilities(state: com.wingedsheep.engine.state.GameState, entityId: EntityId): Boolean =
-        zone == Zone.EXILE && com.wingedsheep.engine.state.isFaceDownInExile(state, entityId)
+        (zone == Zone.EXILE && com.wingedsheep.engine.state.isFaceDownInExile(state, entityId)) ||
+            // "Cards in graveyards lose all abilities" (Yixlid Jailer).
+            state.projectedState.hasLostAbilitiesInGraveyard(entityId)
 
     /**
      * Whether [playerId] has enough cards to pay an exile-from-zone cost of the ability on

@@ -350,7 +350,7 @@ internal class CastValidator(
                 action.useAlternativeCost && action.altAllows(AlternativeCostType.SNEAK) &&
                     cardComponent.typeLine.isCreature &&
                     cardId in state.getGraveyard(playerId) &&
-                    SneakWindow.graveyardSneakGrantCost(state, playerId, cardRegistry) != null
+                    SneakWindow.graveyardSneakGrantCost(state, playerId, cardRegistry, cardId) != null
             },
         )
         val route = routes.firstOrNull { (_, applies) -> applies() }?.first
@@ -506,9 +506,11 @@ internal class CastValidator(
      * Nothing printed on the card applies, so this is the whole check.
      */
     private fun validateFaceDownCast(state: GameState, action: CastSpell, cardDef: CardDefinition?, duringResolution: Boolean): String? {
-        val castableFaceDown = cardDef?.keywordAbilities?.any {
-            it is KeywordAbility.Morph || it is KeywordAbility.Disguise
-        } == true
+        // A graveyard card that lost its abilities (Yixlid Jailer) has no morph to cast it with.
+        val castableFaceDown = !state.projectedState.hasLostAbilitiesInGraveyard(action.cardId) &&
+            cardDef?.keywordAbilities?.any {
+                it is KeywordAbility.Morph || it is KeywordAbility.Disguise
+            } == true
         // An effect may allow casting any card face down (Illusionary Mask), through a permission
         // naming the card; without one, only morph and disguise do (CR 702.37d / 702.168a).
         val permittedFaceDown = state.mayPlayPermissions.any {
@@ -560,8 +562,7 @@ internal class CastValidator(
         val castAs = action.faceIndex
             ?.let { index -> cardDef?.cardFaces?.getOrNull(index)?.let { costCalculator.faceCharacteristics(cardDef, it) } }
             ?: transformedFace
-        val faceKeywords = (castAs ?: cardDef)?.keywords ?: emptySet()
-        val grantedFlash = faceKeywords.contains(Keyword.FLASH) ||
+        val grantedFlash = com.wingedsheep.engine.mechanics.FlashTypeGrants.hasPrintedFlash(state, action.cardId, castAs ?: cardDef) ||
             zoneResolver.hasGrantedFlash(state, action.cardId, action.playerId, action.xValue, castAs = castAs)
         // A from-exile may-play permission with an "as though it had flash" rider (Azula, Cunning
         // Usurper) lets a non-instant exiled card be cast at instant speed (CR 702.8).

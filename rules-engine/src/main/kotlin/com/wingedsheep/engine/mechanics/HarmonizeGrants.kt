@@ -28,12 +28,18 @@ object HarmonizeGrants {
         cardId: EntityId,
         cardDef: CardDefinition?
     ): KeywordAbility.Harmonize? {
-        cardDef?.keywordAbilities
+        // "Cards in graveyards lose all abilities" (Yixlid Jailer) takes the printed one, and any
+        // grant it postdates; a later grant is kept (CR 613.7).
+        val projected = state.projectedState
+        cardDef?.takeUnless { projected.hasLostAbilitiesInGraveyard(cardId) }?.keywordAbilities
             ?.firstOrNull { it is KeywordAbility.Harmonize }
             ?.let { return it as KeywordAbility.Harmonize }
 
         return state.grantedKeywordAbilities
-            .lastOrNull { it.entityId == cardId && it.ability is KeywordAbility.Harmonize }
+            .lastOrNull {
+                it.entityId == cardId && it.ability is KeywordAbility.Harmonize &&
+                    !projected.graveyardGrantLost(cardId, it.timestamp)
+            }
             ?.let { it.ability as KeywordAbility.Harmonize }
     }
 }

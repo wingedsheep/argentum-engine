@@ -471,7 +471,10 @@ internal class EffectApplicator(
                     // its keywords are its printed ones: the same base keywords and printed
                     // protections the projector starts a permanent from.
                     val pool: List<EntityId> = when (mod.cards) {
-                        KeywordCardPool.CREATURE_CARDS_IN_GRAVEYARDS -> state.turnOrder.flatMap { playerId ->
+                        KeywordCardPool.CREATURE_CARDS_IN_GRAVEYARDS -> if (
+                            // Yixlid Jailer: those cards have no keywords left to share.
+                            projectedValues.values.any { it.removesGraveyardAbilitiesAt != null }
+                        ) emptyList() else state.turnOrder.flatMap { playerId ->
                             state.getGraveyard(playerId).filter {
                                 state.getEntity(it)?.get<CardComponent>()?.typeLine?.isCreature == true
                             }
@@ -615,6 +618,9 @@ internal class EffectApplicator(
                         maxOf(values.lostAllAbilitiesTimestamp ?: effect.timestamp, effect.timestamp)
                     values.hasExileOnDeathAbility = false
                     values.hasUnprojectedAbility = false
+                }
+                is Modification.RemoveGraveyardAbilities -> {
+                    // Marked by StateProjector before Layer 6; it changes nothing about a permanent.
                 }
                 is Modification.GrantExileOnDeathAbility -> {
                     values.hasExileOnDeathAbility = true

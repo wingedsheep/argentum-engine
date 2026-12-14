@@ -1070,7 +1070,7 @@ object AiReadingAudit {
         IntentTag.PERMANENT_COPY -> "turns a permanent into a copy of another"
         IntentTag.SPELL_REDIRECT -> "changes the target of a spell or ability"
         IntentTag.SPELL_COPY -> "copies a spell or ability"
-        IntentTag.GRAVEYARD_HATE -> "exiles cards from a graveyard or creatures that would enter uncast"
+        IntentTag.GRAVEYARD_HATE -> "answers cards in graveyards, or creatures that would enter uncast"
         IntentTag.SACRIFICE_OUTLET -> "sacrifice outlet"
         IntentTag.LIFEGAIN -> "life gain"
         IntentTag.TAPPER -> "taps things"
