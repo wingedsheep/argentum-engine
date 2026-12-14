@@ -88,9 +88,13 @@ internal class EffectSorter {
         // A later ability removal must erase them; keep timestamp order for those grants.
         // A static grant also depends on a removal that strips its *source* (CR 613.8a: applying
         // the removal changes the grant's existence) — StateProjector then drops the grant.
+        // A removal that only strips its *recipients* is no dependency: timestamps order the two
+        // (CR 613.7), so Humility takes the flying an older Levitation gave. At one timestamp the
+        // removal goes first: "Enchanted creature loses all abilities and has '…'".
         if (effectA.fromStaticAbility && effectB.modification is Modification.RemoveAllAbilities &&
             (effectA.modification.isAbilityGrant() || effectA.modification.isKeywordProhibition())) {
             if (effectA.sourceId in effectB.affectedEntities ||
+                effectA.timestamp == effectB.timestamp &&
                 effectA.affectedEntities.any { it in effectB.affectedEntities }) return true
             // A holder's effect from a granted static also exists only while its *granter* keeps
             // its abilities (a Rune stripped of its abilities stops the Equipment's trample).

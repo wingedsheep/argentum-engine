@@ -1320,7 +1320,9 @@ class StaticAbilityHandler(
             // Projection only records that the object has one (Modification.GrantUnprojectedAbility).
             is GrantTriggeredAbility -> unprojectedGrant(ability.filter)
             is GrantActivatedAbility ->
-                if (ability.recipientZone == com.wingedsheep.sdk.core.Zone.BATTLEFIELD) unprojectedGrant(ability.filter) else null
+                if (ability.recipientZone == com.wingedsheep.sdk.core.Zone.BATTLEFIELD) {
+                    unprojectedGrant(ability.filter, isManaAbility = ability.ability.isManaAbility)
+                } else null
             is HasAllActivatedAbilitiesOfCards -> unprojectedGrant(ability.receivedBy, ability)
             // "Equipped creature has 'If a creature dying causes …'" (The Masamune). TriggerDetector reads it.
             is AdditionalDeathTriggers ->
@@ -1729,11 +1731,12 @@ class StaticAbilityHandler(
     /** Records in layer 6 that the objects [filter] names have an ability another subsystem reads. */
     private fun unprojectedGrant(
         filter: GroupFilter,
-        donated: HasAllActivatedAbilitiesOfCards? = null
+        donated: HasAllActivatedAbilitiesOfCards? = null,
+        isManaAbility: Boolean = false,
     ): ContinuousEffectData? =
         // A permanent granting itself an ability prints that ability already.
         if (filter.scope is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self) null
-        else ContinuousEffectData(Modification.GrantUnprojectedAbility(donated), convertGroupFilter(filter))
+        else ContinuousEffectData(Modification.GrantUnprojectedAbility(donated, isManaAbility), convertGroupFilter(filter))
 
     /**
      * Convert a GroupFilter to an AffectsFilter.

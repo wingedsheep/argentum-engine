@@ -80,8 +80,7 @@ object ManaAbilityPresence {
         val nested = predicates.duringManaAbilityQuery(entityId)
         val permissions = CastPermissionUtils(registry, nested, nested.conditions)
         return permissions.getStaticGrantedAbilitiesWithGranter(entityId, state, projected).any {
-            it.ability.isManaAbility && it.ability.activateFromZone == Zone.BATTLEFIELD &&
-                !projected.hasLostAllAbilities(it.granterId)
+            it.ability.isManaAbility && it.ability.activateFromZone == Zone.BATTLEFIELD
         } || onBattlefield && permissions.getEmblemGrantedActivatedAbilities(entityId, state, projected).any {
             it.isManaAbility && it.activateFromZone == Zone.BATTLEFIELD
         }

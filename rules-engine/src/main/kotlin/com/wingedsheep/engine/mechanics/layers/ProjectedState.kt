@@ -633,6 +633,22 @@ class ProjectedState(
     }
 
     /**
+     * [abilityGrantLost] for an ability a static of [granterId] — a permanent or an emblem — gives a
+     * group the permanent [entityId] is in ("Creatures you control have '{T}: …'"). The effect has the
+     * granter's timestamp, or [staticGainedAt] when the granter gained that static later (CR 613.7a).
+     */
+    fun abilityGrantFromLost(
+        entityId: EntityId,
+        granterId: EntityId,
+        isManaAbility: Boolean,
+        staticGainedAt: Long? = null,
+    ): Boolean {
+        if (!hasLostAllAbilities(entityId)) return false
+        val granterAt = LayerTimestamps.of(baseState, granterId)
+        return abilityGrantLost(entityId, maxOf(granterAt, staticGainedAt ?: granterAt), isManaAbility)
+    }
+
+    /**
      * The timestamp at which cards in graveyards lost all abilities (Yixlid Jailer), or null when
      * nothing is doing that: the latest of the working "Cards in graveyards lose all abilities"
      * effects. An ability such a card gained later survives (CR 613.7).

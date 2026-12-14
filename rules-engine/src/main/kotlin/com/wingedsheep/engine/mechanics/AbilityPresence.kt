@@ -51,6 +51,13 @@ internal object AbilityPresence {
         card.hasActivatedAbility || IntrinsicManaAbilities.forCard(card).isNotEmpty() ||
             ':' in card.oracleText.replace(REMINDER_TEXT, "").replace(QUOTED_TEXT, "")
 
+    /** [hasActivatedAbilityToDonate], counting mana abilities only. */
+    fun hasManaAbilityToDonate(card: CardComponent): Boolean =
+        IntrinsicManaAbilities.forCard(card).isNotEmpty() || printsManaAbility(card)
+
+    private fun printsManaAbility(card: CardComponent): Boolean =
+        MANA_ABILITY_LINE.containsMatchIn(card.oracleText.replace(REMINDER_TEXT, ""))
+
     fun hasAny(
         state: GameState,
         projected: ProjectedState,
@@ -135,7 +142,7 @@ internal object AbilityPresence {
         ) return true
         if (values.isFaceDown) return false
         if (!values.lostAllAbilities) return hasOwnBesidesKeywords(card)
-        return values.keepsManaAbilities && MANA_ABILITY_LINE.containsMatchIn(card.oracleText.replace(REMINDER_TEXT, ""))
+        return values.keepsManaAbilities && printsManaAbility(card)
     }
 
     /** An ability a resolved effect gave the object, read from the grant stores the layers don't carry. */
@@ -184,6 +191,6 @@ internal object AbilityPresence {
         predicates.matches(
             state, projected, entityId, grant.filter.baseFilter,
             PredicateContext(controllerId = controllerId, sourceId = emblemId),
-        )
+        ) && grant.abilities.any { !projected.abilityGrantFromLost(entityId, emblemId, it.isManaAbility) }
     }
 }

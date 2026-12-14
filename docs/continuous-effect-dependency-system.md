@@ -247,6 +247,14 @@ Confiscate loses its layer-2 fight against a later "each player gains control of
 own" (The Fall of Lord Konda), and a later Confiscate beats an earlier Act of Treason. A static
 ability granted by an effect takes the later of its holder's timestamp and the grant's.
 
+"Loses all abilities" follows the same rule against an ability another effect gives its recipients: the removal
+doesn't change what the grant applies to or does, so the two are independent (613.8a) and the later one wins.
+Humility takes the flying an older Levitation gave and leaves a newer one's. Only when both have one timestamp
+("Enchanted creature loses all abilities and has '…'") does `EffectSorter` put the removal first. A removal that
+strips the *source* of a static grant is a dependency: it ends the grant whatever the timestamps. Abilities the
+layers don't carry are compared by their own readers, through `ProjectedState.abilityGrantLost` (given by a
+resolved effect) and `abilityGrantFromLost` (given by another permanent's static or an emblem).
+
 ### Dependencies inside Layer 4
 
 `TypeLayerPass` applies the type-changing effects. It is the trial application of section 2, run against the

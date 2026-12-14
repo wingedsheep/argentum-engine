@@ -2828,10 +2828,17 @@ class ManaSolver private constructor(
             donorCardsActivatedAbilities(
                 state, donor.granterId, cardRegistry, predicateEvaluator,
                 donor.grant.donors, donor.grant.cardFilter, donor.grant.oncePerTurnEach
-            ).filterTo(result) { it.isManaAbility }
+            ).filterTo(result) {
+                it.isManaAbility &&
+                    !state.projectedState.abilityGrantFromLost(entityId, donor.granterId, isManaAbility = true)
+            }
         }
         for (grantor in manaStatics.manaAbilityGrantors) {
             val grant = grantor.grant
+            if (state.projectedState.abilityGrantFromLost(
+                    entityId, grantor.granterId, isManaAbility = true, grantor.staticGainedAt
+                )
+            ) continue
             // The index already captured the attachment for this state.
             val matches = if (grant.filter.scope == Scope.AttachedTo) {
                 grantor.attachedToId == entityId && entityId !in grant.filter.excludedEntities

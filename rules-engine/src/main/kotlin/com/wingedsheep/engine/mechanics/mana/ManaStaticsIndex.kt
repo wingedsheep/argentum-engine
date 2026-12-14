@@ -87,13 +87,15 @@ class ManaStaticsIndex private constructor(
 ) {
     /**
      * A grant of a mana ability, with the granter's projected controller and — for an
-     * enchanted/equipped-permanent grant — the permanent the granter is attached to.
+     * enchanted/equipped-permanent grant — the permanent the granter is attached to. [staticGainedAt]
+     * is when the granter gained the static from a resolved effect, null for one it has itself.
      */
     data class ManaAbilityGrantor(
         val granterId: EntityId,
         val grant: GrantActivatedAbility,
         val granterControllerId: EntityId,
         val attachedToId: EntityId? = null,
+        val staticGainedAt: Long? = null,
     )
 
     /** A [HasAllActivatedAbilitiesOfCards] static and the permanent carrying it. */
@@ -173,9 +175,9 @@ class ManaStaticsIndex private constructor(
 
                 // Bucket 1 — mana-ability grants (battlefield group, enchanted/equipped permanent,
                 // self), unwrapping a conditional grant while its condition holds. Face-down
-                // permanents have no abilities (CR 708.2); an unlocked Room face's statics do count
-                // (CR 709.5).
-                if (!faceDown) {
+                // permanents have no abilities (CR 708.2), nor do ones that lost them; an unlocked
+                // Room face's statics do count (CR 709.5).
+                if (!faceDown && !projected.hasLostAllAbilities(permanentId)) {
                     for (rawAbility in RoomFaceStatics.activeStaticAbilities(container, cardDef)) {
                         val ability = if (rawAbility is ConditionalStaticAbility) {
                             val inner = rawAbility.ability
@@ -197,7 +199,6 @@ class ManaStaticsIndex private constructor(
                         }
                         if (ability !is GrantActivatedAbility) continue
                         if (ability.recipientZone != com.wingedsheep.sdk.core.Zone.BATTLEFIELD) continue
-                        if (projected.hasLostAllAbilities(permanentId)) continue
                         if (ability.filter.scope == Scope.AttachedTo && attachedTo == null) continue
                         if (!ability.ability.isManaAbility) continue
                         val granterController = projected.getController(permanentId) ?: continue
@@ -264,8 +265,25 @@ class ManaStaticsIndex private constructor(
             // for mana, that player adds an additional {U}" — by granting the static to its own
             // controller for the turn. Only the battlefield-wide bonus shapes are read here; the
             // attachment-scoped ones (AdditionalManaOnTap) need a host to be attached to.
+            //
+            // A mana-ability grant a permanent gained (Roar of the Fifth People's "Creatures you
+            // control have '{T}: Add {R}, {G}, or {W}'") joins bucket 1 on the conditions
+            // `CastPermissionUtils.getGrantedStaticGrantActivatedAbilities` sets for a manual tap.
             for (granted in state.grantedStaticAbilities) {
                 when (val static = granted.ability) {
+                    is GrantActivatedAbility -> {
+                        if (!static.ability.isManaAbility || static.recipientZone != com.wingedsheep.sdk.core.Zone.BATTLEFIELD) continue
+                        val holder = state.getEntity(granted.entityId) ?: continue
+                        if (granted.entityId !in state.getBattlefield() || holder.has<FaceDownComponent>()) continue
+                        if (projected.abilityGrantLost(granted.entityId, granted.layerTimestamp)) continue
+                        val controller = projected.getController(granted.entityId) ?: continue
+                        (grantors ?: mutableListOf<ManaAbilityGrantor>().also { grantors = it }).add(
+                            ManaAbilityGrantor(
+                                granted.entityId, static, controller,
+                                holder.get<AttachedToComponent>()?.targetId, granted.layerTimestamp,
+                            )
+                        )
+                    }
                     is AdditionalManaOnSourceTap -> {
                         // The filter's "you" is the grant holder — a player entity for a
                         // spell-created grant, a permanent's controller otherwise.

@@ -3,6 +3,7 @@ package com.wingedsheep.engine.handlers.effects.player
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.mechanics.layers.LayerTimestamps
 import com.wingedsheep.engine.mechanics.layers.Layer
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.layers.Sublayer
@@ -134,7 +135,8 @@ class CreatePermanentEmblemExecutor : EffectExecutor<CreatePermanentEmblemEffect
             )
         }
 
-        var newState = stateWithId.withEntity(emblemId, emblemContainer)
+        // The emblem's timestamp orders the abilities it grants against a "loses all abilities" effect.
+        var newState = LayerTimestamps.renew(stateWithId.withEntity(emblemId, emblemContainer), emblemId)
         val emblemContext = context.copy(sourceId = emblemId)
 
         // Power/toughness modification (Layer 7c).

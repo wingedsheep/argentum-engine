@@ -1038,16 +1038,15 @@ class LayerSystemTest : FunSpec({
         }
 
         // -----------------------------------------------------------------
-        // L6 within-layer dependency: RemoveAllAbilities before GrantKeyword
-        // (Rule 613.8). GrantKeyword depends on RemoveAllAbilities because
-        // applying the removal changes what the grant accomplishes.
+        // L6 timestamps: a removal on the recipients doesn't change what a keyword
+        // grant applies to or does, so the two are independent (CR 613.8a) and the
+        // later one wins (CR 613.7).
         // -----------------------------------------------------------------
 
-        test("L6 dependency: GrantKeyword re-adds flying after RemoveAllAbilities (grant later timestamp)") {
+        test("L6 timestamps: GrantKeyword re-adds flying after an earlier RemoveAllAbilities") {
             // Serpent 3/3 flying → Ability Drain (remove all) → Mass Flying (grant flying)
             //
-            // CORRECT (dependency: remove first): flying removed, then re-granted → has flying
-            // WRONG   (timestamp order: drain is later → last): grant first, then removed → no flying
+            // Flying removed, then re-granted → has flying
             val driver = createDriver(FlyingSerpent, LoseAbilitiesAura, MassFlying)
             driver.init()
             val p = driver.activePlayer!!
@@ -1061,12 +1060,8 @@ class LayerSystemTest : FunSpec({
             projected.hasKeyword(serpent, Keyword.FLYING) shouldBe true
         }
 
-        test("L6 dependency: GrantKeyword re-adds flying after RemoveAllAbilities (grant earlier timestamp)") {
+        test("L6 timestamps: a later RemoveAllAbilities takes the flying GrantKeyword gave") {
             // Same scenario but Mass Flying enters BEFORE Ability Drain.
-            // Without dependency, pure timestamp would apply grant first, then drain removes → no flying.
-            //
-            // CORRECT (dependency overrides timestamp): remove first → grant → flying
-            // WRONG   (pure timestamp): grant → remove → no flying
             val driver = createDriver(FlyingSerpent, LoseAbilitiesAura, MassFlying)
             driver.init()
             val p = driver.activePlayer!!
@@ -1077,7 +1072,7 @@ class LayerSystemTest : FunSpec({
             driver.attachAura(drain, serpent)
 
             val projected = projector.project(driver.state)
-            projected.hasKeyword(serpent, Keyword.FLYING) shouldBe true
+            projected.hasKeyword(serpent, Keyword.FLYING) shouldBe false
         }
 
         // -----------------------------------------------------------------

@@ -16,6 +16,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.engine.state.ZoneKey
 
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
+import com.wingedsheep.engine.mechanics.layers.LayerTimestamps
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
@@ -1714,8 +1715,11 @@ class CastPermissionUtils(
 
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             // Include unlocked Room face statics (CR 709.5) so a Room that grants activated
-            // abilities (e.g. Greenhouse) only hands them out once its door is unlocked.
-            for (rawAbility in com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(container, cardDef)) {
+            // abilities (e.g. Greenhouse) only hands them out once its door is unlocked. A granter
+            // that lost its abilities grants nothing.
+            val printedStatics = if (projected.hasLostAllAbilities(permanentId)) emptyList()
+                else com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(container, cardDef)
+            for (rawAbility in printedStatics) {
                 // A grant can be gated by a ConditionalStaticAbility (Nature's Embrace: the land host
                 // gains "{T}: Add two mana of any one color" only while it is a land). Unwrap the
                 // condition against the granter here — otherwise the raw wrapper is not a
@@ -1749,6 +1753,7 @@ class CastPermissionUtils(
                             state, permanentId, cardRegistry, predicateEvaluator,
                             ability.donors, ability.cardFilter, ability.oncePerTurnEach, projected
                         )) {
+                            if (projected.abilityGrantFromLost(entityId, permanentId, granted.isManaAbility)) continue
                             result.add(StaticGrantedAbility(granted, entityId))
                         }
                     }
@@ -1766,7 +1771,6 @@ class CastPermissionUtils(
                     continue
                 }
                 if (ability !is com.wingedsheep.sdk.scripting.GrantActivatedAbility) continue
-                if (projected.hasLostAllAbilities(permanentId)) continue
                 if (grantReaches(state, projected, permanentId, ability, entityId)) {
                     result.add(StaticGrantedAbility(ability.ability, permanentId))
                 }
@@ -1779,12 +1783,15 @@ class CastPermissionUtils(
             // it no longer matches "non-Equipment". The holder is the granter, so `Scope.Self`
             // binds the ability to the artifact itself. Printed grants never reach projection
             // (StaticAbilityHandler reads them here, above), so nothing is counted twice. Projection
-            // already applied any lose-all-abilities effect in timestamp order, so a grant held here
-            // is live as it stands. A *mana* ability granted this way would be activatable but isn't
+            // already applied any lose-all-abilities effect on the holder in timestamp order, so a grant
+            // held here is live as it stands; one that reaches another permanent is still compared with
+            // that permanent's own ability loss. A *mana* ability granted this way would be activatable but isn't
             // indexed for auto-pay (ManaStaticsIndex reads printed grants); no card does that yet.
-            for (held in projected.getStaticAbilities(permanentId)) {
+            val heldFrom = projected.getStaticAbilitySourceIds(permanentId)
+            for ((index, held) in projected.getStaticAbilities(permanentId).withIndex()) {
                 if (held !is com.wingedsheep.sdk.scripting.GrantActivatedAbility) continue
-                if (grantReaches(state, projected, permanentId, held, entityId)) {
+                val gainedAt = heldFrom.getOrNull(index)?.let { LayerTimestamps.of(state, it) }
+                if (grantReaches(state, projected, permanentId, held, entityId, gainedAt)) {
                     result.add(StaticGrantedAbility(held.ability, permanentId))
                 }
             }
@@ -1818,8 +1825,9 @@ class CastPermissionUtils(
 
     /**
      * Whether the [GrantActivatedAbility] [ability] held by the permanent [permanentId] reaches
-     * [entityId] — the recipient-zone and scope checks shared by a printed grant and one the
-     * permanent holds in projection.
+     * [entityId] — the recipient-zone, scope and ability-loss checks shared by a printed grant, one
+     * the permanent holds in projection and one it gained from a resolved effect (the last two
+     * gained at [staticGainedAt]).
      */
     private fun grantReaches(
         state: GameState,
@@ -1827,10 +1835,13 @@ class CastPermissionUtils(
         permanentId: EntityId,
         ability: GrantActivatedAbility,
         entityId: EntityId,
+        staticGainedAt: Long? = null,
     ): Boolean {
         if (state.logicalZone(entityId)?.zoneType != ability.recipientZone) return false
         // Yixlid Jailer takes the grant from a graveyard card it postdates (CR 613.7).
         if (projected.graveyardGrantFromLost(entityId, permanentId)) return false
+        // Humility takes it from a permanent it postdates the grant on (CR 613.7).
+        if (projected.abilityGrantFromLost(entityId, permanentId, ability.ability.isManaAbility, staticGainedAt)) return false
         return predicateEvaluator.matchesStaticGroup(state, projected, permanentId, entityId, ability.filter)
     }
 
@@ -1857,7 +1868,9 @@ class CastPermissionUtils(
             val granter = state.getEntity(granterId) ?: continue
             if (!state.getBattlefield().contains(granterId)) continue
             if (granter.has<FaceDownComponent>()) continue
-            if (grantReaches(state, projected, granterId, grantAbility, entityId)) {
+            // The granter may have lost the granting static itself.
+            if (projected.abilityGrantLost(granterId, grantedStatic.layerTimestamp)) continue
+            if (grantReaches(state, projected, granterId, grantAbility, entityId, grantedStatic.layerTimestamp)) {
                 result.add(StaticGrantedAbility(grantAbility.ability, granterId))
             }
         }
@@ -1884,6 +1897,7 @@ class CastPermissionUtils(
         for (granterId in state.getBattlefield()) {
             val granter = state.getEntity(granterId) ?: continue
             if (granter.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>()) continue
+            if (projected.hasLostAllAbilities(granterId)) continue
             val card = granter.get<CardComponent>() ?: continue
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             val classLevel = granter.get<com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent>()?.currentLevel
@@ -1920,6 +1934,7 @@ class CastPermissionUtils(
                         if (copied.activateFromZone != com.wingedsheep.sdk.core.Zone.BATTLEFIELD) continue
                         if (!gain.abilities.includes(copied.isManaAbility, copied.isPlaneswalkerAbility)) continue
                         if (copied.id in ownIds) continue
+                        if (projected.abilityGrantFromLost(entityId, granterId, copied.isManaAbility)) continue
                         // "You may spend mana as though it were mana of any color to activate those
                         // abilities" reaches only these copies, not other abilities of the gainer.
                         val granted = if (gain.spendAsThoughAnyColor) {
@@ -2232,7 +2247,8 @@ class CastPermissionUtils(
             grant.filter.baseFilter,
             PredicateContext(controllerId = controllerId, sourceId = emblemId),
         ) && (!grant.filter.excludeSelf || entityId != emblemId)
-        if (matches) grant.abilities else emptyList()
+        if (!matches) emptyList()
+        else grant.abilities.filterNot { projected.abilityGrantFromLost(entityId, emblemId, it.isManaAbility) }
     }
 }
 

@@ -12156,6 +12156,11 @@ staticAbility {
   source removes its printed grant immediately; an already activated ability remains on the
   stack. Self-references bind to the receiving card, not the granting permanent. Ordinary
   battlefield grants do not leak onto cards in other zones. No new effect or keyword type is needed.
+  **Against "loses all abilities" the later effect wins** (CR 613.7): Humility after the granting lord,
+  Equipment or emblem takes the ability from the recipient, Humility before it doesn't. The grant has the
+  granter's timestamp (renewed when an Aura or Equipment becomes attached), or the time the granter gained the
+  static if that is later; `HasAllActivatedAbilitiesOfCards` and `GainActivatedAbilitiesOfPermanents` follow the
+  same rule. Engine readers ask `ProjectedState.abilityGrantFromLost(recipientId, granterId, isManaAbility)`.
   **A granted mana ability reaches the auto-payer** through `ManaStaticsIndex`, which collects
   battlefield-group, enchanted-permanent (`Scope.AttachedTo`) and self grants, and unwraps a
   `ConditionalStaticAbility` around the grant, keeping it only while the condition holds (evaluated

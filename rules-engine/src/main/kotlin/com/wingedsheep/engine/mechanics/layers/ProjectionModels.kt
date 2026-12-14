@@ -655,11 +655,14 @@ sealed interface Modification {
      * `GrantActivatedAbility`, `HasAllActivatedAbilitiesOfCards`). It only records that the ability is
      * there, for "creatures with no abilities" ([ProjectedValues.hasUnprojectedAbility]).
      *
-     * [donated] is set when the abilities come from a donor pool; an empty pool gives none.
+     * [donated] is set when the abilities come from a donor pool; an empty pool gives none. [isManaAbility]
+     * marks a granted mana ability, which "loses all abilities except mana abilities" leaves; a donor
+     * pool's is read off its cards.
      */
     @Serializable
     data class GrantUnprojectedAbility(
-        val donated: com.wingedsheep.sdk.scripting.HasAllActivatedAbilitiesOfCards? = null
+        val donated: com.wingedsheep.sdk.scripting.HasAllActivatedAbilitiesOfCards? = null,
+        val isManaAbility: Boolean = false,
     ) : Modification {
         override val layer get() = Layer.ABILITY
     }
@@ -1064,6 +1067,8 @@ internal data class MutableProjectedValues(
     var hasExileOnDeathAbility: Boolean = false,
     /** See [Modification.GrantUnprojectedAbility]. */
     var hasUnprojectedAbility: Boolean = false,
+    /** [hasUnprojectedAbility] for a mana ability: what is left of it after a removal that spares those. */
+    var hasUnprojectedManaAbility: Boolean = false,
     /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.basicLandTypesSetByEffect]. */
     var basicLandTypesSetByEffect: Boolean = false,
     /**
