@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine.deck
 
+import com.wingedsheep.ai.engine.castingManaValue
 import com.wingedsheep.ai.draftsim.DraftsimDeckBuilder
 import com.wingedsheep.ai.draftsim.DraftsimDeckShape
 import com.wingedsheep.ai.draftsim.DraftsimPoolCard
@@ -706,16 +707,11 @@ class ConstructedDeckGenerator(
         fun castableIn(card: CardDefinition, colours: Set<Color>): Boolean = fitsDeckColors(card, colours)
 
         /**
-         * The mana value a card is played at: a split card or Room (no cost of its own) at its
+         * The mana value a card is played at: a split card or Room at its
          * cheapest half, and an X spell for at least two more than its printed MV.
          */
         fun manaValue(card: CardDefinition): Int {
-            val printed = if (card.manaCost.symbols.isEmpty() && card.cardFaces.isNotEmpty()) {
-                card.cardFaces.minOf { it.manaCost.cmc }
-            } else {
-                card.cmc
-            }
-            return printed + if (card.manaCost.hasX) 2 else 0
+            return card.castingManaValue + if (card.manaCost.hasX) 2 else 0
         }
 
         fun curveBucket(card: CardDefinition): Int = manaValue(card).coerceIn(1, CURVE.size - 1)

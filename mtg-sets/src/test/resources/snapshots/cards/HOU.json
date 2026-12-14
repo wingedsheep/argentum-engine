@@ -814,7 +814,7 @@
 // Appeal // Authority
 {
     "name": "Appeal // Authority",
-    "manaCost": "",
+    "manaCost": "{G}{1}{W}",
     "typeLine": "Sorcery",
     "oracleText": "Until end of turn, target creature gains trample and gets +X/+X, where X is the number of creatures you control.\n//\nAftermath (Cast this spell only from your graveyard. Then exile it.)\nTap up to two target creatures your opponents control. Creatures you control gain vigilance until end of turn.",
     "metadata": {
@@ -942,8 +942,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Aven Reedstalker
@@ -1934,7 +1933,7 @@
 // Claim // Fame
 {
     "name": "Claim // Fame",
-    "manaCost": "",
+    "manaCost": "{B}{1}{R}",
     "typeLine": "Sorcery",
     "oracleText": "Return target creature card with mana value 2 or less from your graveyard to the battlefield.\n//\nAftermath (Cast this spell only from your graveyard. Then exile it.)\nTarget creature gets +2/+0 and gains haste until end of turn.",
     "metadata": {
@@ -2030,15 +2029,14 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Consign // Oblivion
 {
     "name": "Consign // Oblivion",
-    "manaCost": "",
-    "typeLine": "Instant",
+    "manaCost": "{1}{U}{4}{B}",
+    "typeLine": "Instant Sorcery",
     "oracleText": "Return target nonland permanent to its owner's hand.\n//\nAftermath (Cast this spell only from your graveyard. Then exile it.)\nTarget opponent discards two cards.",
     "metadata": {
         "collectorNumber": "149",
@@ -2144,8 +2142,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Countervailing Winds
@@ -3577,7 +3574,7 @@
 // Driven // Despair
 {
     "name": "Driven // Despair",
-    "manaCost": "",
+    "manaCost": "{1}{G}{1}{B}",
     "typeLine": "Sorcery",
     "oracleText": "Until end of turn, creatures you control gain trample and \"Whenever this creature deals combat damage to a player, draw a card.\"\n//\nAftermath (Cast this spell only from your graveyard. Then exile it.)\nUntil end of turn, creatures you control gain menace and \"Whenever this creature deals combat damage to a player, that player discards a card.\"",
     "metadata": {
@@ -3740,8 +3737,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Dune Diviner
@@ -4198,8 +4194,8 @@
 // Farm // Market
 {
     "name": "Farm // Market",
-    "manaCost": "",
-    "typeLine": "Instant",
+    "manaCost": "{2}{W}{2}{U}",
+    "typeLine": "Instant Sorcery",
     "oracleText": "Destroy target attacking or blocking creature.\n//\nAftermath (Cast this spell only from your graveyard. Then exile it.)\nDraw two cards, then discard two cards.",
     "metadata": {
         "collectorNumber": "148",
@@ -4316,8 +4312,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Feral Prowler
@@ -5129,7 +5124,7 @@
 // Grind // Dust
 {
     "name": "Grind // Dust",
-    "manaCost": "",
+    "manaCost": "{1}{B}{3}{W}",
     "typeLine": "Sorcery",
     "oracleText": "Put a -1/-1 counter on each of up to two target creatures.\n//\nAftermath (Cast this spell only from your graveyard. Then exile it.)\nExile any number of target creatures that have -1/-1 counters on them.",
     "metadata": {
@@ -5233,8 +5228,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Grisly Survivor
@@ -6934,8 +6928,8 @@
 // Leave // Chance
 {
     "name": "Leave // Chance",
-    "manaCost": "",
-    "typeLine": "Instant",
+    "manaCost": "{1}{W}{3}{R}",
+    "typeLine": "Instant Sorcery",
     "oracleText": "Return any number of target permanents you own to your hand.\n//\nAftermath (Cast this spell only from your graveyard. Then exile it.)\nDiscard any number of cards, then draw that many cards.",
     "metadata": {
         "collectorNumber": "153",
@@ -7042,8 +7036,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Lethal Sting
@@ -10010,7 +10003,7 @@
 // Reason // Believe
 {
     "name": "Reason // Believe",
-    "manaCost": "",
+    "manaCost": "{U}{4}{G}",
     "typeLine": "Sorcery",
     "oracleText": "Scry 3.\n//\nAftermath (Cast this spell only from your graveyard. Then exile it.)\nLook at the top card of your library. You may put it onto the battlefield if it's a creature card. If you don't, put it into your hand.",
     "metadata": {
@@ -10111,14 +10104,13 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Refuse // Cooperate
 {
     "name": "Refuse // Cooperate",
-    "manaCost": "",
+    "manaCost": "{3}{R}{2}{U}",
     "typeLine": "Instant",
     "oracleText": "Refuse deals damage to target spell's controller equal to that spell's mana value.\n//\nAftermath (Cast this spell only from your graveyard. Then exile it.)\nCopy target instant or sorcery spell. You may choose new targets for the copy.",
     "metadata": {
@@ -10213,8 +10205,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Resilient Khenra
@@ -11993,8 +11984,8 @@
 // Struggle // Survive
 {
     "name": "Struggle // Survive",
-    "manaCost": "",
-    "typeLine": "Instant",
+    "manaCost": "{2}{R}{1}{G}",
+    "typeLine": "Instant Sorcery",
     "oracleText": "Struggle deals damage to target creature equal to the number of lands you control.\n//\nAftermath (Cast this spell only from your graveyard. Then exile it.)\nEach player shuffles their graveyard into their library.",
     "metadata": {
         "collectorNumber": "151",
@@ -12087,8 +12078,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Sunscourge Champion

@@ -195,7 +195,7 @@ class CardsController(
         val latestRef = latest?.let { PrintingRef(it.setCode, it.collectorNumber) }
         return CardSummaryDTO(
             name = name,
-            manaCost = manaCost.toString(),
+            manaCost = printedManaCost,
             cmc = cmc,
             colors = colors.map { it.name },
             colorIdentity = colorIdentity.map { it.name },

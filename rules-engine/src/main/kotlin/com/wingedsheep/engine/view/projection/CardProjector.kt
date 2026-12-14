@@ -560,7 +560,11 @@ internal class CardProjector(
             // cast face (Omen/Adventure/split half) on the stack still wins, since it has no
             // battlefield projection entry to overwrite.
             name = castFace?.name ?: frame.projectedValues?.name ?: cardComponent.name,
-            manaCost = (castFace?.manaCost ?: cardComponent.manaCost).toString(),
+            // A split card waiting to be cast shows its halves' costs apart, as printed: only one is
+            // paid at a time. A Room in play shows what its unlocked doors give it.
+            manaCost = castFace?.manaCost?.toString()
+                ?: cardDef?.takeIf { it.isSplit && !onBattlefield && frame.zoneType != Zone.STACK }?.printedManaCost
+                ?: cardComponent.manaCost.toString(),
             manaValue = (castFace?.manaCost ?: cardComponent.manaCost).cmc,
             castCost = handCastCost(frame),
             typeLine = typeLine.text,

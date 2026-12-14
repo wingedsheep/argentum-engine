@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine.deck
 
+import com.wingedsheep.ai.engine.castingManaValue
 import com.wingedsheep.ai.engine.landFitsColors
 import com.wingedsheep.ai.engine.producedColors
 import com.wingedsheep.ai.engine.utilityLand
@@ -388,8 +389,8 @@ class CommanderDeckGenerator(
         if (slots <= 0) return emptyList()
         val fixed = preselected.take(slots)
         val takenNames = fixed.mapTo(mutableSetOf()) { it.name }
-        val byBucket = body.filterNot { it.name in takenNames }.groupBy { minOf(it.cmc, TOP_CURVE_BUCKET) }
-        val fixedPerBucket = fixed.groupingBy { minOf(it.cmc, TOP_CURVE_BUCKET) }.eachCount()
+        val byBucket = body.filterNot { it.name in takenNames }.groupBy { minOf(it.castingManaValue, TOP_CURVE_BUCKET) }
+        val fixedPerBucket = fixed.groupingBy { minOf(it.castingManaValue, TOP_CURVE_BUCKET) }.eachCount()
 
         var extras = mutableListOf<CardDefinition>()
         var carriedDeficit = 0
@@ -410,7 +411,7 @@ class CommanderDeckGenerator(
         // `slots`. Trim the overshoot from the top of the curve (the most expendable cards — never
         // a role card) and top up any shortfall from whatever the pool still has.
         val open = slots - fixed.size
-        if (extras.size > open) extras = extras.sortedBy { it.cmc }.take(open).toMutableList()
+        if (extras.size > open) extras = extras.sortedBy { it.castingManaValue }.take(open).toMutableList()
         if (extras.size < open) {
             val remaining = body.filterNot { it.name in takenNames }
             extras += remaining.shortlist(open - extras.size, weight).weightedSample(open - extras.size, random, weight)

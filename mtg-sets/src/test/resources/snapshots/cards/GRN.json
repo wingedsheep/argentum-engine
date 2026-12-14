@@ -324,7 +324,7 @@
 // Assure // Assemble
 {
     "name": "Assure // Assemble",
-    "manaCost": "",
+    "manaCost": "{G/W}{G/W}{4}{G}{W}",
     "typeLine": "Instant",
     "oracleText": "Put a +1/+1 counter on target creature. That creature gains indestructible until end of turn.\n//\nCreate three 2/2 green and white Elf Knight creature tokens with vigilance.",
     "metadata": {
@@ -406,8 +406,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Attendant of Vraska
@@ -2576,7 +2575,7 @@
 // Connive // Concoct
 {
     "name": "Connive // Concoct",
-    "manaCost": "",
+    "manaCost": "{2}{U/B}{U/B}{3}{U}{B}",
     "typeLine": "Sorcery",
     "oracleText": "Gain control of target creature with power 2 or less.\n//\nSurveil 3, then return a creature card from your graveyard to the battlefield.",
     "metadata": {
@@ -2681,8 +2680,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Cosmotronic Wave
@@ -3740,8 +3738,8 @@
 // Discovery // Dispersal
 {
     "name": "Discovery // Dispersal",
-    "manaCost": "",
-    "typeLine": "Sorcery",
+    "manaCost": "{1}{U/B}{3}{U}{B}",
+    "typeLine": "Sorcery Instant",
     "oracleText": "Surveil 2, then draw a card. (To surveil 2, look at the top two cards of your library, then put any number of them into your graveyard and the rest on top of your library in any order.)\n//\nEach opponent returns a nonland permanent they control with the greatest mana value among permanents they control to its owner's hand, then discards a card.",
     "metadata": {
         "collectorNumber": "223",
@@ -3908,8 +3906,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Disinformation Campaign
@@ -4828,7 +4825,7 @@
 // Expansion // Explosion
 {
     "name": "Expansion // Explosion",
-    "manaCost": "",
+    "manaCost": "{U/R}{U/R}{X}{U}{U}{R}{R}",
     "typeLine": "Instant",
     "oracleText": "Copy target instant or sorcery spell with mana value 4 or less. You may choose new targets for the copy.\n//\nExplosion deals X damage to any target. Target player draws X cards.",
     "metadata": {
@@ -4937,8 +4934,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Experimental Frenzy
@@ -5042,7 +5038,7 @@
 // Find // Finality
 {
     "name": "Find // Finality",
-    "manaCost": "",
+    "manaCost": "{B/G}{B/G}{4}{B}{G}",
     "typeLine": "Sorcery",
     "oracleText": "Return up to two target creature cards from your graveyard to your hand.\n//\nYou may put two +1/+1 counters on a creature you control. Then all creatures get -4/-4 until end of turn.",
     "metadata": {
@@ -5166,8 +5162,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Fire Urchin
@@ -5383,7 +5378,7 @@
 // Flower // Flourish
 {
     "name": "Flower // Flourish",
-    "manaCost": "",
+    "manaCost": "{G/W}{4}{G}{W}",
     "typeLine": "Sorcery",
     "oracleText": "Search your library for a basic Forest or Plains card, reveal it, put it into your hand, then shuffle.\n//\nCreatures you control get +2/+2 until end of turn.",
     "metadata": {
@@ -5475,8 +5470,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Fresh-Faced Recruit
@@ -7373,7 +7367,7 @@
 // Integrity // Intervention
 {
     "name": "Integrity // Intervention",
-    "manaCost": "",
+    "manaCost": "{R/W}{2}{R}{W}",
     "typeLine": "Instant",
     "oracleText": "Target creature gets +2/+2 until end of turn.\n//\nIntervention deals 3 damage to any target and you gain 3 life.",
     "metadata": {
@@ -7457,8 +7451,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Intrusive Packbeast
@@ -7519,7 +7512,7 @@
 // Invert // Invent
 {
     "name": "Invert // Invent",
-    "manaCost": "",
+    "manaCost": "{U/R}{4}{U}{R}",
     "typeLine": "Instant",
     "oracleText": "Switch the power and toughness of each of up to two target creatures until end of turn.\n//\nSearch your library for an instant card and/or a sorcery card, reveal them, put them into your hand, then shuffle.",
     "metadata": {
@@ -7665,8 +7658,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Ionize
@@ -12108,8 +12100,8 @@
 // Response // Resurgence
 {
     "name": "Response // Resurgence",
-    "manaCost": "",
-    "typeLine": "Instant",
+    "manaCost": "{R/W}{R/W}{3}{R}{W}",
+    "typeLine": "Instant Sorcery",
     "oracleText": "Response deals 5 damage to target attacking or blocking creature.\n//\nCreatures you control gain first strike and vigilance until end of turn. After this main phase, there is an additional combat phase followed by an additional main phase.",
     "metadata": {
         "collectorNumber": "229",
@@ -12207,8 +12199,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Rhizome Lurcher
@@ -13211,7 +13202,7 @@
 // Status // Statue
 {
     "name": "Status // Statue",
-    "manaCost": "",
+    "manaCost": "{B/G}{2}{B}{G}",
     "typeLine": "Instant",
     "oracleText": "Target creature gets +1/+1 and gains deathtouch until end of turn.\n//\nDestroy target artifact, creature, or enchantment.",
     "metadata": {
@@ -13297,8 +13288,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Street Riot

@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine.deck
 
+import com.wingedsheep.ai.engine.castingManaValue
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.CardDefinition
 import kotlin.random.Random
@@ -142,7 +143,7 @@ class RandomDeckGenerator(
         val cardCounts = mutableMapOf<String, Int>()
 
         // Group available cards by CMC (capping at 6+)
-        val byCmc = available.groupBy { minOf(it.cmc, 6) }
+        val byCmc = available.groupBy { minOf(it.castingManaValue, 6) }
 
         // Calculate target counts for each CMC bucket
         val targetCounts = MANA_CURVE.mapValues { (_, percentage) ->

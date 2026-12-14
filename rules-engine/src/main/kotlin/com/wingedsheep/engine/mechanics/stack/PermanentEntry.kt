@@ -609,30 +609,15 @@ internal class PermanentEntry(
         spellComponent: SpellOnStackComponent,
         cardDef: com.wingedsheep.sdk.model.CardDefinition?
     ): ComponentContainer {
-        var updated = container
-        // For split-layout cards (CR 709), attach a RoomComponent recording every face's
-        // unlock data and the door-state designation set. The cast face enters unlocked
-        // (709.5d); other halves are locked. Cards put on the battlefield by an effect
-        // other than casting (reanimation, Replenish, etc.) reach this code with
-        // `spellComponent.faceIndex == null` and enter with both halves locked.
-        if (cardDef != null && cardDef.layout == com.wingedsheep.sdk.model.CardLayout.SPLIT && cardDef.cardFaces.isNotEmpty()) {
-            val roomFaces = cardDef.cardFaces.map { face ->
-                com.wingedsheep.engine.state.components.identity.RoomFace(
-                    id = com.wingedsheep.engine.state.components.identity.RoomFaceId(face.name),
-                    name = face.name,
-                    manaCost = face.manaCost,
-                )
-            }
-            val unlockedFaceId = spellComponent.faceIndex
-                ?.let { roomFaces.getOrNull(it)?.id }
-            updated = updated.with(
-                com.wingedsheep.engine.state.components.identity.RoomComponent(
-                    faces = roomFaces,
-                    unlocked = unlockedFaceId?.let { setOf(it) } ?: emptySet(),
-                )
-            )
-        }
-        return updated
+        // For Rooms, attach a RoomComponent recording every face's unlock data and the door-state
+        // designation set. The cast face enters unlocked (CR 709.5d); other halves are locked. The
+        // half's stack-only characteristics (CR 709.3b) end here: the ability bake that follows
+        // gives the permanent the cost and colors of its unlocked halves.
+        if (cardDef == null || !cardDef.isRoom) return container
+        val original = container.get<com.wingedsheep.engine.mechanics.SplitSpellCharacteristicsComponent>()?.original
+        val card = if (original == null) container else container.with(original)
+            .without<com.wingedsheep.engine.mechanics.SplitSpellCharacteristicsComponent>()
+        return card.with(com.wingedsheep.engine.mechanics.RoomCharacteristics.enteringDoors(cardDef, spellComponent.faceIndex))
     }
 
     private fun withCastRecord(

@@ -12,6 +12,7 @@ import {
   getRemainingCostAfterConvoke,
   materializeX,
   parseManaCost,
+  priceAgainstPrinted,
   manaCostAfterPhyrexianLife,
   defaultPhyrexianLifePips,
   trimAutoTapPreview,
@@ -244,5 +245,21 @@ describe('Phyrexian mana pre-selection', () => {
 
   it('lets a source pay a hybrid pip with either half', () => {
     expect(trimAutoTapPreview(['f1'], [forest('f1')], ['R/G'])).toEqual(['f1'])
+  })
+})
+
+describe('priceAgainstPrinted', () => {
+  it('compares a price with the printed cost', () => {
+    expect(priceAgainstPrinted('{2}{R}', '{R}')).toEqual({ isReduced: true, isIncreased: false })
+    expect(priceAgainstPrinted('{2}{R}', '{3}{R}')).toEqual({ isReduced: false, isIncreased: true })
+  })
+
+  it('takes either half of a split card as its printed price', () => {
+    const printed = '{1}{B} // {3}{G}{G}'
+    for (const half of ['{1}{B}', '{3}{G}{G}']) {
+      expect(priceAgainstPrinted(printed, half)).toEqual({ isReduced: false, isIncreased: false })
+    }
+    expect(priceAgainstPrinted(printed, '{B}')).toEqual({ isReduced: true, isIncreased: false })
+    expect(priceAgainstPrinted(printed, '{4}{G}{G}')).toEqual({ isReduced: false, isIncreased: true })
   })
 })

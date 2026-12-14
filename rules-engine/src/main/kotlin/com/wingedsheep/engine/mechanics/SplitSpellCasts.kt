@@ -43,7 +43,9 @@ object SplitSpellCasts {
         if (definition?.isSplit != true) return definition
         if (action.castFused && hasFuse(definition)) return fusedDefinition(definition)
         val face = action.faceIndex?.let { definition.cardFaces.getOrNull(it) } ?: return definition
-        if (face.typeLine.isPermanent) return definition
+        // Either half of a Room brings the whole permanent, but the spell has that half's cost and
+        // colors only (CR 709.3b); both halves' abilities stay on the card (CR 709.5b).
+        if (face.typeLine.isPermanent) return definition.copy(manaCost = face.manaCost, oracleText = face.oracleText)
         return definition.copy(manaCost = face.manaCost, typeLine = face.typeLine, keywords = face.keywords,
             oracleText = face.oracleText, script = face.script, hasNoManaCost = false)
     }

@@ -897,7 +897,7 @@
 // Bedeck // Bedazzle
 {
     "name": "Bedeck // Bedazzle",
-    "manaCost": "",
+    "manaCost": "{B/R}{B/R}{4}{B}{R}",
     "typeLine": "Instant",
     "oracleText": "Target creature gets +3/-3 until end of turn.\n//\nDestroy target nonbasic land. Bedazzle deals 2 damage to target opponent or planeswalker.",
     "metadata": {
@@ -1004,8 +1004,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Bedevil
@@ -1925,8 +1924,8 @@
 // Carnival // Carnage
 {
     "name": "Carnival // Carnage",
-    "manaCost": "",
-    "typeLine": "Instant",
+    "manaCost": "{B/R}{2}{B}{R}",
+    "typeLine": "Instant Sorcery",
     "oracleText": "Carnival deals 1 damage to target creature or planeswalker and 1 damage to that permanent's controller.\n//\nCarnage deals 3 damage to target opponent. That player discards two cards.",
     "metadata": {
         "collectorNumber": "222",
@@ -2062,8 +2061,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Carrion Imp
@@ -2942,7 +2940,7 @@
 // Collision // Colossus
 {
     "name": "Collision // Colossus",
-    "manaCost": "",
+    "manaCost": "{1}{R/G}{R}{G}",
     "typeLine": "Instant",
     "oracleText": "Collision deals 6 damage to target creature with flying.\n//\nTarget creature gets +4/+2 and gains trample until end of turn.",
     "metadata": {
@@ -3030,8 +3028,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Combine Guildmage
@@ -3139,8 +3136,8 @@
 // Consecrate // Consume
 {
     "name": "Consecrate // Consume",
-    "manaCost": "",
-    "typeLine": "Instant",
+    "manaCost": "{1}{W/B}{2}{W}{B}",
+    "typeLine": "Instant Sorcery",
     "oracleText": "Exile target card from a graveyard.\nDraw a card.\n//\nTarget player sacrifices a creature with the greatest power among creatures they control. You gain life equal to its power.",
     "metadata": {
         "collectorNumber": "224",
@@ -3234,8 +3231,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Consign to the Pit
@@ -3797,7 +3793,7 @@
 // Depose // Deploy
 {
     "name": "Depose // Deploy",
-    "manaCost": "",
+    "manaCost": "{1}{W/U}{2}{W}{U}",
     "typeLine": "Instant",
     "oracleText": "Tap target creature.\nDraw a card.\n//\nCreate two 1/1 colorless Thopter artifact creature tokens with flying, then you gain 1 life for each creature you control.",
     "metadata": {
@@ -3897,8 +3893,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Deputy of Detention
@@ -8591,8 +8586,8 @@
 // Incubation // Incongruity
 {
     "name": "Incubation // Incongruity",
-    "manaCost": "",
-    "typeLine": "Sorcery",
+    "manaCost": "{G/U}{1}{G}{U}",
+    "typeLine": "Sorcery Instant",
     "oracleText": "Look at the top five cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.\n//\nExile target creature. That creature's controller creates a 3/3 green Frog Lizard creature token.",
     "metadata": {
         "collectorNumber": "226",
@@ -8715,8 +8710,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Incubation Druid
@@ -12278,8 +12272,8 @@
 // Repudiate // Replicate
 {
     "name": "Repudiate // Replicate",
-    "manaCost": "",
-    "typeLine": "Instant",
+    "manaCost": "{G/U}{G/U}{1}{G}{U}",
+    "typeLine": "Instant Sorcery",
     "oracleText": "Counter target activated or triggered ability. (Mana abilities can't be targeted.)\n//\nCreate a token that's a copy of target creature you control.",
     "metadata": {
         "collectorNumber": "227",
@@ -12353,8 +12347,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Resolute Watchdog
@@ -12422,7 +12415,7 @@
 // Revival // Revenge
 {
     "name": "Revival // Revenge",
-    "manaCost": "",
+    "manaCost": "{W/B}{W/B}{4}{W}{B}",
     "typeLine": "Sorcery",
     "oracleText": "Return target creature card with mana value 3 or less from your graveyard to the battlefield.\n//\nDouble your life total. Target opponent loses half their life, rounded up.",
     "metadata": {
@@ -12524,8 +12517,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Rhythm of the Wild
@@ -16320,8 +16312,8 @@
 // Thrash // Threat
 {
     "name": "Thrash // Threat",
-    "manaCost": "",
-    "typeLine": "Instant",
+    "manaCost": "{R/G}{R/G}{2}{R}{G}",
+    "typeLine": "Instant Sorcery",
     "oracleText": "Target creature you control deals damage equal to its power to target creature or planeswalker you don't control.\n//\nCreate a 4/4 red and green Beast creature token with trample.",
     "metadata": {
         "collectorNumber": "229",
@@ -16408,8 +16400,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Tin Street Dodger
@@ -17247,8 +17238,8 @@
 // Warrant // Warden
 {
     "name": "Warrant // Warden",
-    "manaCost": "",
-    "typeLine": "Instant",
+    "manaCost": "{W/U}{W/U}{3}{W}{U}",
+    "typeLine": "Instant Sorcery",
     "oracleText": "Put target attacking or blocking creature on top of its owner's library.\n//\nCreate a 4/4 white and blue Sphinx creature token with flying and vigilance.",
     "metadata": {
         "collectorNumber": "230",
@@ -17332,8 +17323,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Watchful Giant

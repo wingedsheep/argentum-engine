@@ -274,6 +274,17 @@ export function totalManaNeeded(symbols: string[]): number {
 }
 
 /**
+ * Whether playing a card for [low], its cheapest current price, is cheaper or dearer than the card
+ * says. A split card prints one cost per half ("{1}{R} // {1}{U}") and either may be the one on
+ * offer, so a price within the halves' span is neither.
+ */
+export function priceAgainstPrinted(printed: string, low: string): { isReduced: boolean; isIncreased: boolean } {
+  const halves = printed.split('//').map((half) => totalManaNeeded(parseManaCost(half)))
+  const price = totalManaNeeded(parseManaCost(low))
+  return { isReduced: price < Math.min(...halves), isIncreased: price > Math.max(...halves) }
+}
+
+/**
  * The cheapest of several alternative renderings of the same cost — the one whose total mana is
  * lowest — or undefined when there are none.
  *

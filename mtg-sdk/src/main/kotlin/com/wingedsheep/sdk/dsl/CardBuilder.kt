@@ -870,18 +870,24 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
     // =========================================================================
 
     fun build(): CardDefinition {
-        // For SPLIT cards (CR 709), top-level fields are the combined characteristics off the
-        // battlefield (709.4c). Authors usually only fill in the face blocks, so derive
-        // sensible top-level defaults when fields are blank:
-        //  - typeLine: split cards with a shared type line share it (709.5a). Take face[0]'s.
+        // For SPLIT cards (CR 709), top-level fields are the card's characteristics in every zone
+        // but the stack: its halves' combined (709.4). Authors usually only fill in the face
+        // blocks, so derive the top level when its fields are blank:
+        //  - manaCost: every half's symbols side by side (709.4b), so mana value and colors follow.
+        //  - typeLine: each half's types (709.4c); a shared type line is the same on both (709.5a).
         //  - oracleText: combined as `"<face1>\n//\n<face2>"`.
-        //  - manaCost: left as-is. The combined "cost" off the battlefield is each face's cost
-        //    side by side, which doesn't fit a single ManaCost. Engines that need MV can sum
-        //    the per-face costs from `cardFaces`.
+        // A half on the stack and a Room's locked halves are narrowed from this by the engine.
         if (layout == CardLayout.SPLIT && cardFaceList.isNotEmpty()) {
             require(cardFaceList.size >= 2) { "SPLIT layout requires at least 2 faces: $name" }
+            if (manaCost.isBlank()) {
+                manaCost = cardFaceList.joinToString("") { it.manaCost.toString() }
+            }
             if (typeLine.isBlank()) {
-                typeLine = cardFaceList.first().typeLine.toString()
+                typeLine = TypeLine(
+                    supertypes = cardFaceList.flatMapTo(linkedSetOf()) { it.typeLine.supertypes },
+                    cardTypes = cardFaceList.flatMapTo(linkedSetOf()) { it.typeLine.cardTypes },
+                    subtypes = cardFaceList.flatMapTo(linkedSetOf()) { it.typeLine.subtypes },
+                ).toString()
             }
             if (oracleText.isBlank()) {
                 oracleText = cardFaceList.joinToString("\n//\n") { it.oracleText }

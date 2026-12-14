@@ -517,7 +517,7 @@ object BoardPresence : BoardFeature {
             .filter { handAtRoot == null || it in handAtRoot }
             .mapNotNull { state.getEntity(it)?.get<CardComponent>() }
             .filter { !it.isLand }
-            .map { it.manaValue } +
+            .map { intents.asCast(it).manaValue } +
             // A spell the line played away as its land face still asks the question. Throwing it
             // away did not make the mana idle — it removed what the mana was for, which the hand
             // count already charges. Without this, playing Pinnacle Monk as a seventh land while
@@ -2104,7 +2104,7 @@ class OneShotMana(private val intents: IntentCatalog) : BoardFeature {
     }
 
     private fun gapValue(state: GameState, player: EntityId, lands: Int, sources: Int): Double {
-        val hand = state.getZone(player, Zone.HAND).mapNotNull { state.getEntity(it)?.get<CardComponent>() }
+        val hand = state.getZone(player, Zone.HAND).mapNotNull { state.getEntity(it)?.get<CardComponent>()?.let(intents::asCast) }
         val reach = lands + if (hand.any { it.isLand }) 1 else 0
         val closes = hand.any { !it.isLand && it.manaValue > reach && it.manaValue <= reach + sources }
         return if (closes) ONE_SHOT_SHARE * marginal(lands) else 0.0

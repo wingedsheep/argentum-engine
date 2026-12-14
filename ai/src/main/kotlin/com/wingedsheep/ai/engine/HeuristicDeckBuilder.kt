@@ -424,8 +424,12 @@ private val ANSWER_TAGS = setOf(
     IntentTag.REMOVAL, IntentTag.EXILE_REMOVAL, IntentTag.SWEEPER, IntentTag.NEUTRALIZE, IntentTag.FIGHT,
 )
 
-/** Plain colored pips of [color] in [card]'s cost — the pips no other color or generic can pay. */
-private fun strictPips(card: CardDefinition, color: Color): Int = card.manaCost.colorCount[color] ?: 0
+/**
+ * Plain colored pips of [color] in [card]'s cost — the pips no other color or generic can pay. A
+ * split card is paid for one half at a time, so it asks for its more demanding half's.
+ */
+private fun strictPips(card: CardDefinition, color: Color): Int =
+    costsToPay(card).maxOf { it.colorCount[color] ?: 0 }
 
 /**
  * [card]'s pips per deck color for the basic split: plain pips count 1; a hybrid pip counts 1 for
@@ -456,7 +460,7 @@ private fun pipDemand(spells: List<Pair<CardDefinition, Int>>, colors: Set<Color
     val demand = mutableMapOf<Color, Double>()
     for ((card, count) in spells) {
         for ((color, pips) in pipsFor(card, colors)) {
-            demand[color] = (demand[color] ?: 0.0) + PipDemand.weight(pips, card.cmc.toDouble()) * count
+            demand[color] = (demand[color] ?: 0.0) + PipDemand.weight(pips, card.castingManaValue.toDouble()) * count
         }
     }
     return demand
@@ -631,15 +635,15 @@ internal fun rankByMarginalValue(
  * devoid makes a card colorless (CR 702.114a) without making its `{U}` payable with any mana.
  */
 internal fun spellColors(card: CardDefinition): Set<Color> =
-    card.manaCost.colors + (card.colorIndicator ?: emptySet()) + facesToCast(card).flatMap { it.colors }
+    card.manaCost.colors + (card.colorIndicator ?: emptySet())
 
 /**
- * The costs a card with no mana cost of its own is cast for: each half of a split card or Room
- * (CR 709.3, 709.5) lives on its face. Empty for every other card — an Adventure's own cost is
- * the creature's, and its face is an alternative, not the price of the card.
+ * The costs [card] is cast for: each half of a split card or Room on its own (CR 709.3, 709.5), and
+ * the card's mana cost otherwise — an Adventure's own cost is the creature's, and its face is an
+ * alternative, not the price of the card.
  */
-private fun facesToCast(card: CardDefinition): List<ManaCost> =
-    if (card.manaCost.symbols.isEmpty()) card.cardFaces.map { it.manaCost }.filter { it.symbols.isNotEmpty() } else emptyList()
+private fun costsToPay(card: CardDefinition): List<ManaCost> =
+    if (card.isSplit) card.cardFaces.map { it.manaCost } else listOf(card.manaCost)
 
 /**
  * Whether a deck whose mana comes from [deckColors] basics can pay [card]'s mana cost. Every pip
@@ -652,13 +656,11 @@ private fun facesToCast(card: CardDefinition): List<ManaCost> =
  */
 internal fun castableWithColors(card: CardDefinition, deckColors: Set<Color>, colorless: Boolean = false): Boolean {
     if (card.manaCost.symbols.isEmpty()) {
-        // A split card or Room is cast one half at a time; a deck that can't cast every half is
-        // playing half a card (Funeral Room // Awakening Hall, {2}{B} // {6}{B}{B}, in a G/W deck).
-        val faces = facesToCast(card)
-        if (faces.isNotEmpty()) return faces.all { manaCostPayableWith(it, deckColors, colorless) }
         return (card.colorIndicator ?: emptySet()).all { it in deckColors }
     }
-    return manaCostPayableWith(card.manaCost, deckColors, colorless)
+    // A split card or Room is cast one half at a time; a deck that can't cast every half is
+    // playing half a card (Funeral Room // Awakening Hall, {2}{B} // {6}{B}{B}, in a G/W deck).
+    return costsToPay(card).all { manaCostPayableWith(it, deckColors, colorless) }
 }
 
 /**

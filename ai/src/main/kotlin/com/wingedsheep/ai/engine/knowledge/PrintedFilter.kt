@@ -56,11 +56,7 @@ internal object PrintedFilter {
 
     private fun matches(card: CardDefinition, predicate: CardPredicate): Boolean? {
         val typeLine = card.typeLine
-        val manaCost = if (card.isSplit && card.cardFaces.isNotEmpty()) {
-            ManaCost(card.cardFaces.flatMap { it.manaCost.symbols })
-        } else {
-            card.manaCost
-        }
+        val manaCost = card.manaCost
         val manaValue = manaCost.cmc
         return when (predicate) {
             is CardPredicate.And -> all(predicate.predicates.map { matches(card, it) })

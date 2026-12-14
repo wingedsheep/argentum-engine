@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.legalactions.utils.CastPermissionUtils
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
+import com.wingedsheep.ai.engine.castingCost
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.model.EntityId
@@ -78,6 +79,15 @@ class IntentCatalog private constructor(private val registry: CardRegistry?) {
      * real card — "no information", as everywhere here.
      */
     fun definition(name: String): CardDefinition? = registry?.getCard(name)
+
+    /**
+     * [card] in a hand or library, priced as it will be cast: a split card carries both halves'
+     * costs combined there, so it takes its cheaper half's ([castingCost]). Unchanged otherwise.
+     */
+    fun asCast(card: CardComponent): CardComponent {
+        val definition = registry?.getCard(card.cardDefinitionId)?.takeIf { it.isSplit } ?: return card
+        return card.copy(manaCost = definition.castingCost)
+    }
 
     /**
      * The intent of the card called [name], or null when the catalog is off or the name is not a

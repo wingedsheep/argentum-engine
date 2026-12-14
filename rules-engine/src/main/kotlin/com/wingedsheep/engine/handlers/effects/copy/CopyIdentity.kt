@@ -25,7 +25,9 @@ fun ComponentContainer.withCopyIdentity(identity: CardComponent, registry: CardR
         statics.addContinuousEffectComponent(
             CardEntityFactory.applyDefinitionDecorations(ComponentContainer.of(previous), previousDefinition),
             previousDefinition,
-        ).all().map { it::class.java }.filterNot { it == CardComponent::class.java }.toSet()
+        ).all().map { it::class.java }
+            // A door's unlocked designation stays with the permanent through a copy effect (CR 709.5c).
+            .filterNot { it == CardComponent::class.java || it == RoomComponent::class.java }.toSet()
     } else emptySet()
     var result = ComponentContainer(components - oldDecorations).with(active)
         .without<ContinuousEffectSourceComponent>()

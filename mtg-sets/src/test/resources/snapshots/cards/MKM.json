@@ -5127,8 +5127,8 @@
 // Cease // Desist
 {
     "name": "Cease // Desist",
-    "manaCost": "",
-    "typeLine": "Instant",
+    "manaCost": "{1}{B/G}{4}{G/W}{G/W}",
+    "typeLine": "Instant Sorcery",
     "oracleText": "Exile up to two target cards from a single graveyard. Target player gains 2 life and draws a card.\n//\nDestroy all artifacts and enchantments.",
     "metadata": {
         "collectorNumber": "246",
@@ -5240,8 +5240,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Cerebral Confiscation
@@ -9207,8 +9206,8 @@
 // Flotsam // Jetsam
 {
     "name": "Flotsam // Jetsam",
-    "manaCost": "",
-    "typeLine": "Instant",
+    "manaCost": "{1}{G/U}{4}{U/B}{U/B}",
+    "typeLine": "Instant Sorcery",
     "oracleText": "Mill three cards. Investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")\n//\nEach opponent mills three cards, then you may cast a spell from each opponent's graveyard without paying its mana cost. If a spell cast this way would be put into a graveyard, exile it instead.",
     "metadata": {
         "collectorNumber": "247",
@@ -9351,8 +9350,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Flourishing Bloom-Kin
@@ -10073,8 +10071,8 @@
 // Fuss // Bother
 {
     "name": "Fuss // Bother",
-    "manaCost": "",
-    "typeLine": "Instant",
+    "manaCost": "{2}{R/W}{4}{W/U}{W/U}",
+    "typeLine": "Instant Sorcery",
     "oracleText": "Put a +1/+1 counter on each attacking creature you control.\n//\nCreate three 1/1 colorless Thopter artifact creature tokens with flying. Surveil 2.",
     "metadata": {
         "collectorNumber": "248",
@@ -10147,8 +10145,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Gadget Technician
@@ -11509,8 +11506,8 @@
 // Hustle // Bustle
 {
     "name": "Hustle // Bustle",
-    "manaCost": "",
-    "typeLine": "Instant",
+    "manaCost": "{U/R}{4}{R/G}{R/G}",
+    "typeLine": "Instant Sorcery",
     "oracleText": "Target creature attacks or blocks this turn if able.\n//\nCreatures you control get +2/+2 and gain trample until end of turn. You may turn a creature you control face up.",
     "metadata": {
         "collectorNumber": "249",
@@ -11643,8 +11640,7 @@
                 }
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Ill-Timed Explosion
@@ -17229,7 +17225,7 @@
 // Push // Pull
 {
     "name": "Push // Pull",
-    "manaCost": "",
+    "manaCost": "{1}{W/B}{4}{B/R}{B/R}",
     "typeLine": "Sorcery",
     "oracleText": "Destroy target tapped creature.\n//\nPut up to two target creature cards from a single graveyard onto the battlefield under your control. They gain haste until end of turn. Sacrifice them at the beginning of the next end step.",
     "metadata": {
@@ -17336,8 +17332,7 @@
                 ]
             }
         }
-    ],
-    "hasNoManaCost": true
+    ]
 }
 
 // Pyrotechnic Performer

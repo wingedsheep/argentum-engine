@@ -15,7 +15,7 @@ import { useHasHover } from '@/hooks/useHasHover.ts'
 import { usePreferences } from '@/store/preferencesStore'
 import { ManaCost, AbilityText } from '../../ui/ManaSymbols'
 import { buildActionOptions, handCostRange, playCostRange, playLadderOptions } from '@/utils/actionOptions.ts'
-import { parseManaCost, totalManaNeeded } from '@/utils/manaCost.ts'
+import { priceAgainstPrinted } from '@/utils/manaCost.ts'
 import { castOfferFace } from '@/utils/castFace.ts'
 
 /**
@@ -91,16 +91,13 @@ export function CardPreview() {
     // Outside the hand only an offered play prices the card; `castCost` is a hand-only figure.
     const range = isInHand ? handCostRange(card, actionOptions) : playCostRange(actionOptions)
     if (!isInHand && !range) return null
-    if (!range) return { cost: card.manaCost, floor: null, isReduced: false, isIncreased: false }
+    if (!range) return card.manaCost.includes('//') ? null : { cost: card.manaCost, floor: null, isReduced: false, isIncreased: false }
     // Tint judged on the cheapest way to play it — see the matching note in GameCard.
-    const printedMana = totalManaNeeded(parseManaCost(card.manaCost))
-    const lowMana = totalManaNeeded(parseManaCost(range.low))
-    return {
-      cost: range.high,
-      floor: range.isRange ? range.low : null,
-      isReduced: lowMana < printedMana,
-      isIncreased: lowMana > printedMana,
-    }
+    const tint = priceAgainstPrinted(card.manaCost, range.low)
+    // A split card shows each half's cost beside its name, and the badge would cover the second half's
+    // name. Only a changed price is news; the ladder below still lists both.
+    if (card.manaCost.includes('//') && !tint.isReduced && !tint.isIncreased) return null
+    return { cost: range.high, floor: range.isRange ? range.low : null, ...tint }
   }, [isInHand, card?.manaCost, actionOptions])
 
   // The ladder lists the ways to play the card wherever it is being played from — hand, a graveyard

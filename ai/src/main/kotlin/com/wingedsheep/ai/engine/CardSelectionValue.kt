@@ -69,7 +69,7 @@ internal class CardSelectionValue private constructor(
 
     /** Higher = more valuable to keep. */
     fun score(cardId: EntityId): Double {
-        val card = state.getEntity(cardId)?.get<CardComponent>() ?: return 0.0
+        val card = state.getEntity(cardId)?.get<CardComponent>()?.let(intents::asCast) ?: return 0.0
         return if (card.isLand) landScore(cardId, card) else spellScore(cardId, card)
     }
 
@@ -262,7 +262,7 @@ internal class CardSelectionValue private constructor(
             val hand = state.getZone(playerId, Zone.HAND)
                 .mapNotNull { id -> state.getEntity(id)?.get<CardComponent>()?.let { id to it } }
             val handLands = hand.filter { it.second.isLand }.map { it.first to landColors(it.second) }
-            val handSpells = hand.filter { !it.second.isLand }
+            val handSpells = hand.filter { !it.second.isLand }.map { (id, card) -> id to intents.asCast(card) }
 
             val drops = state.getEntity(playerId)?.get<LandDropsComponent>()?.remaining ?: 0
             val landDropNow = state.activePlayerId == playerId && drops > 0 &&
