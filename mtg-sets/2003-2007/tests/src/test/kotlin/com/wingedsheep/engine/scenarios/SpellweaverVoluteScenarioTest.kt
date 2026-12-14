@@ -244,6 +244,9 @@ class SpellweaverVoluteScenarioTest : ScenarioTestBase() {
             game.resolveStack()
 
             game.isInExile(1, "Lightning Bolt") shouldBe true
+            withClue("the copy is made where the card last was enchanted, not in exile") {
+                game.findCardsInGraveyard(1, "Lightning Bolt").size shouldBe 1
+            }
             game.answerYesNo(true).error shouldBe null
             game.selectTargets(listOf(game.player2Id)).error shouldBe null
             game.resolveStack()

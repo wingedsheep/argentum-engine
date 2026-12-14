@@ -23,7 +23,8 @@ import kotlin.reflect.KClass
  * Resolves the source card, clones its copiable characteristics onto a brand-new entity, and
  * places that copy in the source card's current zone under the effect's controller — exactly
  * what Rule 707.12 requires of "cast a copy of a card" effects ("the copy is created in the
- * same zone the object is in"). The copy's id is published to the pipeline collection named by
+ * same zone the object is in") — or, for a card only last-known information names, in the graveyard
+ * it was enchanted in (see [departedHost]). The copy's id is published to the pipeline collection named by
  * [CopyCardIntoCollectionEffect.storeAs] so a downstream
  * [com.wingedsheep.engine.handlers.effects.library.CastFromCollectionWithoutPayingCostExecutor]
  * can cast it.
