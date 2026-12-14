@@ -776,9 +776,13 @@ class CastFromZoneEnumerator(
                             }
                             return if (offeredCostIncrease != null) relaxed + offeredCostIncrease.cost else relaxed
                         }
-                        val effectiveCost = permitted(baseCost)
+                        val listedCost = permitted(baseCost)
+                        // The spell's own additional costs; the permission's is added below.
+                        val printedOwed = owedCosts(context, cardId, castDef, listedCost)
+                        val effectiveCost = listedCost.reduceGeneric(printedOwed.maxReduction)
                         val costString = if (playForFree) freeCostString(effectiveCost) else effectiveCost.toString()
-                        val costByTargetCount = paidPricing?.byCount?.mapValues { permitted(it.value).toString() }
+                        val costByTargetCount = paidPricing?.byCount
+                            ?.mapValues { permitted(it.value).reduceGeneric(printedOwed.maxReduction).toString() }
                         // Hama, the Bloodbender: the fixed alternative cost is a *waterbend* cost, so its
                         // whole generic can be paid by tapping artifacts/creatures. Fold the tap help into
                         // affordability (CR 701.67); the tap metadata is attached to the emitted actions
@@ -831,11 +835,12 @@ class CastFromZoneEnumerator(
                         } else null
 
                         // Build additional cost info from runtime component
-                        val exileAdditionalCostInfo = runtimeAdditionalCost?.let { comp ->
+                        val runtimeCostInfo = runtimeAdditionalCost?.let { comp ->
                             buildRuntimeAdditionalCostInfo(state, playerId, cardId, comp)
                         }
-                        val canPayAdditionalCost = exileAdditionalCostInfo == null ||
-                            checkRuntimeAdditionalCostAffordability(state, playerId, cardId, runtimeAdditionalCost, context.reservedLife)
+                        val exileAdditionalCostInfo = withOthers(runtimeCostInfo, printedOwed.info)
+                        val canPayAdditionalCost = printedOwed.payable && (runtimeCostInfo == null ||
+                            checkRuntimeAdditionalCostAffordability(state, playerId, cardId, runtimeAdditionalCost, context.reservedLife))
 
                         // Honour the card's printed BlightOrPay additional cost when casting from exile
                         // (e.g. Cinder Strike granted via Sanar's "you may cast" permission). If the
@@ -1015,7 +1020,7 @@ class CastFromZoneEnumerator(
                                             targetRequirements = freeTargetInfos.surfacedRequirements(),
                                             manaCostString = freeCostString(freeFromExileCost),
                                             autoTapPreview = freeCostPreview(context, freeFromExileCost, spellContext),
-                                            sourceZone = sourceZoneLabel
+                                            sourceZone = sourceZoneLabel, additionalCostInfo = exileAdditionalCostInfo
                                         )
                                     )
                                 }
@@ -1027,7 +1032,7 @@ class CastFromZoneEnumerator(
                                         action = castAction(free = true),
                                         manaCostString = freeCostString(freeFromExileCost),
                                         autoTapPreview = freeCostPreview(context, freeFromExileCost, spellContext),
-                                        sourceZone = sourceZoneLabel
+                                        sourceZone = sourceZoneLabel, additionalCostInfo = exileAdditionalCostInfo
                                     )
                                 )
                             }
@@ -1308,7 +1313,7 @@ class CastFromZoneEnumerator(
     )
 
     /**
-     * The additional costs printed on the spell [form] casts plus the [permissionCost] of what lets it
+     * The additional costs printed on the spell being cast plus the [permissionCost] of what lets it
      * be cast from here. [listedCost] is its mana cost before any discount picked while casting
      * (Awaken the Blood Avatar's sacrifices), which the picker counts down from.
      */
@@ -1317,12 +1322,20 @@ class CastFromZoneEnumerator(
         form: CastForm,
         listedCost: ManaCost?,
         permissionCost: AdditionalCost? = null,
+    ): OwedCosts = owedCosts(context, form.cardId, form.spell, listedCost, permissionCost)
+
+    private fun owedCosts(
+        context: EnumerationContext,
+        cardId: EntityId,
+        spell: CardDefinition?,
+        listedCost: ManaCost?,
+        permissionCost: AdditionalCost? = null,
     ): OwedCosts {
-        val printed = form.spell?.script?.additionalCosts.orEmpty()
+        val printed = spell?.script?.additionalCosts.orEmpty()
         if (printed.isEmpty() && permissionCost == null) return OwedCosts(null, payable = true, maxReduction = 0)
-        val (info, payable) = presentOwedCosts(context, form.cardId, printed + listOfNotNull(permissionCost))
+        val (info, payable) = presentOwedCosts(context, cardId, printed + listOfNotNull(permissionCost))
         val offer = SpellCostOffer()
-        SpellCosts.enumerateAll(SpellCostEnumeration(context, form.cardId), printed, offer)
+        SpellCosts.enumerateAll(SpellCostEnumeration(context, cardId), printed, offer)
         fun AdditionalCostData.countingFromListed(): AdditionalCostData = copy(
             genericBeforeReduction = if (reductionPerPick > 0) listedCost?.genericAmount else genericBeforeReduction,
             alsoRequired = alsoRequired.map { it.countingFromListed() },
@@ -1330,11 +1343,22 @@ class CastFromZoneEnumerator(
         return OwedCosts(info?.countingFromListed(), payable, maxOfferReduction(context, offer))
     }
 
-    /** Paying [life] as the cast's alternative cost, ahead of the [others] it owes. */
-    private fun payLifeData(life: Int, others: AdditionalCostData?) = AdditionalCostData(
-        description = "Pay $life life", costType = "PayLife",
-        alsoRequired = others?.let { listOf(it.copy(alsoRequired = emptyList())) + it.alsoRequired }.orEmpty(),
-    )
+    /** Paying [life] as the cast's alternative cost, with the [others] it owes. */
+    private fun payLifeData(life: Int, others: AdditionalCostData?): AdditionalCostData? =
+        withOthers(AdditionalCostData(description = "Pay $life life", costType = "PayLife"), others)
+
+    /**
+     * One payload for what a permission charges and the [others] the spell itself asks for. A life
+     * payment has no picker, and the client and the AI only open pickers behind a leading one, so it is
+     * named in the first picker's description instead of taking its place.
+     */
+    private fun withOthers(permission: AdditionalCostData?, others: AdditionalCostData?): AdditionalCostData? = when {
+        permission == null -> others
+        others == null -> permission
+        permission.costType in PICKERLESS_COSTS ->
+            others.copy(description = "${permission.description} and ${others.description.replaceFirstChar { it.lowercase() }}")
+        else -> permission.copy(alsoRequired = permission.alsoRequired + others.copy(alsoRequired = emptyList()) + others.alsoRequired)
+    }
 
     // =========================================================================
     // Intrinsic MayCastSelfFromZones (e.g., Squee, the Immortal)
@@ -3687,3 +3711,6 @@ private data class GraveyardCastPermission(
     val sourceId: EntityId,
     val scopedCardId: EntityId?,
 )
+
+/** Additional cost types the client pays without opening a picker. */
+private val PICKERLESS_COSTS = setOf("PayLife", "Other")

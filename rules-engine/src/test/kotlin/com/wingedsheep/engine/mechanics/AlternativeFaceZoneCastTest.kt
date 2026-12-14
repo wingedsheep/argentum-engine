@@ -13,6 +13,7 @@ import com.wingedsheep.mtg.sets.definitions.dtk.cards.HedonistsTrove
 import com.wingedsheep.mtg.sets.definitions.eld.cards.EmberethShieldbreaker
 import com.wingedsheep.mtg.sets.definitions.hob.cards.MyPrecious
 import com.wingedsheep.mtg.sets.definitions.stx.cards.ExtusOriqOverlord
+import com.wingedsheep.mtg.sets.definitions.war.cards.BolassCitadel
 import com.wingedsheep.mtg.sets.definitions.fin.cards.MidgarCityOfMako
 import com.wingedsheep.mtg.sets.definitions.mid.cards.LierDiscipleOfTheDrowned
 import com.wingedsheep.mtg.sets.definitions.ons.cards.FutureSight
@@ -52,10 +53,16 @@ class AlternativeFaceZoneCastTest : FunSpec({
         spell { effect = Effects.Discard(1) }
     }
 
+    val impulse = card("Test Impulse") {
+        manaCost = "{0}"
+        typeLine = "Sorcery"
+        spell { effect = Effects.Pipeline { impulse(1) } }
+    }
+
     fun driver() = GameTestDriver().apply {
         registerCards(TestCards.all + listOf(
             EmberethShieldbreaker, StormshriekFeral, AugmenterPugilist, MidgarCityOfMako, LierDiscipleOfTheDrowned, ScottyMiracleWorker,
-            MelekIzzetParagon, FutureSight, FestivalOfEmbers, HedonistsTrove, ZinniaValleysVoice, MyPrecious, ExtusOriqOverlord, mayhemLord, discard,
+            MelekIzzetParagon, FutureSight, FestivalOfEmbers, HedonistsTrove, ZinniaValleysVoice, MyPrecious, ExtusOriqOverlord, BolassCitadel, mayhemLord, discard, impulse,
         ))
         initMirrorMatch(deck = Deck.of("Swamp" to 40), skipMulligans = true, startingPlayer = 0)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
@@ -238,6 +245,7 @@ class AlternativeFaceZoneCastTest : FunSpec({
 
         val bears = putCreatureOnBattlefield(player1, "Grizzly Bears")
         val offer = casts(ring).single { it.affordable && (it.action as CastSpell).faceIndex == 0 }
+        // The client opens a picker only for the leading cost.
         offer.additionalCostInfo!!.validSacrificeTargets shouldContain bears
         submitSuccess((offer.action as CastSpell).copy(additionalCostPayment = AdditionalCostPayment(sacrificedPermanents = listOf(bears))))
         getGraveyard(player1) + getExile(player1) shouldContain bears
@@ -256,6 +264,24 @@ class AlternativeFaceZoneCastTest : FunSpec({
             val ring = putCardInCommandZone(player1, "My Precious")
             addComponent(ring, CommanderComponent(ownerId = player1))
             allureNeedsASacrifice(ring)
+        }
+    }
+
+    test("an Adventure's own additional cost is asked for from exile") {
+        driver().apply {
+            val ring = putCardOnTopOfLibrary(player1, "My Precious")
+            submitSuccess(CastSpell(player1, putCardInHand(player1, "Test Impulse")))
+            resolveAll()
+            allureNeedsASacrifice(ring)
+        }
+    }
+
+    test("a spell paid for with life still asks for its own additional cost") {
+        driver().apply {
+            putPermanentOnBattlefield(player1, "Bolas's Citadel")
+            val ring = putCardOnTopOfLibrary(player1, "My Precious")
+            allureNeedsASacrifice(ring)
+            getLifeTotal(player1) shouldBe 18
         }
     }
 
