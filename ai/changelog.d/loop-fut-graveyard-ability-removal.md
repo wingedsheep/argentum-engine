@@ -1,1 +1,1 @@
-- #PRNUM The AI now reads "cards in graveyards lose all abilities" (Yixlid Jailer) as graveyard hate, so it drafts and values the card above a plain 2/1
+- #5259 The AI now reads "cards in graveyards lose all abilities" (Yixlid Jailer) as graveyard hate, so it drafts and values the card above a plain 2/1
