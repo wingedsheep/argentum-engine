@@ -2,7 +2,9 @@ package com.wingedsheep.engine.tracking
 
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.state.components.combat.PlayerAttackersThisTurnComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.Step
@@ -76,5 +78,21 @@ class AttackedWithCreaturesAsDeclaredTest : FunSpec({
         creature(d, rogue.name)
         attack(d, creature(d, "Grizzly Bears"))
         attackedWithRogue(d) shouldBe false
+    }
+
+    test("attacks in two combats count once for the same object and twice for a card that came back") {
+        val d = setup()
+        attack(d, creature(d, rogue.name))
+        val record = d.state.getEntity(d.player1)!!.get<PlayerAttackersThisTurnComponent>()!!
+        val first = record.declaredAs.single()
+        val ref = first.objectRef!!
+        fun attackedWithTwo(second: EntitySnapshot): Boolean {
+            val state = d.state.updateEntity(d.player1) { it.with(record.copy(declaredAs = listOf(first, second))) }
+            return evaluator.conditions.evaluate(
+                state, Conditions.YouAttackedWithCreaturesThisTurn(GameObjectFilter.Creature, atLeast = 2), EffectContext(null, d.player1)
+            )
+        }
+        attackedWithTwo(first) shouldBe false
+        attackedWithTwo(first.copy(objectRef = ref.copy(generation = ref.generation + 1))) shouldBe true
     }
 })

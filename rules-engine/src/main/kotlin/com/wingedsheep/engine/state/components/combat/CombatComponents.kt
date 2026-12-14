@@ -170,7 +170,7 @@ data object BlockedThisCombatComponent : Component
  * main phase and across a second combat in the same turn.
  *
  * The blocking half of "unless it attacked or blocked this turn" (Lurker). The attacking half needs
- * no equivalent: it is already answered by the controller's `PlayerAttackersThisTurnComponent`,
+ * no equivalent: it is already answered by every player's `PlayerAttackersThisTurnComponent`,
  * which is turn-scoped for the same reason.
  */
 @Serializable
@@ -409,7 +409,8 @@ data object PlayerAttackedThisTurnComponent : Component
  * The set is the union across all combat phases this turn. Cleared at end of turn.
  *
  * [battleAttackerIds] is the subset declared as attacking a **battle** (CR 508.1) in any combat
- * this turn — backs `StatePredicate.AttackedABattleThisTurn` (War Historian).
+ * this turn, and [battleAttackers] names the same creatures as the objects they were then. Read
+ * them through [attackedABattle] — backs `StatePredicate.AttackedABattleThisTurn` (War Historian).
  *
  * [declaredAs] freezes each attacker's projected characteristics at the moment it was declared,
  * one snapshot per declaration (a creature that attacks in two combats has two). "You attacked
@@ -422,7 +423,8 @@ data object PlayerAttackedThisTurnComponent : Component
 data class PlayerAttackersThisTurnComponent(
     val attackerIds: Set<EntityId>,
     val battleAttackerIds: Set<EntityId> = emptySet(),
-    val declaredAs: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList()
+    val declaredAs: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList(),
+    val battleAttackers: Set<com.wingedsheep.engine.state.ObjectRef> = emptySet()
 ) : Component {
     /**
      * Whether [entityId] attacked this turn **as the object it is now**. A permanent that attacked,
@@ -430,13 +432,39 @@ data class PlayerAttackersThisTurnComponent(
      * battlefield is answered from the record of its departed self (CR 608.2h), and so is a record
      * saved before declarations carried an identity.
      */
-    fun includes(state: com.wingedsheep.engine.state.GameState, entityId: EntityId): Boolean {
-        if (entityId !in attackerIds) return false
-        if (entityId !in state.getBattlefield()) return true
-        val declared = declaredAs.filter { it.entityId == entityId }.mapNotNull { it.objectRef }
-        return declared.isEmpty() || state.objectRef(entityId) in declared
+    fun includes(state: com.wingedsheep.engine.state.GameState, entityId: EntityId): Boolean =
+        entityId in attackerIds &&
+            isRecordedObject(state, entityId, declaredAs.mapNotNull { it.objectRef })
+
+    /**
+     * One entry per creature that attacked, however many combats it attacked in. A card that
+     * attacked, left, came back and attacked again was two creatures (CR 400.7). The ref is null
+     * for an attacker recorded without an identity (an older save).
+     */
+    fun distinctAttackers(): Set<Pair<EntityId, com.wingedsheep.engine.state.ObjectRef?>> {
+        val declared = declaredAs.mapTo(mutableSetOf()) { it.entityId to it.objectRef }
+        val declaredIds = declared.mapTo(mutableSetOf()) { it.first }
+        return declared + (attackerIds - declaredIds).map { it to null }
     }
+
+    /** [includes], asked only of the creatures declared as attacking a battle. */
+    fun attackedABattle(state: com.wingedsheep.engine.state.GameState, entityId: EntityId): Boolean =
+        entityId in battleAttackerIds && isRecordedObject(state, entityId, battleAttackers)
 }
+
+/**
+ * Whether [entityId], already known to be in an attack record by id, is still the object that
+ * record names in [declared]. See [PlayerAttackersThisTurnComponent.includes] for the two cases
+ * answered by id alone.
+ */
+private fun isRecordedObject(
+    state: com.wingedsheep.engine.state.GameState,
+    entityId: EntityId,
+    declared: Collection<com.wingedsheep.engine.state.ObjectRef>
+): Boolean =
+    entityId !in state.getBattlefield() ||
+        declared.none { it.entityId == entityId } ||
+        state.objectRef(entityId) in declared
 
 /**
  * The creatures this player declared as attackers in the **current combat** (CR 508.1) — the
@@ -465,11 +493,18 @@ data class PlayerAttackersThisCombatComponent(
  * Backs `StatePredicate.AttackedLastTurn` — Goblin Rock Sled and Tangle Kelp's "doesn't untap
  * during your untap step if it attacked during your last turn". Note the untap step it gates runs
  * *before* that turn's cleanup, so the record read there is genuinely the previous turn's.
+ *
+ * [attackers] names the same creatures as the objects they were when declared.
  */
 @Serializable
 data class PlayerAttackersLastTurnComponent(
-    val attackerIds: Set<EntityId>
-) : Component
+    val attackerIds: Set<EntityId>,
+    val attackers: Set<com.wingedsheep.engine.state.ObjectRef> = emptySet()
+) : Component {
+    /** Whether [entityId] is in the record as the object it is now (CR 400.7). */
+    fun includes(state: com.wingedsheep.engine.state.GameState, entityId: EntityId): Boolean =
+        entityId in attackerIds && isRecordedObject(state, entityId, attackers)
+}
 
 /**
  * Players directly attacked by this player's declared creatures this turn. Attacking a

@@ -2287,15 +2287,11 @@ class PredicateEvaluator(
                 state.getEntity(playerId)?.get<PlayerAttackersThisTurnComponent>()
                     ?.includes(state, entityId) == true
             }
-            // The battle-scoped sibling, read from the same controller-side record.
-            StatePredicate.AttackedABattleThisTurn -> {
-                val controllerId = projected.getController(entityId)
-                    ?: container.get<ControllerComponent>()?.playerId
-                    ?: return false
-                val attackerSet = state.getEntity(controllerId)
-                    ?.get<PlayerAttackersThisTurnComponent>()
-                    ?.battleAttackerIds ?: emptySet()
-                entityId in attackerSet
+            // The battle-scoped sibling, read from the same records. Every player's: the creature
+            // attacked whoever controls it now.
+            StatePredicate.AttackedABattleThisTurn -> state.turnOrder.any { playerId ->
+                state.getEntity(playerId)?.get<PlayerAttackersThisTurnComponent>()
+                    ?.attackedABattle(state, entityId) == true
             }
 
             // "Creatures that couldn't attack" (Season of the Witch). The clause spares a creature
@@ -2336,16 +2332,14 @@ class PredicateEvaluator(
             }
 
             // The same read one turn back: PlayerAttackersLastTurnComponent is the this-turn set as
-            // it stood at the end of the controller's own most recent turn. Controller read as
-            // above, so the two attack-history predicates agree with each other and with projection.
+            // it stood at the end of the controller's own most recent turn. "Your last turn" is
+            // relative to a player, so only the current controller's record is read.
             StatePredicate.AttackedLastTurn -> {
                 val controllerId = projected.getController(entityId)
                     ?: container.get<ControllerComponent>()?.playerId
                     ?: return false
-                val attackerSet = state.getEntity(controllerId)
-                    ?.get<PlayerAttackersLastTurnComponent>()
-                    ?.attackerIds ?: emptySet()
-                entityId in attackerSet
+                state.getEntity(controllerId)?.get<PlayerAttackersLastTurnComponent>()
+                    ?.includes(state, entityId) == true
             }
 
             // Whether this creature was declared as an attacker / blocker this combat — backed by the

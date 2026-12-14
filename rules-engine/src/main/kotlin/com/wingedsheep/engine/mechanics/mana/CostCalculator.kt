@@ -886,17 +886,16 @@ class CostCalculator(
      * died, been exiled, or been bounced still counts — the count is turn history, not a
      * battlefield scan. Cleared with the components at end-of-turn cleanup.
      *
-     * A creature can only be declared as an attacker once per combat and the sets are per
-     * controller, so no de-duplication across players is needed.
+     * Counts creatures, not cards or declarations: one that attacked in two combats counts once,
+     * even if two players declared it, and one that left and came back in between counts twice.
      */
     private fun countCreaturesThatAttackedThisTurn(state: GameState, onlyPlayer: EntityId?): Int =
-        (onlyPlayer?.let(::listOf) ?: state.turnOrder).sumOf { playerId ->
+        (onlyPlayer?.let(::listOf) ?: state.turnOrder).flatMapTo(mutableSetOf()) { playerId ->
             state.getEntity(playerId)
                 ?.get<PlayerAttackersThisTurnComponent>()
-                ?.attackerIds
-                ?.size
-                ?: 0
-        }
+                ?.distinctAttackers()
+                .orEmpty()
+        }.size
 
     /**
      * Whether a creature died this turn under any player's control. Reads the same per-player

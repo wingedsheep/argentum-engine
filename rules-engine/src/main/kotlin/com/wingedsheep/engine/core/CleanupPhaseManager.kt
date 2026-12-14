@@ -1298,13 +1298,16 @@ class CleanupPhaseManager(
         newState.activePlayerId?.let { activePlayerId ->
             val attackedThisTurn = state.getEntity(activePlayerId)
                 ?.get<PlayerAttackersThisTurnComponent>()
-                ?.attackerIds
-                .orEmpty()
             newState = newState.updateEntity(activePlayerId) { c ->
-                if (attackedThisTurn.isEmpty()) {
+                if (attackedThisTurn == null || attackedThisTurn.attackerIds.isEmpty()) {
                     c.without<PlayerAttackersLastTurnComponent>()
                 } else {
-                    c.with(PlayerAttackersLastTurnComponent(attackedThisTurn))
+                    c.with(
+                        PlayerAttackersLastTurnComponent(
+                            attackerIds = attackedThisTurn.attackerIds,
+                            attackers = attackedThisTurn.declaredAs.mapNotNullTo(mutableSetOf()) { it.objectRef }
+                        )
+                    )
                 }
             }
         }

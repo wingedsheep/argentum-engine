@@ -469,12 +469,15 @@ internal class AttackPhaseManager(
                 if (memberAttackers.isNotEmpty()) {
                     updated = updated.with(PlayerAttackedThisTurnComponent)
                     val previous = container.get<PlayerAttackersThisTurnComponent>()
+                    val battleAttackerIds = attackersAgainstBattle intersect memberAttackers.keys
                     updated = updated.with(
                         PlayerAttackersThisTurnComponent(
                             attackerIds = (previous?.attackerIds ?: emptySet()) + memberAttackers.keys,
-                            battleAttackerIds = (previous?.battleAttackerIds ?: emptySet()) + (attackersAgainstBattle intersect memberAttackers.keys),
+                            battleAttackerIds = (previous?.battleAttackerIds ?: emptySet()) + battleAttackerIds,
                             declaredAs = previous?.declaredAs.orEmpty() +
-                                declaredAttackerSnapshots(state, memberAttackers.keys.toList())
+                                declaredAttackerSnapshots(state, memberAttackers.keys.toList()),
+                            battleAttackers = previous?.battleAttackers.orEmpty() +
+                                battleAttackerIds.mapNotNull(state::objectRef)
                         )
                     )
                     updated = updated.with(

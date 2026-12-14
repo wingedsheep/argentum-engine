@@ -28,6 +28,7 @@ import com.wingedsheep.sdk.scripting.CantBlock
 import com.wingedsheep.sdk.scripting.CanBlockAdditionalForCreatureGroup
 import com.wingedsheep.sdk.scripting.CanBlockAnyNumber
 import com.wingedsheep.sdk.scripting.AttackPermanentCostAction
+import com.wingedsheep.sdk.scripting.CantAttack
 import com.wingedsheep.sdk.scripting.CantAttackUnlessCoAttacker
 import com.wingedsheep.sdk.scripting.CantAttackUnlessPermanentCost
 import com.wingedsheep.sdk.scripting.CantBlockUnlessCoBlocker
@@ -568,6 +569,8 @@ object LimitedCardRater {
             // "Can block any number of creatures" (Palace Guard): priced as the capped extra block.
             is CanBlockAnyNumber -> if (static.filter.scope == Scope.Self) return 0.2 * com.wingedsheep.ai.engine.evaluation.BoardPresence.ANY_NUMBER_EXTRA_BLOCKS
             is CantBlock -> if (static.filter.scope == Scope.Self) return -0.3
+            // Conditional forms (Giant Turtle) land near "can't attack alone" after the 0.6 above.
+            is CantAttack -> if (static.filter.scope == Scope.Self) return -0.5
             is CantAttackUnlessCoAttacker -> if (static.filter.scope == Scope.Self) return -0.3
             // "Can't attack unless you sacrifice two Islands" (Leviathan) costs a permanent per
             // attack; "unless you return an enchantment you control" (Floodtide Serpent) only the
