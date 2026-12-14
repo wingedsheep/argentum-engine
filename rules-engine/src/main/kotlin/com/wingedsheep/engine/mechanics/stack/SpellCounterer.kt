@@ -731,7 +731,7 @@ class SpellCounterer(
         return EntitySnapshot(
             entityId = spellId,
             objectRef = objectRef,
-            name = card.name,
+            name = com.wingedsheep.engine.mechanics.ObjectNames.of(container),
             ownerId = card.ownerId,
             controllerId = spell.casterId,
             manaValue = card.manaValue,

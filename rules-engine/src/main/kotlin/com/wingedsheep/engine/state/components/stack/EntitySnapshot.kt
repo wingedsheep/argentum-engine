@@ -4,6 +4,7 @@ import com.wingedsheep.engine.state.components.battlefield.chosenColors
 import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
+import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
@@ -475,7 +476,7 @@ data class EntitySnapshot(
                 lostAllAbilities = projected.hasLostAllAbilities(entityId),
                 lostAllAbilitiesTimestamp = projected.abilitiesStrippedAt(entityId),
                 wasSuspected = projected.isSuspected(entityId),
-                name = state.getEntity(entityId)?.get<CardComponent>()?.name,
+                name = lastKnownName(state.getEntity(entityId), projected, entityId),
                 numberChoices = numberChoicesOf(state, entityId),
                 textChoices = textChoicesOf(state, entityId),
                 colorChoices = colorChoicesOf(state, entityId),
@@ -549,7 +550,7 @@ fun captureEntitySnapshots(
         entityId = id,
         objectRef = state?.objectRef(id),
         wasFaceDown = state?.getEntity(id)?.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>() == true,
-        name = state?.getEntity(id)?.get<CardComponent>()?.name,
+        name = lastKnownName(state?.getEntity(id), projected, id),
         manaValue = state?.let { permanentManaValue(it, id) },
         timesMutated = state?.let { timesMutatedOf(it, id) }?.takeIf { it > 0 },
         power = projected.getPower(id),
@@ -572,9 +573,20 @@ fun captureEntitySnapshots(
 }
 
 /**
+ * The name to freeze: what the object is called right now ([com.wingedsheep.engine.mechanics.ObjectNames.of]),
+ * empty when it has none (a Room with both doors locked). A face-down permanent keeps its card's own
+ * name here, masked by [EntitySnapshot.wasFaceDown], because its controller may still be shown it.
+ */
+internal fun lastKnownName(container: ComponentContainer?, projected: ProjectedState, id: EntityId): String? {
+    val card = container?.get<CardComponent>() ?: return null
+    if (container.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>()) return card.name
+    return com.wingedsheep.engine.mechanics.ObjectNames.of(container, projected.getName(id)).orEmpty()
+}
+
+/**
  * [captureEntitySnapshots] overload that also records the facts only [GameState] carries, not
  * [ProjectedState]: each permanent's **token-ness** ([EntitySnapshot.wasToken], via [TokenComponent])
- * and its **name** ([EntitySnapshot.name], via [CardComponent]). Use at a sacrifice site when a
+ * and its **name** ([EntitySnapshot.name]). Use at a sacrifice site when a
  * following sibling needs either — Exploit's `ExploitedEvent.sacrificedWasToken` (read by Skull
  * Skaab's "exploits a nontoken creature" clause) for the first, naming what an alternative cost ate
  * for the second. It also freezes the permanent's battlefield visit and copiable values, so a
@@ -590,7 +602,6 @@ fun captureEntitySnapshots(
         battlefieldEntryTimestamp = container
             ?.get<com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent>()?.timestamp,
         wasToken = container?.has<TokenComponent>() ?: false,
-        name = container?.get<CardComponent>()?.name,
         wasTapped = container?.has<com.wingedsheep.engine.state.components.battlefield.TappedComponent>() ?: false,
         // Copiable values (CR 707.2) as it last existed on the battlefield, so "create a token
         // that's a copy of that [sacrificed] permanent" can still copy it once it is gone — a

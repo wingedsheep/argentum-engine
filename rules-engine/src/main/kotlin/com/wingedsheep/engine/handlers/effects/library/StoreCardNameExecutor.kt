@@ -4,7 +4,7 @@ import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.mechanics.ObjectNames
 import com.wingedsheep.sdk.scripting.effects.StoreCardNameEffect
 import kotlin.reflect.KClass
 
@@ -31,7 +31,7 @@ class StoreCardNameExecutor : EffectExecutor<StoreCardNameEffect> {
     ): EffectResult {
         val cardId = context.pipeline.storedCollections[effect.from]?.firstOrNull()
             ?: return EffectResult.success(state)
-        val name = state.getEntity(cardId)?.get<CardComponent>()?.name
+        val name = state.getEntity(cardId)?.let { ObjectNames.of(it, state.projectedState.getName(cardId)) }
             ?: return EffectResult.success(state)
         return EffectResult(state = state, updatedChosenValues = mapOf(effect.storeAs to name))
     }

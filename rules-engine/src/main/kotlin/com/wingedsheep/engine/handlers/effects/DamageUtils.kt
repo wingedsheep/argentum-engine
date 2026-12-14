@@ -1385,8 +1385,7 @@ object DamageUtils {
                 .toSet()
                 .ifEmpty { state.getEntity(sourceId)?.get<CardComponent>()?.typeLine?.cardTypes ?: emptySet() },
             sourceName = state.getEntity(sourceId)
-                ?.takeUnless { it.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>() }
-                ?.let { projected.getName(sourceId) ?: it.get<CardComponent>()?.name },
+                ?.let { com.wingedsheep.engine.mechanics.ObjectNames.of(it, projected.getName(sourceId)) },
             amount = amount,
             sourceObject = state.objectRef(sourceId),
         )

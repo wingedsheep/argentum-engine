@@ -4558,10 +4558,25 @@
                         "type": "BattlefieldMatching",
                         "group": {
                             "baseFilter": {
-                                "cardPredicates": [
+                                "anyOf": [
                                     {
-                                        "type": "NameEqualsChosen",
-                                        "variableName": "cardName1"
+                                        "cardPredicates": [
+                                            {
+                                                "type": "NameEqualsChosen",
+                                                "variableName": "cardName1"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "statePredicates": [
+                                            {
+                                                "type": "IsEntity",
+                                                "reference": {
+                                                    "type": "BoundVariable",
+                                                    "name": "t0"
+                                                }
+                                            }
+                                        ]
                                     }
                                 ]
                             }

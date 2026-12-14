@@ -5,6 +5,8 @@ import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.scripting.CardNamePool
 import com.wingedsheep.sdk.model.CardDefinition
+import com.wingedsheep.sdk.model.CardFace
+import com.wingedsheep.sdk.model.CardLayout
 import com.wingedsheep.sdk.model.CharacteristicValue
 import com.wingedsheep.sdk.model.CreatureStats
 import com.wingedsheep.sdk.model.ScryfallMetadata
@@ -87,11 +89,11 @@ class CardRegistryTest : FunSpec({
         val live = CardRegistry().apply { register(listOf(forest(), bear("Grizzly Bears", 5))) }
 
         CardRegistry(parent = live).apply { register(bear("Pin Bear", 1)) }
-            .landCardNames() shouldContainExactly listOf("Forest")
+            .cardNamesIn(CardNamePool.LAND) shouldContainExactly listOf("Forest")
 
         // The overlay redefines Forest as a creature: the parent's land entry is shadowed, not merged.
         CardRegistry(parent = live).apply { register(bear("Forest", 1)) }
-            .landCardNames() shouldBe emptySet()
+            .cardNamesIn(CardNamePool.LAND) shouldBe emptySet()
     }
 
     test("getCardsByName keeps parent printings the overlay never pinned, overlay first") {
@@ -109,7 +111,7 @@ class CardRegistryTest : FunSpec({
 
         live.size shouldBe 2
         live.allCardNames() shouldContainExactlyInAnyOrder listOf("Grizzly Bears", "Forest")
-        live.landCardNames() shouldContainExactly listOf("Forest")
+        live.cardNamesIn(CardNamePool.LAND) shouldContainExactly listOf("Forest")
         live.getCard("Grizzly Bears")?.name shouldBe "Grizzly Bears"
     }
 
@@ -164,5 +166,24 @@ class CardRegistryTest : FunSpec({
 
         live.cardNamesIn(CardNamePool.CREATURE) shouldContainExactlyInAnyOrder listOf("Grizzly Bears", "Dryad Arbor")
         overlay.cardNamesIn(CardNamePool.CREATURE) shouldContainExactlyInAnyOrder listOf("Grizzly Bears", "Dryad Arbor", "Ornithopter")
+    }
+
+    test("a split card offers each half by its own type, an adventurer its Adventure too, and never both names at once") {
+        fun face(name: String, types: String) = CardFace(name, ManaCost.ZERO, TypeLine.parse(types))
+        val split = typedCreature("Grow // Ground", "Creature Land").copy(
+            layout = CardLayout.SPLIT, cardFaces = listOf(face("Grow", "Creature"), face("Ground", "Land"))
+        )
+        val adventurer = bear("Bear Scout", 2).copy(
+            layout = CardLayout.ADVENTURE, cardFaces = listOf(face("Scout Ahead", "Instant"))
+        )
+        val live = CardRegistry().apply { register(listOf(split, adventurer)) }
+
+        live.cardNamesIn(CardNamePool.ANY) shouldContainExactlyInAnyOrder listOf("Grow", "Ground", "Bear Scout", "Scout Ahead")
+        live.cardNamesIn(CardNamePool.LAND) shouldContainExactly listOf("Ground")
+        live.cardNamesIn(CardNamePool.CREATURE) shouldContainExactlyInAnyOrder listOf("Grow", "Bear Scout")
+        live.cardNamesIn(CardNamePool.NONCREATURE_NONLAND) shouldContainExactly listOf("Scout Ahead")
+        // Redefining the card takes its halves' names with it.
+        CardRegistry(parent = live).apply { register(bear("Grow // Ground", 1)) }
+            .cardNamesIn(CardNamePool.LAND) shouldBe emptySet()
     }
 })

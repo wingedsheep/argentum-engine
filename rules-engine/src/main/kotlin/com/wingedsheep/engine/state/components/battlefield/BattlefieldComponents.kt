@@ -1156,7 +1156,8 @@ data class DamageSourceLki(
         // `or` wraps a multi-predicate branch (Creature.withSubtype(...)) in an And.
         is com.wingedsheep.sdk.scripting.predicates.CardPredicate.And -> predicate.predicates.all(::matchesCard)
         is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasSubtype -> predicate.subtype in sourceSubtypes
-        is com.wingedsheep.sdk.scripting.predicates.CardPredicate.NameEquals -> predicate.name == sourceName
+        is com.wingedsheep.sdk.scripting.predicates.CardPredicate.NameEquals ->
+            com.wingedsheep.engine.mechanics.ObjectNames.share(predicate.name, sourceName)
         else -> false
     }
 }

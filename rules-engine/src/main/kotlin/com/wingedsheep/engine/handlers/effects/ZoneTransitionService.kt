@@ -596,7 +596,7 @@ class ZoneTransitionService(
             com.wingedsheep.engine.state.components.stack.EntitySnapshot(
                 entityId = entityId,
                 objectRef = oldObject,
-                name = state.projectedState.getName(entityId) ?: cardComponent.name,
+                name = com.wingedsheep.engine.state.components.stack.lastKnownName(container, state.projectedState, entityId),
                 battlefieldEntryTimestamp = container.get<BattlefieldEntryTimestampComponent>()?.timestamp,
                 manaValue = com.wingedsheep.engine.state.components.stack.permanentManaValue(state, entityId),
                 timesMutated = com.wingedsheep.engine.state.components.stack.timesMutatedOf(state, entityId).takeIf { it > 0 },

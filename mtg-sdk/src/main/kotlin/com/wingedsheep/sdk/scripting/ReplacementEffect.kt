@@ -3063,6 +3063,10 @@ enum class ChoiceType {
  * - [ANY] — every registered card name (Sorcerous Spyglass / Pithing Needle: "choose any card
  *   name"). The chosen name is still stored under [com.wingedsheep.sdk.scripting.ChoiceSlot.CARD_NAME]
  *   and read the same way; only the offered option set differs.
+ *
+ * Every pool offers the names a player may actually choose: each half of a split card and never
+ * both together (CR 201.4b), and the alternative name of an adventurer, omen or preparation card
+ * (CR 201.4f) — each judged by that half's or face's own type line.
  */
 enum class CardNamePool {
     LAND,

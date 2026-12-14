@@ -1,0 +1,1 @@
+- #5274 When it names a card, the AI now counts an opponent's split cards and names the half worth more, instead of passing them over; and it aims "destroy target permanent and all others with the same name" (Maelstrom Pulse, Sever the Bloodline) at the opponent's board

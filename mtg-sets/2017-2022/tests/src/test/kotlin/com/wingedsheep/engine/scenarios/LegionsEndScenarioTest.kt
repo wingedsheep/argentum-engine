@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.Outcome
+import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -61,6 +62,21 @@ class LegionsEndScenarioTest : FunSpec({
             d.getExile(d.player1) shouldNotContain myGraveLions
         }
         d.getGraveyardCardNames(d.player1) shouldContain "Legion's End"
+    }
+
+    test("exiles a nameless face-down target, and nothing else with its card's name") {
+        val d = driver()
+        val target = d.putCreatureOnBattlefield(d.player2, "Savannah Lions")
+        val faceUp = d.putCreatureOnBattlefield(d.player2, "Savannah Lions")
+        val handLions = d.putCardInHand(d.player2, "Savannah Lions")
+        d.replaceState(d.state.updateEntity(target) { it.with(FaceDownComponent) })
+
+        d.castAt(target) shouldBe Outcome.Done
+        d.bothPass()
+
+        d.getExile(d.player2) shouldContain target
+        d.findPermanent(d.player2, "Savannah Lions") shouldBe faceUp
+        d.getHand(d.player2) shouldContain handLions
     }
 
     test("can't target a creature with mana value 3 or more, or one you control") {

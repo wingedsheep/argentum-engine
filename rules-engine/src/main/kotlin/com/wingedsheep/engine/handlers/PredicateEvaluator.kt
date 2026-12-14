@@ -7,6 +7,7 @@ import com.wingedsheep.engine.mechanics.layers.containsKeyword
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureType
 import com.wingedsheep.engine.state.components.battlefield.chosenSubtype
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureOf
+import com.wingedsheep.engine.mechanics.ObjectNames
 import com.wingedsheep.engine.state.components.identity.roomDoors
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.engine.state.components.battlefield.entitiesChoice
@@ -497,7 +498,7 @@ class PredicateEvaluator(
             // A face-down permanent has no name (CR 708.2a), so it matches no name — and so passes
             // a negated one ("a creature not named …"). An uncaptured name stays unknown.
             is CardPredicate.NameEquals ->
-                if (snapshot.wasFaceDown) false else snapshot.name?.let { it == predicate.name }
+                if (snapshot.wasFaceDown) false else snapshot.name?.let { ObjectNames.share(it, predicate.name) }
             // A name chosen earlier in this resolution, or durably by the context's source as it
             // entered (Kai Winn) — read off the frozen name, so an ability whose source its own
             // cost sacrificed still matches. Same face-down / uncaptured rules as NameEquals.
@@ -506,7 +507,7 @@ class PredicateEvaluator(
                 when {
                     chosen == null -> false
                     snapshot.wasFaceDown -> false
-                    else -> snapshot.name?.equals(chosen, ignoreCase = true)
+                    else -> snapshot.name?.let { ObjectNames.share(it, chosen) }
                 }
             }
             is CardPredicate.NameEqualsChosenComponent -> {
@@ -514,7 +515,7 @@ class PredicateEvaluator(
                 when {
                     chosen == null -> false
                     snapshot.wasFaceDown -> false
-                    else -> snapshot.name?.equals(chosen, ignoreCase = true)
+                    else -> snapshot.name?.let { ObjectNames.share(it, chosen) }
                 }
             }
             is CardPredicate.HasKeyword -> snapshot.keywords.containsKeyword(predicate.keyword)
@@ -776,10 +777,11 @@ class PredicateEvaluator(
      * A face-down permanent or a spell cast face down has no name (CR 708.2a), so no name
      * predicate matches it.
      */
-    private fun isNameless(container: ComponentContainer, projectedValues: ProjectedValues?): Boolean =
-        projectedValues?.isFaceDown == true ||
-            container.has<FaceDownComponent>() ||
-            container.get<SpellOnStackComponent>()?.castFaceDown == true
+    private fun nameOf(container: ComponentContainer, projectedValues: ProjectedValues?): String? =
+        if (projectedValues?.isFaceDown == true) null else ObjectNames.of(container, projectedValues?.name)
+
+    private fun nameOf(state: GameState, projected: ProjectedState, entityId: EntityId): String? =
+        state.getEntity(entityId)?.let { nameOf(it, projected.getProjectedValues(entityId)) }
 
     /**
      * Evaluate a CardPredicate against an entity using projected state.
@@ -991,7 +993,7 @@ class PredicateEvaluator(
             // batch combat-damage detector, which relies on this evaluator alone to keep a
             // face-down creature out of a name-filtered trigger.
             is CardPredicate.NameEquals ->
-                !isNameless(container, projectedValues) && card.name == predicate.name
+                ObjectNames.share(nameOf(container, projectedValues), predicate.name)
 
             // CR 709 + Central Elevator ruling: a Room card may be found only if none of its
             // door names matches an *unlocked* door name of a Room the searcher controls. A Room
@@ -1010,7 +1012,7 @@ class PredicateEvaluator(
                             room.faces.filter { it.id in room.unlocked }.map { it.name }
                         }
                     }
-                    card.name.split(" // ").map { it.trim() }.none { it in controlledDoorNames }
+                    ObjectNames.each(card.name).none { it in controlledDoorNames }
                 }
             }
             // Keyword predicates - use projected keywords
@@ -1351,13 +1353,10 @@ class PredicateEvaluator(
                 val exiledNames = com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExileLookup
                     .exiledCards(state, context.toEffectContext())
                     .mapNotNull { state.getEntity(it)?.get<CardComponent>()?.name?.takeIf { n -> n.isNotBlank() } }
-                    .flatMap { splitCardNames(it) }
+                    .flatMap { ObjectNames.each(it) }
                     .toSet()
                 if (exiledNames.isEmpty()) return false
-                // A face-down spell or permanent has no name (the face-down rules), so it shares none.
-                if (container.has<FaceDownComponent>() || container.get<SpellOnStackComponent>()?.castFaceDown == true) return false
-                val entityName = projected.getName(entityId)?.takeIf { it.isNotBlank() } ?: card.name
-                entityName.isNotBlank() && splitCardNames(entityName).any { it in exiledNames }
+                ObjectNames.each(nameOf(container, projectedValues)).any { it in exiledNames }
             }
 
             is CardPredicate.SharesNameWith -> {
@@ -1365,12 +1364,8 @@ class PredicateEvaluator(
                 // Projected first so a renamed permanent (Layer 3, CR 613.1c) compares under its
                 // new name; base card data second so a reference with no projection entry — an
                 // Imprint pile's exiled card — still has a name to compare.
-                val referenceName = projected.getName(referenceId)?.takeIf { it.isNotBlank() }
-                    ?: state.getEntity(referenceId)?.get<CardComponent>()?.name
-                    ?: return false
-                if (referenceName.isBlank()) return false
-                val entityName = projected.getName(entityId)?.takeIf { it.isNotBlank() } ?: card.name
-                entityName.isNotBlank() && entityName == referenceName
+                val referenceName = nameOf(state, projected, referenceId) ?: return false
+                ObjectNames.share(nameOf(container, projectedValues), referenceName)
             }
 
             // "With the same name as a <filter> you control / in your <zone>" (Key to the Side-Door,
@@ -1380,9 +1375,7 @@ class PredicateEvaluator(
             // Layer 3 rename is honored. A face-down permanent or exiled card has no name (CR 708.2a), and a
             // nameless object shares no name with anything (CR 201.2a) — on either side.
             is CardPredicate.SharesNameWithYourCard -> {
-                if (projectedValues?.isFaceDown == true) return false
-                val name = projectedValues?.name ?: card.name
-                if (name.isBlank()) return false
+                val name = nameOf(container, projectedValues) ?: return false
                 val controllerId = context?.controllerId ?: return false
                 // On the battlefield "yours" is control (or every permanent, for "a permanent");
                 // every other zone is keyed by owner.
@@ -1394,11 +1387,7 @@ class PredicateEvaluator(
                 }
                 compared.any { otherId ->
                     (!predicate.excludeSelf || otherId != entityId) &&
-                        // Projection covers face-down permanents; off the battlefield (a foretold
-                        // card in exile) only the component says the card is face down.
-                        !projected.isFaceDown(otherId) &&
-                        state.getEntity(otherId)?.has<FaceDownComponent>() != true &&
-                        (projected.getName(otherId) ?: state.getEntity(otherId)?.get<CardComponent>()?.name) == name &&
+                        ObjectNames.share(nameOf(state, projected, otherId), name) &&
                         matches(state, projected, otherId, predicate.filter, context)
                 }
             }
@@ -1408,17 +1397,14 @@ class PredicateEvaluator(
             // enchanted player". The host may be a player or a permanent; its attachments are
             // compared whoever controls them. Names come from the projection on both sides.
             is CardPredicate.SharesNameWithAttachment -> {
-                if (projectedValues?.isFaceDown == true) return false
-                val name = projectedValues?.name ?: card.name
-                if (name.isBlank()) return false
+                val name = nameOf(container, projectedValues) ?: return false
                 val ctx = context ?: return false
                 val hostId = TargetResolutionUtils.resolveTarget(predicate.host, ctx.toEffectContext(), state)
                     ?: return false
                 val attached = state.getEntity(hostId)?.get<AttachmentsComponent>()?.attachedIds.orEmpty()
                 attached.any { otherId ->
                     otherId != entityId && otherId in state.getBattlefield() &&
-                        !projected.isFaceDown(otherId) &&
-                        (projected.getName(otherId) ?: state.getEntity(otherId)?.get<CardComponent>()?.name) == name &&
+                        ObjectNames.share(nameOf(state, projected, otherId), name) &&
                         matches(state, projected, otherId, predicate.filter, ctx)
                 }
             }
@@ -1505,7 +1491,7 @@ class PredicateEvaluator(
             is CardPredicate.NameEqualsChosen -> {
                 val chosenName = context?.chosenValues?.get(predicate.variableName) ?: return false
                 // Nameless while face down (CR 708.2a) — see [CardPredicate.NameEquals] above.
-                !isNameless(container, projectedValues) && card.name.equals(chosenName, ignoreCase = true)
+                ObjectNames.share(nameOf(container, projectedValues), chosenName)
             }
 
             // Source-component name reference: the name durably chosen by the source permanent as it
@@ -1516,7 +1502,7 @@ class PredicateEvaluator(
                 val chosenName = context?.let { chosenComponentText(state, it, predicate.slot) } ?: return false
                 // Nameless while face down, on the battlefield or as a face-down spell (CR 708.2a) —
                 // a morph cast face down is no "spell with the chosen name" (Declaration of Naught).
-                !isNameless(container, projectedValues) && card.name.equals(chosenName, ignoreCase = true)
+                ObjectNames.share(nameOf(container, projectedValues), chosenName)
             }
 
             // Pipeline-variable card-type reference (Alrund): the type chosen earlier in this resolution.
@@ -2179,7 +2165,7 @@ class PredicateEvaluator(
 
             StatePredicate.SharesNameWithSpellCastThisTurn ->
                 com.wingedsheep.engine.handlers.predicates.sharesNameWithSpellCastThisTurn(
-                    state, projected.getName(entityId) ?: container.get<CardComponent>()?.name
+                    state, nameOf(container, projected.getProjectedValues(entityId))
                 )
 
             // Damage state
@@ -2956,7 +2942,7 @@ class PredicateEvaluator(
 
             // Name predicates — matched against the record's card name; a record without a
             // name (predating name tracking) is unknown and never equals a given name.
-            is CardPredicate.NameEquals -> record.name == predicate.name
+            is CardPredicate.NameEquals -> ObjectNames.share(record.name, predicate.name)
             // A name captured into the pipeline earlier in this same resolution — the searched-out
             // card of Grim Reminder's "each opponent who cast a spell this turn with the same name
             // as that card". Matched case-insensitively, exactly as the entity-matching path does.
@@ -2964,7 +2950,7 @@ class PredicateEvaluator(
             // captured name and nothing can match.
             is CardPredicate.NameEqualsChosen -> {
                 val chosenName = context?.chosenValues?.get(predicate.variableName)
-                chosenName != null && record.name.equals(chosenName, ignoreCase = true)
+                ObjectNames.share(record.name, chosenName)
             }
             is CardPredicate.CardTypeEqualsChosen -> {
                 val chosenType = context?.chosenValues?.get(predicate.variableName)
@@ -3045,10 +3031,6 @@ class PredicateEvaluator(
         }
     }
 }
-
-/** A split card's names, one per half ("Spite // Malice" → Spite, Malice); any other name alone. */
-private fun splitCardNames(name: String): List<String> =
-    if (" // " in name) name.split(" // ").map { it.trim() } else listOf(name)
 
 private fun Set<String>.hasSubtype(type: String): Boolean =
     type in this || any { it.equals(type, ignoreCase = true) }

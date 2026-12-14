@@ -7,7 +7,7 @@ import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
-import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.mechanics.ObjectNames
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.CantCastSpellsComponent
 import com.wingedsheep.engine.state.components.player.PlayerEffectRemoval
@@ -117,8 +117,7 @@ class CantCastSpellsExecutor(
         val projected = state.projectedState
         val referenceId = TargetResolutionUtils.resolveEntity(entity, context, state, projected)
         val name = referenceId?.takeUnless { projected.isFaceDown(it) }?.let { id ->
-            projected.getName(id)?.takeIf { it.isNotBlank() }
-                ?: state.getEntity(id)?.get<CardComponent>()?.name
+            state.getEntity(id)?.let { ObjectNames.of(it, projected.getName(id)) }
         }
         return name?.takeIf { it.isNotBlank() }?.let(CardPredicate::NameEquals) ?: MATCHES_NOTHING
     }

@@ -2111,7 +2111,8 @@ class CostCalculator(
             is CardPredicate.NotSubtype -> !hasSubtypeOrChangeling(cardDef, predicate.subtype)
             is CardPredicate.HasAnyOfSubtypes -> predicate.subtypes.any { hasSubtypeOrChangeling(cardDef, it) }
             is CardPredicate.HasBasicLandType -> typeLine.hasSubtype(Subtype(predicate.landType))
-            is CardPredicate.NameEquals -> cardDef.name == predicate.name
+            is CardPredicate.NameEquals ->
+                com.wingedsheep.engine.mechanics.ObjectNames.share(cardDef.name, predicate.name)
             // Room-name distinctness is a resolution-time search filter, not a cost concern.
             CardPredicate.NameNotSharedWithControlledRoom -> false
             // Same for "no other permanent you control shares this name" — a targeting
@@ -2261,7 +2262,7 @@ class CostCalculator(
                 val chosenName = (state.getEntity(sourceEntityId)
                     ?.get<CastChoicesComponent>()?.chosen?.get(predicate.slot)
                     as? ChoiceValue.TextChoice)?.text ?: return false
-                cardDef.name.equals(chosenName, ignoreCase = true)
+                com.wingedsheep.engine.mechanics.ObjectNames.share(cardDef.name, chosenName)
             }
             is CardPredicate.CardTypeEqualsChosenComponent -> {
                 if (sourceEntityId == null || state == null) return false

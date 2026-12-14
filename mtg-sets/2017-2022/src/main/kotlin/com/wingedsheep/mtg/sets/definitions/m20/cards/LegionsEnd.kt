@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.references.Player
 
 /**
@@ -19,7 +20,8 @@ import com.wingedsheep.sdk.scripting.references.Player
  * and exiles all cards with that name from their hand and graveyard.
  *
  * Sever the Bloodline's name pipeline, scoped to the target's controller. Every collection is
- * gathered while the target is still on the battlefield; the creatures are exiled first, then the
+ * gathered while the target is still on the battlefield, the target as itself so a nameless
+ * (face-down) one is exiled too; the creatures are exiled first, then the
  * gathered hand is revealed and the same-named cards from hand and graveyard are exiled into
  * "that player"'s exile (read off the target's last-known controller).
  */
@@ -32,7 +34,7 @@ val LegionsEnd = card("Legion's End") {
         "their hand and exiles all cards with that name from their hand and graveyard."
 
     spell {
-        target(TargetFilter.Creature.manaValueAtMost(2).opponentControls())
+        val target = target(TargetFilter.Creature.manaValueAtMost(2).opponentControls())
         val thatPlayer = Player.ControllerOf("target creature")
         effect = Effects.Pipeline {
             val chosen = gather(CardSource.ChosenTargets)
@@ -40,7 +42,8 @@ val LegionsEnd = card("Legion's End") {
             val creatures = gather(
                 CardSource.ControlledPermanents(
                     player = thatPlayer,
-                    filter = GameObjectFilter.Creature.namedFromVariable(chosenName),
+                    filter = GameObjectFilter.Creature.namedFromVariable(chosenName) or
+                        GameObjectFilter.Creature.withStatePredicate(StatePredicate.IsEntity(target)),
                 )
             )
             val hand = gather(CardSource.FromZone(Zone.HAND, player = thatPlayer))

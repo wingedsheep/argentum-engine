@@ -169,10 +169,14 @@ object PlayerProtectionRules {
             // elsewhere — and never a face-down source, which has no name (CR 708.2a).
             is ProtectionScope.ChosenCardName -> {
                 val chosen = ProtectionKeywords.chosenCardName(granter, scope.slot) ?: return false
-                val faceDown = if (sourceSnapshot != null) sourceSnapshot.wasFaceDown else if (onBattlefield) projected.isFaceDown(sourceId)
-                    else state.getEntity(sourceId)?.has<FaceDownComponent>() == true
-                val name = if (sourceSnapshot != null) sourceSnapshot.name else (if (onBattlefield) projected.getName(sourceId) else null) ?: card?.name
-                !faceDown && name.equals(chosen, ignoreCase = true)
+                val name = when {
+                    sourceSnapshot != null -> sourceSnapshot.name.takeUnless { sourceSnapshot.wasFaceDown }
+                    onBattlefield && projected.isFaceDown(sourceId) -> null
+                    else -> state.getEntity(sourceId)?.let {
+                        com.wingedsheep.engine.mechanics.ObjectNames.of(it, projected.getName(sourceId).takeIf { onBattlefield })
+                    }
+                }
+                com.wingedsheep.engine.mechanics.ObjectNames.share(name, chosen)
             }
         }
     }

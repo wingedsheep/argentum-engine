@@ -1,6 +1,8 @@
 package com.wingedsheep.engine.registry
 
+import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.model.CardDefinition
+import com.wingedsheep.sdk.scripting.CardNamePool
 
 /**
  * Registry for looking up card definitions by name.
@@ -132,19 +134,30 @@ class CardRegistry(private val parent: CardRegistry? = null) {
         if (parent == null) cardsByName.keys.toSet() else parent.allCardNames() + cardsByName.keys
 
     /**
-     * Get the names of every registered card whose type line includes Land (e.g. for
-     * Petrified Hamlet's "choose a land card name"). Unique names only.
+     * The card names a player may choose whose characteristics match [predicate] (CR 201.4a). Each
+     * name is judged by its own half or face ([choosableFaces]), so "Dusk // Dawn" offers two names
+     * and never the pair. An overlay only shadows definitions: a card the overlay redefines is read
+     * from the overlay alone, every other card from the parent.
      */
-    fun landCardNames(): Set<String> = namesWhere { it.isLand }
+    private fun namesWhere(predicate: (TypeLine) -> Boolean): Set<String> =
+        effectiveDefinitions().flatMap { choosableFaces(it) }
+            .filter { (_, typeLine) -> predicate(typeLine) }
+            .mapTo(linkedSetOf()) { it.first }
+
+    private fun effectiveDefinitions(): Sequence<CardDefinition> =
+        cardsByName.values.asSequence() +
+            parent?.effectiveDefinitions()?.filter { it.name !in cardsByName }.orEmpty()
 
     /**
-     * The registered names whose definition matches [predicate]. Unique names only. An overlay
-     * only shadows definitions: a name the overlay redefines is judged by the overlay's definition
-     * alone, every other name by the parent's.
+     * Every name of [definition] a player may choose, with the type line that decides whether it
+     * has the asked-for characteristics: each half of a split card but not both together (CR
+     * 201.4b), a modal double-faced card's back (CR 201.4d), and the alternative name of an
+     * adventurer, omen or preparation card (CR 201.4f). Transforming backs and flip halves are
+     * registered as definitions of their own.
      */
-    private fun namesWhere(predicate: (CardDefinition) -> Boolean): Set<String> {
-        val own = cardsByName.values.filter(predicate).map { it.name }.toSet()
-        return if (parent == null) own else own + parent.namesWhere(predicate).filter { it !in cardsByName }
+    private fun choosableFaces(definition: CardDefinition): List<Pair<String, TypeLine>> {
+        val faces = definition.cardFaces.map { it.name to it.typeLine }
+        return if (definition.isSplit) faces else listOf(definition.name to definition.typeLine) + faces
     }
 
     /**
@@ -152,15 +165,15 @@ class CardRegistry(private val parent: CardRegistry? = null) {
      * single place the pool-to-registry mapping lives, so every naming path (spell resolution,
      * land drop, leyline opening) offers the same option set.
      */
-    fun cardNamesIn(pool: com.wingedsheep.sdk.scripting.CardNamePool): Set<String> = when (pool) {
-        com.wingedsheep.sdk.scripting.CardNamePool.ANY -> allCardNames()
-        com.wingedsheep.sdk.scripting.CardNamePool.LAND -> landCardNames()
-        com.wingedsheep.sdk.scripting.CardNamePool.NONLAND -> namesWhere { !it.isLand }
-        com.wingedsheep.sdk.scripting.CardNamePool.NONBASIC_LAND -> namesWhere { it.isLand && !it.typeLine.isBasicLand }
-        com.wingedsheep.sdk.scripting.CardNamePool.ARTIFACT -> namesWhere { it.isArtifact }
-        com.wingedsheep.sdk.scripting.CardNamePool.NONARTIFACT_NONLAND -> namesWhere { !it.isArtifact && !it.isLand }
-        com.wingedsheep.sdk.scripting.CardNamePool.NONCREATURE_NONLAND -> namesWhere { !it.isCreature && !it.isLand }
-        com.wingedsheep.sdk.scripting.CardNamePool.CREATURE -> namesWhere { it.isCreature }
+    fun cardNamesIn(pool: CardNamePool): Set<String> = when (pool) {
+        CardNamePool.ANY -> namesWhere { true }
+        CardNamePool.LAND -> namesWhere { it.isLand }
+        CardNamePool.NONLAND -> namesWhere { !it.isLand }
+        CardNamePool.NONBASIC_LAND -> namesWhere { it.isLand && !it.isBasicLand }
+        CardNamePool.ARTIFACT -> namesWhere { it.isArtifact }
+        CardNamePool.NONARTIFACT_NONLAND -> namesWhere { !it.isArtifact && !it.isLand }
+        CardNamePool.NONCREATURE_NONLAND -> namesWhere { !it.isCreature && !it.isLand }
+        CardNamePool.CREATURE -> namesWhere { it.isCreature }
     }
 
     /**

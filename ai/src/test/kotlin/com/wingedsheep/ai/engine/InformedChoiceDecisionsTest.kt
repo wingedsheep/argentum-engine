@@ -15,6 +15,9 @@ import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.model.CardLayout
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import io.kotest.assertions.withClue
@@ -112,6 +115,33 @@ class InformedChoiceDecisionsTest : FunSpec({
         val after = ai(AiProfile.PRODUCTION_CHOICES, p1).respondToDecision(d.state, decision) as OptionChosenResponse
         // Hill Giant: sixteen copies at mana value 4 — the name a mill most likely hits for the most life.
         decision.options[after.optionIndex] shouldBe "Hill Giant"
+    }
+
+    test("naming a card reaches an opponent's split card through one of its halves") {
+        // Only the halves are offered, never "+1 Cheap // Zzz Dear". The pool opens with names that
+        // aren't registered cards themselves, which must not send the AI through every option.
+        val split = card("+1 Cheap // Zzz Dear") {
+            layout = CardLayout.SPLIT
+            face("+1 Cheap") { manaCost = "{R}"; typeLine = "Sorcery"; spell { effect = Effects.DrawCards(1) } }
+            face("Zzz Dear") { manaCost = "{6}{R}"; typeLine = "Sorcery"; spell { effect = Effects.DrawCards(3) } }
+        }
+        val splitRegistry = CardRegistry().apply { register(TestCards.all + split) }
+        val d = GameTestDriver().apply {
+            registerCards(TestCards.all + split)
+            initGame(Deck.of("Forest" to 40), Deck.of("Swamp" to 24, split.name to 16), skipMulligans = true, startingPlayer = 0)
+            passPriorityUntil(Step.PRECOMBAT_MAIN)
+        }
+        val p1 = d.player1
+        repeat(2) { d.putLandOnBattlefield(p1, "Forest") }
+        d.putCardOnTopOfLibrary(d.player2, "Swamp")
+        val weave = d.putCardInHand(p1, "Lammastide Weave")
+        d.castSpell(p1, weave, listOf(d.player2))
+        val decision = d.passUntilDecision(p1, ChooseOptionDecision::class.java)
+        decision.options.first() shouldBe "+1 Cheap"
+
+        val answer = AIPlayer.create(splitRegistry, p1, AiProfile.PRODUCTION_CHOICES)
+            .respondToDecision(d.state, decision) as OptionChosenResponse
+        decision.options[answer.optionIndex] shouldBe "Zzz Dear"
     }
 
     // Fasting: "If you would begin your draw step, you may skip that step instead. If you do, you
