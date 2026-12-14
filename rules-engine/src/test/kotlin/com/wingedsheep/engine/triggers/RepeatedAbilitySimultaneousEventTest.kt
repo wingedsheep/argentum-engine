@@ -1,6 +1,9 @@
 package com.wingedsheep.engine.triggers
 
+import com.wingedsheep.engine.core.CountersAddedEvent
 import com.wingedsheep.engine.core.Outcome
+import com.wingedsheep.engine.event.TriggerDetector
+import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.CounterType
@@ -93,9 +96,6 @@ class RepeatedAbilitySimultaneousEventTest : FunSpec({
             TriggeredAbility.create(trigger = Triggers.self.getsCounters(), effect = Effects.GainLife(1)), it,
         )
     }
-    val addCounters = instant("Add Counters") {
-        Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 2, it) then Effects.AddCounters(CounterType.CHARGE, 1, it)
-    }
     val wall = creature("Big Wall", 0, 8)
     val brittle = creature("Brittle Wall", 0, 3)
     val trampler = creature("Trampler", 4, 4, Keyword.TRAMPLE)
@@ -104,7 +104,7 @@ class RepeatedAbilitySimultaneousEventTest : FunSpec({
     fun driver() = GameTestDriver().also { d ->
         d.registerCards(
             TestCards.all + listOf<CardDefinition>(
-                will, aura, banner, giveDealer, giveBatch, giveCounterWatcher, addCounters, wall, brittle, trampler, bear,
+                will, aura, banner, giveDealer, giveBatch, giveCounterWatcher, wall, brittle, trampler, bear,
             )
         )
         d.initMirrorMatch(Deck.of("Plains" to 40), startingPlayer = 0)
@@ -159,18 +159,23 @@ class RepeatedAbilitySimultaneousEventTest : FunSpec({
         lifeFromCombat(trampler.name, 2, giveBatch.name, giveBatch.name) shouldBe 2
     }
 
-    test("gets counters twice: each instance triggers for each placement") {
+    test("gets counters twice: each instance triggers once with the sum of two kinds placed at once") {
         val d = driver()
         val creature = d.putCreatureOnBattlefield(d.player1, wall.name)
-        d.cast(giveCounterWatcher.name, creature)
-        d.cast(addCounters.name, creature)
-        val once = d.getLifeTotal(d.player1) - 20
+        repeat(2) { d.cast(giveCounterWatcher.name, creature) }
+        val evaluator = PredicateEvaluator(cardRegistry = null)
+        val detector = TriggerDetector(
+            d.cardRegistry, predicateEvaluator = evaluator, conditionEvaluator = evaluator.conditions,
+        )
 
-        val e = driver()
-        val twice = e.putCreatureOnBattlefield(e.player1, wall.name)
-        repeat(2) { e.cast(giveCounterWatcher.name, twice) }
-        e.cast(addCounters.name, twice)
+        val triggers = detector.detectTriggers(
+            d.state,
+            listOf(
+                CountersAddedEvent(creature, CounterType.PLUS_ONE_PLUS_ONE, 2, "", placedBy = d.player1),
+                CountersAddedEvent(creature, CounterType.CHARGE, 1, "", placedBy = d.player1),
+            ),
+        )
 
-        e.getLifeTotal(e.player1) - 20 shouldBe 2 * once
+        triggers.map { it.triggerContext.counterCount } shouldBe listOf(3, 3)
     }
 })
