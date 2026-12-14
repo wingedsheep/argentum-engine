@@ -3472,20 +3472,6 @@ class CastSpellEnumerator(
         )
     }
 
-    /**
-     * The largest generic discount [offer]'s "costs {N} less for each … this way" cost can give.
-     * A candidate that is itself a counted mana source (a mana dork tapped or sacrificed for the
-     * discount) can't also make its mana, so it is worth N − 1 over the sources already counted.
-     */
-    private fun maxOfferReduction(context: EnumerationContext, offer: SpellCostOffer): Int {
-        val reducingCost = offer.reducingCost ?: return 0
-        if (offer.reducingCandidates.isEmpty()) return 0
-        val manaSourceIds = context.availableManaSources.mapTo(HashSet()) { it.entityId }
-        val sourceCandidates = offer.reducingCandidates.count { it in manaSourceIds }
-        return (offer.reducingCandidates.size - sourceCandidates) * reducingCost.reductionPerUnit +
-            sourceCandidates * (reducingCost.reductionPerUnit - 1).coerceAtLeast(0)
-    }
-
     private fun enumerateSecondaryFace(
         context: EnumerationContext,
         cardId: EntityId,
@@ -3662,6 +3648,20 @@ internal fun priceKickedCast(
     return KickedCastPricing(
         kicked(basePricing.min), basePricing.byCount?.mapValues { kicked(it.value).toString() }, targetReqs,
     )
+}
+
+/**
+ * The largest generic discount [offer]'s "costs {N} less for each … this way" cost can give.
+ * A candidate that is itself a counted mana source (a mana dork tapped or sacrificed for the
+ * discount) can't also make its mana, so it is worth N − 1 over the sources already counted.
+ */
+internal fun maxOfferReduction(context: EnumerationContext, offer: SpellCostOffer): Int {
+    val reducingCost = offer.reducingCost ?: return 0
+    if (offer.reducingCandidates.isEmpty()) return 0
+    val manaSourceIds = context.availableManaSources.mapTo(HashSet()) { it.entityId }
+    val sourceCandidates = offer.reducingCandidates.count { it in manaSourceIds }
+    return (offer.reducingCandidates.size - sourceCandidates) * reducingCost.reductionPerUnit +
+        sourceCandidates * (reducingCost.reductionPerUnit - 1).coerceAtLeast(0)
 }
 
 /**

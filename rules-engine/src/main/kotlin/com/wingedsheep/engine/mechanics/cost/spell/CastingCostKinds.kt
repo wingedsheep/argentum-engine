@@ -361,6 +361,11 @@ internal object AnyNumberForCostReductionCostKind : SpellCostKind<AdditionalCost
                     .filter { it != env.castCardId }
         }
 
+    override fun present(
+        env: SpellCostEnumeration, cost: AdditionalCost.AnyNumberForCostReduction, candidates: List<EntityId>,
+    ): Pair<String, AdditionalCostData>? =
+        data(cost, candidates).takeIf { candidates.isNotEmpty() }?.let { it.description to it }
+
     /** The objects the caster chose for [cost], from the payment channel its action fills. */
     fun chosen(cost: AdditionalCost.AnyNumberForCostReduction, payment: AdditionalCostPayment?): List<EntityId> =
         when (cost.action) {

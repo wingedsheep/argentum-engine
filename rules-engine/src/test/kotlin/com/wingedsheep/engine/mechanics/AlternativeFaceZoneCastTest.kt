@@ -11,6 +11,8 @@ import com.wingedsheep.mtg.sets.definitions.blc.cards.ZinniaValleysVoice
 import com.wingedsheep.mtg.sets.definitions.dgm.cards.MelekIzzetParagon
 import com.wingedsheep.mtg.sets.definitions.dtk.cards.HedonistsTrove
 import com.wingedsheep.mtg.sets.definitions.eld.cards.EmberethShieldbreaker
+import com.wingedsheep.mtg.sets.definitions.hob.cards.MyPrecious
+import com.wingedsheep.mtg.sets.definitions.stx.cards.ExtusOriqOverlord
 import com.wingedsheep.mtg.sets.definitions.fin.cards.MidgarCityOfMako
 import com.wingedsheep.mtg.sets.definitions.mid.cards.LierDiscipleOfTheDrowned
 import com.wingedsheep.mtg.sets.definitions.ons.cards.FutureSight
@@ -53,7 +55,7 @@ class AlternativeFaceZoneCastTest : FunSpec({
     fun driver() = GameTestDriver().apply {
         registerCards(TestCards.all + listOf(
             EmberethShieldbreaker, StormshriekFeral, AugmenterPugilist, MidgarCityOfMako, LierDiscipleOfTheDrowned, ScottyMiracleWorker,
-            MelekIzzetParagon, FutureSight, FestivalOfEmbers, HedonistsTrove, ZinniaValleysVoice, mayhemLord, discard,
+            MelekIzzetParagon, FutureSight, FestivalOfEmbers, HedonistsTrove, ZinniaValleysVoice, MyPrecious, ExtusOriqOverlord, mayhemLord, discard,
         ))
         initMirrorMatch(deck = Deck.of("Swamp" to 40), skipMulligans = true, startingPlayer = 0)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
@@ -227,5 +229,49 @@ class AlternativeFaceZoneCastTest : FunSpec({
         d.state.getEntity(knight)!!.get<CommanderComponent>()!!.castsFromCommandZone shouldBe 2
         d.resolveAll()
         d.getGraveyard(d.player2) shouldContain rock
+    }
+
+    /** Allure of Power, My Precious's Adventure: "As an additional cost to cast this spell, sacrifice a creature." */
+    fun GameTestDriver.allureNeedsASacrifice(ring: EntityId) {
+        giveMana(player1, Color.BLACK, 2)
+        casts(ring).filter { it.affordable && (it.action as CastSpell).faceIndex == 0 } shouldBe emptyList()
+
+        val bears = putCreatureOnBattlefield(player1, "Grizzly Bears")
+        val offer = casts(ring).single { it.affordable && (it.action as CastSpell).faceIndex == 0 }
+        offer.additionalCostInfo!!.validSacrificeTargets shouldContain bears
+        submitSuccess((offer.action as CastSpell).copy(additionalCostPayment = AdditionalCostPayment(sacrificedPermanents = listOf(bears))))
+        getGraveyard(player1) + getExile(player1) shouldContain bears
+    }
+
+    test("an Adventure's own additional cost is asked for from the library, the graveyard and the command zone") {
+        driver().apply {
+            putPermanentOnBattlefield(player1, "Future Sight")
+            allureNeedsASacrifice(putCardOnTopOfLibrary(player1, "My Precious"))
+        }
+        driver().apply {
+            putPermanentOnBattlefield(player1, "Festival of Embers")
+            allureNeedsASacrifice(putCardInGraveyard(player1, "My Precious"))
+        }
+        driver().apply {
+            val ring = putCardInCommandZone(player1, "My Precious")
+            addComponent(ring, CommanderComponent(ownerId = player1))
+            allureNeedsASacrifice(ring)
+        }
+    }
+
+    test("Awaken the Blood Avatar counts the creatures it can sacrifice, with the commander tax") {
+        val d = driver()
+        val extus = d.putCardInCommandZone(d.player1, "Extus, Oriq Overlord")
+        d.addComponent(extus, CommanderComponent(ownerId = d.player1, castsFromCommandZone = 1))
+        val fodder = List(2) { d.putCreatureOnBattlefield(d.player1, "Grizzly Bears") }
+        d.giveMana(d.player1, Color.BLACK, 3)
+        d.giveMana(d.player1, Color.RED, 2)
+        d.casts(extus).filter { it.affordable } shouldBe emptyList()
+
+        d.giveMana(d.player1, Color.RED, 1) // {8}{B}{R} less {4}
+        val offer = d.casts(extus).single { it.affordable }
+        (offer.action as CastSpell).faceIndex shouldBe 0
+        offer.additionalCostInfo!!.genericBeforeReduction shouldBe 8
+        d.submitSuccess((offer.action as CastSpell).copy(additionalCostPayment = AdditionalCostPayment(sacrificedPermanents = fodder)))
     }
 })
