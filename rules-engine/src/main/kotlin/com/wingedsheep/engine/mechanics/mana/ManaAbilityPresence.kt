@@ -73,9 +73,7 @@ object ManaAbilityPresence {
                 it.entityId == entityId && it.ability.isManaAbility && it.ability.activateFromZone == Zone.BATTLEFIELD &&
                     !GrantDurationGate.activatedGrantLost(projected, it)
             }) return true
-        if (state.grantedStaticAbilities.any {
-                it.entityId == entityId && isTriggeredManaAbility(it.ability)
-            }) return true
+        if (projected.liveStaticGrantsOn(entityId).any(::isTriggeredManaAbility)) return true
 
         val nested = predicates.duringManaAbilityQuery(entityId)
         val permissions = CastPermissionUtils(registry, nested, nested.conditions)

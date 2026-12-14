@@ -6,7 +6,6 @@ import com.wingedsheep.engine.handlers.actions.spell.CastZoneResolver
 import com.wingedsheep.engine.mechanics.OnceOnlyActivationAllowance
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.components.battlefield.AbilityActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.ExileEntryTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
@@ -14,8 +13,7 @@ import com.wingedsheep.engine.state.components.battlefield.MayCastFromLinkedExil
 import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
-import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
+import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.sdk.model.CardScript
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ActivatedAbility
@@ -233,7 +231,7 @@ class LegalityKernel(
             val controller = projected.getController(entityId) ?: container.get<ControllerComponent>()?.playerId
             if (controller != playerId) continue
             val linked = container.get<LinkedExileComponent>() ?: continue
-            val grant = functioningStaticAbilities(state, entityId, container, playerId)
+            val grant = functioningStaticAbilities(state, entityId, playerId)
                 .firstNotNullOfOrNull { it as? GrantMayCastFromLinkedExile } ?: continue
             if (usableNow) {
                 if (grant.duringYourTurnOnly && !state.isActiveTurnFor(playerId)) continue
@@ -294,19 +292,10 @@ class LegalityKernel(
     private fun functioningStaticAbilities(
         state: GameState,
         entityId: EntityId,
-        container: ComponentContainer,
         controllerId: EntityId,
     ): Sequence<StaticAbility> {
-        val printed = if (container.has<FaceDownComponent>() || state.projectedState.hasLostAllAbilities(entityId)) {
-            emptyList()
-        } else {
-            container.get<CardComponent>()
-                ?.let { cardRegistry.getCard(it.cardDefinitionId) }
-                ?.let { RoomFaceStatics.activeStaticAbilities(container, it) }
-                ?: emptyList()
-        }
-        val granted = state.grantedStaticAbilities.asSequence().filter { it.entityId == entityId }.map { it.ability }
-        return (printed.asSequence() + granted).mapNotNull { ability ->
+        val printed = state.functioningPrintedStatics(entityId, cardRegistry)
+        return (printed.asSequence() + state.projectedState.liveStaticGrantsOn(entityId)).mapNotNull { ability ->
             if (ability !is ConditionalStaticAbility) ability
             else ability.ability.takeIf {
                 conditionEvaluator.evaluate(state, ability.condition, EffectContext(sourceId = entityId, controllerId = controllerId))

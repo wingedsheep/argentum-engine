@@ -126,7 +126,8 @@ class ConditionalUntapLimitsTest : FunSpec({
         val source = d.putPermanentOnBattlefield(me, widget.name)
         d.replaceState(d.state.updateEntity(source) { it.with(FaceDownComponent) }.copy(
             grantedStaticAbilities = listOf(GrantedStaticAbility(source,
-                UntapLimitPerStep(GameObjectFilter.Land.withSubtype("Forest"), 1), Duration.WhileSourceTapped(), source))))
+                UntapLimitPerStep(GameObjectFilter.Land.withSubtype("Forest"), 1), Duration.WhileSourceTapped(), source,
+                layerTimestamp = d.state.timestamp))))
         limits(d, ids).isEmpty() shouldBe true
         d.tapPermanent(source)
         d.replaceState(d.state.updateEntity(source) { it.with(TextReplacementComponent(listOf(

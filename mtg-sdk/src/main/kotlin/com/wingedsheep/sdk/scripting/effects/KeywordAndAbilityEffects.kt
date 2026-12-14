@@ -398,7 +398,8 @@ data class GrantEmbalmEffect(
  * @property duration How long the grant lasts
  * @property gainsAbility True for "[target] gains '…'". False when the card only states a quality of
  *   the target ("target creature can't be blocked by Walls this turn", detain): that isn't an ability
- *   of the object (CR 113.12), so "creatures with no abilities" still counts it
+ *   of the object (CR 113.12), so "creatures with no abilities" still counts it and a later "loses
+ *   all abilities" doesn't end it
  */
 @SerialName("GrantStaticAbility")
 @Serializable

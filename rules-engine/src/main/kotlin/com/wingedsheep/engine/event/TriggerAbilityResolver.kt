@@ -66,12 +66,15 @@ class TriggerAbilityResolver(
          * attachments — a departed permanent's, frozen on its exit snapshot ([LookBackGrants]).
          */
         attachmentGrants: List<TriggeredAbility>? = null,
-        /** False for a card with no characteristics, such as one exiled face down: only its grants count. */
-        printed: Boolean = true,
+        /**
+         * Whether the object has abilities of its own — printed, copied, or given to itself. One that
+         * is face down (CR 708.2) or lost them all has only what others give it and keep giving it.
+         */
+        ownAbilities: Boolean = hasOwnAbilities(state, entityId),
     ): List<TriggeredAbility> {
         // First check the AbilityRegistry (for manually registered abilities)
         val registryAbilities = abilityRegistry.getTriggeredAbilities(entityId, cardDefinitionId)
-        val base = if (!printed) {
+        val base = if (!ownAbilities) {
             emptyList()
         } else if (registryAbilities.isNotEmpty()) {
             registryAbilities
@@ -102,8 +105,7 @@ class TriggerAbilityResolver(
         // "This creature has '<triggered ability>' [as long as …]" — a Scope.Self GrantTriggeredAbility
         // on the permanent's own definition, optionally gated by a ConditionalStaticAbility.
         val selfGrantedAbilities =
-            if (state.projectedState.hasLostAllAbilities(entityId)) emptyList()
-            else getSelfGrantedTriggeredAbilities(entityId, state)
+            if (ownAbilities) getSelfGrantedTriggeredAbilities(entityId, state) else emptyList()
 
         // Generate ward triggered abilities from intrinsic keyword abilities and GrantWard
         val wardAbilities = getWardTriggeredAbilities(entityId, cardDefinitionId, state, statics)
@@ -149,14 +151,14 @@ class TriggerAbilityResolver(
 
         // Exalted (CR 702.83) — one "attacks alone" pump per instance: the printed keyword plus
         // one per exalted counter (CR 122.1b).
-        val exaltedAbilities = getExaltedTriggeredAbilities(entityId, cardDefinitionId, state)
+        val exaltedAbilities = getExaltedTriggeredAbilities(entityId, cardDefinitionId, state, ownAbilities)
 
         // Myriad (CR 702.116) — one "copy attacking each other opponent" trigger per instance.
-        val myriadAbilities = getMyriadTriggeredAbilities(entityId, cardDefinitionId, state)
+        val myriadAbilities = getMyriadTriggeredAbilities(entityId, cardDefinitionId, state, ownAbilities)
 
         // Ingest (CR 702.115) — one "that player exiles the top card of their library" combat
         // damage trigger per instance.
-        val ingestAbilities = getIngestTriggeredAbilities(entityId, cardDefinitionId, state)
+        val ingestAbilities = getIngestTriggeredAbilities(entityId, cardDefinitionId, state, ownAbilities)
 
         // Granted offspring (CR 702.175a) — a spell that gained offspring as it was cast and had the
         // cost paid becomes a permanent with the token-copy trigger no card prints.
@@ -186,7 +188,7 @@ class TriggerAbilityResolver(
             addAll(grantedOffspringAbilities)
             addAll(blitzAbilities)
         }
-        val copyAbilities = if (state.projectedState.hasLostAllAbilities(entityId)) emptyList()
+        val copyAbilities = if (!ownAbilities) emptyList()
             else state.getEntity(entityId)?.get<CardComponent>()?.copyTriggeredAbilities.orEmpty()
         val intrinsic = if (copyAbilities.isEmpty()) base else base + copyAbilities
         val combined = if (allGranted.isNotEmpty()) intrinsic + allGranted else intrinsic
@@ -194,6 +196,11 @@ class TriggerAbilityResolver(
         // Apply text replacement if the entity has one
         return combined.applyTextReplacement(textReplacement)
     }
+
+    /** See the `ownAbilities` parameter of [getTriggeredAbilities]. */
+    internal fun hasOwnAbilities(state: GameState, entityId: EntityId): Boolean =
+        !state.projectedState.hasLostAllAbilities(entityId) &&
+            state.getEntity(entityId)?.has<FaceDownComponent>() != true
 
     /**
      * Grant suspend's two exile triggers ([com.wingedsheep.sdk.scripting.Suspend.exileAbilities]:
@@ -271,138 +278,6 @@ class TriggerAbilityResolver(
         } else {
             emptyList()
         }
-
-    /**
-     * Variant of getTriggeredAbilities that uses pre-computed grant providers
-     * instead of scanning the battlefield for GrantTriggeredAbility.
-     * Reduces O(N^2) to O(N*P) where P = number of grant providers (typically 0-2).
-     */
-    fun getTriggeredAbilitiesWithProviders(
-        entityId: EntityId,
-        cardDefinitionId: String,
-        state: GameState,
-        grantProviders: List<TriggerIndex.GrantProviderEntry>,
-        statics: BattlefieldStaticsIndex = BattlefieldStaticsIndex.build(state, cardRegistry, predicateEvaluator = predicateEvaluator),
-    ): List<TriggeredAbility> {
-        // If the entity has lost all abilities (e.g., Deep Freeze), suppress its own triggered abilities
-        val hasLostAbilities = state.projectedState.hasLostAllAbilities(entityId)
-
-        val base = if (hasLostAbilities) {
-            emptyList()
-        } else {
-            val registryAbilities = abilityRegistry.getTriggeredAbilities(entityId, cardDefinitionId)
-            if (registryAbilities.isNotEmpty()) {
-                registryAbilities
-            } else {
-                val cardDef = cardRegistry.getCard(cardDefinitionId)
-                val classLevel = state.getEntity(entityId)?.get<ClassLevelComponent>()?.currentLevel
-                val topLevel = cardDef?.script?.effectiveTriggeredAbilities(classLevel) ?: emptyList()
-                val roomAbilities = getRoomFaceTriggeredAbilities(entityId, cardDef, state)
-                if (roomAbilities.isEmpty()) topLevel else topLevel + roomAbilities
-            }
-        }
-
-        // Same per-read "for as long as …" gate as the other lookup path above.
-        val strippedAt = state.projectedState.abilitiesStrippedAt(entityId)
-        val grantedAbilities = getResolvedGrants(entityId, state, strippedAt)
-
-        val staticGrantedAbilities = if (grantProviders.isNotEmpty()) {
-            getStaticGrantedFromProviders(entityId, state, grantProviders, strippedAt)
-        } else {
-            emptyList()
-        }
-        val attachedGrantedAbilities = getAttachedGrantedTriggeredAbilities(entityId, state, statics)
-        // "This creature has '<triggered ability>' [as long as …]" — a Scope.Self
-        // GrantTriggeredAbility on the permanent's own definition (Fire Nation Cadets installs
-        // firebendingAttackTrigger(2) this way while a Lesson is in the graveyard).
-        val selfGrantedAbilities = if (hasLostAbilities) emptyList()
-            else getSelfGrantedTriggeredAbilities(entityId, state)
-
-        // Ward and flanking (CR 702.25) judge an ability loss themselves: one another permanent
-        // gives survives an older loss (CR 613.7).
-        val wardAbilities = getWardTriggeredAbilities(entityId, cardDefinitionId, state, statics)
-        val flankingAbilities = getFlankingTriggeredAbilities(entityId, state)
-
-        // The Ring emblem's abilities belong to the emblem (a player object), not the creature, so
-        // they survive "loses all abilities" effects on the Ring-bearer (CR 701.54c).
-        val ringBearerAbilities = getRingBearerAbilities(entityId, state)
-
-        val suspendAbilities = getSuspendTriggeredAbilities(entityId, state)
-        val paradigmAbilities = getParadigmTriggeredAbilities(entityId, state)
-
-        // Every Siege on the battlefield has the defeat trigger (CR 310.12b), printed on none of
-        // them. Derived from the projected subtypes, so a permanent that becomes a Siege gains it
-        // and one that stops being a Siege loses it.
-        val siegeAbilities = getSiegeDefeatAbilities(entityId, state)
-
-        // Vanishing N (CR 702.63) — the upkeep countdown and the last-counter sacrifice are
-        // intrinsic to the keyword, printed on no card as separate lines. Derived from the
-        // projected keywords, so granted vanishing works and "loses all abilities" strips it.
-        val vanishingAbilities = getVanishingTriggeredAbilities(entityId, state)
-
-        // Fabricate N (CR 702.123) — the enters-the-battlefield choice is intrinsic to the keyword,
-        // printed on no card as a separate line. Same derivation shape as vanishing.
-        val fabricateAbilities = getFabricateTriggeredAbilities(entityId, cardDefinitionId, state)
-
-        // Renown N (CR 702.112) — the combat-damage trigger is intrinsic to the keyword, printed
-        // on no card as a separate line. One trigger per printed instance (gated on the projected
-        // keyword) plus one per granted `RENOWN_<n>` instance (Aragorn, Hornburg Hero).
-        val renownAbilities = getRenownTriggeredAbilities(entityId, cardDefinitionId, state)
-
-        // Bushido N (CR 702.45), rampage N (CR 702.23) and afflict N (CR 702.130) — the combat
-        // trigger is intrinsic to the keyword, printed on no card as a separate line. Printed
-        // instances as renown; a granted `BUSHIDO_<n>` (Sensei Golden-Tail) / `RAMPAGE_<n>` (Rapid
-        // Fire) adds one more trigger.
-        val bushidoAbilities = getBushidoTriggeredAbilities(entityId, cardDefinitionId, state) +
-            getRampageTriggeredAbilities(entityId, cardDefinitionId, state) +
-            getAfflictTriggeredAbilities(entityId, cardDefinitionId, state)
-
-        // Exalted (CR 702.83) — one "attacks alone" pump per instance: the printed keyword plus
-        // one per exalted counter (CR 122.1b).
-        val exaltedAbilities = getExaltedTriggeredAbilities(entityId, cardDefinitionId, state)
-
-        // Myriad (CR 702.116) — one "copy attacking each other opponent" trigger per instance.
-        val myriadAbilities = getMyriadTriggeredAbilities(entityId, cardDefinitionId, state)
-
-        // Ingest (CR 702.115) — one "that player exiles the top card of their library" combat
-        // damage trigger per instance.
-        val ingestAbilities = getIngestTriggeredAbilities(entityId, cardDefinitionId, state)
-
-        // Granted offspring (CR 702.175a) — a spell that gained offspring as it was cast and had the
-        // cost paid becomes a permanent with the token-copy trigger no card prints.
-        val grantedOffspringAbilities = getGrantedOffspringAbilities(entityId, state)
-
-        // Blitz (CR 702.152a) — "when this permanent dies, draw a card" while its blitz cost was paid.
-        val blitzAbilities = getBlitzTriggeredAbilities(entityId, state)
-
-        val allGranted = buildList {
-            addAll(grantedAbilities)
-            addAll(staticGrantedAbilities)
-            addAll(attachedGrantedAbilities)
-            addAll(selfGrantedAbilities)
-            addAll(wardAbilities)
-            addAll(flankingAbilities)
-            addAll(ringBearerAbilities)
-            addAll(suspendAbilities)
-            addAll(paradigmAbilities)
-            addAll(siegeAbilities)
-            addAll(vanishingAbilities)
-            addAll(fabricateAbilities)
-            addAll(renownAbilities)
-            addAll(bushidoAbilities)
-            addAll(exaltedAbilities)
-            addAll(myriadAbilities)
-            addAll(ingestAbilities)
-            addAll(grantedOffspringAbilities)
-            addAll(blitzAbilities)
-        }
-        val copyAbilities = if (state.projectedState.hasLostAllAbilities(entityId)) emptyList()
-            else state.getEntity(entityId)?.get<CardComponent>()?.copyTriggeredAbilities.orEmpty()
-        val intrinsic = if (copyAbilities.isEmpty()) base else base + copyAbilities
-        val combined = if (allGranted.isNotEmpty()) intrinsic + allGranted else intrinsic
-
-        return combined.applyTextReplacement(TextChanges.of(state, entityId))
-    }
 
     /**
      * The Ring emblem's cumulative triggered abilities (CR 701.54c) for [entityId] when it is a
@@ -616,6 +491,8 @@ class TriggerAbilityResolver(
             event.entityId, cardDefinitionId, state, statics, event.lastKnown?.textChanges,
             // A snapshot is the look-back: an attachment still on the battlefield now may not
             // have been there as the permanent left, and one that left with it is gone.
+            // This is the object that left; the state of whatever came back under its id says nothing.
+            ownAbilities = true,
             attachmentGrants = event.lastKnown?.let { it.lookBackGrants?.attachmentGrantedTriggers.orEmpty() },
         ).filterNot { it.id in currentCopyAbilityIds } + event.lastKnown?.copyTriggeredAbilities.orEmpty() +
             // A blitzed permanent's draw trigger, looked back to off the snapshot (CR 603.10a).
@@ -645,10 +522,8 @@ class TriggerAbilityResolver(
      * Each found ward produces a TriggeredAbility that fires on BecomesTargetEvent
      * by an opponent, with a WardCounterEffect for the appropriate cost.
      *
-     * Public because [TriggerDetector] indexes face-down permanents through this method alone, so
-     * ward is the only event-triggered family read off one while it is on the battlefield.
      */
-    fun getWardTriggeredAbilities(
+    internal fun getWardTriggeredAbilities(
         entityId: EntityId,
         cardDefinitionId: String,
         state: GameState,
@@ -711,14 +586,12 @@ class TriggerAbilityResolver(
         // animation with a Scope.Self GrantWard handed over by GrantStaticAbilityEffect. The layer
         // system already projects the WARD keyword through that record, so the trigger needs the
         // projected keyword too.
-        if (state.grantedStaticAbilities.isNotEmpty() && projected.hasKeyword(entityId, Keyword.WARD)) {
-            state.grantedStaticAbilities.forEachIndexed { index, grant ->
-                if (grant.entityId != entityId || grant.layerTimestamp == null) return@forEachIndexed
-                val ward = grant.ability as? GrantWard ?: return@forEachIndexed
-                if (ward.filter.scope !is Scope.Self) return@forEachIndexed
-                if (projected.abilityGrantLost(entityId, grant.layerTimestamp)) return@forEachIndexed
-                if (!GrantDurationGate.holds(state, entityId, grant.sourceId, grant.duration)) return@forEachIndexed
-                result.add(createWardTriggeredAbility(ward.cost, "gained_$index"))
+        if (projected.liveStaticGrants.isNotEmpty() && projected.hasKeyword(entityId, Keyword.WARD)) {
+            projected.liveStaticGrants.forEach { grant ->
+                if (grant.entityId != entityId || grant.layerTimestamp == null) return@forEach
+                val ward = grant.ability as? GrantWard ?: return@forEach
+                if (ward.filter.scope !is Scope.Self) return@forEach
+                result.add(createWardTriggeredAbility(ward.cost, "gained_${grant.layerTimestamp}"))
             }
         }
 
@@ -1009,13 +882,14 @@ class TriggerAbilityResolver(
         entityId: EntityId,
         cardDefinitionId: String,
         state: GameState,
+        ownAbilities: Boolean,
     ): List<TriggeredAbility> {
         val projected = state.projectedState
         if (!projected.hasKeyword(entityId, com.wingedsheep.sdk.core.Keyword.EXALTED)) return emptyList()
         val counters = state.getEntity(entityId)
             ?.get<com.wingedsheep.engine.state.components.battlefield.CountersComponent>()
             ?.getCount(com.wingedsheep.sdk.core.CounterType.EXALTED) ?: 0
-        val printed = if (!projected.hasLostAllAbilities(entityId) &&
+        val printed = if (ownAbilities &&
             cardRegistry.getCard(cardDefinitionId)?.keywords?.contains(com.wingedsheep.sdk.core.Keyword.EXALTED) == true
         ) 1 else 0
         val granted = projected.keywordGrantCount(entityId, com.wingedsheep.sdk.core.Keyword.EXALTED.name)
@@ -1033,10 +907,11 @@ class TriggerAbilityResolver(
         entityId: EntityId,
         cardDefinitionId: String,
         state: GameState,
+        ownAbilities: Boolean,
     ): List<TriggeredAbility> {
         val projected = state.projectedState
         if (!projected.hasKeyword(entityId, com.wingedsheep.sdk.core.Keyword.MYRIAD)) return emptyList()
-        val printed = if (projected.hasLostAllAbilities(entityId)) 0 else
+        val printed = if (!ownAbilities) 0 else
             cardRegistry.getCard(cardDefinitionId)?.let { com.wingedsheep.sdk.scripting.Myriad.printedCount(it) } ?: 0
         return List(maxOf(printed, 1)) { com.wingedsheep.sdk.scripting.Myriad.trigger(it) }
     }
@@ -1051,10 +926,11 @@ class TriggerAbilityResolver(
         entityId: EntityId,
         cardDefinitionId: String,
         state: GameState,
+        ownAbilities: Boolean,
     ): List<TriggeredAbility> {
         val projected = state.projectedState
         if (!projected.hasKeyword(entityId, com.wingedsheep.sdk.core.Keyword.INGEST)) return emptyList()
-        val printed = if (projected.hasLostAllAbilities(entityId)) 0 else
+        val printed = if (!ownAbilities) 0 else
             cardRegistry.getCard(cardDefinitionId)?.let { com.wingedsheep.sdk.scripting.Ingest.printedCount(it) } ?: 0
         return List(maxOf(printed, 1)) { com.wingedsheep.sdk.scripting.Ingest.trigger(it) }
     }

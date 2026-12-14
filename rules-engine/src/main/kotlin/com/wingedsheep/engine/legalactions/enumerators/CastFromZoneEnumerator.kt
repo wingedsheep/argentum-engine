@@ -3030,7 +3030,7 @@ class CastFromZoneEnumerator(
         // the same card be recast every time it died.
         val battlefield = state.getBattlefield()
         val graveyard = state.getZone(ZoneKey(playerId, Zone.GRAVEYARD))
-        for (grant in state.grantedStaticAbilities) {
+        for (grant in state.projectedState.liveStaticGrants) {
             val ability = grant.ability
             if (ability !is MayCastFromGraveyard) continue
             if (grantIsSpent(grant.entityId, ability)) continue
@@ -3042,9 +3042,7 @@ class CastFromZoneEnumerator(
                 grant.entityId == playerId -> permissions.add(GraveyardCastPermission(ability, grant.entityId, null))
                 grant.entityId in battlefield && controller == playerId ->
                     permissions.add(GraveyardCastPermission(ability, grant.entityId, null))
-                // The card's own gained permission goes with its abilities (Yixlid Jailer, CR 613.7).
-                grant.entityId in graveyard && !(grant.isAbility &&
-                    state.projectedState.graveyardGrantLost(grant.entityId, grant.layerTimestamp)) -> permissions.add(GraveyardCastPermission(ability, grant.entityId, grant.entityId))
+                grant.entityId in graveyard -> permissions.add(GraveyardCastPermission(ability, grant.entityId, grant.entityId))
             }
         }
 

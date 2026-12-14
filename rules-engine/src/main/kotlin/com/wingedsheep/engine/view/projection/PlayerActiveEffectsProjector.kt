@@ -27,7 +27,6 @@ import com.wingedsheep.engine.view.ClientPlayerEffect
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.sdk.scripting.AttackTax
 import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
 import com.wingedsheep.sdk.scripting.Duration
@@ -811,7 +810,7 @@ internal class PlayerActiveEffectsProjector(
      */
     private fun attackTaxGrants(state: GameState, playerId: EntityId): List<ClientPlayerEffect> =
         // Indexed among this player's own taxes, so an unrelated grant expiring doesn't renumber it.
-        state.grantedStaticAbilities.filter { it.entityId == playerId && it.ability is AttackTax }.mapIndexed { index, grant ->
+        state.projectedState.liveStaticGrants.filter { it.entityId == playerId && it.ability is AttackTax }.mapIndexed { index, grant ->
             val tax = grant.ability as AttackTax
             val description = if (grant.duration is Duration.Permanent) {
                 tax.description.replaceFirstChar { it.uppercase() }
@@ -832,10 +831,7 @@ internal class PlayerActiveEffectsProjector(
      * Dominance). The player holds it, so it shows on them rather than on any one permanent.
      */
     private fun targetLockGrants(state: GameState, playerId: EntityId, audience: Audience): List<ClientPlayerEffect> =
-        state.grantedStaticAbilities.filter {
-            it.entityId == playerId && it.ability is CardsInZonesCantBeTargeted &&
-                GrantDurationGate.holds(state, it.entityId, it.sourceId, it.duration)
-        }
+        state.projectedState.liveStaticGrants.filter { it.entityId == playerId && it.ability is CardsInZonesCantBeTargeted }
             .mapIndexed { index, grant ->
                 val lock = grant.ability as CardsInZonesCantBeTargeted
                 val text = pinnedLockDescription(state, playerId, lock, audience) ?: lock.description

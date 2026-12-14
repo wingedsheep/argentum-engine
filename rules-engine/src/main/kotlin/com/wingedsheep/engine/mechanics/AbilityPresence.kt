@@ -163,13 +163,7 @@ internal object AbilityPresence {
                 it.entityId == entityId && !projected.abilityGrantLost(entityId, it.timestamp) &&
                     !projected.graveyardGrantLost(entityId, it.timestamp)
             } ||
-            state.grantedStaticAbilities.any {
-                it.entityId == entityId && it.isAbility &&
-                    GrantDurationGate.holds(state, entityId, it.sourceId, it.duration) &&
-                    // Without a timestamp it mirrors a token's own static, gone with its other abilities.
-                    !projected.abilityGrantLost(entityId, it.layerTimestamp) &&
-                    !projected.graveyardGrantLost(entityId, it.layerTimestamp)
-            } ||
+            projected.liveStaticGrants.any { it.entityId == entityId && it.isAbility } ||
             state.grantedReplacementEffects.any { it.entityId == entityId && it.replacement.isOwnAbilityOfHolder() }
 
     /** A granted replacement about its holder alone is an ability it gained; any other is a floating rule. */

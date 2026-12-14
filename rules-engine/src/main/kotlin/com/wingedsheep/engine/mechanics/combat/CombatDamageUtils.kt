@@ -209,7 +209,7 @@ internal object CombatDamageUtils {
      * battlefield-scoped one on any permanent that covers the creature (Zilortha, Apex of Ikoria:
      * "for each non-Human creature you control, you may have that creature assign its combat
      * damage as though it weren't blocked"). Both read printed abilities and ones granted at
-     * runtime ([GameState.grantedStaticAbilities]). A face-down permanent has no abilities
+     * runtime ([ProjectedState.liveStaticGrants]). A face-down permanent has no abilities
      * (CR 708.2a), so it never *carries* the ability — but it can still be *covered* by a face-up
      * source's battlefield-scoped one.
      */

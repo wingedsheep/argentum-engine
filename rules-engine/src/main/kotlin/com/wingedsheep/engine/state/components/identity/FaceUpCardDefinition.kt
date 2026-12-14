@@ -5,6 +5,7 @@ import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.StaticAbility
 
 /**
  * The card definition whose text this permanent has, or null when it has none to read.
@@ -23,6 +24,19 @@ fun ComponentContainer.faceUpCardDefinition(cardRegistry: CardRegistry): CardDef
     if (has<FaceDownComponent>()) return null
     val card = get<CardComponent>() ?: return null
     return cardRegistry.getCard(card.cardDefinitionId)
+}
+
+/**
+ * The printed static abilities the battlefield permanent [entityId] has right now: its card's, those
+ * of the Class levels it reached and of its unlocked Room doors — none while it is face down
+ * (CR 708.2) or an effect says it loses all abilities. What effects gave it is
+ * [com.wingedsheep.engine.mechanics.layers.ProjectedState.liveStaticGrantsOn].
+ */
+fun GameState.functioningPrintedStatics(entityId: EntityId, cardRegistry: CardRegistry): List<StaticAbility> {
+    if (projectedState.hasLostAllAbilities(entityId)) return emptyList()
+    val container = getEntity(entityId) ?: return emptyList()
+    val definition = container.faceUpCardDefinition(cardRegistry) ?: return emptyList()
+    return RoomFaceStatics.activeStaticAbilities(container, definition)
 }
 
 /** [ComponentContainer.faceUpCardDefinition] for the entity [entityId]. */

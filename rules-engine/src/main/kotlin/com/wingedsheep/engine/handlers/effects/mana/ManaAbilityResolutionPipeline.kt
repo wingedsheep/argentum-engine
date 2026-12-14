@@ -19,6 +19,7 @@ import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.battlefield.chosenColor
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
+import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.EntityId
@@ -268,11 +269,10 @@ class ManaAbilityResolutionPipeline(
         // on and grants it to its controller for the turn.
         val holders: List<Pair<EntityId, AdditionalManaOnSourceTap>> =
             currentState.getBattlefield().flatMap { entityId ->
-                val cardDef = currentState.faceUpCardDefinition(entityId, cardRegistry)
-                cardDef?.script?.staticAbilities.orEmpty()
+                currentState.functioningPrintedStatics(entityId, cardRegistry)
                     .filterIsInstance<AdditionalManaOnSourceTap>()
                     .map { entityId to it }
-            } + currentState.grantedStaticAbilities.mapNotNull { granted ->
+            } + currentState.projectedState.liveStaticGrants.mapNotNull { granted ->
                 (granted.ability as? AdditionalManaOnSourceTap)?.let { granted.entityId to it }
             }
 

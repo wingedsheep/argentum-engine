@@ -1403,7 +1403,7 @@ object DamageUtils {
      * themselves are the same floating effects `MarkExileOnDeathExecutor` and
      * `CantBeRegeneratedExecutor` place.
      *
-     * Reads **granted** statics only ([GameState.grantedStaticAbilities]), the point-of-use shape
+     * Reads **granted** statics only (`ProjectedState.liveStaticGrants`), the point-of-use shape
      * `CombatDamageUtils` documents. No card prints this ability — Runesword grants it for a turn.
      * The printed "if a creature dealt damage by this creature this turn would die, exile it
      * instead" (Frostwielder, Kumano) is deliberately *not* this: its rulings need the source on the
@@ -1416,9 +1416,8 @@ object DamageUtils {
         targetCreatureId: EntityId
     ): GameState {
         if (targetCreatureId !in state.getBattlefield()) return state
-        val riders = state.grantedStaticAbilities
-            .filter { it.entityId == sourceId }
-            .mapNotNull { it.ability as? com.wingedsheep.sdk.scripting.CreaturesDamagedBySourceAreDoomed }
+        val riders = state.projectedState.liveStaticGrantsOn(sourceId)
+            .filterIsInstance<com.wingedsheep.sdk.scripting.CreaturesDamagedBySourceAreDoomed>()
         if (riders.isEmpty()) return state
 
         val controllerId = state.projectedState.getController(sourceId)

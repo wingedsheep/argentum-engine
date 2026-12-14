@@ -28,7 +28,7 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
 class TriggerAbilityResolverTest : FunSpec({
-    test("both lookup paths retain grant order, duplicate abilities, and the ungranted base list") {
+    test("the lookup retains grant order, duplicate abilities, and the ungranted base list") {
         fun ability(name: String) = TriggeredAbility(
             AbilityId(name), Triggers.self.dies().event,
             effect = LoseLifeEffect(1, EffectTarget.PlayerRef(Player.You)),
@@ -53,11 +53,9 @@ class TriggerAbilityResolverTest : FunSpec({
             zones = mapOf(zone to listOf(targetId)),
         )
         (resolver.getTriggeredAbilities(targetId, target.name, ungranted) === base) shouldBe true
-        (resolver.getTriggeredAbilitiesWithProviders(targetId, target.name, ungranted, emptyList()) === base) shouldBe true
 
         val fallback = TriggerAbilityResolver(registry, AbilityRegistry(), predicateEvaluator = PredicateEvaluator(cardRegistry = null))
         (fallback.getTriggeredAbilities(targetId, target.name, ungranted) === base) shouldBe true
-        (fallback.getTriggeredAbilitiesWithProviders(targetId, target.name, ungranted, emptyList()) === base) shouldBe true
 
         val granted = ungranted.copy(
             entities = ungranted.entities + (providerId to CardEntityFactory.create(provider, owner)),
@@ -71,10 +69,6 @@ class TriggerAbilityResolverTest : FunSpec({
         )
         val expected = base + listOf(temporary, temporary, static)
         resolver.getTriggeredAbilities(targetId, target.name, granted) shouldBe expected
-        resolver.getTriggeredAbilitiesWithProviders(
-            targetId, target.name, granted,
-            listOf(TriggerIndex.GrantProviderEntry(grant, owner, providerId)),
-        ) shouldBe expected
     }
 
     test("static grants evaluate their whole filter: a colour predicate gates both the trigger and the ward") {
@@ -104,16 +98,13 @@ class TriggerAbilityResolverTest : FunSpec({
             ),
             zones = mapOf(ZoneKey(owner, Zone.BATTLEFIELD) to listOf(blueId, greenId, providerId)),
         )
-        val providers = listOf(TriggerIndex.GrantProviderEntry(grant, owner, providerId))
         fun ids(list: List<TriggeredAbility>) = list.map { it.id }.filter { it == static.id }
 
         resolver.getTriggeredAbilities(blueId, blue.name, state).map { it.id } shouldContain static.id
-        resolver.getTriggeredAbilitiesWithProviders(blueId, blue.name, state, providers).map { it.id } shouldContain static.id
         resolver.getWardTriggeredAbilities(blueId, blue.name, state).size shouldBe 1
 
         for ((id, name) in listOf(greenId to green.name, providerId to provider.name)) {
             ids(resolver.getTriggeredAbilities(id, name, state)) shouldBe emptyList()
-            ids(resolver.getTriggeredAbilitiesWithProviders(id, name, state, providers)) shouldBe emptyList()
             resolver.getWardTriggeredAbilities(id, name, state) shouldBe emptyList()
         }
     }

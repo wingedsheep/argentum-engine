@@ -53,16 +53,12 @@ internal class SourceTriggerDoublers(
                 if (ability is AdditionalSourceTriggers) addIfActive(state, permanentId, controllerId, ability, doublers)
             }
         }
-        if (state.grantedStaticAbilities.isNotEmpty()) {
+        if (projected.liveStaticGrants.isNotEmpty()) {
             val battlefield = state.getBattlefield().toSet()
-            for (grant in state.grantedStaticAbilities) {
+            for (grant in projected.liveStaticGrants) {
                 val ability = grant.ability as? AdditionalSourceTriggers ?: continue
                 val holderId = grant.entityId
-                if (holderId !in battlefield || projected.hasLostAllAbilities(holderId)) continue
-                // A record mirroring a token's own statics (no layer timestamp) is a printed-style
-                // ability and is gone face down; an ability gained from an effect is not.
-                if (grant.layerTimestamp == null && state.getEntity(holderId)?.has<FaceDownComponent>() == true) continue
-                if (!GrantDurationGate.holds(state, holderId, grant.sourceId, grant.duration)) continue
+                if (holderId !in battlefield) continue
                 val controllerId = projected.getController(holderId) ?: continue
                 addIfActive(state, holderId, controllerId, ability, doublers)
             }

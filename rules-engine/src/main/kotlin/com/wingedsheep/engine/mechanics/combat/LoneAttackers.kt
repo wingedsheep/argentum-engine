@@ -3,8 +3,7 @@ package com.wingedsheep.engine.mechanics.combat
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CanOnlyAttackAlone
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
@@ -27,16 +26,12 @@ object LoneAttackers {
 
     /**
      * Whether [entityId] carries the restriction. Printed on its card or granted to it (a token's
-     * abilities arrive as granted static abilities); a face-down creature has no abilities (CR
-     * 708.2) and neither does one that lost them all.
+     * abilities arrive as granted static abilities); a face-down creature has no printed abilities (CR
+     * 708.2) and neither does one that lost them all, but either keeps one it gained since.
      */
     fun isLoneOnly(state: GameState, projected: ProjectedState, entityId: EntityId, cardRegistry: CardRegistry): Boolean {
-        val container = state.getEntity(entityId) ?: return false
-        if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(entityId)) return false
-        val card = container.get<CardComponent>() ?: return false
-        val printed = cardRegistry.getCard(card.cardDefinitionId)?.staticAbilities.orEmpty()
-        val granted = state.grantedStaticAbilities.filter { it.entityId == entityId }.map { it.ability }
-        return (printed + granted).any { it is CanOnlyAttackAlone && it.filter.scope is Scope.Self }
+        val printed = state.functioningPrintedStatics(entityId, cardRegistry)
+        return (printed + projected.liveStaticGrantsOn(entityId)).any { it is CanOnlyAttackAlone && it.filter.scope is Scope.Self }
     }
 
     /** The creatures of [candidates] that can only attack alone, in their order. */

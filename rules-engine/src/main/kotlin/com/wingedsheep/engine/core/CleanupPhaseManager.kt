@@ -39,7 +39,6 @@ import com.wingedsheep.engine.state.components.battlefield.ExertedThisTurnCompon
 import com.wingedsheep.engine.state.components.battlefield.DamageUnpreventableThisTurnComponent
 import com.wingedsheep.engine.state.components.combat.PlayerAttackersThisTurnComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.engine.state.components.identity.CopyOfComponent
 import com.wingedsheep.engine.state.components.identity.PlayWithoutPayingCostComponent
 import com.wingedsheep.engine.state.components.identity.PlayWithAdditionalCostComponent
@@ -47,6 +46,7 @@ import com.wingedsheep.engine.state.components.identity.RevertCopyAtEndOfTurnCom
 import com.wingedsheep.engine.state.components.identity.RevertCopyAtNextEndStepComponent
 import com.wingedsheep.engine.state.components.identity.RevertCopyAtYourNextTurnComponent
 import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
+import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.state.components.player.SkippingCombatPhaseComponent
 import com.wingedsheep.engine.state.components.player.AdditionalPhasesComponent
 import com.wingedsheep.engine.state.components.player.PlayerCountersRemovedThisTurnComponent
@@ -1593,16 +1593,8 @@ class CleanupPhaseManager(
             cardRegistry: CardRegistry,
             entityId: EntityId,
         ): Boolean {
-            val container = state.getEntity(entityId) ?: return false
-            val cardDef = container.get<CardComponent>()
-                ?.let { cardRegistry.getCard(it.cardDefinitionId) }
-            val printed = cardDef != null &&
-                RoomFaceStatics.activeStaticAbilities(container, cardDef)
-                    .any { it is DamagePersistsThroughCleanup }
-            if (printed) return true
-            return state.grantedStaticAbilities.any {
-                it.entityId == entityId && it.ability is DamagePersistsThroughCleanup
-            }
+            return state.functioningPrintedStatics(entityId, cardRegistry).any { it is DamagePersistsThroughCleanup } ||
+                state.projectedState.liveStaticGrantsOn(entityId).any { it is DamagePersistsThroughCleanup }
         }
     }
 }

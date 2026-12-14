@@ -100,7 +100,8 @@ class PersistentUntapStepSkipTest : FunSpec({
     test("grants honor duration and survive state serialization on face-down holders") {
         val d = driver(); val me = d.activePlayer!!; val source = d.putPermanentOnBattlefield(me, "Forest")
         d.replaceState(d.state.updateEntity(source) { it.with(FaceDownComponent) }.copy(
-            grantedStaticAbilities = listOf(GrantedStaticAbility(source, SkipStepOrPhase(TurnPart.UNTAP_STEP, Player.Each), Duration.WhileSourceTapped(), source))))
+            grantedStaticAbilities = listOf(GrantedStaticAbility(source, SkipStepOrPhase(TurnPart.UNTAP_STEP, Player.Each), Duration.WhileSourceTapped(), source,
+                layerTimestamp = d.state.timestamp))))
         skips(d, me) shouldBe false; d.tapPermanent(source); skips(d, me) shouldBe true
         val json = Json { serializersModule = engineSerializersModule; allowStructuredMapKeys = true }
         d.replaceState(json.decodeFromString<GameState>(json.encodeToString(d.state)))

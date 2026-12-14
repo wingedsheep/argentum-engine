@@ -16,6 +16,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
+import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.EntityId
@@ -278,14 +279,10 @@ object CombatMath {
         attacker: EntityId,
         cardRegistry: CardRegistry,
     ): Boolean {
-        if (projected.hasLostAllAbilities(attacker)) return false
         fun CantBeBlockedUnlessAllDefendersBlock.onSelf() =
             filter.scope is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self
-        val printed = state.getEntity(attacker)?.faceUpCardDefinition(cardRegistry)?.staticAbilities.orEmpty()
+        return (state.functioningPrintedStatics(attacker, cardRegistry) + projected.liveStaticGrantsOn(attacker))
             .any { it is CantBeBlockedUnlessAllDefendersBlock && it.onSelf() }
-        return printed || state.grantedStaticAbilities.any {
-            it.entityId == attacker && (it.ability as? CantBeBlockedUnlessAllDefendersBlock)?.onSelf() == true
-        }
     }
 
     /**

@@ -34,9 +34,9 @@ class FloatingMultiBlockTest : FunSpec({
     }
     fun GameTestDriver.rules() = BlockStaticRules(state, cardRegistry, services.predicateEvaluator)
     fun GameTestDriver.grant(to: EntityId, ability: StaticAbility, duration: Duration = Duration.EndOfTurn,
-                             source: EntityId = to) {
+                             source: EntityId = to, gainsAbility: Boolean = true) {
         val result = services.effectExecutorRegistry.execute(state,
-            Effects.GrantStaticAbility(ability, EffectTarget.ContextTarget(0), duration),
+            Effects.GrantStaticAbility(ability, EffectTarget.ContextTarget(0), duration, gainsAbility),
             EffectContext(sourceId = source, controllerId = activePlayer!!, targets = listOf(com.wingedsheep.engine.state.components.stack.ChosenTarget.Permanent(to))))
         result.error shouldBe null; result.events shouldBe listOf(StaticAbilityGrantedEvent(to))
         replaceState(result.state)
@@ -178,13 +178,15 @@ class FloatingMultiBlockTest : FunSpec({
         d.declareBlockers(opp,emptyMap()).error shouldNotBe null
         d.declareBlockers(opp,mapOf(other to listOf(a))).error shouldBe null
     }
-    test("resolved combat rules survive removing the target's abilities") {
+    test("combat rules an effect only states survive removing the target's abilities, gained ones don't") {
         val d=driver();val me=d.activePlayer!!;val opp=d.getOpponent(me)
         val w=d.putCreatureOnBattlefield(opp,wall.name)
-        d.grant(w,CanBlockAnyNumber());d.grant(w,MustBlockEachAttacker())
+        d.grant(w,CanBlockAnyNumber(),gainsAbility=false);d.grant(w,MustBlockEachAttacker(),gainsAbility=false)
+        d.grant(w,MustBlockEachAttacker());d.rules().eachRequirementCount(w) shouldBe 2
         val result=d.services.effectExecutorRegistry.execute(d.state,Effects.RemoveAllAbilities(EffectTarget.Self),
             EffectContext(sourceId=w,controllerId=opp));d.replaceState(result.state)
         d.rules().maxBlocks(w) shouldBe Int.MAX_VALUE;d.rules().mustBlockEach(w) shouldBe true
+        d.rules().eachRequirementCount(w) shouldBe 1
     }
     test("defending-controller predicate covers all multiplayer defenders before attacks and honors attack mode") {
         val d=GameTestDriver();d.registerCards(TestCards.all+listOf(wall))

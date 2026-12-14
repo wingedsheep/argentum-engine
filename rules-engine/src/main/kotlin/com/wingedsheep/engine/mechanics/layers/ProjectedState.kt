@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.layers
 
+import com.wingedsheep.engine.event.GrantedStaticAbility
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -8,6 +9,7 @@ import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Supertype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
@@ -631,6 +633,30 @@ class ProjectedState(
             if (isManaAbility) projectedValues[entityId]?.lostManaAbilitiesTimestamp else abilitiesStrippedAt(entityId)
         return !GrantDurationGate.survivesAbilityLoss(grantTimestamp, lostAt)
     }
+
+    /**
+     * The static abilities resolved effects handed out ([GameState.grantedStaticAbilities]) that
+     * work right now: each one's "for as long as …" duration holds, and its holder still has it. A
+     * later "loses all abilities" effect takes a gained ability (CR 613.7), as a later "Cards in
+     * graveyards lose all abilities" takes a graveyard card's; a record mirroring a token's own
+     * static goes with any removal and while the token is face down. What an effect only states about
+     * the object ("can't be blocked this turn") is no ability of it (CR 113.12) and stays, and so
+     * does a rule a player holds. Every point-of-use reader of granted statics asks this, never the
+     * raw store.
+     */
+    val liveStaticGrants: List<GrantedStaticAbility> by lazy(LazyThreadSafetyMode.NONE) {
+        val grants = baseState.grantedStaticAbilities
+        if (grants.isEmpty()) grants else grants.filter { grant ->
+            GrantDurationGate.holds(baseState, grant.entityId, grant.sourceId, grant.duration) &&
+                (!grant.isAbility || !abilityGrantLost(grant.entityId, grant.layerTimestamp) &&
+                    !graveyardGrantLost(grant.entityId, grant.layerTimestamp))
+        }
+    }
+
+    /** The [liveStaticGrants] held by [entityId]. */
+    fun liveStaticGrantsOn(entityId: EntityId): List<StaticAbility> =
+        if (liveStaticGrants.isEmpty()) emptyList()
+        else liveStaticGrants.filter { it.entityId == entityId }.map { it.ability }
 
     /**
      * [abilityGrantLost] for an ability a static of [granterId] — a permanent or an emblem — gives a

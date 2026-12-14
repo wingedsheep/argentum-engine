@@ -3,6 +3,7 @@ package com.wingedsheep.engine.legalactions.utils
 import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.state.components.battlefield.liveStaticAbilities
+import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.state.manaAbilitySourceAllowed
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.AlternativeCostType
@@ -30,7 +31,6 @@ import com.wingedsheep.engine.state.components.battlefield.CastFromTopOfLibraryU
 import com.wingedsheep.engine.state.components.battlefield.EnteredThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.GraveyardPlayPermissionUsedComponent
 import com.wingedsheep.engine.state.components.battlefield.LoyaltyAllowance
-import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.battlefield.TimestampComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
@@ -860,15 +860,9 @@ class CastPermissionUtils(
                 else -> true
             }
             // Printed static abilities (from the card definition), plus any granted to this entity
-            // via GameState.grantedStaticAbilities (tokens have no CardDefinition — Firion's copy).
-            val card = state.getEntity(entityId)?.get<CardComponent>()
-            val classLevel = state.getEntity(entityId)
-                ?.get<com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent>()?.currentLevel
-            val printed = card?.let { cardRegistry.getCard(it.cardDefinitionId) }
-                ?.script?.effectiveStaticAbilities(classLevel).orEmpty()
-            val granted = state.grantedStaticAbilities
-                .filter { it.entityId == entityId }
-                .map { it.ability }
+            // (tokens have no CardDefinition — Firion's copy).
+            val printed = state.functioningPrintedStatics(entityId, cardRegistry)
+            val granted = state.projectedState.liveStaticGrantsOn(entityId)
             for (ability in printed + granted) {
                 when (ability) {
                     is com.wingedsheep.sdk.scripting.ConditionalStaticAbility -> {
@@ -1372,18 +1366,11 @@ class CastPermissionUtils(
         }
         // Granted statics (GameState.grantedStaticAbilities) — same semantics as printed,
         // anchored to the holder entity instead of a card definition.
-        for (grant in state.grantedStaticAbilities) {
+        for (grant in projected.liveStaticGrants) {
             val prevent = grant.ability as? PreventActivatedAbilities ?: continue
             if (!prevent.abilities.covers(abilityIsManaAbility, abilityIsLoyaltyAbility)) continue
             if (!sourceOnBattlefield && !prevent.anyZone) continue
             if (!state.getBattlefield().contains(grant.entityId)) continue
-            // Per-frame gate for conditional durations — the mirror of StateProjector's gate
-            // for floating effects. EndedDurationExpiryCheck supplies the one-way latch.
-            if (grant.duration is Duration.WhileAffectedTapped &&
-                state.getEntity(grant.entityId)?.has<TappedComponent>() != true
-            ) {
-                continue
-            }
             val holderController = projected.getController(grant.entityId)
                 ?: state.getEntity(grant.entityId)?.get<ControllerComponent>()?.playerId
                 ?: continue
@@ -1495,7 +1482,7 @@ class CastPermissionUtils(
         // player can't … activate abilities" is `PlayersCantActivateAbilities(affected = You)`
         // held by the target opponent, so the holder is its "you". Only player-anchored grants are
         // read here; no card grants this prohibition onto a permanent.
-        for (grant in state.grantedStaticAbilities) {
+        for (grant in projected.liveStaticGrants) {
             val sa = grant.ability as? PlayersCantActivateAbilities ?: continue
             if (grant.entityId !in state.turnOrder) continue
             if (forbids(sa, grant.entityId, grant.entityId)) return true
@@ -1644,10 +1631,8 @@ class CastPermissionUtils(
                 consider(sourceId, ability)
             }
         }
-        for (grant in state.grantedStaticAbilities) {
-            if (grant.entityId !in state.getBattlefield() || projected.hasLostAllAbilities(grant.entityId)) continue
-            if (!com.wingedsheep.engine.mechanics.durations.GrantDurationGate.holds(
-                    state, grant.entityId, grant.sourceId, grant.duration)) continue
+        for (grant in projected.liveStaticGrants) {
+            if (grant.entityId !in state.getBattlefield()) continue
             consider(grant.entityId, grant.ability)
         }
     }
@@ -1681,7 +1666,7 @@ class CastPermissionUtils(
             val ability = (raw as? ConditionalStaticAbility)?.ability ?: raw
             return ability is GrantActivatedAbility && ability.recipientZone == zone
         }
-        if (state.grantedStaticAbilities.any { grantsInZone(it.ability) }) return true
+        if (state.projectedState.liveStaticGrants.any { grantsInZone(it.ability) }) return true
         return state.getBattlefield().any { id ->
             val container = state.getEntity(id) ?: return@any false
             val card = container.get<CardComponent>() ?: return@any false
@@ -1862,14 +1847,10 @@ class CastPermissionUtils(
         projected: ProjectedState = state.projectedState,
     ): List<StaticGrantedAbility> {
         val result = mutableListOf<StaticGrantedAbility>()
-        for (grantedStatic in state.grantedStaticAbilities) {
+        for (grantedStatic in projected.liveStaticGrants) {
             val grantAbility = grantedStatic.ability as? GrantActivatedAbility ?: continue
             val granterId = grantedStatic.entityId
-            val granter = state.getEntity(granterId) ?: continue
             if (!state.getBattlefield().contains(granterId)) continue
-            if (granter.has<FaceDownComponent>()) continue
-            // The granter may have lost the granting static itself.
-            if (projected.abilityGrantLost(granterId, grantedStatic.layerTimestamp)) continue
             if (grantReaches(state, projected, granterId, grantAbility, entityId, grantedStatic.layerTimestamp)) {
                 result.add(StaticGrantedAbility(grantAbility.ability, granterId))
             }

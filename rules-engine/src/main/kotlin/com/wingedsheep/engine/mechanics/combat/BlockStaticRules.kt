@@ -2,7 +2,6 @@ package com.wingedsheep.engine.mechanics.combat
 
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
-import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -52,13 +51,9 @@ class BlockStaticRules(
                 }
             }
         }
-        // These resolved grants change combat rules rather than the holder's characteristics.
-        // Removing its abilities does not end a fixed-duration rule permission/requirement.
-        for (grant in state.grantedStaticAbilities) {
+        for (grant in projected.liveStaticGrants) {
             if (grant.entityId !in battlefield && grant.entityId !in state.turnOrder) continue
-            if (GrantDurationGate.holds(state, grant.entityId, grant.sourceId, grant.duration)) {
-                collect(grant.entityId, grant.ability)
-            }
+            collect(grant.entityId, grant.ability)
         }
     }
 

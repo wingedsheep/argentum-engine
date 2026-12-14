@@ -453,7 +453,7 @@ class CastZoneResolver(
         // this card from your graveyard'" (Case of the Uneaten Feast), whose affected set is fixed
         // when the ability resolves (CR 611.2c), so a card that arrives later this turn is not
         // covered. Kept in step with the same split in `CastFromZoneEnumerator.enumerateGraveyardCast`.
-        for (grant in state.grantedStaticAbilities) {
+        for (grant in state.projectedState.liveStaticGrants) {
             val sa = grant.ability
             if (sa !is MayCastFromGraveyard) continue
             val anchor = state.getEntity(grant.entityId) ?: continue
@@ -464,9 +464,6 @@ class CastZoneResolver(
             // creature card in the yard. Kept in step with `enumerateGraveyardCast`.
             val playerWide = grant.entityId == playerId || (grant.entityId in battlefield && controller == playerId)
             if (!playerWide && grant.entityId != cardId) continue
-            // The card's own gained permission goes with its abilities (Yixlid Jailer, CR 613.7).
-            if (!playerWide && grant.isAbility &&
-                state.projectedState.graveyardGrantLost(cardId, grant.layerTimestamp)) continue
             if (mayCastFromGraveyardGrantApplies(state, playerId, cardId, sa, grant.entityId)) {
                 matches.add(GraveyardCastGrant(grant.entityId, sa, oneShot = grant.takeIf { it.duration is Duration.NextUse }))
             }

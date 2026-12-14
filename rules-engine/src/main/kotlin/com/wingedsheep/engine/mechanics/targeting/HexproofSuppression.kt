@@ -5,7 +5,6 @@ import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.state.components.battlefield.SuppressesHexproofForGroupComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.model.EntityId
@@ -75,15 +74,14 @@ object HexproofSuppression {
                 ?.get<SuppressesHexproofForGroupComponent>() ?: return@mapNotNull null
             Suppressor(suppressorId, casterId, component.filters, component.players)
         }
-        if (state.grantedStaticAbilities.isEmpty()) return printed
-        val granted = state.grantedStaticAbilities.asSequence().mapNotNull { grant ->
+        if (projected.liveStaticGrants.isEmpty()) return printed
+        val granted = projected.liveStaticGrants.asSequence().mapNotNull { grant ->
             val ability = grant.ability as? SuppressHexproofForGroup ?: return@mapNotNull null
             val holder = grant.entityId
             val isPlayer = holder in state.turnOrder
-            if (!isPlayer && (holder !in battlefield || projected.hasLostAllAbilities(holder))) return@mapNotNull null
+            if (!isPlayer && holder !in battlefield) return@mapNotNull null
             val you = if (isPlayer) holder else projected.getController(holder)
             if (you != casterId) return@mapNotNull null
-            if (!GrantDurationGate.holds(state, holder, grant.sourceId, grant.duration)) return@mapNotNull null
             Suppressor(holder, you, listOf(ability.filter), listOfNotNull(ability.players))
         }
         return printed + granted
