@@ -45,6 +45,7 @@ import com.wingedsheep.sdk.scripting.GrantCardType
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.RemoveKeywordStatic
 import com.wingedsheep.sdk.scripting.GrantWard
+import com.wingedsheep.sdk.scripting.SetBasePowerToughnessDynamicStatic
 import com.wingedsheep.sdk.scripting.SetBasePowerToughnessStatic
 import com.wingedsheep.sdk.scripting.PlayersCantActivateAbilities
 import com.wingedsheep.sdk.scripting.PlayersCantCastSpells
@@ -232,6 +233,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.targets.TargetSpellOrPermanent
 import com.wingedsheep.sdk.scripting.values.Aggregation
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
+import com.wingedsheep.sdk.scripting.values.EntityNumericProperty
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -278,6 +280,16 @@ enum class TargetPolarity {
  */
 data class HostSplit(val trait: HostTrait, val whenIs: TargetPolarity, val otherwise: TargetPolarity) {
     fun polarityFor(hostHasTrait: Boolean): TargetPolarity = if (hostHasTrait) whenIs else otherwise
+}
+
+/**
+ * Which hosts an Aura that raises a body on its host ([TargetPolarityAnalyzer.animatesHost]) does
+ * something for. Animate Artifact's "as long as enchanted artifact isn't a creature" [skipsCreatures],
+ * and a body "equal to its mana value" ([sizedByManaValue]) kills a host with mana value 0.
+ */
+data class HostAnimation(val skipsCreatures: Boolean, val sizedByManaValue: Boolean) {
+    fun raisesBody(projected: ProjectedState, entityId: EntityId, manaValue: Int): Boolean =
+        !(skipsCreatures && projected.isCreature(entityId)) && !(sizedByManaValue && manaValue == 0)
 }
 
 /** What a [HostSplit] asks of a candidate host, read off its projected characteristics. */
@@ -3584,17 +3596,41 @@ object TargetPolarityAnalyzer {
 
     /**
      * Whether [statics] make the attached permanent a creature with a real body: a "CREATURE"
-     * [GrantCardType] on the host beside a [SetBasePowerToughnessStatic] of at least 2/2 on it, or
-     * an [AnimateLandGroup] over the host ("Enchanted land is a 2/2 blue Elemental creature with
-     * flying. It's still a land." — the Zendikons), which sets type and body together.
+     * [GrantCardType] on the host beside a [SetBasePowerToughnessStatic] of at least 2/2 on it or a
+     * [SetBasePowerToughnessDynamicStatic] sized by the board ("power and toughness each equal to its
+     * mana value", Animate Artifact), or an [AnimateLandGroup] over the host ("Enchanted land is a 2/2
+     * blue Elemental creature with flying. It's still a land." — the Zendikons), which sets type and
+     * body together. The parts may sit in one [CompositeStaticAbility].
      */
-    internal fun animatesHost(statics: List<StaticAbility>): Boolean =
-        statics.any { it is AnimateLandGroup && it.filter.scope == Scope.AttachedTo && it.power >= 1 && it.toughness >= 1 } ||
-        statics.any { it is GrantCardType && it.cardType == "CREATURE" && it.filter.scope == Scope.AttachedTo } &&
-            statics.any {
-                it is SetBasePowerToughnessStatic && it.filter.scope == Scope.AttachedTo &&
-                    (it.power ?: 0) >= 2 && (it.toughness ?: 0) >= 2
+    internal fun animatesHost(statics: List<StaticAbility>): Boolean {
+        val parts = statics.flatMap { if (it is CompositeStaticAbility) it.abilities else listOf(it) }
+        return parts.any { it is AnimateLandGroup && it.filter.scope == Scope.AttachedTo && it.power >= 1 && it.toughness >= 1 } ||
+            parts.any { it is GrantCardType && it.cardType == "CREATURE" && reachesHost(it.filter) } &&
+            parts.any {
+                (it is SetBasePowerToughnessStatic && reachesHost(it.filter) &&
+                    (it.power ?: 0) >= 2 && (it.toughness ?: 0) >= 2) ||
+                    (it is SetBasePowerToughnessDynamicStatic && reachesHost(it.filter))
             }
+    }
+
+    /** What [card] asks of the host it animates, or null when it is no such Aura. */
+    fun hostAnimation(card: CardDefinition): HostAnimation? {
+        if (card.script.auraTarget == null || !animatesHost(card.script.staticAbilities)) return null
+        val parts = card.script.staticAbilities.flatMap { if (it is CompositeStaticAbility) it.abilities else listOf(it) }
+        return HostAnimation(
+            skipsCreatures = parts.any { part ->
+                part is GrantCardType && part.cardType == "CREATURE" &&
+                    part.filter.baseFilter.cardPredicates.any {
+                        it == CardPredicate.IsNoncreature || it == CardPredicate.Not(CardPredicate.IsCreature)
+                    }
+            },
+            sizedByManaValue = parts.any {
+                it is SetBasePowerToughnessDynamicStatic && it.toughness == DynamicAmount.EntityProperty(
+                    EffectTarget.AffectedEntity, EntityNumericProperty.ManaValue,
+                )
+            },
+        )
+    }
 
     /**
      * Whether every harm [card] does to its host is damage from one of its triggered or activated

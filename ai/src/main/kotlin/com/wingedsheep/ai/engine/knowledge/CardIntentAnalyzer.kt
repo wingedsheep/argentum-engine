@@ -107,6 +107,7 @@ import com.wingedsheep.sdk.scripting.GrantActivatedAbility
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.effects.LockLifeGainEffect
 import com.wingedsheep.sdk.scripting.effects.LoseLifeEffect
+import com.wingedsheep.sdk.scripting.effects.MassAnimateEffect
 import com.wingedsheep.sdk.scripting.effects.WardCounterEffect
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.PayCost
@@ -3552,6 +3553,13 @@ object CardIntentAnalyzer {
         // turned into a creature for the turn's fight — a combat enhancement, like a base P/T it
         // takes from something bigger. The source animating itself (a manland) is just a body.
         is BecomeCreatureEffect -> if (hitsAnotherPermanent(effect.target)) setOf(IntentTag.COMBAT_ENHANCEMENT) else emptySet()
+        // "Each noncreature artifact you control becomes a 4/4 artifact creature until end of turn"
+        // (Cyberdrive Awakener): the same, over our whole group. Over every player's permanents
+        // (Titania's Song lingering after it leaves) it is the board-wide type rewrite the
+        // enchantment itself was, as [GrantCardType] reads it.
+        is MassAnimateEffect ->
+            if (effect.filter.controllerPredicate == ControllerPredicate.ControlledByYou) setOf(IntentTag.COMBAT_ENHANCEMENT)
+            else setOf(IntentTag.RECOLOR)
 
         // "Switch this creature's power and toughness until end of turn" (Turtleshell Changeling,
         // Wandering Fumarole's granted {0}), "switch target creature's power and toughness"

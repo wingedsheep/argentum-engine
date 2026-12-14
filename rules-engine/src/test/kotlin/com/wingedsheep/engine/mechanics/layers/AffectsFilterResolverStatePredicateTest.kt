@@ -207,17 +207,23 @@ class AffectsFilterResolverStatePredicateTest : FunSpec({
         resolver.resolveAffectedEntities(state, source, filter, projected) shouldBe setOf(renamed)
     }
 
-    test("a card predicate union inside a filter branch still depends on creature status") {
+    test("a card predicate union inside a filter branch still depends on types") {
         val types = GameObjectFilter.Creature or GameObjectFilter.Artifact
         val filter = lower(GroupFilter(types or GameObjectFilter.Land.tapped()))
-        resolver.isCreatureDependentFilter(filter) shouldBe true
+        resolver.isTypeDependentFilter(filter) shouldBe true
+    }
+
+    test("a group that excludes creatures depends on types too") {
+        val noncreature = GameObjectFilter.Artifact.notCreature()
+        resolver.isTypeDependentFilter(lower(GroupFilter(noncreature))) shouldBe true
+        resolver.isTypeDependentFilter(lower(GroupFilter(GameObjectFilter.Noncreature))) shouldBe true
     }
 
     test("dependencies in a union branch participate in layer ordering") {
         val branch = GameObjectFilter.Creature.withSubtype("Goblin").withKeyword(Keyword.HASTE).youControl()
         val filter = lower(GroupFilter(GameObjectFilter.Artifact or branch))
         resolver.isControllerDependentFilter(filter) shouldBe true
-        resolver.isCreatureDependentFilter(filter) shouldBe true
+        resolver.isTypeDependentFilter(filter) shouldBe true
         resolver.isSubtypeDependentFilter(filter) shouldBe true
         keywordsReadBy(filter) shouldBe setOf(Keyword.HASTE)
     }

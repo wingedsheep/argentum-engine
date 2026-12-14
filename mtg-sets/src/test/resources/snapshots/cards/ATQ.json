@@ -4198,57 +4198,62 @@
         ],
         "staticAbilities": [
             {
-                "type": "GrantCardType",
-                "cardType": "CREATURE",
-                "filter": {
-                    "baseFilter": {
-                        "cardPredicates": [
-                            "IsArtifact",
-                            {
-                                "type": "Not",
-                                "predicate": "IsCreature"
+                "type": "CompositeStaticAbility",
+                "abilities": [
+                    {
+                        "type": "GrantCardType",
+                        "cardType": "CREATURE",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsArtifact",
+                                    {
+                                        "type": "Not",
+                                        "predicate": "IsCreature"
+                                    }
+                                ]
                             }
-                        ]
-                    }
-                }
-            },
-            {
-                "type": "LoseAllAbilities",
-                "filter": {
-                    "baseFilter": {
-                        "cardPredicates": [
-                            "IsArtifact",
-                            {
-                                "type": "Not",
-                                "predicate": "IsCreature"
+                        }
+                    },
+                    {
+                        "type": "LoseAllAbilities",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsArtifact",
+                                    {
+                                        "type": "Not",
+                                        "predicate": "IsCreature"
+                                    }
+                                ]
                             }
-                        ]
-                    }
-                }
-            },
-            {
-                "type": "SetBasePowerToughnessDynamicStatic",
-                "power": {
-                    "type": "EntityProperty",
-                    "entity": "AffectedEntity",
-                    "numericProperty": "ManaValue"
-                },
-                "toughness": {
-                    "type": "EntityProperty",
-                    "entity": "AffectedEntity",
-                    "numericProperty": "ManaValue"
-                },
-                "filter": {
-                    "baseFilter": {
-                        "cardPredicates": [
-                            "IsArtifact",
-                            {
-                                "type": "Not",
-                                "predicate": "IsCreature"
+                        }
+                    },
+                    {
+                        "type": "SetBasePowerToughnessDynamicStatic",
+                        "power": {
+                            "type": "EntityProperty",
+                            "entity": "AffectedEntity",
+                            "numericProperty": "ManaValue"
+                        },
+                        "toughness": {
+                            "type": "EntityProperty",
+                            "entity": "AffectedEntity",
+                            "numericProperty": "ManaValue"
+                        },
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsArtifact",
+                                    {
+                                        "type": "Not",
+                                        "predicate": "IsCreature"
+                                    }
+                                ]
                             }
-                        ]
+                        }
                     }
-                }
+                ]
             }
         ]
     },

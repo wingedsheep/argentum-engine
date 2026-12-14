@@ -5,6 +5,8 @@ import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.sdk.core.AbilityFlag
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Effects
@@ -12,12 +14,17 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CardScript
 import com.wingedsheep.sdk.model.Deck
+import com.wingedsheep.sdk.scripting.CompositeStaticAbility
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GrantCardType
+import com.wingedsheep.sdk.scripting.SetBasePowerToughnessStatic
 import com.wingedsheep.sdk.scripting.effects.GainControlByRankEffect
 import com.wingedsheep.sdk.scripting.effects.PlayerRankMetric
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 
@@ -78,11 +85,27 @@ class GuardianBeastScenarioTest : FunSpec({
         auraTarget = TargetObject(filter = TargetFilter.Artifact)
     }
 
+    // Makes every artifact a creature for as long as it stays on the battlefield.
+    val relicAwakener = card("Relic Awakener") {
+        manaCost = "{2}"
+        typeLine = "Enchantment"
+        oracleText = "Each artifact is a 2/2 creature in addition to its other types."
+        val artifacts = GroupFilter(GameObjectFilter.Artifact)
+        staticAbility {
+            ability = CompositeStaticAbility(
+                listOf(
+                    GrantCardType(cardType = "CREATURE", filter = artifacts),
+                    SetBasePowerToughnessStatic(2, 2, artifacts),
+                ),
+            )
+        }
+    }
+
     fun createDriver(): GameTestDriver {
         val driver = GameTestDriver()
         driver.registerCards(
             TestCards.all +
-                listOf(testRelic, smashRelic, seizeRelic, swapRelics, richestTakesRelic, relicChains),
+                listOf(testRelic, smashRelic, seizeRelic, swapRelics, richestTakesRelic, relicChains, relicAwakener),
         )
         return driver
     }
@@ -227,5 +250,35 @@ class GuardianBeastScenarioTest : FunSpec({
         // Untapping Guardian Beast re-enables "can't be enchanted" but must NOT detach the Aura.
         driver.untapPermanent(beast)
         driver.state.getEntity(auraId)?.get<AttachedToComponent>()?.targetId shouldBe relic
+    }
+
+    test("an artifact another effect made a creature is not protected") {
+        val driver = createDriver()
+        driver.initMirrorMatch(deck = Deck.of("Swamp" to 40), startingLife = 20)
+        val you = driver.activePlayer!!
+        val opponent = driver.getOpponent(you)
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+
+        driver.putCreatureOnBattlefield(you, "Guardian Beast")
+        val relic = driver.putPermanentOnBattlefield(you, "Test Relic")
+        driver.state.projectedState.hasKeyword(relic, Keyword.INDESTRUCTIBLE) shouldBe true
+
+        val awakener = driver.putPermanentOnBattlefield(opponent, "Relic Awakener")
+        driver.state.projectedState.isCreature(relic) shouldBe true
+        driver.state.projectedState.hasKeyword(relic, Keyword.INDESTRUCTIBLE) shouldBe false
+        driver.state.projectedState.hasKeyword(relic, AbilityFlag.CANT_BE_ENCHANTED) shouldBe false
+        driver.state.projectedState.hasKeyword(relic, AbilityFlag.CANT_GAIN_CONTROL) shouldBe false
+
+        // It is protected again once it stops being a creature.
+        driver.moveToGraveyard(awakener)
+        driver.state.projectedState.isCreature(relic) shouldBe false
+        driver.state.projectedState.hasKeyword(relic, Keyword.INDESTRUCTIBLE) shouldBe true
+
+        driver.putPermanentOnBattlefield(opponent, "Relic Awakener")
+        val smash = driver.putCardInHand(you, "Smash Relic")
+        driver.giveMana(you, com.wingedsheep.sdk.core.Color.BLACK, 1)
+        driver.castSpellWithTargets(you, smash, listOf(ChosenTarget.Permanent(relic)))
+        driver.bothPass()
+        driver.findPermanent(you, "Test Relic") shouldBe null
     }
 })

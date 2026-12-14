@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.CompositeStaticAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantCardType
 import com.wingedsheep.sdk.scripting.LoseAllAbilities
@@ -21,17 +22,14 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * toughness each equal to its mana value. If this enchantment leaves the battlefield, this effect
  * continues until end of turn.
  *
- * Modeled as three continuous group statics over noncreature artifacts (CR 613):
+ * One ability over noncreature artifacts whose effect spans three layers:
  *  - Layer 4 (TYPE): GrantCardType("CREATURE") — makes them creatures (already artifacts).
  *  - Layer 6 (ABILITY): LoseAllAbilities.
  *  - Layer 7b (POWER_TOUGHNESS, SET_VALUES): SetBasePowerToughnessDynamicStatic with each
  *    permanent's own mana value (EffectTarget.AffectedEntity → ManaValue).
  *
- * The "noncreature artifact" filter (`Artifact.notCreature()`) is locked in at effect-collection
- * time — it is not a [com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsCreature]-keyed
- * filter, so the projector does not re-resolve it after Layer 4 turns the artifacts into
- * creatures; the same set is animated, stripped, and re-sized in Layers 4/6/7b (the
- * Opalescence/Conspiracy locked-set rule).
+ * The [CompositeStaticAbility] is what keeps the artifacts it animated in the set it strips and
+ * re-sizes (CR 613.6): after Layer 4 they no longer read "noncreature".
  *
  * The "continues until end of turn" linger is a leaves-the-battlefield self-trigger that replays
  * the same animate-with-ability-removal as one-shot floating effects (Effects.MassAnimate, P/T = mana value)
@@ -48,13 +46,17 @@ val TitaniasSong = card("Titania's Song") {
     val noncreatureArtifacts = GroupFilter(GameObjectFilter.Artifact.notCreature())
     val manaValue: DynamicAmount = DynamicAmounts.manaValueOf(EffectTarget.AffectedEntity)
 
-    staticAbility { ability = GrantCardType(cardType = "CREATURE", filter = noncreatureArtifacts) }
-    staticAbility { ability = LoseAllAbilities(filter = noncreatureArtifacts) }
     staticAbility {
-        ability = SetBasePowerToughnessDynamicStatic(
-            power = manaValue,
-            toughness = manaValue,
-            filter = noncreatureArtifacts
+        ability = CompositeStaticAbility(
+            listOf(
+                GrantCardType(cardType = "CREATURE", filter = noncreatureArtifacts),
+                LoseAllAbilities(filter = noncreatureArtifacts),
+                SetBasePowerToughnessDynamicStatic(
+                    power = manaValue,
+                    toughness = manaValue,
+                    filter = noncreatureArtifacts
+                ),
+            )
         )
     }
 

@@ -5,6 +5,9 @@ import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.LoseAllAbilities
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
@@ -45,7 +48,18 @@ class TitaniasSongScenarioTest : ScenarioTestBase() {
         }
     }
 
+    // Strips the enchantment itself of its abilities, in Layer 6.
+    private val hushedHalls = card("Hushed Halls") {
+        manaCost = "{2}"
+        typeLine = "Artifact Creature — Construct"
+        power = 1
+        toughness = 1
+        oracleText = "Enchantments lose all abilities."
+        staticAbility { ability = LoseAllAbilities(filter = GroupFilter(GameObjectFilter.Enchantment)) }
+    }
+
     init {
+        cardRegistry.register(hushedHalls)
         cardRegistry.register(tinkerEngine)
         cardRegistry.register(shatterSong)
 
@@ -115,6 +129,30 @@ class TitaniasSongScenarioTest : ScenarioTestBase() {
                 withClue("after end of turn the artifact reverts to a noncreature with its abilities") {
                     nextTurn.isCreature(engine) shouldBe false
                     nextTurn.hasLostAllAbilities(engine) shouldBe false
+                }
+            }
+
+            test("the whole effect keeps applying after the enchantment itself loses its abilities") {
+                val game = scenario()
+                    .withPlayers("Player", "Opponent")
+                    .withCardOnBattlefield(1, "Tinker Engine")
+                    .withCardOnBattlefield(1, "Titania's Song")
+                    .withCardOnBattlefield(2, "Hushed Halls")
+                    .withActivePlayer(1)
+                    .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                    .build()
+
+                val engine = game.findPermanent("Tinker Engine")!!
+                val projected = game.state.projectedState
+
+                withClue("the enchantment has lost its abilities") {
+                    projected.hasLostAllAbilities(game.findPermanent("Titania's Song")!!) shouldBe true
+                }
+                withClue("CR 613.6: an effect that began in Layer 4 applies in every later layer too") {
+                    projected.isCreature(engine) shouldBe true
+                    projected.hasLostAllAbilities(engine) shouldBe true
+                    projected.getPower(engine) shouldBe 3
+                    projected.getToughness(engine) shouldBe 3
                 }
             }
         }

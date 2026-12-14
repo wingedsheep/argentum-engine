@@ -2384,7 +2384,7 @@ class Strategist(
         val slotPolarities =
             if (targetPolarityFromEffect) TargetSelection.polarities(state, action, intents) else emptyList()
         fun rankSlot(index: Int) =
-            TargetSelection.slotRanker(state, playerId, intents, rankTarget, slotPolarities.getOrNull(index))
+            TargetSelection.slotRanker(state, playerId, intents, rankTarget, slotPolarities, index)
         val taken = if (targetPolarityFromEffect) TargetSelection.takenSlots(state, action, intents) else emptySet()
         fun worth(index: Int, candidates: List<EntityId>) = TargetSelection.worthTargeting(
             state, targetInfos[index], candidates, playerId, slotPolarities.getOrNull(index), index in taken,

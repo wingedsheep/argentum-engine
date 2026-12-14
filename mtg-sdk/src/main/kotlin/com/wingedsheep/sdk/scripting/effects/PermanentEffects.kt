@@ -232,7 +232,8 @@ data class BecomeArtifactEffect(
  * This is the one-shot, fixed-set companion to expressing the same effect *continuously* through
  * [com.wingedsheep.sdk.scripting.GrantCardType] + [com.wingedsheep.sdk.scripting.LoseAllAbilities] +
  * [com.wingedsheep.sdk.scripting.SetBasePowerToughnessDynamicStatic] group statics on a permanent
- * (which take the same [DynamicAmount] P/T). Use the statics for the while-on-battlefield behavior;
+ * (which take the same [DynamicAmount] P/T), bundled in one
+ * [com.wingedsheep.sdk.scripting.CompositeStaticAbility] so every layer reaches the same objects. Use the statics for the while-on-battlefield behavior;
  * use this effect for the "this effect continues until end of turn" linger when the permanent that
  * generated those statics leaves — Titania's Song: "Each noncreature artifact ... becomes an
  * artifact creature with power and toughness each equal to its mana value. If this enchantment
