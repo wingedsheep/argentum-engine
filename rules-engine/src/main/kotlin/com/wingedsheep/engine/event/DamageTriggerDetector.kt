@@ -9,7 +9,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.EventPattern
@@ -105,9 +104,6 @@ class DamageTriggerDetector(
             ?: container.get<ControllerComponent>()?.playerId
             ?: cardComponent.ownerId ?: return
 
-        // Face-down creatures have no abilities (Rule 708.2)
-        if (container.has<FaceDownComponent>()) return
-
         val abilities = abilityResolver.getTriggeredAbilities(sourceId, cardComponent.cardDefinitionId, state, statics)
         addDealsDamageTriggers(abilities, event, state, controllerId, sourceId, cardComponent.name, departed, triggers)
     }
@@ -163,8 +159,8 @@ class DamageTriggerDetector(
      * controls them (CR 603.3a) — its controller, not its owner. One this batch took off the
      * battlefield ([departure]: it died to the damage) is read as it last existed there
      * (CR 603.10): a token is still named, a copy still has the copied abilities, and one that had
-     * lost its abilities has none. Null when nothing can trigger, as for a face-down permanent
-     * (CR 708.2).
+     * lost its abilities, or was face down (CR 708.2), has only those it gained. Null when
+     * nothing can trigger.
      */
     private fun damagedPermanent(
         state: GameState,
@@ -173,7 +169,6 @@ class DamageTriggerDetector(
         departure: ZoneChangeEvent?,
     ): DamagedPermanent? {
         val targetId = event.targetId
-        if (event.targetWasFaceDown) return null
         val container = state.getEntity(targetId)
         val card = container?.get<CardComponent>()
         val onBattlefield = targetId in state.getBattlefield()
@@ -187,13 +182,16 @@ class DamageTriggerDetector(
                 departed = lastKnown,
             )
         }
-        if (container == null || card == null || container.has<FaceDownComponent>()) return null
+        if (container == null || card == null) return null
         val controllerId = (if (onBattlefield) state.projectedState.getController(targetId)
             else event.targetLastKnown?.controllerId ?: card.ownerId) ?: return null
         return DamagedPermanent(
             name = card.name,
             controllerId = controllerId,
-            abilities = abilityResolver.getTriggeredAbilities(targetId, card.cardDefinitionId, state, statics),
+            abilities = abilityResolver.getTriggeredAbilities(
+                targetId, card.cardDefinitionId, state, statics,
+                ownAbilities = !event.targetWasFaceDown && abilityResolver.hasOwnAbilities(state, targetId),
+            ),
             departed = null,
         )
     }

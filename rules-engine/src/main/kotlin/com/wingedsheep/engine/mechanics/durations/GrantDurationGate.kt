@@ -54,7 +54,8 @@ object GrantDurationGate {
      * Whether a granted triggered ability is live right now: its duration gate [holds], and no
      * "loses all abilities" effect has stripped it ([survivesAbilityLoss]). Unlike the duration, the
      * second half is not latched: the ability comes back when the removal ends, as an ability-adding
-     * effect does once a later removal stops applying.
+     * effect does once a later removal stops applying. A grant without a timestamp is the object's own
+     * ability (a token's, a copy exception), so it is gone while the object is face down (CR 708.2).
      */
     fun triggeredGrantLive(
         state: GameState,
@@ -62,7 +63,8 @@ object GrantDurationGate {
         strippedAt: Long? = state.projectedState.abilitiesStrippedAt(grant.entityId),
     ): Boolean =
         holds(state, grant.entityId, grant.sourceId, grant.duration) &&
-            survivesAbilityLoss(grant.timestamp, strippedAt)
+            survivesAbilityLoss(grant.timestamp, strippedAt) &&
+            !(grant.timestamp == null && state.projectedState.isFaceDown(grant.entityId))
 
     /**
      * Whether an ability gained at layer-6 timestamp [gainedAt] outlives the object's latest "loses

@@ -154,7 +154,6 @@ class TriggerDetector(
         // and attachments-by-target that each of the N calls used to re-scan for individually
         // (see BattlefieldStaticsIndex).
         val statics = BattlefieldStaticsIndex.build(state, cardRegistry, predicateEvaluator = predicateEvaluator)
-        val grantProviders = statics.triggerGrantProviders
 
         // Phase 2: Index each battlefield entity by trigger categories
         val categoryMap = HashMap<TriggerCategory, MutableList<TriggerIndex.IndexedEntity>>()
@@ -169,19 +168,9 @@ class TriggerDetector(
             val cardComponent = container.get<CardComponent>() ?: continue
             val controllerId = projected.getController(entityId) ?: continue
 
-            // CR 708.2: a face-down permanent has none of the printed card's abilities, so it
-            // contributes no triggers of its own — except ward, which disguise and cloak list
-            // among the face-down characteristics (CR 702.168a / 701.58a) and which a static
-            // ability elsewhere can grant to any creature, face down or not.
-            val abilities = if (container.has<FaceDownComponent>()) {
-                abilityResolver.getWardTriggeredAbilities(
-                    entityId, cardComponent.cardDefinitionId, state, statics
-                )
-            } else {
-                abilityResolver.getTriggeredAbilitiesWithProviders(
-                    entityId, cardComponent.cardDefinitionId, state, grantProviders, statics
-                )
-            }
+            val abilities = abilityResolver.getTriggeredAbilities(
+                entityId, cardComponent.cardDefinitionId, state, statics
+            )
             if (abilities.isEmpty() && container.get<AttachedToComponent>() == null) continue
 
             val entry = TriggerIndex.IndexedEntity(entityId, cardComponent, controllerId, abilities)
@@ -239,7 +228,7 @@ class TriggerDetector(
                         // A card exiled face down has no printed abilities (CR 406.3a), and under
                         // "Cards in graveyards lose all abilities" (Yixlid Jailer) neither does a
                         // graveyard card — "put into a graveyard from anywhere" doesn't look back.
-                        printed = lostAt == null && (zone != Zone.EXILE || !container.has<FaceDownComponent>()),
+                        ownAbilities = lostAt == null && (zone != Zone.EXILE || !container.has<FaceDownComponent>()),
                     ).filter { zone in it.activeZones && (lostAt == null || !grantLostInGraveyard(state, entityId, it, lostAt)) }
                     if (abilities.isEmpty()) continue
                     // The controller of a card outside the battlefield is its owner.
@@ -265,7 +254,7 @@ class TriggerDetector(
         return TriggerIndex(
             byCategory = categoryMap,
             aurasByTarget = auraMap,
-            grantProviders = grantProviders,
+            grantProviders = statics.triggerGrantProviders,
             statics = statics,
             damageToYouObservers = damageToYou,
             subtypeDamageObservers = subtypeDmg,
@@ -2549,14 +2538,16 @@ class TriggerDetector(
         // trigger — Skull Skaab exploiting itself, or Colonel Autumn sacrificed to its own or another
         // creature's exploit.
         if (event is com.wingedsheep.engine.core.ExploitedEvent) {
-            detectExploitedSacrificedWatcherTriggers(state, index.statics, event, triggers)
+            detectExploitedSacrificedWatcherTriggers(
+                state, index.statics, event, triggers, battlefieldDepartures[event.sacrificedId])
         }
 
         // Handle a "becomes unattached" trigger borne by an attachment that unattached *because* it
         // left the battlefield — it is in the graveyard/exile by now, so the battlefield index scan
         // above can't see it.
         if (event is com.wingedsheep.engine.core.PermanentUnattachedEvent) {
-            detectUnattachedAfterLeavingTriggers(state, index.statics, event, triggers)
+            detectUnattachedAfterLeavingTriggers(
+                state, index.statics, event, triggers, battlefieldDepartures[event.attachmentId])
         }
 
         return triggers
@@ -2579,7 +2570,8 @@ class TriggerDetector(
         state: GameState,
         statics: BattlefieldStaticsIndex,
         event: com.wingedsheep.engine.core.PermanentUnattachedEvent,
-        triggers: MutableList<PendingTrigger>
+        triggers: MutableList<PendingTrigger>,
+        departure: ZoneChangeEvent?,
     ) {
         val attachmentId = event.attachmentId
         if (attachmentId in state.getBattlefield()) return
@@ -2587,7 +2579,7 @@ class TriggerDetector(
         val container = state.getEntity(attachmentId) ?: return
         val cardComponent = container.get<CardComponent>() ?: return
 
-        val abilities = abilityResolver.getTriggeredAbilities(attachmentId, cardComponent.cardDefinitionId, state, statics)
+        val abilities = departedAbilities(state, statics, attachmentId, departure, cardComponent.cardDefinitionId)
         for (ability in abilities) {
             if (ability.trigger !is EventPattern.BecomesUnattachedEvent) continue
             // The ability functioned from the battlefield right up to the moment it left; a
@@ -2635,7 +2627,8 @@ class TriggerDetector(
         state: GameState,
         statics: BattlefieldStaticsIndex,
         event: com.wingedsheep.engine.core.ExploitedEvent,
-        triggers: MutableList<PendingTrigger>
+        triggers: MutableList<PendingTrigger>,
+        departure: ZoneChangeEvent?,
     ) {
         val watcherId = event.sacrificedId
         // Still on the battlefield → already covered by the main index scan; avoid a double fire.
@@ -2647,7 +2640,7 @@ class TriggerDetector(
         // watcher's controller is the exploiter's.
         val controllerId = event.exploiterControllerId
 
-        val abilities = abilityResolver.getTriggeredAbilities(watcherId, cardComponent.cardDefinitionId, state, statics)
+        val abilities = departedAbilities(state, statics, watcherId, departure, cardComponent.cardDefinitionId)
         for (ability in abilities) {
             if (ability.trigger !is EventPattern.ExploitedEvent) continue
             if (!matcher.matchesTrigger(ability.trigger, ability.binding, event, watcherId, controllerId, state)) continue
@@ -3515,8 +3508,9 @@ class TriggerDetector(
         // A sacrificed token can cease to exist (CR 704.5d) before detection runs — a Saga token
         // sacrificed by CR 714.4 in the same state-based-action pass — so the filter falls back to
         // its battlefield-exit snapshot.
-        val departed = events.filterIsInstance<ZoneChangeEvent>()
-            .mapNotNull { event -> event.lastKnown?.let { event.entityId to it } }.toMap()
+        val departures = events.filterIsInstance<ZoneChangeEvent>()
+            .filter { it.isBattlefieldDeparture && it.lastKnown != null }.associateBy { it.entityId }
+        val departed = departures.mapValues { it.value.lastKnown!! }
 
         // ANY binding: check battlefield permanents with sacrifice batch triggers
         for (entry in index.getEntitiesForCategory(TriggerCategory.SACRIFICE)) {
@@ -3590,11 +3584,10 @@ class TriggerDetector(
             for (event in controllerEvents) {
                 for (permanentId in event.permanentIds) {
                     val container = state.getEntity(permanentId) ?: continue
-                    if (container.has<FaceDownComponent>()) continue
                     val cardComponent = container.get<CardComponent>() ?: continue
 
-                    val abilities = abilityResolver.getTriggeredAbilities(
-                        permanentId, cardComponent.cardDefinitionId, state, index.statics
+                    val abilities = departedAbilities(
+                        state, index.statics, permanentId, departures[permanentId], cardComponent.cardDefinitionId
                     )
                     for (ability in abilities) {
                         val trigger = ability.trigger
@@ -3651,6 +3644,23 @@ class TriggerDetector(
             }
         }
     }
+
+    /**
+     * The triggered abilities of [permanentId], which an event of this batch took off the battlefield:
+     * those it had as it left ([departure], CR 603.10a), so none of its printed ones when it was face
+     * down or had lost them. Without a departure record, what its card says now.
+     */
+    private fun departedAbilities(
+        state: GameState,
+        statics: BattlefieldStaticsIndex,
+        permanentId: EntityId,
+        departure: ZoneChangeEvent?,
+        cardDefinitionId: String,
+    ): List<TriggeredAbility> =
+        if (departure == null) abilityResolver.getTriggeredAbilities(permanentId, cardDefinitionId, state, statics)
+        else abilityResolver.getDepartedTriggeredAbilities(
+            departure, departure.lastKnown?.cardDefinitionId ?: cardDefinitionId, state, statics
+        )
 
     /**
      * The players whose sacrifices a [EventPattern.PermanentsSacrificedEvent] trigger controlled by
@@ -4648,13 +4658,11 @@ class TriggerDetector(
             // Still on the battlefield → already covered by the index path above.
             if (event.entityId in state.getBattlefield()) continue
             val container = state.getEntity(event.entityId)
-            // Face-down permanents have no abilities (Rule 708.2).
-            if (container?.has<FaceDownComponent>() == true) continue
-            val cardDefId = container?.get<CardComponent>()?.cardDefinitionId
-                ?: event.lastKnown?.cardDefinitionId ?: continue
+            val cardDefId = event.lastKnown?.cardDefinitionId
+                ?: container?.get<CardComponent>()?.cardDefinitionId ?: continue
             val controllerId = event.lastKnown?.controllerId ?: event.ownerId
             val sourceName = container?.get<CardComponent>()?.name ?: event.entityName
-            for (ability in abilityResolver.getTriggeredAbilities(event.entityId, cardDefId, state, index.statics)) {
+            for (ability in abilityResolver.getDepartedTriggeredAbilities(event, cardDefId, state, index.statics)) {
                 if (ability.trigger !is EventPattern.CreaturesYouControlDiedEvent) continue
                 fireCreaturesDiedBatchTrigger(
                     state = state,
@@ -5695,9 +5703,6 @@ class TriggerDetector(
         val container = state.getEntity(entityId) ?: return
         val cardComponent = container.get<CardComponent>() ?: return
 
-        // Face-down creatures have no abilities (Rule 708.2)
-        if (container.has<FaceDownComponent>()) return
-
         // Only fire if control actually changed
         if (event.oldControllerId == event.newControllerId) return
 
@@ -5754,8 +5759,6 @@ class TriggerDetector(
 
         for (holderId in state.getBattlefield()) {
             val container = state.getEntity(holderId) ?: continue
-            // Face-down permanents have no abilities (Rule 708.2).
-            if (container.has<FaceDownComponent>()) continue
             val cardComponent = container.get<CardComponent>() ?: continue
 
             // The ability's controller as of immediately before the event: for the permanent that

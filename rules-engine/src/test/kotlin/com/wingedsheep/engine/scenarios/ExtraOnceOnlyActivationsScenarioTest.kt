@@ -539,7 +539,8 @@ class ExtraOnceOnlyActivationsScenarioTest : ScenarioTestBase() {
                                     kind = OnceOnlyAbilityKind.POWER_UP,
                                     extraActivations = 1
                                 ),
-                                duration = Duration.Permanent
+                                duration = Duration.Permanent,
+                                layerTimestamp = game.state.timestamp
                             )
                         )
                     )

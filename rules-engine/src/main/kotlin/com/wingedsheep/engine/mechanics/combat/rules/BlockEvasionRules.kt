@@ -241,9 +241,7 @@ class CantBeBlockedByRule(
         // attacker — e.g. Cavern Stomper's "{3}{G}: this creature can't be blocked by creatures
         // with power 2 or less this turn" grants CantBeBlockedBy to itself via
         // Effects.GrantStaticAbility, which the printed-only read above misses.
-        val granted = ctx.state.grantedStaticAbilities
-            .filter { it.entityId == ctx.attackerId }
-            .map { it.ability }
+        val granted = ctx.projected.liveStaticGrantsOn(ctx.attackerId)
             .filterIsInstance<CantBeBlockedBy>()
         val restrictions = printed + granted + hostScopedRestrictions(ctx)
         if (restrictions.isEmpty()) return null
@@ -461,9 +459,7 @@ class CantBeBlockedIfDefenderControlsRule(
         val printed = ctx.printedStatics(ctx.attackerId)
             .filterIsInstance<CantBeBlockedIfDefenderControls>()
             .filter { it.filter.scope is Scope.Self }
-        val granted = ctx.state.grantedStaticAbilities
-            .filter { it.entityId == ctx.attackerId }
-            .map { it.ability }
+        val granted = ctx.projected.liveStaticGrantsOn(ctx.attackerId)
             .filterIsInstance<CantBeBlockedIfDefenderControls>()
         val abilities = printed + granted
         if (abilities.isEmpty()) return null

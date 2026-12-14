@@ -22,6 +22,7 @@ import com.wingedsheep.engine.state.activeManaSpendingScope
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.chosenColor
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.engine.state.nameVisibleToAll
@@ -426,15 +427,12 @@ internal class ActivatedManaAbilityResolver(
         landId: EntityId
     ): List<ReplaceLandManaColor> {
         var matched: MutableList<ReplaceLandManaColor>? = null
-        val grantsByEntity = state.grantedStaticAbilities.groupBy { it.entityId }
         for (entityId in state.getBattlefield()) {
-            val container = state.getEntity(entityId) ?: continue
-            // A face-down permanent has no printed statics (CR 708.2); granted ones still apply.
-            val printed = container.faceUpCardDefinition(cardRegistry)?.script?.staticAbilities.orEmpty()
+            val printed = state.functioningPrintedStatics(entityId, cardRegistry)
             // Granted statics too — a durational "{U}: … until end of turn" mana rule (Deep Water)
             // or an indefinite one on a targeted land (Quarum Trench Gnomes) lives only in
-            // `grantedStaticAbilities`, since the layer projector doesn't carry them.
-            val granted = grantsByEntity[entityId]?.map { it.ability }.orEmpty()
+            // the grant store, since the layer projector doesn't carry them.
+            val granted = state.projectedState.liveStaticGrantsOn(entityId)
             for (staticAbility in if (granted.isEmpty()) printed else printed + granted) {
                 val replacement = staticAbility as? ReplaceLandManaColor ?: continue
                 val staticController = state.projectedState.getController(entityId) ?: continue

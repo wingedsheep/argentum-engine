@@ -3,7 +3,6 @@ package com.wingedsheep.engine.core
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
-import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent
@@ -142,14 +141,10 @@ object MaximumHandSize {
             val ability = abilities[index]
             val sourceId = sourceIds.getOrNull(index) ?: permanentId
             val timestamp = if (sourceId == permanentId) {
-                // Only grants projection itself applied (same filters as StateProjector's
-                // resolved-grant pass), so an expired grant can't re-date a printed instance.
-                val resolvedGrantTimestamp = state.grantedStaticAbilities
-                    .filter {
-                        it.entityId == permanentId && it.ability == ability && it.layerTimestamp != null &&
-                            GrantDurationGate.holds(state, permanentId, it.sourceId, it.duration)
-                    }
-                    .maxOfOrNull { it.layerTimestamp!! } ?: 0L
+                // Only live grants, so an expired or lost one can't re-date a printed instance.
+                val resolvedGrantTimestamp = projected.liveStaticGrants
+                    .filter { it.entityId == permanentId && it.ability == ability }
+                    .maxOfOrNull { it.layerTimestamp ?: 0L } ?: 0L
                 maxOf(holderTimestamp, resolvedGrantTimestamp)
             } else {
                 maxOf(holderTimestamp, entryTimestamp(state, sourceId))

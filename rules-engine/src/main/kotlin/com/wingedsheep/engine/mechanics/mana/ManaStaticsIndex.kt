@@ -11,6 +11,7 @@ import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.EmblemActivatedAbilityComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
+import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalManaOnSourceTap
@@ -207,18 +208,17 @@ class ManaStaticsIndex private constructor(
                     }
                 }
 
-                // Buckets 2–5 — read the printed static list, face-down permanents included, as the
-                // helpers being replaced did, plus any statics *granted* to this permanent at
-                // runtime and recorded in `GameState.grantedStaticAbilities`. That is the same
+                // Buckets 2–5 — read the printed statics the permanent has right now (none face down
+                // or after losing all abilities), plus any *granted* to it at runtime that it still
+                // has (`ProjectedState.liveStaticGrants`); the tap-bonus shapes among those are read
+                // with every other holder's in the last loop below. That is the same
                 // point-of-use read the combat checks do, and it is what lets a durational grant
                 // reach the mana path at all: the layer projector does not carry granted statics,
                 // so a `{U}: … until end of turn` mana rule (Deep Water) has nowhere else to live.
-                val grantedHere = state.grantedStaticAbilities
-                    .filter { it.entityId == permanentId }
-                    .map { it.ability }
-                val staticsHere =
-                    if (grantedHere.isEmpty()) cardDef.script.staticAbilities
-                    else cardDef.script.staticAbilities + grantedHere
+                val printedHere = state.functioningPrintedStatics(permanentId, cardRegistry)
+                val grantedHere = projected.liveStaticGrantsOn(permanentId)
+                    .filterNot { it is AdditionalManaOnSourceTap || it is MultiplyManaOnSourceTap }
+                val staticsHere = if (grantedHere.isEmpty()) printedHere else printedHere + grantedHere
                 for (static in staticsHere) {
                     when (static) {
                         is OverrideEnchantedLandManaColor -> {
@@ -269,13 +269,12 @@ class ManaStaticsIndex private constructor(
             // A mana-ability grant a permanent gained (Roar of the Fifth People's "Creatures you
             // control have '{T}: Add {R}, {G}, or {W}'") joins bucket 1 on the conditions
             // `CastPermissionUtils.getGrantedStaticGrantActivatedAbilities` sets for a manual tap.
-            for (granted in state.grantedStaticAbilities) {
+            for (granted in projected.liveStaticGrants) {
                 when (val static = granted.ability) {
                     is GrantActivatedAbility -> {
                         if (!static.ability.isManaAbility || static.recipientZone != com.wingedsheep.sdk.core.Zone.BATTLEFIELD) continue
                         val holder = state.getEntity(granted.entityId) ?: continue
-                        if (granted.entityId !in state.getBattlefield() || holder.has<FaceDownComponent>()) continue
-                        if (projected.abilityGrantLost(granted.entityId, granted.layerTimestamp)) continue
+                        if (granted.entityId !in state.getBattlefield()) continue
                         val controller = projected.getController(granted.entityId) ?: continue
                         (grantors ?: mutableListOf<ManaAbilityGrantor>().also { grantors = it }).add(
                             ManaAbilityGrantor(

@@ -63,7 +63,7 @@ object LibraryTopGrants {
                     ?.let { return it as PlayFromTopWithAlternativeCost }
             }
         }
-        for (grant in state.grantedStaticAbilities) {
+        for (grant in state.projectedState.liveStaticGrants) {
             val ability = grant.ability as? PlayFromTopWithAlternativeCost ?: continue
             if (holderOf(state, grant) != playerId) continue
             if (libraryOwnerId(ability.libraryOwner, playerId) != libraryOwnerId) continue

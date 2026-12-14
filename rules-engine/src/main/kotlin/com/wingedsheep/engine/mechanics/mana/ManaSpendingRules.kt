@@ -4,7 +4,6 @@ import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.SpendManaAsColor
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.CompositeStaticAbility
-import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -64,13 +63,11 @@ object ManaSpendingRules {
                 else -> Unit
             }
         }
-        for (grant in state.grantedStaticAbilities) {
+        for (grant in projected.liveStaticGrants) {
             val holder = grant.entityId
             val isPlayer = state.turnOrder.contains(holder)
             val controllerId = if (isPlayer) holder else projected.getController(holder) ?: continue
             if (!isPlayer && holder !in state.getBattlefield()) continue
-            if (!isPlayer && (state.getEntity(holder)?.has<FaceDownComponent>() == true || projected.hasLostAllAbilities(holder))) continue
-            if (!GrantDurationGate.holds(state, holder, grant.sourceId, grant.duration)) continue
             // Text-changing effects never change externally granted abilities.
             collectGranted(grant.ability, holder, controllerId)
         }

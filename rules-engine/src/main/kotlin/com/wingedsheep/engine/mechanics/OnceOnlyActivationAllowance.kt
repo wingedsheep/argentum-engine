@@ -5,9 +5,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AbilityActivatedEverComponent
-import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
-import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.ExtraOnceOnlyActivations
@@ -37,12 +35,8 @@ object OnceOnlyActivationAllowance {
      * applying the instant the turn's first exhaust ability is activated. Counted permissions sum,
      * so two Wonder Men grant two extra power-up activations.
      *
-     * Two known gaps, both shared with the other player-scoped scans in `CastPermissionUtils` and
-     * both unreachable by any printed card today, so they are deliberately left for an engine-wide
-     * change rather than fixed here: this reads the **base** `getBattlefield(playerId)` rather than
-     * `controlledBattlefield(playerId)`, so a permission source stolen by an opponent (a Layer-2
-     * `ChangeController` that never moves the zone entry) keeps applying to its original
-     * controller; and entries from `state.grantedStaticAbilities` get no `Duration` gate.
+     * A permission counts for whoever controls its source now, and only while the source has it: a
+     * printed one is off while the permanent is face down or has lost all abilities.
      */
     fun extraActivationsFor(
         state: GameState,
@@ -52,22 +46,9 @@ object OnceOnlyActivationAllowance {
         conditionEvaluator: ConditionEvaluator
     ): Int? {
         var total = 0
-        for (entityId in state.getBattlefield(playerId)) {
-            val container = state.getEntity(entityId)
-            // CR 708.2/708.2a — a face-down permanent is a 2/2 with no text, so it grants nothing
-            // its card printed. Abilities *granted* to it at runtime are a separate continuous
-            // effect and do still apply, so only the printed half is suppressed here.
-            val printed = if (container?.has<FaceDownComponent>() == true) {
-                emptyList()
-            } else {
-                val card = container?.get<CardComponent>()
-                val classLevel = container?.get<ClassLevelComponent>()?.currentLevel
-                card?.let { cardRegistry.getCard(it.cardDefinitionId) }
-                    ?.script?.effectiveStaticAbilities(classLevel).orEmpty()
-            }
-            val granted = state.grantedStaticAbilities
-                .filter { it.entityId == entityId }
-                .map { it.ability }
+        for (entityId in state.controlledBattlefield(playerId)) {
+            val printed = state.functioningPrintedStatics(entityId, cardRegistry)
+            val granted = state.projectedState.liveStaticGrantsOn(entityId)
             for (ability in printed + granted) {
                 val permission = ability as? ExtraOnceOnlyActivations ?: continue
                 if (permission.kind != kind) continue

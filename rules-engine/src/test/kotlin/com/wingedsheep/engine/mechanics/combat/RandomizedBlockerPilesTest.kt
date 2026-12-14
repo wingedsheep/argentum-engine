@@ -217,7 +217,8 @@ class RandomizedBlockerPilesTest : ScenarioTestBase() {
             val wall = game.findPermanent("Wall of Wood")!!
             game.state = game.state.updateEntity(wall) { it.with(com.wingedsheep.engine.state.components.identity.FaceDownComponent) }
             game.state = game.state.copy(grantedStaticAbilities = listOf(com.wingedsheep.engine.event.GrantedStaticAbility(
-                entityId = wall, ability = com.wingedsheep.sdk.scripting.CanBlockAnyNumber(), duration = com.wingedsheep.sdk.scripting.Duration.EndOfTurn)))
+                entityId = wall, ability = com.wingedsheep.sdk.scripting.CanBlockAnyNumber(), duration = com.wingedsheep.sdk.scripting.Duration.EndOfTurn,
+                layerTimestamp = game.state.timestamp)))
             open(game)
             (game.state.pendingDecision as SplitPilesDecision).maxPileMemberships[wall] shouldBe 2
             submit(game, listOf(listOf(wall), listOf(wall))).error shouldBe null

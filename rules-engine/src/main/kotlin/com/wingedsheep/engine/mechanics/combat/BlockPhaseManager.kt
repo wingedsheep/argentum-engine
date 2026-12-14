@@ -35,7 +35,6 @@ import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.MustBeBlocked
 import com.wingedsheep.sdk.scripting.StaticAbility
-import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.sdk.scripting.CantBeBlockedByFewerThan
 import com.wingedsheep.sdk.scripting.CantBeBlockedByMoreThan
 import com.wingedsheep.sdk.scripting.CantBeBlockedUnlessAllDefendersBlock
@@ -1034,9 +1033,8 @@ internal class BlockPhaseManager(
                 ?.filterIsInstance<CantBeBlockedByFewerThan>()
                 ?.filter { it.filter.scope is Scope.Self }
                 ?.maxOfOrNull { it.minBlockers }
-            val grantedMinimum = state.grantedStaticAbilities
-                .filter { it.entityId == attackerId }
-                .map { it.ability }
+            val grantedStatics = state.projectedState.liveStaticGrantsOn(attackerId)
+            val grantedMinimum = grantedStatics
                 .filterIsInstance<CantBeBlockedByFewerThan>()
                 .filter { it.filter.scope is Scope.Self }
                 .maxOfOrNull { it.minBlockers }
@@ -1044,11 +1042,7 @@ internal class BlockPhaseManager(
                 cardDef?.staticAbilities.orEmpty().any {
                     it is CantBeBlockedUnlessAllDefendersBlock && it.filter.scope is Scope.Self
                 } ||
-                state.grantedStaticAbilities.any {
-                    it.entityId == attackerId && it.ability.let { ability ->
-                        ability is CantBeBlockedUnlessAllDefendersBlock && ability.filter.scope is Scope.Self
-                    }
-                }
+                grantedStatics.any { it is CantBeBlockedUnlessAllDefendersBlock && it.filter.scope is Scope.Self }
             if (needsAllDefenders) {
                 val projected = state.projectedState
                 val defender = projected.getController(blockerList.first())
@@ -1130,9 +1124,7 @@ internal class BlockPhaseManager(
                 ?.minOrNull()
             // Granted static-ability form: e.g. Full Steam Ahead grants CantBeBlockedByMoreThan(1)
             // until end of turn via grantedStaticAbilities.
-            val grantedLimit = state.grantedStaticAbilities
-                .filter { it.entityId == attackerId }
-                .map { it.ability }
+            val grantedLimit = state.projectedState.liveStaticGrantsOn(attackerId)
                 .filterIsInstance<CantBeBlockedByMoreThan>()
                 .filter { it.filter.scope is com.wingedsheep.sdk.scripting.filters.unified.Scope.Self }
                 .minOfOrNull { it.maxBlockers }
@@ -1532,7 +1524,7 @@ internal class BlockPhaseManager(
      *
      * A holder's *printed* statics count only while it has its abilities: a face-down permanent has
      * none (CR 708.2a) and one that has lost all abilities (projected `lostAllAbilities`) no longer
-     * imposes the requirement. Runtime grants ([GameState.grantedStaticAbilities]) are read alongside
+     * imposes the requirement. Runtime grants ([ProjectedState.liveStaticGrants]) are read alongside
      * the printed ones, as the granted "can't be blocked by more than N" form is.
      */
     private fun attackersWithMustBeBlockedStatic(
@@ -1576,9 +1568,8 @@ internal class BlockPhaseManager(
             val cardName = container.get<CardComponent>()?.cardDefinitionId ?: continue
             cardRegistry.getCard(cardName)?.staticAbilities.orEmpty().forEach { apply(holder, it) }
         }
-        for (grant in state.grantedStaticAbilities) {
+        for (grant in projected.liveStaticGrants) {
             if (grant.entityId !in battlefield) continue
-            if (!GrantDurationGate.holds(state, grant.entityId, grant.sourceId, grant.duration)) continue
             apply(grant.entityId, grant.ability)
         }
 

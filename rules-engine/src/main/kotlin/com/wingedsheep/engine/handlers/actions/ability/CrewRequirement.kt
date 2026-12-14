@@ -8,7 +8,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.CrewSaddleContributorsComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AlternativeCrewCost
@@ -76,13 +76,8 @@ internal object CrewRequirement {
         vehicleId: EntityId,
         playerId: EntityId
     ): List<AlternativePayment> {
-        val container = state.getEntity(vehicleId) ?: return emptyList()
-        if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(vehicleId)) return emptyList()
-        val printed = container.get<CardComponent>()
-            ?.let { cardRegistry.getCard(it.cardDefinitionId) }
-            ?.staticAbilities
-            .orEmpty()
-        val granted = state.grantedStaticAbilities.filter { it.entityId == vehicleId }.map { it.ability }
+        val printed = state.functioningPrintedStatics(vehicleId, cardRegistry)
+        val granted = projected.liveStaticGrantsOn(vehicleId)
         val costs = (printed + granted).filterIsInstance<AlternativeCrewCost>().map { it.cost }.distinct()
         if (costs.isEmpty()) return emptyList()
         val context = PredicateContext(controllerId = playerId, sourceId = vehicleId)

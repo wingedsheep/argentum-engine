@@ -65,9 +65,9 @@ class LegendRuleCheck(
                 activeExemption(state, ability, permId, playerId)?.let { filters.add(it.filter) }
             }
         }
-        if (state.grantedStaticAbilities.isNotEmpty()) {
+        if (projected.liveStaticGrants.isNotEmpty()) {
             val holders = permanents.toSet() + playerId
-            for (grant in state.grantedStaticAbilities) {
+            for (grant in projected.liveStaticGrants) {
                 if (grant.entityId !in holders) continue
                 activeExemption(state, grant.ability, grant.sourceId ?: grant.entityId, playerId)
                     ?.let { filters.add(it.filter) }

@@ -2,7 +2,6 @@ package com.wingedsheep.engine.core
 
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
-import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -108,11 +107,10 @@ internal fun <T : StaticAbility, R : Any> standingStaticResults(
             collect(if (text == null) ability else ability.applyTextReplacement(text), source, controller, found)
         }
     }
-    for (grant in state.grantedStaticAbilities) {
+    for (grant in projected.liveStaticGrants) {
         val source = grant.entityId
         val isPlayer = source in state.turnOrder
-        if (!isPlayer && (source !in battlefield || projected.hasLostAllAbilities(source))) continue
-        if (!GrantDurationGate.holds(state, source, grant.sourceId, grant.duration)) continue
+        if (!isPlayer && source !in battlefield) continue
         val controller = if (isPlayer) source else projected.getController(source) ?: continue
         collect(grant.ability, source, controller, found)
     }

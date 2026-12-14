@@ -99,7 +99,7 @@ internal class ManaAbilityActivationGate(
                 val def = cardRegistry.getCard(card.cardDefinitionId) ?: continue
                 if (def.liveStaticAbilities(state, permanentId).any(::unwrapped)) return true
             }
-            return state.grantedStaticAbilities.any { unwrapped(it.ability) }
+            return state.projectedState.liveStaticGrants.any { unwrapped(it.ability) }
         }
 
         private fun restrictsManaAbilities(ability: StaticAbility): Boolean = when (ability) {

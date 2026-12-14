@@ -3,7 +3,6 @@ package com.wingedsheep.engine.event
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
-import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
@@ -159,14 +158,10 @@ class BattlefieldStaticsIndex private constructor(
             // printed one on that permanent — the projection lowers the same record into the WARD
             // keyword, so the trigger has to come from it too (see TriggerAbilityResolver's
             // Scope.Self branch for the "this permanent gains ward" half).
-            for (grant in state.grantedStaticAbilities) {
+            for (grant in projected.liveStaticGrants) {
                 val ward = grant.ability as? GrantWard ?: continue
                 if (!ward.filter.scope.usesProviderIndex() || grant.layerTimestamp == null) continue
                 if (!state.getBattlefield().contains(grant.entityId)) continue
-                // Face-down permanents have no abilities (CR 708.2), granted ones included.
-                if (state.getEntity(grant.entityId)?.has<FaceDownComponent>() != false) continue
-                if (projected.abilityGrantLost(grant.entityId, grant.layerTimestamp)) continue
-                if (!GrantDurationGate.holds(state, grant.entityId, grant.sourceId, grant.duration)) continue
                 val holderControllerId = projected.getController(grant.entityId) ?: continue
                 (wardGrants ?: mutableListOf<WardGrantProvider>().also { wardGrants = it })
                     .add(WardGrantProvider(grant.entityId, ward, holderControllerId, grant.layerTimestamp))

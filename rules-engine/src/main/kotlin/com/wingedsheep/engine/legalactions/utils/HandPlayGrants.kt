@@ -19,9 +19,10 @@ object HandPlayGrants {
 
     /** The players other than [playerId] whose hand [playerId] may play from, in turn order. */
     fun openHandOwners(state: GameState, playerId: EntityId): List<EntityId> {
-        if (state.grantedStaticAbilities.isEmpty()) return emptyList()
+        val grants = state.projectedState.liveStaticGrants
+        if (grants.isEmpty()) return emptyList()
         var owners: MutableSet<EntityId>? = null
-        for (grant in state.grantedStaticAbilities) {
+        for (grant in grants) {
             val ability = grant.ability as? PlayFromHandOf ?: continue
             if (LibraryTopGrants.holderOf(state, grant) != playerId) continue
             val owner = LibraryTopGrants.libraryOwnerId(ability.handOwner, playerId) ?: continue

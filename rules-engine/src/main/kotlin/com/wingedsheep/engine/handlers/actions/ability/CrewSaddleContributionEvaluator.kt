@@ -2,8 +2,8 @@ package com.wingedsheep.engine.handlers.actions.ability
 
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
+import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CrewSaddleCharacteristic
 import com.wingedsheep.sdk.scripting.CrewSaddleContribution
@@ -13,7 +13,7 @@ import com.wingedsheep.sdk.scripting.CrewSaddleCost
  * Reads the value a creature contributes toward a crew or saddle cost.
  *
  * Printed and granted instances are both considered: printed abilities cover ordinary cards, while
- * token text is stored in [GameState.grantedStaticAbilities]. Multiple instances do not stack; each
+ * token text is stored with the granted ones ([ProjectedState.liveStaticGrants]). Multiple instances do not stack; each
  * is an alternative way to determine the contribution, so the controller gets the greatest value.
  * Only instances whose `costs` include [cost] apply — a crew-only boost leaves saddling untouched.
  */
@@ -25,16 +25,8 @@ internal object CrewSaddleContributionEvaluator {
         creatureId: EntityId,
         cost: CrewSaddleCost
     ): Int {
-        val printed = state.getEntity(creatureId)
-            ?.get<CardComponent>()
-            ?.let { cardRegistry.getCard(it.cardDefinitionId) }
-            ?.staticAbilities
-            .orEmpty()
-        val granted = state.grantedStaticAbilities
-            .asSequence()
-            .filter { it.entityId == creatureId }
-            .map { it.ability }
-            .toList()
+        val printed = state.functioningPrintedStatics(creatureId, cardRegistry)
+        val granted = projected.liveStaticGrantsOn(creatureId)
         val alternatives = (printed + granted).filterIsInstance<CrewSaddleContribution>()
             .filter { cost in it.costs }
 

@@ -7,7 +7,6 @@ import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
-import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -60,9 +59,8 @@ internal object CombatStaticScan {
                 visit(holder, controller, if (text == null) ability else ability.applyTextReplacement(text))
             }
         }
-        for (grant in state.grantedStaticAbilities) {
+        for (grant in projected.liveStaticGrants) {
             if (grant.entityId !in battlefield) continue
-            if (!GrantDurationGate.holds(state, grant.entityId, grant.sourceId, grant.duration)) continue
             val controller = grant.controllerId ?: projected.getController(grant.entityId) ?: continue
             visit(grant.entityId, controller, grant.ability)
         }

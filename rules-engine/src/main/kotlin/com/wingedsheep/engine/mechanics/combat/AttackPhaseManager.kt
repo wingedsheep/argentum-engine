@@ -1286,13 +1286,13 @@ internal class AttackPhaseManager(
     /**
      * Whether [attackerId] is required to attack this combat by a "must attack" static — either the
      * projected one (printed `MustAttack`: Valley Dasher, Grand Melee) or an entity-scoped
-     * `MustAttack` granted at runtime and stored in [GameState.grantedStaticAbilities] (Carnage's
+     * `MustAttack` granted at runtime and stored in `GameState.grantedStaticAbilities` (Carnage's
      * reanimated target: "attacks each combat if able"). Granted statics never reach projection, so
      * they must be consulted here at the point of use, alongside the projected value.
      */
     private fun mustAttackThisCombat(state: GameState, attackerId: EntityId): Boolean {
         if (state.projectedState.mustAttack(attackerId)) return true
-        return state.grantedStaticAbilities.any {
+        return state.projectedState.liveStaticGrants.any {
             it.entityId == attackerId && it.ability is MustAttack &&
                 it.ability.defender != MustAttackDefender.EnchantedCreatureController &&
                 it.ability.filter.scope is Scope.Self
@@ -1307,7 +1307,7 @@ internal class AttackPhaseManager(
      */
     private fun mustAttackAPlayer(state: GameState, attackerId: EntityId): Boolean {
         if (state.projectedState.mustAttackPlayer(attackerId)) return true
-        return state.grantedStaticAbilities.any {
+        return state.projectedState.liveStaticGrants.any {
             it.entityId == attackerId && it.ability is MustAttack &&
                 it.ability.defender == MustAttackDefender.APlayer && it.ability.filter.scope is Scope.Self
         }

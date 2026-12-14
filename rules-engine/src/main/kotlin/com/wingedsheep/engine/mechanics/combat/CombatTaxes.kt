@@ -2,7 +2,6 @@ package com.wingedsheep.engine.mechanics.combat
 
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
-import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.registry.CardRegistry
@@ -101,7 +100,7 @@ object CombatTaxes {
         // defending player taxes exactly like a printed one on a permanent they control, and keeps
         // taxing after the Saga that granted it is gone. A grant held by a permanent taxes for that
         // permanent's controller while it stays on the battlefield.
-        for (grant in state.grantedStaticAbilities) {
+        for (grant in projected.liveStaticGrants) {
             val ability = grant.ability as? AttackTax ?: continue
             val holder = grant.entityId
             val you = when {
@@ -109,7 +108,6 @@ object CombatTaxes {
                 holder in state.getBattlefield() -> projected.getController(holder) ?: continue
                 else -> continue
             }
-            if (!GrantDurationGate.holds(state, holder, grant.sourceId, grant.duration)) continue
             totalTax += taxFrom(ability, holder, you)
         }
 

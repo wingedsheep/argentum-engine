@@ -399,9 +399,8 @@ class StateProjector {
             // after Layer 6, so a "loses all abilities" effect of any timestamp leaves it in place.
             // Its CANT_BE_BLOCKED flag is therefore only visible after the P/T layers too — a
             // keyword-reading filter or condition inside Layers 6–7 doesn't see it.
-            if (effect.modification is Modification.SetCantBlock ||
-                effect.modification is Modification.SetCantBeBlocked ||
-                effect.modification is Modification.SetLethalDamageByPower) {
+            // The rest of the family (must attack, can block more, …) is in [isRulesEffect].
+            if (effect.modification.isRulesEffect()) {
                 deferredRulesEffects += effect to startedBeforeAbility
                 continue
             }
@@ -604,7 +603,9 @@ class StateProjector {
         }
         for (grant in state.grantedStaticAbilities) {
             val holder = projectedValues[grant.entityId] ?: continue
-            if (holder.lostAllAbilities) continue
+            val strippedAt = if (holder.lostAllAbilities) holder.lostAllAbilitiesTimestamp ?: Long.MAX_VALUE else null
+            if (grant.isAbility && (grant.layerTimestamp == null && holder.isFaceDown ||
+                    !com.wingedsheep.engine.mechanics.durations.GrantDurationGate.survivesAbilityLoss(grant.layerTimestamp, strippedAt))) continue
             if (!com.wingedsheep.engine.mechanics.durations.GrantDurationGate.holds(
                     state, grant.entityId, grant.sourceId, grant.duration)) continue
             applyGrantedAttackPermission(grant.ability, grant.entityId)
@@ -1260,7 +1261,9 @@ class StateProjector {
                         groupId = data.groupId?.let { "grant$index-$it" },
                         // This node represents gaining the ability itself, not an effect generated
                         // by the holder's ability. A later grant survives an earlier ability loss.
-                        fromStaticAbility = data.modification !is Modification.GrantStaticAbility,
+                        // A quality the effect only states isn't an ability either (CR 113.12): the
+                        // holder losing its abilities, whenever it does, leaves it in place.
+                        fromStaticAbility = grant.isAbility && data.modification !is Modification.GrantStaticAbility,
                         abilityGainedAt = grantTimestamp
                     )
                 )

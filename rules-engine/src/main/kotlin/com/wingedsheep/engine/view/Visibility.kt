@@ -409,7 +409,7 @@ class Visibility(
         // granted scan the cast-legality path already uses (CastPermissionUtils.playFromTopAlternativeCost),
         // so visibility and castability stay in lockstep — otherwise the top card is castable but the
         // controller never sees it, so there is nothing to play.
-        for (grant in state.grantedStaticAbilities) {
+        for (grant in state.projectedState.liveStaticGrants) {
             // The same holder the cast-legality scan reads (LibraryTopGrants.holderOf), so
             // visibility and castability stay in lockstep — including a grant anchored to the
             // player themself (Xanathar, Guild Kingpin's turn-long peek).
