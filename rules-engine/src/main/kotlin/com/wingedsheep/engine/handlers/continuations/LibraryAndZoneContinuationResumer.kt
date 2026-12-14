@@ -60,6 +60,7 @@ class LibraryAndZoneContinuationResumer(
         resumer(DiscoverMayCastContinuation::class, ::resumeDiscoverMayCast),
         resumer(CastFromCollectionTargetsContinuation::class, ::resumeCastFromCollectionTargets),
         resumer(com.wingedsheep.engine.core.CastFromCollectionAnnounceXContinuation::class, ::resumeCastFromCollectionAnnounceX),
+        resumer(CastFromCollectionHalfContinuation::class, ::resumeCastFromCollectionHalf),
         resumer(CastAnyNumberFromCollectionContinuation::class, ::resumeCastAnyNumberFromCollection)
     )
 
@@ -973,11 +974,11 @@ class LibraryAndZoneContinuationResumer(
         response: DecisionResponse,
         checkForMore: CheckForMore
     ): ExecutionResult {
-        if (response !is YesNoResponse) {
+        if (continuation.halves == null && response !is YesNoResponse) {
             return ExecutionResult.error(state, "Expected yes/no response for cascade may-cast")
         }
 
-        if (!response.choice) {
+        if (continuation.halves == null && response is YesNoResponse && !response.choice) {
             var newState = state
             val events = CascadeExecutor.bottomRandomize(
                 services.zones,
@@ -986,6 +987,13 @@ class LibraryAndZoneContinuationResumer(
                 cards = continuation.exiledCards
             ) { newState = it }
             return checkForMore(newState, events)
+        }
+
+        val half = when (val pick = splitHalfToCast(
+            state, continuation.playerId, continuation.sourceId, continuation.cascadeCardId, continuation.halves, response
+        ) { continuation.copy(halves = it) }) {
+            is SplitHalfPick.Answered -> return pick.result
+            is SplitHalfPick.Ready -> pick
         }
 
         // Yes — bottom the other exiled cards now, then attempt the free cast.
@@ -1005,10 +1013,8 @@ class LibraryAndZoneContinuationResumer(
         // *before* granting so the bottomed card carries no lingering free-cast grant.
         // A cast prohibition (Drannith Magistrate) forbids the cast outright; it takes the same
         // can't-initiate branch, so the card is bottomed without a free-cast grant.
-        val targetPrep = if (castSpellHandler.resolutionCastProhibition(
-                afterBottom, CastSpell(continuation.playerId, continuation.cascadeCardId)
-            ) != null
-        ) {
+        val castAction = CastSpell(continuation.playerId, continuation.cascadeCardId, faceIndex = half.faceIndex)
+        val targetPrep = if (!half.castable || castSpellHandler.resolutionCastProhibition(afterBottom, castAction) != null) {
             CastFromCollectionWithoutPayingCostExecutor.TargetPrep.NoLegalTargets
         } else CastFromCollectionWithoutPayingCostExecutor.prepareTargetSelection(
             state = afterBottom,
@@ -1016,6 +1022,7 @@ class LibraryAndZoneContinuationResumer(
             casterId = continuation.playerId,
             cardRegistry = services.cardRegistry,
             targetFinder = targetFinder,
+            faceIndex = half.faceIndex,
         )
         if (targetPrep is CastFromCollectionWithoutPayingCostExecutor.TargetPrep.NoLegalTargets) {
             var finalState = afterBottom
@@ -1034,6 +1041,7 @@ class LibraryAndZoneContinuationResumer(
             cardId = continuation.cascadeCardId,
             controllerId = continuation.playerId,
             sourceId = continuation.sourceId,
+            faceIndex = half.faceIndex,
         )
 
         if (targetPrep is CastFromCollectionWithoutPayingCostExecutor.TargetPrep.NeedsTargets) {
@@ -1052,7 +1060,6 @@ class LibraryAndZoneContinuationResumer(
         // happens *during* cascade resolution (CR 702.85a) rather than on a normal
         // priority window, so we override the priorityPlayerId for this single call.
         val stateForCast = stateWithGrant.copy(priorityPlayerId = continuation.playerId)
-        val castAction = CastSpell(continuation.playerId, continuation.cascadeCardId)
         val castResult = castSpellHandler.execute(stateForCast, castAction)
 
         if (castResult.error != null) {
@@ -1109,11 +1116,18 @@ class LibraryAndZoneContinuationResumer(
         response: DecisionResponse,
         checkForMore: CheckForMore
     ): ExecutionResult {
-        if (response !is YesNoResponse) {
+        if (continuation.halves == null && response !is YesNoResponse) {
             return ExecutionResult.error(state, "Expected yes/no response for discover may-cast")
         }
+        val declined = continuation.halves == null && response is YesNoResponse && !response.choice
 
         val discovered = continuation.discoveredCardId
+        val half = if (declined) SplitHalfPick.Ready(null) else when (val pick = splitHalfToCast(
+            state, continuation.playerId, continuation.sourceId, discovered, continuation.halves, response
+        ) { continuation.copy(halves = it) }) {
+            is SplitHalfPick.Answered -> return pick.result
+            is SplitHalfPick.Ready -> pick
+        }
         val others = continuation.exiledCards.filter { it != discovered }
 
         // Bottom-randomize every other exiled card first (CR 701.57a).
@@ -1129,7 +1143,7 @@ class LibraryAndZoneContinuationResumer(
             ?.let { mapOf(it to listOf(discovered)) }
             ?: emptyMap()
 
-        if (!response.choice) {
+        if (declined) {
             // Put the discovered card into the controller's hand, then run the follow-up.
             val moveResult = ZoneMovementUtils.moveCardToZone(services.zones, afterBottom, discovered, Zone.HAND)
             var afterHand = afterBottom
@@ -1150,10 +1164,8 @@ class LibraryAndZoneContinuationResumer(
         // *before* granting so the card reaches hand without a lingering free-cast grant.
         // A cast prohibition (Drannith Magistrate) forbids the cast outright; it takes the same
         // can't-initiate branch, so the card is put into hand without a free-cast grant.
-        val targetPrep = if (castSpellHandler.resolutionCastProhibition(
-                afterBottom, CastSpell(continuation.playerId, discovered)
-            ) != null
-        ) {
+        val castAction = CastSpell(continuation.playerId, discovered, faceIndex = half.faceIndex)
+        val targetPrep = if (!half.castable || castSpellHandler.resolutionCastProhibition(afterBottom, castAction) != null) {
             CastFromCollectionWithoutPayingCostExecutor.TargetPrep.NoLegalTargets
         } else CastFromCollectionWithoutPayingCostExecutor.prepareTargetSelection(
             state = afterBottom,
@@ -1161,6 +1173,7 @@ class LibraryAndZoneContinuationResumer(
             casterId = continuation.playerId,
             cardRegistry = services.cardRegistry,
             targetFinder = targetFinder,
+            faceIndex = half.faceIndex,
         )
         if (targetPrep is CastFromCollectionWithoutPayingCostExecutor.TargetPrep.NoLegalTargets) {
             val moveResult = ZoneMovementUtils.moveCardToZone(services.zones, afterBottom, discovered, Zone.HAND)
@@ -1182,6 +1195,7 @@ class LibraryAndZoneContinuationResumer(
             cardId = discovered,
             controllerId = continuation.playerId,
             sourceId = continuation.sourceId,
+            faceIndex = half.faceIndex,
         )
 
         // The follow-up [thenEffect] is queued as an EffectProgram so it resolves after the cast
@@ -1216,7 +1230,7 @@ class LibraryAndZoneContinuationResumer(
         }
 
         val stateReady = stateForCast.copy(priorityPlayerId = continuation.playerId)
-        val castResult = castSpellHandler.execute(stateReady, CastSpell(continuation.playerId, discovered))
+        val castResult = castSpellHandler.execute(stateReady, castAction)
 
         if (castResult.error != null) {
             // The cast couldn't initiate — pop the pre-pushed follow-up, revoke the unused
@@ -1246,6 +1260,66 @@ class LibraryAndZoneContinuationResumer(
         // Cast succeeded synchronously; checkForMore drains the pre-pushed follow-up continuation
         // (the card's thenEffect plus the DiscoveredEvent emit tail).
         return checkForMore(castResult.state, bottomEvents + castResult.events)
+    }
+
+    private sealed interface SplitHalfPick {
+        /** The question was asked, or its answer was invalid. */
+        data class Answered(val result: ExecutionResult) : SplitHalfPick
+
+        /** [faceIndex] is null for a card that isn't split; not [castable] when neither half can be cast. */
+        data class Ready(val faceIndex: Int?, val castable: Boolean = true) : SplitHalfPick
+    }
+
+    /**
+     * Which half of [cardId] cascade or discover casts (CR 709.3): reads the answer when [offered]
+     * halves are pending, otherwise asks for one if several could be cast. [awaiting] builds the
+     * continuation that comes back here with the halves it offered.
+     */
+    private fun splitHalfToCast(
+        state: GameState,
+        playerId: EntityId,
+        sourceId: EntityId?,
+        cardId: EntityId,
+        offered: List<Int>?,
+        response: DecisionResponse,
+        awaiting: (List<Int>) -> AnswerContinuation,
+    ): SplitHalfPick {
+        if (offered != null) {
+            val half = (response as? OptionChosenResponse)?.let { offered.getOrNull(it.optionIndex) }
+                ?: return SplitHalfPick.Answered(ExecutionResult.error(state, "Expected a choice of split half"))
+            return SplitHalfPick.Ready(half)
+        }
+        val halves = CastFromCollectionWithoutPayingCostExecutor.castableHalves(
+            state, playerId, cardId, castSpellHandler, services.cardRegistry, targetFinder
+        ) ?: return SplitHalfPick.Ready(null)
+        if (halves.size <= 1) return SplitHalfPick.Ready(halves.singleOrNull(), castable = halves.isNotEmpty())
+        val sourceName = sourceId?.let { state.getEntity(it) }
+            ?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()?.name
+        return SplitHalfPick.Answered(state.suspendForDecision(
+            com.wingedsheep.engine.handlers.effects.library.SelectFromCollectionExecutor.spellFaceQuestion(
+                state, services.cardRegistry, playerId, sourceId, sourceName, cardId, halves
+            ),
+            awaiting(halves),
+        ))
+    }
+
+    /** Resume [CastFromCollectionHalfContinuation]: run the cast again as the chosen half. */
+    fun resumeCastFromCollectionHalf(
+        state: GameState,
+        continuation: CastFromCollectionHalfContinuation,
+        response: DecisionResponse,
+        checkForMore: CheckForMore
+    ): ExecutionResult {
+        val half = (response as? OptionChosenResponse)?.let { continuation.halves.getOrNull(it.optionIndex) }
+            ?: return ExecutionResult.error(state, "Expected a choice of split half")
+        val context = continuation.effectContext
+        val faceKey = PipelineState.spellFaceKey(continuation.effect.from)
+        val result = effectRunner.runBuilt(
+            state, listOf(continuation.effect),
+            context.copy(pipeline = context.pipeline.copy(storedNumbers = context.pipeline.storedNumbers + (faceKey to half)))
+        )
+        if (result.outcome is Outcome.Paused) return result.toExecutionResult()
+        return checkForMore(result.stateWithOutputsHandedOn(), result.events.toList())
     }
 
     /** Run a discover [DiscoverMayCastContinuation.thenEffect] (if any) with the discovered card published. */

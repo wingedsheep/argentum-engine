@@ -100,6 +100,7 @@ internal fun AnswerContinuation.objectReferences(): ObjectReferenceEnvironment? 
     is CascadePutOntoBattlefieldContinuation -> objectReferences
     is DiscoverMayCastContinuation -> objectReferences
     is CastAnyNumberFromCollectionContinuation -> effectContext.objectReferences
+    is CastFromCollectionHalfContinuation -> effectContext.objectReferences
     is ReplacementChoiceContinuation -> context?.objectReferences
     is TokenCreationReplacementContinuation -> effectContext.objectReferences
     is TokenSubstitutionChoiceContinuation -> effectContext.objectReferences
@@ -238,6 +239,7 @@ internal fun AnswerContinuation.withObjectReferences(refs: ObjectReferenceEnviro
     is CascadePutOntoBattlefieldContinuation -> copy(objectReferences = refs)
     is DiscoverMayCastContinuation -> copy(objectReferences = refs)
     is CastAnyNumberFromCollectionContinuation -> copy(effectContext = effectContext.copy(objectReferences = refs))
+    is CastFromCollectionHalfContinuation -> copy(effectContext = effectContext.copy(objectReferences = refs))
     is ReplacementChoiceContinuation -> copy(context = context?.copy(objectReferences = refs))
     is TokenCreationReplacementContinuation -> copy(effectContext = effectContext.copy(objectReferences = refs))
     is TokenSubstitutionChoiceContinuation -> copy(effectContext = effectContext.copy(objectReferences = refs))

@@ -370,6 +370,8 @@ data class ReturnFromLinkedExileContinuation(
  * @property exiledCards Every card exiled by the cascade walk, in exile order
  * @property cascadeCardId The nonland card with mana value strictly less than the
  *   triggering spell's — the one offered for free cast
+ * @property halves Non-null once the controller said yes to a split card with several castable
+ *   halves: the faces now offered, which the pending option answers
  */
 @Serializable
 data class CascadeMayCastContinuation(
@@ -378,6 +380,7 @@ data class CascadeMayCastContinuation(
     val exiledCards: List<EntityId>,
     val cascadeCardId: EntityId,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
+    val halves: List<Int>? = null,
 ) : AnswerContinuation
 
 /**
@@ -437,6 +440,8 @@ data class CascadePutOntoBattlefieldContinuation(
  * @property discoveredCardId The nonland card with mana value ≤ N
  * @property storeDiscoveredAs Pipeline collection to publish [discoveredCardId] to before [thenEffect]
  * @property thenEffect Follow-up effect resolved after the discover completes
+ * @property halves Non-null once the controller said yes to a split card with several castable
+ *   halves: the faces now offered, which the pending option answers
  */
 @Serializable
 data class DiscoverMayCastContinuation(
@@ -452,6 +457,21 @@ data class DiscoverMayCastContinuation(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val programOrigin: ProgramOrigin? = null,
+    val halves: List<Int>? = null,
+) : AnswerContinuation
+
+/**
+ * Resume after the caster says which half of a split card (CR 709.3) an effect's cast makes.
+ * The resumer records the answer as the selected spell face of [effect]'s collection and runs
+ * [effect] again, exactly as if an earlier spell selection had chosen that face.
+ *
+ * @property halves The castable faces offered, aligned with the decision's options
+ */
+@Serializable
+data class CastFromCollectionHalfContinuation(
+    val effect: com.wingedsheep.sdk.scripting.effects.CastFromCollectionWithoutPayingCostEffect,
+    val effectContext: com.wingedsheep.engine.handlers.EffectContext,
+    val halves: List<Int>,
 ) : AnswerContinuation
 
 /**

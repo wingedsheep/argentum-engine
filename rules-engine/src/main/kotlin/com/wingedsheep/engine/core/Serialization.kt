@@ -441,6 +441,7 @@ val engineSerializersModule = SerializersModule {
         subclass(DiscoverMayCastContinuation::class)
         subclass(ForcedPlayContinuation::class)
         subclass(ActivateManaAbilityChoiceContinuation::class)
+        subclass(CastFromCollectionHalfContinuation::class)
         subclass(CastFromCollectionTargetsContinuation::class)
         subclass(CastFromCollectionAnnounceXContinuation::class)
         subclass(CastAnyNumberFromCollectionContinuation::class)

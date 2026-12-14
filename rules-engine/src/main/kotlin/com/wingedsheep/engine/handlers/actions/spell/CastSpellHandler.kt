@@ -222,11 +222,15 @@ class CastSpellHandler(
      *
      * Every such cast is made without paying the spell's mana cost, so its X must be 0 (CR 107.3b):
      * a spell whose own X can't be 0 ([com.wingedsheep.sdk.model.CardScript.xMinimum], Mind Grind)
-     * can't be cast this way at all.
+     * can't be cast this way at all. Nor can an aftermath half from anywhere but a graveyard.
      */
     fun resolutionCastProhibition(state: GameState, action: CastSpell): String? =
         castPermissionUtils.castProhibition(state, action.playerId, action.cardId, action)
             ?: freeCastXFloorProhibition(state, action)
+            ?: com.wingedsheep.engine.mechanics.AftermathCasts.zoneFailure(
+                state, cardRegistry.getCard(state.getEntity(action.cardId)
+                    ?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()?.cardDefinitionId ?: ""), action
+            )
 
     private fun freeCastXFloorProhibition(state: GameState, action: CastSpell): String? {
         val definitionId = state.getEntity(action.cardId)
