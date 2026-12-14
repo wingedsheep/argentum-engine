@@ -818,7 +818,7 @@ Aquatic Alchemist
 Aquatic Incursion
 Aqueous Form
 Aquitect's Defenses
-Aquitect's Will	polarity: AddCountersEffect; polarity: AddSubtypeEffect
+Aquitect's Will
 Aquus Steed
 Arabella, Abandoned Doll
 Arachne, Psionic Weaver	intent: ChooseCardTypeForSourceEffect
@@ -1261,7 +1261,7 @@ Aurelia's Vindicator	intent: Pipeline(FromLinkedExile→hand)
 Aurelia, Exemplar of Justice
 Aurelia, the Law Above
 Aurelia, the Warleader
-Aurification	intent: AddCountersEffect; intent: ForEach>RemoveCountersEffect
+Aurification
 Auriok Bladewarden
 Auriok Champion
 Auriok Edgewright
@@ -6280,7 +6280,7 @@ Elspeth, Sun's Champion
 Elspeth, Sun's Nemesis
 Elspeth, Undaunted Hero
 Elturgard Ranger
-Eluge, the Shoreless Sea	intent: AddCountersEffect; polarity: AddCountersEffect
+Eluge, the Shoreless Sea
 Elusive Krasis
 Elusive Otter
 Elusive Spellfist
@@ -16231,7 +16231,7 @@ Quicksilver Amulet
 Quicksilver Dragon	intent: ChangeSpellTargetEffect; polarity: ChangeSpellTargetEffect
 Quicksilver Elemental	intent: GainAllActivatedAbilitiesOfEffect; polarity: GainAllActivatedAbilitiesOfEffect; timing: GainAllActivatedAbilitiesOfEffect
 Quicksilver Fisher
-Quicksilver Fountain	intent: AddCountersEffect; intent: ForEach>RemoveAllCountersOfTypeEffect; polarity: AddCountersEffect
+Quicksilver Fountain
 Quicksilver Gargantuan
 Quicksilver Geyser
 Quicksilver, Brash Blur
@@ -21266,7 +21266,7 @@ Temporal Anomaly
 Temporal Cascade
 Temporal Cleansing
 Temporal Conqueror
-Temporal Distortion	intent: AddCountersEffect; intent: ForEach>RemoveCountersEffect
+Temporal Distortion
 Temporal Eddy
 Temporal Firestorm
 Temporal Fissure
