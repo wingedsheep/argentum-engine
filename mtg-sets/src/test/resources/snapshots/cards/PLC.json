@@ -219,6 +219,75 @@
     ]
 }
 
+// Auramancer's Guise
+{
+    "name": "Auramancer's Guise",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature gets +2/+2 for each Aura attached to it and has vigilance.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                },
+                "powerBonus": {
+                    "type": "Multiply",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": "EnchantedCreature",
+                        "numericProperty": {
+                            "type": "AttachmentCount",
+                            "kind": "AURA"
+                        }
+                    },
+                    "multiplier": 2
+                },
+                "toughnessBonus": {
+                    "type": "Multiply",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": "EnchantedCreature",
+                        "numericProperty": {
+                            "type": "AttachmentCount",
+                            "kind": "AURA"
+                        }
+                    },
+                    "multiplier": 2
+                }
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "VIGILANCE"
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "34",
+        "rarity": "UNCOMMON",
+        "artist": "Greg Staples",
+        "flavorText": "\"Consider not what the mask hides, but what it can reveal.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/7/c787368d-d208-4aac-936d-b0c189d1cd90.jpg?1783943163",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "Auramancer’s Guise counts itself when determining the power and toughness bonus."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Aven Riftwatcher
 {
     "name": "Aven Riftwatcher",
@@ -608,6 +677,50 @@
     ]
 }
 
+// Body Double
+{
+    "name": "Body Double",
+    "manaCost": "{4}{U}",
+    "typeLine": "Creature — Shapeshifter",
+    "oracleText": "You may have this creature enter as a copy of any creature card in a graveyard.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 0
+    },
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersAsCopy",
+                "copyFromZone": "Graveyard"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "35",
+        "rarity": "RARE",
+        "artist": "Steve Prescott",
+        "flavorText": "Where the dead outnumbered the living, mimics scavenged faces from the fallen.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/6/d66895b2-07f9-46b1-80e6-2d573e532fc5.jpg?1783943163",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "Treat Body Double as though it were the chosen card entering. Any \"As this card enters,\" \"This card enters with,\" and \"When this card enters\" abilities of the chosen card will work."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "You don't have to choose a card to copy. If you don't, Body Double enters as a 0/0 creature and is probably put into your graveyard immediately, unless something is increasing its toughness to keep it alive."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "If Body Double copies a Vesuvan Shapeshifter which then copies another creature and then is somehow turned face down, the Body Double is now a face-down Vesuvan Shapeshifter and may be turned face up via its Morph ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Bog Serpent
 {
     "name": "Bog Serpent",
@@ -653,6 +766,93 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Braids, Conjurer Adept
+{
+    "name": "Braids, Conjurer Adept",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Legendary Creature — Human Wizard",
+    "oracleText": "At the beginning of each player's upkeep, that player may put an artifact, creature, or land card from their hand onto the battlefield.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Braids, Conjurer Adept:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "TriggeringPlayer"
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Hand",
+                                    "filter": "artifact|creature|land"
+                                },
+                                "storeAs": "put_candidates"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "put_candidates",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "putting",
+                                "prompt": "You may put an artifact, creature, or land card from your hand onto the battlefield"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "putting",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Battlefield"
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "36",
+        "rarity": "RARE",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "The rifted multiverse became a sea of conflicting realities, each peopled by possible versions of every living being.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/f/0f16252d-0692-43f6-b980-ed9a6d937637.jpg?1783943163",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "Braids's effect doesn't count as playing a land if you put one onto the battlefield with it. You can still play a land for the turn during your main phase."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "If the permanent you put onto the battlefield has an ability that triggers at the beginning of your upkeep, it won't trigger during that upkeep."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -1282,6 +1482,270 @@
     ]
 }
 
+// Dichotomancy
+{
+    "name": "Dichotomancy",
+    "manaCost": "{7}{U}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "For each tapped nonland permanent target opponent controls, search that player's library for a card with the same name as that permanent. Put those cards onto the battlefield under your control, then that player shuffles.\nSuspend 3—{1}{U}{U} (Rather than cast this card from your hand, you may pay {1}{U}{U} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)",
+    "keywords": [
+        "SUSPEND"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Suspend",
+            "cost": "{1}{U}{U}",
+            "timeCounters": 3
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "nonland permanent tapped ctrl:target-opponent"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Library",
+                                    "player": {
+                                        "type": "BoundVariable",
+                                        "name": "t0"
+                                    },
+                                    "filter": {
+                                        "cardPredicates": [
+                                            "IsPermanent",
+                                            {
+                                                "type": "SharesNameWith",
+                                                "entity": "IterationEntity"
+                                            }
+                                        ]
+                                    }
+                                },
+                                "storeAs": "gathered2",
+                                "search": true
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "gathered2",
+                                "collectionFilter": {
+                                    "type": "ExcludeOtherCollection",
+                                    "otherCollectionName": "collected1"
+                                },
+                                "storeMatching": "matching3"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "matching3",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "selected4",
+                                "prompt": "Search that player's library for a card with the same name as this permanent"
+                            }
+                        ]
+                    },
+                    "collectCollections": {
+                        "selected4": "collected1"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "collected1",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield"
+                    }
+                },
+                {
+                    "type": "ShuffleLibrary",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetOpponent",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "38",
+        "rarity": "RARE",
+        "artist": "Steven Belledin",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/1/61583ead-bccc-44d9-bd1d-2a13511990b5.jpg?1783943162",
+        "rulings": [
+            {
+                "date": "2024-02-02",
+                "text": "The mana value of a spell cast without paying its mana cost is determined by its mana cost, even though that cost wasn't paid."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "Suspend is a keyword that represents three abilities. The first is a static ability that allows you to exile the card from your hand with the specified number of time counters (the number before the dash) on it by paying its suspend cost (listed after the dash). The second is a triggered ability that removes a time counter from the suspended card at the beginning of each of your upkeeps. The third is a triggered ability that gives you the option to cast the card when the last time counter is removed."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "You can exile a card in your hand using suspend any time you could cast that card. Consider its card type, any effects that modify when you could cast it (such as flash) and any other effects that stop you from casting it (such as from Meddling Mage's ability) to determine if and when you can do this. Whether you could actually complete all steps in casting the card is irrelevant. For example, you can exile a card with suspend that has no mana cost or that requires a target even if no legal targets are available at that time."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "Cards exiled with suspend are exiled face up."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "Exiling a card with suspend isn't casting that card. This action doesn't use the stack and can't be responded to."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "If the spell requires any targets, those targets are chosen when the spell is finally cast, not when it's exiled."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "If an effect refers to a \"suspended card,\" that means a card that (1) has suspend, (2) is in exile, and (3) has one or more time counters on it."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "If the first triggered ability of suspend (the one that removes time counters) is countered, no time counter is removed. The ability will trigger again at the beginning of the card's owner's next upkeep."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "When the last time counter is removed, the second triggered ability of suspend (the one that lets you cast the card) triggers. It doesn't matter why the last time counter was removed or what effect removed it."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "If the second triggered ability is countered, the card can't be cast. It remains exiled with no time counters on it, and it's no longer suspended."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "Due to a recent rules change to suspend, you are no longer required to cast the suspended card as the second triggered ability of suspend resolves. Instead, as the second triggered ability resolves, you may cast the card. Timing permissions based on the card's type are ignored. If you don't cast the card, it remains exiled with no time counters on it, and it's no longer suspended."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "If you cast a card \"without paying its mana cost,\" such as with suspend, you can't choose to cast it for any alternative costs. You can, however, pay additional costs. If the card has any mandatory additional costs, you must pay those if you want to cast the card."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "If the card has {X} in its mana cost, you must choose 0 as the value of X when casting it without paying its mana cost."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "The cards all enter simultaneously. If one of the cards that's entering is an Aura, it must enter attached to a permanent already on the battlefield. It can't enter attached to another permanent entering via Dichotomancy. If an Aura can't enter this way, it remains in the opponent's library."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Dismal Failure
+{
+    "name": "Dismal Failure",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target spell. Its controller discards a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": "ChosenTargets",
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "CaptureControllers",
+                    "from": "gathered0",
+                    "storeAs": "controllers1"
+                },
+                "Counter",
+                {
+                    "type": "ForEachCapturedController",
+                    "collection": "gathered0",
+                    "originalCollection": "gathered0",
+                    "controllerSnapshot": "controllers1",
+                    "countVariable": "count3",
+                    "effects": [
+                        {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "FromZone",
+                                        "zone": "Hand"
+                                    },
+                                    "storeAs": "hand"
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "hand",
+                                    "selection": {
+                                        "type": "ChooseExactly",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        }
+                                    },
+                                    "storeSelected": "discarded",
+                                    "prompt": "Choose 1 card to discard"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "discarded",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Graveyard"
+                                    },
+                                    "moveType": "Discard"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "39",
+        "rarity": "UNCOMMON",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "\"Two magi could trade spells all day and never crown a victor. The real battle is not one of power but of will. If your confidence breaks, so too shall you.\"\n—Venser",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/5/35786a7a-faa6-457d-9b92-da560b93a43a.jpg?1783943163"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Dormant Sliver
 {
     "name": "Dormant Sliver",
@@ -1350,6 +1814,97 @@
     },
     "colorIdentityOverride": [
         "GREEN",
+        "BLUE"
+    ]
+}
+
+// Dreamscape Artist
+{
+    "name": "Dreamscape Artist",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Human Spellshaper",
+    "oracleText": "{2}{U}, {T}, Discard a card, Sacrifice a land: Search your library for up to two basic land cards, put them onto the battlefield, then shuffle.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Dreamscape Artist:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}{U}"
+                            }
+                        },
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": "AtomDiscard"
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomSacrifice",
+                                "filter": "land"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Library",
+                                "filter": "basicland"
+                            },
+                            "storeAs": "searchable",
+                            "search": true
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "searchable",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                }
+                            },
+                            "storeSelected": "found",
+                            "prompt": "Search your library for up to two basic land cards to put onto the battlefield",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "found",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            }
+                        },
+                        "ShuffleLibrary",
+                        "EmitLibrarySearchedEvent"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "40",
+        "artist": "Jim Murray",
+        "flavorText": "He's mastered the art of sleight of land.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/4/6479d22f-1a97-4bc8-a1e1-c3de87429c22.jpg?1783943162"
+    },
+    "colorIdentityOverride": [
         "BLUE"
     ]
 }
@@ -1492,6 +2047,87 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Erratic Mutation
+{
+    "name": "Erratic Mutation",
+    "manaCost": "{2}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Choose target creature. Reveal cards from the top of your library until you reveal a nonland card. That creature gets +X/-X until end of turn, where X is that card's mana value. Put all cards revealed this way on the bottom of your library in any order.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherUntilMatch",
+                    "filter": "nonland",
+                    "storeMatch": "matched0",
+                    "storeRevealed": "revealed0"
+                },
+                {
+                    "type": "RevealCollection",
+                    "from": "revealed0"
+                },
+                {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "StoredCardManaValue",
+                        "collectionName": "matched0"
+                    },
+                    "toughnessModifier": {
+                        "type": "Multiply",
+                        "amount": {
+                            "type": "StoredCardManaValue",
+                            "collectionName": "matched0"
+                        },
+                        "multiplier": -1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "revealed0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Library",
+                        "placement": "Bottom"
+                    },
+                    "order": "ControllerChooses"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "41",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/0/d06d3fb1-abfa-4724-a4e7-f65de88521f8.jpg?1783943162",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "If a card in a player's library has {X} in its mana cost, X is considered to be 0."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "You reveal cards and the creature gets +X/-X all while Erratic Mutation is resolving. Nothing can happen in between, and no player can take actions."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -1930,6 +2566,52 @@
     ]
 }
 
+// Gossamer Phantasm
+{
+    "name": "Gossamer Phantasm",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Illusion",
+    "oracleText": "Flying\nWhen this creature becomes the target of a spell or ability, sacrifice it.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Gossamer Phantasm:1",
+                "trigger": "BecomesTargetEvent",
+                "effect": {
+                    "type": "SacrificeTarget",
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "55",
+        "artist": "Jon Foster",
+        "flavorText": "\"Belief matters more than truth. Every moment, belief in imaginary things alters lives while truth sits unnoticed and waits.\"\n—Hakim, Loreweaver",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/0/307d53c7-ef63-464f-b5f0-90220ee2b575.jpg?1783943158",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Gossamer Phantasm's triggered ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If the spell that targets Gossamer Phantasm has no other targets, it won't resolve (because it no longer has a legal target after Gossamer Phantasm has been sacrificed)."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Groundbreaker
 {
     "name": "Groundbreaker",
@@ -2333,6 +3015,141 @@
         "GREEN",
         "BLUE",
         "RED"
+    ]
+}
+
+// Jodah's Avenger
+{
+    "name": "Jodah's Avenger",
+    "manaCost": "{5}{U}",
+    "typeLine": "Creature — Shapeshifter",
+    "oracleText": "{0}: Until end of turn, this creature gets -1/-1 and gains your choice of double strike, protection from red, vigilance, or shadow. (A creature with shadow can block or be blocked by only creatures with shadow.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Jodah's Avenger:1",
+                "cost": "CostFree",
+                "effect": {
+                    "type": "ChooseAction",
+                    "choices": [
+                        {
+                            "label": "This creature gets -1/-1 and gains double strike until end of turn",
+                            "effect": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "ModifyStats",
+                                        "powerModifier": {
+                                            "type": "Fixed",
+                                            "amount": -1
+                                        },
+                                        "toughnessModifier": {
+                                            "type": "Fixed",
+                                            "amount": -1
+                                        },
+                                        "target": "Self"
+                                    },
+                                    {
+                                        "type": "GrantKeyword",
+                                        "keyword": "DOUBLE_STRIKE",
+                                        "target": "Self"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "label": "This creature gets -1/-1 and gains protection from red until end of turn",
+                            "effect": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "ModifyStats",
+                                        "powerModifier": {
+                                            "type": "Fixed",
+                                            "amount": -1
+                                        },
+                                        "toughnessModifier": {
+                                            "type": "Fixed",
+                                            "amount": -1
+                                        },
+                                        "target": "Self"
+                                    },
+                                    {
+                                        "type": "GrantKeyword",
+                                        "keyword": "PROTECTION_FROM_RED",
+                                        "target": "Self"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "label": "This creature gets -1/-1 and gains vigilance until end of turn",
+                            "effect": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "ModifyStats",
+                                        "powerModifier": {
+                                            "type": "Fixed",
+                                            "amount": -1
+                                        },
+                                        "toughnessModifier": {
+                                            "type": "Fixed",
+                                            "amount": -1
+                                        },
+                                        "target": "Self"
+                                    },
+                                    {
+                                        "type": "GrantKeyword",
+                                        "keyword": "VIGILANCE",
+                                        "target": "Self"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "label": "This creature gets -1/-1 and gains shadow until end of turn",
+                            "effect": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "ModifyStats",
+                                        "powerModifier": {
+                                            "type": "Fixed",
+                                            "amount": -1
+                                        },
+                                        "toughnessModifier": {
+                                            "type": "Fixed",
+                                            "amount": -1
+                                        },
+                                        "target": "Self"
+                                    },
+                                    {
+                                        "type": "GrantKeyword",
+                                        "keyword": "SHADOW",
+                                        "target": "Self"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "{0}: Until end of turn, this creature gets -1/-1 and gains your choice of double strike, protection from red, vigilance, or shadow."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "42",
+        "rarity": "UNCOMMON",
+        "artist": "Pete Venters",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/c/6c92ae75-a209-4cc4-8817-06ff18f3ac02.jpg?1783943162"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -3047,6 +3864,66 @@
     ]
 }
 
+// Merfolk Thaumaturgist
+{
+    "name": "Merfolk Thaumaturgist",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Merfolk Wizard",
+    "oracleText": "{T}: Switch target creature's power and toughness until end of turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Merfolk Thaumaturgist:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "SwitchPowerToughness",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{T}: Switch target creature's power and toughness until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "56",
+        "artist": "Steve Prescott",
+        "flavorText": "\"Blasted fishtails! It's not enough that they meddle with my head, but they twist my body as well.\"\n—Tahngarth of the *Weatherlight*",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/f/efa3d335-f39f-4291-85e0-7430561e953b.jpg?1783943158",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Effects that switch a creature's power and toughness apply after all other effects, regardless of when those effects began to apply. For instance, if you target a 1/2 creature then give it +2/+0 later in the turn, it's a 2/3 creature, not a 4/1 creature."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Because damage remains marked on a creature until the damage is removed as the turn ends, nonlethal damage dealt to a creature may become lethal if you switch its power and toughness during that turn."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Switching a creature's power and toughness twice (or any even number of times) effectively returns the creature to the power and toughness it had before any switches."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Mesa Enchantress
 {
     "name": "Mesa Enchantress",
@@ -3679,6 +4556,77 @@
     ]
 }
 
+// Ovinize
+{
+    "name": "Ovinize",
+    "manaCost": "{1}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Until end of turn, target creature loses all abilities and has base power and toughness 0/1.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "RemoveAllAbilities",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "SetBaseStats",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "power": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "toughness": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "duration": "EndOfTurn"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "57",
+        "rarity": "UNCOMMON",
+        "artist": "Terese Nielsen",
+        "flavorText": "\"You wish for me to cow your enemies? I can do better than that . . . .\"\n—Teferi, second-level student",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/9/a985cfb0-6bae-4b1c-902e-d9d7a1aeec61.jpg?1783943158",
+        "rulings": [
+            {
+                "date": "2022-12-08",
+                "text": "Ovinize overwrites all previous effects that set the creature's base power and toughness to specific values. Any power- or toughness-setting effects that start to apply after Ovinize resolves will overwrite this effect."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Effects that modify a creature's power and/or toughness without setting them to specific values will apply to the creature no matter when those effects began. The same is true for counters that change the creature's power and/or toughness."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "If the affected creature gains an ability after Ovinize resolves, it will keep that ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Pallid Mycoderm
 {
     "name": "Pallid Mycoderm",
@@ -4230,6 +5178,81 @@
     ]
 }
 
+// Primal Plasma
+{
+    "name": "Primal Plasma",
+    "manaCost": "{3}{U}",
+    "typeLine": "Creature — Elemental Shapeshifter",
+    "oracleText": "As this creature enters, it becomes your choice of a 3/3 creature, a 2/2 creature with flying, or a 1/6 creature with defender.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 0
+    },
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "MODE",
+                "modeOptions": [
+                    {
+                        "id": "3/3",
+                        "label": "3/3 creature",
+                        "becomes": {
+                            "power": 3,
+                            "toughness": 3
+                        }
+                    },
+                    {
+                        "id": "2/2 flying",
+                        "label": "2/2 creature with flying",
+                        "becomes": {
+                            "power": 2,
+                            "toughness": 2,
+                            "keywords": [
+                                "FLYING"
+                            ]
+                        }
+                    },
+                    {
+                        "id": "1/6 defender",
+                        "label": "1/6 creature with defender",
+                        "becomes": {
+                            "power": 1,
+                            "toughness": 6,
+                            "keywords": [
+                                "DEFENDER"
+                            ]
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "59",
+        "artist": "Luca Zontini",
+        "flavorText": "Tocasia brushed the gears and cogs from the table. There, before two wide-eyed brothers, she began a lesson on raw elemental magic.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/b/2bbdd96b-e740-43d0-a1b6-7b9b92cc7993.jpg?1783943158",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "While not on the battlefield, Primal Plasma is a 0/0 creature card. It doesn't have flying or defender."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If an object on the battlefield becomes a copy of Primal Plasma, it copies the values determined by its enters-the-battlefield replacement effect."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If an object enters the battlefield as a copy of Primal Plasma, it copies the values determined by its enters-the-battlefield replacement effect, but its power and toughness are determined by the copy's own enters-the-battlefield replacement effect. This can cause you to have a 3/3 creature with flying, or a 1/6 creature with flying and defender, for example."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Prodigal Pyromancer
 {
     "name": "Prodigal Pyromancer",
@@ -4486,6 +5509,55 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Reality Acid
+{
+    "name": "Reality Acid",
+    "manaCost": "{2}{U}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant permanent\nVanishing 3 (This Aura enters with three time counters on it. At the beginning of your upkeep, remove a time counter from it. When the last is removed, sacrifice it.)\nWhen this Aura leaves the battlefield, enchanted permanent's controller sacrifices it.",
+    "keywords": [
+        "VANISHING"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "VANISHING",
+            "n": 3
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Reality Acid:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield"
+                },
+                "effect": {
+                    "type": "SacrificeTarget",
+                    "target": "EnchantedPermanent",
+                    "sacrificedByItsController": true
+                },
+                "descriptionOverride": "When this Aura leaves the battlefield, enchanted permanent's controller sacrifices it."
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "permanent"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "45",
+        "artist": "James Wong",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/c/8c6ad9c3-b5dd-46a9-8494-8b395e21aedf.jpg?1783943161"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -5297,6 +6369,101 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Shaper Parasite
+{
+    "name": "Shaper Parasite",
+    "manaCost": "{1}{U}{U}",
+    "typeLine": "Creature — Illusion",
+    "oracleText": "Morph {2}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)\nWhen this creature is turned face up, target creature gets +2/-2 or -2/+2 until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "keywordAbilities": [
+        {
+            "type": "Morph",
+            "morphCost": {
+                "type": "PayAtom",
+                "atom": {
+                    "type": "AtomMana",
+                    "cost": "{2}{U}"
+                }
+            }
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Shaper Parasite:1",
+                "trigger": "TurnFaceUpEvent",
+                "effect": {
+                    "type": "ChooseAction",
+                    "choices": [
+                        {
+                            "label": "Target creature gets +2/-2 until end of turn",
+                            "effect": {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "toughnessModifier": {
+                                    "type": "Fixed",
+                                    "amount": -2
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        },
+                        {
+                            "label": "Target creature gets -2/+2 until end of turn",
+                            "effect": {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "Fixed",
+                                    "amount": -2
+                                },
+                                "toughnessModifier": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "When this creature is turned face up, target creature gets +2/-2 or -2/+2 until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "46",
+        "artist": "rk post",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/8/d88afc02-522b-4c51-9509-aff54bbb41c8.jpg?1783943161",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "You choose whether the targeted creature gets +2/-2 or -2/+2 as the ability resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 

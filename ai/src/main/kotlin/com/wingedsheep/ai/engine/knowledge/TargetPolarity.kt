@@ -1811,7 +1811,8 @@ object TargetPolarityAnalyzer {
      * A slot's **library** searched and its cards put into the graveyard or exiled (Supreme
      * Inquisitor, Life's Finale) is that loss too: the caster picks the best cards out of the deck.
      * From a target opponent's library it is their loss even when we go on to play the card
-     * (Praetor's Grasp), and so is a card cast straight out of it (Knowledge Exploitation).
+     * (Praetor's Grasp), and so is a card cast straight out of it (Knowledge Exploitation) or put
+     * from it onto our battlefield (Dichotomancy).
      *
      * The player may also be named off an object slot: "search its owner's graveyard, hand, and
      * library for … and exile them" (Surgical Extraction) strips the owner of the target card, so
@@ -1822,10 +1823,68 @@ object TargetPolarityAnalyzer {
      * and calling it two-sided would undo what the draw already reads right.
      */
     private fun lossSlots(leaves: List<Effect>, requirements: List<TargetRequirement>): Set<Int> {
-        val slotOfHand = HashMap<String, Int>()
-        val graveyards = HashSet<String>()
-        val libraries = HashSet<String>()
+        val (slotOfHand, graveyards, libraries) = heldCards(leaves, requirements)
+        if (slotOfHand.isEmpty()) return emptySet()
+        return leaves.mapNotNullTo(HashSet()) { leaf ->
+            // "Target opponent blights 2" (Champion of the Weird): a -1/-1 counter on a creature
+            // that player controls is theirs to lose, as a sacrifice from among them would be.
+            if (leaf is AddCountersToCollectionEffect) {
+                return@mapNotNullTo slotOfHand[leaf.collectionName]
+                    ?.takeIf { counterPolarity(leaf.counterType) == TargetPolarity.HARMFUL }
+            }
+            // "Search target opponent's library for an instant or sorcery card. You may cast that
+            // card without paying its mana cost" (Knowledge Exploitation): the spell is theirs, cast by us.
+            if (leaf is CastFromCollectionWithoutPayingCostEffect) {
+                return@mapNotNullTo slotOfHand[leaf.from]
+                    ?.takeIf { leaf.from in libraries && requirements[it] is TargetOpponent }
+            }
+            val move = leaf as? MoveCollectionEffect ?: return@mapNotNullTo null
+            val zone = (move.destination as? CardDestination.ToZone)?.zone
+            slotOfHand[move.from]?.takeIf {
+                // Exiled to be cast (Mnemonic Betrayal's kin) is a theft, not a loss to read here.
+                when (move.from) {
+                    in graveyards -> zone == Zone.EXILE && !CardIntentAnalyzer.usesTheExiledCard(leaves)
+                    in libraries -> zone == Zone.GRAVEYARD || (zone == Zone.EXILE &&
+                        (requirements[it] is TargetOpponent || !CardIntentAnalyzer.usesTheExiledCard(leaves))) ||
+                        // "Put those cards onto the battlefield under your control" (Dichotomancy):
+                        // the best of their deck, played by us.
+                        (zone == Zone.BATTLEFIELD && requirements[it] is TargetOpponent &&
+                            (move.destination as CardDestination.ToZone).player == Player.You && !move.underOwnersControl)
+                    else -> zone == Zone.GRAVEYARD || zone == Zone.EXILE || zone == Zone.LIBRARY
+                }
+            }
+        }
+    }
+
+    /** The collections of cards a player slot holds, by slot, and which came from a graveyard or a library. */
+    private data class HeldCards(
+        val slots: MutableMap<String, Int> = HashMap(),
+        val graveyards: MutableSet<String> = HashSet(),
+        val libraries: MutableSet<String> = HashSet(),
+    )
+
+    /**
+     * What [lossSlots] follows: every collection gathered from a player slot's zones or permanents, and
+     * every one picked from those. A loop over permanents that hands its finds out
+     * ([ForEachEffect.collectCollections]) hands these out too (Dichotomancy searches a target
+     * opponent's library once per permanent); a loop over players or targets rebinds the slots its
+     * body names, so it isn't followed.
+     */
+    private fun heldCards(leaves: List<Effect>, requirements: List<TargetRequirement>): HeldCards {
+        val held = HeldCards()
+        val (slotOfHand, graveyards, libraries) = held
         for (leaf in leaves) {
+            if (leaf is ForEachEffect && leaf.collectCollections.isNotEmpty() &&
+                (leaf.space is IterationSpace.Group || leaf.space is IterationSpace.Collection)
+            ) {
+                val inner = heldCards(targetLeaves(leaf.body), requirements)
+                for ((each, all) in leaf.collectCollections) {
+                    slotOfHand[all] = inner.slots[each] ?: continue
+                    if (each in inner.graveyards) graveyards += all
+                    if (each in inner.libraries) libraries += all
+                }
+                continue
+            }
             if (leaf !is GatherCardsEffect) continue
             // "Exile target creature and all other creatures its controller controls with the same
             // name" (Declaration in Stone) as a pipeline: the stored target permanent, and the
@@ -1884,7 +1943,7 @@ object TargetPolarityAnalyzer {
                 else -> Unit
             }
         }
-        if (slotOfHand.isEmpty()) return emptySet()
+        if (slotOfHand.isEmpty()) return held
         do {
             val before = slotOfHand.size
             for (leaf in leaves) {
@@ -1898,31 +1957,7 @@ object TargetPolarityAnalyzer {
                 }
             }
         } while (slotOfHand.size != before)
-        return leaves.mapNotNullTo(HashSet()) { leaf ->
-            // "Target opponent blights 2" (Champion of the Weird): a -1/-1 counter on a creature
-            // that player controls is theirs to lose, as a sacrifice from among them would be.
-            if (leaf is AddCountersToCollectionEffect) {
-                return@mapNotNullTo slotOfHand[leaf.collectionName]
-                    ?.takeIf { counterPolarity(leaf.counterType) == TargetPolarity.HARMFUL }
-            }
-            // "Search target opponent's library for an instant or sorcery card. You may cast that
-            // card without paying its mana cost" (Knowledge Exploitation): the spell is theirs, cast by us.
-            if (leaf is CastFromCollectionWithoutPayingCostEffect) {
-                return@mapNotNullTo slotOfHand[leaf.from]
-                    ?.takeIf { leaf.from in libraries && requirements[it] is TargetOpponent }
-            }
-            val move = leaf as? MoveCollectionEffect ?: return@mapNotNullTo null
-            val zone = (move.destination as? CardDestination.ToZone)?.zone
-            slotOfHand[move.from]?.takeIf {
-                // Exiled to be cast (Mnemonic Betrayal's kin) is a theft, not a loss to read here.
-                when (move.from) {
-                    in graveyards -> zone == Zone.EXILE && !CardIntentAnalyzer.usesTheExiledCard(leaves)
-                    in libraries -> zone == Zone.GRAVEYARD || (zone == Zone.EXILE &&
-                        (requirements[it] is TargetOpponent || !CardIntentAnalyzer.usesTheExiledCard(leaves)))
-                    else -> zone == Zone.GRAVEYARD || zone == Zone.EXILE || zone == Zone.LIBRARY
-                }
-            }
-        }
+        return held
     }
 
     /**
