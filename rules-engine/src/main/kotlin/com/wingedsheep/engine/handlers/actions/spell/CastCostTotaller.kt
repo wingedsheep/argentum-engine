@@ -371,6 +371,11 @@ internal class CastCostTotaller(
                     spellId = action.cardId, announcedX = action.xValue,
                 )
             }
+            // A half cast for a graveyard keyword pays that keyword's cost, and is judged as that half.
+            castFace != null && cardDef != null && action.useAlternativeCost && action.alternativeCostType in FACE_ALTERNATIVES ->
+                alternativeBases.first { it.first == action.alternativeCostType }.second(
+                    AlternativeBaseQuery(state, action, cardDef, action.alternativeCostType!!, costCalculator.faceCharacteristics(cardDef, castFace))
+                )
             castFace != null && cardDef != null ->
                 costCalculator.calculateFaceCastCost(
                     state,
@@ -458,6 +463,8 @@ internal class CastCostTotaller(
         val cardDef: CardDefinition,
         /** The alternative cost being priced, so a `castUsing` modifier lands on its cast only. */
         val type: AlternativeCostType,
+        /** The spell the cost modifiers judge: [cardDef], or the face of it being cast. */
+        val spell: CardDefinition = cardDef,
     ) {
         val playerId: EntityId get() = action.playerId
         val cardId: EntityId get() = action.cardId
@@ -467,12 +474,13 @@ internal class CastCostTotaller(
     // ("spells cast from graveyards cost {2} more") land on a flashback / mayhem / disturb cast too.
     private fun AlternativeBaseQuery.priced(base: ManaCost): ManaCost =
         costCalculator.calculateEffectiveCostWithAlternativeBase(
-            state, cardDef, base, playerId, action.targets.map { it.toEntityId() },
+            state, spell, base, playerId, action.targets.map { it.toEntityId() },
             fromZone = if (zoneResolver.hasCommanderCastPermission(state, playerId, cardId)) Zone.COMMAND
                 else castSourceZone(state, cardId),
             announcedX = action.xValue,
             spellId = cardId,
             castUsing = type.castUsing,
+            card = cardDef,
         )
 
     /**
@@ -748,6 +756,10 @@ internal class CastCostTotaller(
     }
 
     private companion object {
+        /** The alternative costs a split half can be cast for besides escape, which prices its face itself. */
+        val FACE_ALTERNATIVES = setOf(
+            AlternativeCostType.FLASHBACK, AlternativeCostType.BEAM_ME_UP, AlternativeCostType.HARMONIZE, AlternativeCostType.MAYHEM,
+        )
         val GRAVEYARD_ROUTES = setOf(
             AlternativeCostType.BEAM_ME_UP, AlternativeCostType.FLASHBACK, AlternativeCostType.HARMONIZE, AlternativeCostType.MAYHEM,
             AlternativeCostType.ESCAPE, AlternativeCostType.DISTURB,

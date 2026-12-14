@@ -21,12 +21,14 @@ object HarmonizeGrants {
     /**
      * The effective harmonize ability for [cardId], or null if it has none. A printed harmonize
      * on [cardDef] wins; otherwise the most recently granted runtime harmonize for this entity is
-     * returned (a later grant overrides an earlier one for the same card).
+     * returned (a later grant overrides an earlier one for the same card). [castAs] is the half being
+     * offered, which prices a harmonize costing the card's mana cost.
      */
     fun effectiveHarmonize(
         state: GameState,
         cardId: EntityId,
-        cardDef: CardDefinition?
+        cardDef: CardDefinition?,
+        castAs: CardDefinition? = null,
     ): KeywordAbility.Harmonize? {
         // "Cards in graveyards lose all abilities" (Yixlid Jailer) takes the printed one, and any
         // grant it postdates; a later grant is kept (CR 613.7).
@@ -40,6 +42,6 @@ object HarmonizeGrants {
                 it.entityId == cardId && it.ability is KeywordAbility.Harmonize &&
                     !projected.graveyardGrantLost(cardId, it.timestamp)
             }
-            ?.let { it.ability as KeywordAbility.Harmonize }
+            ?.abilityFor(state, cardDef, castAs) as KeywordAbility.Harmonize?
     }
 }

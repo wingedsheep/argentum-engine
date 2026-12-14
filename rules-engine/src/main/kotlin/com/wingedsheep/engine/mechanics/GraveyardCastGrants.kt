@@ -1,13 +1,16 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.event.GrantedKeywordAbility
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.controlledActiveStaticAbilities
+import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GraveyardCardsHaveCastKeyword
+import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.StaticAbility
 
 /**
@@ -58,4 +61,16 @@ object GraveyardCastGrants {
             state, cardId, controllerId, cardRegistry, predicateEvaluator,
             filterOf = { it.filter }, yourTurnOnly = { it.duringYourTurnOnly },
         ).filter { (_, grant) -> grant.keyword is K }
+}
+
+/** The ability this grant gives [cardDef], priced for the spell being cast ([grantedManaCost]); null when it has no price. */
+internal fun GrantedKeywordAbility.abilityFor(state: GameState, cardDef: CardDefinition?, castAs: CardDefinition? = null): KeywordAbility? {
+    if (!costIsManaCost) return ability
+    val cost = state.grantedManaCost(entityId, cardDef, castAs) ?: return null
+    return when (ability) {
+        is KeywordAbility.Flashback -> ability.copy(cost = cost)
+        is KeywordAbility.Harmonize -> ability.copy(cost = cost)
+        is KeywordAbility.Escape -> ability.copy(cost = cost)
+        else -> ability
+    }
 }

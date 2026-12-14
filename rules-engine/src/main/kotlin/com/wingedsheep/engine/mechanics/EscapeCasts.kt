@@ -3,7 +3,6 @@ package com.wingedsheep.engine.mechanics
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GraveyardCardsHaveEscape
@@ -21,6 +20,7 @@ object EscapeCasts {
         controllerId: EntityId,
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator,
+        castAs: CardDefinition? = null,
     ): List<KeywordAbility.Escape> = buildList {
         // "Cards in graveyards lose all abilities" (Yixlid Jailer) takes the printed ones, and any
         // grant it postdates (CR 613.7).
@@ -30,15 +30,16 @@ object EscapeCasts {
         }
         for (grant in state.grantedKeywordAbilities) {
             if (grant.entityId == cardId && grant.ability is KeywordAbility.Escape &&
-                !projected.graveyardGrantLost(cardId, grant.timestamp)) add(grant.ability)
+                !projected.graveyardGrantLost(cardId, grant.timestamp)) {
+                grant.abilityFor(state, cardDef, castAs)?.let { add(it as KeywordAbility.Escape) }
+            }
         }
-        val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return@buildList
         val grants = GraveyardCastGrants.reaching<GraveyardCardsHaveEscape>(
             state, cardId, controllerId, cardRegistry, predicateEvaluator,
             filterOf = { it.filter }, yourTurnOnly = { it.duringYourTurnOnly },
         )
         for ((_, grant) in grants) {
-            val cost = grant.cost ?: if (cardDef?.hasNoWholeCardCost == true) continue else cardComponent.manaCost
+            val cost = grant.cost ?: state.grantedManaCost(cardId, cardDef, castAs) ?: continue
             add(KeywordAbility.Escape(cost, grant.additionalCost))
         }
     }.distinct()

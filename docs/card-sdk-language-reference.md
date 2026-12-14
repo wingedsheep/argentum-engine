@@ -360,6 +360,12 @@ carries the other side for the hover preview's flip toggle.
     exile. On the stack the engine narrows it to the half being cast, and a Room permanent has the cost and colors of
     its *unlocked* halves only (709.5) — mana value 0 with both doors locked, as when an effect puts it onto the
     battlefield or a token copies it. `CardDefinition.printedManaCost` is the display form, `{2}{B} // {3}{B}{B}`.
+  - **Cast from other zones** — every permission that casts a card from outside the hand (flashback, escape, harmonize,
+    mayhem, beam me up, foretell, impulse, `MayCastFromGraveyard`, the top of the library, linked exile, Muldrotha)
+    offers the halves and never the whole card. Only the chosen half is judged (CR 709.3a): its timing, its targets and
+    a permission's own filter ("mana value 2 or less"). A keyword granted "for its mana cost" (`GrantFlashback(target)`,
+    `GraveyardCardsHaveEscape(cost = null)`, `GrantForetellToCardsInHand`, …) costs that half's mana cost; a fixed
+    granted cost is the same for both. An escaped Adventure or Omen likewise costs that face's.
   - **Fuse (CR 702.102)** is `keywords(Keyword.FUSE)` on the split card itself (card level, as
     Scryfall lists it; not on the faces). The hand action menu offers
     each half and **Cast … (fused)**. `CastSpell.castFused = true` casts both halves as one spell;
