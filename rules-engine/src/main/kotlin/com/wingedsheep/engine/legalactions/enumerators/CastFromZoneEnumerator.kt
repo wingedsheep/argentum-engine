@@ -130,11 +130,11 @@ class CastFromZoneEnumerator(
         enumerateCommandZone(context, result)
         enumerateKickerForZoneCasts(context, result)
 
+        val zones = CastZoneResolver(context.cardRegistry, context.conditionEvaluator, context.legality)
+        offerTopLibraryRiderChoice(context, zones, result)
+
         val costs = com.wingedsheep.engine.handlers.actions.spell.CastAdditionalCosts(
-            context.cardRegistry, context.costCalculator,
-            com.wingedsheep.engine.handlers.actions.spell.CastZoneResolver(
-                context.cardRegistry, context.conditionEvaluator, context.legality
-            ), context.predicateEvaluator
+            context.cardRegistry, context.costCalculator, zones, context.predicateEvaluator
         )
         // Improvise on a cast from exile, the graveyard or the command zone — printed, or granted
         // (Archway of Innovation's "the next spell you cast this turn has improvise" applies from
@@ -3212,6 +3212,40 @@ class CastFromZoneEnumerator(
         }
         if (parts.isEmpty()) return ""
         return " (" + parts.joinToString("; ") + ")"
+    }
+
+    /**
+     * Splits each cast of the player's own top card into one offer per cast-this-way rider when the
+     * permissions covering it carry different ones (Mikey & Don's counter, Thundermane Dragon's
+     * haste): the spell is cast through one permission, and the caster picks which. Runs after the
+     * kicker pass, so plain, free and kicked casts are all split. A face-down cast or a cast of
+     * another face isn't the spell those permissions were matched against, so it is left alone.
+     */
+    private fun offerTopLibraryRiderChoice(
+        context: EnumerationContext,
+        zones: CastZoneResolver,
+        result: MutableList<LegalAction>
+    ) {
+        val state = context.state
+        val topCardId = state.getLibrary(context.playerId).firstOrNull() ?: return
+        fun splits(offer: LegalAction): Boolean = (offer.action as? CastSpell)
+            ?.let { it.cardId == topCardId && !it.castFaceDown && it.faceIndex == null } == true
+        if (result.none(::splits)) return
+        val card = state.getEntity(topCardId)?.get<CardComponent>() ?: return
+        val riders = zones.findTopLibraryCastRiders(state, context.playerId, topCardId)
+            .map { it.rider }.distinct()
+            .filter { CastZoneResolver.matchesCardFilter(card, it.spellFilter) }
+        if (riders.size < 2) return
+        val offers = result.flatMap { offer ->
+            if (!splits(offer)) listOf(offer) else riders.map { rider ->
+                offer.copy(
+                    description = "${offer.description} (${rider.outcome})",
+                    action = (offer.action as CastSpell).copy(topLibraryCastRider = rider),
+                )
+            }
+        }
+        result.clear()
+        result.addAll(offers)
     }
 
     // =========================================================================

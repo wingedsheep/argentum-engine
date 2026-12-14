@@ -1,1 +1,1 @@
-- #5262 Reads what a top-of-library permission adds to the creatures cast through it: Mikey & Don's counter and Thundermane Dragon's haste count as growth when it picks and plays them
+- #5263 Reads what a top-of-library permission adds to the creatures cast through it: Mikey & Don's counter and Thundermane Dragon's haste count as growth when it picks and plays them

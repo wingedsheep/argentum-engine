@@ -20,7 +20,6 @@ import com.wingedsheep.engine.state.components.identity.CommanderRegistryCompone
 import com.wingedsheep.engine.state.components.player.GrantedSpellKeywordsComponent
 import com.wingedsheep.engine.state.components.stack.AdditionalEntryCounters
 import com.wingedsheep.engine.state.components.stack.EntryKeywordGrant
-import com.wingedsheep.engine.state.components.stack.SpellGrantedKeywordsComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.sdk.core.Keyword
@@ -208,14 +207,14 @@ internal class CastTriggers(
 
     /**
      * Applies the cast-this-way rider of the top-of-library permission this spell was cast through.
-     * A spell goes through one permission, so at most one rider applies: the first that does anything
-     * for it. The spell must match the permission as cast, not only as the card it was — a card cast
+     * A spell goes through one permission, so at most one rider applies: the one the caster named
+     * ([CastSpell.topLibraryCastRider]), else the first that does anything for it. The spell must match the permission as cast, not only as the card it was — a card cast
      * face down, or as another of its faces, may not be a spell that permission allows.
      */
     fun applyTopLibraryRider(
         state: GameState, spell: CastSpellOnStack, riders: List<TopLibraryCastRider>
     ): Pair<GameState, List<PendingTrigger>> {
-        for (candidate in riders) {
+        for (candidate in riders.sortedByDescending { it.rider == spell.action.topLibraryCastRider }) {
             if (!spellMatchesRider(state, spell, spell.action.playerId, candidate.sourceId, candidate.permissionFilter)) continue
             val applied = applyManaRider(state, spell, candidate.rider, candidate.sourceId)
             if (applied.first !== state || applied.second.isNotEmpty()) return applied
@@ -282,9 +281,7 @@ internal class CastTriggers(
         if (!spellMatches(state, action, spellFilter)) return state
         return state.updateEntity(action.cardId) { c ->
             val onStack = c.get<SpellOnStackComponent>() ?: return@updateEntity c
-            val granted = c.get<SpellGrantedKeywordsComponent>()?.keywords ?: emptySet()
-            c.with(SpellGrantedKeywordsComponent(granted + keyword))
-                .with(onStack.copy(entryKeywordGrants = onStack.entryKeywordGrants + EntryKeywordGrant(keyword, duration, sourceId)))
+            c.with(onStack.copy(entryKeywordGrants = onStack.entryKeywordGrants + EntryKeywordGrant(keyword, duration, sourceId)))
         }
     }
 

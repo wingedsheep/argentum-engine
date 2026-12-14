@@ -15377,7 +15377,8 @@ concerns — the `ClientStateTransformer` reveals the top card for `PlayFromTopO
   allows as cast (a face-down card, another face), nor a cast the engine routes through a card-specific
   MayPlay or a payment-changing `PlayFromTopWithAlternativeCost` (Bolas's Citadel, Gwenom). When a
   rider-free permission also covers the card the rider still applies (the caster would choose it); a
-  spell covered by several rider-bearing permissions gets one rider.
+  spell covered by several rider-bearing permissions gets one rider, and when they differ the caster
+  picks: each is offered as its own cast (`CastSpell.topLibraryCastRider`).
   Don't spell this wording as `EntersWithCounters` + `YouCastIt(Zone.LIBRARY)`, which catches every
   cast from the library and is lost with the permanent.
 - `CastSpellTypesFromTopOfLibrary(filter, maxCastsPerTurn?, additionalCost?, castThisWayRider?)` — cast only matching spell types from

@@ -214,11 +214,58 @@ class TopOfLibraryCastRiderTest : FunSpec({
         counters(driver, castFromTop(driver, you, "Test Turtle")) shouldBe 1
     }
 
-    test("two permissions with different riders give only one of them") {
+    // Both granters cover a 4-power Turtle: the spell is cast through one permission, of the
+    // caster's choosing. Both battlefield orders, so the order can't be what decides.
+    for (granters in listOf(
+        listOf("Test Counter Granter", "Test Haste Granter"), listOf("Test Haste Granter", "Test Counter Granter")
+    )) {
+        for (chooseHaste in listOf(true, false)) {
+            test("different riders are offered as separate casts (${granters.first()} first, haste = $chooseHaste)") {
+                val (driver, you) = counterGame(*granters.toTypedArray())
+                val top = driver.putCardOnTopOfLibrary(you, "Test Turtle")
+                driver.giveColorlessMana(you, 1)
+                val offers = driver.legalActions(you)
+                    .filter { (it.action as? CastSpell)?.let { cast -> cast.cardId == top && !cast.castFaceDown } == true }
+                offers.map { it.description }.toSet() shouldBe setOf(
+                    "Cast Test Turtle (it gains haste until end of turn)",
+                    "Cast Test Turtle (that creature enters with an additional +1/+1 counter on it)",
+                )
+                val picked = offers.single { ("haste" in it.description) == chooseHaste }.action as CastSpell
+                driver.submit(picked.copy(paymentStrategy = PaymentStrategy.FromPool)).error shouldBe null
+                driver.bothPass()
+                driver.state.projectedState.hasKeyword(top, Keyword.HASTE) shouldBe chooseHaste
+                counters(driver, top) shouldBe if (chooseHaste) 0 else 1
+            }
+        }
+    }
+
+    test("a cast that names no rider still gets exactly one") {
         val (driver, you) = counterGame("Test Counter Granter", "Test Haste Granter")
         val top = castFromTop(driver, you, "Test Turtle")
         val hasHaste = driver.state.projectedState.hasKeyword(top, Keyword.HASTE)
         (counters(driver, top) == 1) shouldBe !hasHaste
+    }
+
+    test("naming a rider no permission supplies gives nothing") {
+        val (driver, you) = counterGame("Test Future Sight")
+        val top = driver.putCardOnTopOfLibrary(you, "Test Turtle")
+        driver.giveColorlessMana(you, 1)
+        driver.submit(
+            CastSpell(
+                you, top, paymentStrategy = PaymentStrategy.FromPool,
+                topLibraryCastRider = ManaSpellRider.EntersWithCountersWhenSpent(GameObjectFilter.Creature, count = 5),
+            )
+        ).error shouldBe null
+        driver.bothPass()
+        counters(driver, top) shouldBe 0
+    }
+
+    test("a single rider leaves the one plain cast offer") {
+        val (driver, you) = counterGame("Test Counter Granter")
+        val top = driver.putCardOnTopOfLibrary(you, "Test Turtle")
+        driver.giveColorlessMana(you, 1)
+        driver.legalActions(you).map { it.action }.filterIsInstance<CastSpell>()
+            .filter { it.cardId == top && !it.castFaceDown }.map { it.topLibraryCastRider } shouldBe listOf(null)
     }
 
     test("a card cast face down isn't a Turtle spell, so it wasn't cast through the permission") {
