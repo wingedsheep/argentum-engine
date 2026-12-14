@@ -9,6 +9,12 @@ import com.wingedsheep.engine.state.components.player.ExtraPhaseKind
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
@@ -31,6 +37,22 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 class BreathOfFuryScenarioTest : ScenarioTestBase() {
 
     init {
+        // Attaches the one attachment in play to the target creature, and returns Grizzly Bears to hand.
+        cardRegistry.register(card("Move The Attachment") {
+            manaCost = "{0}"
+            typeLine = "Instant"
+            spell {
+                val creature = target(TargetFilter.Creature)
+                effect = Effects.ForEachInGroup(
+                    GroupFilter(GameObjectFilter.Enchantment),
+                    Effects.AttachTargetEquipmentToCreature(EffectTarget.IterationEntity, creature)
+                ) then Effects.ForEachInGroup(
+                    GroupFilter(GameObjectFilter.Creature.named("Grizzly Bears")),
+                    Effects.ReturnToHand(EffectTarget.IterationEntity)
+                )
+            }
+        })
+
         context("Breath of Fury") {
 
             test("connecting sacrifices the host, moves the Aura, untaps the team, and adds a combat") {
@@ -119,6 +141,47 @@ class BreathOfFuryScenarioTest : ScenarioTestBase() {
                     game.isInGraveyard(1, "Breath of Fury") shouldBe true
                 }
                 withClue("'if you do' failed, so no additional combat phase") {
+                    game.state.getEntity(game.state.activePlayerId!!)
+                        ?.get<AdditionalPhasesComponent>()?.phases.orEmpty() shouldBe emptyList()
+                }
+            }
+
+            test("no sacrifice means no untap and no extra combat, even though the Aura still attaches") {
+                val game = scenario()
+                    .withPlayers("Alice", "Bob")
+                    .withCardOnBattlefield(1, "Grizzly Bears")
+                    .withCardAttachedTo(1, "Breath of Fury", "Grizzly Bears")
+                    .withCardOnBattlefield(1, "Hill Giant", tapped = true)
+                    .withCardOnBattlefield(1, "Craw Wurm", tapped = true)
+                    .withCardInHand(1, "Move The Attachment")
+                    .withActivePlayer(1)
+                    .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                    .build()
+                val aura = game.findPermanent("Breath of Fury")!!
+                val giant = game.findPermanent("Hill Giant")!!
+                val wurm = game.findPermanent("Craw Wurm")!!
+
+                game.advanceToPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+                game.declareAttackers(mapOf("Grizzly Bears" to 2)).error shouldBe null
+                game.passUntilPhase(Phase.COMBAT, Step.COMBAT_DAMAGE)
+                if (game.getPendingDecision() is CombatResolutionDecision) game.submitDefaultCombatDamage()
+                withClue("the trigger is waiting on the stack") {
+                    game.getLifeTotal(2) shouldBe 18
+                    game.state.stack.size shouldBe 1
+                }
+                if (game.state.priorityPlayerId != game.player1Id) game.passPriority()
+                game.castSpell(1, "Move The Attachment", giant).error shouldBe null
+                game.resolveStack()
+
+                game.isInHand(1, "Grizzly Bears") shouldBe true
+                game.getPendingDecision().shouldBeInstanceOf<SelectCardsDecision>()
+                game.selectCards(listOf(wurm)).error shouldBe null
+                game.resolveStack()
+
+                game.state.getEntity(aura)!!.get<AttachedToComponent>()!!.targetId shouldBe wurm
+                withClue("nothing was sacrificed, so 'if you do' fails") {
+                    game.state.getEntity(giant)!!.has<TappedComponent>() shouldBe true
+                    game.state.getEntity(wurm)!!.has<TappedComponent>() shouldBe true
                     game.state.getEntity(game.state.activePlayerId!!)
                         ?.get<AdditionalPhasesComponent>()?.phases.orEmpty() shouldBe emptyList()
                 }

@@ -437,7 +437,12 @@ object CardLinter {
     }
 
     /** Serial names of the references that read the source's attachment when the effect resolves. */
-    private val HOST_REFERENCES = setOf("EnchantedCreature", "EquippedCreature", "EnchantedPermanent")
+    private val HOST_REFERENCES =
+        setOf("EnchantedCreature", "EquippedCreature", "EnchantedPermanent", "IsAttachedToBySource")
+
+    /** The parts of a triggered ability that mean the creature its trigger saw. */
+    private val TRIGGER_BODY_KEYS =
+        listOf("effect", "elseEffect", "interveningIf", "targetRequirement", "additionalTargetRequirements")
 
     /**
      * "Whenever enchanted creature attacks, put a +1/+1 counter on **it**": "it" is the creature the
@@ -458,7 +463,7 @@ object CardLinter {
                 val trigger = tree["trigger"] as? JsonObject
                 val bound = (tree["binding"] as? JsonPrimitive)?.contentOrNull == "ATTACHED"
                 if (trigger != null && bound && namesHostInContext(trigger) &&
-                    listOf("effect", "elseEffect", "interveningIf").any { key ->
+                    TRIGGER_BODY_KEYS.any { key ->
                         tree[key]?.let { body -> anyNode(body) { _, type -> type in HOST_REFERENCES } } == true
                     }
                 ) {
@@ -467,11 +472,11 @@ object CardLinter {
                             cardName = cardName,
                             message = "'$cardName' has a trigger about the enchanted/equipped permanent that " +
                                 "names it with EffectTarget.EnchantedCreature/EquippedCreature/" +
-                                "EnchantedPermanent. Those read the attachment as the effect resolves, so " +
+                                "EnchantedPermanent, or filters on attachedToBySource(). Those read the attachment as the effect resolves, so " +
                                 "an Aura or Equipment that moved in response affects the wrong permanent. " +
                                 "Use EffectTarget.TriggeringEntity, EffectTarget.DamageSource for a " +
                                 "deals-damage trigger, or triggerCaptured.asTarget(0) for " +
-                                "blocksOrBecomesBlocked(by)."
+                                "blocksOrBecomesBlocked(by); in a filter, notTriggeringEntity()."
                         )
                     )
                 }

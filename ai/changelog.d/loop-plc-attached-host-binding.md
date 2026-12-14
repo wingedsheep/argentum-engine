@@ -1,1 +1,1 @@
-- #5266 The AI now puts Auras whose trigger makes the enchanted creature a better fighter (Extra Arms' "it deals 2 damage to any target", Venom and Infinite Authority destroying whatever it fights) on its own creature, instead of ranking targets as if the Aura were removal
+- #5267 The AI now puts Auras whose trigger makes the enchanted creature a better fighter (Extra Arms' "it deals 2 damage to any target", Venom and Infinite Authority destroying whatever it fights) on its own creature, instead of ranking targets as if the Aura were removal

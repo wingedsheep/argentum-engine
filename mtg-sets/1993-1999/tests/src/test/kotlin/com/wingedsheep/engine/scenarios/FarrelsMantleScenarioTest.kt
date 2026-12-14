@@ -1,10 +1,15 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.engine.state.components.battlefield.DamageComponent
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -44,6 +49,18 @@ class FarrelsMantleScenarioTest : ScenarioTestBase() {
     init {
         cardRegistry.register(mantleBearer)
         cardRegistry.register(bystander)
+        // Attaches the one attachment in play to the target creature.
+        cardRegistry.register(card("Move The Attachment") {
+            manaCost = "{0}"
+            typeLine = "Instant"
+            spell {
+                val creature = target(TargetFilter.Creature)
+                effect = Effects.ForEachInGroup(
+                    GroupFilter(GameObjectFilter.Enchantment),
+                    Effects.AttachTargetEquipmentToCreature(EffectTarget.IterationEntity, creature)
+                )
+            }
+        })
 
         context("Farrel's Mantle") {
 
@@ -78,6 +95,34 @@ class FarrelsMantleScenarioTest : ScenarioTestBase() {
                 withClue("having done so, the attacker assigns no combat damage") {
                     game.getLifeTotal(2) shouldBe 20
                 }
+            }
+
+            test("the target stays legal when the Mantle moves onto it in response") {
+                val game = scenario()
+                    .withPlayers("Attacker", "Defender")
+                    .withCardOnBattlefield(1, "Mantle Bearer", summoningSickness = false)
+                    .withCardAttachedTo(1, "Farrel's Mantle", "Mantle Bearer")
+                    .withCardInHand(1, "Move The Attachment")
+                    .withCardOnBattlefield(2, "Mantle Bystander")
+                    .withActivePlayer(1)
+                    .inPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+                    .build()
+
+                game.declareAttackers(mapOf("Mantle Bearer" to 2)).error shouldBe null
+                game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
+                game.declareNoBlockers()
+                val target = game.findPermanent("Mantle Bystander")!!
+                game.selectTargets(listOf(target)).error shouldBe null
+
+                if (game.state.priorityPlayerId != game.player1Id) game.passPriority()
+                game.castSpell(1, "Move The Attachment", target).error shouldBe null
+                game.resolveStack()
+
+                withClue("\"another\" is relative to the attacker the trigger saw") {
+                    game.hasPendingDecision() shouldBe true
+                }
+                game.answerYesNo(true).error shouldBe null
+                game.state.getEntity(target)?.get<DamageComponent>()?.amount shouldBe 5
             }
 
             test("declining leaves ordinary combat damage intact") {

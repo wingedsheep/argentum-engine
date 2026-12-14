@@ -7050,6 +7050,8 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   that creature ("whenever enchanted creature attacks, put a +1/+1 counter on it"): the Aura or Equipment may
   have moved since. Name the creature the trigger saw with `TriggeringEntity`, with `DamageSource` when it dealt
   the damage, or with `triggerCaptured.asTarget(0)` on a per-partner `blocksOrBecomesBlocked(by)`.
+  "Another target creature" and "a permanent other than that creature" filter with `notTriggeringEntity()`, not
+  `notAttachedToBySource()`.
   `CardLinter.AttachedTriggerRereadsHost` fails the build otherwise. "Equipped creature" in a trigger about
   something else ("landfall — equipped creature gets +2/+2") is the host at resolution, as written.
 - `EnchantedPermanent` — same `AttachedToComponent` resolution as `EnchantedCreature`, but type-agnostic; use for

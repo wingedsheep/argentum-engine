@@ -1520,20 +1520,32 @@
                                         }
                                     },
                                     {
-                                        "type": "ForEach",
-                                        "space": {
-                                            "type": "IterationSpace.Group",
-                                            "filter": {
-                                                "baseFilter": "creature ctrl:you"
-                                            }
+                                        "type": "Gated",
+                                        "gate": {
+                                            "type": "Gate.WhenCondition",
+                                            "condition": "YouSacrificedPermanentThisWay"
                                         },
-                                        "body": {
-                                            "type": "TapUntap",
-                                            "target": "IterationEntity",
-                                            "tap": false
+                                        "then": {
+                                            "type": "Composite",
+                                            "effects": [
+                                                {
+                                                    "type": "ForEach",
+                                                    "space": {
+                                                        "type": "IterationSpace.Group",
+                                                        "filter": {
+                                                            "baseFilter": "creature ctrl:you"
+                                                        }
+                                                    },
+                                                    "body": {
+                                                        "type": "TapUntap",
+                                                        "target": "IterationEntity",
+                                                        "tap": false
+                                                    }
+                                                },
+                                                "AddCombatPhase"
+                                            ]
                                         }
-                                    },
-                                    "AddCombatPhase"
+                                    }
                                 ]
                             }
                         }

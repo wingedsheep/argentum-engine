@@ -1000,6 +1000,29 @@ class CardLinterTest : DescribeSpec({
             ).shouldHaveSize(1)
         }
 
+        it("flags a filter on the host, in the effect and in the targets") {
+            fun sacrifice(filter: GameObjectFilter) = Effects.SacrificeOwn(filter, count = 1)
+            findings(Triggers.attached.attacks(), sacrifice(GameObjectFilter.Permanent.notAttachedToBySource()))
+                .shouldHaveSize(1)
+            findings(Triggers.attached.attacks(), sacrifice(GameObjectFilter.Permanent.notTriggeringEntity()))
+                .shouldBeEmpty()
+
+            fun targeting(filter: GameObjectFilter) = CardLinter.lint(
+                card("Host Filter") {
+                    manaCost = "{1}"
+                    typeLine = "Artifact — Equipment"
+                    equipAbility("{1}")
+                    triggeredAbility {
+                        trigger = Triggers.attached.attacks()
+                        val other = target(TargetFilter(filter))
+                        effect = pump(other)
+                    }
+                }
+            ).filterIsInstance<CardValidationError.AttachedTriggerRereadsHost>()
+            targeting(GameObjectFilter.Creature.notAttachedToBySource()).shouldHaveSize(1)
+            targeting(GameObjectFilter.Creature.notTriggeringEntity()).shouldBeEmpty()
+        }
+
         it("accepts the host where the trigger is about something else") {
             findings(Triggers.you.casts(), pump(EffectTarget.EquippedCreature)).shouldBeEmpty()
             findings(Triggers.attached.beginningOf(Step.UPKEEP), pump(EffectTarget.EquippedCreature)).shouldBeEmpty()

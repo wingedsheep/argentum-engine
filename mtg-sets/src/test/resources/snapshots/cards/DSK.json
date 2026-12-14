@@ -15665,7 +15665,7 @@
                                 "statePredicates": [
                                     {
                                         "type": "StateNot",
-                                        "predicate": "IsAttachedToBySource"
+                                        "predicate": "IsTriggeringEntity"
                                     }
                                 ]
                             },

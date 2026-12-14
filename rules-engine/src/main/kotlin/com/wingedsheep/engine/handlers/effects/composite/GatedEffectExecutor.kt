@@ -400,6 +400,7 @@ class GatedEffectExecutor(
     /**
      * The permanents [playerId] could sacrifice to pay [cost]: `SacrificeExecutor`'s pool, less any
      * that "can't be sacrificed" — picking one would pay nothing and still earn the payoff.
+     * Read in the resolving ability's whole context, so "other than that creature" sees the creature.
      */
     private fun sacrificeFodder(
         state: GameState,
@@ -408,7 +409,7 @@ class GatedEffectExecutor(
         context: EffectContext
     ): List<EntityId> =
         BattlefieldFilterUtils.findMatchingOnBattlefield(
-            state, cost.filter.youControl(), PredicateContext(controllerId = playerId),
+            state, cost.filter.youControl(), context.copy(controllerId = playerId),
             predicateEvaluator = predicateEvaluator
         ).filterNot {
             (cost.excludeSource && it == context.sourceId) ||

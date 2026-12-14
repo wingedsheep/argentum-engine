@@ -22,8 +22,8 @@ import com.wingedsheep.sdk.scripting.TriggerBinding
  * binds to the attached creature ([TriggerBinding.ATTACHED] on `Triggers.<subject>.attacks(requires)`, i.e. "whenever
  * equipped creature attacks"). The "you may sacrifice … If you do, draw" pay-then-payoff is a
  * [GatedEffect] with a [Gate.MayPay] whose cost is a [SacrificeEffect] over permanents you control;
- * `excludeSource = true` removes this Equipment from the choices and `notAttachedToBySource()`
- * removes the equipped creature ("that creature"), so the sacrifice is "a permanent other than that
+ * `excludeSource = true` removes this Equipment from the choices and `notTriggeringEntity()`
+ * removes the creature that attacked ("that creature", even if the Saw has moved since), so the sacrifice is "a permanent other than that
  * creature or this Equipment". Declining (or controlling no other sacrificeable permanent) skips
  * the draw.
  */
@@ -44,7 +44,7 @@ val Saw = card("Saw") {
         trigger = Triggers.attached.attacks()
         effect = Effects.MayPay(
             cost = Effects.SacrificeOwn(
-                    filter = GameObjectFilter.Permanent.notAttachedToBySource(),
+                    filter = GameObjectFilter.Permanent.notTriggeringEntity(),
                     count = 1,
                     excludeSource = true
                 ),

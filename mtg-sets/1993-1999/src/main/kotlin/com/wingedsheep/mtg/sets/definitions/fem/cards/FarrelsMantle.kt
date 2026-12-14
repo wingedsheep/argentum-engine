@@ -39,7 +39,7 @@ val FarrelsMantle = card("Farrel's Mantle") {
 
     triggeredAbility {
         trigger = Triggers.attached.attacksAndIsntBlocked()
-        val t = target(TargetFilter(GameObjectFilter.Creature.notAttachedToBySource()))
+        val t = target(TargetFilter(GameObjectFilter.Creature.notTriggeringEntity()))
         effect = Effects.May(
             Effects.DealDamage(
                 DynamicAmounts.powerOf(EffectTarget.TriggeringEntity) + 2,
