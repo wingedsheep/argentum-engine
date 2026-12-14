@@ -92,6 +92,38 @@ class StrengthOfWillScenarioTest : ScenarioTestBase() {
                 }
             }
 
+            test("cast twice on one creature, each ability counts two blockers' damage in full") {
+                val game = scenario()
+                    .withPlayers("Player", "Opponent")
+                    .withCardOnBattlefield(1, "Willbound Ox", summoningSickness = false)
+                    .withCardsInHand(1, "Strength of Will", 2)
+                    .withLandsOnBattlefield(1, "Forest", 4)
+                    .withCardOnBattlefield(2, "Grizzly Bears")
+                    .withCardOnBattlefield(2, "Hill Giant")
+                    .withActivePlayer(1)
+                    .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                    .build()
+
+                val oxId = game.findPermanent("Willbound Ox")!!
+                repeat(2) {
+                    game.castSpell(1, "Strength of Will", oxId).error shouldBe null
+                    game.resolveStack()
+                }
+
+                game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+                game.declareAttackers(mapOf("Willbound Ox" to 2)).error shouldBe null
+                game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
+                game.declareBlockers(
+                    mapOf("Grizzly Bears" to listOf("Willbound Ox"), "Hill Giant" to listOf("Willbound Ox"))
+                ).error shouldBe null
+                game.passUntilPhase(Phase.POSTCOMBAT_MAIN, Step.POSTCOMBAT_MAIN)
+
+                withClue("2 + 3 damage at once, counted by each of the two abilities") {
+                    game.state.getEntity(oxId)?.get<CountersComponent>()
+                        ?.getCount(CounterType.PLUS_ONE_PLUS_ONE) shouldBe 10
+                }
+            }
+
             test("both grants expire at end of turn") {
                 val game = scenario()
                     .withPlayers("Player", "Opponent")
