@@ -21,8 +21,9 @@ import io.kotest.matchers.collections.shouldNotContain
  * "Sliver creatures you control have 'When this creature enters, you may exile target creature an
  * opponent controls until this creature leaves the battlefield'" (Constricting Sliver): a lord's
  * helpful trigger handed to each of our own creatures is the same ability printed on each, read as
- * an Aura's granted trigger is — here exile removal. The same grant to every Sliver on the
- * battlefield ("all Slivers have …") reaches the opponent's too, and stays unread.
+ * an Aura's granted trigger is — here exile removal. "All Slivers have …" reaches the opponent's too,
+ * but is played in a Sliver deck, so it reads the same, as the activated form (Necrotic Sliver) does;
+ * a grant to every creature alike names no type to build around and stays unread.
  */
 class OwnGroupGrantedTriggerReadingTest : FunSpec({
 
@@ -53,10 +54,12 @@ class OwnGroupGrantedTriggerReadingTest : FunSpec({
         CardIntentAnalyzer.analyze(named("Ingenious Infiltrator")).tags shouldContain IntentTag.DRAW
     }
 
-    test("the same grant to every Sliver on the battlefield is symmetric and reads nothing") {
+    test("the same grant to every Sliver reads as ours, but one to every creature reads nothing") {
         val ours = sliverLord("Own Sliver Probe", GameObjectFilter.Creature.withSubtype(Subtype.SLIVER).youControl())
-        val everyone = sliverLord("All Slivers Probe", GameObjectFilter.Creature.withSubtype(Subtype.SLIVER))
+        val slivers = sliverLord("All Slivers Probe", GameObjectFilter.Creature.withSubtype(Subtype.SLIVER))
+        val everyone = sliverLord("All Creatures Probe", GameObjectFilter.Creature)
         CardIntentAnalyzer.analyze(ours).tags shouldContain IntentTag.REMOVAL
+        CardIntentAnalyzer.analyze(slivers).tags shouldContain IntentTag.REMOVAL
         CardIntentAnalyzer.analyze(everyone).tags shouldNotContain IntentTag.REMOVAL
     }
 })

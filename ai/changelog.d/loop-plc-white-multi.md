@@ -1,0 +1,1 @@
+- #5269 Puts an Aura that helps creatures of one color and shrinks the rest (Serra's Boon) on its own creature of that color or an opponent's other creature, and understands triggers given to all Slivers (Dormant Sliver) and upkeep costs put on every creature (Magus of the Tabernacle, The Tabernacle at Pendrell Vale, Energy Flux).

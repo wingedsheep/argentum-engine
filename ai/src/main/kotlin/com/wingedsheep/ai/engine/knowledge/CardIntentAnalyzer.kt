@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine.knowledge
 
+import com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect
 import com.wingedsheep.sdk.scripting.conditions.IsYourTurn
 import com.wingedsheep.sdk.scripting.conditions.PlayerAttackedWithCreaturesThisTurn
 import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
@@ -1982,6 +1983,17 @@ object CardIntentAnalyzer {
     private fun sacrificesItsHolder(effect: Effect): Boolean {
         val leaves = EffectWalker.payoffLeaves(effect)
         return leaves.isNotEmpty() && leaves.all { it is SacrificeTargetEffect && it.target == EffectTarget.Self }
+    }
+
+    /**
+     * Whether a granted trigger is a cost on the permanent holding it: one that only hurts it, or does
+     * unless its controller pays — "sacrifice this creature unless you pay {1}" (Magus of the
+     * Tabernacle), "destroy this creature unless you pay {1}" (The Tabernacle at Pendrell Vale).
+     */
+    private fun taxesItsHolder(ability: TriggeredAbility): Boolean {
+        val harm = (ability.effect as? PayOrSufferEffect)?.suffer ?: ability.effect
+        return sacrificesItsHolder(harm) ||
+            TargetPolarityAnalyzer.grantedTriggerPolarity(ability.copy(effect = harm)) == TargetPolarity.HARMFUL
     }
 
     private fun linkedPile(leaves: List<Effect>, includeCopies: Boolean = false): Set<String> =
@@ -5489,8 +5501,12 @@ object CardIntentAnalyzer {
         // Sliver), "Ninjas you control have 'whenever this creature deals combat damage to a player,
         // draw a card'" (Ingenious Infiltrator): a lord's helpful trigger handed to each of our own
         // creatures is the same ability printed on each of them — read as the Aura's grant above.
-        // A grant reaching the opponent's creatures too ("all Slivers have …") is symmetric, and
-        // stays unread.
+        // "All Slivers have 'When this permanent enters, draw a card'" (Dormant Sliver) reaches both
+        // sides, but a grant to a creature type is played in a deck of that type: ours carry it, as
+        // the activated form below reads. Any other grant reaching both sides stays unread, unless
+        // it costs each holder something ([taxesItsHolder]): "all creatures have 'At the beginning of
+        // your upkeep, sacrifice this creature unless you pay {1}'" (Magus of the Tabernacle) is a
+        // rule over every player alike.
         // "Enchanted creature has 'Whenever you gain life, put that many +1/+1 counters on this
         // creature'" (Sunbond): "this creature" in a trigger handed to the host is the host, so a
         // stat counter it puts there grows the creature the Aura sits on — the Aura's lasting
@@ -5528,6 +5544,12 @@ object CardIntentAnalyzer {
                 opponentsOnly(static.filter.baseFilter.controllerPredicate) &&
                 sacrificesItsHolder(static.ability.effect)
             ) setOf(IntentTag.REMOVAL)
+            else if (sharedWithCreatureType(static.filter) &&
+                TargetPolarityAnalyzer.grantedTriggerPolarity(static.ability) == TargetPolarity.BENEFICIAL
+            ) analyzeEffect(static.ability.effect, static.ability.allTargetRequirements).tags
+            else if (static.filter.scope == Scope.Battlefield && static.filter.baseFilter.controllerPredicate == null &&
+                taxesItsHolder(static.ability)
+            ) setOf(IntentTag.SYMMETRIC_RULE)
             else emptySet()
         // "Enchanted creature has '{T}, Discard a card: Draw a card'" (Prophetic Ravings), an
         // Equipment's granted activation: the static form of [GrantActivatedAbilityEffect] — a mana

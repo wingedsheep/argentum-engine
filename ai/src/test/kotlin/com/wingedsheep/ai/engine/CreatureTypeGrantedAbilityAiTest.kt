@@ -41,6 +41,7 @@ class CreatureTypeGrantedAbilityAiTest : ScenarioTestBase() {
             tags("Frenetic Sliver") shouldContain IntentTag.PROTECTION
             tags("Necrotic Sliver") shouldContain IntentTag.REMOVAL
             tags("Gemhide Sliver") shouldContain IntentTag.RAMP
+            tags("Dormant Sliver") shouldContain IntentTag.DRAW
         }
 
         test("the AI doesn't gamble a Sliver nothing threatens") {
