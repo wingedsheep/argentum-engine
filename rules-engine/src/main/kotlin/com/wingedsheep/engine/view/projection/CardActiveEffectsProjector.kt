@@ -974,7 +974,7 @@ internal class CardActiveEffectsProjector(
             ClientCardEffect(
                 effectId = "type_added",
                 name = "+$joined",
-                description = "Also a $joined in addition to its other types",
+                description = "Also ${if (joined.first().lowercaseChar() in "aeiou") "an" else "a"} $joined in addition to its other types",
                 icon = "type-change"
             )
         )

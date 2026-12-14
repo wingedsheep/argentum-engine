@@ -1863,8 +1863,6 @@ Families:
 
 ## StaticAbility
 
-- `AddCreatureTypeByCounter(creatureType: String, counterType: CounterType)` — Adds a creature type to all creatures that have a specific counter type.
-- `AddLandTypeByCounter(landType: String, counterType: CounterType)` — Adds a basic land type to all lands that have a specific counter type, in addition to their other types.
 - `AdditionalAttackTriggers(attackerFilter: GameObjectFilter, description: String)` — If a creature matching attackerFilter attacking causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
 - `AdditionalCastOrCopyTriggers(spellFilter: GameObjectFilter, description: String)` — If you casting or copying a spell matching spellFilter causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time (CR 603.2d).
 - `AdditionalDeathTriggers(attachedCreature: Boolean, permanentsYouControl: GameObjectFilter?, includeEmblems: Boolean, description: String)` — If a creature dying causes a triggered ability within the doubler's *scope* to trigger, that ability triggers an additional time.
@@ -1972,7 +1970,6 @@ Families:
 - `GrantHexproofFromToGroup(scope: ProtectionScope, filter: GroupFilter)` — Grants each affected permanent "hexproof from scope" (CR 702.11d) — it can't be the target of spells or abilities with that quality that its controller's opponents control.
 - `GrantHexproofToController` — You have hexproof.
 - `GrantKeyword(keyword: String, filter: GroupFilter)` — Grants a keyword (or ability flag) to a filtered set of permanents.
-- `GrantKeywordByCounter(keyword: Keyword, counterType: CounterType, controllerOnly: Boolean)` — Grants a keyword to all creatures that have a specific counter type.
 - `GrantKeywordToOwnSpells(keyword: Keyword, spellFilter: GameObjectFilter, keywordParameter: Int?, fromZone: Zone?)` — Grants a keyword (typically a cost-modifying one like CONVOKE or DELVE) to spells cast by this permanent's controller that match spellFilter.
 - `GrantLandwalkOfChosenType(filter: GroupFilter)` — Grants the landwalk keyword matching the basic land type chosen as the source entered (resolved at projection time from the source's `CastChoicesComponent`): Plains→Plainswalk, Island→Islandwalk, S…
 - `GrantMadnessToOwnedCards(filter: GameObjectFilter)` — Grants madness (CR 702.35) to cards the granter's controller **owns** that match filter and aren't on the battlefield, with the madness cost equal to each card's own mana cost.

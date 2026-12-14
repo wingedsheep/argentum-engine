@@ -6,13 +6,15 @@ import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GrantKeywordByCounter
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GrantKeyword
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 /**
  * Trollbred Guardian — Ravnica Allegiance #148
  * {4}{G} · Creature — Troll Frog Warrior · 5 / 5
  *
- * An `Effects.Adapt(2)` activated ability and a controller-only `GrantKeywordByCounter` trample
+ * An `Effects.Adapt(2)` activated ability and a controller-only `GrantKeyword` trample
  * static (the same shape as Abzan Battle Priest's lifelink).
  */
 val TrollbredGuardian = card("Trollbred Guardian") {
@@ -31,7 +33,10 @@ val TrollbredGuardian = card("Trollbred Guardian") {
     }
 
     staticAbility {
-        ability = GrantKeywordByCounter(Keyword.TRAMPLE, CounterType.PLUS_ONE_PLUS_ONE, controllerOnly = true)
+        ability = GrantKeyword(
+            Keyword.TRAMPLE,
+            GroupFilter(GameObjectFilter.Creature.youControl().withCounter(CounterType.PLUS_ONE_PLUS_ONE)),
+        )
     }
 
     metadata {

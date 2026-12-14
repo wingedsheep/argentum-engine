@@ -369,14 +369,7 @@ object CardIntentAnalyzer {
             // damage, it deals that much damage to the chosen player" (Stuffy Doll): the self-damage
             // is how the card fires its own trigger, so it is for whatever that trigger is for.
             if (leaf is DealDamageEffect && leaf.target == EffectTarget.Self) tags += ownDamageTriggerTags(source)
-            // "Put a fate counter on another target creature" beside "exile target creature that
-            // has a fate counter on it" (Triad of Fates): marking the victim is the targeting half
-            // of that removal — [TargetPolarityAnalyzer.markerCounterPolarity].
-            if (leaf is AddCountersEffect && hitsAnotherPermanent(leaf.target) &&
-                TargetPolarityAnalyzer.counterPolarity(leaf.counterType) == null &&
-                !TargetPolarityAnalyzer.targetsOwnSide(leaf.target, requirements) &&
-                TargetPolarityAnalyzer.markerCounterPolarity(source, leaf.counterType, TargetPolarityAnalyzer.NO_DEFINITIONS) == TargetPolarity.HARMFUL
-            ) tags += IntentTag.REMOVAL
+            tags += markerCounterTags(source, leaf, requirements)
             removalReach = largest(removalReach, reachOf(leaf))
         }
         return CardIntent.UNKNOWN.copy(
@@ -520,6 +513,9 @@ object CardIntentAnalyzer {
         val perTargetTricks = mutableListOf<Effect>()
         for (slot in slots.values.flatten().filter { it.opposingTriggeringEntity }) {
             for (leaf in readingLeaves(slot.effect, slot.targets)) tags += opposingTriggeringEntityTags(leaf)
+        }
+        for (slot in slots.values.flatten()) {
+            for (leaf in readingLeaves(slot.effect, slot.targets)) tags += markerCounterTags(card, leaf, slot.targets)
         }
         for (effect in leaves) {
             tags += if (rummageLeaves.any { it === effect }) asRummage(tagsOf(effect)) else refundedTagsOf(effect, refunds)
@@ -3064,6 +3060,23 @@ object CardIntentAnalyzer {
         }
     }
 
+    /**
+     * What putting a marker counter on another permanent is for, when only [source]'s other abilities
+     * say ([TargetPolarityAnalyzer.markerCounterPolarity]). "Put a fate counter on another target
+     * creature" beside "exile target creature that has a fate counter on it" (Triad of Fates) is the
+     * targeting half of that removal. A counter whose bearers [source]'s static gives defender
+     * (Aurification's gold counter) locks the creature down and leaves it on the battlefield.
+     */
+    private fun markerCounterTags(source: CardDefinition?, leaf: Effect, requirements: List<TargetRequirement>): Set<IntentTag> {
+        if (source == null || leaf !is AddCountersEffect || !hitsAnotherPermanent(leaf.target) ||
+            TargetPolarityAnalyzer.counterPolarity(leaf.counterType) != null ||
+            TargetPolarityAnalyzer.targetsOwnSide(leaf.target, requirements) ||
+            TargetPolarityAnalyzer.markerCounterPolarity(source, leaf.counterType, TargetPolarityAnalyzer.NO_DEFINITIONS) != TargetPolarity.HARMFUL
+        ) return emptySet()
+        val locks = TargetPolarityAnalyzer.counterCarrierPolarity(source, leaf.counterType) == TargetPolarity.HARMFUL
+        return setOf(if (locks) IntentTag.NEUTRALIZE else IntentTag.REMOVAL)
+    }
+
     /** A harmful counter (see [TargetPolarityAnalyzer.counterPolarity]) put on a target only our side can fill. */
     internal fun harmsOwnTarget(type: CounterType, target: EffectTarget, requirements: List<TargetRequirement>): Boolean =
         TargetPolarityAnalyzer.counterPolarity(type) == TargetPolarity.HARMFUL &&
@@ -5419,11 +5432,6 @@ object CardIntentAnalyzer {
         is GrantKeyword -> keywordTags(static.keyword).ifEmpty {
             if (static.keyword == Keyword.REACH.name && static.filter.scope != Scope.Self) setOf(IntentTag.EXTRA_BLOCKING) else emptySet()
         }
-        // "Each creature you control with a +1/+1 counter on it has trample / deathtouch" (Crowned
-        // Ceratok, Mer-Ek Nightblade): the keyword grant, scoped to our countered creatures. The
-        // un-scoped form also reaches the opponent's countered creatures, so it reads as nothing.
-        is com.wingedsheep.sdk.scripting.GrantKeywordByCounter ->
-            if (static.controllerOnly) keywordTags(static.keyword.name) else emptySet()
         // "Creatures your opponents control lose first strike and can't have or gain first strike"
         // (the Born of the Gods Archetypes), "… lose flying": strips a keyword from the opposing
         // board, which tilts every combat our way.

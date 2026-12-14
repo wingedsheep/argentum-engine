@@ -220,38 +220,6 @@ internal class AffectsFilterResolver(
                     state.getEntity(entityId)?.has<FaceDownComponent>() == true
                 }.toSet()
             }
-            is AffectsFilter.CreaturesWithCounter -> {
-                val counterType = filter.counterType
-                state.getBattlefield().filter { entityId ->
-                    val container = state.getEntity(entityId) ?: return@filter false
-                    val card = container.get<CardComponent>() ?: return@filter false
-                    val counters = container.get<CountersComponent>()
-                    (card.typeLine.isCreature || container.has<FaceDownComponent>()) && (counters?.getCount(counterType) ?: 0) > 0
-                }.toSet()
-            }
-            is AffectsFilter.OwnCreaturesWithCounter -> {
-                val counterType = filter.counterType
-                val sourceController = youId ?: projectedController(state, sourceId, projectedValues)
-                    ?: return emptySet()
-                state.getBattlefield().filter { entityId ->
-                    val container = state.getEntity(entityId) ?: return@filter false
-                    val card = container.get<CardComponent>() ?: return@filter false
-                    val counters = container.get<CountersComponent>()
-                    val controller = projectedController(state, entityId, projectedValues)
-                    controller == sourceController &&
-                        (card.typeLine.isCreature || container.has<FaceDownComponent>()) &&
-                        (counters?.getCount(counterType) ?: 0) > 0
-                }.toSet()
-            }
-            is AffectsFilter.LandsWithCounter -> {
-                val counterType = filter.counterType
-                state.getBattlefield().filter { entityId ->
-                    val container = state.getEntity(entityId) ?: return@filter false
-                    val card = container.get<CardComponent>() ?: return@filter false
-                    val counters = container.get<CountersComponent>()
-                    card.typeLine.isLand && (counters?.getCount(counterType) ?: 0) > 0
-                }.toSet()
-            }
             is AffectsFilter.Generic -> {
                 resolveGenericFilter(state, sourceId, filter.groupFilter, projectedValues, youId)
             }
@@ -296,7 +264,6 @@ internal class AffectsFilterResolver(
             filter is AffectsFilter.AllCreaturesOpponentsControl ||
             filter is AffectsFilter.OtherTappedCreaturesYouControl ||
             filter is AffectsFilter.OtherCreaturesYouControl ||
-            filter is AffectsFilter.OwnCreaturesWithCounter ||
             filter is AffectsFilter.OtherCreaturesWithSubtype ||
             (filter is AffectsFilter.Generic && nestedFilters(filter.groupFilter.baseFilter).any {
                 it.controllerPredicate != null

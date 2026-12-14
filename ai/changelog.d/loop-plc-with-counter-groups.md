@@ -1,0 +1,1 @@
+- #5265 The AI understands counters that mark a land or creature for another effect: it floods its own land with Eluge, reads Aurification's gold counter as locking a creature down, and aims an added land type (Aquitect's Will) at whichever side it helps

@@ -4,7 +4,9 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GrantKeywordByCounter
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GrantKeyword
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 /**
  * Sapphire Drake
@@ -25,7 +27,12 @@ val SapphireDrake = card("Sapphire Drake") {
     keywords(Keyword.FLYING)
 
     // Each creature you control with a +1/+1 counter on it has flying.
-    staticAbility { ability = GrantKeywordByCounter(Keyword.FLYING, CounterType.PLUS_ONE_PLUS_ONE, controllerOnly = true) }
+    staticAbility {
+        ability = GrantKeyword(
+            Keyword.FLYING,
+            GroupFilter(GameObjectFilter.Creature.youControl().withCounter(CounterType.PLUS_ONE_PLUS_ONE)),
+        )
+    }
 
     metadata {
         rarity = Rarity.UNCOMMON

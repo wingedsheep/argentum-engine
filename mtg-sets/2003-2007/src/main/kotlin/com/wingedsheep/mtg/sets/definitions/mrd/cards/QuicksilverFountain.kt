@@ -9,7 +9,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.AddLandTypeByCounter
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
@@ -40,14 +40,10 @@ import com.wingedsheep.sdk.scripting.targets.TargetChooser
  *   `ControlledByTriggeringPlayer`, which already resolves through the triggering entity for a step
  *   trigger (a step trigger's triggering entity *is* the active player). It is deliberately the same
  *   player the chooser resolves to, so the decision can never offer a land the chooser doesn't own.
- * - **The Island half is free**: [AddLandTypeByCounter] is a global Layer 4 static keyed on the
- *   counter, so it applies to every flooded land regardless of who flooded it, and it stops applying
- *   the instant the counter comes off. That is what "for as long as it has a flood counter on it"
- *   means, and it is *why* the second ability only has to remove counters — it never has to undo a
- *   type change.
- * - "Non-Island" reads *projected* subtypes, so an already-flooded land is not a legal target again:
- *   the Layer 4 static has made it an Island. This is the printed lock-out that makes the card
- *   eventually flood a whole board rather than pile counters on one land.
+ * - **"Is an Island" replaces the land's types** (CR 305.7), so a flooded Forest no longer taps for
+ *   {G}. The type change belongs to each resolved trigger and lasts while the counter is there
+ *   ([Duration.WhileAffectedHasCounter]), even after the Fountain leaves the battlefield.
+ * - "Non-Island" reads *projected* subtypes, so an already-flooded land is not a legal target again.
  * - "If all lands on the battlefield are Islands" is counted rather than quantified — zero
  *   non-Island lands across *every* player's battlefield. That reading is also correct in the
  *   degenerate case: with no lands at all the condition holds, and removing counters from nothing is
@@ -67,21 +63,19 @@ val QuicksilverFountain = card("Quicksilver Fountain") {
         "all flood counters from them."
 
     // "At the beginning of each player's upkeep, that player puts a flood counter on target
-    // non-Island land they control of their choice."
+    // non-Island land they control of their choice. That land is an Island for as long as it has a
+    // flood counter on it."
     triggeredAbility {
         trigger = Triggers.anyPlayer.beginningOf(Step.UPKEEP)
         val land = target(
             TargetFilter(GameObjectFilter.Land .notSubtype(Subtype.ISLAND) .controlledByTriggeringPlayer()),
             chooser = TargetChooser.TriggeringPlayer,
         )
-        effect = Effects.AddCounters(CounterType.FLOOD, 1, land)
+        effect = Effects.AddCounters(CounterType.FLOOD, 1, land) then
+            Effects.SetLandType("Island", land, Duration.WhileAffectedHasCounter(CounterType.FLOOD))
         description = "At the beginning of each player's upkeep, that player puts a flood counter " +
-            "on target non-Island land they control of their choice."
-    }
-
-    // "That land is an Island for as long as it has a flood counter on it."
-    staticAbility {
-        ability = AddLandTypeByCounter(landType = "Island", counterType = CounterType.FLOOD)
+            "on target non-Island land they control of their choice. That land is an Island for as " +
+            "long as it has a flood counter on it."
     }
 
     // "At the beginning of each end step, if all lands on the battlefield are Islands, remove all

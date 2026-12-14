@@ -406,13 +406,9 @@ object SynergyAxes {
             // "Each creature you control with a +1/+1 counter on it has trample" (Crowned Ceratok,
             // Mer-Ek Nightblade's deathtouch): the grant reaches only the creatures the deck has
             // already put a +1/+1 counter on — with none placed, it gives nothing.
-            if (scripts.any { script ->
-                    script.staticAbilities.any {
-                        it is com.wingedsheep.sdk.scripting.GrantKeywordByCounter &&
-                            it.counterType == CounterType.PLUS_ONE_PLUS_ONE
-                    }
-                }
-            ) add(SynergyAxis.PLUS_COUNTERS)
+            if (scripts.any { script -> script.staticAbilities.any(::helpsOwnPlusCounterCarriers) }) {
+                add(SynergyAxis.PLUS_COUNTERS)
+            }
             // "Creature tokens you control get +1/+1" (Intangible Virtue, Phantom General): the
             // anthem reaches only the tokens the deck makes — with none made, it helps nothing.
             if (scripts.any { script -> script.staticAbilities.any(::helpsOwnTokens) }) add(SynergyAxis.TOKENS)
@@ -1234,6 +1230,14 @@ object SynergyAxes {
             filter.statePredicates.any {
                 it is StatePredicate.HasCounter && it.counterType == CounterType.PLUS_ONE_PLUS_ONE
             }
+
+    /** A standing keyword grant to our permanents carrying a +1/+1 counter. */
+    private fun helpsOwnPlusCounterCarriers(ability: StaticAbility): Boolean = when (ability) {
+        is ConditionalStaticAbility -> helpsOwnPlusCounterCarriers(ability.ability)
+        is CompositeStaticAbility -> ability.abilities.any(::helpsOwnPlusCounterCarriers)
+        is GrantKeyword -> ownPlusCounterCarrier(ability.filter.baseFilter)
+        else -> false
+    }
 
     /** A trigger whose watched object must be our permanent carrying a +1/+1 counter. */
     private fun watchesOwnPlusCounterCarrier(pattern: EventPattern): Boolean = when (pattern) {

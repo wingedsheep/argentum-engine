@@ -9384,7 +9384,8 @@ work for abilities-on-stack (which carry no `CardComponent`).
 ### `AffectsFilter` — static-ability target shapes
 
 - `OtherCreaturesWithSubtype` — lord scope (other creatures of subtype).
-- `CreaturesWithCounter` — creatures with at least one counter (Aurification).
+- `Generic` — any other group, evaluated against projected characteristics. "Each creature you control
+  with a +1/+1 counter on it" is `GroupFilter(GameObjectFilter.Creature.youControl().withCounter(…))`.
 
 > **Load-bearing rule:** filtering battlefield permanents by type/subtype/color/keyword/P-T MUST read
 projected state — base state can't see continuous effects.
@@ -12078,8 +12079,12 @@ staticAbility {
   `*/*` creatures and token CDAs — e.g. Beau ("power and toughness each equal to the number of lands
   you control"), Tarmogoyf-style stats. Pair with `DynamicAmounts.landsYouControl()` /
   `AggregateBattlefield(...)`. (Bonny Pall, Clearcutter's Beau token)
-- `GrantKeywordByCounter` — Aurification — keyword based on counters present.
-- `AddCreatureTypeByCounter` — subtype based on counters present.
+- "Each creature [you control] with a <kind> counter on it has <keyword> / is a <type>" is an ordinary
+  `GrantKeyword` / `GrantSubtype` over `GroupFilter(GameObjectFilter.Creature.youControl().withCounter(type))`
+  (Abzan Falconer; Aurification bundles both in one `CompositeStaticAbility`). A land that "is an Island for
+  as long as it has a flood counter on it" is not a static at all: the resolving ability creates it with
+  `Effects.SetLandType` / `AddSubtype` and `Duration.WhileAffectedHasCounter`, so it outlives its source
+  (Quicksilver Fountain, Eluge).
 - `SetEnchantedLandType(landType)` — "Enchanted land is an Island" — replaces the enchanted
   land's land types (every one, basic or not — `Subtype.ALL_LAND_TYPES`, CR 205.3i) with a fixed
   type and strips the abilities the land's rules text generates (Rule 305.7) — abilities other

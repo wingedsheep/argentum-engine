@@ -5649,10 +5649,22 @@
     "script": {
         "staticAbilities": [
             {
-                "type": "GrantKeywordByCounter",
+                "type": "GrantKeyword",
                 "keyword": "MENACE",
-                "counterType": "PLUS_ONE_PLUS_ONE",
-                "controllerOnly": true
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "HasCounter",
+                                "counterType": "PLUS_ONE_PLUS_ONE"
+                            }
+                        ],
+                        "controllerPredicate": "ControlledByYou"
+                    }
+                }
             }
         ],
         "replacementEffects": [

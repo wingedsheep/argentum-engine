@@ -1373,8 +1373,6 @@ StatePredicate.WasCast — StatePredicate
 StatePredicate.WasCastForWarp — StatePredicate
 StatePredicate.WasDealtDamageBySourceThisTurn — StatePredicate
 StatePredicate.WasDealtDamageThisTurn — StatePredicate
-AddCreatureTypeByCounter — StaticAbility
-AddLandTypeByCounter — StaticAbility
 AdditionalAttackTriggers — StaticAbility
 AdditionalCastOrCopyTriggers — StaticAbility
 AdditionalDeathTriggers — StaticAbility
@@ -1461,7 +1459,6 @@ GrantFlashToSpellType — StaticAbility
 GrantHexproofFromOwnColorsToGroup — StaticAbility
 GrantHexproofToController — StaticAbility
 GrantKeyword — StaticAbility
-GrantKeywordByCounter — StaticAbility
 GrantKeywordToOwnSpells — StaticAbility
 GrantLandwalkOfChosenType — StaticAbility
 GrantMadnessToOwnedCards — StaticAbility

@@ -69,4 +69,20 @@ class AurificationScenarioTest : FunSpec({
         driver.getLifeTotal(you) shouldBe 17
         driver.goldCountersOn(bolt) shouldBe 0
     }
+
+    test("an animated land with a gold counter is a Wall with defender until it stops being a creature") {
+        val (driver, attacker, you) = newGame()
+        driver.putPermanentOnBattlefield(you, "Aurification")
+        val forest = driver.putLandOnBattlefield(attacker, "Forest")
+        driver.addComponent(forest, CountersComponent(mapOf(CounterType.GOLD to 1)))
+        driver.state.projectedState.hasSubtype(forest, "Wall") shouldBe false
+
+        val livingLands = driver.putPermanentOnBattlefield(attacker, "Living Lands")
+        driver.state.projectedState.hasSubtype(forest, "Wall") shouldBe true
+        driver.state.projectedState.hasKeyword(forest, Keyword.DEFENDER) shouldBe true
+
+        driver.moveToGraveyard(livingLands)
+        driver.state.projectedState.hasSubtype(forest, "Wall") shouldBe false
+        driver.state.projectedState.hasKeyword(forest, Keyword.DEFENDER) shouldBe false
+    }
 })

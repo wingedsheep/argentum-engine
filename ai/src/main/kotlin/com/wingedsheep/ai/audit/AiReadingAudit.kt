@@ -141,6 +141,8 @@ import com.wingedsheep.sdk.scripting.effects.SacrificeEffect
 import com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect
 import com.wingedsheep.sdk.scripting.effects.SetBaseStatsEffect
 import com.wingedsheep.sdk.scripting.effects.SetCreatureSubtypesEffect
+import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.scripting.effects.AddSubtypeEffect
 import com.wingedsheep.sdk.scripting.effects.SetLandTypeEffect
 import com.wingedsheep.sdk.scripting.effects.ShuffleLibraryEffect
 import com.wingedsheep.sdk.scripting.effects.SetLifeTotalEffect
@@ -746,8 +748,21 @@ object AiReadingAudit {
     ) {
         // "Target opponent gets a poison counter": the bound slot is a player, so the counter is a clock too.
         val playerSlots = reqs.filter { it is TargetPlayer || it is TargetOpponent }.mapNotNullTo(HashSet()) { it.id }
+        val leases = TargetPolarityAnalyzer.counterLeases(root)
+        // Marker counters this card places: kinds with no meaning beyond what the card gives them.
+        val ownMarkers = source?.script?.triggeredAbilities.orEmpty().map { it.effect }
+            .plus(source?.script?.activatedAbilities.orEmpty().map { it.effect })
+            .flatMap { EffectWalker.leaves(it) }.filterIsInstance<AddCountersEffect>()
+            .map { it.counterType }
+            .filterTo(HashSet()) { it.ptDelta == null && TargetPolarityAnalyzer.counterPolarity(it) == null }
         val noIntent = { leaf: Effect ->
             needsNoIntent(leaf) || countsOnAPlayerSlot(leaf, playerSlots) ||
+                // "Put a flood counter on target land. It's an Island … for as long as it has a flood
+                // counter on it" (Eluge, Quicksilver Fountain): the counter only times the type change.
+                (leaf is AddCountersEffect && (leaf.counterType to leaf.target) in leases) ||
+                // An added basic land type is the land retype below without losing the old types.
+                (leaf is AddSubtypeEffect && leaf.subtype in Subtype.ALL_BASIC_LAND_TYPES &&
+                    (leaf.target is EffectTarget.ContextTarget || leaf.target is EffectTarget.BoundVariable)) ||
                 // "Whenever a Werewolf you control enters, you may transform it" (Vildin-Pack Alpha):
                 // flipping one of our own permanents is the self-transform below spelled through the
                 // trigger — no target, nothing to time, its payoff the face the simulation then sees.
@@ -837,7 +852,11 @@ object AiReadingAudit {
             val body = fired(EffectWalker.payoffLeaves(each.body)).filterNot {
                 // A "sacrifice" aimed at the visited player is an edict on them unless only we are visited
                 // (Season of Loss), so it is only our own price outside a loop over other players.
-                (oneSlot && noIntent(it)) || (needsNoIntent(it) && (ownSide || it !is ForceSacrificeEffect)) ||
+                // "Remove all gold counters from all creatures" as Aurification leaves, "remove all flood
+                // counters from them" (Quicksilver Fountain): the card clearing its own markers.
+                (it is RemoveCountersEffect && it.counterType in ownMarkers) ||
+                    (it is RemoveAllCountersOfTypeEffect && it.counterType in ownMarkers) ||
+                    (oneSlot && noIntent(it)) || (needsNoIntent(it) && (ownSide || it !is ForceSacrificeEffect)) ||
                     countsOnAPlayerSlot(it, playerSlots) ||
                     (ownTargets && it is TapUntapEffect && !it.tap && it.target is EffectTarget.ContextTarget) ||
                     (ownGroup && it is AddCountersEffect && it.counterType == CounterType.LOYALTY &&

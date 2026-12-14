@@ -6,8 +6,10 @@ import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GrantKeywordByCounter
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.TimingRule
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -34,7 +36,12 @@ val LongshotSquad = card("Longshot Squad") {
     }
 
     // Each creature you control with a +1/+1 counter on it has reach.
-    staticAbility { ability = GrantKeywordByCounter(Keyword.REACH, CounterType.PLUS_ONE_PLUS_ONE, controllerOnly = true) }
+    staticAbility {
+        ability = GrantKeyword(
+            Keyword.REACH,
+            GroupFilter(GameObjectFilter.Creature.youControl().withCounter(CounterType.PLUS_ONE_PLUS_ONE)),
+        )
+    }
 
     metadata {
         rarity = Rarity.COMMON

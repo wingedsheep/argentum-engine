@@ -5530,7 +5530,7 @@
     "name": "Eluge, the Shoreless Sea",
     "manaCost": "{1}{U}{U}{U}",
     "typeLine": "Legendary Creature — Elemental Fish",
-    "oracleText": "Eluge, the Shoreless Sea's power and toughness are each equal to the number of Islands you control.\nWhenever Eluge enters or attacks, put a flood counter on target land. It's an Island in addition to its other types for as long as it has a flood counter on it.\nThe first instant or sorcery spell you cast each turn costs {U} less to cast for each land you control with a flood counter on it. (Excess cost reduction reduces generic mana.)",
+    "oracleText": "Eluge's power and toughness are each equal to the number of Islands you control.\nWhenever Eluge enters or attacks, put a flood counter on target land. It's an Island in addition to its other types for as long as it has a flood counter on it.\nThe first instant or sorcery spell you cast each turn costs {U} (or {1}) less to cast for each land you control with a flood counter on it.",
     "creatureStats": {
         "power": {
             "type": "Dynamic",
@@ -5558,13 +5558,30 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "AddCounters",
-                    "counterType": "FLOOD",
-                    "count": 1,
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    }
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "FLOOD",
+                            "count": 1,
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "AddSubtype",
+                            "subtype": "Island",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "duration": {
+                                "type": "WhileAffectedHasCounter",
+                                "counterType": "FLOOD"
+                            }
+                        }
+                    ]
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -5572,19 +5589,37 @@
                         "baseFilter": "land"
                     },
                     "id": "t0"
-                }
+                },
+                "descriptionOverride": "Put a flood counter on target land. It's an Island in addition to its other types for as long as it has a flood counter on it."
             },
             {
                 "id": "Eluge, the Shoreless Sea:2",
                 "trigger": "AttackEvent",
                 "effect": {
-                    "type": "AddCounters",
-                    "counterType": "FLOOD",
-                    "count": 1,
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t1"
-                    }
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "FLOOD",
+                            "count": 1,
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            }
+                        },
+                        {
+                            "type": "AddSubtype",
+                            "subtype": "Island",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            },
+                            "duration": {
+                                "type": "WhileAffectedHasCounter",
+                                "counterType": "FLOOD"
+                            }
+                        }
+                    ]
                 },
                 "targetRequirement": {
                     "type": "TargetObject",
@@ -5592,15 +5627,11 @@
                         "baseFilter": "land"
                     },
                     "id": "t1"
-                }
+                },
+                "descriptionOverride": "Put a flood counter on target land. It's an Island in addition to its other types for as long as it has a flood counter on it."
             }
         ],
         "staticAbilities": [
-            {
-                "type": "AddLandTypeByCounter",
-                "landType": "Island",
-                "counterType": "FLOOD"
-            },
             {
                 "type": "ModifySpellCost",
                 "target": {

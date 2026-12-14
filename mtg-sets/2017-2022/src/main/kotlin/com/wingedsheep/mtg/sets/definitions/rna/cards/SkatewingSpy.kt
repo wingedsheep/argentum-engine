@@ -6,13 +6,15 @@ import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GrantKeywordByCounter
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GrantKeyword
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 /**
  * Skatewing Spy — Ravnica Allegiance #52
  * {3}{U} · Creature — Vedalken Rogue Mutant · 2 / 3
  *
- * `Effects.Adapt` activated ability plus Mer-Ek Nightblade's `GrantKeywordByCounter` static.
+ * `Effects.Adapt` activated ability plus Mer-Ek Nightblade's `GrantKeyword` static.
  */
 val SkatewingSpy = card("Skatewing Spy") {
     manaCost = "{3}{U}"
@@ -30,7 +32,12 @@ val SkatewingSpy = card("Skatewing Spy") {
     }
 
     // Each creature you control with a +1/+1 counter on it has flying.
-    staticAbility { ability = GrantKeywordByCounter(Keyword.FLYING, CounterType.PLUS_ONE_PLUS_ONE, controllerOnly = true) }
+    staticAbility {
+        ability = GrantKeyword(
+            Keyword.FLYING,
+            GroupFilter(GameObjectFilter.Creature.youControl().withCounter(CounterType.PLUS_ONE_PLUS_ONE)),
+        )
+    }
 
     metadata {
         rarity = Rarity.UNCOMMON

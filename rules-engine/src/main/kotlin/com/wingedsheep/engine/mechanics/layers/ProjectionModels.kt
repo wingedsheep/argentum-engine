@@ -1,7 +1,6 @@
 package com.wingedsheep.engine.mechanics.layers
 
 import com.wingedsheep.engine.state.Component
-import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -161,30 +160,6 @@ sealed interface AffectsFilter {
      */
     @Serializable
     data object ChosenCreature : AffectsFilter {
-    }
-
-    /**
-     * All creatures that have a specific counter type.
-     * Used for Aurification: "Each creature with a gold counter on it..."
-     */
-    @Serializable
-    data class CreaturesWithCounter(val counterType: CounterType) : AffectsFilter {
-    }
-
-    /**
-     * All creatures you control that have a specific counter type.
-     * Used for outlast lords: "Each creature you control with a +1/+1 counter on it has reach."
-     */
-    @Serializable
-    data class OwnCreaturesWithCounter(val counterType: CounterType) : AffectsFilter {
-    }
-
-    /**
-     * All lands that have a specific counter type.
-     * Used for Eluge: "Each land with a flood counter on it is an Island."
-     */
-    @Serializable
-    data class LandsWithCounter(val counterType: CounterType) : AffectsFilter {
     }
 
     /**
