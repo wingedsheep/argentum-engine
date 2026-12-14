@@ -74,7 +74,7 @@ object MayhemGrants {
         castAs: CardDefinition?,
     ): KeywordAbility.Mayhem? {
         val (_, grant) = GraveyardCastGrants.castKeyword<GraveyardCastKeyword.Mayhem>(
-            state, cardId, controllerId, cardRegistry, predicateEvaluator
+            state, cardId, controllerId, cardRegistry, predicateEvaluator, castAs
         ).firstOrNull() ?: return null
         return (grant.cost ?: state.grantedManaCost(cardId, cardDef, castAs))?.let { KeywordAbility.Mayhem(it) }
     }

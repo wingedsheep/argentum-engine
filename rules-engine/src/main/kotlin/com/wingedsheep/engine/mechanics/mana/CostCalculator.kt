@@ -1196,6 +1196,10 @@ class CostCalculator(
     class TargetPricedCost(val min: ManaCost, val byCount: Map<Int, ManaCost>?) {
         /** [byCount] as the `LegalAction.manaCostByTargetCount` payload. */
         fun byCountStrings(): Map<Int, String>? = byCount?.mapValues { it.value.toString() }
+
+        /** Every price with [generic] less generic mana, for a discount the caster picks while casting. */
+        fun reducedBy(generic: Int): TargetPricedCost = if (generic == 0) this
+            else TargetPricedCost(min.reduceGeneric(generic), byCount?.mapValues { it.value.reduceGeneric(generic) })
     }
 
     /**

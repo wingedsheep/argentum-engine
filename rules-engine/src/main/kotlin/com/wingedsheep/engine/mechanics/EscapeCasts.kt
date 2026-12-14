@@ -36,7 +36,7 @@ object EscapeCasts {
         }
         val grants = GraveyardCastGrants.reaching<GraveyardCardsHaveEscape>(
             state, cardId, controllerId, cardRegistry, predicateEvaluator,
-            filterOf = { it.filter }, yourTurnOnly = { it.duringYourTurnOnly },
+            filterOf = { it.filter }, yourTurnOnly = { it.duringYourTurnOnly }, castAs = castAs,
         )
         for ((_, grant) in grants) {
             val cost = grant.cost ?: state.grantedManaCost(cardId, cardDef, castAs) ?: continue

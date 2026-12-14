@@ -365,7 +365,12 @@ carries the other side for the hover preview's flip toggle.
     offers the halves and never the whole card. Only the chosen half is judged (CR 709.3a): its timing, its targets and
     a permission's own filter ("mana value 2 or less"). A keyword granted "for its mana cost" (`GrantFlashback(target)`,
     `GraveyardCardsHaveEscape(cost = null)`, `GrantForetellToCardsInHand`, …) costs that half's mana cost; a fixed
-    granted cost is the same for both. An escaped Adventure or Omen likewise costs that face's.
+    granted cost is the same for both.
+  - **Adventure, Omen and modal spell faces** follow the same rule from every one of those zones and the command
+    zone: the card itself *or* the face is offered, each judged and priced as the spell it would be (CR 601.3e). So
+    `GraveyardCardsHaveCastKeyword(Flashback, InstantOrSorcery)` (Lier) and `CastSpellTypesFromTopOfLibrary(InstantOrSorcery)`
+    (Melek) reach a creature card's Adventure but not the creature. A grant that *targets* or collects cards
+    ("target instant or sorcery card gains flashback") still sees only the card's own types.
   - **Fuse (CR 702.102)** is `keywords(Keyword.FUSE)` on the split card itself (card level, as
     Scryfall lists it; not on the faces). The hand action menu offers
     each half and **Cast … (fused)**. `CastSpell.castFused = true` casts both halves as one spell;

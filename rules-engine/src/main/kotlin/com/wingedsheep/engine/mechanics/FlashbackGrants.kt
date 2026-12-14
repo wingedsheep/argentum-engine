@@ -43,7 +43,8 @@ object FlashbackGrants {
      * on [cardDef] wins; then a per-entity runtime grant (a later grant overrides an earlier one
      * for the same card); then, when [controllerId]/[cardRegistry]/[predicateEvaluator] are given,
      * a battlefield group grant ([GraveyardCardsHaveCastKeyword]) controlled by [controllerId].
-     * [castAs] is the half being offered, which prices a flashback costing the card's mana cost.
+     * [castAs] is the face being offered (a split half, an Adventure, an Omen): a group grant's filter
+     * judges it, and it prices a flashback costing the card's mana cost.
      */
     fun effectiveFlashback(
         state: GameState,
@@ -116,7 +117,7 @@ object FlashbackGrants {
         castAs: CardDefinition?,
     ): KeywordAbility.Flashback? {
         val (_, grant) = GraveyardCastGrants.castKeyword<GraveyardCastKeyword.Flashback>(
-            state, cardId, controllerId, cardRegistry, predicateEvaluator
+            state, cardId, controllerId, cardRegistry, predicateEvaluator, castAs
         ).firstOrNull() ?: return null
         return (grant.cost ?: state.grantedManaCost(cardId, cardDef, castAs))?.let { KeywordAbility.Flashback(it) }
     }

@@ -9,7 +9,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.CardDefinition
-import com.wingedsheep.sdk.model.CardLayout
 import com.wingedsheep.sdk.model.EntityId
 
 /**
@@ -50,18 +49,16 @@ internal class CastForm(
 /**
  * The forms [cardId] can be cast as from where it is. A split card is only ever one of its halves
  * (CR 709.3), and an aftermath half only from a graveyard (CR 702.127a). Every other card is itself,
- * plus its Adventure or Omen with [adventures].
+ * or its Adventure, its Omen or a modal double-faced card's spell side: what lets it be cast judges the
+ * spell it would be (CR 601.3e), so a grant to instant and sorcery cards reaches a creature card's Adventure.
  */
-internal fun castForms(context: EnumerationContext, cardId: EntityId, fromGraveyard: Boolean, adventures: Boolean = false): List<CastForm> {
+internal fun castForms(context: EnumerationContext, cardId: EntityId, fromGraveyard: Boolean): List<CastForm> {
     val card = context.state.getEntity(cardId)?.get<CardComponent>() ?: return emptyList()
     val definition = context.cardRegistry.getCard(card.cardDefinitionId)
     val faces: List<Int?> = when {
         definition == null -> listOf(null)
-        definition.isSplit -> AlternativeFaceCasts.castFaceIndices(definition)
+        else -> AlternativeFaceCasts.castFaceIndices(definition)
             .filter { fromGraveyard || !AftermathCasts.isAftermathFace(definition, it) }
-        adventures && (definition.layout == CardLayout.ADVENTURE || definition.layout == CardLayout.OMEN) ->
-            AlternativeFaceCasts.castFaceIndices(definition)
-        else -> listOf(null)
     }
     return faces.map { index ->
         val face = index?.let { context.costCalculator.faceCharacteristics(definition!!, definition.cardFaces[it]) }
@@ -70,8 +67,8 @@ internal fun castForms(context: EnumerationContext, cardId: EntityId, fromGravey
 }
 
 /** The castable forms of every card of [cardIds], in order. */
-internal fun castForms(context: EnumerationContext, cardIds: List<EntityId>, fromGraveyard: Boolean, adventures: Boolean = false): List<CastForm> =
-    cardIds.flatMap { castForms(context, it, fromGraveyard, adventures) }
+internal fun castForms(context: EnumerationContext, cardIds: List<EntityId>, fromGraveyard: Boolean): List<CastForm> =
+    cardIds.flatMap { castForms(context, it, fromGraveyard) }
 
 /** This card with only [face]'s characteristics, as the spell has on the stack. */
 internal fun CardComponent.asFace(face: CardDefinition): CardComponent = copy(
