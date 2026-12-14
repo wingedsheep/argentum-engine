@@ -18018,9 +18018,9 @@ answer it and would silently return `false`.
   life total as well as by `maxAmount`, and a ceiling of 0 records 0 without prompting.
 - `AttackedABattleThisTurn` (filter builder `attackedABattleThisTurn()`) — declared as attacking a
   **battle** at least once this turn. The battle-scoped sibling of `AttackedThisTurn`, read from the
-  same controller-side `PlayerAttackersThisTurnComponent` (its `battleAttackerIds`), stamped at
-  declaration and cleared in cleanup, so it holds for the rest of the turn whatever happens to the
-  battle or to combat. Works in projection, so it can gate a static. War Historian:
+  same per-player `PlayerAttackersThisTurnComponent` records, stamped at declaration and cleared in
+  cleanup, so it holds for the rest of the turn whatever happens to the battle, to combat or to
+  control of the creature. A creature that left and came back is a new object and no longer matches. Works in projection, so it can gate a static. War Historian:
   `ConditionalStaticAbility(GrantKeyword(Keyword.INDESTRUCTIBLE, GroupFilter.source()), Conditions.SourceMatches(GameObjectFilter.Any.attackedABattleThisTurn()))`.
 - `CouldNotHaveAttackedThisTurn` (filter builders `couldNotHaveAttackedThisTurn()` /
   `couldHaveAttackedThisTurn()`, and the plain negation `didntAttackThisTurn()`) — the "except for
@@ -18052,6 +18052,7 @@ answer it and would silently return `false`.
   **most recent own turn**. The one-turn-back sibling of `SourceAttackedThisTurn`: false on the turn
   it attacked, true on the next. Backed by `PlayerAttackersLastTurnComponent`, rolled over in the
   cleanup step of that player's *own* turn only, so an intervening opponent's turn can't blank it.
+  A permanent that left and came back since is a new object that hasn't attacked.
   Gates the untap step for **Goblin Rock Sled** ("doesn't untap during your untap step if it
   attacked during your last turn") as `ConditionalStaticAbility(GrantKeyword(DOESNT_UNTAP,
   GroupFilter.source()), SourceAttackedLastTurn)` — a *conditional* static rather than the bare

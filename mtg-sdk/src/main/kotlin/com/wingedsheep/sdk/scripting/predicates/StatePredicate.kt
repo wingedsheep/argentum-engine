@@ -818,9 +818,10 @@ sealed interface StatePredicate {
     /**
      * Was declared as attacking a **battle** at least once during the current turn — "as long as
      * it attacked a battle this turn" (War Historian). The battle-scoped sibling of
-     * [AttackedThisTurn], backed by the same controller-side per-turn attacker record (its
-     * `battleAttackerIds`), stamped at declaration (CR 508.1) and cleared in cleanup. Stays true
-     * after the creature leaves combat or the battle it attacked is defeated.
+     * [AttackedThisTurn], backed by the same per-turn attacker records, stamped at declaration
+     * (CR 508.1) and cleared in cleanup. Stays true after the creature leaves combat, changes
+     * controller, or the battle it attacked is defeated; false for a creature that left the
+     * battlefield and came back, which is a new object (CR 400.7).
      */
     @SerialName("AttackedABattleThisTurn")
     @Serializable

@@ -86,6 +86,42 @@ class GoblinRockSledScenarioTest : ScenarioTestBase() {
                     game.state.getEntity(sled)?.has<TappedComponent>() shouldBe false
                 }
             }
+
+            test("untaps after it attacked, left and came back: the new object never attacked") {
+                val game = scenario()
+                    .withPlayers("Player1", "Player2")
+                    .withCardOnBattlefield(1, "Goblin Rock Sled", summoningSickness = false)
+                    .withCardInHand(1, "Cloudshift")
+                    .withLandsOnBattlefield(1, "Plains", 1)
+                    .withLandsOnBattlefield(2, "Mountain", 1)
+                    .withCardInLibrary(1, "Mountain")
+                    .withCardInLibrary(1, "Mountain")
+                    .withCardInLibrary(2, "Mountain")
+                    .withCardInLibrary(2, "Mountain")
+                    .withActivePlayer(1)
+                    .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                    .build()
+
+                game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+                game.declareAttackers(mapOf("Goblin Rock Sled" to 2)).error shouldBe null
+                game.castSpell(1, "Cloudshift", game.findPermanent("Goblin Rock Sled")!!).error shouldBe null
+                game.resolveStack()
+                val sled = game.findPermanent("Goblin Rock Sled")!!
+                game.state = game.state.updateEntity(sled) { it.with(TappedComponent) }
+
+                game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
+                game.state.activePlayerId shouldBe game.player2Id
+                game.passUntilPhase(Phase.ENDING, Step.END)
+                withClue("still tapped through the opponent's turn") {
+                    game.state.getEntity(sled)?.has<TappedComponent>() shouldBe true
+                }
+                game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
+                game.state.activePlayerId shouldBe game.player1Id
+
+                withClue("the Sled that attacked was a different object (CR 400.7)") {
+                    game.state.getEntity(sled)?.has<TappedComponent>() shouldBe false
+                }
+            }
         }
 
         context("Goblin Rock Sled — the attack restriction") {

@@ -678,14 +678,9 @@ internal class AffectsFilterResolver(
             state.getEntity(playerId)?.get<PlayerAttackersThisTurnComponent>()
                 ?.includes(state, entityId) == true
         }
-        StatePredicate.AttackedABattleThisTurn -> {
-            val controllerId = projectedController(state, entityId, projectedValues)
-            val attackerSet = controllerId?.let {
-                state.getEntity(it)
-                    ?.get<PlayerAttackersThisTurnComponent>()
-                    ?.battleAttackerIds
-            } ?: emptySet()
-            entityId in attackerSet
+        StatePredicate.AttackedABattleThisTurn -> state.turnOrder.any { playerId ->
+            state.getEntity(playerId)?.get<PlayerAttackersThisTurnComponent>()
+                ?.attackedABattle(state, entityId) == true
         }
         // "Couldn't attack" — controlled by someone whose turn it isn't so they never declared
         // attackers (CR 508.1a), or controlled by someone who did have the turn but never reached a
@@ -712,12 +707,9 @@ internal class AffectsFilterResolver(
         // PredicateEvaluator's branch so projection and resolution agree.
         StatePredicate.AttackedLastTurn -> {
             val controllerId = projectedController(state, entityId, projectedValues)
-            val attackerSet = controllerId?.let {
-                state.getEntity(it)
-                    ?.get<PlayerAttackersLastTurnComponent>()
-                    ?.attackerIds
-            } ?: emptySet()
-            entityId in attackerSet
+            controllerId?.let { state.getEntity(it) }
+                ?.get<PlayerAttackersLastTurnComponent>()
+                ?.includes(state, entityId) == true
         }
         StatePredicate.AttackedThisCombat ->
             container.has<AttackedThisCombatComponent>()
