@@ -12619,7 +12619,7 @@ Maelstrom Artisan
 Maelstrom Colossus
 Maelstrom Muse
 Maelstrom Nexus
-Maelstrom Pulse	polarity: Pipeline(BattlefieldMatching|ChosenTargets→graveyard); polarity: StoreCardNameEffect
+Maelstrom Pulse
 Maelstrom Wanderer
 Maelstrom of the Spirit Dragon
 Maestros Ascendancy
@@ -18537,7 +18537,7 @@ Seven Dwarves
 Seven of Nine
 Seven of Nine, Unassimilated
 Seven-Tail Mentor
-Sever the Bloodline	polarity: Pipeline(BattlefieldMatching|ChosenTargets→exile); polarity: StoreCardNameEffect
+Sever the Bloodline
 Severance Priest
 Severed Legion
 Severed Strands
@@ -23555,6 +23555,7 @@ Voidforged Titan
 Voidmage Apprentice
 Voidmage Prodigy
 Voidpouncer
+Voidstone Gargoyle
 Voidwalk
 Voidwielder
 Voidwing Hybrid
