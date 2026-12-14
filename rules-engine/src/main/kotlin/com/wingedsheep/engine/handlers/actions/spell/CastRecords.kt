@@ -44,8 +44,12 @@ internal class CastAuthorization(
     val graveyardCastRiderGrant: com.wingedsheep.sdk.scripting.MayCastFromGraveyard?,
     /** A `MayPlayCardsFromExile(oncePerTurn)` granter (Evelyn, the Covetous; The Holodeck) whose allowance this cast spends. */
     val oncePerTurnPlayGranter: EntityId?,
-    /** The Holodeck: a graveyard cast that went through a static may-play grant, so no graveyard grant pays for it. */
-    val throughStaticPlayGrant: Boolean = false,
+    /**
+     * Whether a graveyard cast could have used a `MayCastFromGraveyard` grant at all. False when it
+     * went through a static may-play grant (The Holodeck) or a route of the card's own (mayhem,
+     * escape, …): no graveyard grant's rider or allowance applies to it.
+     */
+    val mayUseGraveyardGrant: Boolean = true,
     /** Glimpse the Cosmos: the exile rider of the card's own `MayCastSelfFromZones` permission this cast went through. */
     val selfZoneExileRider: CastThisWayExile = CastThisWayExile.NONE,
     /** Kaldring, the Rimestaff: the `entersTapped` riders of the may-play permission this cast goes through. */
@@ -90,7 +94,14 @@ internal class CastRecords(
         // A graveyard cast through a static may-play grant (The Holodeck) takes no graveyard
         // grant's rider: the player cast it through the other permission.
         val throughStaticPlayGrant = oncePerTurnPlayGranter != null && action.cardId in state.getGraveyard(action.playerId)
-        return captureAuthorization(state, action, cardComponent, oncePerTurnPlayGranter, throughStaticPlayGrant)
+        // Nor does one that goes through a route of the card's own (mayhem under Noctis), unless the
+        // player announced the grant: those offers always stamp `graveyardCastRider`.
+        val throughOwnRoute = action.graveyardCastRider == null &&
+            zoneResolver.castGoesThroughOwnRoute(state, action, cardComponent)
+        return captureAuthorization(
+            state, action, cardComponent, oncePerTurnPlayGranter,
+            mayUseGraveyardGrant = !throughStaticPlayGrant && !throughOwnRoute,
+        )
     }
 
     private fun captureAuthorization(
@@ -98,17 +109,17 @@ internal class CastRecords(
         action: CastSpell,
         cardComponent: CardComponent,
         oncePerTurnPlayGranter: EntityId?,
-        throughStaticPlayGrant: Boolean,
+        mayUseGraveyardGrant: Boolean,
     ) = CastAuthorization(
         linkedExileGranter = zoneResolver.findLinkedExileGranterEntry(state, action.playerId, action.cardId),
         limitedTopLibraryCastSource = if (action.cardId in state.getLibrary(action.playerId)) {
             zoneResolver.findLimitedTopLibraryCastSourceToConsume(state, action.playerId, action.cardId)
         } else null,
-        graveyardCastRiderGrant = if (throughStaticPlayGrant) null else zoneResolver.findMayCastFromGraveyardGrant(
+        graveyardCastRiderGrant = if (!mayUseGraveyardGrant) null else zoneResolver.findMayCastFromGraveyardGrant(
             state, action.playerId, action.cardId, cardComponent, action.graveyardCastRider
         ),
         oncePerTurnPlayGranter = oncePerTurnPlayGranter,
-        throughStaticPlayGrant = throughStaticPlayGrant,
+        mayUseGraveyardGrant = mayUseGraveyardGrant,
         selfZoneExileRider = zoneResolver.findMayCastSelfFromZoneAbility(state, action.playerId, action.cardId, action)
             ?.exileCastThisWay ?: CastThisWayExile.NONE,
         mayPlayEntersTapped = zoneResolver.castEntersTappedRiders(state, action, cardComponent),
@@ -363,7 +374,7 @@ internal class CastRecords(
             }
         }
 
-        if (castFromZone == Zone.GRAVEYARD && !authorization.throughStaticPlayGrant) {
+        if (castFromZone == Zone.GRAVEYARD && authorization.mayUseGraveyardGrant) {
             when (val spent = zoneResolver.graveyardCastAllowanceToSpend(
                 originState, action.playerId, action.cardId, authorization.graveyardCastRiderGrant
             )) {

@@ -1,7 +1,9 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
+import com.wingedsheep.engine.state.components.player.CardsDiscardedThisTurnComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Phase
@@ -74,6 +76,35 @@ class NoctisPrinceOfLucisScenarioTest : ScenarioTestBase() {
 
                 game.findPermanent("Noctis, Prince of Lucis") shouldBe null
                 game.state.getEntity(ornithopter)?.get<CountersComponent>()?.getCount(CounterType.FINALITY) shouldBe 1
+            }
+
+            test("an artifact cast for its own mayhem cost pays no life and gets no counter") {
+                val game = scenario()
+                    .withPlayers("Player", "Opponent")
+                    .withCardOnBattlefield(1, "Noctis, Prince of Lucis")
+                    .withCardInGraveyard(1, "Rocket-Powered Goblin Glider")
+                    .withLandsOnBattlefield(1, "Island", 2)
+                    .withLifeTotal(1, 20)
+                    .withActivePlayer(1)
+                    .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                    .build()
+                val glider = game.findCardsInGraveyard(1, "Rocket-Powered Goblin Glider").first()
+                game.state = game.state.updateEntity(game.player1Id) {
+                    it.with(CardsDiscardedThisTurnComponent(cardIds = listOf(glider), count = 1))
+                }
+                game.execute(
+                    CastSpell(
+                        game.player1Id,
+                        glider,
+                        useAlternativeCost = true,
+                        alternativeCostType = AlternativeCostType.MAYHEM,
+                    )
+                ).error shouldBe null
+                game.resolveStack()
+
+                game.getLifeTotal(1) shouldBe 20
+                (glider in game.state.getBattlefield()) shouldBe true
+                (game.state.getEntity(glider)?.get<CountersComponent>()?.getCount(CounterType.FINALITY) ?: 0) shouldBe 0
             }
         }
     }
