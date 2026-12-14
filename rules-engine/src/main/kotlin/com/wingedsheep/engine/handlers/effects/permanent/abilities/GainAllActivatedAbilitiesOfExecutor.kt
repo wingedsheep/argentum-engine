@@ -83,13 +83,14 @@ class GainAllActivatedAbilitiesOfExecutor(
                     ),
                     duration = effect.duration,
                     sourceId = context.sourceId,
-                    controllerId = context.effectControllerId ?: context.controllerId
+                    controllerId = context.effectControllerId ?: context.controllerId,
+                    timestamp = state.timestamp
                 )
             }
         if (gained.isEmpty()) return EffectResult.success(state)
 
         return EffectResult.success(
-            state.copy(grantedActivatedAbilities = state.grantedActivatedAbilities + gained)
+            state.copy(grantedActivatedAbilities = state.grantedActivatedAbilities + gained).tick()
         )
     }
 }

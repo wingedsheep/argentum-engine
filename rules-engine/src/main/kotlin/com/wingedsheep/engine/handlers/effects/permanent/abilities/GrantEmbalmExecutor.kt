@@ -68,7 +68,7 @@ class GrantEmbalmExecutor : EffectExecutor<GrantEmbalmEffect> {
         )
 
         return EffectResult.success(
-            state.copy(grantedActivatedAbilities = state.grantedActivatedAbilities + grant)
+            state.copy(grantedActivatedAbilities = state.grantedActivatedAbilities + grant).tick()
         )
     }
 }

@@ -3,6 +3,7 @@ package com.wingedsheep.engine.mechanics
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.actions.ability.CrewRequirement
 import com.wingedsheep.engine.legalactions.utils.CastPermissionUtils
+import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.mana.IntrinsicManaAbilities
 import com.wingedsheep.engine.registry.CardRegistry
@@ -93,7 +94,8 @@ object ActivatedAbilityPresence {
         if (onBattlefield) total += CrewRequirement.count(state, projected, registry, entityId)
 
         total += state.grantedActivatedAbilities.count {
-            it.entityId == entityId && counted(it.ability) && !projected.graveyardGrantLost(entityId, it.timestamp)
+            it.entityId == entityId && counted(it.ability) && !GrantDurationGate.activatedGrantLost(projected, it) &&
+                !projected.graveyardGrantLost(entityId, it.timestamp)
         }
         val nested = predicates.duringManaAbilityQuery(entityId)
         val permissions = CastPermissionUtils(registry, nested, nested.conditions)

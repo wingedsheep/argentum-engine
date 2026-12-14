@@ -649,6 +649,7 @@ class StateProjector {
                 manaAbilityLifeTax = v.manaAbilityLifeTax,
                 lostAllAbilities = v.lostAllAbilities,
                 lostAllAbilitiesTimestamp = v.lostAllAbilitiesTimestamp,
+                lostManaAbilitiesTimestamp = v.lostManaAbilitiesTimestamp,
                 removesGraveyardAbilitiesAt = v.removesGraveyardAbilitiesAt,
                 keepsManaAbilities = v.keepsManaAbilities,
                 hasExileOnDeathAbility = v.hasExileOnDeathAbility,

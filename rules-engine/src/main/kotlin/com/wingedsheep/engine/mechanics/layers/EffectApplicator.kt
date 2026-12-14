@@ -616,6 +616,8 @@ internal class EffectApplicator(
                     values.lostAllAbilities = true
                     values.lostAllAbilitiesTimestamp =
                         maxOf(values.lostAllAbilitiesTimestamp ?: effect.timestamp, effect.timestamp)
+                    if (!mod.exceptManaAbilities) values.lostManaAbilitiesTimestamp =
+                        maxOf(values.lostManaAbilitiesTimestamp ?: effect.timestamp, effect.timestamp)
                     values.hasExileOnDeathAbility = false
                     values.hasUnprojectedAbility = false
                 }

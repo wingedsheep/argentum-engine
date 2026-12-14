@@ -65,7 +65,7 @@ class GrantFlashbackExecutor : EffectExecutor<GrantFlashbackEffect> {
 
         val newState = state.copy(
             grantedKeywordAbilities = state.grantedKeywordAbilities + grant
-        )
+        ).tick()
 
         return EffectResult.success(newState)
     }

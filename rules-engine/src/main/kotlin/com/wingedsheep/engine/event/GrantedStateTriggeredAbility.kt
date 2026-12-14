@@ -19,10 +19,12 @@ import kotlinx.serialization.Serializable
  * @property entityId The entity that has the granted ability
  * @property ability The state-triggered ability that was granted
  * @property duration How long the grant lasts
+ * @property timestamp The grant's layer-6 timestamp; see [GrantedTriggeredAbility.timestamp]
  */
 @Serializable
 data class GrantedStateTriggeredAbility(
     val entityId: EntityId,
     val ability: StateTriggeredAbility,
-    val duration: Duration
+    val duration: Duration,
+    val timestamp: Long? = null
 )

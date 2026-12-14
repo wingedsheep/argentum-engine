@@ -54,16 +54,19 @@ class EffectDurationBadgeTest : FunSpec({
         sourceId: EntityId? = null,
         sourceName: String = "Giant Growth",
         condition: Condition? = null,
+        layer: Layer = Layer.POWER_TOUGHNESS,
+        timestamp: Long = 1,
     ) = ActiveFloatingEffect(
         id = EntityId(id),
         effect = FloatingEffectData(
-            Layer.POWER_TOUGHNESS, Sublayer.MODIFICATIONS, modification, setOf(target), sourceCondition = condition,
+            layer, Sublayer.MODIFICATIONS.takeIf { layer == Layer.POWER_TOUGHNESS }, modification, setOf(target),
+            sourceCondition = condition,
         ),
         duration = duration,
         sourceId = sourceId,
         sourceName = sourceName,
         controllerId = controller,
-        timestamp = 1,
+        timestamp = timestamp,
     )
 
     fun GameTestDriver.badges(state: GameState, card: EntityId): List<ClientCardEffect> =
@@ -81,6 +84,29 @@ class EffectDurationBadgeTest : FunSpec({
         badge.duration shouldBe "until end of turn"
         badge.description shouldBe "+3/+3 (until end of turn)"
         driver.badges(lasting, bears).shouldBeEmpty()
+    }
+
+    test("a granted keyword is badged only while no later effect has taken it") {
+        val driver = createDriver()
+        val bears = driver.putCreatureOnBattlefield(driver.player1, "Grizzly Bears")
+        fun names(removalTimestamp: Long) = driver.badges(
+            driver.state.copy(
+                floatingEffects = listOf(
+                    floating(
+                        bears, driver.player1, SerializableModification.GrantKeyword("TRAMPLE"), Duration.EndOfTurn,
+                        sourceName = "Run Wild", layer = Layer.ABILITY, timestamp = 100,
+                    ),
+                    floating(
+                        bears, driver.player1, SerializableModification.RemoveAllAbilities, Duration.EndOfTurn,
+                        id = "removal", sourceName = "Turn to Frog", layer = Layer.ABILITY, timestamp = removalTimestamp,
+                    ),
+                )
+            ),
+            bears,
+        ).map { it.name }
+
+        ("Run Wild" in names(removalTimestamp = 101)) shouldBe false
+        ("Run Wild" in names(removalTimestamp = 99)) shouldBe true
     }
 
     test("a restriction's own badge carries its effect's end") {

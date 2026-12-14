@@ -39,13 +39,14 @@ class GrantActivatedAbilityToGroupExecutor(
                 ability = effect.ability,
                 duration = effect.duration,
                 sourceId = context.sourceId,
-                controllerId = context.effectControllerId ?: context.controllerId
+                controllerId = context.effectControllerId ?: context.controllerId,
+                timestamp = state.timestamp
             )
         }
 
         val newState = state.copy(
             grantedActivatedAbilities = state.grantedActivatedAbilities + grants
-        )
+        ).tick()
 
         return EffectResult.success(newState)
     }

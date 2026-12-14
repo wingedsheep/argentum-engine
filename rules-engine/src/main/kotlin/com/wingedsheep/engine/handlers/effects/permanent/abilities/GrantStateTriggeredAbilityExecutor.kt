@@ -45,11 +45,12 @@ class GrantStateTriggeredAbilityExecutor : EffectExecutor<GrantStateTriggeredAbi
         val grant = GrantedStateTriggeredAbility(
             entityId = targetId,
             ability = effect.ability,
-            duration = effect.duration
+            duration = effect.duration,
+            timestamp = state.timestamp
         )
 
         return EffectResult.success(
-            state.copy(grantedStateTriggeredAbilities = state.grantedStateTriggeredAbilities + grant)
+            state.copy(grantedStateTriggeredAbilities = state.grantedStateTriggeredAbilities + grant).tick()
         )
     }
 }

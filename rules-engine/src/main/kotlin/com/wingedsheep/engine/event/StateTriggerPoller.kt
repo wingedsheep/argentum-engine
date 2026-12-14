@@ -75,7 +75,7 @@ class StateTriggerPoller(
                 .activeStateTriggeredAbilities(container, cardDef)
             // A granted ability has its own id, so it has an independent lifecycle.
             val granted = state.grantedStateTriggeredAbilities
-                .filter { it.entityId == permanentId }
+                .filter { it.entityId == permanentId && !projected.abilityGrantLost(permanentId, it.timestamp) }
                 .map { it.ability }
             val textReplacement = TextChanges.of(state, permanentId)
             val effectivePrinted = printed.applyTextReplacement(textReplacement)

@@ -6,6 +6,7 @@ import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.life.LifePaymentService
+import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -109,7 +110,7 @@ object ManaAbilityLifeCost {
         val card = state.getEntity(sourceId)?.get<CardComponent>() ?: return null
         val printedAbilities = cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities.orEmpty()
         val granted = state.grantedActivatedAbilities.asSequence()
-            .filter { it.entityId == sourceId }
+            .filter { it.entityId == sourceId && !GrantDurationGate.activatedGrantLost(state.projectedState, it) }
             .map { it.ability }
         val manaAbilities = (printedAbilities.asSequence() + granted).filter { it.isManaAbility }
         return if (production == null) manaAbilities.minByOrNull { printed(state, it.cost, payerId, predicateEvaluator, sourceId) }

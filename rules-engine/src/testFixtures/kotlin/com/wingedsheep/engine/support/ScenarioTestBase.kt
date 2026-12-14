@@ -196,7 +196,9 @@ abstract class ScenarioTestBase : FunSpec() {
             val cardId = createCard(cardName, playerId)
 
             // Add to battlefield
-            state = state.addToZone(ZoneKey(playerId, Zone.BATTLEFIELD), cardId)
+            // Stamped like a real entry (CR 613.7d), so what happens later sorts after its statics.
+            state = com.wingedsheep.engine.mechanics.layers.LayerTimestamps.renew(
+                state.addToZone(ZoneKey(playerId, Zone.BATTLEFIELD), cardId), cardId)
 
             // Update card entity with battlefield-specific components
             var container = state.getEntity(cardId)!!

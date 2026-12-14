@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.event.GrantedKeywordAbility
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -13,6 +14,7 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GrantOffspringToOwnSpells
 import com.wingedsheep.sdk.scripting.KeywordAbility
 
@@ -85,6 +87,32 @@ object OffspringGrants {
             predicateEvaluator.matches(state, state.projectedState, cardId, it.spellFilter, context)
         } ?: return printed
         return printed + grantedKeyword(grant)
+    }
+
+    /**
+     * Record the offspring the spell [cardId] gained "as you cast" it, paid for or not: an ability of
+     * the spell and of the permanent it becomes (CR 400.7a). [castOrigin] is the state the cast began
+     * in, so a granter sacrificed to pay for the spell still counts; [state] has the spell on the
+     * stack, judged as it was cast.
+     */
+    fun recordGained(
+        state: GameState,
+        castOrigin: GameState,
+        cardId: EntityId,
+        casterId: EntityId,
+        cardRegistry: CardRegistry,
+        predicateEvaluator: PredicateEvaluator,
+    ): GameState {
+        val context = PredicateContext(controllerId = casterId)
+        val grant = grants(castOrigin, casterId, cardRegistry, predicateEvaluator).firstOrNull {
+            predicateEvaluator.matches(state, state.projectedState, cardId, it.spellFilter, context)
+        } ?: return state
+        val type = state.getEntity(cardId)?.get<CardComponent>()?.typeLine
+        if (type?.isPermanent != true) return state
+        return state.copy(
+            grantedKeywordAbilities = state.grantedKeywordAbilities +
+                GrantedKeywordAbility(cardId, grantedKeyword(grant), Duration.Permanent, timestamp = state.timestamp)
+        )
     }
 
     private fun grantedKeyword(grant: GrantOffspringToOwnSpells): KeywordAbility.OptionalAdditionalCost =

@@ -966,7 +966,7 @@ class PredicateEvaluator(
             // at entity creation, not a projected type, and true on either face.
             CardPredicate.IsDoubleFaced -> card.isDoubleFaced
             CardPredicate.HasNoAbilities ->
-                !com.wingedsheep.engine.mechanics.AbilityPresence.hasAny(state, projected, entityId, card, this)
+                !com.wingedsheep.engine.mechanics.AbilityPresence.hasAny(state, projected, entityId, card, this, cardRegistry)
             CardPredicate.IsBasicLand -> "LAND" in types && card.typeLine.supertypes.any { it.name == "BASIC" }
             CardPredicate.IsPermanent -> types.any { it in com.wingedsheep.sdk.core.CardType.PERMANENT_TYPE_NAMES }
             CardPredicate.IsNonland -> "LAND" !in types

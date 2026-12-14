@@ -5,6 +5,8 @@ import com.wingedsheep.engine.handlers.effects.FaceDownTurnUp
 import com.wingedsheep.engine.handlers.effects.permanent.types.buildCardComponentForDfcFace
 import com.wingedsheep.engine.handlers.effects.permanent.types.dfcBackFaceManaValue
 import com.wingedsheep.engine.handlers.effects.permanent.types.withFaceIntrinsicComponents
+import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.mechanics.OffspringGrants
 import com.wingedsheep.engine.mechanics.SpliceCasts
 import com.wingedsheep.engine.mechanics.layers.ContinuousEffectSourceComponent
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
@@ -44,7 +46,8 @@ import com.wingedsheep.sdk.scripting.targets.*
 internal class SpellCaster(
     private val cardRegistry: CardRegistry,
     private val staticAbilityHandler: StaticAbilityHandler,
-    private val eventPresentationFactory: EventPresentationFactory
+    private val eventPresentationFactory: EventPresentationFactory,
+    private val predicateEvaluator: PredicateEvaluator
 ) {
     /**
      * Put a spell on the stack.
@@ -143,7 +146,7 @@ internal class SpellCaster(
         // left on the card by an earlier stack life that never resolved (a countered spell whose
         // cast trigger gave it an ability) must not follow it back onto the stack. Nor may the
         // creatures an earlier stack life of this card damaged this turn.
-        var newState = removeFromCurrentZone(state, cardId, casterId).withoutObjectGrants(cardId).withoutEscapeGrants(cardId)
+        var newState = removeFromCurrentZone(state, cardId, casterId).withoutObjectGrants(cardId).withoutObjectKeywordGrants(cardId)
             .updateEntity(cardId) { it.without<DamageDealtToCreaturesThisTurnComponent>() }
         if (castFaceDown) {
             newState = clearRevealedMorphsInHand(newState, casterId)
@@ -383,6 +386,8 @@ internal class SpellCaster(
         newState = afterDilemma
         events.addAll(1, dilemmaEvents)
 
+        newState = OffspringGrants.recordGained(
+            newState, castOriginState, cardId, casterId, cardRegistry, predicateEvaluator)
         newState = announceTargets(newState, cardId, casterId, spellName, effectiveTargets, events)
         addPermissionRiderEvents(state, castFromZone, cardId, casterId, events)
 

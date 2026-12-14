@@ -2854,14 +2854,15 @@ class ManaSolver private constructor(
      * Doom's "{T}: Add {C}{C}"), keyed by the permanent that has them. The same store the mana-ability
      * enumerator and the activation handler read, so the auto-payer and a manual tap agree on what a
      * permanent can produce. A grant whose "for as long as …" duration has already failed is left out
-     * even before `EndedDurationExpiryCheck` removes it ([GrantDurationGate]).
+     * even before `EndedDurationExpiryCheck` removes it, and so is one a later "loses all abilities"
+     * took ([GrantDurationGate.activatedGrantLive]).
      */
     internal fun runtimeGrantedManaAbilities(state: GameState): Map<EntityId, List<ActivatedAbility>> {
         if (state.grantedActivatedAbilities.isEmpty()) return emptyMap()
         return state.grantedActivatedAbilities
             .asSequence()
             .filter { it.ability.isManaAbility }
-            .filter { GrantDurationGate.holds(state, it.entityId, it.sourceId, it.duration) }
+            .filter { GrantDurationGate.activatedGrantLive(state, it) }
             .groupBy({ it.entityId }, { it.ability })
     }
 

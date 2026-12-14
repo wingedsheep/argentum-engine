@@ -10,7 +10,9 @@ import com.wingedsheep.mtg.sets.definitions.blc.cards.ZinniaValleysVoice
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.Deck
+import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ChoiceSlot
+import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldHaveSize
@@ -58,5 +60,35 @@ class ZinniaValleysVoiceScenarioTest : FunSpec({
             d.state.projectedState.getPower(zinnia) shouldBe 2
             d.state.projectedState.getToughness(zinnia) shouldBe 3
         }
+    }
+
+    test("a creature cast with her has offspring whether or not it was paid, until it leaves") {
+        val d = GameTestDriver()
+        d.registerCards(TestCards.all + ZinniaValleysVoice)
+        d.initMirrorMatch(Deck.of("Forest" to 40))
+        d.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        val p1 = d.activePlayer!!
+        fun noAbilities(id: EntityId) = d.services.predicateEvaluator.matchesCardPredicate(
+            d.state, d.state.projectedState, id, CardPredicate.HasNoAbilities)
+
+        val older = d.putCreatureOnBattlefield(p1, "Grizzly Bears")
+        val zinnia = d.putCreatureOnBattlefield(p1, "Zinnia, Valley's Voice")
+        val bears = d.putCardInHand(p1, "Grizzly Bears")
+        d.giveMana(p1, Color.GREEN, 2)
+        d.submit(CastSpell(p1, bears, paymentStrategy = PaymentStrategy.FromPool)).error shouldBe null
+        d.moveToGraveyard(zinnia)
+        var guard = 0
+        while (d.stackSize > 0 && guard++ < 20) d.bothPass()
+
+        withClue("unpaid, so no token") { d.getCreatures(p1) shouldHaveSize 2 }
+        noAbilities(bears) shouldBe false
+        noAbilities(older) shouldBe true
+
+        val bolt = d.putCardInHand(p1, "Lightning Bolt")
+        d.giveMana(p1, Color.RED, 1)
+        d.castSpell(p1, bolt, listOf(bears)).error shouldBe null
+        while (d.stackSize > 0 && guard++ < 40) d.bothPass()
+        (bears in d.state.getBattlefield()) shouldBe false
+        noAbilities(bears) shouldBe true
     }
 })

@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.view.projection
 
 import com.wingedsheep.engine.legalactions.utils.CastPermissionUtils
+import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
@@ -138,7 +139,9 @@ internal class CardFacesProjector(
         // this card's oracle: one copied off another planeswalker (Nicol Bolas, Dragon-God) shows the
         // donor's oracle line, an authored grant the ability's own description.
         val granted = (
-            state.grantedActivatedAbilities.filter { it.entityId == entityId }.map { it.ability } +
+            state.grantedActivatedAbilities
+                .filter { it.entityId == entityId && !GrantDurationGate.activatedGrantLost(state.projectedState, it) }
+                .map { it.ability } +
                 grantedAbilityUtils.getStaticGrantedAbilitiesWithGranter(entityId, state).map { it.ability }
             ).filter { it.isPlaneswalkerAbility }
         val abilities = printed + granted

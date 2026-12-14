@@ -2,18 +2,24 @@ package com.wingedsheep.engine.mechanics
 
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.legalactions.utils.CastPermissionUtils
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.layers.ProjectedValues
 import com.wingedsheep.engine.mechanics.mana.IntrinsicManaAbilities
+import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.EmblemActivatedAbilityComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.sdk.core.AbilityFlag
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.EntersWithCounters
+import com.wingedsheep.sdk.scripting.GraveyardCardsHaveCastKeyword
+import com.wingedsheep.sdk.scripting.GraveyardCardsHaveDredge
+import com.wingedsheep.sdk.scripting.GraveyardCardsHaveEscape
 import com.wingedsheep.sdk.scripting.RedirectZoneChange
 import com.wingedsheep.sdk.scripting.ReplacementEffect
 
@@ -26,8 +32,9 @@ import com.wingedsheep.sdk.scripting.ReplacementEffect
  * every ability an effect says it "has" or "gains". Not counted: a quality an effect merely states
  * ("can't be blocked this turn", "doesn't untap"), which is no ability of the object (CR 113.12).
  *
- * Registry-free, so it answers the same way inside the layer projection as after it: statics that
- * grant an ability the layers don't carry leave [ProjectedValues.hasUnprojectedAbility] behind.
+ * A permanent's answer is registry-free, so it is the same inside the layer projection as after it:
+ * statics that grant an ability the layers don't carry leave [ProjectedValues.hasUnprojectedAbility]
+ * behind. A card elsewhere also has what a permanent's static gives it ([hasStaticGrantOffBattlefield]).
  */
 internal object AbilityPresence {
 
@@ -50,6 +57,7 @@ internal object AbilityPresence {
         entityId: EntityId,
         card: CardComponent,
         predicates: PredicateEvaluator,
+        registry: CardRegistry?,
     ): Boolean {
         val values = projected.getProjectedValues(entityId)
         val ownAbilities = if (values == null) {
@@ -63,7 +71,38 @@ internal object AbilityPresence {
                 values.staticAbilities.isNotEmpty() || values.hasExileOnDeathAbility || values.hasUnprojectedAbility
         }
         return ownAbilities || hasResolvedGrant(state, projected, entityId) ||
-            (values != null && hasEmblemGrant(state, projected, entityId, predicates))
+            if (values != null) hasEmblemGrant(state, projected, entityId, predicates)
+            else registry != null && hasStaticGrantOffBattlefield(state, projected, entityId, card, predicates, registry)
+    }
+
+    /**
+     * An ability a permanent's static gives a card outside the battlefield — "each creature card in
+     * your graveyard has scavenge" (Varolz), unearth (Sedris), escape, mayhem, sneak, dredge. The
+     * layers don't reach those cards, so the granting statics are read directly; without a
+     * [registry] there are none to read.
+     */
+    private fun hasStaticGrantOffBattlefield(
+        state: GameState,
+        projected: ProjectedState,
+        entityId: EntityId,
+        card: CardComponent,
+        predicates: PredicateEvaluator,
+        registry: CardRegistry,
+    ): Boolean {
+        val zone = state.logicalZone(entityId)?.zoneType ?: return false
+        if (zone != Zone.GRAVEYARD && zone != Zone.HAND && zone != Zone.EXILE) return false
+        val nested = predicates.duringManaAbilityQuery(entityId)
+        val permissions = CastPermissionUtils(registry, nested, nested.conditions)
+        if (permissions.getStaticGrantedAbilitiesWithGranter(entityId, state, projected).isNotEmpty()) return true
+        val ownerId = card.ownerId
+        if (zone != Zone.GRAVEYARD || ownerId == null) return false
+        return GraveyardCastGrants.reaching<GraveyardCardsHaveCastKeyword>(
+            state, entityId, ownerId, registry, predicates, { it.filter }, { it.duringYourTurnOnly }).any() ||
+            GraveyardCastGrants.reaching<GraveyardCardsHaveEscape>(
+                state, entityId, ownerId, registry, predicates, { it.filter }, { it.duringYourTurnOnly }).any() ||
+            GraveyardCastGrants.reaching<GraveyardCardsHaveDredge>(
+                state, entityId, ownerId, registry, predicates, { it.filter }, { false }).any() ||
+            (card.typeLine.isCreature && SneakWindow.graveyardSneakGrantCost(state, ownerId, registry, entityId) != null)
     }
 
     private fun hasOwn(card: CardComponent): Boolean = card.baseKeywords.isNotEmpty() || hasOwnBesidesKeywords(card)
@@ -106,19 +145,22 @@ internal object AbilityPresence {
                 GrantDurationGate.triggeredGrantLive(state, it, projected.abilitiesStrippedAt(entityId)) &&
                 !projected.graveyardGrantLost(entityId, it.timestamp)
         } ||
-            state.grantedStateTriggeredAbilities.any { it.entityId == entityId } ||
+            state.grantedStateTriggeredAbilities.any {
+                it.entityId == entityId && !projected.abilityGrantLost(entityId, it.timestamp)
+            } ||
             state.grantedActivatedAbilities.any {
-                it.entityId == entityId && GrantDurationGate.holds(state, entityId, it.sourceId, it.duration) &&
+                it.entityId == entityId && GrantDurationGate.activatedGrantLive(state, it, projected) &&
                     !projected.graveyardGrantLost(entityId, it.timestamp)
             } ||
             state.grantedKeywordAbilities.any {
-                it.entityId == entityId && !projected.graveyardGrantLost(entityId, it.timestamp)
+                it.entityId == entityId && !projected.abilityGrantLost(entityId, it.timestamp) &&
+                    !projected.graveyardGrantLost(entityId, it.timestamp)
             } ||
             state.grantedStaticAbilities.any {
                 it.entityId == entityId && it.isAbility &&
                     GrantDurationGate.holds(state, entityId, it.sourceId, it.duration) &&
                     // Without a timestamp it mirrors a token's own static, gone with its other abilities.
-                    !projected.lostAllAbilitiesAfter(entityId, it.layerTimestamp ?: Long.MIN_VALUE) &&
+                    !projected.abilityGrantLost(entityId, it.layerTimestamp) &&
                     !projected.graveyardGrantLost(entityId, it.layerTimestamp)
             } ||
             state.grantedReplacementEffects.any { it.entityId == entityId && it.replacement.isOwnAbilityOfHolder() }

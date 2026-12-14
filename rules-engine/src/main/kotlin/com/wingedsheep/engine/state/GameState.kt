@@ -1729,12 +1729,18 @@ data class GameState(
             grantedReplacementEffects = grantedReplacementEffects.filterNot { it.isSelfScopedTo(entityId) }
         )
 
-    /** A zone change ends the individual escape grant even though the physical card keeps its id. */
-    fun withoutEscapeGrants(entityId: EntityId): GameState =
-        if (grantedKeywordAbilities.none { it.entityId == entityId && it.ability is com.wingedsheep.sdk.scripting.KeywordAbility.Escape }) this
-        else copy(grantedKeywordAbilities = grantedKeywordAbilities.filterNot {
-            it.entityId == entityId && it.ability is com.wingedsheep.sdk.scripting.KeywordAbility.Escape
-        })
+    /**
+     * Drop the keyword abilities granted to [entityId] that end with its zone change even though the
+     * physical card keeps its id: an individual escape grant, and the offspring a spell gained as it
+     * was cast. The other cast keywords stay readable on the spell cast with them.
+     */
+    fun withoutObjectKeywordGrants(entityId: EntityId): GameState {
+        fun ends(grant: GrantedKeywordAbility) = grant.entityId == entityId &&
+            (grant.ability is com.wingedsheep.sdk.scripting.KeywordAbility.Escape ||
+                grant.ability is com.wingedsheep.sdk.scripting.KeywordAbility.OptionalAdditionalCost)
+        return if (grantedKeywordAbilities.none(::ends)) this
+        else copy(grantedKeywordAbilities = grantedKeywordAbilities.filterNot(::ends))
+    }
 
     // =========================================================================
     // Convenience Zone Accessors

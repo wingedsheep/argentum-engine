@@ -1,6 +1,7 @@
 package com.wingedsheep.ai.engine.evaluation
 
 import com.wingedsheep.engine.mechanics.AbsorbInstances
+import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.mechanics.layers.containsKeyword
 import com.wingedsheep.engine.mechanics.targeting.UntargetableByRules
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
@@ -2051,8 +2052,8 @@ object Tempo : BoardFeature {
  *
  * Read off the printed abilities of the permanent's definition and off abilities granted to it
  * (a `CreateTokenEffect` token's abilities are grants), so a token with no registered definition
- * still counts when its ability was granted. A permanent that has lost all its abilities, and a
- * land (which [Tempo] already counts), are not sources. Creatures are: an Eldrazi Spawn's 0/1 body
+ * still counts when its ability was granted. A permanent that has lost its mana
+ * ability, and a land (which [Tempo] already counts), are not sources. Creatures are: an Eldrazi Spawn's 0/1 body
  * is priced by [BoardPresence], the mana it banks is priced here.
  *
  * Clue, Food and Blood are not here. They also sacrifice themselves for a resource, but the
@@ -2068,7 +2069,7 @@ class OneShotMana(private val intents: IntentCatalog) : BoardFeature {
     override fun score(state: GameState, projected: ProjectedState, playerId: EntityId): Double {
         val sides = state.sidesFor(playerId) ?: return 0.0
         val granted = state.grantedActivatedAbilities
-            .filter { isOneShotMana(it.ability) }
+            .filter { isOneShotMana(it.ability) && !GrantDurationGate.activatedGrantLost(projected, it) }
             .mapTo(HashSet()) { it.entityId }
         val mine = sideValue(state, projected, sides.mine, playerId, granted)
         return sides.against(OpponentAggregate.FIELD) { opponent ->
@@ -2091,8 +2092,10 @@ class OneShotMana(private val intents: IntentCatalog) : BoardFeature {
     }
 
     private fun isSource(state: GameState, projected: ProjectedState, id: EntityId, granted: Set<EntityId>): Boolean {
-        if (projected.hasType(id, "LAND") || projected.hasLostAllAbilities(id)) return false
+        if (projected.hasType(id, "LAND")) return false
+        // A permanent turned into a Treasure lost its own abilities but has the one it was given.
         if (id in granted) return true
+        if (projected.hasLostAllAbilities(id)) return false
         val card = state.getEntity(id)?.get<CardComponent>() ?: return false
         return printed.getOrPut(card.cardDefinitionId) {
             intents.definition(card.cardDefinitionId)?.script?.activatedAbilities

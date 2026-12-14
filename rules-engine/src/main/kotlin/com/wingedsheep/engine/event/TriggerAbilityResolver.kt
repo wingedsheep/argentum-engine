@@ -596,8 +596,8 @@ class TriggerAbilityResolver(
      * (CR 603.10a). The live read can't supply those: the permanent is gone and has no controller to
      * evaluate a condition against, and its attachments may have left or changed by now.
      *
-     * A permanent that left with no abilities of its own ([EntitySnapshot.abilitiesStrippedAt]) still
-     * has the ones it gained after the effect that took them (CR 613.7).
+     * A permanent that left with no abilities of its own ([EntitySnapshot.abilitiesStrippedAt]), or
+     * face down, still has the ones it gained after the effect that took them (CR 613.7).
      */
     fun getDepartedTriggeredAbilities(
         event: com.wingedsheep.engine.core.ZoneChangeEvent,
@@ -605,12 +605,14 @@ class TriggerAbilityResolver(
         state: GameState,
         statics: BattlefieldStaticsIndex,
     ): List<TriggeredAbility> {
-        if (event.lastKnown?.wasFaceDown == true) return emptyList()
-        event.lastKnown?.abilitiesStrippedAt?.let { strippedAt ->
+        val lastKnown = event.lastKnown
+        // Being face down takes the printed abilities, never a gained one, whenever it was gained.
+        val strippedAt = lastKnown?.abilitiesStrippedAt ?: Long.MIN_VALUE.takeIf { lastKnown?.wasFaceDown == true }
+        if (lastKnown != null && strippedAt != null) {
             return (getResolvedGrants(event.entityId, state, strippedAt) +
                 getStaticGrantedFromProviders(event.entityId, state, statics.triggerGrantProviders, strippedAt) +
-                event.lastKnown.lookBackGrants?.attachmentGrantedTriggers.orEmpty())
-                .applyTextReplacement(event.lastKnown.textChanges)
+                lastKnown.lookBackGrants?.attachmentGrantedTriggers.orEmpty())
+                .applyTextReplacement(lastKnown.textChanges)
         }
         val currentCopyAbilityIds = state.getEntity(event.entityId)?.get<CardComponent>()
             ?.copyTriggeredAbilities.orEmpty().mapTo(HashSet()) { it.id }

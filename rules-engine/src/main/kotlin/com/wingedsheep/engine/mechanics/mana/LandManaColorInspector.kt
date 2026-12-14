@@ -1,4 +1,5 @@
 package com.wingedsheep.engine.mechanics.mana
+import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.state.components.battlefield.chosenColor
 
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -196,7 +197,9 @@ object LandManaColorInspector {
 
         // Granted mana abilities (e.g., from auras / continuous effects)
         state.grantedActivatedAbilities
-            .filter { it.entityId == entityId && it.ability.isManaAbility }
+            .filter {
+                it.entityId == entityId && it.ability.isManaAbility && !GrantDurationGate.activatedGrantLost(projected, it)
+            }
             .mapTo(abilities) { it.ability }
 
         return abilities

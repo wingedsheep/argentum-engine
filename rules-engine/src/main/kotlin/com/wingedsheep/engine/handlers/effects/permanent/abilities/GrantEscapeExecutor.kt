@@ -47,7 +47,7 @@ class GrantEscapeExecutor(private val cardRegistry: com.wingedsheep.engine.regis
         )
 
         return EffectResult.success(
-            state.copy(grantedKeywordAbilities = state.grantedKeywordAbilities + grant),
+            state.copy(grantedKeywordAbilities = state.grantedKeywordAbilities + grant).tick(),
             listOf(com.wingedsheep.engine.core.KeywordGrantedEvent(
                 targetId, cardComponent.name, grant.ability.description, context.sourceId
                     ?.let { state.getEntity(it)?.get<CardComponent>()?.name } ?: "Effect"
