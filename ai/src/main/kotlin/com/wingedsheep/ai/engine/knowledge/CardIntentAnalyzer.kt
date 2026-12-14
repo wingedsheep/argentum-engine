@@ -1518,6 +1518,11 @@ object CardIntentAnalyzer {
 
     internal fun graveyardMoveOf(move: MoveToZoneEffect, requirements: List<TargetRequirement>): GraveyardMove? {
         if (move.destination != Zone.EXILE && move.destination != Zone.LIBRARY) return null
+        // "Exile the enchanted card" of an Aura on a graveyard card (Spellweaver Volute): the card its
+        // ability just used, not a permanent removed. An Aura's host has no target slot to read.
+        if (move.destination == Zone.EXILE && move.fromZone == Zone.GRAVEYARD && move.target in ATTACHED_HOSTS) {
+            return GraveyardMove.OWN_EXILE
+        }
         val slot = when (val target = move.target) {
             is EffectTarget.BoundVariable -> requirements.firstOrNull { it.id == target.name }
             is EffectTarget.ContextTarget -> requirements.getOrNull(target.index)

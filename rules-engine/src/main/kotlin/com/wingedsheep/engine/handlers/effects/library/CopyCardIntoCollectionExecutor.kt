@@ -3,6 +3,7 @@ package com.wingedsheep.engine.handlers.effects.library
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
@@ -10,7 +11,9 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.CopyOfComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
+import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.CopyCardIntoCollectionEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.reflect.KClass
 
 /**
@@ -47,7 +50,9 @@ class CopyCardIntoCollectionExecutor : EffectExecutor<CopyCardIntoCollectionEffe
             updatedCollections = mapOf(effect.storeAs to emptyList())
         )
 
-        val sourceId = context.resolveTarget(effect.source, state) ?: return emptyResult
+        val sourceId = context.resolveTarget(effect.source, state)
+            ?: departedHost(effect.source, state, context)
+            ?: return emptyResult
         val sourceCard = state.getEntity(sourceId)?.get<CardComponent>() ?: return emptyResult
         val sourceZone = findEntityZone(state, sourceId) ?: return emptyResult
 
@@ -76,7 +81,23 @@ class CopyCardIntoCollectionExecutor : EffectExecutor<CopyCardIntoCollectionEffe
         )
     }
 
-    private fun findEntityZone(state: GameState, entityId: com.wingedsheep.sdk.model.EntityId): ZoneKey? {
+    /**
+     * "Copy the enchanted card" once the Aura has itself left the battlefield: the card it was last
+     * attached to is copied even if that card has changed zones since (CR 608.2h; Spellweaver Volute
+     * ruling, 2007-05-01). Only the copy reads it this way — an instruction that moves the enchanted
+     * card still can't find it.
+     */
+    private fun departedHost(
+        source: EffectTarget,
+        state: GameState,
+        context: EffectContext
+    ): EntityId? = when (source) {
+        EffectTarget.EnchantedPermanent, EffectTarget.EnchantedCreature ->
+            TargetResolutionUtils.lastKnownHostRef(context, state)?.entityId
+        else -> null
+    }
+
+    private fun findEntityZone(state: GameState, entityId: EntityId): ZoneKey? {
         for ((zoneKey, entities) in state.zones) {
             if (entityId in entities) return zoneKey
         }

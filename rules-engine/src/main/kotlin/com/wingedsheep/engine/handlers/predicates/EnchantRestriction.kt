@@ -52,6 +52,9 @@ object EnchantRestriction {
      * (`MoveCollectionEffect.attachTo`): an Aura that fails it stays where it is (CR 303.4i) rather
      * than attaching and then being put into the graveyard. Fails closed (false) when the restriction
      * can't be judged.
+     *
+     * [hostZone] is the zone the host is asked about in, the battlefield unless the Aura is being
+     * attached to a card elsewhere ("enchant instant card in a graveyard").
      */
     fun couldAttach(
         state: GameState,
@@ -61,7 +64,8 @@ object EnchantRestriction {
         auraId: EntityId,
         auraCard: CardComponent,
         hostId: EntityId,
-        controllerId: EntityId
+        controllerId: EntityId,
+        hostZone: Zone = Zone.BATTLEFIELD
     ): Boolean {
         if (hostId in state.turnOrder) {
             return couldEnchantPlayer(state, predicateEvaluator, cardRegistry, auraId, auraCard, hostId, controllerId)
@@ -75,7 +79,7 @@ object EnchantRestriction {
                 if (!projected.hasKeyword(auraId, com.wingedsheep.engine.mechanics.BestowCasts.ENCHANT_CREATURE)) return false
                 com.wingedsheep.engine.mechanics.BestowCasts.enchantCreature
             } else cardRegistry.getCard(auraCard.cardDefinitionId)?.script?.auraTarget ?: return false
-            if (hostSatisfies(state, projected, predicateEvaluator, requirement, hostId, controllerId, auraId) != true) {
+            if (hostSatisfies(state, projected, predicateEvaluator, requirement, hostId, controllerId, auraId, hostZone) != true) {
                 return false
             }
         }

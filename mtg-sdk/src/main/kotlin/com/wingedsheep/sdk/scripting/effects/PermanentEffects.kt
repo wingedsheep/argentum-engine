@@ -1,6 +1,7 @@
 package com.wingedsheep.sdk.scripting.effects
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -537,22 +538,34 @@ data class AttachTargetEquipmentToCreatureEffect(
  * attachment could legally be attached to and none is attached to already; with no such host none
  * of them move (the Glamer Spinners ruling), and an empty collection does nothing.
  *
+ * With [hostZone] set to another zone the new host is a **card** there, in any player's zone, instead
+ * of a permanent — "attach this Aura to another instant card in a graveyard" (Spellweaver Volute).
+ * Only an Aura whose enchant ability names cards in that zone can go there (CR 303.4a), and an Aura
+ * attached to nothing may be attached too: its old host left as an earlier part of the same effect.
+ *
  * @property attachment The Aura or Equipment to move (e.g. the ability's target). Ignored when
  *   [from] is set.
- * @property hostFilter Which permanents are eligible new hosts, before the legality check.
+ * @property hostFilter Which objects are eligible new hosts, before the legality check.
  * @property from Pipeline collection of attachments that all move onto the single chosen host, or
  *   null to move only [attachment].
+ * @property hostZone The zone the new host is chosen from.
  */
 @SerialName("AttachToChosenHost")
 @Serializable
 data class AttachToChosenHostEffect(
     val attachment: EffectTarget = EffectTarget.ContextTarget(0),
     val hostFilter: GameObjectFilter = GameObjectFilter.Creature,
-    val from: String? = null
+    val from: String? = null,
+    val hostZone: Zone = Zone.BATTLEFIELD
 ) : Effect {
+    /** What the host is, as printed: "creature", "instant card in a graveyard". */
+    val hostDescription: String
+        get() = if (hostZone == Zone.BATTLEFIELD) hostFilter.description
+            else "${hostFilter.description} card in ${hostZone.displayName}"
+
     override val description: String =
-        if (from != null) "Attach all those attachments to another ${hostFilter.description}"
-        else "Attach ${attachment.description} to another ${hostFilter.description}"
+        if (from != null) "Attach all those attachments to another $hostDescription"
+        else "Attach ${attachment.description} to another $hostDescription"
 }
 
 /**

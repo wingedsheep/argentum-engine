@@ -108,6 +108,7 @@ import com.wingedsheep.sdk.scripting.effects.AttachEquipmentEffect
 import com.wingedsheep.sdk.scripting.effects.ReturnSelfToBattlefieldAttachedEffect
 import com.wingedsheep.sdk.scripting.effects.AttachTargetEquipmentToCreatureEffect
 import com.wingedsheep.sdk.scripting.effects.AttachToChosenHostEffect
+import com.wingedsheep.sdk.scripting.effects.CopyCardIntoCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.BecomePreparedEffect
 import com.wingedsheep.sdk.scripting.effects.TakeExtraTurnEffect
 import com.wingedsheep.sdk.scripting.effects.UnattachEquipmentEffect
@@ -385,6 +386,7 @@ object TargetPolarityAnalyzer {
             val script = card.script
             val aura = script.auraTarget
             when {
+                copiesEnchantedGraveyardCard(card) -> listOf(TargetPolarity.BENEFICIAL)
                 aura != null && script.targetRequirements.isEmpty() -> listOf(attachmentPolarity(card, definitions))
                 script.targetRequirements.isNotEmpty() ->
                     forRequirements(script.spellEffect, script.targetRequirements, definitions)
@@ -493,7 +495,22 @@ object TargetPolarityAnalyzer {
     /** [takenSlots] of [card] cast as a spell; empty for a card with faces, as [forSpell] is. */
     fun takenSlotsForSpell(card: CardDefinition): Set<Int> =
         if (card.cardFaces.isNotEmpty()) emptySet()
+        else if (copiesEnchantedGraveyardCard(card)) setOf(0)
         else takenSlots(card.script.spellEffect, card.script.targetRequirements)
+
+    /**
+     * Whether [card] is an Aura on a card in a graveyard whose trigger copies that card for us to cast
+     * (Spellweaver Volute). The copy is ours whoever owns the card, so the enchant slot wants the best
+     * card in any graveyard, as a [takenSlots] slot does.
+     */
+    private fun copiesEnchantedGraveyardCard(card: CardDefinition): Boolean {
+        val script = card.script
+        val host = script.auraTarget?.let(::objectFilter) ?: return false
+        return host.zone == Zone.GRAVEYARD && script.targetRequirements.isEmpty() &&
+            script.triggeredAbilities.any { trigger ->
+                EffectWalker.leaves(trigger.effect).any { it is CopyCardIntoCollectionEffect && it.source in HOST_TARGETS }
+            }
+    }
 
     internal fun objectFilter(requirement: TargetRequirement) =
         (((requirement as? TargetOther)?.baseRequirement ?: requirement) as? TargetObject)?.filter
