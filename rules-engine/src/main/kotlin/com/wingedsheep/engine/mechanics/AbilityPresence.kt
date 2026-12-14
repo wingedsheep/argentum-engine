@@ -184,6 +184,6 @@ internal object AbilityPresence {
         predicates.matches(
             state, projected, entityId, grant.filter.baseFilter,
             PredicateContext(controllerId = controllerId, sourceId = emblemId),
-        )
+        ) && grant.abilities.any { !projected.abilityGrantFromLost(entityId, emblemId, it.isManaAbility) }
     }
 }

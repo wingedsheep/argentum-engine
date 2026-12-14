@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.mechanics.layers.LayerTimestamps
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.isSatisfiedBy
@@ -105,7 +106,7 @@ class HasActivatedAbilitiesPredicateTest : ScenarioTestBase() {
             g.has(g.findPermanent(pinger.name)!!, atLeast = 2) shouldBe true
         }
 
-        test("losing all abilities drops the printed ones; a static grant is still counted, as the enumerator offers it") {
+        test("losing all abilities drops the printed ones and an older static grant; a newer granter is counted") {
             val g = board(granter.name, pinger.name)
             val p = g.findPermanent(pinger.name)!!
             val result = services.effectExecutorRegistry.execute(
@@ -116,6 +117,8 @@ class HasActivatedAbilitiesPredicateTest : ScenarioTestBase() {
             result.error shouldBe null
             g.state = result.state
 
+            g.has(p) shouldBe false
+            g.state = LayerTimestamps.renew(g.state, g.findPermanent(granter.name)!!)
             g.has(p) shouldBe true
             g.has(p, atLeast = 2) shouldBe false
         }

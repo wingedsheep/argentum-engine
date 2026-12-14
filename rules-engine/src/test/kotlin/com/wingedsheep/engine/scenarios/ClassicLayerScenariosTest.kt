@@ -1046,7 +1046,7 @@ class ClassicLayerScenariosTest : FunSpec({
     // then GrantKeyword re-adds the keyword.
     // =========================================================================
 
-    context("Scenario 8: Ability removal + keyword grant dependency") {
+    context("Scenario 8: Ability removal + keyword grant timestamps") {
 
         /** 3/3 with flying, first strike, and trample */
         val LoadedCreature = CardDefinition.creature(
@@ -1112,7 +1112,7 @@ class ClassicLayerScenariosTest : FunSpec({
             // Base flying, first strike, trample removed by Ability Drain
             projected.hasKeyword(angel, Keyword.FIRST_STRIKE) shouldBe false
             projected.hasKeyword(angel, Keyword.TRAMPLE) shouldBe false
-            // Flying re-granted by Mass Flying (dependency: drain first, then grant)
+            // Flying re-granted by Mass Flying (drain first, then the newer grant)
             projected.hasKeyword(angel, Keyword.FLYING) shouldBe true
         }
 
@@ -1137,10 +1137,9 @@ class ClassicLayerScenariosTest : FunSpec({
             projected.hasKeyword(angel, Keyword.VIGILANCE) shouldBe true
         }
 
-        test("dependency overrides timestamp: grant BEFORE drain still works") {
-            // Mass Flying enters BEFORE Ability Drain.
-            // Without dependency, pure timestamp would apply grant first, then drain removes.
-            // With dependency, drain is applied first regardless → grant still works.
+        test("a grant older than the drain is lost with the printed abilities") {
+            // The drain doesn't change what Mass Flying applies to or does, so neither effect depends
+            // on the other (CR 613.8a) and timestamps order them (CR 613.7): grant, then removal.
             val driver = createDriver(LoadedCreature, AbilityDrain, MassFlying)
             driver.init()
             val p = driver.activePlayer!!
@@ -1152,8 +1151,7 @@ class ClassicLayerScenariosTest : FunSpec({
 
             val projected = projector.project(driver.state)
 
-            // Dependency overrides timestamp: drain applied first, then grant
-            projected.hasKeyword(angel, Keyword.FLYING) shouldBe true
+            projected.hasKeyword(angel, Keyword.FLYING) shouldBe false
             projected.hasKeyword(angel, Keyword.FIRST_STRIKE) shouldBe false
         }
     }
