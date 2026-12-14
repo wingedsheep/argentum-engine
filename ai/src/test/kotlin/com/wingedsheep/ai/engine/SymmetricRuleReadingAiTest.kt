@@ -44,6 +44,16 @@ class SymmetricRuleReadingAiTest : ScenarioTestBase() {
             kismet shouldNotContain IntentTag.SYMMETRIC_RULE
         }
 
+        test("an upkeep cost handed to every creature or artifact is a symmetric rule, not removal") {
+            for (name in listOf("Magus of the Tabernacle", "The Tabernacle at Pendrell Vale", "Energy Flux")) {
+                val tags = CardIntentAnalyzer.analyze(card(name)).tags
+                withClue(name) {
+                    tags shouldContain IntentTag.SYMMETRIC_RULE
+                    tags shouldNotContain IntentTag.REMOVAL
+                }
+            }
+        }
+
         test("changing color words affects every player without recoloring permanents") {
             val intent = CardIntentAnalyzer.analyzeInPlay(card("Swirl the Mists"))
             intent.tags shouldContain IntentTag.SYMMETRIC_RULE

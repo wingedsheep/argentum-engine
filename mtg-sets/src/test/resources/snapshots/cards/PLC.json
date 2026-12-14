@@ -731,6 +731,147 @@
     ]
 }
 
+// Cautery Sliver
+{
+    "name": "Cautery Sliver",
+    "manaCost": "{R}{W}",
+    "typeLine": "Creature — Sliver",
+    "oracleText": "All Slivers have \"{1}, Sacrifice this permanent: This permanent deals 1 damage to any target.\"\nAll Slivers have \"{1}, Sacrifice this permanent: Prevent the next 1 damage that would be dealt to target player, planeswalker, or Sliver creature this turn.\"",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "Cautery Sliver:1",
+                    "cost": {
+                        "type": "CostComposite",
+                        "costs": [
+                            {
+                                "type": "CostAtomWrapper",
+                                "atom": {
+                                    "type": "AtomMana",
+                                    "cost": "{1}"
+                                }
+                            },
+                            "CostSacrificeSelf"
+                        ]
+                    },
+                    "effect": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "target"
+                        }
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "AnyTarget",
+                            "id": "target"
+                        }
+                    ]
+                },
+                "filter": {
+                    "baseFilter": "permanent Sliver"
+                }
+            },
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "Cautery Sliver:2",
+                    "cost": {
+                        "type": "CostComposite",
+                        "costs": [
+                            {
+                                "type": "CostAtomWrapper",
+                                "atom": {
+                                    "type": "AtomMana",
+                                    "cost": "{1}"
+                                }
+                            },
+                            "CostSacrificeSelf"
+                        ]
+                    },
+                    "effect": {
+                        "type": "PreventDamageShield",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "target"
+                        },
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "TargetPermanentOrPlayer",
+                            "id": "target",
+                            "permanentFilter": {
+                                "baseFilter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "Or",
+                                            "predicates": [
+                                                "IsPlaneswalker",
+                                                {
+                                                    "type": "And",
+                                                    "predicates": [
+                                                        "IsCreature",
+                                                        {
+                                                            "type": "HasSubtype",
+                                                            "subtype": "Sliver"
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            },
+                            "descriptionOverride": "target player, planeswalker, or Sliver creature"
+                        }
+                    ]
+                },
+                "filter": {
+                    "baseFilter": "permanent Sliver"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "154",
+        "rarity": "UNCOMMON",
+        "artist": "Dany Orizio",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/1/91da31d4-6616-4d61-82b7-52954162fe4d.jpg?1783943135",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "Abilities that Slivers grant, as well as power/toughness boosts, are cumulative. However, for some abilities, like flying, having more than one instance of the ability doesn't provide any additional benefit."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "If the creature type of a Sliver changes so it's no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "Note that the first ability can affect any kind of creature, but the second ability can affect only Slivers. Both abilities can affect players."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "WHITE"
+    ]
+}
+
 // Circle of Affliction
 {
     "name": "Circle of Affliction",
@@ -1065,6 +1206,164 @@
     ]
 }
 
+// Dormant Sliver
+{
+    "name": "Dormant Sliver",
+    "manaCost": "{2}{G}{U}",
+    "typeLine": "Creature — Sliver",
+    "oracleText": "All Sliver creatures have defender.\nAll Slivers have \"When this permanent enters, draw a card.\"",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "DEFENDER",
+                "filter": {
+                    "baseFilter": "creature Sliver"
+                }
+            },
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Dormant Sliver:1",
+                    "trigger": {
+                        "type": "ZoneChangeEvent",
+                        "to": "Battlefield"
+                    },
+                    "effect": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                },
+                "filter": {
+                    "baseFilter": "permanent Sliver"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "156",
+        "rarity": "UNCOMMON",
+        "artist": "Lars Grant-West",
+        "flavorText": "\"It triggers the hive's period of Ætheric fertility—a time when even feeding is a lower priority than reproduction.\"\n—Rukarumel, field journal",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/5/b549e959-aa43-4ccc-8c45-ea357c25fb8c.jpg?1783943134",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "The last ability Dormant Sliver grants itself triggers when it enters the battlefield."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "The controller of the Sliver that enters the battlefield draws a card, not necessarily the controller of Dormant Sliver."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "Abilities that Slivers grant, as well as power/toughness boosts, are cumulative. However, for some abilities, like flying, having more than one instance of the ability doesn't provide any additional benefit."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "If the creature type of a Sliver changes so it's no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "BLUE"
+    ]
+}
+
+// Dust Elemental
+{
+    "name": "Dust Elemental",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Flash\nFlying; fear\nWhen this creature enters, return three creatures you control to their owner's hand.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "FLASH",
+        "FLYING",
+        "FEAR"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Dust Elemental:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": "creature"
+                                },
+                                "player": "You"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Return three creatures you control to their owner's hand",
+                            "useTargetingUI": true
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "When this creature enters, return three creatures you control to their owner's hand."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "5",
+        "rarity": "RARE",
+        "artist": "rk post",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/4/144e9391-f417-464b-8c04-c952193997c7.jpg?1783943170",
+        "rulings": [
+            {
+                "date": "2016-06-08",
+                "text": "You may return Dust Elemental creature itself to its owner’s hand as its triggered ability resolves. If you don’t control three other creatures, you must return it."
+            },
+            {
+                "date": "2016-06-08",
+                "text": "The ability of Dust Elemental doesn’t target any creature. Because of this, no player may take action between the time you choose the creature to return and the time you return it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Enslave
 {
     "name": "Enslave",
@@ -1360,6 +1659,70 @@
     "colorIdentityOverride": [
         "BLUE",
         "RED"
+    ]
+}
+
+// Frozen Aether
+{
+    "name": "Frozen Aether",
+    "manaCost": "{3}{U}",
+    "typeLine": "Enchantment",
+    "oracleText": "Artifacts, creatures, and lands your opponents control enter tapped.",
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "PermanentsEnterTapped",
+                "appliesTo": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "artifact ctrl:opponent",
+                    "to": "Battlefield"
+                }
+            },
+            {
+                "type": "PermanentsEnterTapped",
+                "appliesTo": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature ctrl:opponent",
+                    "to": "Battlefield"
+                }
+            },
+            {
+                "type": "PermanentsEnterTapped",
+                "appliesTo": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land ctrl:opponent",
+                    "to": "Battlefield"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "54",
+        "rarity": "UNCOMMON",
+        "artist": "Dan Dos Santos",
+        "flavorText": "Gjornersen entertained his followers by taking bets on which would move first—the drowsing land wurm or the frozen goblins.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/7/e727bb9e-3510-4c8e-ac49-6d7217667a18.jpg?1783943158",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "The appropriate permanents enter tapped. They do not enter untapped and then immediately tap, therefore they do not trigger any effects due to tapping."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "It affects all opponents."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "Does not affect cards that phase in."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "It applies to cards and tokens that are put onto the battlefield by an effect, as well as ones that are played from the player's hand."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -2356,6 +2719,62 @@
     ]
 }
 
+// Magus of the Tabernacle
+{
+    "name": "Magus of the Tabernacle",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "All creatures have \"At the beginning of your upkeep, sacrifice this creature unless you pay {1}.\"",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 6
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Magus of the Tabernacle:1",
+                    "trigger": {
+                        "type": "StepEvent",
+                        "step": "UPKEEP"
+                    },
+                    "binding": "ANY",
+                    "effect": {
+                        "type": "PayOrSuffer",
+                        "cost": {
+                            "type": "PayAtom",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        "suffer": {
+                            "type": "SacrificeTarget",
+                            "target": "Self"
+                        },
+                        "consequenceDescription": "sacrifice this creature"
+                    },
+                    "descriptionOverride": "At the beginning of your upkeep, sacrifice this creature unless you pay {1}."
+                },
+                "filter": {
+                    "baseFilter": "creature"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "8",
+        "rarity": "RARE",
+        "artist": "Randy Gallegos",
+        "flavorText": "The Tabernacle's disciples channel the emanations from Pendrell Vale, spreading its paradoxical demand to be both worshipped and left alone.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/d/dd520f8c-93fb-4cf3-8dd5-d05abbd86c74.jpg?1783943169"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Malach of the Dawn
 {
     "name": "Malach of the Dawn",
@@ -3184,6 +3603,124 @@
     ]
 }
 
+// Pallid Mycoderm
+{
+    "name": "Pallid Mycoderm",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Fungus",
+    "oracleText": "At the beginning of your upkeep, put a spore counter on this creature.\nRemove three spore counters from this creature: Create a 1/1 green Saproling creature token.\nSacrifice a Saproling: Each creature you control that's a Fungus or a Saproling gets +1/+1 until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Pallid Mycoderm:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "SPORE",
+                    "count": 1,
+                    "target": "Self"
+                },
+                "descriptionOverride": "At the beginning of your upkeep, put a spore counter on this creature."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Pallid Mycoderm:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomRemoveCounters",
+                        "counterType": "SPORE",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 3
+                        },
+                        "self": true
+                    }
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "GREEN"
+                    ],
+                    "creatureTypes": [
+                        "Saproling"
+                    ]
+                },
+                "descriptionOverride": "Remove three spore counters from this creature: Create a 1/1 green Saproling creature token."
+            },
+            {
+                "id": "Pallid Mycoderm:3",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomSacrifice",
+                        "filter": "permanent Saproling"
+                    }
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "HasAnyOfSubtypes",
+                                        "subtypes": [
+                                            "Fungus",
+                                            "Saproling"
+                                        ]
+                                    }
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "ModifyStats",
+                        "powerModifier": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "toughnessModifier": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": "IterationEntity"
+                    }
+                },
+                "descriptionOverride": "Sacrifice a Saproling: Each creature you control that's a Fungus or a Saproling gets +1/+1 until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "10",
+        "artist": "Jim Nelson",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/a/3a11b639-a5a3-424d-80c6-42d7252472a1.jpg",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "A creature that's both a Fungus and a Saproling gets just +1/+1 from Pallid Mycoderm's last ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Piracy Charm
 {
     "name": "Piracy Charm",
@@ -3825,6 +4362,63 @@
     ]
 }
 
+// Retether
+{
+    "name": "Retether",
+    "manaCost": "{3}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Return each Aura card from your graveyard to the battlefield. Only creatures can be enchanted this way. (Aura cards that can't enchant a creature on the battlefield remain in your graveyard.)",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Graveyard",
+                        "filter": "enchantment Aura"
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield"
+                    },
+                    "auraHostFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ]
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "13",
+        "rarity": "RARE",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "The rifts reach into infinite time streams, bringing the divergent products of alternate pasts into the present.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/f/0faa005e-c753-4484-bf64-349350d59094.jpg?1783943169",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "All the Auras return to the battlefield simultaneously. Whether an Aura can be attached to a creature is checked before any of them are returned and doesn't take into account any simultaneously returning Auras. For example, if Tattoo Ward (which gives enchanted creature protection from enchantments) and Holy Strength are in your graveyard and there's only one creature on the battlefield, both Auras are returned to the battlefield attached to that creature, then Holy Strength is put into your graveyard the next time state-based actions are checked."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "Auras don't need to say \"enchant creature\" to return to the battlefield. For example, an Aura with \"enchant land\" will return to the battlefield if there's an animated land for it to enchant."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Revered Dead
 {
     "name": "Revered Dead",
@@ -4266,6 +4860,62 @@
     ]
 }
 
+// Serendib Sorcerer
+{
+    "name": "Serendib Sorcerer",
+    "manaCost": "{1}{U}{U}",
+    "typeLine": "Creature — Human Wizard Sorcerer",
+    "oracleText": "{T}: Target creature other than this creature has base power and toughness 0/2 until end of turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Serendib Sorcerer:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "SetBaseStats",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "power": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "toughness": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "duration": "EndOfTurn"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature",
+                            "excludeSelf": true
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "61",
+        "rarity": "RARE",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "\"Even a dragon is humble as a kitten if it thinks itself a slave.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/b/0bbfd6aa-2fc9-4628-aa17-3ff0c30dc804.jpg?1783943158"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Serra Sphinx
 {
     "name": "Serra Sphinx",
@@ -4289,6 +4939,63 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Serra's Boon
+{
+    "name": "Serra's Boon",
+    "manaCost": "{2}{W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature gets +1/+2 as long as it's white. Otherwise, it gets -2/-1.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 1,
+                    "toughnessBonus": 2
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "EnchantedPermanent",
+                    "filter": "white"
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": -2,
+                    "toughnessBonus": -1
+                },
+                "condition": {
+                    "type": "Not",
+                    "condition": {
+                        "type": "EntityMatches",
+                        "entity": "EnchantedPermanent",
+                        "filter": "white"
+                    }
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "17",
+        "rarity": "UNCOMMON",
+        "artist": "Steven Belledin",
+        "flavorText": "\"The light of an angel's glance is warm, but her fixed stare blinds and burns.\"\n—Calexis, deacon of the New Order of Serra",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/b/8b869a77-dd1c-46bb-9360-5a0c69a193c0.jpg?1783943168"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -4748,6 +5455,129 @@
     ]
 }
 
+// Stormfront Riders
+{
+    "name": "Stormfront Riders",
+    "manaCost": "{4}{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "Flying\nWhen this creature enters, return two creatures you control to their owner's hand.\nWhenever this creature or another creature is returned to your hand from the battlefield, create a 1/1 white Soldier creature token.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Stormfront Riders:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": "creature"
+                                },
+                                "player": "You"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Return two creatures you control to their owner's hand",
+                            "useTargetingUI": true
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "When this creature enters, return two creatures you control to their owner's hand."
+            },
+            {
+                "id": "Stormfront Riders:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature own:you",
+                    "from": "Battlefield",
+                    "to": "Hand"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Soldier"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/d/6/d6090f44-034f-4069-a328-5c81ab774cea.jpg?1783927698"
+                },
+                "descriptionOverride": "Whenever this creature or another creature is returned to your hand from the battlefield, create a 1/1 white Soldier creature token."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "20",
+        "rarity": "UNCOMMON",
+        "artist": "Wayne Reynolds",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/e/de5e892e-d321-436f-81a6-73975e65b45c.jpg?1783943167",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "You may return Stormfront Riders itself to its owner's hand as its triggered ability resolves. If you don't control two other creatures, you must return it."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If you control only one creature as the triggered ability resolves, you return it to its owner's hand."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "The ability of Stormfront Riders doesn't target any creatures. Because of this, no player may take action between the time you choose the creature to return and the time you return it."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "A token you own that's returned to your hand moves to your hand before it ceases to exist. This will cause the last ability of Stormfront Riders to trigger."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If Stormfront Riders and another creature are returned to your hand at the same time, its last ability triggers for each of them."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "A token's owner is the player who created it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Sunlance
 {
     "name": "Sunlance",
@@ -4824,6 +5654,81 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Teneb, the Harvester
+{
+    "name": "Teneb, the Harvester",
+    "manaCost": "{3}{W}{B}{G}",
+    "typeLine": "Legendary Creature — Dragon",
+    "oracleText": "Flying\nWhenever Teneb deals combat damage to a player, you may pay {2}{B}. If you do, put target creature card from a graveyard onto the battlefield under your control.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Teneb, the Harvester:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{2}{B}"
+                        }
+                    },
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Battlefield",
+                        "controllerOverride": "Controller",
+                        "fromZone": "Graveyard"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "163",
+        "rarity": "RARE",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/3/f3c1b26c-97f0-4e7e-8744-8497a83a11ab.jpg?1783943132",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "You choose the target when the ability is put on the stack, and you choose whether to pay when it resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLACK",
+        "GREEN"
     ]
 }
 

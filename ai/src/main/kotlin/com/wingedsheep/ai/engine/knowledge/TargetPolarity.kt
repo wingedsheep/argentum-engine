@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine.knowledge
 
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.CounterType
@@ -277,7 +278,8 @@ enum class TargetPolarity {
  * An Aura whose gift or curse turns on what it enchants — the creature type (Sea Legs' "+0/+2 as
  * long as it's a Pirate. Otherwise, it gets -2/-0", Gift of Fangs' Vampire, Bonds of Faith's Human)
  * or the card type (Armament of Nyx's "double strike as long as it's an enchantment. Otherwise,
- * prevent all damage that would be dealt by enchanted creature").
+ * prevent all damage that would be dealt by enchanted creature") or its color (Serra's Boon's "+1/+2 as
+ * long as it's white. Otherwise, it gets -2/-1").
  * Its enchant slot is [TargetPolarity.FLEXIBLE] as a whole, but each candidate has one side:
  * [whenIs] for a creature that has [trait], [otherwise] for one that doesn't.
  */
@@ -307,6 +309,11 @@ sealed interface HostTrait {
     /** "As long as it's an enchantment" — [type] as [ProjectedState.hasType] spells it ("ENCHANTMENT"). */
     data class CardType(val type: String) : HostTrait {
         override fun of(projected: ProjectedState, entityId: EntityId) = projected.hasType(entityId, type)
+    }
+
+    /** "As long as it's white." */
+    data class Colored(val color: Color) : HostTrait {
+        override fun of(projected: ProjectedState, entityId: EntityId) = projected.hasColor(entityId, color)
     }
 }
 
@@ -3308,7 +3315,7 @@ object TargetPolarityAnalyzer {
     /**
      * The one host trait every conditional static of [card] turns on — "as long as enchanted
      * creature is a Pirate" (its creature type), "as long as it's an enchantment" (Nyx Infusion's
-     * card type, an `EntityMatches` on the enchanted permanent), or their "otherwise" — or null when
+     * card type, an `EntityMatches` on the enchanted permanent), "as long as it's white" (Serra's Boon), or their "otherwise" — or null when
      * it has none, or any conditional static reads something else.
      */
     private fun conditionalHostTrait(card: CardDefinition): HostTrait? {
@@ -3418,7 +3425,7 @@ object TargetPolarityAnalyzer {
 
     /**
      * The host trait a conditional static's condition (or its "otherwise", a [NotCondition]) asks
-     * about: the enchanted creature's subtype, or the enchanted permanent being exactly one of the
+     * about: the enchanted creature's subtype or color, or the enchanted permanent being exactly one of the
      * [HOST_GATE_TYPES] card types ("as long as it's an enchantment").
      */
     private fun hostTraitOf(condition: Condition): HostTrait? {
@@ -3428,6 +3435,7 @@ object TargetPolarityAnalyzer {
         if (filter.statePredicates.isNotEmpty() || filter.controllerPredicate != null || filter.anyOf.isNotEmpty()) return null
         return when (val predicate = filter.cardPredicates.singleOrNull() ?: return null) {
             is CardPredicate.HasSubtype -> HostTrait.CreatureType(predicate.subtype)
+            is CardPredicate.HasColor -> HostTrait.Colored(predicate.color)
             else -> HOST_GATE_TYPES[predicate]?.let(HostTrait::CardType)
         }
     }
