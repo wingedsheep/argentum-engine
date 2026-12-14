@@ -10,6 +10,8 @@ import com.wingedsheep.sdk.scripting.AbilityId
 import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
+import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.StateTriggeredAbility
 import com.wingedsheep.sdk.scripting.TriggerBinding
@@ -17,8 +19,9 @@ import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 
 /**
- * Polls [StateTriggeredAbility] instances on every battlefield permanent at each priority
- * pass (CR 603.8).
+ * Polls [StateTriggeredAbility] instances on every battlefield permanent (CR 603.8): each time a
+ * player would receive priority, and between the instructions of a resolving effect, because such
+ * an ability triggers as soon as the state matches even if the state matches only for a moment.
  *
  * A source object's ability is suppressed while its original trigger is waiting or on the
  * stack, even if the condition becomes false meanwhile. Once that trigger leaves the stack,
@@ -47,8 +50,14 @@ class StateTriggerPoller(
         val pendingTriggers: List<PendingTrigger>
     )
 
+    /** [state] with every state trigger it sets off waiting in [GameState.pendingTriggers]. */
+    fun queueTriggered(state: GameState): GameState {
+        val triggered = poll(state).pendingTriggers
+        if (triggered.isEmpty()) return state
+        return state.copy(pendingTriggers = state.pendingTriggers + triggered)
+    }
+
     fun poll(state: GameState): Result {
-        val projected = state.projectedState
         // Build once per poll, rather than scanning the stack for each permanent/ability.
         val occupied = mutableSetOf<Pair<ObjectRef?, AbilityId>>()
         for (trigger in state.waitingTriggers) {
@@ -66,16 +75,22 @@ class StateTriggerPoller(
         for (permanentId in state.getBattlefield()) {
             val container = state.getEntity(permanentId) ?: continue
             val card = container.get<CardComponent>() ?: continue
-            val controllerId = projected.getController(permanentId) ?: continue
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             // Fold in unlocked Room-face state triggers (CR 709.5) so a locked door's state
             // trigger stays inert until its door is unlocked (Promising Stairs).
             // A face-down permanent has no printed ability (CR 708.2), only what it was granted.
-            val printed = if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) emptyList() else com.wingedsheep.engine.state.components.identity.RoomFaceStatics
-                .activeStateTriggeredAbilities(container, cardDef)
+            val definedHere = if (container.has<FaceDownComponent>()) emptyList()
+                else RoomFaceStatics.activeStateTriggeredAbilities(container, cardDef)
+            val grantedHere = state.grantedStateTriggeredAbilities.filter { it.entityId == permanentId }
+            // This runs after every instruction of every resolution, so a permanent with no state
+            // trigger is passed over before anything asks for the projection.
+            if (definedHere.isEmpty() && grantedHere.isEmpty()) continue
+            val projected = state.projectedState
+            val controllerId = projected.getController(permanentId) ?: continue
+            val printed = if (projected.hasLostAllAbilities(permanentId)) emptyList() else definedHere
             // A granted ability has its own id, so it has an independent lifecycle.
-            val granted = state.grantedStateTriggeredAbilities
-                .filter { it.entityId == permanentId && !projected.abilityGrantLost(permanentId, it.timestamp) }
+            val granted = grantedHere
+                .filter { !projected.abilityGrantLost(permanentId, it.timestamp) }
                 .map { it.ability }
             val textReplacement = TextChanges.of(state, permanentId)
             val effectivePrinted = printed.applyTextReplacement(textReplacement)
@@ -96,7 +111,7 @@ class StateTriggerPoller(
                 newTriggers += PendingTrigger(
                     ability = ability.asTriggeredAbility(),
                     sourceId = permanentId,
-                    sourceName = card.name,
+                    sourceName = nameVisibleToAll(state, permanentId, card.name),
                     controllerId = controllerId,
                     triggerContext = TriggerContext(),
                     objectReferences = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(

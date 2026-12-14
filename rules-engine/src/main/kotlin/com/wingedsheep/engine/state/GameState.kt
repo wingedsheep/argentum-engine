@@ -196,9 +196,11 @@ data class GameState(
     /**
      * Triggered abilities that have triggered but are not on the stack yet (CR 603.3): they wait
      * until the next time a player would receive priority. Only [com.wingedsheep.engine.core.Settler]
-     * fills and drains this. It detects triggers once per action at the engine boundary, parks them
+     * drains this. It detects triggers once per action at the engine boundary, parks them
      * here while a decision is pending, and puts them on the stack when the game settles. Nothing
-     * else detects triggers from events, so no trigger is detected twice.
+     * else detects triggers from events, so no trigger is detected twice. State triggers (CR 603.8)
+     * also join between the instructions of a resolution, from
+     * [com.wingedsheep.engine.event.StateTriggerPoller].
      */
     val pendingTriggers: List<com.wingedsheep.engine.event.PendingTrigger> = emptyList(),
 

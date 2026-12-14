@@ -78,12 +78,17 @@ object GroupPatterns {
      * "Destroy the creature with the least power" (Drop of Honey). Gathers every creature tied
      * for the global minimum power, lets the controller pick one (auto-selected when there's a
      * single minimum, a choice on a tie — CR: "if two or more are tied, you choose"), and
-     * destroys it.
+     * destroys it. The minimum is taken over every creature, but one with indestructible is never
+     * a candidate: a destructible creature tied with it must be picked instead, and if every
+     * least-power creature is indestructible nothing is destroyed (Porphyry Nodes rulings).
      */
     fun destroyLeastPowerCreature(
         noRegenerate: Boolean = false
     ): CompositeEffect = namedPattern {
-        val least = gather(GameObjectFilter.Creature.hasLeastPowerAmongAllCreatures(), name = "leastPower_gathered")
+        val least = gather(
+            GameObjectFilter.Creature.hasLeastPowerAmongAllCreatures().withoutKeyword(Keyword.INDESTRUCTIBLE),
+            name = "leastPower_gathered"
+        )
         val chosen = chooseExactly(
             1, least, name = "leastPower_chosen", useTargetingUI = true,
             prompt = "Choose a creature with the least power to destroy"

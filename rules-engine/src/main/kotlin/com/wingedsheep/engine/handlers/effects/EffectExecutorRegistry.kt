@@ -3,6 +3,7 @@ package com.wingedsheep.engine.handlers.effects
 import com.wingedsheep.engine.mechanics.targeting.TargetValidator
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.Outcome
+import com.wingedsheep.engine.event.StateTriggerPoller
 import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.actions.land.PlayLandHandler
 import com.wingedsheep.engine.handlers.actions.spell.CastSpellHandler
@@ -13,6 +14,7 @@ import com.wingedsheep.engine.handlers.effects.chain.ChainExecutors
 import com.wingedsheep.engine.handlers.effects.combat.CombatExecutors
 import com.wingedsheep.engine.handlers.effects.bend.BendExecutors
 import com.wingedsheep.engine.handlers.effects.composite.CompositeExecutors
+import com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter
 import com.wingedsheep.engine.handlers.effects.damage.DamageExecutors
 import com.wingedsheep.engine.handlers.effects.drawing.DrawingExecutors
 import com.wingedsheep.engine.handlers.effects.information.InformationExecutors
@@ -67,6 +69,12 @@ class EffectExecutorRegistry(
     private val executors = mutableMapOf<KClass<out Effect>, EffectExecutor<*>>()
     private val amountEvaluator: DynamicAmountEvaluator = predicateEvaluator.amounts
 
+    /** Polls state triggers (CR 603.8): between a program's instructions here, and at the settle boundary. */
+    val stateTriggerPoller = StateTriggerPoller(cardRegistry, predicateEvaluator.conditions)
+
+    /** The one interpreter every effect program runs and resumes through. */
+    val programs = EffectProgramInterpreter(::execute, stateTriggerPoller)
+
     init {
         // Every module that runs sub-effects receives [recurse] at construction; the reference is
         // only invoked once an effect executes, by which point the registry is fully built.
@@ -85,7 +93,7 @@ class EffectExecutorRegistry(
         registerModule(LinkedExileExecutors(zones))
         registerModule(RegenerationExecutors())
         registerModule(BendExecutors())
-        registerModule(CompositeExecutors(::recurse, zones, cardRegistry, targetFinder, decisionHandler, amountEvaluator = amountEvaluator, targetValidator = targetValidator, plainExecutor = ::execute))
+        registerModule(CompositeExecutors(::recurse, zones, cardRegistry, targetFinder, decisionHandler, amountEvaluator = amountEvaluator, targetValidator = targetValidator, programs = programs))
         registerModule(
             DrawingExecutors(
                 ::recurse,

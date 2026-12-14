@@ -8,6 +8,7 @@ import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.core.ProgramCursor
 import com.wingedsheep.engine.core.ProgramOrigin
+import com.wingedsheep.engine.event.StateTriggerPoller
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PipelineOutputs
 import com.wingedsheep.engine.handlers.mergeOutputs
@@ -52,9 +53,13 @@ import kotlin.reflect.KClass
  *
  * @param effectExecutor how a leaf runs: the registry's `execute`, which labels it
  *   ([originFor]) and leaves the resolution depth alone — the context already carries it.
+ * @param stateTriggerPoller asked after each leaf, because a state trigger triggers as soon as the
+ *   game state matches, even if a later instruction of the same resolution changes it back
+ *   (CR 603.8). What it finds waits in [GameState.pendingTriggers] for the settle boundary.
  */
 class EffectProgramInterpreter(
-    private val effectExecutor: (GameState, Effect, EffectContext) -> EffectResult
+    private val effectExecutor: (GameState, Effect, EffectContext) -> EffectResult,
+    private val stateTriggerPoller: StateTriggerPoller,
 ) {
 
     /**
@@ -156,6 +161,8 @@ class EffectProgramInterpreter(
         private fun execute(start: List<Int>, descend: Boolean): EffectResult {
             var path = start
             var descending = descend
+            // Resuming starts at the leaf that paused, which has finished now.
+            if (!descend) pollStateTriggers(path)
             while (true) {
                 if (descending) {
                     val parent = scopes.lastOrNull()
@@ -186,10 +193,11 @@ class EffectProgramInterpreter(
                         when (runLeaf(node, path)) {
                             LeafOutcome.EXIT -> return exitResult
                             LeafOutcome.ABANDON_SCOPE -> {
+                                pollStateTriggers(path)
                                 path = scopes.last().path
                                 leave(aborted = true)?.let { return it }
                             }
-                            LeafOutcome.CONTINUE -> {}
+                            LeafOutcome.CONTINUE -> pollStateTriggers(path)
                         }
                     }
                 }
@@ -245,6 +253,20 @@ class EffectProgramInterpreter(
             }
             context = context.foldResult(result)
             return LeafOutcome.CONTINUE
+        }
+
+        /**
+         * Queue the state triggers the state after the leaf at [path] sets off, unless that state
+         * is still inside one event: a replacement's addition to it, or a damage instruction the
+         * next step continues.
+         */
+        private fun pollStateTriggers(path: List<Int>) {
+            // A replacement still owes the rest of its event.
+            if (context.withinReplacedEvent || state.pendingReplacementRiders.isNotEmpty()) return
+            val next = path.last() + 1
+            val following = scopes.last().composite.effects.getOrNull(next)
+            if (following != null && continuesDamageInstruction(following, path.dropLast(1) + next)) return
+            state = stateTriggerPoller.queueTriggered(state)
         }
 
         /**

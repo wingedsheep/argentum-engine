@@ -2325,7 +2325,8 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   `excludeTriggering = true` spares the source ("except for ~", Golgothian Sylex).
 - `DestroyLeastPowerCreature(noRegenerate?)` — destroy the creature with the least power among **all**
   creatures on the battlefield (global, both players). On a tie for least power the controller chooses which
-  one dies (Drop of Honey). Backed by the `GameObjectFilter.Creature.hasLeastPowerAmongAllCreatures()` filter
+  one dies (Drop of Honey, Porphyry Nodes). A creature with indestructible still sets the minimum but is never
+  the one chosen, so nothing dies if every least-power creature has it. Backed by the `GameObjectFilter.Creature.hasLeastPowerAmongAllCreatures()` filter
   (`StatePredicate.HasLeastPowerAmongAllCreatures`) gathered, then a `ChooseExactly(1)` selection that
   auto-resolves when the minimum is unique.
 - `DestroyCreaturesBlockingOrBlockedBySource(noRegenerate?)` — destroy the creatures blocking, or blocked by,
@@ -11988,7 +11989,12 @@ Dominant back faces that "stay" instead self-exile on their final chapter, dodgi
 ## 8.5 State-triggered abilities (CR 603.8)
 
 A **state-triggered ability** fires when a game-state condition is true, rather than in
-response to a `GameEvent`. The engine polls at priority boundaries. Its original pending
+response to a `GameEvent`. It triggers as soon as the state matches, so the engine polls at
+every priority boundary and after each instruction of a resolving effect: blinking the only
+creature triggers "when there are no creatures on the battlefield", and "discard your hand,
+then draw that many cards" triggers "when you have no cards in hand". The steps inside one event
+aren't polled: a simultaneous move, the rest of a replacement ("as this enters, …"), or a damage
+instruction authored as adjacent damage steps. Its original pending
 or stack trigger suppresses additional firings until that trigger resolves, is countered,
 or otherwise leaves the stack, even if the condition becomes false and true meanwhile.
 If the same source object remains and the condition is still true, it triggers again
@@ -11997,7 +12003,9 @@ If the same source object remains and the condition is still true, it triggers a
 Lifecycle occupancy is carried by the pending trigger's captured source object and
 ability id, then by `TriggeredAbilityOnStackComponent.stateTriggerAbilityId`. Removing
 the original stack object releases suppression through every removal path without a
-separate permanent latch. Resolution pauses wait until resolution finishes before polling.
+separate permanent latch. A resolving ability stays on the stack until its effect is done, so
+its own instructions never trigger it again. A trigger found mid-resolution waits, across any
+pause, until the resolution is over.
 Printed and granted abilities share this path; battlefield re-entry creates a new source
 object. Printed abilities respect projected ability removal and effective text changes.
 If a state trigger is automatically removed while being put on the stack (for example,

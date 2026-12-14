@@ -26,8 +26,10 @@ import com.wingedsheep.sdk.scripting.EventPattern
  * triggers until that point (CR 603.3), and those waiting abilities live in
  * [GameState.pendingTriggers]:
  *
- * 1. **Detect.** Triggers from the action's events, from a step it began (phase/step and delayed
- *    triggers), and from the state-trigger poll (CR 603.8) join the queue. Detection runs on the
+ * 1. **Detect.** Triggers from the action's events and from a step it began (phase/step and delayed
+ *    triggers) join the queue. State triggers (CR 603.8) are polled in the drain, and have already
+ *    joined the queue between the instructions of a resolution
+ *    ([com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter]). Detection runs on the
  *    post-action state, before any state-based action, so an ability whose source an SBA is about
  *    to remove still triggers (CR 603.6a, 603.10).
  * 2. **Pause.** If the action ended on a question, the queue waits in the state. A paused action
@@ -261,8 +263,7 @@ class Settler(
                 if (sba.pendingDecision != null) return ExecutionResult.propagatePause(state, events)
                 if (state.gameOver) return ExecutionResult.success(state.withoutPendingTriggers(), events)
 
-                val poll = stateTriggerPoller.poll(state)
-                state = poll.newState.enqueue(poll.pendingTriggers)
+                state = stateTriggerPoller.queueTriggered(state)
 
                 if (state.pendingTriggers.isEmpty()) break
             }

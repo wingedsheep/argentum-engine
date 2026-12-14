@@ -165,6 +165,7 @@ object ReplacementRiders {
                 namedTargets = rider.namedTargets.mapNotNull { (name, target) -> live(state, rider, target)?.let { name to it } }.toMap(),
             ),
             programOrigin = com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter.startedBy(ReplacementRiders::class),
+            withinReplacedEvent = true,
             targets = aligned.filterNotNull(),
             alignedTargets = aligned,
         )
