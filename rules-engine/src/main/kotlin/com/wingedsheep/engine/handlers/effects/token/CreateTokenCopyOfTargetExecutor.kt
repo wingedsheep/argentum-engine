@@ -209,7 +209,7 @@ class CreateTokenCopyOfTargetExecutor(
      * [CardComponent] frozen into its [LastKnownPermanentComponent] snapshot at departure, so a
      * creature that was itself a copy is copied as what it was copying. The snapshot is stripped
      * on the card's next zone change, so it only ever describes the departed battlefield object.
-     * A token that left has ceased to exist (CR 704.5d) and leaves nothing to copy.
+     * A token that has ceased to exist (CR 704.5d) is still copied from that snapshot.
      */
     private fun copySource(
         state: GameState,
