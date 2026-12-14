@@ -2,7 +2,6 @@ package com.wingedsheep.engine.handlers.effects.token
 
 import com.wingedsheep.engine.state.components.identity.copiableCardComponent
 import com.wingedsheep.engine.state.components.identity.copiableDoubleFacedComponent
-import com.wingedsheep.engine.state.components.identity.copiableContainer
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
@@ -11,6 +10,7 @@ import com.wingedsheep.engine.event.DelayedTriggeredAbility
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.EntersWithReplacements
+import com.wingedsheep.engine.handlers.effects.departedSourceCopiableContainer
 import com.wingedsheep.engine.handlers.effects.copy.CopyExceptionApplier
 import com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
@@ -90,12 +90,7 @@ class CreateTokenCopyOfSourceExecutor(
     /** The source whose copiable values the tokens copy — the live object, or its last-known state. */
     private fun copySource(state: GameState, context: EffectContext): ComponentContainer? {
         val sourceId = context.sourceId ?: return null
-        // An ability keeps the source's copiable values after it leaves, including when a
-        // source token has ceased to exist or the card has returned as a different permanent.
-        val departedSource = context.lastKnownSourceSnapshot
-            ?.takeIf { context.sourceReferenceLost || sourceId !in state.getBattlefield() }
-            ?.copiableContainer()
-        return departedSource ?: state.getEntity(sourceId)
+        return context.departedSourceCopiableContainer(state) ?: state.getEntity(sourceId)
     }
 
     /** The token copy's characteristics: the source's copiable values plus the "except …" clause. */

@@ -1072,6 +1072,81 @@
     ]
 }
 
+// Chronozoa
+{
+    "name": "Chronozoa",
+    "manaCost": "{3}{U}",
+    "typeLine": "Creature — Illusion",
+    "oracleText": "Flying\nVanishing 3 (This creature enters with three time counters on it. At the beginning of your upkeep, remove a time counter from it. When the last is removed, sacrifice it.)\nWhen this creature dies, if it had no time counters on it, create two tokens that are copies of it.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING",
+        "VANISHING"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "VANISHING",
+            "n": 3
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Chronozoa:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "CreateTokenCopyOfSource",
+                    "count": 2
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "LastKnownSourceCounters",
+                        "counterType": "TIME"
+                    },
+                    "operator": "EQ",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 0
+                    }
+                },
+                "descriptionOverride": "When this creature dies, if it had no time counters on it, create two tokens that are copies of it."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "37",
+        "rarity": "RARE",
+        "artist": "James Wong",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/7/a77c1ac0-5548-42b0-aa46-d532b3518632.jpg?1783943162",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "The ability checks to see if Chronozoa had no time counters on it at the time it was put into a graveyard from the battlefield. This doesn't necessarily mean it must have been sacrificed due to vanishing; it could have been put into the graveyard some other way (say, while the sacrifice ability of vanishing is on the stack)."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "Chronozoa's last ability creates two Chronozoa tokens that each enter with three time counters and have all of Chronozoa's abilities."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "If Chronozoa becomes a copy of another creature and is put into the graveyard from the battlefield, no copies will be created. If another creature becomes a copy of Chronozoa and is put into a graveyard from the battlefield (with no time counters on it), two copies of Chronozoa will be created."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Circle of Affliction
 {
     "name": "Circle of Affliction",

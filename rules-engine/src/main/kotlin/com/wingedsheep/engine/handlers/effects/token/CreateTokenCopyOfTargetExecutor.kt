@@ -10,6 +10,7 @@ import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.LkiPolicy
+import com.wingedsheep.engine.handlers.effects.departedSourceCopiableContainer
 import com.wingedsheep.engine.handlers.effects.lkiPolicyFor
 import com.wingedsheep.engine.handlers.effects.lkiSnapshotFor
 import com.wingedsheep.engine.handlers.effects.copy.CopyExceptionApplier
@@ -208,7 +209,7 @@ class CreateTokenCopyOfTargetExecutor(
      * [CardComponent] frozen into its [LastKnownPermanentComponent] snapshot at departure, so a
      * creature that was itself a copy is copied as what it was copying. The snapshot is stripped
      * on the card's next zone change, so it only ever describes the departed battlefield object.
-     * A token that left has ceased to exist (CR 704.5d) and leaves nothing to copy.
+     * A token that has ceased to exist (CR 704.5d) is still copied from that snapshot.
      */
     private fun copySource(
         state: GameState,
@@ -222,7 +223,9 @@ class CreateTokenCopyOfTargetExecutor(
             ?.let { com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.resolveEntity(it, context, state) }
         capturedId?.let { departedCapturedEntity(state, context, it) }?.let { return it }
         departedSnapshotReference(state, effect, context)?.let { return it }
-        departedSource(state, effect, context)?.let { return it }
+        if (effect.target == EffectTarget.Self) {
+            context.departedSourceCopiableContainer(state)?.let { return it }
+        }
         context.resolveTarget(effect.target, state)?.let { id ->
             val entity = state.getEntity(id) ?: return null
             return departedPermanentTarget(state, effect, context, id, entity) ?: entity
@@ -261,7 +264,9 @@ class CreateTokenCopyOfTargetExecutor(
     /**
      * A permanent named by a last-known-information reference that carries its own frozen
      * snapshot — "sacrifice an Aura … When you sacrifice an Aura this way, … create a token that's
-     * a copy of that Aura" (Three Dog, Galaxy News DJ) reads [EffectTarget.SacrificedAsCost] — and
+     * a copy of that Aura" (Three Dog, Galaxy News DJ) reads [EffectTarget.SacrificedAsCost], and
+     * "whenever another legendary creature you control dies, create a token that's a copy of that
+     * creature" (Ratadrabik of Urborg) reads [EffectTarget.TriggeringEntity] — and
      * that is no longer that object on the battlefield. It is copied from the copiable values the
      * snapshot froze as it left (CR 608.2h, CR 707.2): a sacrificed token has ceased to exist
      * (CR 704.5d), and a card in the graveyard is a new object (CR 400.7) whose own values — not
@@ -274,31 +279,14 @@ class CreateTokenCopyOfTargetExecutor(
         context: EffectContext,
     ): ComponentContainer? {
         val reference = effect.target as? EffectTarget.SingleEntity ?: return null
-        // The source and the triggering object keep their own departure handling (copySource).
-        if (reference == EffectTarget.Self || reference == EffectTarget.TriggeringEntity) return null
+        // The source has its own departure handling (copySource).
+        if (reference == EffectTarget.Self) return null
         if (lkiPolicyFor(reference) != LkiPolicy.LIVE_THEN_LKI) return null
         val id = context.resolveTarget(reference, state) ?: return null
         val snapshot = context.lkiSnapshotFor(reference, id)?.takeIf { it.copiableCard != null } ?: return null
         val sameVisit = id in state.getBattlefield() && (snapshot.battlefieldEntryTimestamp == null ||
             state.getEntity(id)?.get<BattlefieldEntryTimestampComponent>()?.timestamp == snapshot.battlefieldEntryTimestamp)
         return if (sameVisit) null else snapshot.copiableContainer()
-    }
-
-    /**
-     * The ability's own source, gone from the battlefield before it resolved ("create X tokens that
-     * are copies of it" — Nacatl War-Pride killed in response), as it last existed there (CR 608.2h).
-     * Null while it is still there or when it never was a permanent (a card copying itself from a
-     * graveyard), as in [CreateTokenCopyOfSourceExecutor].
-     */
-    private fun departedSource(
-        state: GameState,
-        effect: CreateTokenCopyOfTargetEffect,
-        context: EffectContext,
-    ): ComponentContainer? {
-        if (effect.target != EffectTarget.Self) return null
-        return context.lastKnownSourceSnapshot
-            ?.takeIf { context.sourceReferenceLost || context.sourceId !in state.getBattlefield() }
-            ?.copiableContainer()
     }
 
     /**
