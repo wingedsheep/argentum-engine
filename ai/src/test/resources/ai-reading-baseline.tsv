@@ -721,7 +721,7 @@ Animal Friend	polarity: Aura>GrantTriggeredAbility
 Animal Magnetism
 Animal Sanctuary
 Animar, Soul of Elements
-Animate Artifact	polarity: Aura>CompositeStaticAbility
+Animate Artifact
 Animate Dead
 Animate Wall
 Animating Faerie
@@ -4549,7 +4549,7 @@ Cut the Tethers	intent: ForEach>ForEachEffect
 Cutthroat Centurion
 Cutthroat Contender
 Cutthroat Maneuver
-Cyberdrive Awakener	intent: MassAnimateEffect
+Cyberdrive Awakener
 Cybernetic Specialist
 Cycle of Renewal
 Cyclone
@@ -22066,7 +22066,7 @@ Titan's Revenge
 Titan's Strength
 Titanbones, Towering Heart
 Titania's Command
-Titania's Song	intent: MassAnimateEffect
+Titania's Song
 Titania, Gaea Incarnate
 Titania, Protector of Argoth
 Titania, Rugged Rumbler
