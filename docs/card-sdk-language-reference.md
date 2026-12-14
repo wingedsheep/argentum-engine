@@ -13738,7 +13738,8 @@ staticAbility {
   battlefield scan: an attacker that has since died still counts, which
   `PermanentsOnBattlefieldMatching(Creature.attackedThisTurn())` would miss; `yoursOnly = true`
   narrows it to the caster's own declarations — Search Party Captain's "for each creature you
-  attacked with this turn" — still counting an attacker that has since died),
+  attacked with this turn" — still counting an attacker that has since died. A creature that attacks
+  in two combats counts once; one that left and came back in between is two creatures),
   `YourSpeed` (the casting player's speed, 0–4, CR 702.179 — Samut, the Driving Force's "Noncreature
   spells you cast cost {X} less to cast, where X is your speed"; "no speed" reads as 0 per CR
   702.179f, so a player who never started their engines simply gets no reduction),
@@ -18047,7 +18048,7 @@ answer it and would silently return `false`.
   `BlockedThisTurnComponent`, stamped beside the per-combat marker at blocker declaration but
   cleared at cleanup, so it survives into the postcombat main phase and across a second combat in
   the same turn. `SourceAttackedOrBlockedThisTurn` is the pair (the attack half needs no new
-  marker — `AttackedThisTurn` already reads the controller's per-turn attacker set).
+  marker — `AttackedThisTurn` already reads every player's per-turn attacker set).
 - `SourceAttackedLastTurn` — this permanent was declared as an attacker during its controller's
   **most recent own turn**. The one-turn-back sibling of `SourceAttackedThisTurn`: false on the turn
   it attacked, true on the next. Backed by `PlayerAttackersLastTurnComponent`, rolled over in the
@@ -18723,7 +18724,8 @@ default to "you" so card authors don't need to pass it explicitly.
   so a creature counts once). For printed text that names no player — Case of the Gateway Express's
   "three or more creatures attacked this turn" — rather than the controller-scoped
   `YouAttackedWithCreaturesThisTurn`. The record is keyed to the player who *declared* the attacker,
-  so a creature whose controller changed after attacking still counts.
+  so a creature whose controller changed after attacking still counts. A card that attacked, left,
+  came back and attacked again counts as two creatures (CR 400.7).
 - `PlayerAttackedPlayerThisTurn(attacker, defender = Player.You)` — whether `attacker` "attacked"
   `defender` this turn: they declared one or more creatures attacking that player directly.
   Attacks against planeswalkers and battles do not count. Reads the attacker's per-turn `PlayerAttackedPlayersThisTurnComponent`

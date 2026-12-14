@@ -170,7 +170,7 @@ data object BlockedThisCombatComponent : Component
  * main phase and across a second combat in the same turn.
  *
  * The blocking half of "unless it attacked or blocked this turn" (Lurker). The attacking half needs
- * no equivalent: it is already answered by the controller's `PlayerAttackersThisTurnComponent`,
+ * no equivalent: it is already answered by every player's `PlayerAttackersThisTurnComponent`,
  * which is turn-scoped for the same reason.
  */
 @Serializable
@@ -435,6 +435,17 @@ data class PlayerAttackersThisTurnComponent(
     fun includes(state: com.wingedsheep.engine.state.GameState, entityId: EntityId): Boolean =
         entityId in attackerIds &&
             isRecordedObject(state, entityId, declaredAs.mapNotNull { it.objectRef })
+
+    /**
+     * One entry per creature that attacked, however many combats it attacked in. A card that
+     * attacked, left, came back and attacked again was two creatures (CR 400.7). The ref is null
+     * for an attacker recorded without an identity (an older save).
+     */
+    fun distinctAttackers(): Set<Pair<EntityId, com.wingedsheep.engine.state.ObjectRef?>> {
+        val declared = declaredAs.mapTo(mutableSetOf()) { it.entityId to it.objectRef }
+        val declaredIds = declared.mapTo(mutableSetOf()) { it.first }
+        return declared + (attackerIds - declaredIds).map { it to null }
+    }
 
     /** [includes], asked only of the creatures declared as attacking a battle. */
     fun attackedABattle(state: com.wingedsheep.engine.state.GameState, entityId: EntityId): Boolean =

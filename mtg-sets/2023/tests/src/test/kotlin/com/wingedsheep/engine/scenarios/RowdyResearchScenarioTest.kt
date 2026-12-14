@@ -110,6 +110,44 @@ class RowdyResearchScenarioTest : ScenarioTestBase() {
                 }
             }
 
+            for ((blinked, generic) in listOf(false to 5, true to 4)) {
+                val label = if (blinked) "a creature blinked between two attacks counts twice"
+                else "a creature that attacks in two combats counts once"
+                test(label) {
+                    val game = scenario()
+                        .withPlayers("Player1", "Player2")
+                        .withCardInHand(1, "Rowdy Research")
+                        .withCardInHand(1, "Cloudshift")
+                        .withCardInHand(1, "Relentless Assault")
+                        .withCardOnBattlefield(1, "Raging Goblin", summoningSickness = false)
+                        .withLandsOnBattlefield(1, "Plains", 1)
+                        .withLandsOnBattlefield(1, "Mountain", 4)
+                        .withCardInLibrary(1, "Island")
+                        .withCardInLibrary(2, "Forest")
+                        .withActivePlayer(1)
+                        .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                        .build()
+
+                    game.advanceToPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+                    game.declareAttackers(mapOf("Raging Goblin" to 2)).error shouldBe null
+                    game.passUntilPhase(Phase.POSTCOMBAT_MAIN, Step.POSTCOMBAT_MAIN)
+                    if (blinked) {
+                        game.castSpell(1, "Cloudshift", game.findPermanent("Raging Goblin")!!).error shouldBe null
+                        game.resolveStack()
+                    }
+                    game.castSpell(1, "Relentless Assault").error shouldBe null
+                    game.resolveStack()
+                    game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+                    game.declareAttackers(mapOf("Raging Goblin" to 2)).error shouldBe null
+
+                    CostCalculator(cardRegistry, predicateEvaluator = services.predicateEvaluator).calculateEffectiveCost(
+                        game.state,
+                        cardRegistry.requireCard("Rowdy Research"),
+                        game.player1Id,
+                    ).genericAmount shouldBe generic
+                }
+            }
+
             test("an opponent's attackers discount it too — the count is unioned over every player") {
                 // The card's whole use case: an instant you hold up while the opponent swings.
                 // CostCalculator sums PlayerAttackersThisTurnComponent across state.turnOrder, so

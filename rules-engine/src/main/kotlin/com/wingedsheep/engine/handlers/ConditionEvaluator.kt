@@ -1713,13 +1713,15 @@ class ConditionEvaluator(
         // "Attacked with a Rogue" reads each creature as it was declared (its snapshot), so the
         // answer survives the creature dying, its token ceasing to exist, or the effect that made
         // it a Rogue ending. Attackers are recorded per declaring player, so a creature counts once
-        // even if two scopes both name it — or if it matched in more than one combat.
-        val matched = mutableSetOf<EntityId>()
+        // even if two scopes both name it — or if it matched in more than one combat. A card that
+        // left and came back between two attacks was two creatures (CR 400.7).
+        val matched = mutableSetOf<Pair<EntityId, com.wingedsheep.engine.state.ObjectRef?>>()
         for (record in records) {
             for (snapshot in record.declaredAs) {
-                if (snapshot.entityId in matched) continue
+                val attacker = snapshot.entityId to snapshot.objectRef
+                if (attacker in matched) continue
                 if (predicates.matchesSnapshot(state, snapshot, condition.filter, predicateContext, zone = com.wingedsheep.sdk.core.Zone.BATTLEFIELD)) {
-                    matched += snapshot.entityId
+                    matched += attacker
                     if (matched.size >= cap) return matched.size
                 }
             }
@@ -1728,12 +1730,12 @@ class ConditionEvaluator(
         // only ids; fall back to the live projected read for those.
         val legacy = records.flatMapTo(mutableSetOf()) { record ->
             record.attackerIds - record.declaredAs.mapTo(mutableSetOf()) { it.entityId }
-        } - matched
+        } - matched.mapTo(mutableSetOf()) { it.first }
         if (legacy.isNotEmpty()) {
             val projected = ctx.projectedStateFor(state)
             for (id in legacy) {
                 if (predicates.matches(state, projected, id, condition.filter, predicateContext)) {
-                    matched += id
+                    matched += id to null
                     if (matched.size >= cap) return matched.size
                 }
             }
