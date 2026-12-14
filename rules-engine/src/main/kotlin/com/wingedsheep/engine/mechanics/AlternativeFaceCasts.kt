@@ -5,9 +5,8 @@ import com.wingedsheep.sdk.model.CardLayout
 
 /**
  * Which `cardFaces` entries of a card are castable as a spell of their own wherever the card
- * itself may be cast: an Adventure (CR 715.3), an Omen (CR 720.3), a modal DFC's spell face
- * (CR 712.11b) and either half of a split card (CR 709.3; an aftermath half's graveyard-only rule
- * is [AftermathCasts]' business). Prepare spells (only a prepared copy is cast as one) and every
+ * itself may be cast: an Adventure, an Omen, a modal DFC's spell face and either half of a split
+ * card (CR 709.3; an aftermath half's graveyard-only rule is [AftermathCasts]' business). Prepare spells (only a prepared copy is cast as one) and every
  * other layout's faces are not, and neither is a land face, which is played rather than cast
  * (CR 305.1). A modal DFC's *permanent* back lives in `backFace` and is
  * [ModalDfcCasts]' business.

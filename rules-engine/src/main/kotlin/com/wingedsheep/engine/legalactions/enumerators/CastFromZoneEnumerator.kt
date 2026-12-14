@@ -460,7 +460,7 @@ class CastFromZoneEnumerator(
                     // (CR 118.9a) alongside the pay path; X is treated as 0 (CR 107.3b). Not stacked
                     // on a top-of-library alternative cost, which is already the cast's alternative.
                     val freeCastFromSource = ownLibrary && topAltCost == null &&
-                        context.freeCastPermissionFor(topCardId, Zone.LIBRARY) && context.canPayMana(topFreeCost)
+                        context.freeCastPermissionFor(topCardId, Zone.LIBRARY, form.castAs) && context.canPayMana(topFreeCost)
                     val targetReqs = buildList {
                         addAll(topCardDef?.script?.targetRequirements ?: emptyList())
                         topCardDef?.script?.castAuraTarget?.let { add(it) }
@@ -655,7 +655,7 @@ class CastFromZoneEnumerator(
                         // cast as the card's prepare spell, face 0; a permission pinning a face ("cast
                         // it from your graveyard as an Adventure" — Mosswood Dreadknight) offers only
                         // that face; any other permission offers every face the card can be cast as —
-                        // its Adventure (CR 715.3) or either face of a modal DFC (CR 712.11b) — each
+                        // its Adventure or either face of a modal DFC, say — each
                         // read for its own timing, restrictions, cost, and targets.
                         val prepareCopyFaceIndex: Int? = option.faceIndex
                         val prepareFace = prepareCopyFaceIndex?.let { cardDef?.cardFaces?.getOrNull(it) }
@@ -859,7 +859,7 @@ class CastFromZoneEnumerator(
                         val freeCastFromExile = !playForFree &&
                             (prepareCopyFaceIndex == null || cardDef?.isSplit == true) && option.modalBack == null &&
                             hasCorrectTiming && meetsRestrictions && canPayAdditionalCost &&
-                            context.freeCastPermissionFor(cardId, Zone.EXILE) && context.canPayMana(freeFromExileCost, spellContext)
+                            context.freeCastPermissionFor(cardId, Zone.EXILE, castDef) && context.canPayMana(freeFromExileCost, spellContext)
 
                         if (hasCorrectTiming && meetsRestrictions && canAfford && canPayAdditionalCost) {
                             val targetReqs = buildList {
@@ -1074,7 +1074,7 @@ class CastFromZoneEnumerator(
     /**
      * The faces [permissions] let this card be cast as. A prepare-spell copy is its prepare spell
      * (face 0). Otherwise every face the card has — the primary, an Adventure / Omen / modal spell
-     * face (CR 715.3 / 712.11b), a modal DFC's permanent back, or just the halves of a split card
+     * face, a modal DFC's permanent back, or just the halves of a split card
      * (CR 709.3; an aftermath half only from a graveyard) — kept when some permission authorizes
      * it ([MayPlayPermission.authorizesFace] / [MayPlayPermission.authorizesModalBack]); a face a
      * permission pins is a candidate whatever the layout.

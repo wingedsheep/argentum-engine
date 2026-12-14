@@ -241,13 +241,15 @@ class EnumerationContext(
      * Whether a battlefield [MayCastWithoutPayingManaCost] source grants this player permission to
      * cast the specific card [cardId] for free. Unlike [freeCastPermissionAvailable] (a generic
      * "any free-cast source exists?" probe), this honors a source's spell filter — e.g.
-     * Dracogenesis only frees Dragon spells.
+     * Dracogenesis only frees Dragon spells. The filter judges the face being cast, [castAs], when there
+     * is one: As Foretold frees a split half by that half's mana value, not the card's (CR 709.3a).
      */
     fun freeCastPermissionFor(
         cardId: EntityId,
-        castFromZone: com.wingedsheep.sdk.core.Zone = com.wingedsheep.sdk.core.Zone.HAND
+        castFromZone: com.wingedsheep.sdk.core.Zone = com.wingedsheep.sdk.core.Zone.HAND,
+        castAs: com.wingedsheep.sdk.model.CardDefinition? = null,
     ): Boolean {
-        val cardDef = state.getEntity(cardId)
+        val cardDef = castAs ?: state.getEntity(cardId)
             ?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()
             ?.let { cardRegistry.getCard(it.cardDefinitionId) }
             ?: return costCalculator.hasFreeCastPermission(state, playerId, null, castFromZone)

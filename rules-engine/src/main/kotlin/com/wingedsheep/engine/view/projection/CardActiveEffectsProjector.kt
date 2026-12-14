@@ -6,6 +6,8 @@ import com.wingedsheep.sdk.scripting.MustAttackDefender
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.DamageUtils
+import com.wingedsheep.engine.event.GrantedKeywordAbility
+import com.wingedsheep.engine.mechanics.abilityFor
 import com.wingedsheep.engine.mechanics.combat.CombatDamageUtils
 import com.wingedsheep.engine.mechanics.combat.GoadRules
 import com.wingedsheep.engine.mechanics.combat.rules.DefenderBypass
@@ -1183,7 +1185,7 @@ internal class CardActiveEffectsProjector(
             if (granted.entityId != entityId) continue
             if (state.projectedState.abilityGrantLost(entityId, granted.timestamp)) continue
             if (state.projectedState.graveyardGrantLost(entityId, granted.timestamp)) continue
-            grant("granted_kw_${granted.ability.keyword?.name ?: "keyword"}", granted.ability.description)
+            grant("granted_kw_${granted.ability.keyword?.name ?: "keyword"}", grantedKeywordDescription(state, granted))
         }
         // Granted *static* abilities (e.g. Cavern Stomper's "{3}{G}: can't be blocked by creatures
         // with power 2 or less"). These live in their own GameState list — combat reads them directly
@@ -1199,6 +1201,19 @@ internal class CardActiveEffectsProjector(
             )
         }
         return effects
+    }
+
+    /**
+     * The text of a granted keyword ability. One that costs "its mana cost" has a price per half on a
+     * split card, so both are shown ("Flashback {G} or Flashback {W}"), never the combined cost no
+     * cast pays (CR 709.3a).
+     */
+    private fun grantedKeywordDescription(state: GameState, granted: GrantedKeywordAbility): String {
+        val cardDef = state.getEntity(granted.entityId)?.get<CardComponent>()?.let { cardRegistry.getCard(it.cardDefinitionId) }
+        if (!granted.costIsManaCost || cardDef?.isSplit != true) return granted.ability.description
+        return cardDef.cardFaces
+            .mapNotNull { granted.abilityFor(state, cardDef, castAs = cardDef.copy(manaCost = it.manaCost))?.description }
+            .distinct().joinToString(" or ")
     }
 
     /**

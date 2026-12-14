@@ -6,6 +6,8 @@ import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.view.ClientStateTransformer
 import com.wingedsheep.mtg.sets.definitions.akh.cards.CommitMemory
 import com.wingedsheep.mtg.sets.definitions.blb.cards.FestivalOfEmbers
 import com.wingedsheep.mtg.sets.definitions.dom.cards.MuldrothaTheGravetide
@@ -30,6 +32,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantMayCastFromLinkedExile
 import com.wingedsheep.sdk.scripting.GraveyardCardsHaveCastKeyword
 import com.wingedsheep.sdk.scripting.GraveyardCastKeyword
+import com.wingedsheep.sdk.scripting.MayCastWithoutPayingManaCost
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
@@ -92,11 +95,21 @@ class SplitHalfZoneCastTest : FunSpec({
         staticAbility { ability = GrantMayCastFromLinkedExile(filter = GameObjectFilter.Nonland.manaValueAtMost(1)) }
     }
 
+    val freeCheapSpells = card("Test Free Cheap Spells") {
+        manaCost = "{0}"
+        typeLine = "Enchantment"
+        staticAbility {
+            ability = MayCastWithoutPayingManaCost(
+                controllerOnly = true, spellFilter = GameObjectFilter.Any.manaValueAtMost(1), fromZones = setOf(Zone.EXILE, Zone.LIBRARY),
+            )
+        }
+    }
+
     fun driver() = GameTestDriver().apply {
         registerCards(TestCards.all + listOf(
             WaxWane, CommitMemory, BottomlessPoolLockerRoom, EmberethShieldbreaker, UnderworldBreach, ScottyMiracleWorker,
             FutureSight, HedonistsTrove, MuldrothaTheGravetide, LurrusOfTheDreamDen, FestivalOfEmbers,
-            flashbackLord, mayhemLord, discard, giveFlashback, giveFreeFlashback, giveHarmonize, impulse, enchantment, cheapTrove,
+            flashbackLord, mayhemLord, discard, giveFlashback, giveFreeFlashback, giveHarmonize, impulse, enchantment, cheapTrove, freeCheapSpells,
         ))
         initMirrorMatch(deck = Deck.of("Swamp" to 40), skipMulligans = true, startingPlayer = 0)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
@@ -367,5 +380,46 @@ class SplitHalfZoneCastTest : FunSpec({
         d.submitSuccess(d.half(room, 0))
         d.resolveAll()
         d.getPermanents(d.player1) shouldContain room
+    }
+
+    /** The faces offered for free by a permission covering mana value 1: each half is 1, the card 2. */
+    fun GameTestDriver.freeFaces(card: EntityId) =
+        casts(card).filter { it.affordable && (it.action as CastSpell).useWithoutPayingManaCost }.map { (it.action as CastSpell).faceIndex }
+
+    test("a free cast of cheap spells from the library judges the half's mana value") {
+        val d = driver()
+        val aura = d.waxWaneTargets()
+        d.putPermanentOnBattlefield(d.player1, "Future Sight")
+        d.putPermanentOnBattlefield(d.player1, "Test Free Cheap Spells")
+        val split = d.putCardOnTopOfLibrary(d.player1, "Wax // Wane")
+
+        d.freeFaces(split) shouldContainExactlyInAnyOrder listOf(0, 1)
+        d.submitSuccess(d.half(split, 1).copy(targets = listOf(ChosenTarget.Permanent(aura))))
+        d.resolveAll()
+        d.getGraveyard(d.player1) shouldContain split
+    }
+
+    test("a free cast of cheap spells from exile judges the half's mana value") {
+        val d = driver()
+        val aura = d.waxWaneTargets()
+        d.putPermanentOnBattlefield(d.player1, "Test Free Cheap Spells")
+        val split = d.putCardOnTopOfLibrary(d.player1, "Wax // Wane")
+        d.submitSuccess(CastSpell(d.player1, d.putCardInHand(d.player1, "Test Impulse")))
+        d.resolveAll()
+
+        d.freeFaces(split) shouldContainExactlyInAnyOrder listOf(0, 1)
+        d.submitSuccess(d.half(split, 1).copy(targets = listOf(ChosenTarget.Permanent(aura))))
+        d.resolveAll()
+        d.getGraveyard(d.player1) shouldContain split
+    }
+
+    test("the badge for a granted flashback shows each half's cost") {
+        val d = driver()
+        val split = d.putCardInGraveyard(d.player1, "Wax // Wane")
+        d.grant("Test Give Flashback", split)
+        val view = ClientStateTransformer(d.cardRegistry, predicateEvaluator = PredicateEvaluator(cardRegistry = d.cardRegistry))
+            .transform(d.state, d.player1)
+        view.cards.getValue(split).activeEffects.single { it.effectId == "granted_kw_FLASHBACK" }.description shouldBe
+            "Flashback {G} or Flashback {W}"
     }
 })
