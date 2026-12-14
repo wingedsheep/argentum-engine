@@ -14,7 +14,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Summary Judgment deals 3 damage to target tapped creature.
  * Addendum — If you cast this spell during your main phase, it deals 5 damage instead.
  *
- * The "instead" is one damage amount chosen at resolution: [Conditions.WasCast] excludes copies
+ * The "instead" is one damage amount chosen at resolution: [Conditions.YouCastIt] excludes copies
  * (never cast), and [Conditions.IsYourMainPhase] reads the cast-time phase, since a phase only ends
  * with an empty stack.
  */
@@ -30,7 +30,7 @@ val SummaryJudgment = card("Summary Judgment") {
 
         effect = Effects.DealDamage(
             DynamicAmounts.conditional(
-                condition = Conditions.All(Conditions.WasCast, Conditions.IsYourMainPhase),
+                condition = Conditions.All(Conditions.YouCastIt(), Conditions.IsYourMainPhase),
                 ifTrue = DynamicAmounts.fixed(5),
                 ifFalse = DynamicAmounts.fixed(3),
             ),

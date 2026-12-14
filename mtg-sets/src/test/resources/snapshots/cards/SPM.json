@@ -7629,8 +7629,9 @@
                     "id": "t0"
                 },
                 "interveningIf": {
-                    "type": "WasCastFromZone",
-                    "zone": "Graveyard"
+                    "type": "WasCast",
+                    "zone": "Graveyard",
+                    "zoneOwner": "You"
                 },
                 "descriptionOverride": "When this Equipment enters, if it was cast from your graveyard, attach it to target creature you control."
             }

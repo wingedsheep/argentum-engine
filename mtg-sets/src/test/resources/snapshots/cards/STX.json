@@ -17391,7 +17391,10 @@
                         "descriptionOverride": "Learn"
                     }
                 },
-                "interveningIf": "WasCast"
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                }
             }
         ],
         "replacementEffects": [

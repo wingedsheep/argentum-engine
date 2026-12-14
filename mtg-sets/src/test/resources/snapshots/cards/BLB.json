@@ -12646,8 +12646,18 @@
             "gate": {
                 "type": "Gate.WhenCondition",
                 "condition": {
-                    "type": "Not",
-                    "condition": "WasCastFromHand"
+                    "type": "All",
+                    "conditions": [
+                        "WasCast",
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "WasCast",
+                                "zone": "Hand",
+                                "zoneOwner": "You"
+                            }
+                        }
+                    ]
                 }
             },
             "then": {
@@ -15054,7 +15064,7 @@
                     "gate": {
                         "type": "Gate.WhenCondition",
                         "condition": {
-                            "type": "WasCastFromZone",
+                            "type": "WasCast",
                             "zone": "Graveyard"
                         }
                     },

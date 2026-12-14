@@ -9,6 +9,7 @@ import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.CycleCard
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.effects.composite.asConditional
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
@@ -27,10 +28,12 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.TimingRule
+import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.Gate
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 /**
  * "Is this the window for this card?" — the timing half of Phase 6.
@@ -576,15 +579,15 @@ class HoldPolicy(
                 it is com.wingedsheep.sdk.scripting.effects.GrantTriggeredAbilityEffect
         }
 
+    /** The permanents [cast] targets — the ones its protection can land on. */
+    private fun castPermanentTargets(cast: CastSpell?): Set<EntityId> =
+        cast?.targets.orEmpty().mapNotNull { (it as? ChosenTarget.Permanent)?.entityId }.toSet()
+
     /**
      * Whether [cast] resolves a protection spent only if its permanent would leave before cleanup:
      * a death-return grant ([ExpiringGrantWindow.returnsFromDeathThisTurn]) or indestructible
      * until end of turn ([ExpiringGrantWindow.shieldsFromDestructionThisTurn], Renegade's Getaway).
      */
-    /** The permanents [cast] targets — the ones its protection can land on. */
-    private fun castPermanentTargets(cast: CastSpell?): Set<EntityId> =
-        cast?.targets.orEmpty().mapNotNull { (it as? ChosenTarget.Permanent)?.entityId }.toSet()
-
     private fun castProtectsUntilCleanup(state: GameState, cast: CastSpell?): Boolean {
         if (cast == null) return false
         val name = state.getEntity(cast.cardId)?.get<CardComponent>()?.name ?: return false
@@ -595,6 +598,61 @@ class HoldPolicy(
                     ExpiringGrantWindow.shieldsFromSpellsThisTurn(it)
             }
         } == true
+    }
+
+    /** The groups of ours [cast] shields from destruction, when it surely does nothing else ([ExpiringGrantWindow.groupShields]). */
+    private fun castGroupShields(state: GameState, cast: CastSpell?): List<GroupFilter> {
+        if (cast == null) return emptyList()
+        val name = state.getEntity(cast.cardId)?.get<CardComponent>()?.name ?: return emptyList()
+        val definition = intents.definition(name) ?: return emptyList()
+        // Every mode chosen has to be a shield: one that isn't may be what the spell is cast for.
+        val shields = castEffects(definition, cast).orEmpty().map(ExpiringGrantWindow::groupShields)
+        return if (shields.any { it.isEmpty() }) emptyList() else shields.flatten()
+    }
+
+    /**
+     * When a spell that only shields a group of ours is worth its card: one of them is threatened on
+     * the stack or in a fight, or its conditional extra is live. Otherwise the shield expires unused.
+     */
+    private fun groupShieldVerdict(
+        state: GameState,
+        playerId: EntityId,
+        intent: CardIntent,
+        cast: CastSpell,
+        shields: List<GroupFilter>,
+    ): TimingVerdict {
+        if (conditionalExtraIsLive(state, playerId, cast)) return TimingVerdict.Neutral
+        val covered = ExpiringGrantWindow.coveredBy(state, playerId, shields, intents)
+        return when {
+            state.stack.isNotEmpty() -> responseWindowFor(state, playerId, intent, castTargets = covered)
+            covered.any { ExpiringGrantWindow.inFightNow(state, it) } -> TimingVerdict.Neutral
+            Patience.releasedOutright(state, state.projectedState, playerId) -> TimingVerdict.Neutral
+            else -> TimingVerdict.NoWindow
+        }
+    }
+
+    /**
+     * Whether a conditional extra of [cast] would happen if it were cast now — Unbreakable Formation's
+     * addendum, "if you cast this spell during your main phase, put a +1/+1 counter on each of those
+     * creatures". Holding the spell for its shield would give that up, so the leaf decides instead.
+     */
+    private fun conditionalExtraIsLive(state: GameState, playerId: EntityId, cast: CastSpell): Boolean {
+        val conditions = intents.predicates?.conditions ?: return false
+        val name = state.getEntity(cast.cardId)?.get<CardComponent>()?.name ?: return false
+        val definition = intents.definition(name) ?: return false
+        val context = EffectContext(
+            sourceId = cast.cardId, controllerId = playerId, targets = cast.targets, xValue = cast.xValue,
+            // Asked as the spell it would be: "if you cast this spell" is true of it.
+            castFromZone = state.zones.entries.firstOrNull { cast.cardId in it.value }?.key?.zoneType,
+        )
+        fun live(effect: Effect): Boolean = when (effect) {
+            is CompositeEffect -> effect.effects.any(::live)
+            // An unreadable condition earns nothing: the shield keeps its hold.
+            else -> effect.asConditional()?.let { branch ->
+                runCatching { conditions.evaluate(state, branch.condition, context) }.getOrDefault(false)
+            } == true
+        }
+        return castEffects(definition, cast).orEmpty().any(::live)
     }
 
     /** Whether casting [cast] makes our spells uncounterable this turn (Autumn's Veil, Veil of Summer). */
@@ -818,6 +876,17 @@ class HoldPolicy(
         }
 
         val stackHasSomething = state.stack.isNotEmpty()
+        val groupShields = if (refuseUnspendableGrants && IntentTag.PROTECTION in intent.tags) {
+            castGroupShields(state, cast)
+        } else {
+            emptyList()
+        }
+        // What the shield would save, whatever its type: Heroic Intervention answers a planeswalker's removal.
+        val covered = if (stackHasSomething && groupShields.isNotEmpty()) {
+            ExpiringGrantWindow.coveredBy(state, playerId, groupShields, intents)
+        } else {
+            emptySet()
+        }
 
         return when {
             // A counterspell with nothing to counter is not a play, it is a discard.
@@ -844,11 +913,11 @@ class HoldPolicy(
             IntentTag.COMBAT_TRICK in intent.tags || (holdUnusablePumps && intent.expiringGroupPump) -> when {
                 (refuseUnspendableGrants || holdUnusablePumps) && cast != null &&
                     trickTargetSitsOutTheFight(state, playerId, cast, intent) ->
-                    responseWindowFor(state, playerId, intent)
+                    responseWindowFor(state, playerId, intent, castTargets = covered)
                 holdUnusablePumps && state.isActiveTurnFor(playerId) && state.step == Step.BEGIN_COMBAT ->
-                    responseWindowFor(state, playerId, intent)
+                    responseWindowFor(state, playerId, intent, castTargets = covered)
                 state.step in combatWindow -> TimingVerdict.Adjust(COMBAT_WINDOW)
-                else -> responseWindowFor(state, playerId, intent)
+                else -> responseWindowFor(state, playerId, intent, castTargets = covered)
             }
 
             // "Until end of turn, target creature gains 'when this creature dies, return it to its
@@ -870,6 +939,10 @@ class HoldPolicy(
                 Patience.releasedOutright(state, state.projectedState, playerId) -> TimingVerdict.Neutral
                 else -> TimingVerdict.NoWindow
             }
+
+            // "Creatures you control gain indestructible until end of turn" (Unbreakable Formation): the
+            // same protection over a group, held for a threat to any of them.
+            groupShields.isNotEmpty() -> groupShieldVerdict(state, playerId, intent, cast!!, groupShields)
 
             // A permanent with flash, deployed where the ambush window is still ahead of us.
             //

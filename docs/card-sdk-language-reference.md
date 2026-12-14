@@ -14921,7 +14921,7 @@ riders, matching how the engine already treats e.g. City of Brass's damage durin
   `CastCostPayer.isCastWithAnyManaType` relaxes them at payment. A condition on the permission (an
   ability word such as threshold) is a `staticAbility { condition = … }` wrapper — the linked-exile
   granter lookup resolves `ConditionalStaticAbility` live, so the permission switches on and off with
-  it. **Null Summoner** = ETB `interveningIf = Conditions.WasCast` +
+  it. **Null Summoner** = ETB `interveningIf = Conditions.YouCastIt()` +
   `Patterns.Hand.revealHandAndExileChosen(opponent, linkToSource = true)`, and
   `GrantMayCastFromLinkedExile(withAnyManaType = true)` under `Conditions.CardsInGraveyardAtLeast(7)`.
 - `GraveyardCreaturesHaveSneak(cost)` — "Creature cards in your graveyard have sneak `cost`. You may
@@ -18348,11 +18348,31 @@ answer it and would silently return `false`.
 
 ### Cast / cost
 
-- `WasCast` — source was cast (not put onto the stack). Reads the same at resolution and under
-  projection (the permanent's cast marker), so it also gates a static: "has haste and ward {10} as long
-  as it was cast" is `staticAbility { condition = Conditions.WasCast; ability = … }` (**The Tarrasque**).
-  `WasCastFromHand` / `WasCastFromZone` are dual-mode the same way.
-- `TriggeringEntityWasCast(zone: Zone? = null, caster: Player? = null)` — the *triggering* entity (not the
+- `WasCast(zone: Zone? = null, caster: Player? = null, zoneOwner: Player? = null)` — the source was cast:
+  from `zone`, by `caster`, and out of `zoneOwner`'s zone, each null meaning "any". A permanent put onto
+  the battlefield by another effect and a **copy** of a spell (CR 707.10) were never cast. The caster is
+  whoever cast the spell, even if another player took it on the stack; "you" is the source's controller
+  (CR 109.5). Reads the same at resolution and under projection, and last-known information once the
+  source has left. Pick the facade by the printed words:
+  - `Conditions.WasCast` — "if it **was cast**" (**Doomsday Excruciator**). As a static gate, "has haste and
+    ward {10} as long as it was cast" is `staticAbility { condition = Conditions.WasCast; ability = … }`
+    (**The Tarrasque**).
+  - `Conditions.YouCastIt(zone = null)` — "if **you** cast it" (**Sunderflock**), "if you cast it from
+    **your** hand" (`Zone.HAND`; negated, **Phage the Untouchable**), and addendum's "if you cast this
+    spell". False for a player who stole the spell, and for a card cast from an opponent's hand. A
+    *non-self* `EntersWithCounters` (`selfOnly = false`) evaluates it against the entering creature with
+    "you" as the replacement's controller: **Mikey & Don** (`Zone.LIBRARY`). "If you cast a spell this
+    way, it enters with a finality counter" over a graveyard permission is the permission's own rider,
+    `MayCastFromGraveyard(entersWithCounter = …)` (**Leonardo, Sewer Samurai**).
+  - `Conditions.WasCastFromHand` / `WasCastFromYourGraveyard` — "if this spell was cast from **your**
+    hand" (**Approach of the Second Sun**), "if it was cast from your graveyard" (**Rocket-Powered Goblin
+    Glider**). "Cast from anywhere other than your hand" is `All(WasCast, Not(WasCastFromHand))`, so a copy
+    doesn't count (**See the Truth**).
+  - `Conditions.WasCastFromZone(zone)` / `WasCastFromGraveyard` — "if this spell was cast from **a**
+    graveyard" (flashback bonuses), and "you may cast this card from your graveyard. If you do, it enters
+    with …" (**Hundred-Battle Veteran**), which follows the cast, not the controller. Sevinne's
+    Reclamation's "you may copy this spell" under it copies once: the copy has no cast origin.
+- `TriggeringEntityWasCast(zone: Zone? = null, caster: Player? = null, zoneOwner: Player? = null)` — the *triggering* entity (not the
   ability's source) was cast. The cast-subject sibling of `WasCast`, for "whenever a creature enters,
   **if …**" intervening-if triggers where the source is a separate permanent (a plain `WasCast` there
   would test the source). Tokens, reanimated permanents, copies of permanent spells and "put onto the
@@ -18360,28 +18380,14 @@ answer it and would silently return `false`.
   last-known information. Facades:
   - `Conditions.TriggeringEntityWasCast` — cast by anyone; negated it is "if it wasn't cast" (**Preston, the
     Vanisher**, **Rapid Augmenter**).
-  - `Conditions.YouCastTriggeringEntity(zone = null)` — `caster = Player.You`: "if **you** cast it" (**The
+  - `Conditions.YouCastTriggeringEntity(zone = null)` — `caster` (and `zoneOwner`) `= Player.You`: "if **you** cast it" (**The
     Sibsig Ceremony**), and with a zone "if you cast it from **your** hand" (`Zone.HAND`, **Wild Pair**).
     The caster is whoever cast the spell, even if another player controlled it as it resolved, and a card
     cast from an opponent's hand isn't from yours. Negated with `Zone.HAND` it is **Chainer, Nightmare
     Adept**'s "if you didn't cast it from your hand" — true for a creature cast from another zone or by
     someone else, *and* for one not cast at all.
-- `WasCastFromHand` — cast specifically from hand.
-- `WasCastFromZone(zone)` — cast from a specific zone. For resolving spells it reads the spell's
-  cast-origin; for a permanent already on the battlefield it falls back to the cast-origin marker
-  stamped as it entered (`HAND` → `CastFromHandComponent`, `GRAVEYARD` → `CastFromGraveyardComponent`,
-  `LIBRARY` → `CastFromLibraryComponent`), so it can gate an entering permanent's own replacement
-  effect (Hundred-Battle Veteran: "enters with a finality counter if cast from your graveyard") or a
-  *non-self* `EntersWithCounters` (`selfOnly = false`), whose condition is evaluated against the
-  entering creature — Leonardo, Sewer Samurai ("creatures you cast from your graveyard enter with a
-  finality counter") and Mikey & Don ("creatures you cast from the top of your library enter with an
-  extra +1/+1 counter", `WasCastFromZone(Zone.LIBRARY)`). A **copy** of a spell is never cast
-  (CR 707.10), so it carries no cast-origin and every `WasCastFromZone` is false for it — Sevinne's
-  Reclamation's "if this spell was cast from a graveyard, you may copy this spell" (`Effects.If(
-  WasCastFromZone(GRAVEYARD), Effects.May(Effects.CopyTargetSpell(EffectTarget.Self)))`) copies once,
-  and the copy never copies itself.
 - `SourceInZone(vararg zones)` — where the source object is **right now**. A live zone-membership
-  lookup, so unlike `WasCastFromZone` (frozen at cast time) it answers differently once the source
+  lookup, so unlike `WasCast(zone)` (frozen at cast time) it answers differently once the source
   moves; it works both at resolution and under projection. At resolution, and as the `condition` of
   a play grant (Uba Mask), the source must still be the **same object** (CR 400.7): one that left
   and came back, or that went from one listed zone to another, answers no, unless this same

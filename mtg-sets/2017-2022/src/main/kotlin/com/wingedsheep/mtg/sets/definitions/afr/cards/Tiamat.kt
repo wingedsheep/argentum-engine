@@ -21,7 +21,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * When Tiamat enters, if you cast it, search your library for up to five Dragon cards not named
  * Tiamat that each have different names, reveal them, put them into your hand, then shuffle.
  *
- * "If you cast it" is the [Conditions.WasCast] intervening-if (CR 603.4) — any zone counts, per the
+ * "If you cast it" is the [Conditions.YouCastIt] intervening-if (CR 603.4) — any zone counts, per the
  * ruling. The search is the Three Dreams pipeline: gather library Dragons `notNamed("Tiamat")` →
  * `chooseUpTo(5)` under [SelectionRestriction.OnePerCardName] → reveal into hand → shuffle.
  */
@@ -39,7 +39,7 @@ val Tiamat = card("Tiamat") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         effect = Effects.Pipeline {
             val searchable = gather(
                 CardSource.FromZone(

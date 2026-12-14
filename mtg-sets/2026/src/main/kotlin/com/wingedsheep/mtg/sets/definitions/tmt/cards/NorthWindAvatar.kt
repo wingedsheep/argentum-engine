@@ -19,7 +19,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
  * outside the game into your hand.
  *
  * A "wish" gated on an intervening-if cast clause: only the cast-from-hand (or any-zone) ETB
- * pays off, never a reanimation/token copy ([Conditions.WasCast], as on Sunderflock). The wish
+ * pays off, never a reanimation/token copy ([Conditions.YouCastIt], as on Sunderflock). The wish
  * itself is the Gather → Select → Move sideboard pipeline ([Patterns.Sideboard.wish]) over an
  * *any-card* filter — "a card you own from outside the game". Unlike the Burning Wish cycle this
  * card has **no "reveal that card" clause**, so the move is `revealed = false`; the chosen card
@@ -38,7 +38,7 @@ val NorthWindAvatar = card("North Wind Avatar") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         effect = Patterns.Sideboard.wish(GameObjectFilter.Any, revealed = false)
         description = "When this creature enters, if you cast it, you may put a card you own from outside the game into your hand."
     }

@@ -659,13 +659,13 @@ class DynamicAmountEvaluator(
             // means the player being measured, exactly as `ForEachPlayerEffect` does.
             is DynamicAmount.GreatestAmongPlayers ->
                 resolveUnifiedPlayerIds(state, amount.players, context, projectedState).maxOfOrNull { playerId ->
-                    evaluate(state, amount.inner, context.copy(controllerId = playerId), projectedState)
+                    evaluate(state, amount.inner, context.forIteratedPlayer(playerId), projectedState)
                 } ?: 0
 
             // The minimum twin: "the player who controls the fewest" (Balance).
             is DynamicAmount.LeastAmongPlayers ->
                 resolveUnifiedPlayerIds(state, amount.players, context, projectedState).minOfOrNull { playerId ->
-                    evaluate(state, amount.inner, context.copy(controllerId = playerId), projectedState)
+                    evaluate(state, amount.inner, context.forIteratedPlayer(playerId), projectedState)
                 } ?: 0
 
             // The number of colors in a player's commanders' color identity (CR 903.4) — the union
@@ -721,7 +721,7 @@ class DynamicAmountEvaluator(
                 val eval = conditions
                 val playerIds = resolveUnifiedPlayerIds(state, amount.scope, context, projectedState)
                 playerIds.count { playerId ->
-                    eval.evaluate(state, amount.condition, context.copy(controllerId = playerId))
+                    eval.evaluate(state, amount.condition, context.forIteratedPlayer(playerId))
                 }
             }
 

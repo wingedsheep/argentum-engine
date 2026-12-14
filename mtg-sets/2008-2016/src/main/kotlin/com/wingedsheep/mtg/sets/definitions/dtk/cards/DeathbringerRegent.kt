@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.dtk.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
@@ -20,7 +21,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * creatures on the battlefield, destroy all other creatures.
  *
  * Both halves of the intervening-if (CR 603.4) are checked when the trigger would fire and again
- * on resolution: [Conditions.WasCastFromHand] (Reiver Demon's cast-origin marker) and a count of
+ * on resolution: [Conditions.YouCastIt] (Reiver Demon's cast-origin marker) and a count of
  * creatures on the battlefield under any controller with the Regent itself excluded. The wipe is
  * [Effects.DestroyAll] over `Creature.notSourceItself()` (Myojin of Cleansing Fire's "all other
  * creatures") — it takes the five counted creatures with it, per the ruling.
@@ -40,7 +41,7 @@ val DeathbringerRegent = card("Deathbringer Regent") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         interveningIf = Conditions.All(
-            Conditions.WasCastFromHand,
+            Conditions.YouCastIt(Zone.HAND),
             Conditions.CompareAmounts(
                 DynamicAmounts.battlefield(Player.Each, GameObjectFilter.Creature, excludeSelf = true).count(),
                 ComparisonOperator.GTE,

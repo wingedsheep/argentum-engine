@@ -78,7 +78,10 @@
                     "to": "Battlefield"
                 },
                 "effect": "GrantPlayerProtection",
-                "interveningIf": "WasCast"
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                }
             },
             {
                 "id": "A-The One Ring:2",
@@ -18063,7 +18066,10 @@
                     "to": "Battlefield"
                 },
                 "effect": "GrantPlayerProtection",
-                "interveningIf": "WasCast"
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                }
             },
             {
                 "id": "The One Ring:2",

@@ -19,10 +19,9 @@ import com.wingedsheep.sdk.scripting.conditions.NotCondition
 import com.wingedsheep.sdk.scripting.conditions.NumberMatches
 import com.wingedsheep.sdk.scripting.conditions.NumberProperty
 import com.wingedsheep.sdk.scripting.conditions.WasCast as WasCastCondition
+import com.wingedsheep.sdk.scripting.conditions.hasOwner
 import com.wingedsheep.sdk.scripting.conditions.NoManaSpentToCast as NoManaSpentToCastCondition
 import com.wingedsheep.sdk.scripting.conditions.NoManaSpentToCastEntered as NoManaSpentToCastEnteredCondition
-import com.wingedsheep.sdk.scripting.conditions.WasCastFromHand as WasCastFromHandCondition
-import com.wingedsheep.sdk.scripting.conditions.WasCastFromZone as WasCastFromZoneCondition
 import com.wingedsheep.sdk.scripting.conditions.SourceInZone as SourceInZoneCondition
 import com.wingedsheep.sdk.scripting.conditions.WasKicked as WasKickedCondition
 import com.wingedsheep.sdk.scripting.conditions.BlightWasPaid as BlightWasPaidCondition
@@ -1032,12 +1031,26 @@ object Conditions {
     // =========================================================================
 
     /**
-     * If you cast this permanent (from any zone). False if it was put onto the
-     * battlefield by another effect (reanimation, tokens, "put onto the battlefield").
-     * Used for ETB triggers gated on "if you cast it" (e.g., Sunderflock).
+     * "If it was cast", by anyone and from anywhere (The Tarrasque, Doomsday Excruciator). False if it
+     * was put onto the battlefield by another effect (reanimation, tokens), and for a copy of a spell.
+     * Printed "if **you** cast it" is [YouCastIt].
      */
     val WasCast: ConditionInterface =
-        WasCastCondition
+        WasCastCondition()
+
+    /**
+     * "If you cast it" about the source (Sunderflock), or "if you cast it from your [zone]" when one is
+     * given: `YouCastIt(Zone.HAND)` is Phage the Untouchable's clause, negated. "You" is the source's
+     * controller, so it's false for a player who gained control of the spell on the stack, and a card
+     * cast from an opponent's hand isn't from yours. Also "if you cast this spell" on an instant or
+     * sorcery (addendum). About a separate permanent that entered it is [YouCastTriggeringEntity].
+     */
+    fun YouCastIt(zone: Zone? = null): ConditionInterface =
+        WasCastCondition(zone = zone, caster = Player.You, zoneOwner = yoursIfOwned(zone))
+
+    /** [Player.You] for a zone each player has their own of; null for a shared one ("cast it from exile"). */
+    private fun yoursIfOwned(zone: Zone?): Player? =
+        Player.You.takeIf { zone?.hasOwner == true }
 
     /**
      * "if it wasn't cast or no mana was spent to cast it" — the free-cast payoff clause.
@@ -1080,18 +1093,20 @@ object Conditions {
         com.wingedsheep.sdk.scripting.conditions.AnyEnteredOrWasCastFrom(Zone.GRAVEYARD)
 
     /**
-     * If this permanent was cast from your hand.
-     * Used for Phage the Untouchable.
+     * "If this spell was cast from your hand" (Approach of the Second Sun): whoever cast it, the card
+     * came from the hand of the player who controls it now. "If **you** cast it from your hand" is
+     * `YouCastIt(Zone.HAND)`.
      */
     val WasCastFromHand: ConditionInterface =
-        WasCastFromHandCondition
+        WasCastCondition(zone = Zone.HAND, zoneOwner = Player.You)
 
-    /**
-     * If this spell was cast from the specified zone.
-     * Used for flashback spells and other zone-dependent effects.
-     */
+    /** "If it was cast from your graveyard" (Rocket-Powered Goblin Glider). */
+    val WasCastFromYourGraveyard: ConditionInterface =
+        WasCastCondition(zone = Zone.GRAVEYARD, zoneOwner = Player.You)
+
+    /** "If this spell was cast from a [zone]", whoever cast it and whoever's zone it was. */
     fun WasCastFromZone(zone: Zone): ConditionInterface =
-        WasCastFromZoneCondition(zone)
+        WasCastCondition(zone = zone)
 
     /**
      * If the ability's source is *currently* in one of [zones] — a live lookup, unlike
@@ -1105,11 +1120,10 @@ object Conditions {
         SourceInZoneCondition(zones.toSet())
 
     /**
-     * If this spell was cast from a graveyard.
-     * Used for flashback bonus effects.
+     * "If this spell was cast from a graveyard" — flashback bonus effects (Increasing Devotion).
      */
     val WasCastFromGraveyard: ConditionInterface =
-        WasCastFromZoneCondition(Zone.GRAVEYARD)
+        WasCastCondition(zone = Zone.GRAVEYARD)
 
     /**
      * "If tribute wasn't paid" (CR 702.104b) — the intervening-if of a Tribute creature's enters
@@ -2926,11 +2940,13 @@ object Conditions {
      * "If you cast it" about the triggering entity (The Sibsig Ceremony), or "if you cast it from
      * your [zone]" when one is given — `YouCastTriggeringEntity(Zone.HAND)` is "if you cast it from
      * your hand" (Wild Pair). Negate it for "if you didn't cast it from your hand" (Chainer,
-     * Nightmare Adept), which also holds when the permanent wasn't cast at all. Sibling of [WasCast]
+     * Nightmare Adept), which also holds when the permanent wasn't cast at all. Sibling of [YouCastIt]
      * for triggers whose source is a separate permanent.
      */
     fun YouCastTriggeringEntity(zone: Zone? = null): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasCast(zone = zone, caster = Player.You)
+        com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasCast(
+            zone = zone, caster = Player.You, zoneOwner = yoursIfOwned(zone)
+        )
 
     /**
      * Intervening-if: "if no mana was spent to cast it" about the triggering spell (Boromir, Warden

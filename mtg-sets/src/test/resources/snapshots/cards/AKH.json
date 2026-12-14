@@ -446,7 +446,11 @@
                 "condition": {
                     "type": "All",
                     "conditions": [
-                        "WasCastFromHand",
+                        {
+                            "type": "WasCast",
+                            "zone": "Hand",
+                            "zoneOwner": "You"
+                        },
                         {
                             "type": "Compare",
                             "left": {

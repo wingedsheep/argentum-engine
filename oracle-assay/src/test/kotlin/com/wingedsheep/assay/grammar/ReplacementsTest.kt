@@ -404,7 +404,7 @@ class ReplacementsTest : StringSpec({
                         counterType = CounterType.DIVINITY,
                         count = 1,
                         selfOnly = true,
-                        condition = Conditions.WasCastFromHand,
+                        condition = Conditions.YouCastIt(Zone.HAND),
                     )
                 )
             )

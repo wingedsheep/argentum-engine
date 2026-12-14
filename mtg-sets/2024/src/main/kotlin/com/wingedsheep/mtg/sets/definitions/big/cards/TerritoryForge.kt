@@ -16,7 +16,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *  This artifact has all activated abilities of the exiled card."
  *
  * Implementation:
- *  - ETB trigger gated by an intervening-if [Conditions.WasCast] ("if you cast it"): exile
+ *  - ETB trigger gated by an intervening-if [Conditions.YouCastIt] ("if you cast it"): exile
  *    a target artifact or land, linking it to Territory Forge's `LinkedExileComponent`.
  *  - The static ability [HasAllActivatedAbilitiesOfCards] (`donors = LINKED_EXILE`) reads
  *    that linked-exile pile at activation-legality time and surfaces every activated ability of the
@@ -38,7 +38,7 @@ val TerritoryForge = card("Territory Forge") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         val exiled = target(TargetFilter.ArtifactOrLand)
         effect = Effects.ExileLinkedToSource(exiled)
     }

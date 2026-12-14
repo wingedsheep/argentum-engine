@@ -15211,7 +15211,10 @@
                 "interveningIf": {
                     "type": "All",
                     "conditions": [
-                        "WasCast",
+                        {
+                            "type": "WasCast",
+                            "caster": "You"
+                        },
                         {
                             "type": "Compare",
                             "left": {

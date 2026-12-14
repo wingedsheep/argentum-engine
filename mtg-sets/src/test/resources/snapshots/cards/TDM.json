@@ -7357,7 +7357,7 @@
                 "count": 1,
                 "selfOnly": true,
                 "condition": {
-                    "type": "WasCastFromZone",
+                    "type": "WasCast",
                     "zone": "Graveyard"
                 }
             }
@@ -7656,7 +7656,10 @@
                         }
                     ]
                 },
-                "interveningIf": "WasCast"
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                }
             }
         ]
     },
@@ -19508,7 +19511,10 @@
                         }
                     ]
                 },
-                "interveningIf": "WasCast"
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                }
             }
         ]
     },

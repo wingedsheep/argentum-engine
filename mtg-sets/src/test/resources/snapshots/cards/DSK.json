@@ -11005,7 +11005,10 @@
                         "amount": 5
                     }
                 },
-                "interveningIf": "WasCast"
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                }
             },
             {
                 "id": "Marina Vendrell's Grimoire:2",
@@ -14116,7 +14119,12 @@
                 "counterType": "MINUS_ONE_MINUS_ONE",
                 "count": 2,
                 "selfOnly": true,
-                "condition": "WasCastFromHand"
+                "condition": {
+                    "type": "WasCast",
+                    "zone": "Hand",
+                    "caster": "You",
+                    "zoneOwner": "You"
+                }
             }
         ]
     },
@@ -19229,7 +19237,7 @@
                 "count": 1,
                 "selfOnly": true,
                 "condition": {
-                    "type": "WasCastFromZone",
+                    "type": "WasCast",
                     "zone": "Graveyard"
                 }
             }

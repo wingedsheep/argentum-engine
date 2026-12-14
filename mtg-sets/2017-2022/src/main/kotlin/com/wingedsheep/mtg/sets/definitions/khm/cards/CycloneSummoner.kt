@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.khm.cards
 
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
@@ -16,7 +17,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
  * When this creature enters, if you cast it from your hand, return all permanents to their owners'
  * hands except for Giants, Wizards, and lands.
  *
- * The intervening-if is [Conditions.WasCastFromHand] (the Reiver Demon shape), so a reanimated or
+ * The intervening-if is [Conditions.YouCastIt] (the Reiver Demon shape), so a reanimated or
  * blinked Summoner bounces nothing. The sweep is [Patterns.Group.returnAllToHand] over nonland
  * permanents that are neither Giants nor Wizards, gathered across the whole battlefield and moved
  * to each card's owner's hand. The Summoner is itself a Giant Wizard, so it stays.
@@ -32,7 +33,7 @@ val CycloneSummoner = card("Cyclone Summoner") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCastFromHand
+        interveningIf = Conditions.YouCastIt(Zone.HAND)
         effect = Patterns.Group.returnAllToHand(
             GroupFilter(
                 GameObjectFilter.NonlandPermanent.notAnyOfSubtypes(listOf(Subtype.GIANT, Subtype.WIZARD))

@@ -16,7 +16,7 @@ import io.kotest.matchers.shouldBe
  * "This creature enters with two -1/-1 counters on it if you cast it from your hand."
  *
  * The conditional enter-with-counters is a replacement effect gated on
- * [com.wingedsheep.sdk.dsl.Conditions.WasCastFromHand]: a hand-cast enters with two -1/-1 counters
+ * [com.wingedsheep.sdk.dsl.Conditions.YouCastIt]: a hand-cast enters with two -1/-1 counters
  * (a 2/1), while a permanent put onto the battlefield without being cast from hand enters at full
  * 4/3.
  */

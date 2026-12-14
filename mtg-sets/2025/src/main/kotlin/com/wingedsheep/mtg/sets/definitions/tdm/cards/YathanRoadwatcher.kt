@@ -15,7 +15,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * When this creature enters, if you cast it, mill four cards. When you do, return target
  * creature card with mana value 3 or less from your graveyard to the battlefield.
  *
- * The "if you cast it" clause is an intervening-if ([Conditions.WasCast]) on the enters
+ * The "if you cast it" clause is an intervening-if ([Conditions.YouCastIt]) on the enters
  * trigger. The mill is non-optional, so the reflexive return ("When you do") always fires
  * — the player then targets a creature card with mana value 3 or less in their graveyard
  * to put onto the battlefield. If no such target exists the reflexive payoff is skipped.
@@ -31,7 +31,7 @@ val YathanRoadwatcher = card("Yathan Roadwatcher") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         effect = Effects.ReflexiveTrigger(
             action = Patterns.Library.mill(4),
             optional = false) {

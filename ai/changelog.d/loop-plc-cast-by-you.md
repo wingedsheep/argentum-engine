@@ -1,0 +1,1 @@
+- #5255 The AI holds an instant that only makes its creatures indestructible this turn (Unbreakable Formation) until removal or a fight threatens them, unless casting it now earns its addendum bonus, answers removal on its noncreature permanents with Heroic Intervention, and reads "you gain protection from everything" (The One Ring) as protection.

@@ -4391,7 +4391,10 @@
                         }
                     ]
                 },
-                "interveningIf": "WasCast",
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                },
                 "descriptionOverride": "When this creature enters, if you cast it, destroy all nonartifact creatures."
             }
         ]
@@ -7807,7 +7810,10 @@
                         "condition": {
                             "type": "All",
                             "conditions": [
-                                "WasCast",
+                                {
+                                    "type": "WasCast",
+                                    "caster": "You"
+                                },
                                 {
                                     "type": "Compare",
                                     "left": {
@@ -16744,7 +16750,7 @@
                 "count": 1,
                 "selfOnly": true,
                 "condition": {
-                    "type": "WasCastFromZone",
+                    "type": "WasCast",
                     "zone": "Graveyard"
                 }
             }

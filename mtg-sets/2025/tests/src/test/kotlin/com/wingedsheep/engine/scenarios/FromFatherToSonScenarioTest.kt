@@ -15,7 +15,7 @@ import io.kotest.matchers.shouldBe
  * Flashback {4}{W}{W}{W}
  *
  * The destination is chosen at resolution by where the spell was cast from
- * ([com.wingedsheep.sdk.scripting.conditions.WasCastFromZone] GRAVEYARD): hand on a normal cast,
+ * ([com.wingedsheep.sdk.dsl.Conditions.WasCastFromGraveyard]): hand on a normal cast,
  * battlefield on a flashback (graveyard) cast.
  */
 class FromFatherToSonScenarioTest : ScenarioTestBase() {

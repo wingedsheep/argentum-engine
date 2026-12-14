@@ -13075,7 +13075,8 @@
                 "interveningIf": {
                     "type": "TriggeringEntityWasCast",
                     "zone": "Graveyard",
-                    "caster": "You"
+                    "caster": "You",
+                    "zoneOwner": "You"
                 },
                 "descriptionOverride": "Whenever a creature enters, if it entered from your graveyard or you cast it from your graveyard, return this card from your graveyard to the battlefield tapped at the beginning of the next end step."
             }

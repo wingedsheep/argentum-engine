@@ -21,7 +21,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * copy without paying its mana cost.
  *
  * The Shiko, Paragon of the Way chain (exile → copy in exile → optional free cast) behind a
- * `Conditions.WasCast` intervening-if. The power cap rides on the target filter as
+ * `Conditions.YouCastIt()` intervening-if. The power cap rides on the target filter as
  * `manaValueAtMostDynamic(sourcePower())`, so it reads 2 when cast prototyped and 4 otherwise, and is
  * re-checked on resolution — the ruling that a lowered power makes the target illegal, so nothing is
  * exiled and no copy is made.
@@ -41,7 +41,7 @@ val ArcaneProxy = card("Arcane Proxy") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         val exiledCard = target(
             TargetFilter(
                 GameObjectFilter.InstantOrSorcery.ownedByYou()

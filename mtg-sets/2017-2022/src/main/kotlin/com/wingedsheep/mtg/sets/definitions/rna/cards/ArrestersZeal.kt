@@ -14,7 +14,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Target creature gets +2/+2 until end of turn.
  * Addendum — If you cast this spell during your main phase, that creature gains flying until end of turn.
  *
- * Addendum is checked at resolution: [Conditions.WasCast] excludes copies (never cast), and
+ * Addendum is checked at resolution: [Conditions.YouCastIt] excludes copies (never cast), and
  * [Conditions.IsYourMainPhase] reads the cast-time phase, since a phase only ends with an empty stack.
  */
 val ArrestersZeal = card("Arrester's Zeal") {
@@ -28,7 +28,7 @@ val ArrestersZeal = card("Arrester's Zeal") {
         val creature = target(TargetFilter.Creature)
 
         effect = Effects.ModifyStats(2, 2, creature) then Effects.If(
-            condition = Conditions.All(Conditions.WasCast, Conditions.IsYourMainPhase),
+            condition = Conditions.All(Conditions.YouCastIt(), Conditions.IsYourMainPhase),
             then = Effects.GrantKeyword(Keyword.FLYING, creature),
         )
     }

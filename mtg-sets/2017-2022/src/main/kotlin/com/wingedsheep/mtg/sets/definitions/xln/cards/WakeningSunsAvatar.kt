@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.xln.cards
 
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -14,7 +15,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
  *
  * When this creature enters, if you cast it from your hand, destroy all non-Dinosaur creatures.
  *
- * Reiver Demon's shape: the intervening-if is [Conditions.WasCastFromHand] on the enters trigger,
+ * Reiver Demon's shape: the intervening-if is [Conditions.YouCastIt] on the enters trigger,
  * so a reanimated or blinked Avatar gets no wipe. The wipe is [Effects.DestroyAll] over
  * `Creature.notSubtype(DINOSAUR)`; the Avatar is itself a Dinosaur and survives, as do your other
  * Dinosaurs.
@@ -29,7 +30,7 @@ val WakeningSunsAvatar = card("Wakening Sun's Avatar") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCastFromHand
+        interveningIf = Conditions.YouCastIt(Zone.HAND)
         effect = Effects.DestroyAll(
             filter = GameObjectFilter.Creature.notSubtype(Subtype.DINOSAUR)
         )

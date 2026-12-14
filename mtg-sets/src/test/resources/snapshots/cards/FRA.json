@@ -11461,7 +11461,10 @@
                     "type": "TargetOpponent",
                     "id": "t0"
                 },
-                "interveningIf": "WasCast"
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                }
             }
         ],
         "staticAbilities": [
@@ -13300,7 +13303,7 @@
                     "gate": {
                         "type": "Gate.WhenCondition",
                         "condition": {
-                            "type": "WasCastFromZone",
+                            "type": "WasCast",
                             "zone": "Graveyard"
                         }
                     },
@@ -18317,7 +18320,11 @@
             "type": "Gated",
             "gate": {
                 "type": "Gate.WhenCondition",
-                "condition": "WasCastFromHand"
+                "condition": {
+                    "type": "WasCast",
+                    "zone": "Hand",
+                    "zoneOwner": "You"
+                }
             },
             "then": {
                 "type": "DrawCards",
@@ -18482,7 +18489,10 @@
                     "id": "t0",
                     "onePerCardType": true
                 },
-                "interveningIf": "WasCast"
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                }
             }
         ]
     },

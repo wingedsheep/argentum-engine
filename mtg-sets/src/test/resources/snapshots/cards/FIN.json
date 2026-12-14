@@ -7132,7 +7132,7 @@
                     "gate": {
                         "type": "Gate.WhenCondition",
                         "condition": {
-                            "type": "WasCastFromZone",
+                            "type": "WasCast",
                             "zone": "Graveyard"
                         }
                     },
@@ -12979,7 +12979,7 @@
                     "gate": {
                         "type": "Gate.WhenCondition",
                         "condition": {
-                            "type": "WasCastFromZone",
+                            "type": "WasCast",
                             "zone": "Graveyard"
                         }
                     },
@@ -13227,23 +13227,8 @@
             {
                 "type": "MayCastFromGraveyard",
                 "filter": "artifact",
-                "lifeCost": 3
-            }
-        ],
-        "replacementEffects": [
-            {
-                "type": "EntersWithCounters",
-                "counterType": "FINALITY",
-                "count": 1,
-                "condition": {
-                    "type": "WasCastFromZone",
-                    "zone": "Graveyard"
-                },
-                "appliesTo": {
-                    "type": "ZoneChangeEvent",
-                    "filter": "artifact ctrl:you",
-                    "to": "Battlefield"
-                }
+                "lifeCost": 3,
+                "entersWithCounter": "FINALITY"
             }
         ]
     },
@@ -15460,7 +15445,7 @@
                     "gate": {
                         "type": "Gate.WhenCondition",
                         "condition": {
-                            "type": "WasCastFromZone",
+                            "type": "WasCast",
                             "zone": "Graveyard"
                         }
                     },
@@ -22237,7 +22222,7 @@
             "count": {
                 "type": "Conditional",
                 "condition": {
-                    "type": "WasCastFromZone",
+                    "type": "WasCast",
                     "zone": "Graveyard"
                 },
                 "ifTrue": {

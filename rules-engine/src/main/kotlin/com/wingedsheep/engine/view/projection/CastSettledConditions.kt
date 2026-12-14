@@ -19,8 +19,6 @@ import com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentWasLegendary
 import com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentWasSuspected
 import com.wingedsheep.sdk.scripting.conditions.SneakCostWasPaid
 import com.wingedsheep.sdk.scripting.conditions.WasCast
-import com.wingedsheep.sdk.scripting.conditions.WasCastFromHand
-import com.wingedsheep.sdk.scripting.conditions.WasCastFromZone
 import com.wingedsheep.sdk.scripting.conditions.WasKicked
 import com.wingedsheep.sdk.scripting.conditions.WaterbendWasPaid
 import com.wingedsheep.sdk.scripting.conditions.WebSlungCostWasPaid
@@ -35,7 +33,8 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
  * additional costs were paid, where it was cast from, the mana spent, the value of X, choices
  * locked in, and the snapshots of what was sacrificed or exiled to pay for it. Every player saw
  * those facts happen, and nothing between casting and resolution can change them, so naming the
- * branch they pick is neither a leak nor a guess.
+ * branch they pick is neither a leak nor a guess. ("If **you** cast it" also asks who controls the
+ * spell; that is just as public, and the text is rendered again when control of it changes.)
  *
  * Any other condition is shown in full ("If …, … . Otherwise, …"). It may read a hidden zone — a
  * hand, a library, a face-down card — whose answer would be told to every viewer through the stack
@@ -55,8 +54,8 @@ internal object CastSettledConditions {
         is NumberMatches -> isSettled(condition.amount)
         // Costs paid, and how the spell was cast.
         WasKicked, BlightWasPaid, WaterbendWasPaid, SneakCostWasPaid, WebSlungCostWasPaid,
-        MayhemCostWasPaid, Escaped, WasCast, WasCastFromHand, NoManaSpentToCast -> true
-        is WasCastFromZone, is ManaSpentToCastIncludes, is CastChoiceMade, is CastChoiceIs -> true
+        MayhemCostWasPaid, Escaped, NoManaSpentToCast -> true
+        is WasCast, is ManaSpentToCastIncludes, is CastChoiceMade, is CastChoiceIs -> true
         // Last-known snapshots of what paid the cost.
         SacrificedPermanentWasLegendary, SacrificedPermanentWasSuspected -> true
         is SacrificedPermanentHadSubtype, is ExiledAsCostHadSubtype -> true

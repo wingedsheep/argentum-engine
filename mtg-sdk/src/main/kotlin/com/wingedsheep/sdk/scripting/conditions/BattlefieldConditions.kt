@@ -66,31 +66,27 @@ data object TriggeringEntityWasHistoric : Condition {
  * stack doesn't alter. Null (the default) accepts anyone's cast, so negated it is "if it wasn't
  * cast" (Preston, the Vanisher).
  *
- * [zone] narrows it to a cast from one zone. Together with [caster] the zone is that player's own:
- * `Zone.HAND` and [Player.You] read "if you cast it from your hand", which a card cast from an
+ * [zone] narrows it to a cast from one zone and [zoneOwner] to that player's own: `Zone.HAND` with
+ * [Player.You] for both reads "if you cast it from your hand", which a card cast from an
  * opponent's hand (Sen Triplets) doesn't satisfy. Negated, that is Chainer, Nightmare Adept's "if
  * you didn't cast it from your hand", which holds for a creature cast from another zone, cast by
- * someone else, *and* not cast at all. Null accepts a cast from any zone. The engine records a cast
- * origin for hand, graveyard, library and exile; any other zone never matches.
+ * someone else, *and* not cast at all. The axes mean what they do on
+ * [com.wingedsheep.sdk.scripting.conditions.WasCast].
  *
  * Rechecked on resolution it reads last-known information if the permanent has left.
  */
 @SerialName("TriggeringEntityWasCast")
 @Serializable
-data class TriggeringEntityWasCast(val zone: Zone? = null, val caster: Player? = null) : Condition {
-    override val description: String = buildString {
-        append(if (caster == null) "if it was cast" else "if ${caster.description} cast it")
-        if (zone != null) {
-            append(" from ")
-            append(
-                when {
-                    caster == null || zone == Zone.EXILE -> zone.displayName
-                    caster == Player.You -> "your ${zone.noun}"
-                    else -> "their ${zone.noun}"
-                }
-            )
-        }
+data class TriggeringEntityWasCast(
+    val zone: Zone? = null,
+    val caster: Player? = null,
+    val zoneOwner: Player? = null
+) : Condition {
+    init {
+        require(zoneOwner == null || zone?.hasOwner == true) { "zoneOwner needs a zone each player has their own of" }
     }
+
+    override val description: String = "if " + describeCast("it", zone, caster, zoneOwner)
 }
 
 /**

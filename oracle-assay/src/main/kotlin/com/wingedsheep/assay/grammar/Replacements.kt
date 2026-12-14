@@ -253,8 +253,8 @@ object Replacements {
      * The condition a self-entry replacement trails — [Conditions.condition] plus the two clauses
      * whose "it" is the entering permanent itself.
      *
-     * "if you cast it" (`WasCast`, Nine-Lives Familiar) and "if you cast it from your hand"
-     * (`WasCastFromHand`, the Myojin, Patched Plaything) live here rather than in the shared
+     * "if you cast it" (`YouCastIt()`, Nine-Lives Familiar) and "if you cast it from your hand"
+     * (`YouCastIt(Zone.HAND)`, the Myojin, Patched Plaything) live here rather than in the shared
      * vocabulary because the pronoun is positional. In this sentence it can only be the source, but
      * in a trigger whose event names a filter it is the object that matched — The Sibsig Ceremony's
      * "Whenever a creature you control enters, if you cast it" is `TriggeringEntityWasCast`, and Wild
@@ -264,8 +264,8 @@ object Replacements {
     private val conditionalEntry: Phrase<Condition> = oneOf(
         "an entry condition",
         Conditions.condition,
-        constant("you cast it", SdkConditions.WasCast),
-        constant("you cast it from your hand", SdkConditions.WasCastFromHand),
+        constant("you cast it", SdkConditions.YouCastIt()),
+        constant("you cast it from your hand", SdkConditions.YouCastIt(Zone.HAND)),
     )
 
     /**

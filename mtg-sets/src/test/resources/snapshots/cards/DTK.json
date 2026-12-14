@@ -2912,7 +2912,12 @@
                 "interveningIf": {
                     "type": "All",
                     "conditions": [
-                        "WasCastFromHand",
+                        {
+                            "type": "WasCast",
+                            "zone": "Hand",
+                            "caster": "You",
+                            "zoneOwner": "You"
+                        },
                         {
                             "type": "Compare",
                             "left": {

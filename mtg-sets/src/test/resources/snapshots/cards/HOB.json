@@ -8384,7 +8384,7 @@
                     "gate": {
                         "type": "Gate.WhenCondition",
                         "condition": {
-                            "type": "WasCastFromZone",
+                            "type": "WasCast",
                             "zone": "Graveyard"
                         }
                     },
@@ -9503,7 +9503,7 @@
             "gate": {
                 "type": "Gate.WhenCondition",
                 "condition": {
-                    "type": "WasCastFromZone",
+                    "type": "WasCast",
                     "zone": "Graveyard"
                 }
             },
@@ -13775,7 +13775,7 @@
             "gate": {
                 "type": "Gate.WhenCondition",
                 "condition": {
-                    "type": "WasCastFromZone",
+                    "type": "WasCast",
                     "zone": "Graveyard"
                 }
             },

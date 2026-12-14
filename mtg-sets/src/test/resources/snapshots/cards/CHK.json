@@ -10067,7 +10067,12 @@
                 "counterType": "DIVINITY",
                 "count": 1,
                 "selfOnly": true,
-                "condition": "WasCastFromHand"
+                "condition": {
+                    "type": "WasCast",
+                    "zone": "Hand",
+                    "caster": "You",
+                    "zoneOwner": "You"
+                }
             }
         ]
     },
@@ -10168,7 +10173,12 @@
                 "counterType": "DIVINITY",
                 "count": 1,
                 "selfOnly": true,
-                "condition": "WasCastFromHand"
+                "condition": {
+                    "type": "WasCast",
+                    "zone": "Hand",
+                    "caster": "You",
+                    "zoneOwner": "You"
+                }
             }
         ]
     },
@@ -10274,7 +10284,12 @@
                 "counterType": "DIVINITY",
                 "count": 1,
                 "selfOnly": true,
-                "condition": "WasCastFromHand"
+                "condition": {
+                    "type": "WasCast",
+                    "zone": "Hand",
+                    "caster": "You",
+                    "zoneOwner": "You"
+                }
             }
         ]
     },
@@ -10394,7 +10409,12 @@
                 "counterType": "DIVINITY",
                 "count": 1,
                 "selfOnly": true,
-                "condition": "WasCastFromHand"
+                "condition": {
+                    "type": "WasCast",
+                    "zone": "Hand",
+                    "caster": "You",
+                    "zoneOwner": "You"
+                }
             }
         ]
     },
@@ -10479,7 +10499,12 @@
                 "counterType": "DIVINITY",
                 "count": 1,
                 "selfOnly": true,
-                "condition": "WasCastFromHand"
+                "condition": {
+                    "type": "WasCast",
+                    "zone": "Hand",
+                    "caster": "You",
+                    "zoneOwner": "You"
+                }
             }
         ]
     },

@@ -509,6 +509,10 @@ object AiReadingAudit {
                             // Indestructible until end of turn (Renegade's Getaway): the same hold,
                             // whatever permanent rider (a Servo) rides beside it.
                             (ExpiringGrantWindow.shieldsFromDestructionThisTurn(leaf) && IntentTag.PROTECTION in intent.tags) ||
+                            // The same over our creatures (Unbreakable Formation), with what its addendum
+                            // hands those creatures: HoldPolicy lets the cast go while that extra is live.
+                            (IntentTag.PROTECTION in intent.tags && leaf is ForEachEffect &&
+                                ExpiringGrantWindow.groupShields(spell).any { it == (leaf.space as? IterationSpace.Group)?.filter }) ||
                             // A shield from opposing spells for the turn (Autumn's Veil, Veil of
                             // Summer's uncounterable half): HoldPolicy holds it for the counter or
                             // removal it answers.

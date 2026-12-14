@@ -5553,7 +5553,7 @@
             "gate": {
                 "type": "Gate.WhenCondition",
                 "condition": {
-                    "type": "WasCastFromZone",
+                    "type": "WasCast",
                     "zone": "Graveyard"
                 }
             },
@@ -5667,7 +5667,7 @@
             "gate": {
                 "type": "Gate.WhenCondition",
                 "condition": {
-                    "type": "WasCastFromZone",
+                    "type": "WasCast",
                     "zone": "Graveyard"
                 }
             },
@@ -5775,7 +5775,7 @@
             "count": {
                 "type": "Conditional",
                 "condition": {
-                    "type": "WasCastFromZone",
+                    "type": "WasCast",
                     "zone": "Graveyard"
                 },
                 "ifTrue": {
@@ -5829,7 +5829,7 @@
             "gate": {
                 "type": "Gate.WhenCondition",
                 "condition": {
-                    "type": "WasCastFromZone",
+                    "type": "WasCast",
                     "zone": "Graveyard"
                 }
             },
@@ -5894,7 +5894,7 @@
             "gate": {
                 "type": "Gate.WhenCondition",
                 "condition": {
-                    "type": "WasCastFromZone",
+                    "type": "WasCast",
                     "zone": "Graveyard"
                 }
             },

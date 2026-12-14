@@ -11,7 +11,7 @@ import com.wingedsheep.sdk.scripting.GrantMayCastFromLinkedExile
 /**
  * Null Summoner (Reality Fracture #142) — {2}{U}{B} Creature — Human Warlock 4/2.
  *
- * - The enters trigger is gated by an intervening "if you cast it" ([Conditions.WasCast]). It
+ * - The enters trigger is gated by an intervening "if you cast it" ([Conditions.YouCastIt]). It
  *   reveals the target opponent's hand, you choose a nonland card, and that card is exiled
  *   *linked to Null Summoner* (`linkToSource = true`), which is what "the exiled card" names.
  * - The threshold line is a [GrantMayCastFromLinkedExile] static wrapped in a
@@ -32,7 +32,7 @@ val NullSummoner = card("Null Summoner") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         val opponent = target(Targets.Opponent)
         effect = Patterns.Hand.revealHandAndExileChosen(target = opponent, linkToSource = true)
     }

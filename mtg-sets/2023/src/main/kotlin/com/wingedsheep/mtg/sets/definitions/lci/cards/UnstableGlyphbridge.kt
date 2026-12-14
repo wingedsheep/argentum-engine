@@ -41,7 +41,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  *    is interleaved per player rather than "all choices, then one simultaneous destruction" —
  *    identical outcomes except for exotic cross-player P/T dependencies mid-resolution and
  *    dies-trigger batching.
- *  - **"if you cast it"** — [Conditions.WasCast] as the trigger's intervening-if: false whenever
+ *  - **"if you cast it"** — [Conditions.YouCastIt] as the trigger's intervening-if: false whenever
  *    the permanent was put onto the battlefield without being cast, which is exactly the craft
  *    return (and any reanimation/blink), so the wipe only fires on a cast.
  *  - **Craft with artifact {3}{W}{W}** — exact-count craft (`minCount = 1, maxCount = 1`) via the
@@ -80,7 +80,7 @@ private val UnstableGlyphbridgeFront = card("Unstable Glyphbridge") {
     // 2 or less that player controls. Then destroy all creatures except creatures chosen this way.
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         effect = Effects.ForEachPlayer(
             players = Player.ActivePlayerFirst,
             Effects.Pipeline {

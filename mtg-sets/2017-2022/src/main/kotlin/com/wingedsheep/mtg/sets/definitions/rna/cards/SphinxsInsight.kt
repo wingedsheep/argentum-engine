@@ -21,7 +21,7 @@ val SphinxsInsight = card("Sphinx's Insight") {
 
     spell {
         effect = Effects.DrawCards(2) then Effects.If(
-            condition = Conditions.All(Conditions.WasCast, Conditions.IsYourMainPhase),
+            condition = Conditions.All(Conditions.YouCastIt(), Conditions.IsYourMainPhase),
             then = Effects.GainLife(2),
         )
     }

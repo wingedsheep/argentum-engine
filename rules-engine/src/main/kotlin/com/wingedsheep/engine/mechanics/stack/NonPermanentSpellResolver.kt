@@ -510,11 +510,13 @@ internal class NonPermanentSpellResolver(
         val selfLibraryPlacement = resolvedScript?.selfLibraryPlacementOnResolve
         val selfToLibrary = selfLibraryPlacement != null
         val selfShuffleIntoLibrary = selfLibraryPlacement == ZonePlacement.Shuffled
-        // Rebound (CR 702.88): a spell cast from hand that has rebound (printed or granted) exiles
-        // on resolution instead of going to the graveyard, and arms a next-upkeep free recast.
+        // Rebound (CR 702.88a): a spell cast from its controller's own hand that has rebound (printed
+        // or granted) exiles on resolution instead of going to the graveyard, and arms a next-upkeep
+        // free recast.
         // Rebound replaces "put it into its owner's graveyard" too, so a spell that exiles itself
         // (plainly, or suspended with time counters) gives it nothing to replace.
         val reboundExile = !cipherExile && !selfExile && spellComponent.castFromZone == Zone.HAND &&
+            newState.getEntity(spellId)?.get<CardComponent>()?.ownerId == spellComponent.casterId &&
             spellHasRebound(newState, spellId, cardDef)
         // Not a plain priority order, because the underlying replacements aren't totally ordered:
         // the rider loses to the printed self-shuffle clause, the self-shuffle clause loses to

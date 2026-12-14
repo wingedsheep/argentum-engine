@@ -16,7 +16,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * {1}{U/R}{U/R} · Legendary Creature — Elemental Otter · 3/2
  *
  * Companion — singleton among nonland cards ([CompanionCondition.DistinctNames] over Nonland).
- * "If you cast it" is the any-zone [Conditions.WasCast] intervening-if; the copy targets any
+ * "If you cast it" is the any-zone [Conditions.YouCastIt] intervening-if; the copy targets any
  * instant or sorcery spell you control (with or without targets) and may be retargeted.
  */
 val LutriTheSpellchaser = card("Lutri, the Spellchaser") {
@@ -37,7 +37,7 @@ val LutriTheSpellchaser = card("Lutri, the Spellchaser") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         val spell = target(TargetFilter.InstantOrSorcerySpellOnStack.youControl())
         effect = Effects.CopyTargetSpell(target = spell)
         description = "When Lutri enters, if you cast it, copy target instant or sorcery spell you control. " +

@@ -17,7 +17,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Addendum — If you cast this spell during your main phase, tap that creature and it doesn't
  * untap during its controller's next untap step.
  *
- * Addendum is checked at resolution: [Conditions.WasCast] excludes copies (never cast), and
+ * Addendum is checked at resolution: [Conditions.YouCastIt] excludes copies (never cast), and
  * [Conditions.IsYourMainPhase] reads the cast-time phase, since a phase only ends with an empty stack.
  */
 val CodeOfConstraint = card("Code of Constraint") {
@@ -34,7 +34,7 @@ val CodeOfConstraint = card("Code of Constraint") {
         effect = Effects.ModifyStats(-4, 0, creature) then
             Effects.DrawCards(1) then
             Effects.If(
-                condition = Conditions.All(Conditions.WasCast, Conditions.IsYourMainPhase),
+                condition = Conditions.All(Conditions.YouCastIt(), Conditions.IsYourMainPhase),
                 then = Effects.Tap(creature) then Effects.GrantKeyword(
                     AbilityFlag.DOESNT_UNTAP,
                     creature,

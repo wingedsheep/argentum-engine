@@ -17,7 +17,7 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
  * Trample, haste
  * When this creature enters, if you cast it, create two tokens that are copies of it.
  *
- * "If you cast it" is a genuine intervening-if (CR 603.4) on [Conditions.WasCast] — from any zone,
+ * "If you cast it" is a genuine intervening-if (CR 603.4) on [Conditions.YouCastIt] — from any zone,
  * so the token copies (which weren't cast) never re-trigger it. The copies take the permanent's
  * copiable values, which for a prototyped Battalion are its prototype mana cost, color and 2/2 size
  * (ruling): the prototyped permanent's `CardComponent` carries those, and
@@ -39,7 +39,7 @@ val SkitterbeamBattalion = card("Skitterbeam Battalion") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         effect = Effects.CreateTokenCopyOfSelf(count = 2)
         description = "When this creature enters, if you cast it, create two tokens that are copies of it."
     }

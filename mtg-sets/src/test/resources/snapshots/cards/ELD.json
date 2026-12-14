@@ -5360,7 +5360,12 @@
                     "tokenType": "Food",
                     "count": 3
                 },
-                "interveningIf": "WasCastFromHand"
+                "interveningIf": {
+                    "type": "WasCast",
+                    "zone": "Hand",
+                    "caster": "You",
+                    "zoneOwner": "You"
+                }
             }
         ],
         "activatedAbilities": [

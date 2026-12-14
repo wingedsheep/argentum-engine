@@ -24,7 +24,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * {3}{R}: Dragons you control get +2/+0 until end of turn.
  *
  * The ETB is an intervening-if (CR 603.4): `interveningIf` gates on both "if you cast them"
- * ([Conditions.WasCast]) and the graveyard count, checked when the ability would trigger and again
+ * ([Conditions.YouCastIt]) and the graveyard count, checked when the ability would trigger and again
  * on resolution. The copy uses the new `removeLegendary` clause on [Effects.CreateTokenCopyOfSelf]
  * ("except it's not legendary"). "Dragon and/or Lesson cards" is a single subtype-OR filter, so a
  * card that is both is still counted once.
@@ -46,7 +46,7 @@ val RanAndShaw = card("Ran and Shaw") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         interveningIf = Conditions.All(
-            Conditions.WasCast,
+            Conditions.YouCastIt(),
             Conditions.CardsInGraveyardMatchingAtLeast(3, GameObjectFilter.Any.withAnySubtype("Dragon", "Lesson")),
         )
         effect = Effects.CreateTokenCopyOfSelf(removeLegendary = true)

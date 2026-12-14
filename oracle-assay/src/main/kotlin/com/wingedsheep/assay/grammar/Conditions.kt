@@ -165,7 +165,7 @@ object Conditions {
         // "When ~ enters, if you didn't cast it from your hand, …" — Phage the Untouchable. The
         // pronoun is the source and the whole clause is one named SDK condition, so there is nothing
         // to slot.
-        constant("you didn't cast it from your hand", SdkConditions.Not(SdkConditions.WasCastFromHand)),
+        constant("you didn't cast it from your hand", SdkConditions.Not(SdkConditions.YouCastIt(Zone.HAND))),
         existence("you control {filter}", "you control a permanent") { SdkConditions.YouControl(it) },
         existence("an opponent controls {filter}", "an opponent controls a permanent") {
             SdkConditions.OpponentControls(it)

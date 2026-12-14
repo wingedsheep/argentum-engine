@@ -302,7 +302,7 @@ class CastZoneResolver(
      * cost (evoke, dash, …) is still cast through the grant: retrace is not an alternative cost
      * (CR 702.81a), so the two combine. Kept in step with `CastValidator.castSource`'s route order.
      */
-    private fun castGoesThroughOwnRoute(state: GameState, action: CastSpell, cardComponent: CardComponent): Boolean {
+    fun castGoesThroughOwnRoute(state: GameState, action: CastSpell, cardComponent: CardComponent): Boolean {
         val playerId = action.playerId
         val cardId = action.cardId
         if (action.useAlternativeCost) {

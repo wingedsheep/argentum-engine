@@ -12,9 +12,8 @@ import io.kotest.matchers.shouldBe
  * Scenario test for Leonardo, Sewer Samurai (TMT) — casting a small creature from your graveyard
  * via Leonardo's permission makes it enter with a finality counter.
  *
- * Exercises the non-self `EntersWithCounters(FINALITY, condition = WasCastFromGraveyard)`:
- * Leonardo's `selfOnly = false` replacement must evaluate the cast-from-graveyard status of the
- * *entering* creature (the fix in EntersWithReplacements.applyGlobal).
+ * Exercises [com.wingedsheep.sdk.scripting.MayCastFromGraveyard]'s `entersWithCounter` rider, which
+ * follows the cast rather than Leonardo.
  */
 class LeonardoSewerSamuraiScenarioTest : ScenarioTestBase() {
 

@@ -11855,7 +11855,10 @@
                         "tap": false
                     }
                 },
-                "interveningIf": "WasCast",
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                },
                 "descriptionOverride": "When Zacama enters, if you cast it, untap all lands you control."
             }
         ],

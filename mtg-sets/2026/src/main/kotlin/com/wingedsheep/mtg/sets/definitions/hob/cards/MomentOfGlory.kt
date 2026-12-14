@@ -22,8 +22,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *
  * Modeling notes:
  *  - The bonus clause is "cast from *a* graveyard", not "cast with flashback" — any
- *    graveyard-cast path turns it on, which is exactly [Conditions.WasCastFromGraveyard]
- *    (`WasCastFromZoneCondition(Zone.GRAVEYARD)`), not a flashback-specific test.
+ *    graveyard-cast path turns it on, which is exactly [Conditions.WasCastFromGraveyard],
+ *    not a flashback-specific test.
  *  - "Each **other** creature you control" is other than the *target*, so the group uses
  *    [GroupFilter.otherThanTarget] — `ForEachExecutor` drops the spell's first chosen
  *    target from the iteration set. Without it the target would get two counters.

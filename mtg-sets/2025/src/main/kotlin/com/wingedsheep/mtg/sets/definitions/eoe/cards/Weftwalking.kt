@@ -20,7 +20,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * then draw seven cards.
  * The first spell each player casts during each of their turns may be cast without paying its mana cost.
  *
- * - The ETB is an intervening-if trigger ([Conditions.WasCast]) — only fires when Weftwalking is cast,
+ * - The ETB is an intervening-if trigger ([Conditions.YouCastIt]) — only fires when Weftwalking is cast,
  *   not when put onto the battlefield by reanimation or similar non-cast means.
  * - The static grants every player a "may cast without paying its mana cost" alternative on the first
  *   spell they cast during each of their own turns. Engine wiring lives in
@@ -36,7 +36,7 @@ val Weftwalking = card("Weftwalking") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         effect = Effects.Pipeline {
             // Gather hand + graveyard in a single pass (one combined "shuffle ... into your library"
             // event per oracle text) and shuffle the result into the controller's library.

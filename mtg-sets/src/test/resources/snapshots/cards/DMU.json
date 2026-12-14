@@ -1853,7 +1853,10 @@
                     },
                     "id": "t0"
                 },
-                "interveningIf": "WasCast"
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                }
             }
         ]
     },
@@ -14479,10 +14482,19 @@
                     "gate": {
                         "type": "Gate.WhenCondition",
                         "condition": {
-                            "type": "IsInPhase",
-                            "phases": [
-                                "PRECOMBAT_MAIN",
-                                "POSTCOMBAT_MAIN"
+                            "type": "All",
+                            "conditions": [
+                                {
+                                    "type": "WasCast",
+                                    "caster": "You"
+                                },
+                                {
+                                    "type": "IsInPhase",
+                                    "phases": [
+                                        "PRECOMBAT_MAIN",
+                                        "POSTCOMBAT_MAIN"
+                                    ]
+                                }
                             ]
                         }
                     },

@@ -2,11 +2,9 @@ package com.wingedsheep.mtg.sets.definitions.tmt.cards
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.sneak
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
 
@@ -37,21 +35,11 @@ val LeonardoSewerSamurai = card("Leonardo, Sewer Samurai") {
     staticAbility {
         ability = MayCastFromGraveyard(
             filter = GameObjectFilter.Creature.powerOrToughnessAtMost(1),
-            duringYourTurnOnly = true
+            duringYourTurnOnly = true,
+            // "If you cast a spell this way, that creature enters with a finality counter on it."
+            entersWithCounter = CounterType.FINALITY
         )
     }
-
-    // Creatures you control cast from the graveyard (the only graveyard-cast permission here is
-    // Leonardo's) enter with a finality counter. selfOnly = false applies the replacement to the
-    // *other* creature it casts; WasCastFromGraveyard is evaluated against that entering creature.
-    replacementEffect(
-        EntersWithCounters(
-            counterType = CounterType.FINALITY,
-            count = 1,
-            selfOnly = false,
-            condition = Conditions.WasCastFromGraveyard
-        )
-    )
 
     metadata {
         rarity = Rarity.MYTHIC

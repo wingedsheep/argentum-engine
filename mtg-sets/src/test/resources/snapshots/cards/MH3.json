@@ -761,7 +761,12 @@
                             "type": "Gated",
                             "gate": {
                                 "type": "Gate.WhenCondition",
-                                "condition": "WasCastFromHand"
+                                "condition": {
+                                    "type": "WasCast",
+                                    "zone": "Hand",
+                                    "caster": "You",
+                                    "zoneOwner": "You"
+                                }
                             },
                             "then": {
                                 "type": "Composite",

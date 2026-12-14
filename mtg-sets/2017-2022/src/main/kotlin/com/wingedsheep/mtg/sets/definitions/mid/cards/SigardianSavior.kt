@@ -20,7 +20,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * When this creature enters, if you cast it, return up to two target creature cards with mana value
  * 2 or less from your graveyard to the battlefield.
  *
- * `Conditions.WasCast` intervening-if over an "up to two target" graveyard requirement
+ * `Conditions.YouCastIt()` intervening-if over an "up to two target" graveyard requirement
  * (`TargetObject(count = 2, optional = true)`), each returned independently by
  * [Effects.ForEachTarget] — the Dewdrop Cure shape on an ETB trigger.
  */
@@ -37,7 +37,7 @@ val SigardianSavior = card("Sigardian Savior") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         target = TargetObject(
             count = 2,
             optional = true,

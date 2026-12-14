@@ -10842,7 +10842,11 @@
                         "WasCast",
                         {
                             "type": "Not",
-                            "condition": "WasCastFromHand"
+                            "condition": {
+                                "type": "WasCast",
+                                "zone": "Hand",
+                                "zoneOwner": "You"
+                            }
                         }
                     ]
                 }

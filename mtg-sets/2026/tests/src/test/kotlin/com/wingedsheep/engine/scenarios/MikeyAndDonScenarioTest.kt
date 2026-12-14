@@ -17,7 +17,7 @@ import io.kotest.matchers.shouldBe
  * library via Mikey & Don's permission enters with an additional +1/+1 counter.
  *
  * Exercises the new CastFromLibraryComponent: a spell cast with castFromZone == LIBRARY is
- * marked, and a selfOnly = false EntersWithCounters gated on WasCastFromZone(LIBRARY) puts the
+ * marked, and a selfOnly = false EntersWithCounters gated on YouCastIt(Zone.LIBRARY) puts the
  * counter on the entering creature.
  */
 class MikeyAndDonScenarioTest : FunSpec({

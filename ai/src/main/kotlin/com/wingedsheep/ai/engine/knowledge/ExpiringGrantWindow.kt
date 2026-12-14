@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine.knowledge
 
+import com.wingedsheep.engine.handlers.effects.composite.asConditional
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
 import com.wingedsheep.sdk.scripting.effects.GrantSpellsCantBeCounteredEffect
@@ -2194,6 +2195,41 @@ internal object ExpiringGrantWindow {
     fun shieldsFromDestructionThisTurn(effect: Effect): Boolean =
         effect is GrantKeywordEffect && effect.duration == Duration.EndOfTurn &&
             effect.keyword == Keyword.INDESTRUCTIBLE.name
+
+    /**
+     * The groups of ours a spell shields from destruction until end of turn, when that is all it
+     * surely does: "creatures you control gain indestructible until end of turn" (Unbreakable
+     * Formation, Flawless Maneuver). Empty when any unconditional step outlives the turn or isn't
+     * read here — Grand Crescendo's tokens are worth a cast with nothing to shield. A step behind an
+     * "if" (an addendum) is left out: whether it happens is asked when the cast is judged.
+     * Public for [HoldPolicy] and the AI card-reading audit.
+     */
+    fun groupShields(effect: Effect): List<GroupFilter> {
+        fun steps(step: Effect): List<Effect> = when {
+            step is CompositeEffect -> step.effects.flatMap(::steps)
+            step.asConditional() != null -> emptyList()
+            else -> listOf(step)
+        }
+        val unconditional = steps(effect)
+        val groups = unconditional.map { step ->
+            val each = step as? ForEachEffect ?: return emptyList()
+            val group = (each.space as? IterationSpace.Group)?.filter ?: return emptyList()
+            val body = EffectWalker.leaves(each.body)
+            if (!isOurPlainGroup(group) || !body.all(::isExpiringGrant)) return emptyList()
+            group.takeIf { body.any(::shieldsFromDestructionThisTurn) }
+        }
+        return groups.filterNotNull()
+    }
+
+    private fun isExpiringGrant(effect: Effect): Boolean =
+        (effect is GrantKeywordEffect && effect.duration == Duration.EndOfTurn) ||
+            (effect is ModifyStatsEffect && effect.duration == Duration.EndOfTurn)
+
+    /** The permanents [groups] cover on this board; empty when the catalog can't evaluate the filter. */
+    fun coveredBy(state: GameState, playerId: EntityId, groups: List<GroupFilter>, intents: IntentCatalog): Set<EntityId> =
+        groups.flatMapTo(mutableSetOf()) {
+            groupMembers(state, state.projectedState, playerId, it, sourceId = null, intents, creaturesOnly = false).orEmpty()
+        }
 
     /**
      * Whether [effect] shields our side from opposing spells until end of turn — "spells you control
