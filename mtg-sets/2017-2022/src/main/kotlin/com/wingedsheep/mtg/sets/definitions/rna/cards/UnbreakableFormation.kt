@@ -37,7 +37,7 @@ val UnbreakableFormation = card("Unbreakable Formation") {
             yourCreatures,
             Effects.GrantKeyword(Keyword.INDESTRUCTIBLE, EffectTarget.IterationEntity),
         ) then Effects.If(
-            condition = Conditions.All(Conditions.WasCast, Conditions.IsYourMainPhase),
+            condition = Conditions.All(Conditions.YouCastIt(), Conditions.IsYourMainPhase),
             then = Effects.ForEachInGroup(
                 yourCreatures,
                 Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.IterationEntity) then

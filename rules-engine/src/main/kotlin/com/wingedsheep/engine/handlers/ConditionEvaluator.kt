@@ -11,8 +11,8 @@ import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.state.components.battlefield.AbilityActivatedThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
-import com.wingedsheep.engine.state.components.battlefield.CastFromHandComponent
 import com.wingedsheep.engine.state.components.battlefield.WasCastComponent
+import com.wingedsheep.engine.state.components.stack.castFromZoneOf
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.EnteredThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent
@@ -106,11 +106,7 @@ import com.wingedsheep.sdk.scripting.conditions.CastChoiceIs
 import com.wingedsheep.engine.state.components.battlefield.CastForImpendingComponent
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.conditions.WasCast
-import com.wingedsheep.sdk.scripting.conditions.WasCastFromHand
 import com.wingedsheep.sdk.scripting.conditions.SourceInZone
-import com.wingedsheep.sdk.scripting.conditions.WasCastFromZone
-import com.wingedsheep.engine.state.components.battlefield.CastFromGraveyardComponent
-import com.wingedsheep.engine.state.components.battlefield.CastFromLibraryComponent
 import com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentHadSubtype
 import com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentWasLegendary
 import com.wingedsheep.sdk.scripting.conditions.SacrificedPermanentWasSuspected
@@ -394,9 +390,7 @@ class ConditionEvaluator(
             TriggeringSpellHasSingleTarget,
             is TriggeringSpellManaSpentAtLeast,
             VoidCondition,
-            WasCast,
-            WasCastFromHand,
-            is WasCastFromZone,
+            is WasCast,
             WasKicked,
             WaterbendWasPaid,
             WebSlungCostWasPaid,
@@ -440,9 +434,9 @@ class ConditionEvaluator(
             // "If you cast it" / "as long as it was cast" (The Tarrasque): a resolving spell knows
             // its cast zone; a permanent carries the cast-origin marker stamped as it resolved, so
             // a static gate reads the same answer under projection.
-            is WasCast -> evaluateWasCast(state, ctx.castFromZone(), ctx.sourceId, ctx.departedSourceSnapshot())
-            is WasCastFromHand -> evaluateWasCastFromZone(state, Zone.HAND, ctx.castFromZone(), ctx.sourceId, ctx.departedSourceSnapshot())
-            is WasCastFromZone -> evaluateWasCastFromZone(state, condition.zone, ctx.castFromZone(), ctx.sourceId, ctx.departedSourceSnapshot())
+            is WasCast -> castOriginMatches(
+                state, sourceCastOrigin(state, ctx), condition.zone, condition.caster, condition.zoneOwner, ctx
+            )
 
             // CR 805 — "your turn" is the active team's turn for every member of that team.
             is IsYourTurn -> ctx.controllerId?.let { state.isActiveTurnFor(it) } ?: false
@@ -1860,10 +1854,6 @@ class ConditionEvaluator(
         return count > 0
     }
 
-    /** The zone a resolving spell was cast from; null under projection, which only sees permanents. */
-    private fun ConditionEvaluationContext.castFromZone(): Zone? =
-        (this as? ConditionEvaluationContext.Resolution)?.effectContext?.castFromZone
-
     /**
      * The resolving ability's snapshot of its source as it left the battlefield, when it has left
      * since the ability triggered or was activated (CR 608.2h); null while the source is still the
@@ -1873,23 +1863,55 @@ class ConditionEvaluator(
         (this as? ConditionEvaluationContext.Resolution)?.effectContext?.lastKnownSourceSnapshot
             ?.takeIf { it.entityId == sourceId }
 
-    private fun evaluateWasCast(
+    /** How an object was cast: where from (null when not recorded), by whom, and whose card it is. */
+    private data class CastOrigin(val zone: Zone?, val castBy: EntityId?, val ownerId: EntityId?)
+
+    /** How the source was cast, or null if it wasn't. */
+    private fun sourceCastOrigin(state: GameState, ctx: ConditionEvaluationContext): CastOrigin? {
+        val effectContext = (ctx as? ConditionEvaluationContext.Resolution)?.effectContext
+        val departed = ctx.departedSourceSnapshot()
+        // A resolving spell carries its own cast facts; a copy has no cast zone (CR 707.10).
+        effectContext?.castFromZone?.let { zone ->
+            val ownerId = departed?.ownerId
+                ?: ctx.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.ownerId }
+            return CastOrigin(zone, effectContext.spellCastBy, ownerId)
+        }
+        return permanentCastOrigin(state, ctx.sourceId, departed)
+    }
+
+    /**
+     * How a permanent was cast, or null if it wasn't: read off the markers stamped as its spell
+     * resolved. Reanimated, token and "put onto the battlefield" permanents have none. The markers are
+     * stripped when it changes zones (CR 400.7), so once it has left the answer comes from [departed]:
+     * a Retriever Phoenix that died with its trigger on the stack still learns (CR 603.4, 608.2h).
+     */
+    private fun permanentCastOrigin(
         state: GameState,
-        castFromZone: Zone?,
-        sourceId: EntityId?,
+        entityId: EntityId?,
         departed: com.wingedsheep.engine.state.components.stack.EntitySnapshot?
+    ): CastOrigin? {
+        if (departed != null) {
+            return if (departed.wasCast) CastOrigin(departed.castFromZone, departed.castBy, departed.ownerId) else null
+        }
+        val entity = entityId?.let(state::getEntity) ?: return null
+        val marker = entity.get<WasCastComponent>() ?: return null
+        return CastOrigin(castFromZoneOf(entity), marker.castBy, entity.get<CardComponent>()?.ownerId)
+    }
+
+    /** Whether [origin] fits the axes [WasCast] and [TriggeringEntityWasCast] share; null is "wasn't cast". */
+    private fun castOriginMatches(
+        state: GameState,
+        origin: CastOrigin?,
+        zone: Zone?,
+        caster: Player?,
+        zoneOwner: Player?,
+        ctx: ConditionEvaluationContext
     ): Boolean {
-        // For spells resolving, any non-null castFromZone means the spell is being cast
-        if (castFromZone != null) return true
-        // An "if you cast it" intervening-if rechecked on resolution (CR 603.4) after its source
-        // left reads last-known information: the marker was stripped by the zone change, so a
-        // Retriever Phoenix that died with its trigger on the stack still learns (ruling).
-        departed?.let { return it.wasCast }
-        // For permanents (ETB triggers, static gates), check the cast marker added when the spell
-        // resolved. Reanimated, token, and "put onto battlefield" permanents lack it and are
-        // correctly excluded; it is stripped when the permanent changes zones (CR 400.7).
-        sourceId ?: return false
-        return state.getEntity(sourceId)?.has<WasCastComponent>() == true
+        if (origin == null) return false
+        if (zone != null && origin.zone != zone) return false
+        if (caster != null && (origin.castBy == null || origin.castBy != resolvePlayer(state, caster, ctx))) return false
+        // A card in a hand, graveyard or library is in its owner's.
+        return zoneOwner == null || (origin.ownerId != null && origin.ownerId == resolvePlayer(state, zoneOwner, ctx))
     }
 
     /**
@@ -1915,37 +1937,6 @@ class ConditionEvaluator(
         if ((ctx as? Resolution)?.effectContext?.sourceReferenceLost == true) return false
         return state.zones.any { (key, ids) -> key.zoneType in condition.zones && sourceId in ids }
     }
-
-    private fun evaluateWasCastFromZone(
-        state: GameState,
-        zone: Zone,
-        castFromZone: Zone?,
-        sourceId: EntityId?,
-        departed: com.wingedsheep.engine.state.components.stack.EntitySnapshot?
-    ): Boolean {
-        // For spells resolving, check castFromZone (set from SpellOnStackComponent)
-        if (castFromZone == zone) return true
-        // Source gone since the ability went on the stack: its last-known cast origin (see evaluateWasCast).
-        departed?.let { return it.castFromZone == zone }
-        // For permanents (e.g. an entering creature's own "enters with a counter if cast from
-        // graveyard" replacement, a triggered ability, or a static gate), fall back to the
-        // cast-origin marker component stamped on the permanent as it resolved onto the battlefield.
-        sourceId ?: return false
-        val entity = state.getEntity(sourceId) ?: return false
-        return castFromMarker(entity, zone)
-    }
-
-    /** The cast-origin marker stamped on a permanent as it resolved from a spell cast from [zone]. */
-    private fun castFromMarker(entity: com.wingedsheep.engine.state.ComponentContainer, zone: Zone): Boolean =
-        when (zone) {
-            Zone.HAND -> entity.has<CastFromHandComponent>()
-            Zone.GRAVEYARD -> entity.has<CastFromGraveyardComponent>()
-            Zone.LIBRARY -> entity.has<CastFromLibraryComponent>()
-            Zone.EXILE -> entity.has<
-                com.wingedsheep.engine.state.components.battlefield.CastFromExileComponent
-                >()
-            else -> false
-        }
 
     /**
      * "if it wasn't cast or no mana was spent to cast it." The engine stamps a
@@ -1994,7 +1985,7 @@ class ConditionEvaluator(
 
     /** Whether [entity] carries the entered-from or cast-from provenance marker for [zone]. */
     private fun enteredOrWasCastFrom(entity: com.wingedsheep.engine.state.ComponentContainer, zone: Zone): Boolean =
-        castFromMarker(entity, zone) ||
+        castFromZoneOf(entity) == zone ||
             entity.get<com.wingedsheep.engine.state.components.battlefield.EnteredFromZoneComponent>()?.zone == zone
 
     /**
@@ -2284,12 +2275,7 @@ class ConditionEvaluator(
         return card.typeLine.isHistoric
     }
 
-    /**
-     * "if it was cast" / "if you cast it from your hand" about the triggering (entering) permanent,
-     * read off the cast markers stamped as its spell resolved. A permanent that left since the
-     * ability triggered lost them (CR 400.7), so the intervening-if recheck on resolution (CR 603.4)
-     * reads its last-known record instead.
-     */
+    /** "if it was cast" / "if you cast it from your hand" about the triggering (entering) permanent. */
     private fun evaluateTriggeringEntityWasCast(
         state: GameState,
         context: EffectContext,
@@ -2297,25 +2283,9 @@ class ConditionEvaluator(
         ctx: ConditionEvaluationContext
     ): Boolean {
         val entityId = context.triggeringEntityId ?: return false
-        val departed = departedTriggeringSnapshot(context, entityId)
-        val entity = if (departed == null) state.getEntity(entityId) ?: return false else null
-        val marker = entity?.get<WasCastComponent>()
-        if (departed?.wasCast != true && marker == null) return false
-
-        val zone = condition.zone
-        if (zone != null && (if (departed != null) departed.castFromZone != zone else !castFromMarker(entity!!, zone))) {
-            return false
-        }
-        val caster = condition.caster ?: return true
-        val expected = resolvePlayer(state, caster, ctx) ?: return false
-        if ((departed?.castBy ?: marker?.castBy) != expected) return false
-        // "Your hand": a card in a hand, graveyard or library is in its owner's.
-        if (zone !in OWNED_CAST_ZONES) return true
-        return (departed?.ownerId ?: entity?.get<CardComponent>()?.ownerId) == expected
+        val origin = permanentCastOrigin(state, entityId, departedTriggeringSnapshot(context, entityId))
+        return castOriginMatches(state, origin, condition.zone, condition.caster, condition.zoneOwner, ctx)
     }
-
-    /** Zones with an owner each, so "cast from your hand" also asks whose card it is. */
-    private val OWNED_CAST_ZONES = setOf(Zone.HAND, Zone.GRAVEYARD, Zone.LIBRARY)
 
     /** The triggering permanent as it last existed, when it has left since the ability triggered (CR 608.2h). */
     private fun departedTriggeringSnapshot(context: EffectContext, entityId: EntityId) =

@@ -5508,8 +5508,10 @@
                 "counterType": "FINALITY",
                 "count": 1,
                 "condition": {
-                    "type": "WasCastFromZone",
-                    "zone": "Graveyard"
+                    "type": "WasCast",
+                    "zone": "Graveyard",
+                    "caster": "You",
+                    "zoneOwner": "You"
                 }
             }
         ]
@@ -6497,8 +6499,10 @@
                 "type": "EntersWithCounters",
                 "count": 1,
                 "condition": {
-                    "type": "WasCastFromZone",
-                    "zone": "Library"
+                    "type": "WasCast",
+                    "zone": "Library",
+                    "caster": "You",
+                    "zoneOwner": "You"
                 }
             }
         ]
@@ -7459,7 +7463,10 @@
                         }
                     ]
                 },
-                "interveningIf": "WasCast",
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                },
                 "descriptionOverride": "When this creature enters, if you cast it, you may put a card you own from outside the game into your hand."
             }
         ]

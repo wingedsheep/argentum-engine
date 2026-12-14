@@ -21,7 +21,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Sacrifice three Foods: Return this card from your graveyard to the battlefield. Activate only
  * during your turn.
  *
- * The Food payoff is an intervening-if on [Conditions.WasCastFromHand] (Reiver Demon's shape), so
+ * The Food payoff is an intervening-if on [Conditions.YouCastIt] (Reiver Demon's shape), so
  * returning it from the graveyard makes no new Food. The recursion is a graveyard-zone activated
  * ability (Cauldron Familiar's shape) with a subtype-based three-Food sacrifice cost (Savvy Hunter's
  * shape) and the `OnlyDuringYourTurn` restriction.
@@ -42,7 +42,7 @@ val FeastingTrollKing = card("Feasting Troll King") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCastFromHand
+        interveningIf = Conditions.YouCastIt(Zone.HAND)
         effect = Effects.CreateFood(3)
     }
 

@@ -12,7 +12,7 @@ import com.wingedsheep.sdk.model.Rarity
  * Draw three cards.
  * Addendum — If you cast this spell during your main phase, instead scry 3, then draw three cards.
  *
- * Addendum is checked at resolution: [Conditions.WasCast] excludes copies (never cast), and
+ * Addendum is checked at resolution: [Conditions.YouCastIt] excludes copies (never cast), and
  * [Conditions.IsYourMainPhase] reads the cast-time phase, since a phase only ends with an empty stack.
  */
 val PrecognitivePerception = card("Precognitive Perception") {
@@ -24,7 +24,7 @@ val PrecognitivePerception = card("Precognitive Perception") {
 
     spell {
         effect = Effects.If(
-            condition = Conditions.All(Conditions.WasCast, Conditions.IsYourMainPhase),
+            condition = Conditions.All(Conditions.YouCastIt(), Conditions.IsYourMainPhase),
             then = Effects.Scry(3) then Effects.DrawCards(3),
             otherwise = Effects.DrawCards(3),
         )

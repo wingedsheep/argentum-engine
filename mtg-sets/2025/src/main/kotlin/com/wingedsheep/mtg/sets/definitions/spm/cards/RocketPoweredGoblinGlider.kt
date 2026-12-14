@@ -22,7 +22,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Equip {2}
  * Mayhem {2}
  *
- * The ETB attach is an intervening-'if' (CR 603.4) gated on [Conditions.WasCastFromGraveyard] — the
+ * The ETB attach is an intervening-'if' (CR 603.4) gated on [Conditions.WasCastFromYourGraveyard] — the
  * only way to reach the graveyard-cast is this card's Mayhem ability (CR 702.187), which records
  * `castFromZone = GRAVEYARD`.
  */
@@ -33,7 +33,7 @@ val RocketPoweredGoblinGlider = card("Rocket-Powered Goblin Glider") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCastFromGraveyard
+        interveningIf = Conditions.WasCastFromYourGraveyard
         val creature = target(TargetFilter.CreatureYouControl)
         effect = Effects.AttachEquipment(creature)
         description = "When this Equipment enters, if it was cast from your graveyard, attach it " +

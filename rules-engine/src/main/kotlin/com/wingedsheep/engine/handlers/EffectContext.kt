@@ -400,6 +400,12 @@ data class EffectContext(
     /** Zone the spell was cast from (e.g., HAND, GRAVEYARD for flashback) */
     val castFromZone: Zone? = null,
     /**
+     * Who cast the resolving spell, when that isn't the player controlling it now (a "gain control of
+     * target spell" effect): [com.wingedsheep.engine.state.components.stack.SpellOnStackComponent.originalCasterId].
+     * Read it through [spellCastBy].
+     */
+    val originalCasterId: EntityId? = null,
+    /**
      * Each iterated permanent's look-back grants (conditional self-grants, Aura/Equipment-granted
      * triggered abilities), frozen by a group loop ("destroy all creatures" as `ForEachInGroup`) before its first iteration moved
      * anything. The loop is one simultaneous event, and leaves-the-battlefield abilities look back
@@ -491,6 +497,12 @@ data class EffectContext(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val programOrigin: com.wingedsheep.engine.core.ProgramOrigin? = null,
 ) {
+    /**
+     * Who cast the resolving spell: its first controller, unless another player took it on the stack.
+     * Stable while a per-player iteration rebinds [controllerId]. Meaningless unless [castFromZone] is set.
+     */
+    val spellCastBy: EntityId get() = originalCasterId ?: effectControllerId ?: controllerId
+
     val activatedAbilityId: com.wingedsheep.sdk.scripting.AbilityId?
         get() = activatedAbility?.id
 
@@ -780,6 +792,7 @@ data class EffectContext(
             exiledCardCount = spell.exiledCardCount,
             additionalCostBlightAmount = spell.additionalCostBlightAmount,
             castFromZone = spell.castFromZone,
+            originalCasterId = spell.originalCasterId,
         )
 
         /**

@@ -36,7 +36,7 @@ val MarinaVendrellsGrimoire = card("Marina Vendrell's Grimoire") {
     // When ~ enters, if you cast it, draw five cards.
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         effect = Effects.DrawCards(5)
     }
 

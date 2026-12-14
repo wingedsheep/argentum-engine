@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.chk.cards
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.DynamicAmounts
@@ -40,7 +41,7 @@ val MyojinOfSeeingWinds = card("Myojin of Seeing Winds") {
             counterType = CounterType.DIVINITY,
             count = 1,
             selfOnly = true,
-            condition = Conditions.WasCastFromHand,
+            condition = Conditions.YouCastIt(Zone.HAND),
         )
     )
 

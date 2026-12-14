@@ -28,7 +28,7 @@ private val revivalCounters = CounterType.REVIVAL
  * Modeling notes:
  *  - "Enters with … if you cast it" is a replacement effect (CR 614.1c), not an ETB trigger, so a
  *    reanimated or "put onto the battlefield" Familiar simply enters with no counters and never
- *    comes back. [Conditions.WasCast] is the same gate the Sunderflock family uses.
+ *    comes back. [Conditions.YouCastIt] is the same gate the Sunderflock family uses.
  *  - The dies trigger's intervening "if" reads the *last-known* revival count (CR 603.10a) — the
  *    counters ceased to exist the moment it left the battlefield (CR 122.2). Naming the counter
  *    kind matters: an unrelated +1/+1 counter must not keep the loop alive.
@@ -54,7 +54,7 @@ val NineLivesFamiliar = card("Nine-Lives Familiar") {
             counterType = revivalCounters,
             count = 8,
             selfOnly = true,
-            condition = Conditions.WasCast
+            condition = Conditions.YouCastIt()
         )
     )
 

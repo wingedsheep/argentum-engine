@@ -150,29 +150,51 @@ data object SourceIsModified : Condition {
 }
 
 /**
- * Condition: "If you cast this spell from your hand"
- * Used for Phage the Untouchable's ETB trigger condition.
- * Checks whether the source permanent was cast from the hand (as opposed to
- * being put onto the battlefield by another effect).
- */
-@SerialName("WasCastFromHand")
-@Serializable
-data object WasCastFromHand : Condition {
-    override val description: String = "you cast it from your hand"
-}
-
-/**
- * Condition: "If you cast this spell" (from any zone).
- * Used as an intervening-if condition on ETB triggers like Sunderflock's
- * ("if you cast it"). True iff the source permanent entered the battlefield via
- * stack resolution of a cast — i.e., it has a CastFromHand or CastFromGraveyard
- * marker. False if the permanent was put onto the battlefield by another effect
- * (e.g., reanimation, Show and Tell, token creation).
+ * Condition: the source was cast — "if it was cast", "if you cast it from your hand", "if this spell
+ * was cast from a graveyard". False for a permanent put onto the battlefield by another effect
+ * (reanimation, a token) and for a copy of a spell (CR 707.10).
+ *
+ * The three axes are independent, because printed text combines them freely:
+ *  - [zone] is where it was cast from; null accepts anywhere.
+ *  - [caster] is who cast it. [Player.You] is the printed "if **you** cast it" (Phage the
+ *    Untouchable, Sunderflock): "you" is the source's controller (CR 109.5), so a player who took the
+ *    spell on the stack didn't cast it. Null accepts anyone's cast (The Tarrasque's "as long as it
+ *    was cast").
+ *  - [zoneOwner] is whose [zone] it was. [Player.You] is the printed "from **your** hand" (Approach
+ *    of the Second Sun), which a card cast from an opponent's hand (Sen Triplets) doesn't satisfy.
+ *    Null is "from **a** graveyard". A hand, graveyard or library is its cards' owner's; exile has no
+ *    owner, so leave it null there.
+ *
+ * It reads a resolving spell, a permanent that came from one (also under projection, so it can gate a
+ * static ability), and a permanent that has left since through last-known information. A permanent
+ * records the zones hand, graveyard, library and exile; any other [zone] never matches one.
+ * [TriggeringEntityWasCast] asks the same of a triggering permanent.
  */
 @SerialName("WasCast")
 @Serializable
-data object WasCast : Condition {
-    override val description: String = "you cast it"
+data class WasCast(
+    val zone: Zone? = null,
+    val caster: Player? = null,
+    val zoneOwner: Player? = null
+) : Condition {
+    override val description: String = describeCast(
+        if (zone == null) "it" else "this spell", zone, caster, zoneOwner
+    )
+}
+
+/** "you cast it from your hand", "this spell was cast from a graveyard", "it was cast". */
+internal fun describeCast(subject: String, zone: Zone?, caster: Player?, zoneOwner: Player?): String = buildString {
+    append(if (caster == null) "$subject was cast" else "${caster.description} cast it")
+    if (zone != null) {
+        append(" from ")
+        append(
+            when (zoneOwner) {
+                null -> zone.displayName
+                Player.You -> "your ${zone.noun}"
+                else -> "their ${zone.noun}"
+            }
+        )
+    }
 }
 
 /**
@@ -271,7 +293,7 @@ internal fun provenanceZoneText(zone: Zone): String = when (zone) {
 /**
  * Condition: "if this is in [zones]" — where the ability's source object sits *right now*.
  *
- * Distinct from [WasCastFromZone], which asks where a spell came *from* at cast time and is frozen
+ * Distinct from [WasCast]'s zone, which asks where a spell came *from* at cast time and is frozen
  * for the rest of the spell's life. This one is a live lookup, so it answers differently before and
  * after the source moves.
  *
@@ -297,17 +319,6 @@ data class SourceInZone(val zones: Set<Zone>) : Condition {
     override val description: String =
         "this is " + zones.sortedBy { it.ordinal }
             .joinToString(" or ") { if (it == Zone.BATTLEFIELD) "on the battlefield" else "in ${it.displayName}" }
-}
-
-/**
- * Condition: "If this spell was cast from [zone]"
- * Used for flashback spells and other zone-dependent effects.
- * Checks whether the spell was cast from the specified zone.
- */
-@SerialName("WasCastFromZone")
-@Serializable
-data class WasCastFromZone(val zone: Zone) : Condition {
-    override val description: String = "this spell was cast from ${zone.displayName}"
 }
 
 /**

@@ -28,7 +28,7 @@ import com.wingedsheep.sdk.core.Step
  *   ProtectionScope.Everything / Duration.UntilYourNextTurn / the controller). While protected the
  *   controller can't be targeted by, or dealt damage from, any source (CR 702.16), until cleared
  *   after the untap step of their next turn.
- * - The ETB is gated on `Conditions.WasCast` ("if you cast it") — putting The One Ring onto the
+ * - The ETB is gated on `Conditions.YouCastIt()` ("if you cast it") — putting The One Ring onto the
  *   battlefield by another effect grants no protection (CR 603.4 intervening-if).
  * - The {T} ability adds the burden counter first, then draws reading the *new* count (sequential
  *   resolution, CR 608.2c): `AddCounters` then `DrawCards(countersOnSelf(burden))`.
@@ -48,7 +48,7 @@ val TheOneRing = card("The One Ring") {
     // When The One Ring enters, if you cast it, you gain protection from everything until your next turn.
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         effect = Effects.GrantPlayerProtection()
     }
 

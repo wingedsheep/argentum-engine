@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.mrd.cards
 
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -17,7 +18,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
  * When this creature enters, if you cast it from your hand, destroy all nonartifact, nonblack
  * creatures. They can't be regenerated.
  *
- * The intervening-if is [Conditions.WasCastFromHand] on the enters trigger (CR 603.4) — the same
+ * The intervening-if is [Conditions.YouCastIt] on the enters trigger (CR 603.4) — the same
  * cast-origin marker Phage the Untouchable reads with the negated form. Reanimating or blinking the
  * Demon gets a 6/6 flier and no wipe.
  *
@@ -40,7 +41,7 @@ val ReiverDemon = card("Reiver Demon") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCastFromHand
+        interveningIf = Conditions.YouCastIt(Zone.HAND)
         effect = Effects.DestroyAll(
             filter = GameObjectFilter.Creature.nonartifact().notColor(Color.BLACK),
             noRegenerate = true

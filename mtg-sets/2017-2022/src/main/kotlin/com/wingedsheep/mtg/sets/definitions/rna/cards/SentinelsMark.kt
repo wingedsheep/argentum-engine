@@ -22,7 +22,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * Addendum — When this Aura enters, if you cast it during your main phase, enchanted creature
  * gains lifelink until end of turn.
  *
- * The addendum is an intervening-if on the Aura's own enters trigger: [Conditions.WasCast] keeps
+ * The addendum is an intervening-if on the Aura's own enters trigger: [Conditions.YouCastIt] keeps
  * an Aura put onto the battlefield without being cast from triggering, and
  * [Conditions.IsYourMainPhase] matches the cast-time phase, since the Aura resolves (and its
  * trigger resolves) before the phase it was cast in can end.
@@ -50,7 +50,7 @@ val SentinelsMark = card("Sentinel's Mark") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.All(Conditions.WasCast, Conditions.IsYourMainPhase)
+        interveningIf = Conditions.All(Conditions.YouCastIt(), Conditions.IsYourMainPhase)
         effect = Effects.GrantKeyword(Keyword.LIFELINK, EffectTarget.EnchantedCreature)
         description = "Addendum — When this Aura enters, if you cast it during your main phase, " +
             "enchanted creature gains lifelink until end of turn."

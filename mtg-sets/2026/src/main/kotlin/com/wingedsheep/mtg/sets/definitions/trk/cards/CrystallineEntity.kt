@@ -15,7 +15,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
  * Flying
  * When this creature enters, if you cast it, destroy all nonartifact creatures.
  *
- * The intervening-if is [Conditions.WasCast] (any zone, unlike Reiver Demon's from-hand form), so
+ * The intervening-if is [Conditions.YouCastIt] (any zone, unlike Reiver Demon's from-hand form), so
  * reanimating or blinking the Entity gets a 7/7 flier and no wipe. The Entity is an artifact, so it
  * sits outside its own `Creature.nonartifact()` filter and survives the wipe.
  */
@@ -32,7 +32,7 @@ val CrystallineEntity = card("Crystalline Entity") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         effect = Effects.DestroyAll(GameObjectFilter.Creature.nonartifact())
         description = "When this creature enters, if you cast it, destroy all nonartifact creatures."
     }

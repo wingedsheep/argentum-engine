@@ -45,7 +45,7 @@ val BringerOfTheLastGift = card("Bringer of the Last Gift") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         effect = Effects.Pipeline {
             // Snapshot every creature card already in a graveyard, before the sacrifice.
             // These are the cards "not put there this way" that will be returned.

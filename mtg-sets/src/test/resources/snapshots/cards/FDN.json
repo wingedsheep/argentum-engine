@@ -6350,7 +6350,10 @@
                 "counterType": "REVIVAL",
                 "count": 8,
                 "selfOnly": true,
-                "condition": "WasCast"
+                "condition": {
+                    "type": "WasCast",
+                    "caster": "You"
+                }
             }
         ]
     },

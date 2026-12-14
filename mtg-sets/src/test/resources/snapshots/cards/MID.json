@@ -15941,7 +15941,7 @@
             "gate": {
                 "type": "Gate.WhenCondition",
                 "condition": {
-                    "type": "WasCastFromZone",
+                    "type": "WasCast",
                     "zone": "Graveyard"
                 }
             },
@@ -16614,7 +16614,10 @@
                         "zone": "Graveyard"
                     }
                 },
-                "interveningIf": "WasCast",
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                },
                 "descriptionOverride": "When this creature enters, if you cast it, return up to two target creature cards with mana value 2 or less from your graveyard to the battlefield."
             }
         ]

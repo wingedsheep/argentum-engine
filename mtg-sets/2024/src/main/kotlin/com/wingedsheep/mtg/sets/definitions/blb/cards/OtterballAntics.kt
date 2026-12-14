@@ -25,7 +25,7 @@ val OtterballAntics = card("Otterball Antics") {
 
     spell {
         effect = Effects.If(
-            condition = Conditions.Not(Conditions.WasCastFromHand),
+            condition = Conditions.All(Conditions.WasCast, Conditions.Not(Conditions.WasCastFromHand)),
             // Not from hand: create token with +1/+1 counter
             then = Effects.CreateToken(
                 power = 1,

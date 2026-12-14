@@ -9,6 +9,7 @@ import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.CycleCard
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.effects.composite.asConditional
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
@@ -27,6 +28,7 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.TimingRule
+import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.Gate
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
@@ -576,15 +578,16 @@ class HoldPolicy(
                 it is com.wingedsheep.sdk.scripting.effects.GrantTriggeredAbilityEffect
         }
 
-    /**
-     * Whether [cast] resolves a protection spent only if its permanent would leave before cleanup:
-     * a death-return grant ([ExpiringGrantWindow.returnsFromDeathThisTurn]) or indestructible
-     * until end of turn ([ExpiringGrantWindow.shieldsFromDestructionThisTurn], Renegade's Getaway).
-     */
     /** The permanents [cast] targets — the ones its protection can land on. */
     private fun castPermanentTargets(cast: CastSpell?): Set<EntityId> =
         cast?.targets.orEmpty().mapNotNull { (it as? ChosenTarget.Permanent)?.entityId }.toSet()
 
+    /**
+     * Whether [cast] resolves a protection spent only if its permanent would leave before cleanup:
+     * a death-return grant ([ExpiringGrantWindow.returnsFromDeathThisTurn]) or indestructible
+     * until end of turn ([ExpiringGrantWindow.shieldsFromDestructionThisTurn], Renegade's Getaway),
+     * on one permanent or over our creatures ([ExpiringGrantWindow.shieldsOurGroupFromDestructionThisTurn]).
+     */
     private fun castProtectsUntilCleanup(state: GameState, cast: CastSpell?): Boolean {
         if (cast == null) return false
         val name = state.getEntity(cast.cardId)?.get<CardComponent>()?.name ?: return false
@@ -592,9 +595,43 @@ class HoldPolicy(
         return castEffects(definition, cast)?.any { effect ->
             EffectWalker.payoffLeaves(effect).any {
                 ExpiringGrantWindow.returnsFromDeathThisTurn(it) || ExpiringGrantWindow.shieldsFromDestructionThisTurn(it) ||
+                    ExpiringGrantWindow.shieldsOurGroupFromDestructionThisTurn(it) ||
                     ExpiringGrantWindow.shieldsFromSpellsThisTurn(it)
             }
         } == true
+    }
+
+    /** Whether [cast] shields our creatures as a group, so any of them in a fight is its window. */
+    private fun castShieldsOurGroup(state: GameState, cast: CastSpell): Boolean {
+        val name = state.getEntity(cast.cardId)?.get<CardComponent>()?.name ?: return false
+        val definition = intents.definition(name) ?: return false
+        return castEffects(definition, cast)?.any { effect ->
+            EffectWalker.payoffLeaves(effect).any(ExpiringGrantWindow::shieldsOurGroupFromDestructionThisTurn)
+        } == true
+    }
+
+    /**
+     * Whether a conditional extra of [cast] would happen if it were cast now — Unbreakable Formation's
+     * addendum, "if you cast this spell during your main phase, put a +1/+1 counter on each of those
+     * creatures". Holding the spell for its shield would give that up, so the leaf decides instead.
+     */
+    private fun conditionalExtraIsLive(state: GameState, playerId: EntityId, cast: CastSpell): Boolean {
+        val conditions = intents.predicates?.conditions ?: return false
+        val name = state.getEntity(cast.cardId)?.get<CardComponent>()?.name ?: return false
+        val definition = intents.definition(name) ?: return false
+        val context = EffectContext(
+            sourceId = cast.cardId, controllerId = playerId, targets = cast.targets, xValue = cast.xValue,
+            // Asked as the spell it would be: "if you cast this spell" is true of it.
+            castFromZone = state.zones.entries.firstOrNull { cast.cardId in it.value }?.key?.zoneType,
+        )
+        fun live(effect: Effect): Boolean = when (effect) {
+            is CompositeEffect -> effect.effects.any(::live)
+            // An unreadable condition earns nothing: the shield keeps its hold.
+            else -> effect.asConditional()?.let { branch ->
+                runCatching { conditions.evaluate(state, branch.condition, context) }.getOrDefault(false)
+            } == true
+        }
+        return castEffects(definition, cast).orEmpty().any(::live)
     }
 
     /** Whether casting [cast] makes our spells uncounterable this turn (Autumn's Veil, Veil of Summer). */
@@ -867,6 +904,9 @@ class HoldPolicy(
                 stackHasSomething -> responseWindowFor(state, playerId, intent, castTargets = castPermanentTargets(cast))
                 cast!!.targets.any { (it as? ChosenTarget.Permanent)?.entityId?.let { id -> ExpiringGrantWindow.inFightNow(state, id) } == true } ->
                     TimingVerdict.Neutral
+                castShieldsOurGroup(state, cast) && state.projectedState.getBattlefieldControlledBy(playerId)
+                    .any { ExpiringGrantWindow.inFightNow(state, it) } -> TimingVerdict.Neutral
+                conditionalExtraIsLive(state, playerId, cast) -> TimingVerdict.Neutral
                 Patience.releasedOutright(state, state.projectedState, playerId) -> TimingVerdict.Neutral
                 else -> TimingVerdict.NoWindow
             }

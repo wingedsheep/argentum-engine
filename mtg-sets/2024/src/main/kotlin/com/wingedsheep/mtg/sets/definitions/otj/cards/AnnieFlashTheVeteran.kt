@@ -23,7 +23,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Whenever Annie Flash becomes tapped, exile the top two cards of your library. You may play
  * those cards this turn.
  *
- * - The reanimation ETB is gated by [Conditions.WasCast] (intervening-if "if you cast it"), so it
+ * - The reanimation ETB is gated by [Conditions.YouCastIt] (intervening-if "if you cast it"), so it
  *   does not trigger when Annie is put onto the battlefield by another effect (per the 2024-04-12
  *   ruling). The target is a single printed "permanent card with mana value 3 or less" you own in
  *   your graveyard ([GameObjectFilter.Permanent].ownedByYou().manaValueAtMost(3)); it enters the
@@ -49,7 +49,7 @@ val AnnieFlashTheVeteran = card("Annie Flash, the Veteran") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         val card = target(
             TargetFilter(GameObjectFilter.Permanent.ownedByYou().manaValueAtMost(3), zone = Zone.GRAVEYARD),
         )

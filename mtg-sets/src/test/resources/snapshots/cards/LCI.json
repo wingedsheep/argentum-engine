@@ -2549,7 +2549,10 @@
                         }
                     ]
                 },
-                "interveningIf": "WasCast"
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                }
             }
         ]
     },
@@ -7029,7 +7032,10 @@
                         "amount": 3
                     }
                 },
-                "interveningIf": "WasCast"
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                }
             }
         ]
     },
@@ -20620,7 +20626,10 @@
                         ]
                     }
                 },
-                "interveningIf": "WasCast"
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                }
             }
         ],
         "activatedAbilities": [

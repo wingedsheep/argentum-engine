@@ -1027,7 +1027,11 @@
                     "type": "Gated",
                     "gate": {
                         "type": "Gate.WhenCondition",
-                        "condition": "WasCastFromHand"
+                        "condition": {
+                            "type": "WasCast",
+                            "zone": "Hand",
+                            "zoneOwner": "You"
+                        }
                     },
                     "then": {
                         "type": "AddManaOfChoice",

@@ -25,7 +25,7 @@ import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
  * `appliesTo` for [EntersWithCounters] is creatures-you-control, so it MUST be overridden to
  * artifacts-you-control here, or the replacement would never fire for non-creature artifacts.
  *
- * As with Leonardo, [Conditions.WasCastFromGraveyard] is true for any graveyard cast of a
+ * As with Leonardo, [Conditions.YouCastIt(Zone.GRAVEYARD)] is true for any graveyard cast of a
  * you-controlled artifact, not strictly via Noctis's permission — the accepted corpus modeling for
  * "if you cast a spell this way" (it only diverges if another effect also grants artifact-from-
  * graveyard casting). The finality counter's die→exile replacement is engine-intrinsic.
@@ -56,7 +56,7 @@ val NoctisPrinceOfLucis = card("Noctis, Prince of Lucis") {
             counterType = CounterType.FINALITY,
             count = 1,
             selfOnly = false,
-            condition = Conditions.WasCastFromGraveyard,
+            condition = Conditions.YouCastIt(Zone.GRAVEYARD),
             appliesTo = EventPattern.ZoneChangeEvent(
                 filter = GameObjectFilter.Artifact.youControl(),
                 to = Zone.BATTLEFIELD

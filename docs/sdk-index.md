@@ -453,16 +453,14 @@ Families:
 - `TriggeringEntityHadCounters` — Condition: "if it had counters on it" (intervening-if for dies/leaves triggers).
 - `TriggeringEntityHadMinusOneMinusOneCounter` — Condition: "if it had a -1/-1 counter on it" (intervening-if for dies/leaves triggers).
 - `TriggeringEntityWas(filter: GameObjectFilter)` — Condition: "if it was filter" — an intervening-if for dies/leaves triggers that matches the triggering permanent's **last-known** type line (CR 603.10, 608.2h): the projected card types and subtype…
-- `TriggeringEntityWasCast(zone: Zone?, caster: Player?)` — Condition: "if it was cast" / "if you cast it" about the *triggering* entity (not the ability's source).
+- `TriggeringEntityWasCast(zone: Zone?, caster: Player?, zoneOwner: Player?)` — Condition: "if it was cast" / "if you cast it" about the *triggering* entity (not the ability's source).
 - `TriggeringEntityWasHistoric` — Condition: "if it was historic" (legendary, artifact, or Saga).
 - `TriggeringEntityWasNotPutByThisSource` — Condition: "if it wasn't put onto the battlefield with this ability".
 - `TriggeringSpellCastWithoutPayingMana` — Condition: "if no mana was spent to cast it" — about the TRIGGERING spell (the triggering-entity counterpart of NoManaSpentToCast, which reads the ability source's own cast record).
 - `TriggeringSpellHasSingleTarget` — Condition: "with a single target" — true iff the triggering spell or ability has exactly one target chosen.
 - `TriggeringSpellManaSpentAtLeast(amount: Int)` — Condition: "if at least amount mana was spent to cast it" — about the TRIGGERING spell.
 - `VoidCondition` — Condition: "if a nonland permanent left the battlefield this turn or a spell was warped this turn".
-- `WasCast` — Condition: "If you cast this spell" (from any zone).
-- `WasCastFromHand` — Condition: "If you cast this spell from your hand" Used for Phage the Untouchable's ETB trigger condition.
-- `WasCastFromZone(zone: Zone)` — Condition: "If this spell was cast from zone" Used for flashback spells and other zone-dependent effects.
+- `WasCast(zone: Zone?, caster: Player?, zoneOwner: Player?)` — Condition: the source was cast — "if it was cast", "if you cast it from your hand", "if this spell was cast from a graveyard".
 - `WasKicked` — Condition: "If this spell was kicked" Used for kicker spells like Shivan Fire where the effect changes based on whether the kicker cost was paid.
 - `WaterbendWasPaid` — Condition: "If this spell's additional cost was paid" — for the optional spell-level **waterbend** additional cost (Avatar: The Last Airbender).
 - `WebSlungCostWasPaid` — Condition: "If this spell was cast using web-slinging" (CR 702.188).

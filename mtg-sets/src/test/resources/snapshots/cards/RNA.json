@@ -413,7 +413,10 @@
                         "condition": {
                             "type": "All",
                             "conditions": [
-                                "WasCast",
+                                {
+                                    "type": "WasCast",
+                                    "caster": "You"
+                                },
                                 {
                                     "type": "IsInPhase",
                                     "phases": [
@@ -487,7 +490,10 @@
                         "condition": {
                             "type": "All",
                             "conditions": [
-                                "WasCast",
+                                {
+                                    "type": "WasCast",
+                                    "caster": "You"
+                                },
                                 {
                                     "type": "IsInPhase",
                                     "phases": [
@@ -2874,7 +2880,10 @@
                         "condition": {
                             "type": "All",
                             "conditions": [
-                                "WasCast",
+                                {
+                                    "type": "WasCast",
+                                    "caster": "You"
+                                },
                                 {
                                     "type": "IsInPhase",
                                     "phases": [
@@ -5486,7 +5495,10 @@
                         "condition": {
                             "type": "All",
                             "conditions": [
-                                "WasCast",
+                                {
+                                    "type": "WasCast",
+                                    "caster": "You"
+                                },
                                 {
                                     "type": "IsInPhase",
                                     "phases": [
@@ -10903,7 +10915,10 @@
                 "condition": {
                     "type": "All",
                     "conditions": [
-                        "WasCast",
+                        {
+                            "type": "WasCast",
+                            "caster": "You"
+                        },
                         {
                             "type": "IsInPhase",
                             "phases": [
@@ -13630,7 +13645,10 @@
                 "interveningIf": {
                     "type": "All",
                     "conditions": [
-                        "WasCast",
+                        {
+                            "type": "WasCast",
+                            "caster": "You"
+                        },
                         {
                             "type": "IsInPhase",
                             "phases": [
@@ -15064,7 +15082,10 @@
                         "condition": {
                             "type": "All",
                             "conditions": [
-                                "WasCast",
+                                {
+                                    "type": "WasCast",
+                                    "caster": "You"
+                                },
                                 {
                                     "type": "IsInPhase",
                                     "phases": [
@@ -15399,7 +15420,10 @@
                 "condition": {
                     "type": "All",
                     "conditions": [
-                        "WasCast",
+                        {
+                            "type": "WasCast",
+                            "caster": "You"
+                        },
                         {
                             "type": "IsInPhase",
                             "phases": [
@@ -16781,7 +16805,10 @@
                         "condition": {
                             "type": "All",
                             "conditions": [
-                                "WasCast",
+                                {
+                                    "type": "WasCast",
+                                    "caster": "You"
+                                },
                                 {
                                     "type": "IsInPhase",
                                     "phases": [

@@ -14,7 +14,7 @@ import com.wingedsheep.sdk.model.Rarity
  * When this creature enters, if you cast it, add {W}{U}{B}{R}{G}.
  *
  * The "if you cast it" clause is an intervening-if on the enters trigger, modeled as
- * [Conditions.WasCast] on the EntersBattlefield trigger — so the mana is only produced
+ * [Conditions.YouCastIt] on the EntersBattlefield trigger — so the mana is only produced
  * when the creature was cast (not when put onto the battlefield by another effect). The
  * five-color mana is a composite of five single-color [Effects.AddMana] additions.
  */
@@ -28,7 +28,7 @@ val IridescentTiger = card("Iridescent Tiger") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         effect = Effects.AddMana(Color.WHITE) then
             Effects.AddMana(Color.BLUE) then
             Effects.AddMana(Color.BLACK) then

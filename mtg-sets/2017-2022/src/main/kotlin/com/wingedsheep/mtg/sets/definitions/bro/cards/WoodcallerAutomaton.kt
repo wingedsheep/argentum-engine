@@ -21,7 +21,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * creature with haste and base power and toughness equal to this creature's power and toughness.
  * It's still a land.
  *
- * "If you cast it" is the any-zone [Conditions.WasCast] intervening-if (CR 603.4). The animate has
+ * "If you cast it" is the any-zone [Conditions.YouCastIt] intervening-if (CR 603.4). The animate has
  * no duration, so it is [Duration.Permanent]. Its P/T is read off the Automaton once, as the
  * trigger resolves ([Effects.BecomeCreature] stamps the evaluated amount); `sourcePower()` falls
  * back to last-known information if the Automaton already left (ruling 2022-10-14). "It's still a
@@ -40,7 +40,7 @@ val WoodcallerAutomaton = card("Woodcaller Automaton") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         val land = target(TargetFilter(GameObjectFilter.Land.youControl()))
         effect = Effects.Untap(land) then
             Effects.BecomeCreature(

@@ -50,7 +50,7 @@ val Sunderflock = card("Sunderflock") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         effect = Patterns.Group.returnAllToHand(
             GroupFilter(GameObjectFilter.Creature.notSubtype(Subtype("Elemental")))
         )

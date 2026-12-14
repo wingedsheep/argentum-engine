@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.mh3.cards
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.DynamicAmounts
@@ -46,7 +47,7 @@ val AmpedRaptor = card("Amped Raptor") {
         effect = Effects.Pipeline {
             run(Effects.GetEnergy(2))
             run(Effects.If(
-                Conditions.WasCastFromHand,
+                Conditions.YouCastIt(Zone.HAND),
                 Effects.Pipeline {
                     val (nonland, exiled) = gatherUntilMatch(GameObjectFilter.Nonland)
                     reveal(exiled)

@@ -15645,7 +15645,12 @@
                         }
                     ]
                 },
-                "interveningIf": "WasCastFromHand",
+                "interveningIf": {
+                    "type": "WasCast",
+                    "zone": "Hand",
+                    "caster": "You",
+                    "zoneOwner": "You"
+                },
                 "descriptionOverride": "When this creature enters, if you cast it from your hand, destroy all non-Dinosaur creatures."
             }
         ]

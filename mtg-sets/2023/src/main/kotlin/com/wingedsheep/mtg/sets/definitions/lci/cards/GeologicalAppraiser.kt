@@ -22,7 +22,7 @@ val GeologicalAppraiser = card("Geological Appraiser") {
     oracleText = "When this creature enters, if you cast it, discover 3."
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         effect = Effects.Discover(3)
     }
     metadata {

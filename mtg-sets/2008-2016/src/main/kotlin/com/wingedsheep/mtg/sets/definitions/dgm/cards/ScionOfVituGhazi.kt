@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.dgm.cards
 
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -17,7 +18,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
  * When this creature enters, if you cast it from your hand, create a 1/1 white Bird creature token
  * with flying, then populate. (Create a token that's a copy of a creature token you control.)
  *
- * The intervening-if is [Conditions.WasCastFromHand] (as on Reiver Demon). Populate chooses — never
+ * The intervening-if is [Conditions.YouCastIt] (as on Reiver Demon). Populate chooses — never
  * targets — a creature token you control on resolution, so the Bird just created is always a legal
  * choice: [Effects.CreateTokenCopyOfChosenPermanent] over creature tokens, as on Muster the Departed.
  *
@@ -35,7 +36,7 @@ val ScionOfVituGhazi = card("Scion of Vitu-Ghazi") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCastFromHand
+        interveningIf = Conditions.YouCastIt(Zone.HAND)
         effect = Effects.CreateToken(
             power = 1,
             toughness = 1,

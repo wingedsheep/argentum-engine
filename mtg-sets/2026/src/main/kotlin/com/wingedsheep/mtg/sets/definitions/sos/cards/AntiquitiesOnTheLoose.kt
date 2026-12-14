@@ -19,7 +19,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * other than your hand, put a +1/+1 counter on each Spirit you control.
  * Flashback {4}{W}{W}.
  *
- * "Cast from anywhere other than your hand" is `Conditions.Not(Conditions.WasCastFromHand)` — true
+ * "Cast from anywhere other than your hand" is `All(WasCast, Not(WasCastFromHand))` — true
  * for the flashback (graveyard) cast and any other non-hand origin, false for a normal hand cast.
  * The gated payoff fans the +1/+1 counter over every Spirit you control via `Effects.ForEachInGroup`
  * (which snapshots the group first, so the two just-made Spirits are included). Flashback is the
@@ -43,7 +43,7 @@ val AntiquitiesOnTheLoose = card("Antiquities on the Loose") {
             count = 2,
             imageUri = "https://cards.scryfall.io/normal/front/8/7/877f7ddb-ed70-41a0-b845-d9bf8ac65f9b.jpg?1775828448"
         ) then Effects.If(
-            condition = Conditions.Not(Conditions.WasCastFromHand),
+            condition = Conditions.All(Conditions.WasCast, Conditions.Not(Conditions.WasCastFromHand)),
             then = Effects.ForEachInGroup(
                 filter = GroupFilter(GameObjectFilter.Creature.youControl().withSubtype("Spirit")),
                 effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.IterationEntity)

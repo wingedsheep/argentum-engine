@@ -8118,7 +8118,10 @@
                     },
                     "id": "t0"
                 },
-                "interveningIf": "WasCast",
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                },
                 "descriptionOverride": "When Lutri enters, if you cast it, copy target instant or sorcery spell you control. You may choose new targets for the copy."
             }
         ]

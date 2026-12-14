@@ -24,7 +24,7 @@ import com.wingedsheep.sdk.scripting.references.Player
  * The wheel is Timetwister's two [Effects.ForEachPlayer] passes (everyone shuffles, then everyone
  * draws); the spell is still on the stack, so it never shuffles itself, and [selfExile] sends it to
  * exile as it finishes resolving. The addendum is checked at resolution like Precognitive Perception:
- * [Conditions.WasCast] excludes copies, [Conditions.IsYourMainPhase] reads the cast-time phase.
+ * [Conditions.YouCastIt] excludes copies, [Conditions.IsYourMainPhase] reads the cast-time phase.
  * `putFromHand`'s up-to-one selection is the "may".
  */
 val EmergencyPowers = card("Emergency Powers") {
@@ -57,7 +57,7 @@ val EmergencyPowers = card("Emergency Powers") {
             },
         ) then Effects.ForEachPlayer(Player.Each, Effects.DrawCards(7)) then
             Effects.If(
-                condition = Conditions.All(Conditions.WasCast, Conditions.IsYourMainPhase),
+                condition = Conditions.All(Conditions.YouCastIt(), Conditions.IsYourMainPhase),
                 then = Patterns.Hand.putFromHand(
                     filter = GameObjectFilter.Permanent.manaValueAtMost(7),
                     prompt = "You may put a permanent card with mana value 7 or less from your hand onto the battlefield",

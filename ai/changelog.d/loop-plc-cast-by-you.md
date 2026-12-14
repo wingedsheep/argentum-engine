@@ -1,0 +1,1 @@
+- #0 The AI holds a team-wide indestructible spell (Unbreakable Formation, Heroic Intervention) until removal or a fight threatens its creatures, unless casting it now earns its addendum bonus, and reads "you gain protection from everything" (The One Ring) as protection.

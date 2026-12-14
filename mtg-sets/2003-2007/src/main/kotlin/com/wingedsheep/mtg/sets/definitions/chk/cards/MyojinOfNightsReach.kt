@@ -42,7 +42,7 @@ val MyojinOfNightsReach = card("Myojin of Night's Reach") {
             counterType = CounterType.DIVINITY,
             count = 1,
             selfOnly = true,
-            condition = Conditions.WasCastFromHand,
+            condition = Conditions.YouCastIt(Zone.HAND),
         )
     )
 

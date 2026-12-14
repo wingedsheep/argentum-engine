@@ -3799,6 +3799,14 @@ object CardIntentAnalyzer {
         is GrantNextSpellRiderEffect -> nextSpellRiderTags(effect.rider)
 
         is RegenerateEffect, is HealDamageEffect -> setOf(IntentTag.PROTECTION)
+        // "You gain protection from everything until your next turn" (The One Ring, Teferi's
+        // Protection): the player-side shield, read as [GrantHexproofToController]'s static form is.
+        is com.wingedsheep.sdk.scripting.effects.GrantPlayerProtectionEffect ->
+            if (effect.target == EffectTarget.Controller || effect.target == EffectTarget.PlayerRef(Player.You)) {
+                setOf(IntentTag.PROTECTION)
+            } else {
+                emptySet()
+            }
         // A shield is protection; the reaction it carries ("for each 1 damage prevented this way,
         // create a 2/1 Inkling", Inkshield; "you gain that much life", Awe Strike) is a payoff the
         // card makes on top of it. Only the board payoffs are read off it: everything else in a

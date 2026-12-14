@@ -22,7 +22,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * {2}{G}: Destroy target artifact or enchantment.
  * {2}{W}: You gain 3 life.
  *
- * "If you cast it" is the intervening-if [Conditions.WasCast] (cast from any zone, CR 603.4), so a
+ * "If you cast it" is the intervening-if [Conditions.YouCastIt] (cast from any zone, CR 603.4), so a
  * reanimated or blinked Zacama untaps nothing. The untap is the Nature's Will group untap over
  * lands you control — including the ones just tapped to cast it, which then pay for the abilities.
  */
@@ -42,7 +42,7 @@ val ZacamaPrimalCalamity = card("Zacama, Primal Calamity") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         effect = Patterns.Group.untapGroup(GroupFilter(GameObjectFilter.Land.youControl()))
         description = "When Zacama enters, if you cast it, untap all lands you control."
     }

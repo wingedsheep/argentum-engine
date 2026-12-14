@@ -15,7 +15,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
 /**
  * Uldaros Theorix — Reality Fracture #159.
  *
- * - "if you cast him" is the intervening-if [Conditions.WasCast] (CR 603.4), checked on trigger
+ * - "if you cast him" is the intervening-if [Conditions.YouCastIt] (CR 603.4), checked on trigger
  *   and again on resolution.
  * - "up to one target nonland card of each card type from your graveyard" is one instance of
  *   "target" with the [TargetObject.onePerCardType] cross-target rule: each chosen card fills a
@@ -43,7 +43,7 @@ val UldarosTheorix = card("Uldaros Theorix") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         targets(
             TargetFilter(GameObjectFilter.Nonland.ownedByYou(), zone = Zone.GRAVEYARD),
             unlimited = true,

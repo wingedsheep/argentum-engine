@@ -21,7 +21,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * As long as this card is in your graveyard, if you would learn, you may instead return this card
  * to the battlefield.
  *
- * "If you cast it" is the intervening-if [Conditions.WasCast] (CR 603.4), so a Phoenix returned by
+ * "If you cast it" is the intervening-if [Conditions.YouCastIt] (CR 603.4), so a Phoenix returned by
  * its own replacement — which wasn't cast — doesn't learn again.
  *
  * The last line is a [ReplaceKeywordAction] over [EventPattern.LearnEvent] that functions only
@@ -45,7 +45,7 @@ val RetrieverPhoenix = card("Retriever Phoenix") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         effect = Patterns.Mechanic.learn()
     }
 

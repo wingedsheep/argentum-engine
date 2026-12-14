@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.chk.cards
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Filters
@@ -39,7 +40,7 @@ val MyojinOfLifesWeb = card("Myojin of Life's Web") {
             counterType = CounterType.DIVINITY,
             count = 1,
             selfOnly = true,
-            condition = Conditions.WasCastFromHand,
+            condition = Conditions.YouCastIt(Zone.HAND),
         )
     )
 

@@ -18,7 +18,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * graveyard. Return that card to the battlefield if its mana value is less than or equal to the
  * number of basic land types among lands you control. Otherwise, put it into your hand.
  *
- * `Conditions.WasCast` is the intervening-if (any zone; not when put onto the battlefield without
+ * `Conditions.YouCastIt()` is the intervening-if (any zone; not when put onto the battlefield without
  * casting). The mana value / domain comparison is made on resolution, with both sides read live:
  * the target's mana value off its card in the graveyard and the domain count off projected land
  * subtypes. A target that left the graveyard makes the single-target ability fizzle (CR 608.2b).
@@ -35,7 +35,7 @@ val BortukBonerattle = card("Bortuk Bonerattle") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         val creatureCard = target(TargetFilter.CreatureInYourGraveyard)
         effect = Effects.If(
             condition = Conditions.CompareAmounts(

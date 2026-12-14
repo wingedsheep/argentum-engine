@@ -2196,6 +2196,16 @@ internal object ExpiringGrantWindow {
             effect.keyword == Keyword.INDESTRUCTIBLE.name
 
     /**
+     * The same shield over a group of ours — "creatures you control gain indestructible until end of
+     * turn" (Unbreakable Formation, Heroic Intervention). Spent by the first of them that would be
+     * destroyed before cleanup, so any of our creatures in a fight is its window.
+     */
+    fun shieldsOurGroupFromDestructionThisTurn(effect: Effect): Boolean {
+        val group = ((effect as? ForEachEffect)?.space as? IterationSpace.Group)?.filter ?: return false
+        return isOurPlainGroup(group) && EffectWalker.leaves(effect.body).any(::shieldsFromDestructionThisTurn)
+    }
+
+    /**
      * Whether [effect] shields our side from opposing spells until end of turn — "spells you control
      * can't be countered [by blue or black spells] this turn" (Autumn's Veil, Veil of Summer) or
      * "creatures you control can't be the targets of blue or black spells this turn", a

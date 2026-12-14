@@ -32,7 +32,7 @@ val RoccoCabarettiCaterer = card("Rocco, Cabaretti Caterer") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        interveningIf = Conditions.WasCast
+        interveningIf = Conditions.YouCastIt()
         effect = Effects.May(
             Patterns.Library.searchLibrary(
                 filter = GameObjectFilter.Creature.manaValueAtMostDynamic(DynamicAmounts.castX()),

@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.tmt.cards
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.sneak
@@ -49,7 +50,7 @@ val LeonardoSewerSamurai = card("Leonardo, Sewer Samurai") {
             counterType = CounterType.FINALITY,
             count = 1,
             selfOnly = false,
-            condition = Conditions.WasCastFromGraveyard
+            condition = Conditions.YouCastIt(Zone.GRAVEYARD)
         )
     )
 

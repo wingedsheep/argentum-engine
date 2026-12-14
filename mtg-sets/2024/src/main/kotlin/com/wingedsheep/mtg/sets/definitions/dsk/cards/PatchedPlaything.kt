@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.dsk.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -16,7 +17,7 @@ import com.wingedsheep.sdk.core.CounterType
  * This creature enters with two -1/-1 counters on it if you cast it from your hand.
  *
  * The conditional enter-with-counters is a replacement effect (CR 614.12) whose condition is
- * evaluated as the permanent enters: [Conditions.WasCastFromHand] reads the cast-origin marker
+ * evaluated as the permanent enters: [Conditions.YouCastIt] reads the cast-origin marker
  * stamped on the resolving permanent, so the two -1/-1 counters appear only on a hand-cast (not when
  * it enters via a token-copy, reanimation, or any effect that puts it onto the battlefield without
  * casting it from hand).
@@ -37,7 +38,7 @@ val PatchedPlaything = card("Patched Plaything") {
             counterType = CounterType.MINUS_ONE_MINUS_ONE,
             count = 2,
             selfOnly = true,
-            condition = Conditions.WasCastFromHand
+            condition = Conditions.YouCastIt(Zone.HAND)
         )
     )
 

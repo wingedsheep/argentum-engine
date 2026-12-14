@@ -5533,7 +5533,8 @@
                 "interveningIf": {
                     "type": "TriggeringEntityWasCast",
                     "zone": "Hand",
-                    "caster": "You"
+                    "caster": "You",
+                    "zoneOwner": "You"
                 }
             }
         ]

@@ -1853,7 +1853,10 @@
                     },
                     "id": "t0"
                 },
-                "interveningIf": "WasCast"
+                "interveningIf": {
+                    "type": "WasCast",
+                    "caster": "You"
+                }
             }
         ]
     },

@@ -7132,7 +7132,7 @@
                     "gate": {
                         "type": "Gate.WhenCondition",
                         "condition": {
-                            "type": "WasCastFromZone",
+                            "type": "WasCast",
                             "zone": "Graveyard"
                         }
                     },
@@ -12979,7 +12979,7 @@
                     "gate": {
                         "type": "Gate.WhenCondition",
                         "condition": {
-                            "type": "WasCastFromZone",
+                            "type": "WasCast",
                             "zone": "Graveyard"
                         }
                     },
@@ -13236,8 +13236,10 @@
                 "counterType": "FINALITY",
                 "count": 1,
                 "condition": {
-                    "type": "WasCastFromZone",
-                    "zone": "Graveyard"
+                    "type": "WasCast",
+                    "zone": "Graveyard",
+                    "caster": "You",
+                    "zoneOwner": "You"
                 },
                 "appliesTo": {
                     "type": "ZoneChangeEvent",
@@ -15460,7 +15462,7 @@
                     "gate": {
                         "type": "Gate.WhenCondition",
                         "condition": {
-                            "type": "WasCastFromZone",
+                            "type": "WasCast",
                             "zone": "Graveyard"
                         }
                     },
@@ -22237,7 +22239,7 @@
             "count": {
                 "type": "Conditional",
                 "condition": {
-                    "type": "WasCastFromZone",
+                    "type": "WasCast",
                     "zone": "Graveyard"
                 },
                 "ifTrue": {
