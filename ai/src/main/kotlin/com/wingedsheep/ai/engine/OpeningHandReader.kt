@@ -87,8 +87,15 @@ object OpeningHandReader {
         }
     }
 
-    /** The spells [card] can be cast as: a split card's cost reads `{1}{R} // {1}{U}`, one per half. */
-    private fun halves(card: CardSummary): List<Spell> = card.manaCost.orEmpty().split("//").map(::spell)
+    /**
+     * The spells [card] can be cast as from hand: a split card's cost reads `{1}{R} // {1}{U}`, one
+     * per half, less an aftermath half, which is always the second (CR 702.127a).
+     */
+    private fun halves(card: CardSummary): List<Spell> {
+        val costs = card.manaCost.orEmpty().split("//")
+        val fromHand = if ("Aftermath" in card.oracleText.orEmpty()) costs.take(1) else costs
+        return fromHand.map(::spell)
+    }
 
     private fun spell(cost: String): Spell {
         var manaValue = 0

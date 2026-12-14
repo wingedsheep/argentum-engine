@@ -27,6 +27,7 @@ import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.components.identity.NumericKeywordValuesComponent
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
+import com.wingedsheep.engine.state.components.identity.roomDoors
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.player.PlayerCountersRemovedThisTurnComponent
 import com.wingedsheep.engine.state.components.identity.RoomComponent
@@ -511,7 +512,7 @@ class DynamicAmountEvaluator(
                 val playerIds = resolveUnifiedPlayerIds(state, amount.player, context, projectedState).toSet()
                 val projection = resolveProjection(state, projectedState)
                 val rooms = state.getBattlefield().mapNotNull { entityId ->
-                    val room = state.getEntity(entityId)?.get<RoomComponent>() ?: return@mapNotNull null
+                    val room = state.getEntity(entityId)?.roomDoors ?: return@mapNotNull null
                     if (controllerOf(state, projection, entityId) in playerIds) room else null
                 }
                 if (amount.distinctNames) {

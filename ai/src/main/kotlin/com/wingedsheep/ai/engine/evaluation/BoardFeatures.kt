@@ -402,7 +402,7 @@ object BoardPresence : BoardFeature {
             else Bound(
                 intents, sequenceLandsByUsableMana, creatureValuation, pendingLandDropIsMana, surplusAwareLands,
                 handAtRoot = if (sequenceLandsByUsableMana) root.getZone(playerId, Zone.HAND).toSet() else null,
-                modalLandRoot = if (sequenceLandsByUsableMana && surplusAwareLands) ModalLandRoot.of(root, playerId) else null,
+                modalLandRoot = if (sequenceLandsByUsableMana && surplusAwareLands) ModalLandRoot.of(root, playerId, intents) else null,
                 // Read once at the root, never at the leaf — see [StatRelevance] for why.
                 shownReach = if (creatureValuation.statsReadTheBoard) StatContext.shownReachAt(root, intents) else null,
             )
@@ -517,7 +517,7 @@ object BoardPresence : BoardFeature {
             .filter { handAtRoot == null || it in handAtRoot }
             .mapNotNull { state.getEntity(it)?.get<CardComponent>() }
             .filter { !it.isLand }
-            .map { intents.asCast(it).manaValue } +
+            .flatMap { card -> intents.handCasts(card).map { it.manaValue } } +
             // A spell the line played away as its land face still asks the question. Throwing it
             // away did not make the mana idle — it removed what the mana was for, which the hand
             // count already charges. Without this, playing Pinnacle Monk as a seventh land while
@@ -1220,7 +1220,7 @@ class ModalLandRoot(
     companion object {
         private val NONE = ModalLandRoot(emptyMap(), holdsALand = false, waived = false)
 
-        fun of(root: GameState, playerId: EntityId): ModalLandRoot {
+        fun of(root: GameState, playerId: EntityId, intents: IntentCatalog = IntentCatalog.NONE): ModalLandRoot {
             val hand = root.getZone(playerId, Zone.HAND)
                 .mapNotNull { id -> root.getEntity(id)?.get<CardComponent>()?.let { id to it } }
             // Off the battlefield a modal DFC shows its front face (CR 712.8a), so a double-faced
@@ -1229,7 +1229,7 @@ class ModalLandRoot(
                 .associate { (id, card) -> id to card.manaValue }
             if (fronts.isEmpty()) return NONE
             val holdsALand = hand.any { (_, card) -> card.isLand }
-            val curveTop = hand.filter { (_, card) -> !card.isLand }.maxOfOrNull { it.second.manaValue } ?: 0
+            val curveTop = hand.filter { (_, card) -> !card.isLand }.maxOfOrNull { intents.asCast(it.second).manaValue } ?: 0
             val turnsTaken = root.getEntity(playerId)?.get<PlayerTurnsTakenComponent>()?.count ?: 0
             val projected = root.projectedState
             val landsInPlay = projected.getBattlefieldControlledBy(playerId).count { projected.hasType(it, "LAND") }
@@ -1268,6 +1268,7 @@ object CardAdvantage : BoardFeature {
         surplusAwareLands: Boolean = false,
         modalLandRoot: ModalLandRoot? = null,
         surplusLandsReadTheHand: Boolean = false,
+        intents: IntentCatalog = IntentCatalog.NONE,
     ): Double {
         val sides = state.sidesFor(playerId) ?: return 0.0
         // The earmark model only: the mana model already prices a flood on its own schedule.
@@ -1276,16 +1277,16 @@ object CardAdvantage : BoardFeature {
         val readsHandOf = playerId.takeIf { surplus && surplusLandsReadTheHand }
         val mine = sideHandValue(
             state, projected, sides.mine, topdeckPenalty, landDropIsNotCardLoss, priceLandsInHandAsMana, surplus,
-            readsHandOf,
+            readsHandOf, intents,
         ) - if (surplus && modalLandRoot != null) {
-            modalFaceCharge(state, projected, playerId, topdeckPenalty, modalLandRoot, readsHandOf != null)
+            modalFaceCharge(state, projected, playerId, topdeckPenalty, modalLandRoot, intents.takeIf { readsHandOf != null })
         } else {
             0.0
         }
         return sides.against(OpponentAggregate.FIELD) { opponent ->
             mine - sideHandValue(
                 state, projected, opponent, topdeckPenalty, landDropIsNotCardLoss, priceLandsInHandAsMana,
-                surplus, readsHandOf = null,
+                surplus, readsHandOf = null, intents,
             )
         }
     }
@@ -1303,18 +1304,19 @@ object CardAdvantage : BoardFeature {
         private val surplusAwareLands: Boolean,
         private val modalLandRoot: ModalLandRoot? = null,
         private val surplusLandsReadTheHand: Boolean = false,
+        private val intents: IntentCatalog = IntentCatalog.NONE,
     ) : BoardFeature {
         override fun score(state: GameState, projected: ProjectedState, playerId: EntityId): Double =
             score(
                 state, projected, playerId, topdeckPenalty, landDropIsNotCardLoss, priceLandsInHandAsMana,
-                surplusAwareLands, modalLandRoot, surplusLandsReadTheHand,
+                surplusAwareLands, modalLandRoot, surplusLandsReadTheHand, intents,
             )
 
         override fun rootedAt(root: GameState, playerId: EntityId): BoardFeature =
             if (!surplusAwareLands) this
             else Bound(
                 topdeckPenalty, landDropIsNotCardLoss, priceLandsInHandAsMana, surplusAwareLands,
-                ModalLandRoot.of(root, playerId), surplusLandsReadTheHand,
+                ModalLandRoot.of(root, playerId, intents), surplusLandsReadTheHand, intents,
             )
     }
 
@@ -1342,7 +1344,7 @@ object CardAdvantage : BoardFeature {
         playerId: EntityId,
         topdeckPenalty: Double,
         root: ModalLandRoot,
-        readsHand: Boolean,
+        readsHandWith: IntentCatalog?,
     ): Double {
         val played = root.playedAsLands(projected, playerId).size
         if (played == 0) return 0.0
@@ -1353,7 +1355,7 @@ object CardAdvantage : BoardFeature {
         }
         val held = heldCardCount(
             state, playerId, landDropIsNotCardLoss = true, surplusAwareLands = true,
-            readsHand = readsHand, projected = projected,
+            readsHandWith = readsHandWith, projected = projected,
         )
         return sign * (cardValue(held + played, topdeckPenalty) - cardValue(held, topdeckPenalty))
     }
@@ -1367,11 +1369,12 @@ object CardAdvantage : BoardFeature {
         priceLandsInHandAsMana: Boolean,
         surplusAwareLands: Boolean,
         readsHandOf: EntityId?,
+        intents: IntentCatalog,
     ): Double =
         side.sumOf {
             handValue(
                 state, projected, it, topdeckPenalty, landDropIsNotCardLoss, priceLandsInHandAsMana,
-                surplusAwareLands, readsHand = it == readsHandOf,
+                surplusAwareLands, readsHandWith = intents.takeIf { _ -> it == readsHandOf },
             )
         }
 
@@ -1396,10 +1399,11 @@ object CardAdvantage : BoardFeature {
         landDropIsNotCardLoss: Boolean,
         priceLandsInHandAsMana: Boolean,
         surplusAwareLands: Boolean = false,
-        readsHand: Boolean = false,
+        /** Non-null to read what the hand's cards cost — see [landDropsTheHandNeeds]. */
+        readsHandWith: IntentCatalog? = null,
     ): Double {
         if (!priceLandsInHandAsMana) {
-            val held = heldCardCount(state, playerId, landDropIsNotCardLoss, surplusAwareLands, readsHand, projected)
+            val held = heldCardCount(state, playerId, landDropIsNotCardLoss, surplusAwareLands, readsHandWith, projected)
             return cardValue(held, topdeckPenalty)
         }
         val hand = state.getZone(playerId, Zone.HAND)
@@ -1512,7 +1516,8 @@ object CardAdvantage : BoardFeature {
         playerId: EntityId,
         landDropIsNotCardLoss: Boolean,
         surplusAwareLands: Boolean = false,
-        readsHand: Boolean = false,
+        /** Non-null to read what the hand's cards cost — see [landDropsTheHandNeeds]. */
+        readsHandWith: IntentCatalog? = null,
         projected: ProjectedState? = null,
     ): Double {
         val hand = state.getZone(playerId, Zone.HAND)
@@ -1522,8 +1527,8 @@ object CardAdvantage : BoardFeature {
         val lands = hand.count { state.getEntity(it)?.get<CardComponent>()?.isLand == true }
         val earmarked = if (drops <= 0) 0 else minOf(lands, drops)
         if (!surplusAwareLands) return (held - earmarked).toDouble()
-        val lookahead = if (readsHand && projected != null) {
-            landDropsTheHandNeeds(state, projected, playerId, hand, earmarked)
+        val lookahead = if (readsHandWith != null && projected != null) {
+            landDropsTheHandNeeds(state, projected, playerId, hand, earmarked, readsHandWith)
         } else {
             LOOKAHEAD_LAND_DROPS
         }
@@ -1617,9 +1622,10 @@ object CardAdvantage : BoardFeature {
         playerId: EntityId,
         hand: List<EntityId>,
         earmarked: Int,
+        intents: IntentCatalog,
     ): Int {
         val topEnd = hand.maxOfOrNull { id ->
-            state.getEntity(id)?.get<CardComponent>()?.takeIf { !it.isLand }?.manaValue ?: 0
+            state.getEntity(id)?.get<CardComponent>()?.takeIf { !it.isLand }?.let(intents::asCast)?.manaValue ?: 0
         } ?: 0
         val reach = landsInPlay(state, projected, playerId) + earmarked
         return (maxOf(topEnd, DEVELOPED_MANA) - reach).coerceIn(1, LOOKAHEAD_LAND_DROPS)
@@ -2104,9 +2110,13 @@ class OneShotMana(private val intents: IntentCatalog) : BoardFeature {
     }
 
     private fun gapValue(state: GameState, player: EntityId, lands: Int, sources: Int): Double {
-        val hand = state.getZone(player, Zone.HAND).mapNotNull { state.getEntity(it)?.get<CardComponent>()?.let(intents::asCast) }
+        val hand = state.getZone(player, Zone.HAND).mapNotNull { state.getEntity(it)?.get<CardComponent>() }
         val reach = lands + if (hand.any { it.isLand }) 1 else 0
-        val closes = hand.any { !it.isLand && it.manaValue > reach && it.manaValue <= reach + sources }
+        val closes = hand.any { card ->
+            !card.isLand && intents.handCasts(card).let { casts ->
+                casts.all { it.manaValue > reach } && casts.any { it.manaValue <= reach + sources }
+            }
+        }
         return if (closes) ONE_SHOT_SHARE * marginal(lands) else 0.0
     }
 

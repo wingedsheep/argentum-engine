@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine.knowledge
 
+import com.wingedsheep.ai.engine.castingCosts
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.legalactions.utils.CastPermissionUtils
@@ -7,11 +8,12 @@ import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.ai.engine.castingCost
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.identity.RoomComponent
+import com.wingedsheep.engine.state.components.identity.roomDoors
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.RoomComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceId
 import com.wingedsheep.engine.state.components.stack.AbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
@@ -90,6 +92,27 @@ class IntentCatalog private constructor(private val registry: CardRegistry?) {
     }
 
     /**
+     * Every way [card] can be cast from hand, each priced at its own cost ([castingCosts]): one per
+     * half of a split card, just [card] otherwise. For a reader asking whether *some* half fits the
+     * mana or colours at hand, which the cheapest half alone can't answer (Fire // Ice off Islands).
+     */
+    fun handCasts(card: CardComponent): List<CardComponent> {
+        val definition = registry?.getCard(card.cardDefinitionId)?.takeIf { it.isSplit } ?: return listOf(card)
+        return definition.castingCosts.map { card.copy(manaCost = it) }
+    }
+
+    /**
+     * [card] priced at what [cast] pays for it: the half it casts, or both when fused (CR 702.102c).
+     * Unchanged for a card that isn't split.
+     */
+    fun asCast(card: CardComponent, cast: CastSpell): CardComponent {
+        val definition = registry?.getCard(card.cardDefinitionId)?.takeIf { it.isSplit } ?: return card
+        val cost = if (cast.castFused) definition.manaCost
+        else cast.faceIndex?.let { definition.cardFaces.getOrNull(it) }?.manaCost ?: definition.castingCost
+        return card.copy(manaCost = cost)
+    }
+
+    /**
      * The intent of the card called [name], or null when the catalog is off or the name is not a
      * real card (a token, or a card from a set this registry never loaded).
      *
@@ -160,7 +183,8 @@ class IntentCatalog private constructor(private val registry: CardRegistry?) {
         entrySpent: Boolean = false,
     ): List<CardIntent> {
         val definition = registry?.getCard(cardName) ?: return emptyList()
-        val room = container.get<RoomComponent>()
+        // Door designations outlive a copy effect that made this a Room ([roomDoors]), so ask the card.
+        val room = container.get<RoomComponent>()?.takeIf { definition.isRoom }
             ?: return listOf(
                 if (entrySpent && definition.sagaChapters.isNotEmpty()) {
                     CardIntentAnalyzer.analyzeSagaInPlay(

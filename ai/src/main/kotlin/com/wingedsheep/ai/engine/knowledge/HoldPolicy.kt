@@ -399,7 +399,7 @@ class HoldPolicy(
         cast: CastSpell?,
     ): Double {
         if (cast == null) return 0.0
-        val card = state.getEntity(cast.cardId)?.get<CardComponent>() ?: return 0.0
+        val card = state.getEntity(cast.cardId)?.get<CardComponent>()?.let { intents.asCast(it, cast) } ?: return 0.0
 
         val removal = if (holdRemovalForBetterTargets) {
             RemovalPatience.discount(
@@ -797,7 +797,7 @@ class HoldPolicy(
         val card = state.getEntity(cast.cardId)?.get<CardComponent>() ?: return false
         if (card.typeLine.isPermanent) return false
         val mana = intents.availableMana(state, playerId) ?: return false
-        return mana > card.manaValue
+        return mana > intents.asCast(card, cast).manaValue
     }
 
     /** Whether [tags] say the whole payoff is a this-turn impulse — a scry beside it is a rider. */
@@ -966,7 +966,7 @@ class HoldPolicy(
             holdFlashPermanentsForAmbush && AmbushWindow.holds(
                 state, playerId, intent,
                 readArrival = holdInstantSpeedDeploys,
-                castCardId = cast?.cardId,
+                cast = cast,
                 intents = intents,
             ) -> TimingVerdict.NoWindow
 
@@ -974,7 +974,7 @@ class HoldPolicy(
             // behind. Its own guard declines anything that draws, removes, pumps or counters, so it
             // takes nothing from the branches below.
             holdInstantSpeedDeploys && cast != null &&
-                AmbushWindow.holdsInstantDeploy(state, leaf, playerId, intent, cast.cardId, intents) ->
+                AmbushWindow.holdsInstantDeploy(state, leaf, playerId, intent, cast, intents) ->
                 TimingVerdict.NoWindow
 
             // Instant-speed removal: reward the windows that are strictly better than now, and

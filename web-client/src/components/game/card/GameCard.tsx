@@ -2654,7 +2654,12 @@ function GameCardImpl({
             {handCostInfo.floor && (
               <span aria-hidden style={{ color: '#9aa4b8', fontSize: responsive.badges.manaCostFontSize - 2, lineHeight: 1 }}>–</span>
             )}
-            <ManaCost cost={handCostInfo.cost} size={responsive.badges.manaCostFontSize} gap={1} />
+            {/* A split card's printed cost stacks its halves, for the same reason a range does. */}
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
+              {handCostInfo.cost.split(' // ').map((half, index) => (
+                <ManaCost key={index} cost={half} size={responsive.badges.manaCostFontSize} gap={1} />
+              ))}
+            </div>
           </div>
         </div>
       )}

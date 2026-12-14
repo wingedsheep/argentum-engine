@@ -613,10 +613,16 @@ internal class PermanentEntry(
         // designation set. The cast face enters unlocked (CR 709.5d); other halves are locked. The
         // half's stack-only characteristics (CR 709.3b) end here: the ability bake that follows
         // gives the permanent the cost and colors of its unlocked halves.
-        if (cardDef == null || !cardDef.isRoom) return container
+        if (cardDef == null || !cardDef.isRoom) {
+            return container.without<com.wingedsheep.engine.state.components.identity.RoomComponent>()
+        }
         val original = container.get<com.wingedsheep.engine.mechanics.SplitSpellCharacteristicsComponent>()?.original
-        val card = if (original == null) container else container.with(original)
-            .without<com.wingedsheep.engine.mechanics.SplitSpellCharacteristicsComponent>()
+        val card = if (original != null) {
+            container.with(original).without<com.wingedsheep.engine.mechanics.SplitSpellCharacteristicsComponent>()
+        } else {
+            // A copy of the spell records no original; only its text was narrowed to the cast half.
+            container.get<CardComponent>()?.let { container.with(it.copy(oracleText = cardDef.oracleText)) } ?: container
+        }
         return card.with(com.wingedsheep.engine.mechanics.RoomCharacteristics.enteringDoors(cardDef, spellComponent.faceIndex))
     }
 

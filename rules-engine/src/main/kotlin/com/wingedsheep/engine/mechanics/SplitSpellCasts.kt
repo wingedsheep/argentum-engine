@@ -105,3 +105,10 @@ object SplitSpellCasts {
         return state.updateEntity(id) { it.with(original).without<SplitSpellCharacteristicsComponent>() }
     }
 }
+
+/**
+ * Whether "cast it for its mana cost" names no single payable cost for this card: it has none
+ * (CR 118.6), or it is a split card, whose combined cost (CR 709.4b) is the price of neither half
+ * (CR 709.3). A keyword granted at that cost offers no cast until it can be priced half by half.
+ */
+internal val CardDefinition.hasNoWholeCardCost: Boolean get() = hasNoManaCost || isSplit

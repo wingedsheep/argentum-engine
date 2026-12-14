@@ -1,6 +1,7 @@
 package com.wingedsheep.ai.engine.deck
 
 import com.wingedsheep.ai.engine.castingManaValue
+import com.wingedsheep.ai.engine.pipsPerCast
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.CardDefinition
 import kotlin.random.Random
@@ -238,7 +239,7 @@ class RandomDeckGenerator(
         // Count colored mana symbols in the deck
         val colorWeights = mutableMapOf<Color, Int>()
         for (spell in spells) {
-            for ((color, count) in spell.manaCost.colorCount) {
+            for ((color, count) in spell.pipsPerCast) {
                 if (color in colors) {
                     colorWeights[color] = (colorWeights[color] ?: 0) + count
                 }

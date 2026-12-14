@@ -95,7 +95,7 @@ private class CardSummaryScorerCard(private val summary: CardSummary) : ScorerCa
     override val name: String = summary.name
     override val manaCost: String = summary.manaCost ?: ""
     override val typeLine: String = summary.typeLine ?: ""
-    override val cmc: Double = DraftsimMana.cmc(summary.manaCost ?: "")
+    override val cmc: Double = DraftsimMana.castingCmc(summary.manaCost ?: "")
     override val rarity: String? = summary.rarity?.lowercase()
     override val colors: List<String> = emptyList()
     override val colorIdentity: List<String> = emptyList()

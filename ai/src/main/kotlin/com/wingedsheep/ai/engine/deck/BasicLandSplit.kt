@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine.deck
 
+import com.wingedsheep.ai.engine.pipsPerCast
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.CardDefinition
 
@@ -40,7 +41,7 @@ internal object BasicLandSplit {
     ): Map<String, Int> {
         if (count <= 0 || colours.isEmpty()) return emptyMap()
         val ordered = colours.sortedBy { it.ordinal }
-        val pips = ordered.associateWith { color -> cards.sumOf { it.manaCost.colorCount[color] ?: 0 } }
+        val pips = ordered.associateWith { color -> cards.sumOf { it.pipsPerCast(color) } }
         val totalPips = pips.values.sum()
 
         val floor = minOf((count * minColourShare / ordered.size).toInt().coerceAtLeast(1), count / ordered.size)

@@ -1,6 +1,5 @@
 package com.wingedsheep.sdk.model
 
-
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.scripting.CompanionCondition

@@ -76,4 +76,15 @@ class DreamDevourerScenarioTest : FunSpec({
             d.state.stack shouldBe listOf(kolvori)
         }
     }
+
+    test("a split card isn't foretold at both halves' combined cost") {
+        // Its halves are cast one at a time, so that cost would buy a card neither half could leave exile.
+        val d = driver()
+        val p = d.activePlayer!!
+        d.putCreatureOnBattlefield(p, "Dream Devourer")
+        val split = d.putCardInHand(p, "Commit // Memory")
+        d.giveColorlessMana(p, 2)
+        d.legalActions(p).mapNotNull { it.action as? ForetellCard }.none { it.cardId == split } shouldBe true
+        d.submitExpectFailure(ForetellCard(p, split))
+    }
 })

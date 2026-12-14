@@ -713,8 +713,8 @@ class ConnectionHandler(
             val backFace = card.backFace
             return ServerMessage.SealedCardInfo(
                 name = card.name,
-                // A split card's halves side by side: the client renders the slash, and its mana curve
-                // and land suggestions sum the pips across both. Null when the card has no cost.
+                // A split card's halves side by side, as printed; the client renders the slash. Null
+                // when the card has no cost.
                 manaCost = card.printedManaCost.ifBlank { null },
                 typeLine = card.typeLine.toString(),
                 rarity = card.metadata.rarity.name,

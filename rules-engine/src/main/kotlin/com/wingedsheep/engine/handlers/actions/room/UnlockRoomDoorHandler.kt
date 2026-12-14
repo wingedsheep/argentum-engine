@@ -17,6 +17,7 @@ import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.SpecialActionCostReducer
+import com.wingedsheep.engine.state.components.identity.roomDoors
 import com.wingedsheep.sdk.scripting.SpecialActionKind
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
@@ -83,7 +84,7 @@ class UnlockRoomDoorHandler(
             return "You don't control this Room"
         }
 
-        val room = container.get<RoomComponent>()
+        val room = container.roomDoors
             ?: return "This permanent is not a Room"
 
         val face = room.faces.find { it.id == action.faceId }
@@ -147,7 +148,7 @@ class UnlockRoomDoorHandler(
 
         val container = state.getEntity(action.roomId)
             ?: return ExecutionResult.error(state, "Room not found")
-        val room = container.get<RoomComponent>()
+        val room = container.roomDoors
             ?: return ExecutionResult.error(state, "Not a Room")
         val face = room.faces.find { it.id == action.faceId }
             ?: return ExecutionResult.error(state, "Unknown face")

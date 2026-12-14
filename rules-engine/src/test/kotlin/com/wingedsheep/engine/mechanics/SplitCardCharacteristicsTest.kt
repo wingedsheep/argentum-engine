@@ -8,6 +8,7 @@ import com.wingedsheep.engine.handlers.continuations.entityIdToChosenTarget
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.RoomComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceId
+import com.wingedsheep.engine.state.components.identity.roomDoors
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.CardType
@@ -20,6 +21,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.CardLayout
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -91,8 +93,37 @@ class SplitCardCharacteristicsTest : FunSpec({
         }
     }
 
+    // {3}{W} // {W}: shares no half with [room].
+    val otherRoom = card("Attic // Porch") {
+        layout = CardLayout.SPLIT
+        face("Attic") {
+            manaCost = "{3}{W}"
+            typeLine = "Enchantment — Room"
+        }
+        face("Porch") {
+            manaCost = "{W}"
+            typeLine = "Enchantment — Room"
+        }
+    }
+    // Two targets: the first becomes a copy of the second until end of turn.
+    val mimic = card("Test Mimic") {
+        manaCost = "{U}"
+        typeLine = "Instant"
+        spell {
+            val copy = target(TargetObject(filter = TargetFilter(GameObjectFilter.Enchantment)))
+            val original = target(TargetObject(filter = TargetFilter(GameObjectFilter.Enchantment)))
+            effect = Effects.EachPermanentBecomesCopyOfTarget(
+                target = original, affected = copy, duration = Duration.EndOfTurn,
+            )
+        }
+    }
+    val plain = card("Plain Enchantment") {
+        manaCost = "{2}"
+        typeLine = "Enchantment"
+    }
+
     fun driver() = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(split, room, bounce, copier, counter, raise))
+        registerCards(TestCards.all + listOf(split, room, otherRoom, mimic, plain, bounce, copier, counter, raise))
         initMirrorMatch(deck = Deck.of("Swamp" to 40), skipMulligans = true)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -220,5 +251,62 @@ class SplitCardCharacteristicsTest : FunSpec({
         d.mana(p)
         d.submitSuccess(UnlockRoomDoor(p, token, RoomFaceId("Garden")))
         d.shouldRead(token, 4, Color.GREEN)
+    }
+
+    fun GameTestDriver.becomesCopy(p: EntityId, copy: EntityId, original: EntityId) {
+        mana(p)
+        val targets = listOf(copy, original).map { entityIdToChosenTarget(state, it) }
+        submitSuccess(CastSpell(p, putCardInHand(p, mimic.name), targets = targets))
+        bothPass()
+    }
+    fun GameTestDriver.unlockActions(p: EntityId, id: EntityId) =
+        legalActions(p).mapNotNull { it.action as? UnlockRoomDoor }.filter { it.roomId == id }
+
+    test("a permanent that stops being a copy of a Room has no doors left") {
+        val d = driver()
+        val p = d.activePlayer!!
+        val original = d.castRoom(p, half = 0)
+        val mirror = d.putPermanentOnBattlefield(p, plain.name)
+        d.becomesCopy(p, mirror, original)
+        d.shouldRead(mirror, 0)
+        d.mana(p)
+        d.submitSuccess(UnlockRoomDoor(p, mirror, RoomFaceId("Garden")))
+        d.shouldRead(mirror, 4, Color.GREEN)
+
+        d.passPriorityUntil(Step.PRECOMBAT_MAIN, d.getOpponent(p))
+        d.passPriorityUntil(Step.PRECOMBAT_MAIN, p)
+        d.card(mirror).name shouldBe plain.name
+        d.shouldRead(mirror, 2)
+        d.state.getEntity(mirror)!!.roomDoors shouldBe null
+        d.mana(p)
+        d.unlockActions(p, mirror).shouldBeEmpty()
+        d.unlockActions(p, original).map { it.faceId } shouldBe listOf(RoomFaceId("Garden"))
+        d.submitExpectFailure(UnlockRoomDoor(p, mirror, RoomFaceId("Cellar")))
+    }
+
+    test("a Room that becomes a copy of another keeps which side is unlocked") {
+        val d = driver()
+        val p = d.activePlayer!!
+        val copy = d.castRoom(p, half = 1)
+        val original = d.putPermanentOnBattlefield(p, otherRoom.name)
+        d.becomesCopy(p, copy, original)
+        d.unlocked(copy) shouldBe setOf(RoomFaceId("Porch"))
+        d.shouldRead(copy, 1, Color.WHITE)
+
+        d.passPriorityUntil(Step.PRECOMBAT_MAIN, d.getOpponent(p))
+        d.unlocked(copy) shouldBe setOf(RoomFaceId("Garden"))
+        d.shouldRead(copy, 4, Color.GREEN)
+    }
+
+    test("a countered Room spell has both halves' costs again") {
+        val d = driver()
+        val p = d.activePlayer!!
+        d.mana(p)
+        val id = d.putCardInHand(p, room.name)
+        d.submitSuccess(CastSpell(p, id, faceIndex = 0))
+        d.shouldRead(id, 2, Color.BLACK)
+        d.castOn(p, counter.name, id)
+        (id in d.getGraveyard(p)) shouldBe true
+        d.shouldRead(id, 6, Color.BLACK, Color.GREEN)
     }
 })

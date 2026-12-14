@@ -38,7 +38,7 @@ object EscapeCasts {
             filterOf = { it.filter }, yourTurnOnly = { it.duringYourTurnOnly },
         )
         for ((_, grant) in grants) {
-            val cost = grant.cost ?: if (cardDef?.hasNoManaCost == true) continue else cardComponent.manaCost
+            val cost = grant.cost ?: if (cardDef?.hasNoWholeCardCost == true) continue else cardComponent.manaCost
             add(KeywordAbility.Escape(cost, grant.additionalCost))
         }
     }.distinct()

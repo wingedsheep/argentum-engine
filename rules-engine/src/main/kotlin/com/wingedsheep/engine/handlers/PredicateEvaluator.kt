@@ -7,6 +7,7 @@ import com.wingedsheep.engine.mechanics.layers.containsKeyword
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureType
 import com.wingedsheep.engine.state.components.battlefield.chosenSubtype
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureOf
+import com.wingedsheep.engine.state.components.identity.roomDoors
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.engine.state.components.battlefield.entitiesChoice
 import com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent
@@ -51,7 +52,6 @@ import com.wingedsheep.engine.state.components.combat.PlayerAttackersLastTurnCom
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
-import com.wingedsheep.engine.state.components.identity.RoomComponent
 import com.wingedsheep.engine.state.components.identity.HasMorphAbilityComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.MorphDataComponent
@@ -1010,7 +1010,7 @@ class PredicateEvaluator(
                     true
                 } else {
                     val controlledDoorNames = state.getBattlefield().flatMapTo(mutableSetOf<String>()) { id ->
-                        val room = state.getEntity(id)?.get<RoomComponent>()
+                        val room = state.getEntity(id)?.roomDoors
                         if (room == null || projected.getController(id) != controllerId) {
                             emptyList()
                         } else {
@@ -2826,7 +2826,7 @@ class PredicateEvaluator(
             // Rooms: has at least one locked door (CR 709.5c). The unlock-a-door targeting
             // restriction — a fully-unlocked Room (or any non-Room) has no door to unlock.
             StatePredicate.HasLockedDoor ->
-                container.get<RoomComponent>()?.lockedFaces?.isNotEmpty() == true
+                container.roomDoors?.lockedFaces?.isNotEmpty() == true
 
             // Composite / logical combinators
             is StatePredicate.Or -> predicate.predicates.any { matchesStatePredicate(state, entityId, it, context, projected) }

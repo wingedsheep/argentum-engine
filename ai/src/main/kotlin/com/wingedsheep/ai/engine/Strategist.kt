@@ -1325,7 +1325,7 @@ class Strategist(
         val timingReason = (timing as? TimingVerdict.Adjust)?.reason ?: "timing"
         // An X spell cast smaller than our mana is about to make it — see [XPatience].
         val xPatience = if (holdXSpellsForBiggerX) {
-            XPatience.discount(state, playerId, action, boardPresenceWeight)
+            XPatience.discount(state, playerId, action, boardPresenceWeight, intents)
         } else {
             0.0
         }

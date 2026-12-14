@@ -13,9 +13,9 @@ import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
-import com.wingedsheep.engine.state.components.identity.RoomComponent
 import com.wingedsheep.engine.state.components.identity.RoomFace
 import com.wingedsheep.engine.state.components.identity.RoomFaceId
+import com.wingedsheep.engine.state.components.identity.roomDoors
 import com.wingedsheep.sdk.model.EntityId
 
 /**
@@ -43,7 +43,7 @@ object RoomDoorResolution {
         staticAbilityHandler: StaticAbilityHandler,
     ): EffectResult {
         val container = state.getEntity(roomId) ?: return EffectResult.success(state, emptyList())
-        val room = container.get<RoomComponent>() ?: return EffectResult.success(state, emptyList())
+        val room = container.roomDoors ?: return EffectResult.success(state, emptyList())
 
         val controllerId = container.get<ControllerComponent>()?.playerId ?: effectControllerId
 

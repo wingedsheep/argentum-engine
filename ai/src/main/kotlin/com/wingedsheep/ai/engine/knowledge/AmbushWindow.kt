@@ -1,6 +1,7 @@
 package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.ai.engine.CombatMath
+import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -100,8 +101,8 @@ internal object AmbushWindow {
          * see [manaIdleNowButContestedLater].
          */
         readArrival: Boolean = false,
-        /** The card being cast, for [manaIdleNowButContestedLater]. Null skips that release. */
-        castCardId: EntityId? = null,
+        /** The cast being judged, for [manaIdleNowButContestedLater]. Null skips that release. */
+        cast: CastSpell? = null,
         intents: IntentCatalog? = null,
     ): Boolean {
         if (!intent.flashPermanent) return false
@@ -148,8 +149,8 @@ internal object AmbushWindow {
 
         if (!laterWindowIsStillAhead(state, playerId)) return false
 
-        if (readArrival && castCardId != null && intents != null &&
-            manaIdleNowButContestedLater(state, playerId, castCardId, intents)
+        if (readArrival && cast != null && intents != null &&
+            manaIdleNowButContestedLater(state, playerId, cast, intents)
         ) {
             return false
         }
@@ -189,7 +190,7 @@ internal object AmbushWindow {
         leaf: GameState?,
         playerId: EntityId,
         intent: CardIntent,
-        castCardId: EntityId,
+        cast: CastSpell,
         intents: IntentCatalog,
     ): Boolean {
         if (leaf == null) return false
@@ -198,7 +199,7 @@ internal object AmbushWindow {
         if (opponentObjectOnTheStack(state, playerId)) return false
         if (!laterWindowIsStillAhead(state, playerId)) return false
         if (deployActsBeforeTheWindow(state, leaf, playerId, intent)) return false
-        if (manaIdleNowButContestedLater(state, playerId, castCardId, intents)) return false
+        if (manaIdleNowButContestedLater(state, playerId, cast, intents)) return false
         return Patience.factorFor(state, state.projectedState, playerId) > 0.0
     }
 
@@ -257,19 +258,19 @@ internal object AmbushWindow {
     private fun manaIdleNowButContestedLater(
         state: GameState,
         playerId: EntityId,
-        castCardId: EntityId,
+        cast: CastSpell,
         intents: IntentCatalog,
     ): Boolean {
         if (state.activePlayerId != playerId) return false
-        val cost = state.getEntity(castCardId)?.get<CardComponent>()?.manaCost?.cmc ?: return false
+        val cost = state.getEntity(cast.cardId)?.get<CardComponent>()?.let { intents.asCast(it, cast) }?.manaValue ?: return false
         val available = intents.availableMana(state, playerId) ?: return false
         // An instant the mana we have cannot pay for at all is not competing for it.
         val cheapestOther = state.getZone(playerId, Zone.HAND)
-            .filter { it != castCardId }
+            .filter { it != cast.cardId }
             .mapNotNull { id ->
                 val card = state.getEntity(id)?.get<CardComponent>() ?: return@mapNotNull null
                 if (intents.forName(card.name)?.speed != Speed.INSTANT) return@mapNotNull null
-                card.manaCost.cmc
+                intents.asCast(card).manaValue
             }
             .filter { it <= available }
             .minOrNull() ?: return false

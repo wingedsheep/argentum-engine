@@ -222,7 +222,7 @@ private fun lightSplash(
         val withSplash = mainColors + color
         val copies = mutableMapOf<String, Int>()
         val cards = offColour
-            .filter { fitsDeckColors(it, withSplash, fixed, colorless) && strictPips(it, color) == 1 && !DeckDependencies.inert(it, taken) }
+            .filter { fitsDeckColors(it, withSplash, fixed, colorless) && it.pipsPerCast(color) == 1 && !DeckDependencies.inert(it, taken) }
             .sortedByDescending { ratings[it] ?: 0.0 }
             .filter { card ->
                 val n = (takenNames[card.name] ?: 0) + (copies[card.name] ?: 0)
@@ -365,13 +365,13 @@ private class SpellSelection(private val ranked: List<RankedCopy>, private val s
             if (PipDemand.shortfall(allocation, floors, fixedSources) == 0) return
 
             val minor = colors.minByOrNull { demand[it] ?: 0.0 } ?: return
-            val heaviest = selected.maxOfOrNull { strictPips(it.card, minor) } ?: return
+            val heaviest = selected.maxOfOrNull { it.card.pipsPerCast(minor) } ?: return
             if (heaviest == 0) return
-            val victim = selected.filter { strictPips(it.card, minor) == heaviest }
+            val victim = selected.filter { it.card.pipsPerCast(minor) == heaviest }
                 .minByOrNull { value[it] ?: 0.0 } ?: return
             excluded += victim.card.name
             selected.filter { it.card.name == victim.card.name }.forEach(::drop)
-            fill { strictPips(it.card, minor) < heaviest && !DeckDependencies.inert(it.card, cards()) }
+            fill { it.card.pipsPerCast(minor) < heaviest && !DeckDependencies.inert(it.card, cards()) }
         }
     }
 }
@@ -425,21 +425,19 @@ private val ANSWER_TAGS = setOf(
 )
 
 /**
- * Plain colored pips of [color] in [card]'s cost — the pips no other color or generic can pay. A
- * split card is paid for one half at a time, so it asks for its more demanding half's.
- */
-private fun strictPips(card: CardDefinition, color: Color): Int =
-    costsToPay(card).maxOf { it.colorCount[color] ?: 0 }
-
-/**
  * [card]'s pips per deck color for the basic split: plain pips count 1; a hybrid pip counts 1 for
  * its only on-color side or ½ for each when both are; Phyrexian and `{2/C}` pips count ½, since
- * they can be paid another way.
+ * they can be paid another way. A split card asks for its more demanding half's in each color.
  */
 private fun pipsFor(card: CardDefinition, colors: Set<Color>): Map<Color, Double> {
+    val perCost = card.costsToPay.map { pipsFor(it, colors) }
+    return perCost.flatMapTo(mutableSetOf()) { it.keys }.associateWith { color -> perCost.maxOf { it[color] ?: 0.0 } }
+}
+
+private fun pipsFor(cost: ManaCost, colors: Set<Color>): Map<Color, Double> {
     val out = mutableMapOf<Color, Double>()
     fun add(color: Color, amount: Double) { if (color in colors) out[color] = (out[color] ?: 0.0) + amount }
-    for (symbol in card.manaCost.symbols) {
+    for (symbol in cost.symbols) {
         when (symbol) {
             is ManaSymbol.Colored -> add(symbol.color, 1.0)
             is ManaSymbol.Phyrexian -> add(symbol.color, 0.5)
@@ -469,7 +467,7 @@ private fun pipDemand(spells: List<Pair<CardDefinition, Int>>, colors: Set<Color
 /** Each color's source floor: what its most demanding card in [spells] needs ([PipDemand.sourcesNeeded]). */
 private fun sourceFloors(spells: List<Pair<CardDefinition, Int>>, colors: Set<Color>, landCount: Int): Map<Color, Int> =
     colors.associateWith { color ->
-        spells.maxOfOrNull { (card, _) -> PipDemand.sourcesNeeded(strictPips(card, color).toDouble(), landCount) } ?: 0
+        spells.maxOfOrNull { (card, _) -> PipDemand.sourcesNeeded(card.pipsPerCast(color).toDouble(), landCount) } ?: 0
     }
 
 /**
@@ -638,14 +636,6 @@ internal fun spellColors(card: CardDefinition): Set<Color> =
     card.manaCost.colors + (card.colorIndicator ?: emptySet())
 
 /**
- * The costs [card] is cast for: each half of a split card or Room on its own (CR 709.3, 709.5), and
- * the card's mana cost otherwise — an Adventure's own cost is the creature's, and its face is an
- * alternative, not the price of the card.
- */
-private fun costsToPay(card: CardDefinition): List<ManaCost> =
-    if (card.isSplit) card.cardFaces.map { it.manaCost } else listOf(card.manaCost)
-
-/**
  * Whether a deck whose mana comes from [deckColors] basics can pay [card]'s mana cost. Every pip
  * must be payable: a colored pip needs its color, a hybrid either half, a Phyrexian pip can always
  * be paid with 2 life (CR 107.4f) and a monocolored hybrid `{2/W}` with two generic (CR 107.4e) —
@@ -660,7 +650,7 @@ internal fun castableWithColors(card: CardDefinition, deckColors: Set<Color>, co
     }
     // A split card or Room is cast one half at a time; a deck that can't cast every half is
     // playing half a card (Funeral Room // Awakening Hall, {2}{B} // {6}{B}{B}, in a G/W deck).
-    return costsToPay(card).all { manaCostPayableWith(it, deckColors, colorless) }
+    return card.costsToPay.all { manaCostPayableWith(it, deckColors, colorless) }
 }
 
 /**

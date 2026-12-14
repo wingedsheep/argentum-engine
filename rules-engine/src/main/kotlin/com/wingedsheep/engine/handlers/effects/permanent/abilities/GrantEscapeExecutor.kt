@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.event.GrantedKeywordAbility
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.mechanics.hasNoWholeCardCost
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Zone
@@ -36,7 +37,7 @@ class GrantEscapeExecutor(private val cardRegistry: com.wingedsheep.engine.regis
 
         // "The escape cost is equal to its mana cost" — a card with no mana cost has an unpayable
         // escape cost (the Underworld Breach ruling), so it gains nothing castable.
-        val escapeCost = effect.cost ?: cardComponent.manaCost.takeUnless { cardRegistry.getCard(cardComponent.cardDefinitionId)?.hasNoManaCost == true }
+        val escapeCost = effect.cost ?: cardComponent.manaCost.takeUnless { cardRegistry.getCard(cardComponent.cardDefinitionId)?.hasNoWholeCardCost == true }
             ?: return EffectResult.success(state)
 
         val grant = GrantedKeywordAbility(
