@@ -2520,6 +2520,7 @@ Braids, Conjurer Adept
 Braidwood Cup
 Braidwood Sextant
 Brain Freeze
+Brain Gorgers
 Brain Maggot
 Brain Weevil
 Brain in a Jar
@@ -4230,6 +4231,7 @@ Cradle Clearcutter
 Cradle of Safety
 Cradle of Vitality
 Cradle of the Accursed
+Cradle to Grave
 Craftwork Crusher
 Crafty Cutpurse
 Crafty Pathmage
@@ -4734,6 +4736,7 @@ Daru Sanctifier
 Daru Spiritualist
 Daru Stinger
 Daru Warchief
+Dash Hopes
 Dashing Bloodsucker
 Data, New Life
 Dathon and Picard at El-Adrel
@@ -4843,6 +4846,7 @@ Deadly Cover-Up
 Deadly Derision
 Deadly Dispute
 Deadly Embrace
+Deadly Grub
 Deadly Insect
 Deadly Plot
 Deadly Precision
@@ -5927,6 +5931,7 @@ Dune Diviner
 Dune Drifter
 Dune Mover
 Duneblast
+Dunerider Outlaw
 Dunes of the Dead
 Dungeon Crawler
 Dungeon Descent
@@ -12697,6 +12702,7 @@ Magnigoth Sentry
 Magosi, the Waterveil
 Magus of the Arena
 Magus of the Bazaar
+Magus of the Coffers
 Magus of the Order
 Magus of the Tabernacle
 Magus of the Wheel
@@ -15380,6 +15386,7 @@ Phalanx Formation
 Phalanx Leader
 Phalanx Tactics
 Phalanx Vanguard
+Phantasmagorian
 Phantasmal Abomination
 Phantasmal Bear
 Phantasmal Dragon
@@ -17403,6 +17410,7 @@ Roil Spout
 Roil's Retribution
 Roiling Canopy
 Roiling Dragonstorm
+Roiling Horror
 Roiling Regrowth
 Roiling Terrain
 Roiling Vortex	timing: LockLifeGainEffect
@@ -19801,6 +19809,7 @@ Spellheart Chimera
 Spellkeeper Weird
 Spellrune Painter
 Spellscorn Coven
+Spellshift
 Spellskite
 Spellstutter Sprite
 Spelltwine
@@ -21296,6 +21305,7 @@ Temporal Cleansing
 Temporal Conqueror
 Temporal Distortion
 Temporal Eddy
+Temporal Extortion
 Temporal Firestorm
 Temporal Fissure
 Temporal Intervention
@@ -22014,6 +22024,7 @@ Tidehollow Strix
 Tidepool Turtle
 Tideshaper Mystic
 Tidespout Tyrant
+Tidewalker
 Tidewater Minion
 Tidings
 Tidings of War
@@ -22058,6 +22069,7 @@ Time of Ice
 Time of Need
 Time to Feed
 Time to Reflect
+Timebender
 Timeless Lotus
 Timeless Witness
 Timeline Culler
@@ -22380,6 +22392,7 @@ Traxos, Scourge of Kroog
 Treacherous Blessing
 Treacherous Greed
 Treacherous Pit-Dweller
+Treacherous Urge
 Tread Upon
 Treason of Isengard
 Treasure Chest
@@ -23207,6 +23220,7 @@ Veinfire Borderpost
 Veloheart Bike
 Velomachus Lorehold
 Velvetwing Butterflies
+Venarian Glimmer
 Venarian Gold	intent: RemoveCountersEffect; polarity: Aura>AddDynamicCountersEffect; polarity: Aura>GrantKeyword; polarity: Aura>RemoveCountersEffect; polarity: Aura>TapUntapEffect
 Venat, Heart of Hydaelyn
 Vendetta
@@ -24380,6 +24394,7 @@ Wispdrinker Vampire
 Wispmare
 Wispweaver Angel
 Wistful Selkie
+Wistful Thinking
 Wistfulness
 Wit's End
 Witch Enchanter
