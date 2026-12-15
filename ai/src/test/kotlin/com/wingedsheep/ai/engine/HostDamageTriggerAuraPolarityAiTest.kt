@@ -15,8 +15,8 @@ import io.kotest.matchers.shouldBe
 /**
  * An Aura's "whenever enchanted creature deals / is dealt damage" trigger names the host's
  * controller off the damage event — Ragged Veins' "its controller loses that much life" — so it is
- * a curse on the host; Spirit Link's "you gain that much life" off its host's damage is a gift to
- * a creature of ours.
+ * a curse on the host; Spirit Link's "you gain that much life" and Keen Sense's "you may draw a
+ * card" off its host's damage are gifts to a creature of ours.
  *
  * The decision it changes: with only our own creature to enchant, casting Ragged Veins would drain
  * ourselves, so the AI reads the cast as aimed only at the wrong side — and Spirit Link the reverse.
@@ -67,6 +67,18 @@ class HostDamageTriggerAuraPolarityAiTest : ScenarioTestBase() {
             }
             withClue("our own creature is the host") {
                 aimsOnlyAtTheWrongSide("Favor of the Woods", "Forest", ours = "Grizzly Bears", theirs = null, lands = 3) shouldBe false
+            }
+        }
+
+        test("a card drawn whenever the host hits an opponent reads as a gift, so Keen Sense goes on our creature") {
+            TargetPolarityAnalyzer.forSpell(card("Keen Sense")) shouldBe listOf(TargetPolarity.BENEFICIAL)
+            AiReadingAudit.read(card("Keen Sense")).readFully shouldBe true
+            TargetPolarityAnalyzer.forSpell(card("Curiosity")) shouldBe listOf(TargetPolarity.BENEFICIAL)
+            withClue("the opponent's creature never hits an opponent of ours") {
+                aimsOnlyAtTheWrongSide("Keen Sense", "Forest", ours = null, theirs = "Grizzly Bears", lands = 1) shouldBe true
+            }
+            withClue("our own creature is the host") {
+                aimsOnlyAtTheWrongSide("Keen Sense", "Forest", ours = "Grizzly Bears", theirs = null, lands = 1) shouldBe false
             }
         }
 

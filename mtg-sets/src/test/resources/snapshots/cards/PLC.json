@@ -217,6 +217,180 @@
     ]
 }
 
+// Ana Battlemage
+{
+    "name": "Ana Battlemage",
+    "manaCost": "{2}{G}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "Kicker {2}{U} and/or {1}{B} (You may pay an additional {2}{U} and/or {1}{B} as you cast this spell.)\nWhen this creature enters, if it was kicked with its {2}{U} kicker, target player discards three cards.\nWhen this creature enters, if it was kicked with its {1}{B} kicker, tap target untapped creature and that creature deals damage equal to its power to its controller.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{2}{U}"
+        },
+        {
+            "type": "Kicker",
+            "manaCost": "{1}{B}"
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ana Battlemage:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "storeAs": "hand"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "hand",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                }
+                            },
+                            "chooser": "TargetPlayer",
+                            "storeSelected": "discarded",
+                            "prompt": "Choose 3 cards to discard"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "discarded",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "moveType": "Discard"
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                },
+                "interveningIf": {
+                    "type": "CastChoiceMade",
+                    "slot": "FIRST_KICKER"
+                },
+                "descriptionOverride": "When this creature enters, if it was kicked with its {2}{U} kicker, target player discards three cards."
+            },
+            {
+                "id": "Ana Battlemage:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "TapUntap",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            }
+                        },
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "EntityProperty",
+                                "entity": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                },
+                                "numericProperty": "Power"
+                            },
+                            "target": "TargetController",
+                            "damageSource": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature untapped"
+                    },
+                    "id": "t1"
+                },
+                "interveningIf": {
+                    "type": "CastChoiceMade",
+                    "slot": "SECOND_KICKER"
+                },
+                "descriptionOverride": "When this creature enters, if it was kicked with its {1}{B} kicker, tap target untapped creature and that creature deals damage equal to its power to its controller."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "124",
+        "rarity": "UNCOMMON",
+        "artist": "Jim Nelson",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/a/dafbeae0-17e3-4a29-bd02-9f45b549b990.jpg?1783943142",
+        "rulings": [
+            {
+                "date": "2024-11-08",
+                "text": "If you put a permanent with a kicker ability onto the battlefield without casting it, you can't kick it."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If a spell's kicker cost was paid, the spell is \"kicked.\""
+            },
+            {
+                "date": "2024-11-08",
+                "text": "The kicker ability doesn't let you pay a kicker cost more than once."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "To determine a spell's total cost, start with the mana cost (or an alternative cost if another card's effect allows you to pay one instead), add any cost increases (such as kicker), then apply any cost reductions. The spell's mana value remains unchanged, no matter what the total cost to cast it was."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If you copy a kicked spell on the stack, the copy is also kicked. If the copied spell is a permanent spell, the token the copy of that spell becomes when it enters is also kicked."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If a card or token enters as a copy of a permanent, the new permanent isn't kicked, even if the original was."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "The second triggered ability targets an untapped creature. If there are no other untapped creatures when Ana Battlemage enters, it must target Ana Battlemage. If the target becomes tapped by the time the ability tries to resolve, the ability won't resolve."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "BLUE",
+        "BLACK"
+    ]
+}
+
 // Aquamorph Entity
 {
     "name": "Aquamorph Entity",
@@ -823,6 +997,139 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Boom // Bust
+{
+    "name": "Boom // Bust",
+    "manaCost": "{1}{R}{5}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Destroy target land you control and target land you don't control.\n//\nDestroy all lands.",
+    "metadata": {
+        "collectorNumber": "112",
+        "rarity": "RARE",
+        "artist": "John Avon",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/c/7ce986a4-5f82-4e7e-bef5-b49f05bf96a6.jpg?1783943145",
+        "rulings": [
+            {
+                "date": "2022-12-08",
+                "text": "If you copy a spell that's half of a split card, the copy copies that same half. For example, if you copy Assault, the copy is also Assault, not Battery."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "To cast a split card, choose one of its halves to cast. There's no way to cast both halves of this split card."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Split cards have two card faces on a single card. The characteristics of the half you didn't cast are ignored while the spell is on the stack."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Each split card is a single card. For example, if you discard a split card, you've discarded one card, not two. If an effect counts the number of sorcery cards in your graveyard, Assault // Battery counts once, not twice."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Each split card has two names. If an effect instructs you to choose a card name, you may choose one of those names, but not both."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "A split card's characteristics are a combination of its two halves while it is not on the stack. For example, Assault // Battery has a mana value of 5 while it is in your library. If an effect allows you to search your library for a card with mana value 4 or less, you can't find Assault // Battery."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "If an effect allows you to cast a spell with certain characteristics, consider only the characteristics of the half you're casting. For example, if an effect allows you to cast a sorcery spell with mana value 2 or less from among cards in your graveyard, you could cast Assault this way, but not Battery."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If one of Boom's targets becomes an illegal target, the other is still destroyed."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ],
+    "layout": "SPLIT",
+    "cardFaces": [
+        {
+            "name": "Boom",
+            "manaCost": "{1}{R}",
+            "typeLine": "Sorcery",
+            "oracleText": "Destroy target land you control and target land you don't control.",
+            "script": {
+                "spellEffect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Graveyard",
+                            "byDestruction": true
+                        },
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            },
+                            "destination": "Graveyard",
+                            "byDestruction": true
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "land ctrl:you"
+                        },
+                        "id": "t0"
+                    },
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "land ctrl:opponent"
+                        },
+                        "id": "t1"
+                    }
+                ]
+            }
+        },
+        {
+            "name": "Bust",
+            "manaCost": "{5}{R}",
+            "typeLine": "Sorcery",
+            "oracleText": "Destroy all lands.",
+            "script": {
+                "spellEffect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": "land"
+                                }
+                            },
+                            "storeAs": "destroyAll_gathered"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "destroyAll_gathered",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Destroy"
+                        }
+                    ]
+                }
+            }
+        }
     ]
 }
 
@@ -1918,6 +2225,91 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Deadwood Treefolk
+{
+    "name": "Deadwood Treefolk",
+    "manaCost": "{5}{G}",
+    "typeLine": "Creature — Treefolk",
+    "oracleText": "Vanishing 3 (This creature enters with three time counters on it. At the beginning of your upkeep, remove a time counter from it. When the last is removed, sacrifice it.)\nWhen this creature enters or leaves the battlefield, return another target creature card from your graveyard to your hand.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 6
+    },
+    "keywords": [
+        "VANISHING"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "VANISHING",
+            "n": 3
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Deadwood Treefolk:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Hand"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature own:you",
+                        "zone": "Graveyard",
+                        "excludeSelf": true
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "When this creature enters the battlefield, return another target creature card from your graveyard to your hand."
+            },
+            {
+                "id": "Deadwood Treefolk:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    },
+                    "destination": "Hand"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature own:you",
+                        "zone": "Graveyard",
+                        "excludeSelf": true
+                    },
+                    "id": "t1"
+                },
+                "descriptionOverride": "When this creature leaves the battlefield, return another target creature card from your graveyard to your hand."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "126",
+        "rarity": "UNCOMMON",
+        "artist": "Don Hazeltine",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/9/69e69c12-41f3-489c-ba30-2836b978f9dc.jpg?1783943142"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -3145,6 +3537,102 @@
     ]
 }
 
+// Fa'adiyah Seer
+{
+    "name": "Fa'adiyah Seer",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Human Shaman",
+    "oracleText": "{T}: Draw a card and reveal it. If it isn't a land card, discard it.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Fa'adiyah Seer:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "filter": {
+                                "statePredicates": [
+                                    {
+                                        "type": "InZone",
+                                        "zone": "Hand"
+                                    }
+                                ]
+                            },
+                            "storeMatching": "matching2"
+                        },
+                        {
+                            "type": "RevealCollection",
+                            "from": "matching2",
+                            "revealToSelf": false
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "matching2",
+                            "filter": "land",
+                            "storeMatching": "matching4",
+                            "storeNonMatching": "rest4"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "rest4",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "146",
+        "artist": "Heather Hudson",
+        "flavorText": "\"My visions don't show me home. They show me where home is yet to be found.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/a/6a9985e8-535d-4815-8a58-a98c3edb68d4.jpg?1783943137",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "If the draw is replaced by another effect, none of the rest of Fa'adiyah Seer's ability applies, even if the draw is replaced by another draw (such as with Enduring Renewal)."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "To avoid confusion, reveal the card you draw before putting it with the rest of the cards in your hand."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Fatal Frenzy
 {
     "name": "Fatal Frenzy",
@@ -3466,6 +3954,103 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Fungal Behemoth
+{
+    "name": "Fungal Behemoth",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Fungus",
+    "oracleText": "Fungal Behemoth's power and toughness are each equal to the number of +1/+1 counters on creatures you control.\nSuspend X—{X}{G}{G}. X can't be 0. (Rather than cast this card from your hand, you may pay {X}{G}{G} and exile it with X time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)\nWhenever a time counter is removed from this card while it's exiled, you may put a +1/+1 counter on target creature.",
+    "creatureStats": {
+        "power": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateBattlefield",
+                "player": "You",
+                "filter": "creature",
+                "aggregation": "SUM",
+                "counterType": "PLUS_ONE_PLUS_ONE"
+            }
+        },
+        "toughness": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateBattlefield",
+                "player": "You",
+                "filter": "creature",
+                "aggregation": "SUM",
+                "counterType": "PLUS_ONE_PLUS_ONE"
+            }
+        }
+    },
+    "keywords": [
+        "SUSPEND"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Suspend",
+            "cost": "{X}{G}{G}",
+            "timeCounters": null,
+            "minimumXValue": 1
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Fungal Behemoth:1",
+                "trigger": {
+                    "type": "CountersRemovedEvent",
+                    "counterType": "TIME",
+                    "perCounter": true
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "descriptionOverride": "Whenever a time counter is removed from this card while it's exiled, you may put a +1/+1 counter on target creature."
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                },
+                "activeZones": [
+                    "Exile"
+                ],
+                "descriptionOverride": "Whenever a time counter is removed from this card while it's exiled, you may put a +1/+1 counter on target creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "128",
+        "rarity": "RARE",
+        "artist": "Mark Tedin",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/3/53c1910b-9475-4551-b9a0-4b24511a6f98.jpg?1783943141",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "Any +1/+1 counters on Fungal Behemoth itself count toward its base power and toughness, then give it a power and toughness bonus. For example, if there are two +1/+1 counters on Fungal Behemoth and three on other creatures you control, Fungal Behemoth is a 7/7 creature."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "If this is suspended, then when the last time counter is removed from it, both its triggered ability and the \"you may cast this spell\" part of the suspend ability will trigger. They can be put on the stack in either order."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -4097,6 +4682,148 @@
     ]
 }
 
+// Hunting Wilds
+{
+    "name": "Hunting Wilds",
+    "manaCost": "{3}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Kicker {3}{G} (You may pay an additional {3}{G} as you cast this spell.)\nSearch your library for up to two Forest cards, put them onto the battlefield tapped, then shuffle.\nIf this spell was kicked, untap all Forests put onto the battlefield this way. They become 3/3 green creatures with haste that are still lands.",
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{3}{G}"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Library",
+                        "filter": "land Forest"
+                    },
+                    "storeAs": "gathered0",
+                    "search": true
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered0",
+                    "selection": {
+                        "type": "ChooseUpTo",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 2
+                        }
+                    },
+                    "storeSelected": "selected1",
+                    "prompt": "Search your library for up to two Forest cards to put onto the battlefield tapped"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "selected1",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield",
+                        "placement": "Tapped"
+                    },
+                    "storeMovedAs": "moved2"
+                },
+                "ShuffleLibrary",
+                "EmitLibrarySearchedEvent",
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": "WasKicked"
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "TapUntapCollection",
+                                "collectionName": "moved2",
+                                "tap": false
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Collection",
+                                    "collection": "moved2"
+                                },
+                                "body": {
+                                    "type": "BecomeCreature",
+                                    "target": "IterationEntity",
+                                    "power": {
+                                        "type": "Fixed",
+                                        "amount": 3
+                                    },
+                                    "toughness": {
+                                        "type": "Fixed",
+                                        "amount": 3
+                                    },
+                                    "keywords": [
+                                        "HASTE"
+                                    ],
+                                    "colors": [
+                                        "GREEN"
+                                    ],
+                                    "duration": "Permanent"
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "130",
+        "rarity": "UNCOMMON",
+        "artist": "Steve Ellis",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/1/4112e0d7-5451-4e3b-8c73-2d2024f45cd8.jpg?1783943143",
+        "rulings": [
+            {
+                "date": "2024-11-08",
+                "text": "To determine a spell's total cost, start with the mana cost (or an alternative cost if another card's effect allows you to pay one instead), add any cost increases (such as kicker), then apply any cost reductions. The spell's mana value remains unchanged, no matter what the total cost to cast it was."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If you copy a kicked spell on the stack, the copy is also kicked. If the copied spell is a permanent spell, the token the copy of that spell becomes when it enters is also kicked."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If a card or token enters as a copy of a permanent, the new permanent isn't kicked, even if the original was."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If a spell's kicker cost was paid, the spell is \"kicked.\""
+            },
+            {
+                "date": "2024-11-08",
+                "text": "The kicker ability doesn't let you pay a kicker cost more than once."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If you put a permanent with a kicker ability onto the battlefield without casting it, you can't kick it."
+            },
+            {
+                "date": "2009-10-01",
+                "text": "A noncreature permanent that turns into a creature is subject to the \"summoning sickness\" rule: It can only attack, and its {T} abilities can only be activated, if its controller has continuously controlled that permanent since the beginning of their most recent turn."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "If the Hunting Wilds is kicked, the Forests become creatures with haste permanently."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Imp's Mischief
 {
     "name": "Imp's Mischief",
@@ -4274,6 +5001,83 @@
     ]
 }
 
+// Jedit Ojanen of Efrava
+{
+    "name": "Jedit Ojanen of Efrava",
+    "manaCost": "{3}{G}{G}{G}",
+    "typeLine": "Legendary Creature — Cat Warrior",
+    "oracleText": "Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)\nWhenever Jedit Ojanen attacks or blocks, create a 2/2 green Cat Warrior creature token with forestwalk.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "FORESTWALK"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Jedit Ojanen of Efrava:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 2,
+                    "toughness": 2,
+                    "colors": [
+                        "GREEN"
+                    ],
+                    "creatureTypes": [
+                        "Cat",
+                        "Warrior"
+                    ],
+                    "keywords": [
+                        "FORESTWALK"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/2/9/29c4e4f2-0040-4490-b357-660d729ad9cc.jpg?1783935828"
+                },
+                "descriptionOverride": "Whenever Jedit Ojanen attacks, create a 2/2 green Cat Warrior creature token with forestwalk."
+            },
+            {
+                "id": "Jedit Ojanen of Efrava:2",
+                "trigger": "BlockEvent",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 2,
+                    "toughness": 2,
+                    "colors": [
+                        "GREEN"
+                    ],
+                    "creatureTypes": [
+                        "Cat",
+                        "Warrior"
+                    ],
+                    "keywords": [
+                        "FORESTWALK"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/2/9/29c4e4f2-0040-4490-b357-660d729ad9cc.jpg?1783935828"
+                },
+                "descriptionOverride": "Whenever Jedit Ojanen blocks, create a 2/2 green Cat Warrior creature token with forestwalk."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "131",
+        "rarity": "RARE",
+        "artist": "Carl Critchlow",
+        "flavorText": "The cat warriors recognized this Jedit's face, but not his fierce loyalty to Efrava.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/6/1685676c-19be-4220-993f-494c53f60499.jpg?1783943141",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "If Jedit Ojanen of Efrava attacks or blocks and a token is created, it will be too late for that token to be declared as an attacker (if it somehow gets haste) or a blocker during that combat phase."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Jodah's Avenger
 {
     "name": "Jodah's Avenger",
@@ -4406,6 +5210,127 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Kavu Predator
+{
+    "name": "Kavu Predator",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Kavu",
+    "oracleText": "Trample\nWhenever an opponent gains life, put that many +1/+1 counters on this creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kavu Predator:1",
+                "trigger": {
+                    "type": "LifeGainEvent",
+                    "player": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddDynamicCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "amount": {
+                        "type": "ContextProperty",
+                        "key": "TRIGGER_LIFE_GAINED"
+                    },
+                    "target": "Self"
+                },
+                "descriptionOverride": "Whenever an opponent gains life, put that many +1/+1 counters on this creature."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "132",
+        "rarity": "UNCOMMON",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "In a withered world, the scent of healthy prey is enough to drive a predator to frenzy.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/6/965048e6-a693-4858-a244-3b9ee10bfb56.jpg?1783943140",
+        "rulings": [
+            {
+                "date": "2018-03-16",
+                "text": "Kavu Predator's last ability triggers just once for each life-gaining event, whether it's 1 life from Kor Firewalker or 6 life from Renewed Faith."
+            },
+            {
+                "date": "2018-03-16",
+                "text": "Each creature with lifelink dealing combat damage is a single life-gaining event. For example, if two creatures an opponent controls with lifelink deal combat damage at the same time, Kavu Predator's ability will trigger twice. However, if a single creature an opponent controls with lifelink deals combat damage to multiple creatures, players, and/or planeswalkers at the same time (perhaps because it has trample or was blocked by more than one creature), the ability will trigger only once."
+            },
+            {
+                "date": "2018-03-16",
+                "text": "If an opponent gains an amount of life \"for each\" of something (such as from Congregate), that life is gained as one event and Kavu Predator's ability triggers only once."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Keen Sense
+{
+    "name": "Keen Sense",
+    "manaCost": "{G}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nWhenever enchanted creature deals damage to an opponent, you may draw a card.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Keen Sense:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "EachOpponent"
+                    }
+                },
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "152",
+        "rarity": "UNCOMMON",
+        "artist": "Jim Nelson",
+        "flavorText": "Crovax sensed that Mirri wasn't ready for the curse taking hold of her. Weeping in his heart, he fled.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/1/4197d992-f868-44dd-85f7-598b22e208f3.jpg?1783943135",
+        "rulings": [
+            {
+                "date": "2018-03-16",
+                "text": "You draw one card each time the enchanted creature deals damage to an opponent, no matter how much damage it deals or whether it was dealt in combat."
+            },
+            {
+                "date": "2018-03-16",
+                "text": "If this Aura enchants an opponent's creature, you won't draw a card when that creature damages you. The creature has to deal damage to one of your opponents for the ability to trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -4918,6 +5843,101 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Magus of the Library
+{
+    "name": "Magus of the Library",
+    "manaCost": "{G}{G}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "{T}: Add {C}.\n{T}: Draw a card. Activate only if you have exactly seven cards in hand.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Magus of the Library:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Magus of the Library:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "restrictions": [
+                    {
+                        "type": "ActivationAll",
+                        "restrictions": [
+                            {
+                                "type": "ActivationOnlyIfCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "AggregateZone",
+                                        "player": "You",
+                                        "zone": "Hand"
+                                    },
+                                    "operator": "GTE",
+                                    "right": {
+                                        "type": "Fixed",
+                                        "amount": 7
+                                    }
+                                }
+                            },
+                            {
+                                "type": "ActivationOnlyIfCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "AggregateZone",
+                                        "player": "You",
+                                        "zone": "Hand"
+                                    },
+                                    "operator": "LTE",
+                                    "right": {
+                                        "type": "Fixed",
+                                        "amount": 7
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "134",
+        "rarity": "RARE",
+        "artist": "Wayne Reynolds",
+        "flavorText": "The ancient books slowly crumbled, their secrets turning to dust. But their every word sings within the magus's head.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/9/899db99b-df27-4848-a23d-5c645deae450.jpg?1783943140",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "You may tap multiples of these in response to each other because the requirement for 7 cards is checked only at the time the ability is announced and not again when it resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -8665,6 +9685,64 @@
     ]
 }
 
+// Sophic Centaur
+{
+    "name": "Sophic Centaur",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Centaur Spellshaper",
+    "oracleText": "{2}{G}{G}, {T}, Discard a card: You gain 2 life for each card in your hand.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Sophic Centaur:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}{G}{G}"
+                            }
+                        },
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": "AtomDiscard"
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Multiply",
+                        "amount": {
+                            "type": "AggregateZone",
+                            "player": "You",
+                            "zone": "Hand"
+                        },
+                        "multiplier": 2
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "139",
+        "rarity": "UNCOMMON",
+        "artist": "Dan Dos Santos",
+        "flavorText": "He endures the pain of remembering Krosa as it once was and hopes that a future generation will have need of his memories.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/8/582cefca-6c11-4df3-8b54-46309dafff4a.jpg?1783943138"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Spellshift
 {
     "name": "Spellshift",
@@ -9485,6 +10563,107 @@
     ]
 }
 
+// Timbermare
+{
+    "name": "Timbermare",
+    "manaCost": "{3}{G}",
+    "typeLine": "Creature — Elemental Horse",
+    "oracleText": "Haste\nEcho {5}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nWhen this creature enters, tap all other creatures.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "HASTE",
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Timbermare:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{5}{G}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "onPaid": {
+                        "type": "EmitKeywordCostPaidEvent",
+                        "keyword": "ECHO"
+                    }
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo {5}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            },
+            {
+                "id": "Timbermare:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature",
+                            "excludeSelf": true
+                        }
+                    },
+                    "body": {
+                        "type": "TapUntap",
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "140",
+        "rarity": "RARE",
+        "artist": "Dan Dos Santos",
+        "flavorText": "Only nature wreaks such lovely havoc.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/d/2d604bac-58b7-4479-8ab8-2e0680746e0e.jpg?1783943138"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Timebender
 {
     "name": "Timebender",
@@ -9610,6 +10789,103 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Timecrafting
+{
+    "name": "Timecrafting",
+    "manaCost": "{X}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Choose one —\n• Remove X time counters from target permanent or suspended card.\n• Put X time counters on target permanent with a time counter on it or suspended card.",
+    "script": {
+        "spellEffect": {
+            "type": "Modal",
+            "modes": [
+                {
+                    "effect": {
+                        "type": "RemoveCounters",
+                        "counterType": "TIME",
+                        "count": "XValue",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "permanent",
+                                "alternatives": [
+                                    {
+                                        "baseFilter": {
+                                            "statePredicates": [
+                                                "IsSuspended"
+                                            ]
+                                        },
+                                        "zone": "Exile"
+                                    }
+                                ]
+                            },
+                            "id": "t0"
+                        }
+                    ],
+                    "description": "Remove X time counters from target permanent or suspended card"
+                },
+                {
+                    "effect": {
+                        "type": "AddDynamicCounters",
+                        "counterType": "TIME",
+                        "amount": "XValue",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t1"
+                        }
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": {
+                                    "cardPredicates": [
+                                        "IsPermanent"
+                                    ],
+                                    "statePredicates": [
+                                        {
+                                            "type": "HasCounter",
+                                            "counterType": "TIME"
+                                        }
+                                    ]
+                                },
+                                "alternatives": [
+                                    {
+                                        "baseFilter": {
+                                            "statePredicates": [
+                                                "IsSuspended"
+                                            ]
+                                        },
+                                        "zone": "Exile"
+                                    }
+                                ]
+                            },
+                            "id": "t1"
+                        }
+                    ],
+                    "description": "Put X time counters on target permanent with a time counter on it or suspended card"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "109",
+        "rarity": "UNCOMMON",
+        "artist": "Volkan Baǵa",
+        "flavorText": "Oddly, an unstable time stream makes wizards want to tinker with it even more.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/d/fd6da5ef-7e5b-4536-ad28-6fe66f3e0438.jpg?1783943146"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -9872,6 +11148,85 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Uktabi Drake
+{
+    "name": "Uktabi Drake",
+    "manaCost": "{G}",
+    "typeLine": "Creature — Drake",
+    "oracleText": "Flying, haste\nEcho {1}{G}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING",
+        "HASTE",
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Uktabi Drake:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{1}{G}{G}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "onPaid": {
+                        "type": "EmitKeywordCostPaidEvent",
+                        "keyword": "ECHO"
+                    }
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo {1}{G}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "141",
+        "artist": "Matt Cavotta",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/e/8ed3fcd5-0e84-4332-ac84-19b75265ab52.jpg?1783943138"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -10334,6 +11689,143 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Volcano Hellion
+{
+    "name": "Volcano Hellion",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Creature — Hellion",
+    "oracleText": "This creature has echo {X}, where X is your life total. (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nWhen this creature enters, it deals an amount of damage of your choice to you and target creature. The damage can't be prevented.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 5
+    },
+    "keywords": [
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Volcano Hellion:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayDynamicManaCost",
+                            "amount": {
+                                "type": "LifeTotal",
+                                "player": "You"
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": []
+                    },
+                    "otherwise": {
+                        "type": "SacrificeTarget",
+                        "target": "Self"
+                    },
+                    "descriptionOverride": "Pay echo {X}, where X is your life total, or sacrifice this creature?"
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "This creature has echo {X}, where X is your life total. (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            },
+            {
+                "id": "Volcano Hellion:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ChooseNumberThen",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "DealDamage",
+                                "amount": "XValue",
+                                "target": "Controller",
+                                "cantBePrevented": true
+                            },
+                            {
+                                "type": "DealDamage",
+                                "amount": "XValue",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "cantBePrevented": true
+                            }
+                        ]
+                    },
+                    "maxValue": {
+                        "type": "Fixed",
+                        "amount": 2147483647
+                    },
+                    "prompt": "Choose an amount of damage to deal to you and the target creature"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "111",
+        "rarity": "RARE",
+        "artist": "Wayne Reynolds",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/2/026b1a54-ab62-431d-a23e-5890d3932c7e.jpg?1783943145",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "As Volcano Hellion's \"enters\" ability resolves, you choose a number. Volcano Hellion deals that amount of damage to you and to the targeted creature. You may choose 0."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "Volcano Hellion's echo cost constantly changes; it's not locked in when it enters. The echo cost you pay is equal to your life total as the echo triggered ability resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 

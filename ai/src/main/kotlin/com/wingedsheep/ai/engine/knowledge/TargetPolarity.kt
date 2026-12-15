@@ -4270,7 +4270,8 @@ object TargetPolarityAnalyzer {
      * controller — [Player.TriggeringPlayer] or [EffectTarget.ControllerOfTriggeringEntity] — when
      * it is dealt it (Ragged Veins). Draining or burning that player is a curse on the host. A
      * gain for the attachment's own controller off its host's damage (Spirit Link's "you gain that
-     * much life") pays off only while the host keeps dealing damage, so it belongs on one of ours.
+     * much life", Curiosity's "you may draw a card") pays off only while the host keeps dealing
+     * damage, so it belongs on one of ours.
      */
     private fun hostDamageTriggerReadings(ability: TriggeredAbility): List<TargetPolarity> {
         if (ability.binding != TriggerBinding.ATTACHED) return emptyList()
@@ -4286,6 +4287,11 @@ object TargetPolarityAnalyzer {
                 is LoseLifeEffect -> TargetPolarity.HARMFUL.takeIf { hostController(leaf.target) }
                 is DealDamageEffect -> TargetPolarity.HARMFUL.takeIf { hostController(leaf.target) }
                 is GainLifeEffect -> TargetPolarity.BENEFICIAL.takeIf {
+                    dealsDamage && leaf.target == EffectTarget.Controller
+                }
+                // So is a card for its controller each time the host hits an opponent (Curiosity,
+                // Keen Sense): the draw only comes while one of ours keeps connecting.
+                is DrawCardsEffect -> TargetPolarity.BENEFICIAL.takeIf {
                     dealsDamage && leaf.target == EffectTarget.Controller
                 }
                 else -> null

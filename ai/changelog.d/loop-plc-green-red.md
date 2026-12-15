@@ -1,0 +1,1 @@
+- #5283 Auras that draw a card whenever the enchanted creature damages an opponent (Curiosity, Keen Sense) now go on the AI's own creatures, and X time counters (Timecrafting) read as two-sided like Timebender's
