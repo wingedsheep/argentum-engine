@@ -518,9 +518,6 @@ internal object BlightOrPayCostKind : SpellCostKind<AdditionalCost.BlightOrPay> 
         return true
     }
 
-    override fun manaSurcharge(cost: AdditionalCost.BlightOrPay, payment: AdditionalCostPayment?) =
-        cost.alternativeManaCost.takeIf { payment?.blightTargets.isNullOrEmpty() }
-
     // The caster chose blight if blightTargets is non-empty; otherwise they chose the mana, which is
     // validated with the mana payment.
     override fun validate(check: SpellCostCheck, cost: AdditionalCost.BlightOrPay): String? {
@@ -846,7 +843,7 @@ internal object ChoiceCostKind : SpellCostKind<AdditionalCost.Choice> {
 /**
  * Cost-vs-mana ("sacrifice a creature or pay {3}"). [SpellCosts.reduceAlternatives] replaces it with
  * its leg cost when the caster paid the leg, and drops it otherwise, so validation and payment never
- * see it; the declined leg's mana is its [manaSurcharge].
+ * see it; the declined leg's mana is priced through its [CostLeg].
  */
 internal object OrPayCostKind : SpellCostKind<AdditionalCost.OrPay> {
     // Always payable, because the caster can always decline the non-mana leg and fold the
@@ -860,9 +857,6 @@ internal object OrPayCostKind : SpellCostKind<AdditionalCost.OrPay> {
         offer.orPayTargets = SpellCosts.candidates(env, cost.cost)
         return true
     }
-
-    override fun manaSurcharge(cost: AdditionalCost.OrPay, payment: AdditionalCostPayment?) =
-        cost.alternativeManaCost.takeUnless { SpellCosts.selectionSupplied(cost.cost, payment) }
 }
 
 /** Several costs paid together (behold-and-exile). Flattened before every stage but affordability. */

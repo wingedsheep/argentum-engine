@@ -187,8 +187,8 @@ object SpellCosts {
      *
      * Cost-vs-mana ([AdditionalCost.OrPay]) reduces to its leg cost when the caster populated that
      * cost's payment field, and to *nothing* otherwise: declining the leg means they took the pay
-     * path, whose only consequence — the extra mana — is already folded into the spell's cost by
-     * [applyManaSurcharges]. Paying the leg then runs through that cost's ordinary kind, so the
+     * path, whose only consequence — the extra mana — is already part of the spell's cost: the
+     * totaller prices the [CostLeg] the payment announces ([CostLegs.paidBy]). Paying the leg then runs through that cost's ordinary kind, so the
      * or-pay shape needs no validation or payment code of its own.
      *
      * Composite steps are flattened on the way in and out, so an alternative nested inside a
@@ -214,15 +214,4 @@ object SpellCosts {
             else -> listOf(cost)
         }
     }.let(::flattenComposites)
-
-    /**
-     * Folds every surcharge the caster's payment incurs across [costs] into [cost] (CR 601.2f — the
-     * total cost is locked in as the spell is cast). Composites are flattened the way
-     * [reduceAlternatives] flattens them, so the two always agree on which costs they see.
-     */
-    fun applyManaSurcharges(cost: ManaCost, costs: List<AdditionalCost>, payment: AdditionalCostPayment?): ManaCost =
-        flattenComposites(costs).fold(cost) { acc, additionalCost ->
-            val surcharge = dispatch(additionalCost) { kind, leaf -> kind.manaSurcharge(leaf, payment) }
-            if (surcharge == null) acc else acc + ManaCost.parse(surcharge)
-        }
 }

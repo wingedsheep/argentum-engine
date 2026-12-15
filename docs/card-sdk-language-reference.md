@@ -1421,6 +1421,10 @@ cast action advertises the first selection cost as `additionalCostInfo` and the 
   type only because there is no standalone blight `AdditionalCost` for `OrPay` to wrap.
   Both, and `Choice` below, are offered once per way of paying them from every zone, not only the hand:
   a flashbacked Eaten Alive is a {B} offer with a sacrifice picker and a {3}{B}{B} one (`CostLegs`).
+  The mana half is an additional cost (CR 601.2f): it is added before cost reductions (Goblin
+  Electromancer makes that {3}{B}{B} a {2}{B}{B}), and a cast without paying its mana cost still owes
+  it — Omniscience offers Eaten Alive free with a sacrifice, or for {3}{B} without one. The totaller
+  prices the leg the cast's payment announces (`CostLegs.paidBy`).
 - `Costs.additional.BeholdOrPay(filter = Filters.Any, alternativeManaCost, storeAs = "beheld")` —
   "behold a [filter] or pay {mana}" (Lys Alana Dignitary). `OrPay(AdditionalCost.Behold(filter,
   storeAs = storeAs), …)`; the behold path surfaces as a `costType = "Behold"` cost over one
