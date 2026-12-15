@@ -1,0 +1,1 @@
+- #5281 The AI drafts Planar Chaos from a first-party pick table instead of guessing every card from the effect heuristic

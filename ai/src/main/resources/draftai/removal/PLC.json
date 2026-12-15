@@ -1,0 +1,117 @@
+{
+  "Big Game Hunter": [
+    "removal",
+    "creature-removal"
+  ],
+  "Cradle to Grave": [
+    "removal",
+    "creature-removal"
+  ],
+  "Damnation": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dead // Gone": [
+    "removal",
+    "creature-removal"
+  ],
+  "Enslave": [
+    "removal",
+    "creature-removal"
+  ],
+  "Erratic Mutation": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fury Charm": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Hammerheim Deadeye": [
+    "removal",
+    "creature-removal"
+  ],
+  "Magus of the Arena": [
+    "removal",
+    "creature-removal"
+  ],
+  "Melancholy": [
+    "removal",
+    "creature-removal"
+  ],
+  "Midnight Charm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Necrotic Sliver": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Pongify": [
+    "removal",
+    "creature-removal"
+  ],
+  "Porphyry Nodes": [
+    "removal",
+    "creature-removal"
+  ],
+  "Prodigal Pyromancer": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Pyrohemia": [
+    "removal",
+    "creature-removal"
+  ],
+  "Reality Acid": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Rough // Tumble": [
+    "removal",
+    "creature-removal"
+  ],
+  "Saltblast": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Seal of Primordium": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Shaper Parasite": [
+    "removal",
+    "creature-removal"
+  ],
+  "Shivan Meteor": [
+    "removal",
+    "creature-removal"
+  ],
+  "Stingscourger": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sunlance": [
+    "removal",
+    "creature-removal"
+  ],
+  "Utopia Vow": [
+    "removal",
+    "creature-removal"
+  ],
+  "Volcano Hellion": [
+    "removal",
+    "creature-removal"
+  ]
+}

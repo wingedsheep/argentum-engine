@@ -856,6 +856,117 @@
     ]
 }
 
+// Brain Gorgers
+{
+    "name": "Brain Gorgers",
+    "manaCost": "{3}{B}",
+    "typeLine": "Creature — Zombie",
+    "oracleText": "When you cast this spell, any player may sacrifice a creature of their choice. If a player does, counter Brain Gorgers.\nMadness {1}{B} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 2
+    },
+    "keywords": [
+        "MADNESS"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Madness",
+            "cost": "{1}{B}"
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Brain Gorgers:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.MayPay",
+                            "cost": {
+                                "type": "Sacrifice",
+                                "filter": "creature"
+                            }
+                        },
+                        "then": {
+                            "type": "Counter",
+                            "targetSource": "CounterTargetSource.TriggeringEntity"
+                        },
+                        "descriptionOverride": "You may sacrifice a creature. If you do, counter Brain Gorgers."
+                    }
+                },
+                "descriptionOverride": "When you cast this spell, any player may sacrifice a creature of their choice. If a player does, counter Brain Gorgers."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "65",
+        "artist": "Kev Walker",
+        "flavorText": "In spite of their hunger, they're slow eaters.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/0/b02161f4-505c-4c01-ae33-5c61598c71d7.jpg?1783943156",
+        "rulings": [
+            {
+                "date": "2022-12-08",
+                "text": "If you discard a card with madness while a spell or ability is resolving, it moves immediately to exile. Continue resolving that spell or ability, noting that the card you discarded is not in your graveyard at this time. Its madness triggered ability will be placed onto the stack once that spell or ability has completely resolved."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "To determine the total cost of a spell, start with the mana cost or alternative cost (such as a madness cost) you're paying, add any cost increases, then apply any cost reductions. The mana value of the spell is determined by only its mana cost, no matter what the total cost to cast that spell was."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "If you choose not to cast a card with madness when the madness triggered ability resolves, it's put into your graveyard. Madness doesn't give you another chance to cast it later."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "If you discard a card with madness to pay the cost of a spell or activated ability, that card's madness triggered ability (and the spell that card becomes, if you choose to cast it) will resolve before the spell or ability the discard paid for."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Cards are discarded in a Magic game only from a player's hand. Effects that put cards into a player's graveyard from anywhere else do not cause those cards to be discarded."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Madness works independently of why you're discarding the card. You could discard it to pay a cost, because a spell or ability tells you to, or because you have too many cards in your hand during your cleanup step. You can't discard a card with madness just because you want to, though."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "A card with madness that's discarded counts as having been discarded even though it's put into exile rather than a graveyard. If it was discarded to pay a cost, that cost is still paid. Abilities that trigger when a card is discarded will still trigger."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "A spell cast for its madness cost is put onto the stack like any other spell. It can be countered, copied, and so on. As it resolves, it's put onto the battlefield if it's a permanent card or into its owner's graveyard if it's an instant or sorcery card."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Casting a spell with madness ignores the timing rules based on the card's card type. For example, you can cast a sorcery with madness if you discard it during an opponent's turn."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "A player can't choose to sacrifice a creature unless they actually control a creature that can be sacrificed. For example, if the action were \"discard three cards,\" a player with two or fewer cards in hand couldn't take the option to counter the spell."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "As the triggered ability resolves, the active player gets the option to perform the action. If that player declines, the next player in turn order gets the option. As soon as any player performs the action, the spell is countered, but the remaining players still get the option. If all players decline, the spell remains on the stack."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "When this spell is cast, its \"when you cast\" ability triggers and goes on the stack on top of it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Brute Force
 {
     "name": "Brute Force",
@@ -1307,6 +1418,54 @@
     ]
 }
 
+// Cradle to Grave
+{
+    "name": "Cradle to Grave",
+    "manaCost": "{1}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Destroy target nonblack creature that entered this turn.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Graveyard",
+            "byDestruction": true
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "NotColor",
+                                "color": "BLACK"
+                            }
+                        ],
+                        "statePredicates": [
+                            "EnteredThisTurn"
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "67",
+        "artist": "Dave Kendall",
+        "flavorText": "\"As the fell soil's appetite grows, it gulps down passersby upon their first footfall.\"\n—Ezrith, druid of the Dark Hours",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/e/3ec275cf-bb4e-4de0-9184-4d53dd87dad3.jpg?1783943156"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Crovax, Ascendant Hero
 {
     "name": "Crovax, Ascendant Hero",
@@ -1481,6 +1640,79 @@
     ]
 }
 
+// Dash Hopes
+{
+    "name": "Dash Hopes",
+    "manaCost": "{B}{B}",
+    "typeLine": "Instant",
+    "oracleText": "When you cast this spell, any player may pay 5 life. If a player does, counter Dash Hopes.\nCounter target spell.",
+    "script": {
+        "spellEffect": "Counter",
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {},
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ],
+        "triggeredAbilities": [
+            {
+                "id": "Dash Hopes:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.MayPay",
+                            "cost": {
+                                "type": "PayLife",
+                                "amount": 5
+                            }
+                        },
+                        "then": {
+                            "type": "Counter",
+                            "targetSource": "CounterTargetSource.TriggeringEntity"
+                        },
+                        "descriptionOverride": "You may pay 5 life. If you do, counter Dash Hopes."
+                    }
+                },
+                "descriptionOverride": "When you cast this spell, any player may pay 5 life. If a player does, counter Dash Hopes."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "68",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "\"Focus an enemy's mind on what's already gone, and it's easier to take away more.\"\n—Holux, stronghold racketeer",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/1/814bcfc0-7539-4ed9-8b51-27e6a3ab9d9a.jpg?1783943155",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "A player can't choose to pay 5 life unless they actually have 5 or more life to pay."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "When this spell is cast, its \"when you cast\" ability triggers and goes on the stack on top of it."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "As the triggered ability resolves, the active player gets the option to perform the action. If that player declines, the next player in turn order gets the option. As soon as any player performs the action, the spell is countered, but the remaining players still get the option. If all players decline, the spell remains on the stack."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Dawn Charm
 {
     "name": "Dawn Charm",
@@ -1554,6 +1786,81 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Deadly Grub
+{
+    "name": "Deadly Grub",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Insect",
+    "oracleText": "Vanishing 3 (This creature enters with three time counters on it. At the beginning of your upkeep, remove a time counter from it. When the last is removed, sacrifice it.)\nWhen this creature dies, if it had no time counters on it, create a 6/1 green Insect creature token with shroud. (It can't be the target of spells or abilities.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 1
+    },
+    "keywords": [
+        "VANISHING"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "VANISHING",
+            "n": 3
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Deadly Grub:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 6,
+                    "toughness": 1,
+                    "colors": [
+                        "GREEN"
+                    ],
+                    "creatureTypes": [
+                        "Insect"
+                    ],
+                    "keywords": [
+                        "SHROUD"
+                    ]
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "LastKnownSourceCounters",
+                        "counterType": "TIME"
+                    },
+                    "operator": "EQ",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 0
+                    }
+                },
+                "descriptionOverride": "When this creature dies, if it had no time counters on it, create a 6/1 green Insect creature token with shroud."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "69",
+        "artist": "E. M. Gist",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/d/cde915a3-9c85-4365-bab9-87d446f85794.jpg?1783943155",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "The ability checks to see if Deadly Grub had no time counters on it at the time it was put into a graveyard from the battlefield. This doesn't necessarily mean it must have been sacrificed due to vanishing; it could have been put into the graveyard some other way (say, while the sacrifice ability of vanishing is on the stack)."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -1971,6 +2278,86 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Dunerider Outlaw
+{
+    "name": "Dunerider Outlaw",
+    "manaCost": "{B}{B}",
+    "typeLine": "Creature — Human Rebel Rogue",
+    "oracleText": "Protection from green\nAt the beginning of each end step, if this creature dealt damage to an opponent this turn, put a +1/+1 counter on it.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywordAbilities": [
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.Color",
+                "color": "GREEN"
+            }
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Dunerider Outlaw:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": "Self"
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "CountPlayersWith",
+                        "scope": "EachOpponent",
+                        "condition": {
+                            "type": "SourceDealtDamageToPlayerThisTurn",
+                            "player": "You"
+                        }
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "86",
+        "rarity": "UNCOMMON",
+        "artist": "Alan Pollack",
+        "flavorText": "Tales of the outlaw's cruelty and might grew more embellished with each crime.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/9/9965d9f9-0a7b-48bc-a6ab-d8b73c4550a8.jpg?1783943150",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Dunerider Outlaw's triggered ability gives it at most one +1/+1 counter each turn, regardless of how many opponents were dealt damage beyond the first."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If Dunerider Outlaw dealt damage to an opponent who later left the game before that turn's end step, its ability still gives it a +1/+1 counter."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Dunerider Outlaw's triggered ability checks to see if it dealt damage during the turn to an opponent of its current controller. If it dealt damage to player A, then player A takes control of it, the ability doesn't trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -3677,6 +4064,59 @@
     ]
 }
 
+// Magus of the Coffers
+{
+    "name": "Magus of the Coffers",
+    "manaCost": "{4}{B}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "{2}, {T}: Add {B} for each Swamp you control.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Magus of the Coffers:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "AddMana",
+                    "color": "BLACK",
+                    "amount": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "land Swamp"
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "73",
+        "rarity": "RARE",
+        "artist": "Don Hazeltine",
+        "flavorText": "All that remains of the Cabal are the echoes in its deepest vault. Yet those who hear the echoes feel a power undiminished by the dust of ages.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/f/cf6b93ea-8ada-404c-9920-7976690c3e8c.jpg?1783943154"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Magus of the Tabernacle
 {
     "name": "Magus of the Tabernacle",
@@ -4807,6 +5247,127 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Phantasmagorian
+{
+    "name": "Phantasmagorian",
+    "manaCost": "{5}{B}{B}",
+    "typeLine": "Creature — Horror",
+    "oracleText": "When you cast this spell, any player may discard three cards. If a player does, counter Phantasmagorian.\nDiscard three cards: Return this card from your graveyard to your hand.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Phantasmagorian:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.MayDecide",
+                            "feasibility": {
+                                "type": "HasCardsInZone",
+                                "zone": "Hand",
+                                "count": 3
+                            }
+                        },
+                        "then": {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "FromZone",
+                                        "zone": "Hand"
+                                    },
+                                    "storeAs": "hand"
+                                },
+                                {
+                                    "type": "SelectFromCollection",
+                                    "from": "hand",
+                                    "selection": {
+                                        "type": "ChooseExactly",
+                                        "count": {
+                                            "type": "Fixed",
+                                            "amount": 3
+                                        }
+                                    },
+                                    "storeSelected": "discarded",
+                                    "prompt": "Choose 3 cards to discard"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "discarded",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Graveyard"
+                                    },
+                                    "moveType": "Discard"
+                                },
+                                {
+                                    "type": "Counter",
+                                    "targetSource": "CounterTargetSource.TriggeringEntity"
+                                }
+                            ]
+                        },
+                        "descriptionOverride": "You may discard three cards. If you do, counter Phantasmagorian."
+                    }
+                },
+                "descriptionOverride": "When you cast this spell, any player may discard three cards. If a player does, counter Phantasmagorian."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Phantasmagorian:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomDiscard",
+                        "count": 3
+                    }
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "Self",
+                    "destination": "Hand",
+                    "fromZone": "Graveyard"
+                },
+                "activateFromZone": "Graveyard"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "77",
+        "rarity": "UNCOMMON",
+        "artist": "Steve Ellis",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/9/19bcd780-70a6-4c25-8611-8b750a50aa3d.jpg?1783943153",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "A player can't choose to discard unless they actually have three cards in their hand."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "When this spell is cast, its \"when you cast\" ability triggers and goes on the stack on top of it."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "As the triggered ability resolves, the active player gets the option to perform the action. If that player declines, the next player in turn order gets the option. As soon as any player performs the action, the spell is countered, but the remaining players still get the option. If all players decline, the spell remains on the stack."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -6097,6 +6658,129 @@
     ]
 }
 
+// Roiling Horror
+{
+    "name": "Roiling Horror",
+    "manaCost": "{3}{B}{B}",
+    "typeLine": "Creature — Horror",
+    "oracleText": "Roiling Horror's power and toughness are each equal to your life total minus the life total of an opponent with the most life.\nSuspend X—{X}{B}{B}{B}. X can't be 0.\nWhenever a time counter is removed from this card while it's exiled, target player loses 1 life and you gain 1 life.",
+    "creatureStats": {
+        "power": {
+            "type": "Dynamic",
+            "source": {
+                "type": "Subtract",
+                "left": {
+                    "type": "LifeTotal",
+                    "player": "You"
+                },
+                "right": {
+                    "type": "GreatestAmongPlayers",
+                    "players": "EachOpponent",
+                    "inner": {
+                        "type": "LifeTotal",
+                        "player": "You"
+                    }
+                }
+            }
+        },
+        "toughness": {
+            "type": "Dynamic",
+            "source": {
+                "type": "Subtract",
+                "left": {
+                    "type": "LifeTotal",
+                    "player": "You"
+                },
+                "right": {
+                    "type": "GreatestAmongPlayers",
+                    "players": "EachOpponent",
+                    "inner": {
+                        "type": "LifeTotal",
+                        "player": "You"
+                    }
+                }
+            }
+        }
+    },
+    "keywords": [
+        "SUSPEND"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Suspend",
+            "cost": "{X}{B}{B}{B}",
+            "timeCounters": null,
+            "minimumXValue": 1
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Roiling Horror:1",
+                "trigger": {
+                    "type": "CountersRemovedEvent",
+                    "counterType": "TIME",
+                    "perCounter": true
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "LoseLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetPlayer",
+                    "id": "t0"
+                },
+                "activeZones": [
+                    "Exile"
+                ],
+                "descriptionOverride": "Whenever a time counter is removed from this card while it's exiled, target player loses 1 life and you gain 1 life."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "79",
+        "rarity": "RARE",
+        "artist": "John Avon",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/8/f83006a5-c42b-4083-a246-f46b25412150.jpg?1783943153",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "You never choose an opponent, and the opponent that Roiling Horror looks at is never \"locked in.\" Roiling Horror continuously looks at the life totals of all opponents and uses whichever value is the largest."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "If your life total is less than or equal to the life total of the opponent with the most life, Roiling Horror's toughness is 0 or less. It will be put into its owner's graveyard as a state-based action."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "If this is suspended, then when the last time counter is removed from it, both its triggered ability and the \"you may cast this spell\" part of the suspend ability will trigger. They can be put on the stack in either order."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Saltblast
 {
     "name": "Saltblast",
@@ -6790,6 +7474,101 @@
     ]
 }
 
+// Spellshift
+{
+    "name": "Spellshift",
+    "manaCost": "{3}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Counter target instant or sorcery spell. Its controller reveals cards from the top of their library until they reveal an instant or sorcery card. That player may cast that card without paying its mana cost. Then the player shuffles.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "StorePlayer",
+                    "storeAs": "players0",
+                    "player": {
+                        "type": "ControllerOf",
+                        "targetDescription": "target spell"
+                    }
+                },
+                "Counter",
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": {
+                            "type": "InCollection",
+                            "collection": "players0"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherUntilMatch",
+                                "filter": "instant|sorcery",
+                                "storeMatch": "matched2",
+                                "storeRevealed": "revealed2"
+                            },
+                            {
+                                "type": "RevealCollection",
+                                "from": "revealed2"
+                            },
+                            {
+                                "type": "ConditionalOnCollection",
+                                "collection": "matched2",
+                                "ifNotEmpty": {
+                                    "type": "Gated",
+                                    "gate": "Gate.MayDecide",
+                                    "then": {
+                                        "type": "CastFromCollectionWithoutPayingCost",
+                                        "from": "matched2"
+                                    }
+                                }
+                            },
+                            "ShuffleLibrary"
+                        ]
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "instant|sorcery",
+                    "zone": "Stack"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "47",
+        "rarity": "RARE",
+        "artist": "Stephen Tappin",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/5/f5c897a6-5835-42ac-8cc7-e8d9fc1e7c77.jpg?1783943160",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "If the targeted spell can’t be countered, it remains on the stack and the rest of Spellshift’s effect continues to happen."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "If the revealed instant or sorcery card isn’t cast, it gets shuffled back into the library."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "If there are no instant or sorcery cards in the player’s library, the entire library is revealed and then shuffled."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Spitting Sliver
 {
     "name": "Spitting Sliver",
@@ -7133,6 +7912,76 @@
     ]
 }
 
+// Temporal Extortion
+{
+    "name": "Temporal Extortion",
+    "manaCost": "{B}{B}{B}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "When you cast this spell, any player may pay half their life, rounded up. If a player does, counter Temporal Extortion.\nTake an extra turn after this one.",
+    "script": {
+        "spellEffect": "TakeExtraTurn",
+        "triggeredAbilities": [
+            {
+                "id": "Temporal Extortion:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.MayPay",
+                            "cost": {
+                                "type": "PayDynamicLife",
+                                "amount": {
+                                    "type": "Divide",
+                                    "numerator": {
+                                        "type": "LifeTotal",
+                                        "player": "You"
+                                    },
+                                    "denominator": {
+                                        "type": "Fixed",
+                                        "amount": 2
+                                    }
+                                }
+                            }
+                        },
+                        "then": {
+                            "type": "Counter",
+                            "targetSource": "CounterTargetSource.TriggeringEntity"
+                        },
+                        "descriptionOverride": "You may pay half your life, rounded up. If you do, counter Temporal Extortion."
+                    }
+                },
+                "descriptionOverride": "When you cast this spell, any player may pay half their life, rounded up. If a player does, counter Temporal Extortion."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "81",
+        "rarity": "RARE",
+        "artist": "Steven Belledin",
+        "flavorText": "\"The scythe of time or my blade at your throat—the choice is yours.\"\n—Holux, stronghold racketeer",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/8/883a1afb-423d-4f12-93e1-75cc336553b8.jpg?1783943152",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "As the triggered ability resolves, the active player gets the option to perform the action. If that player declines, the next player in turn order gets the option. As soon as any player performs the action, the spell is countered, but the remaining players still get the option. If all players decline, the spell remains on the stack."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "When this spell is cast, its \"when you cast\" ability triggers and goes on the stack on top of it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Teneb, the Harvester
 {
     "name": "Teneb, the Harvester",
@@ -7205,6 +8054,201 @@
         "WHITE",
         "BLACK",
         "GREEN"
+    ]
+}
+
+// Tidewalker
+{
+    "name": "Tidewalker",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "This creature enters with a time counter on it for each Island you control.\nVanishing (At the beginning of your upkeep, remove a time counter from this creature. When the last is removed, sacrifice it.)\nTidewalker's power and toughness are each equal to the number of time counters on it.",
+    "creatureStats": {
+        "power": {
+            "type": "Dynamic",
+            "source": {
+                "type": "EntityProperty",
+                "entity": "Self",
+                "numericProperty": {
+                    "type": "CounterCount",
+                    "counterType": "TIME"
+                }
+            }
+        },
+        "toughness": {
+            "type": "Dynamic",
+            "source": {
+                "type": "EntityProperty",
+                "entity": "Self",
+                "numericProperty": {
+                    "type": "CounterCount",
+                    "counterType": "TIME"
+                }
+            }
+        }
+    },
+    "keywords": [
+        "VANISHING"
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersWithDynamicCounters",
+                "counterType": "TIME",
+                "count": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "land Island"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "49",
+        "rarity": "UNCOMMON",
+        "artist": "Dave Kendall",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/4/9464c2aa-8f12-4654-89c5-3323d7e7ab73.jpg?1783943160",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "Unless something is boosting Tidewalker's toughness, when the last time counter is removed, it will be put into the graveyard as a state-based action for having 0 toughness before it can be sacrificed as the result of vanishing."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "If you don't control any Islands when Tidewalker enters, its vanishing ability has no effect. (It enters with no time counters on it, so neither of the vanishing triggers can trigger. See \"Vanishing\" in the General Notes section above.) On the other hand, it will be 0/0 and will be put into its owner's graveyard unless something is boosting its toughness."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Timebender
+{
+    "name": "Timebender",
+    "manaCost": "{U}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "Morph {U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)\nWhen this creature is turned face up, choose one —\n• Remove two time counters from target permanent or suspended card.\n• Put two time counters on target permanent with a time counter on it or suspended card.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywordAbilities": [
+        {
+            "type": "Morph",
+            "morphCost": {
+                "type": "PayAtom",
+                "atom": {
+                    "type": "AtomMana",
+                    "cost": "{U}"
+                }
+            }
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Timebender:1",
+                "trigger": "TurnFaceUpEvent",
+                "effect": {
+                    "type": "Modal",
+                    "modes": [
+                        {
+                            "effect": {
+                                "type": "RemoveCounters",
+                                "counterType": "TIME",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "targetRequirements": [
+                                {
+                                    "type": "TargetObject",
+                                    "filter": {
+                                        "baseFilter": "permanent",
+                                        "alternatives": [
+                                            {
+                                                "baseFilter": {
+                                                    "statePredicates": [
+                                                        "IsSuspended"
+                                                    ]
+                                                },
+                                                "zone": "Exile"
+                                            }
+                                        ]
+                                    },
+                                    "id": "t0"
+                                }
+                            ],
+                            "description": "Remove two time counters from target permanent or suspended card."
+                        },
+                        {
+                            "effect": {
+                                "type": "AddCounters",
+                                "counterType": "TIME",
+                                "count": 2,
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            },
+                            "targetRequirements": [
+                                {
+                                    "type": "TargetObject",
+                                    "filter": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsPermanent"
+                                            ],
+                                            "statePredicates": [
+                                                {
+                                                    "type": "HasCounter",
+                                                    "counterType": "TIME"
+                                                }
+                                            ]
+                                        },
+                                        "alternatives": [
+                                            {
+                                                "baseFilter": {
+                                                    "statePredicates": [
+                                                        "IsSuspended"
+                                                    ]
+                                                },
+                                                "zone": "Exile"
+                                            }
+                                        ]
+                                    },
+                                    "id": "t1"
+                                }
+                            ],
+                            "description": "Put two time counters on target permanent with a time counter on it or suspended card."
+                        }
+                    ]
+                },
+                "descriptionOverride": "When this creature is turned face up, choose one — Remove two time counters from target permanent or suspended card; or put two time counters on target permanent with a time counter on it or suspended card."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "50",
+        "rarity": "UNCOMMON",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/2/62fdf8bd-a069-41ca-9cbb-deb7f53cbcbe.jpg?1783943159",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "The mode and target of the triggered ability are chosen when it's put on the stack."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -7356,6 +8400,117 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Treacherous Urge
+{
+    "name": "Treacherous Urge",
+    "manaCost": "{4}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Target opponent reveals their hand. You may put a creature card from it onto the battlefield under your control. That creature gains haste. Sacrifice it at the beginning of the next end step.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "RevealHand",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Hand",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "storeAs": "gathered1"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered1",
+                    "selection": {
+                        "type": "ChooseUpTo",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "filter": "creature",
+                    "storeSelected": "selected2",
+                    "prompt": "You may put a creature card from their hand onto the battlefield under your control",
+                    "showAllCards": true
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "selected2",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield"
+                    }
+                },
+                {
+                    "type": "ConditionalOnCollection",
+                    "collection": "selected2",
+                    "ifNotEmpty": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "HASTE",
+                                "target": {
+                                    "type": "PipelineTarget",
+                                    "collectionName": "selected2"
+                                },
+                                "duration": "Permanent"
+                            },
+                            {
+                                "type": "CreateDelayedTrigger",
+                                "step": "END",
+                                "effect": {
+                                    "type": "SacrificeTarget",
+                                    "target": {
+                                        "type": "PipelineTarget",
+                                        "collectionName": "selected2"
+                                    }
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetOpponent",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "82",
+        "rarity": "UNCOMMON",
+        "artist": "Steven Belledin",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/2/22563bcd-1f29-4544-ba43-173ead61e62a.jpg?1783943152",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "If you don’t control the creature when the ability resolves, the creature won’t be sacrificed. It will have haste permanently."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "If you cast Treacherous Urge during the End step, you won’t sacrifice the creature until the end of the following turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -7553,6 +8708,99 @@
             {
                 "date": "2024-02-02",
                 "text": "If this is suspended, then when the last time counter is removed from it, both its triggered ability and the \"you may cast this spell\" part of the suspend ability will trigger. They can be put on the stack in either order."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Venarian Glimmer
+{
+    "name": "Venarian Glimmer",
+    "manaCost": "{X}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Target player reveals their hand. You choose a nonland card with mana value X or less from it. That player discards that card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "RevealHand",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Hand",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "storeAs": "gathered1"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered1",
+                    "selection": {
+                        "type": "ChooseExactly",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "filter": {
+                        "cardPredicates": [
+                            "IsNonland",
+                            {
+                                "type": "ManaValueAtMostDynamic",
+                                "amount": "XValue"
+                            }
+                        ]
+                    },
+                    "storeSelected": "selected2",
+                    "prompt": "Choose a nonland card with mana value X or less to discard",
+                    "showAllCards": true,
+                    "alwaysPrompt": true
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "selected2",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard",
+                        "player": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    },
+                    "moveType": "Discard"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "52",
+        "rarity": "UNCOMMON",
+        "artist": "John Avon",
+        "flavorText": "Dream of nothing, and wake to a dream come true.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/c/5cfab012-f57a-4018-bfe3-8eac073f6ee8.jpg?1783943158",
+        "rulings": [
+            {
+                "date": "2014-02-01",
+                "text": "If you target yourself with this spell, you must reveal your entire hand to the other players just as any other player would."
             }
         ]
     },
@@ -8013,5 +9261,90 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Wistful Thinking
+{
+    "name": "Wistful Thinking",
+    "manaCost": "{2}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target player draws two cards, then discards four cards.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "storeAs": "hand"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "hand",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 4
+                                }
+                            },
+                            "chooser": "TargetPlayer",
+                            "storeSelected": "discarded",
+                            "prompt": "Choose 4 cards to discard"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "discarded",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "moveType": "Discard"
+                        }
+                    ]
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "53",
+        "artist": "Brian Despain",
+        "flavorText": "\"To probe the wonders of the multiverse, to gaze upon worlds unspoiled by blade or spell . . . it's enough to make one weep for the possibilities denied.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/5/d5031831-49ee-4c54-9200-448b8953f915.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }

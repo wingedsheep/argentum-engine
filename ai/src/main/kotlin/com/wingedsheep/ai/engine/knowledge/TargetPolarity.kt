@@ -3143,14 +3143,16 @@ object TargetPolarityAnalyzer {
     private fun opposite(polarity: TargetPolarity): TargetPolarity? = when (polarity) {
         TargetPolarity.BENEFICIAL -> TargetPolarity.HARMFUL
         TargetPolarity.HARMFUL -> TargetPolarity.BENEFICIAL
+        // A two-sided counter ([TWO_SIDED_COUNTERS]) is two-sided coming off too.
+        TargetPolarity.FLEXIBLE -> TargetPolarity.FLEXIBLE
         else -> null
     }
 
     /**
      * A counter kind's polarity for the permanent or player it lands on. Stat counters read by their
-     * sign, a shield or keyword counter is a gift, and a stun, finality or poison counter is a curse. Every
-     * other kind — charge, time, loyalty, the bespoke ones — means whatever its card makes of it,
-     * and stays unread.
+     * sign, a shield or keyword counter is a gift, and a stun, finality or poison counter is a curse.
+     * A time counter is either ([TWO_SIDED_COUNTERS]), so it reads [TargetPolarity.FLEXIBLE]. Every
+     * other kind — the bespoke ones — means whatever its card makes of it, and stays unread.
      */
     fun counterPolarity(type: CounterType): TargetPolarity? {
         type.ptDelta?.let { (power, toughness) ->
@@ -3163,6 +3165,7 @@ object TargetPolarityAnalyzer {
         return when (type) {
             in BENEFICIAL_COUNTERS -> TargetPolarity.BENEFICIAL
             in HARMFUL_COUNTERS -> TargetPolarity.HARMFUL
+            in TWO_SIDED_COUNTERS -> TargetPolarity.FLEXIBLE
             else -> null
         }
     }
@@ -3243,6 +3246,17 @@ object TargetPolarityAnalyzer {
             }
             (duration as? Duration.WhileAffectedHasCounter)?.let { it.counterType to leased }
         }
+
+    /**
+     * Counter kinds whose worth turns on what holds them, so neither side can be read off the kind.
+     * A time counter on a suspended card or an impending permanent is a turn of delay — one more on
+     * the opponent's is a blow, one fewer on ours a gift — but on a vanishing permanent it is a turn
+     * of life, the other way round. Adding or removing them on a target (Timebender's two modes)
+     * reads [TargetPolarity.FLEXIBLE]: both sides stay eligible and the simulation picks, where the
+     * [com.wingedsheep.ai.engine.evaluation.SuspendedCards] term prices a suspended card's pile in
+     * exactly that direction.
+     */
+    private val TWO_SIDED_COUNTERS = setOf(CounterType.TIME)
 
     private val BENEFICIAL_COUNTERS = setOf(
         // Loyalty is what a planeswalker spends and what damage takes away: more is always better
