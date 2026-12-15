@@ -807,6 +807,19 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Planar Chaos exposes its five enemy-pair Sliver signpost archetypes" {
+        val synergies = SetArchetypes.getForSet("PLC")!!
+
+        synergies.setName shouldBe "Planar Chaos"
+        synergies.archetypes.associate { it.name to it.colors.toSet() } shouldBe mapOf(
+            "Sliver Beatdown" to setOf(Color.RED, Color.WHITE),
+            "Rebels" to setOf(Color.WHITE, Color.BLACK),
+            "Saproling Attrition" to setOf(Color.BLACK, Color.GREEN),
+            "Suspend Value" to setOf(Color.GREEN, Color.BLUE),
+            "Time Counters" to setOf(Color.BLUE, Color.RED),
+        )
+    }
+
     "Morningtide exposes its seven class-tribal archetypes" {
         val synergies = SetArchetypes.getForSet("MOR")!!
 

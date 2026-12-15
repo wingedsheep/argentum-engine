@@ -452,6 +452,26 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Clash', inPlay: 'Both players reveal their top card for a bonus, which also lets you send bad draws to the bottom.' },
     ],
   },
+  PLC: {
+    tagline: 'Dominaria through a warped mirror: 45 colour-shifted cards replay old favourites in the "wrong" colours, beside vanishing creatures, suspend, echo and a Sliver for every enemy pair.',
+    setting: 'An alternate-reality Dominaria glimpsed through the time rifts, where white raises the dead and black counters spells.',
+    gameplay: 'Planar Chaos is a midrange format with a tempo streak. Vanishing creatures such as Keldon Marauders and Aven Riftwatcher hit above their cost for a few turns and then fade, suspend cards like Giant Dustwasp and Shivan Meteor are cast cheaply turns in advance, and echo creatures ask for their cost again next upkeep. Every pack holds four colour-shifted cards and the whole set bends the colour pie, so blue turns creatures into Apes with Pongify, white burns with Sunlance and black counters with Dash Hopes, while the five enemy-pair Slivers reward drafting a Sliver deck. Removal is fair and spread across all five colours, and morph adds bluffing to combat.',
+    tips: [
+      'Vanishing creatures are short-lived: play them when they can attack at once, and count the turns they have left before you block with them.',
+      'Suspend cards cost tempo now for a free spell later, so suspend them on turns when you have spare mana.',
+      'Slivers share their abilities with every Sliver, including your opponent\'s, so check their board before you cast a lord.',
+    ],
+    tryIf: 'old cards in new colours, time-counter tricks and planning a few turns ahead',
+    power: 3, speed: 3, complexity: 4,
+    themes: ['tribal', 'counters'],
+    mechanics: [
+      { name: 'Vanishing', inPlay: 'A creature or Aura arrives with time counters and loses one each upkeep; when the last one goes it is sacrificed, so it is a cheap threat on a timer.' },
+      { name: 'Suspend', inPlay: 'Exile the card with time counters for a small cost; it ticks down each upkeep and is cast for free when the last counter comes off.' },
+      { name: 'Echo', inPlay: 'Pay the cost again on your next upkeep or sacrifice the creature, so it either costs twice as much or is a one-turn body.' },
+      { name: 'Colour-shifted cards', inPlay: 'Old cards reprinted in a new colour, giving each colour tools it normally lacks, such as white\'s Sunlance and black\'s Damnation.' },
+      { name: 'Slivers', inPlay: 'Each Sliver gives its ability to every Sliver on the battlefield, yours and your opponent\'s, so a few of them grow quickly.' },
+    ],
+  },
   MOR: {
     tagline: 'Lorwyn\'s tribes pick a trade: Rogues prowl, Soldiers reinforce, and every class gets a Banneret and a Kindred Equipment, so drafting by class matters as much as by race.',
     setting: 'Lorwyn, the sunlit fairy-tale plane, where its eight races now also band together by trade.',

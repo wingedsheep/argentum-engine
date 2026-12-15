@@ -2,6 +2,7 @@ package com.wingedsheep.gameserver.config
 
 import com.wingedsheep.gameserver.coverage.SetCoverageService
 import com.wingedsheep.mtg.sets.definitions.emn.EldritchMoonSet
+import com.wingedsheep.mtg.sets.definitions.plc.PlanarChaosSet
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.limited.DedicatedSlotBooster
@@ -1971,6 +1972,47 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         (dfcRarities.getOrDefault(Rarity.MYTHIC, 0).toDouble() / packs) shouldBe (0.025 plusOrMinus 0.01)
     }
 
+    test("Planar Chaos draft pack is 8 commons, 2 uncommons and a rare plus 4 colour-shifted cards, with Time Spiral basics") {
+        // Draft Booster (mtg.wtf/pack/plc): 8 commons, 2 uncommons and a rare from the 120 ordinary cards, then
+        // 3 colour-shifted commons and 1 colour-shifted uncommon or rare (that sheet prints each uncommon twice,
+        // each rare once). No mythics in 2007, no basic land slot (Planar Chaos printed none; Time Spiral's are
+        // supplied at deck building). The foil replacing a common in 9 packs of 40 is cosmetic.
+        val plc = boosterGenerator.availableSets["PLC"].shouldNotBeNull()
+        plc.fullyImplemented shouldBe true
+        plc.boosterStrategy.shouldBeInstanceOf<DedicatedSlotBooster>()
+        val eligible = plc.cards.filter { it.metadata.inBooster && !it.typeLine.isBasicLand }
+        // Scryfall `set:plc is:booster -t:basic` (60 / 55 / 50): every card opens.
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 60, Rarity.UNCOMMON to 55, Rarity.RARE to 50,
+        )
+        // Scryfall `set:plc frame:colorshifted`: 20 commons, 15 uncommons, 10 rares.
+        val shifted = eligible.filter { it.name in PlanarChaosSet.COLOUR_SHIFTED }
+        shifted.size shouldBe PlanarChaosSet.COLOUR_SHIFTED.size
+        shifted.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 20, Rarity.UNCOMMON to 15, Rarity.RARE to 10,
+        )
+        val eligibleNames = eligible.mapTo(hashSetOf()) { it.name }
+        var shiftedRares = 0
+        val packs = 4000
+        repeat(packs) {
+            val pack = boosterGenerator.generateBooster("PLC")
+            val (onSheet, ordinary) = pack.partition { it.name in PlanarChaosSet.COLOUR_SHIFTED }
+            withClue("pack ${pack.map { it.name }}") {
+                pack.size shouldBe 15
+                pack.map { it.name }.toSet().size shouldBe 15
+                pack.all { it.name in eligibleNames } shouldBe true
+                ordinary.count { it.metadata.rarity == Rarity.COMMON } shouldBe 8
+                ordinary.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 2
+                ordinary.count { it.metadata.rarity == Rarity.RARE } shouldBe 1
+                onSheet.size shouldBe 4
+                onSheet.count { it.metadata.rarity == Rarity.COMMON } shouldBe 3
+            }
+            shiftedRares += onSheet.count { it.metadata.rarity == Rarity.RARE }
+        }
+        (shiftedRares.toDouble() / packs) shouldBe (0.25 plusOrMinus 0.03)
+        boosterGenerator.getBasicLands("PLC").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
     test("Eldritch Moon draft pack opens a double-faced or meld card beside 9 commons, 3 uncommons and a rare") {
         // Draft Booster (collation per mtg.wtf/pack/emn-draft, after lethe.xyz): 8 single-faced commons, 3 uncommons,
         // a single-faced rare or mythic, one double-faced-or-meld common or uncommon (sheet: each common x5, each
@@ -2473,6 +2515,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             "MKM" to 13, "OTJ" to 13, "MH3" to 13, "BLB" to 13, "DSK" to 14, "FDN" to 14, "INR" to 13,
             "DFT" to 14, "TDM" to 14, "FIN" to 14, "EOE" to 13, "SPM" to 14, "TLA" to 14, "ECL" to 13,
             "TMT" to 14, "SOS" to 13, "MSH" to 14, "HOB" to 14, "ZNR" to 14, "STX" to 15,
+            "PLC" to 15,
         )
         for ((code, size) in expected) {
             boosterGenerator.availableSets[code].shouldNotBeNull().fullyImplemented shouldBe true
