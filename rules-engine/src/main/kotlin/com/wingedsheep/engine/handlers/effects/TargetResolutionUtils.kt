@@ -330,20 +330,27 @@ object TargetResolutionUtils {
     }
 
     /**
+     * The damage source's controller when the triggering entity *is* the damage source ("whenever
+     * a source deals damage to this creature, that source's controller …" — Belltower Sphinx).
+     * Its controller now while it is still the object that dealt the damage; otherwise the
+     * controller captured with the damage (CR 608.2h) — a burn spell has left the stack by the
+     * time the trigger resolves and the card in the graveyard only knows its owner, and a source
+     * that left and came back is a new object (CR 400.7).
+     */
+    private fun damageSourceControllerOfTrigger(context: EffectContext, state: GameState): EntityId? {
+        val trigger = context.triggerContext ?: return null
+        val sourceId = trigger.damageSourceId?.takeIf { it == context.triggeringEntityId } ?: return null
+        if (sourceId in state.getBattlefield() &&
+            context.objectReferences.isCurrent(context.objectReferences.triggering, state)
+        ) state.projectedState.getController(sourceId)?.let { return it }
+        return trigger.damageSourceControllerId ?: controllerOf(state, sourceId)
+    }
+
+    /**
      * "That creature's controller" in a deals-damage trigger: the source's controller now if it is
      * still on the battlefield, else its controller when it dealt the damage (CR 608.2h) — a token
      * that died to the same combat damage no longer exists to be asked.
      */
-    /**
-     * The damage source's controller when the triggering entity *is* the damage source ("whenever
-     * a source deals damage to this creature, that source's controller …" — Belltower Sphinx).
-     * A burn spell has left the stack by the time the trigger resolves, and the card in the
-     * graveyard only knows its owner, so the controller captured with the damage answers.
-     */
-    private fun damageSourceControllerOfTrigger(context: EffectContext, state: GameState): EntityId? =
-        context.triggerContext?.takeIf { it.damageSourceId != null && it.damageSourceId == context.triggeringEntityId }
-            ?.let { damageSourceController(context, state) }
-
     private fun damageSourceController(context: EffectContext, state: GameState): EntityId? {
         val trigger = context.triggerContext ?: return null
         val sourceId = trigger.damageSourceId ?: return null

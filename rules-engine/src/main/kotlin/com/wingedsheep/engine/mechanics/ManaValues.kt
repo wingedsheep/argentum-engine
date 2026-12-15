@@ -40,8 +40,7 @@ object ManaValues {
         val spell = state.departedSpells[entityId]?.spell ?: return null
         if (spell.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>()) return 0
         val card = spell.get<CardComponent>() ?: return null
-        val x = spell.get<SpellOnStackComponent>()?.xValue?.takeIf { card.manaValueOverride == null && card.manaCost.hasX }
-        return card.manaValue + (x ?: 0) * card.manaCost.xCount
+        return card.manaValue + xContribution(card, spell.get<SpellOnStackComponent>()?.xValue)
     }
 
     /**
@@ -50,9 +49,10 @@ object ManaValues {
      * ([CardComponent.manaValueOverride], CR 202.3b) and carries no X of its own.
      */
     private fun chosenX(state: GameState, entityId: EntityId, card: CardComponent): Int {
-        if (card.manaValueOverride != null || !card.manaCost.hasX) return 0
         if (entityId !in state.stack) return 0
-        val x = state.getEntity(entityId)?.get<SpellOnStackComponent>()?.xValue ?: return 0
-        return x * card.manaCost.xCount
+        return xContribution(card, state.getEntity(entityId)?.get<SpellOnStackComponent>()?.xValue)
     }
+
+    private fun xContribution(card: CardComponent, x: Int?): Int =
+        if (x == null || card.manaValueOverride != null || !card.manaCost.hasX) 0 else x * card.manaCost.xCount
 }
