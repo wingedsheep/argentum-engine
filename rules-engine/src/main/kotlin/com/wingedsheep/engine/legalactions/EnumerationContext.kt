@@ -55,8 +55,16 @@ class EnumerationContext(
     val predicateEvaluator: PredicateEvaluator,
     val conditionEvaluator: ConditionEvaluator,
     val turnManager: TurnManager,
-    val mode: EnumerationMode = EnumerationMode.FULL
+    val mode: EnumerationMode = EnumerationMode.FULL,
+    /** The pass this one reprices: what doesn't depend on prices is read from it, not recomputed. */
+    private val repriced: EnumerationContext? = null,
 ) {
+    /** This pass again, pricing every spell for one way of paying its either/or additional costs. */
+    fun withCostLeg(leg: Int): EnumerationContext = EnumerationContext(
+        state, playerId, cardRegistry, manaSolver, costCalculator.withCostLeg(leg), predicateEvaluator,
+        conditionEvaluator, turnManager, mode, repriced = this,
+    )
+
     val reservedLife: Int by lazy {
         costCalculator.optionalCostPayments.sumOf { costCalculator.optionalModifier(state, it)?.optionalLifePayment ?: 0 }
     }
@@ -92,12 +100,14 @@ class EnumerationContext(
 
     // Available mana sources (cached per enumeration pass — avoids redundant battlefield scans)
     val availableManaSources: List<ManaSource> by lazy {
-        manaSolver.findAvailableManaSources(state, playerId)
+        repriced?.availableManaSources ?: manaSolver.findAvailableManaSources(state, playerId)
     }
 
     // Mana-relevant battlefield statics (aura color overrides, mana-ability grants, tap bonuses).
     // Built once per pass instead of once per permanent being labelled — see ManaStaticsIndex.
-    val manaStatics: ManaStaticsIndex by lazy { ManaStaticsIndex.build(state, cardRegistry, conditionEvaluator) }
+    val manaStatics: ManaStaticsIndex by lazy {
+        repriced?.manaStatics ?: ManaStaticsIndex.build(state, cardRegistry, conditionEvaluator)
+    }
 
     // Timing flags. CR 805.5a — on a shared team turn either teammate may take sorcery-speed
     // actions, so this is gated on the active *team*, not the single active player.
@@ -179,9 +189,9 @@ class EnumerationContext(
     // Cast restrictions — blanket, spell-independent locks (a Silence-style CantCastSpellsComponent
     // or a RestrictSpellsCastPerTurn per-turn limit). Cached once per enumeration pass.
     val cantCastSpells: Boolean by lazy {
-        state.bindingCastBans(playerId)
+        repriced?.cantCastSpells ?: (state.bindingCastBans(playerId)
             .any { it.spellFilter == com.wingedsheep.sdk.scripting.GameObjectFilter.Any } ||
-            castPermissionUtils.hasReachedSpellCastLimit(state, playerId)
+            castPermissionUtils.hasReachedSpellCastLimit(state, playerId))
     }
 
     // Loyalty-activation restriction (Revel in Silence etc.)
@@ -207,23 +217,23 @@ class EnumerationContext(
     // Whether any per-spell cast restriction (Mana Maze, PlayersCantCastSpells) is in play at all —
     // a cheap guard so cantCastSpell() stays O(1) when none exists (the common case).
     val perSpellCastRestrictionPresent: Boolean by lazy {
-        castPermissionUtils.anyPerSpellCastRestrictionPresent(state)
+        repriced?.perSpellCastRestrictionPresent ?: castPermissionUtils.anyPerSpellCastRestrictionPresent(state)
     }
 
     /**
-     * Whether this player can't cast the specific card [cardId] right now — the blanket lock, the
-     * CR 205.4e legendary-instant/sorcery restriction, OR a per-spell static restriction (Mana
-     * Maze's color sharing, a blanket [PlayersCantCastSpells]). Every cast-enumeration site that
-     * has a candidate card consults this, so the prohibitions are honoured across every casting zone.
-     * A filtered [PlayersCantCastSpells] depends on the face being cast, so it is applied to the
-     * final offers instead (`CastPermissionUtils.blockedByResolvedCastRestriction`).
+     * Whether this player can't cast the specific card [cardId] right now, whichever of its faces it
+     * would be cast as — the blanket lock or a blanket [PlayersCantCastSpells]. Every
+     * cast-enumeration site that has a candidate card consults this, so the prohibitions are
+     * honoured across every casting zone. Whatever reads the spell itself (a filtered
+     * [PlayersCantCastSpells] or per-turn cap, Mana Maze's color sharing, CR 205.4e's legendary
+     * sorceries) depends on the face being cast, so it is applied to the final offers instead
+     * (`CastPermissionUtils.blockedByResolvedCastRestriction`).
      */
     fun cantCastSpell(cardId: EntityId): Boolean =
         cantCastSpells ||
             // "… and can't play it" on this very hand object (Firestorm Phoenix) — one component
             // lookup, so it stays cheap on the per-card enumeration path.
             com.wingedsheep.engine.mechanics.HandObjectRestrictions.isCantBePlayed(state, cardId) ||
-            castPermissionUtils.lacksLegendaryControlForLegendarySpell(state, playerId, cardId) ||
             (perSpellCastRestrictionPresent &&
                 castPermissionUtils.spellSpecificallyRestricted(state, playerId, cardId))
 

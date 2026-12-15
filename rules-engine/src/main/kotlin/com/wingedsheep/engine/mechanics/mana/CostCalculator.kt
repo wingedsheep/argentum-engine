@@ -78,10 +78,24 @@ class CostCalculator(
     private val cardRegistry: CardRegistry,
     private val predicateEvaluator: PredicateEvaluator,
     val optionalCostPayments: List<com.wingedsheep.engine.core.CostModifierPayment> = emptyList(),
+    /**
+     * Which of a spell's [CostLegs][com.wingedsheep.engine.mechanics.cost.spell.CostLegs] is priced:
+     * the mana it pays instead of a declined cost ("… or pay {3}{B}") is then part of every price.
+     * Null prices the spell without it.
+     */
+    val costLeg: Int? = null,
 ) {
     /** Immutable pricing context, used by both declaration variants and the cast totaller. */
     fun withOptionalPayments(payments: List<com.wingedsheep.engine.core.CostModifierPayment>): CostCalculator =
-        if (payments == optionalCostPayments) this else CostCalculator(cardRegistry, predicateEvaluator, payments)
+        if (payments == optionalCostPayments) this else CostCalculator(cardRegistry, predicateEvaluator, payments, costLeg)
+
+    /** The same pricing for one way of paying a spell's either/or additional costs ([costLeg]). */
+    fun withCostLeg(leg: Int?): CostCalculator =
+        if (leg == costLeg) this else CostCalculator(cardRegistry, predicateEvaluator, optionalCostPayments, leg)
+
+    private fun legSurcharge(cardDef: CardDefinition): ManaCost = costLeg?.let {
+        com.wingedsheep.engine.mechanics.cost.spell.CostLegs.of(cardDef.script.additionalCosts).getOrNull(it)?.surcharge
+    } ?: ManaCost.ZERO
 
     fun optionalModifier(state: GameState, payment: com.wingedsheep.engine.core.CostModifierPayment): ModifySpellCost? =
         (state.projectedState.getStaticAbilities(payment.sourceId).getOrNull(payment.abilityIndex) as? ModifySpellCost)
@@ -275,8 +289,10 @@ class CostCalculator(
         // Last, once the cost is final: symbols the caster may pay with life (K'rrik) become
         // Phyrexian. This changes how the cost may be paid, not the cost, so it follows every
         // increase and reduction.
-        return LifePayableMana.apply(state, cardRegistry, casterId, applyOptionalPayments(
+        val priced = LifePayableMana.apply(state, cardRegistry, casterId, applyOptionalPayments(
             state, cardDef, casterId, effectiveCost, chosenTargets, fromZone, declaredCostSlot, announcedX = announcedX))
+        // On top, as CastCostTotaller adds the mana of a declined cost to the finished price.
+        return if (costLeg == null) priced else priced + legSurcharge(cardDef)
     }
 
     /**
@@ -2717,7 +2733,7 @@ class CostCalculator(
         declaredCostSlot: ChoiceSlot? = null,
         card: CardDefinition = cardDef,
         spellId: EntityId? = null,
-    ): ManaCost = calculateEffectiveCost(
+    ): ManaCost = withCostLeg(null).calculateEffectiveCost( // the totaller charges a free cast no either/or mana
         state, cardDef, casterId, chosenTargets, fromZone, declaredCostSlot, baseCost = ManaCost.ZERO, card = card,
         spellId = spellId,
     )

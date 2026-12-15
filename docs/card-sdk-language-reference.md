@@ -1419,6 +1419,8 @@ cast action advertises the first selection cost as `additionalCostInfo` and the 
   paid) or drops it (pay path), so validation, payment, LKI snapshots, behold's pipeline storage and
   discard tracking (CR 701.8) reuse the leg's own paths verbatim. `BlightOrPay` stays a separate
   type only because there is no standalone blight `AdditionalCost` for `OrPay` to wrap.
+  Both, and `Choice` below, are offered once per way of paying them from every zone, not only the hand:
+  a flashbacked Eaten Alive is a {B} offer with a sacrifice picker and a {3}{B}{B} one (`CostLegs`).
 - `Costs.additional.BeholdOrPay(filter = Filters.Any, alternativeManaCost, storeAs = "beheld")` —
   "behold a [filter] or pay {mana}" (Lys Alana Dignitary). `OrPay(AdditionalCost.Behold(filter,
   storeAs = storeAs), …)`; the behold path surfaces as a `costType = "Behold"` cost over one
@@ -14380,12 +14382,14 @@ staticAbility {
   count, even those cast before this permanent entered. A `spellFilter` narrows the cap to matching
   spells (Phyrexian Censor: `spellFilter = GameObjectFilter.Any.notSubtype(Subtype.PHYREXIAN)` for
   "one non-Phyrexian spell"): only matching spells cast this turn count, matched against the turn's
-  cast records, and only a matching spell is blocked — the rest stay castable.
+  cast records, and only a matching spell is blocked — the rest stay castable. The spell is read as
+  proposed (CR 601.2e): Deafening Silence stops a creature card's Adventure, never the creature.
 - `CantCastSpellsSharingColorWithLastCast` — *global* (all players): can't cast a spell that shares a
   color with the spell most recently cast this turn. Backed by `GameState.lastCastSpellColors` (the
   colors of the last spell cast, cleared each turn). Never blocks the first spell of the turn; a
   colorless spell shares no color, so it is always castable and casting one lifts the restriction
-  until the next colored spell. (Mana Maze)
+  until the next colored spell. The colors are the proposed spell's: a split half's, an Adventure's,
+  none for a face-down spell. (Mana Maze)
 - `PlayersCantCastSpells(affected = Player.EachOpponent, spellFilter = GameObjectFilter.Any, condition = null, conditionFromCaster = false, fromZones = null)`
   — continuous cast *prohibition* parameterized along independent axes, each a reused
   primitive: **who** (`affected`, a `Player` reference *relative to the source's controller* —

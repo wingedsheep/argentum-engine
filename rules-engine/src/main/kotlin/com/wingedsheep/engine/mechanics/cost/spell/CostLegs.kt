@@ -1,0 +1,68 @@
+package com.wingedsheep.engine.mechanics.cost.spell
+
+import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.scripting.AdditionalCost
+import com.wingedsheep.sdk.scripting.ChoiceSlot
+
+/**
+ * One way to pay a spell's either/or additional costs — "sacrifice a creature or pay {3}{B}"
+ * ([AdditionalCost.OrPay]), "blight 2 or pay {1}" ([AdditionalCost.BlightOrPay]), "sacrifice an
+ * artifact or discard a card" ([AdditionalCost.Choice]). The caster announces which one they pay as
+ * they cast the spell (CR 601.2b), so each leg is a cast of its own, with its own mana and picker.
+ */
+class CostLeg(
+    /** The non-mana costs this leg owes, with every either/or replaced by the cost taken. */
+    val costs: List<AdditionalCost>,
+    /** The costs taken instead of mana ([AdditionalCost.OrPay]). */
+    val insteadOfMana: List<AdditionalCost>,
+    /** The options taken where every option is a cost ([AdditionalCost.Choice]). */
+    val options: List<AdditionalCost>,
+    /** The blight half of a [AdditionalCost.BlightOrPay] taken. It has no cost type of its own. */
+    val blight: AdditionalCost.BlightOrPay?,
+    /** The mana paid instead of a declined cost, on top of what the spell costs. */
+    val surcharge: ManaCost,
+    /** The branch of each [AdditionalCost.Choice] with a slot, as `CastSpell.additionalCostChoices`. */
+    val choices: Map<ChoiceSlot, Int>,
+)
+
+/** Splits a spell's additional costs into the ways they can be paid. */
+object CostLegs {
+
+    private val PLAIN = CostLeg(emptyList(), emptyList(), emptyList(), null, ManaCost.ZERO, emptyMap())
+
+    /**
+     * Every way to pay [costs], the mana half of an either/or first. A list with no either/or has
+     * exactly one, so a spell has a choice to make when this has several.
+     */
+    fun of(costs: List<AdditionalCost>): List<CostLeg> =
+        SpellCosts.flattenComposites(costs).fold(listOf(PLAIN)) { legs, cost ->
+            legs.flatMap { leg -> leg.paying(cost) }
+        }
+
+    private fun CostLeg.paying(cost: AdditionalCost): List<CostLeg> = when (cost) {
+        is AdditionalCost.OrPay -> listOf(
+            with(surcharge = surcharge + ManaCost.parse(cost.alternativeManaCost)),
+            with(costs = costs + SpellCosts.flattenComposites(listOf(cost.cost)), insteadOfMana = insteadOfMana + cost.cost),
+        )
+        is AdditionalCost.BlightOrPay -> listOf(
+            with(surcharge = surcharge + ManaCost.parse(cost.alternativeManaCost)),
+            with(blight = cost),
+        )
+        is AdditionalCost.Choice -> cost.options.mapIndexed { index, option ->
+            with(
+                costs = costs + SpellCosts.flattenComposites(listOf(option)), options = options + option,
+                choices = cost.choiceSlot?.let { choices + (it to index) } ?: choices,
+            )
+        }
+        else -> listOf(with(costs = costs + cost))
+    }
+
+    private fun CostLeg.with(
+        costs: List<AdditionalCost> = this.costs,
+        insteadOfMana: List<AdditionalCost> = this.insteadOfMana,
+        options: List<AdditionalCost> = this.options,
+        blight: AdditionalCost.BlightOrPay? = this.blight,
+        surcharge: ManaCost = this.surcharge,
+        choices: Map<ChoiceSlot, Int> = this.choices,
+    ) = CostLeg(costs, insteadOfMana, options, blight, surcharge, choices)
+}
