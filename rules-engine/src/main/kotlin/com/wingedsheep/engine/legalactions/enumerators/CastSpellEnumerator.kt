@@ -1027,30 +1027,30 @@ class CastSpellEnumerator(
                                 free = true
                             )
                         )
-                        // Blight is an additional cost, so it stays payable on a free cast and
-                        // still unlocks every mode (Pyrrhic Strike under Omniscience).
-                        if (modalEffect.chooseAllIfBlightPaid &&
-                            blightOrPayCost != null &&
-                            offer.blightCreatures.isNotEmpty()
-                        ) {
-                            val all = modalEffect.modes.size
-                            add(
-                                ModalCastVariant(
-                                    effect = modalEffect.copy(chooseCount = all, minChooseCount = all),
-                                    baseEffectiveCost = freeCastCost,
-                                    additionalCostInfo = AdditionalCostData(
-                                        description = "creature to blight",
-                                        costType = "Blight",
-                                        validBlightTargets = offer.blightCreatures,
-                                        blightAmount = blightOrPayCost.blightAmount
-                                    ),
-                                    manaCostString = freeCastResult.manaCostString,
-                                    autoTapPreview = freeCastResult.autoTapPreview,
-                                    descriptionSuffix = " (Free, Blight ${blightOrPayCost.blightAmount})",
-                                    free = true
-                                )
+                    }
+                    // Blight is an additional cost, so it stays payable on a free cast and still
+                    // unlocks every mode (Pyrrhic Strike under Omniscience): priced at the blight
+                    // leg's own free cost.
+                    if (freeBlightCost != null && modalEffect.chooseAllIfBlightPaid && blightOrPayCost != null) {
+                        val all = modalEffect.modes.size
+                        add(
+                            ModalCastVariant(
+                                effect = modalEffect.copy(chooseCount = all, minChooseCount = all),
+                                baseEffectiveCost = freeBlightCost,
+                                additionalCostInfo = AdditionalCostData(
+                                    description = "creature to blight",
+                                    costType = "Blight",
+                                    validBlightTargets = offer.blightCreatures,
+                                    blightAmount = blightOrPayCost.blightAmount
+                                ),
+                                manaCostString = freeBlightCost.toString().ifEmpty { "{0}" },
+                                autoTapPreview = if (context.skipAutoTapPreview) null else if (freeBlightCost.isEmpty()) emptyList() else
+                                    context.manaSolver.solve(state, playerId, freeBlightCost, spellContext = spellContext, precomputedSources = cachedSources)
+                                        ?.sources?.map { it.entityId },
+                                descriptionSuffix = " (Free, Blight ${blightOrPayCost.blightAmount})",
+                                free = true
                             )
-                        }
+                        )
                     }
                 }
             } else emptyList()
