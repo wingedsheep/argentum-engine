@@ -1470,7 +1470,9 @@ object AiReadingAudit {
         // card, a turn of life on a vanishing one — which side gains is the holder's call, as with
         // the counter moves below. The polarity reads the slot FLEXIBLE ([TargetPolarityAnalyzer]'s
         // two-sided counters) and the simulation, pricing suspended piles, picks the target.
+        // An X of them (Timecrafting's "put X time counters on …") is the same two-sided move.
         if ((leaf is AddCountersEffect && TargetPolarityAnalyzer.counterPolarity(leaf.counterType) == TargetPolarity.FLEXIBLE) ||
+            (leaf is AddDynamicCountersEffect && TargetPolarityAnalyzer.counterPolarity(leaf.counterType) == TargetPolarity.FLEXIBLE) ||
             (leaf is RemoveCountersEffect && TargetPolarityAnalyzer.counterPolarity(leaf.counterType) == TargetPolarity.FLEXIBLE)
         ) return true
         // Counters moved between permanents or taken off one, whatever their kind — The Ozolith

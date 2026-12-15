@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.ai.audit.AiReadingAudit
 import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.engine.core.CastSpell
@@ -80,6 +81,13 @@ class TwoSidedTimeCountersAiTest : ScenarioTestBase() {
                 (mineAfter <= n && theirsAfter >= n) shouldBe true
                 (mineAfter < n || theirsAfter > n) shouldBe true
             }
+        }
+
+        test("Timecrafting's X time counters read as the same two-sided move as Timebender's two") {
+            val timecrafting = cardRegistry.requireCard("Timecrafting")
+            AiReadingAudit.read(timecrafting).readFully shouldBe true
+            TargetPolarityAnalyzer.forSpellModes(timecrafting, listOf(0)) shouldBe listOf(TargetPolarity.FLEXIBLE)
+            TargetPolarityAnalyzer.forSpellModes(timecrafting, listOf(1)) shouldBe listOf(TargetPolarity.FLEXIBLE)
         }
     }
 }
