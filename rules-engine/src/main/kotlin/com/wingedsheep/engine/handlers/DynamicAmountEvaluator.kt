@@ -754,6 +754,14 @@ class DynamicAmountEvaluator(
                     return context.triggerContext?.enchantedCreatureLastKnownPower ?: 0
                 }
                 if (entityId == null) return 0
+                // A spell target that left the stack without resolving keeps the mana value it had
+                // there, its X included (CR 202.3e, CR 608.2h): "counter target spell … where X is
+                // that spell's mana value" reads it after the counter (Hurl into History).
+                if (amount.numericProperty == EntityNumericProperty.ManaValue && entityId !in state.stack &&
+                    TargetResolutionUtils.chosenTargetOf(amount.entity, context) is com.wingedsheep.engine.state.components.stack.ChosenTarget.Spell
+                ) {
+                    ManaValues.ofDepartedSpell(state, entityId)?.let { return it }
+                }
                 val pipelineTarget = amount.entity as? EffectTarget.PipelineTarget
                 if (pipelineTarget != null && entityId in context.pipeline.storedCollections[
                         com.wingedsheep.engine.handlers.effects.EffectDiscardDestinations.UNDEFINED + ":" + pipelineTarget.collectionName

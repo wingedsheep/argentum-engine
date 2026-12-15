@@ -1741,58 +1741,48 @@
         "spellEffect": {
             "type": "Composite",
             "effects": [
-                {
-                    "type": "GatherCards",
-                    "source": "ChosenTargets",
-                    "storeAs": "gathered0"
-                },
-                {
-                    "type": "CaptureControllers",
-                    "from": "gathered0",
-                    "storeAs": "controllers1"
-                },
                 "Counter",
                 {
-                    "type": "ForEachCapturedController",
-                    "collection": "gathered0",
-                    "originalCollection": "gathered0",
-                    "controllerSnapshot": "controllers1",
-                    "countVariable": "count3",
+                    "type": "Composite",
                     "effects": [
                         {
-                            "type": "Composite",
-                            "effects": [
-                                {
-                                    "type": "GatherCards",
-                                    "source": {
-                                        "type": "FromZone",
-                                        "zone": "Hand"
-                                    },
-                                    "storeAs": "hand"
-                                },
-                                {
-                                    "type": "SelectFromCollection",
-                                    "from": "hand",
-                                    "selection": {
-                                        "type": "ChooseExactly",
-                                        "count": {
-                                            "type": "Fixed",
-                                            "amount": 1
-                                        }
-                                    },
-                                    "storeSelected": "discarded",
-                                    "prompt": "Choose 1 card to discard"
-                                },
-                                {
-                                    "type": "MoveCollection",
-                                    "from": "discarded",
-                                    "destination": {
-                                        "type": "ToZone",
-                                        "zone": "Graveyard"
-                                    },
-                                    "moveType": "Discard"
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "player": {
+                                    "type": "ControllerOf",
+                                    "targetDescription": "target spell"
                                 }
-                            ]
+                            },
+                            "storeAs": "hand"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "hand",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "chooser": "ControllerOfTarget",
+                            "storeSelected": "discarded",
+                            "prompt": "Choose 1 card to discard"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "discarded",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "ControllerOf",
+                                    "targetDescription": "target spell"
+                                }
+                            },
+                            "moveType": "Discard"
                         }
                     ]
                 }

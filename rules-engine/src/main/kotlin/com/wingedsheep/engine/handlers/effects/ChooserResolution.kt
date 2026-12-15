@@ -138,14 +138,12 @@ object ChooserResolution {
                 ?: Outcome.Unresolvable("No defending player to make the choice")
 
         Chooser.ControllerOfTarget -> {
-            val targetId = context.targets.firstOrNull()?.let {
-                TargetResolutionUtils.run { it.toEntityId() }
-            }
+            val target = context.targets.firstOrNull()
             // The same ladder as Player.ControllerOf, so the player whose hand is gathered and the
             // player who chooses from it never split: projected controller first (Layer 2), then
             // the last-known controller once the permanent has left the battlefield — e.g.
             // destroyed earlier in the same resolution (CR 608.2h) — and finally its owner.
-            val controller = targetId?.let { TargetResolutionUtils.controllerOf(state, it) }
+            val controller = target?.let { TargetResolutionUtils.controllerOfTarget(state, it) }
             controller?.let { Outcome.Resolved(it) }
                 ?: Outcome.Unresolvable("No target to derive its controller from")
         }

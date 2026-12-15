@@ -3,8 +3,9 @@ package com.wingedsheep.mtg.sets.definitions.isd.cards
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Frightful Delusion
@@ -21,17 +22,10 @@ val FrightfulDelusion = card("Frightful Delusion") {
 
     spell {
         target(TargetFilter.SpellOnStack)
-        effect = Effects.Pipeline {
-            val spell = gather(CardSource.ChosenTargets)
-            // Snapshot "that player" while the spell is still on the stack: once countered it is a
-            // graveyard card with no controller.
-            val controllers = captureControllers(spell)
-            run(Effects.CounterUnlessPays("{1}"))
-            // The discard happens whether or not {1} was paid.
-            forEachCaptured(spell, spell, controllers) {
-                run(Effects.Discard(1))
-            }
-        }
+        // "That player" is the spell's caster, also once it is countered; the discard happens
+        // whether or not {1} was paid.
+        effect = Effects.CounterUnlessPays("{1}") then
+            Effects.Discard(1, EffectTarget.PlayerRef(Player.ControllerOf("target spell")))
     }
 
     metadata {

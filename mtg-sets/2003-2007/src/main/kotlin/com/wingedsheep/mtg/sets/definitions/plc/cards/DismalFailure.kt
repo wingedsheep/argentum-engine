@@ -3,8 +3,9 @@ package com.wingedsheep.mtg.sets.definitions.plc.cards
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Dismal Failure
@@ -21,17 +22,10 @@ val DismalFailure = card("Dismal Failure") {
 
     spell {
         target(TargetFilter.SpellOnStack)
-        effect = Effects.Pipeline {
-            val spell = gather(CardSource.ChosenTargets)
-            // Snapshot "its controller" while the spell is still on the stack: a countered card only
-            // knows its owner, who is someone else when the spell was cast from another player's zone.
-            val controllers = captureControllers(spell)
-            run(Effects.CounterSpell())
-            // The discard happens even if the spell can't be countered.
-            forEachCaptured(spell, spell, controllers) {
-                run(Effects.Discard(1))
-            }
-        }
+        // "Its controller" is the spell's caster, also once it is countered into its owner's
+        // graveyard; the discard happens even if the spell can't be countered.
+        effect = Effects.CounterSpell() then
+            Effects.Discard(1, EffectTarget.PlayerRef(Player.ControllerOf("target spell")))
     }
 
     metadata {
