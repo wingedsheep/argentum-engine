@@ -1465,6 +1465,14 @@ object AiReadingAudit {
         // "Remove all -1/-1 counters from this creature" (Ammit Eternal) is the same shed, every
         // counter of the kind at once: a recovery the simulation sees as the restored P/T.
         if (leaf is RemoveAllCountersOfTypeEffect && leaf.target == EffectTarget.Self) return true
+        // Time counters put on or taken off another target (Timebender's "remove two time counters
+        // from target permanent or suspended card" / "put two …"): a turn of delay on a suspended
+        // card, a turn of life on a vanishing one — which side gains is the holder's call, as with
+        // the counter moves below. The polarity reads the slot FLEXIBLE ([TargetPolarityAnalyzer]'s
+        // two-sided counters) and the simulation, pricing suspended piles, picks the target.
+        if ((leaf is AddCountersEffect && TargetPolarityAnalyzer.counterPolarity(leaf.counterType) == TargetPolarity.FLEXIBLE) ||
+            (leaf is RemoveCountersEffect && TargetPolarityAnalyzer.counterPolarity(leaf.counterType) == TargetPolarity.FLEXIBLE)
+        ) return true
         // Counters moved between permanents or taken off one, whatever their kind — The Ozolith
         // storing a leaving creature's counters and moving them on, Essence Channeler's "put its
         // counters on target creature you control", Etched Slith's "remove a counter from another

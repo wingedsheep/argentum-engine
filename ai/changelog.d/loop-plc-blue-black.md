@@ -1,0 +1,1 @@
+- #PR Reads time counters put on or taken off a target (Timebender) as two-sided — a suspended card's delay, a vanishing permanent's lifeline — so both sides stay eligible and the simulation picks which pile to speed up or slow down
