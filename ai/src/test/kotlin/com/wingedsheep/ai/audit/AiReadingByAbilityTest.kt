@@ -9,7 +9,6 @@ import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
-import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -69,15 +68,15 @@ class AiReadingByAbilityTest : FunSpec({
     }
 
     test("combat and timing gaps are placed on the activated ability that has them") {
-        // "{1}: This creature can't be blocked this turn except by creatures with haste."
-        val reading = AiReadingAudit.read(card("Gingerbrute"))
+        // "{T}: Another target creature you control gains protection from the card type of your
+        // choice until end of turn."
+        val reading = AiReadingAudit.read(card("Pippin, Guard of the Citadel"))
         val activated = reading.abilities.filter { it.ability.kind == AbilityKind.ACTIVATED }
-        activated shouldHaveSize 2
-        val ability = activated.first()
+        val ability = activated.single { a -> a.findings.any { it.check == Check.COMBAT } }
         ability.readFully shouldBe false
         ability.ability.title shouldBe "Activated ability ${ability.ability.number}"
-        ability.findings.filter { it.check == Check.COMBAT && !it.read }.map { it.effectType } shouldBe listOf("GrantCantBeBlockedExceptByEffect")
-        ability.findings.filter { it.check == Check.TIMING && !it.read }.map { it.effectType } shouldBe listOf("GrantCantBeBlockedExceptByEffect")
+        ability.findings.filter { it.check == Check.COMBAT && !it.read }.map { it.effectType } shouldBe listOf("GrantProtectionFromChosenCardTypeEffect")
+        ability.findings.filter { it.check == Check.TIMING && !it.read }.map { it.effectType } shouldBe listOf("GrantProtectionFromChosenCardTypeEffect")
         ability.findings.first { it.check == Check.TIMING && !it.read }.reason shouldBe "no timing for this until-end-of-turn effect"
     }
 

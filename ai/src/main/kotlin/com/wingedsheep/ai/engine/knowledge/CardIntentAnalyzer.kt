@@ -3950,7 +3950,8 @@ object CardIntentAnalyzer {
         is com.wingedsheep.sdk.scripting.effects.MakeSpellUncounterableEffect -> setOf(IntentTag.PROTECTION)
         is GrantKeywordToSpellEffect ->
             runCatching { Keyword.valueOf(effect.keyword) }.getOrNull()?.let(::ownSpellKeywordTags) ?: emptySet()
-        is GrantEvasionKeywordEffect, is GrantCantBeBlockedByChosenColorEffect -> setOf(IntentTag.EVASION_GRANT)
+        is GrantEvasionKeywordEffect, is GrantCantBeBlockedByChosenColorEffect, is GrantCantBeBlockedExceptByEffect ->
+            setOf(IntentTag.EVASION_GRANT)
         // "Target creature you control gains protection from (hexproof from) the color of your
         // choice" (Center Soul, Gods Willing, Mother of Runes): the chosen-color form of the
         // `PROTECTION_FROM_<X>` grant [keywordTags] reads — the same shield.

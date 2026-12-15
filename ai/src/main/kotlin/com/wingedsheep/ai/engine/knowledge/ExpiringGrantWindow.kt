@@ -67,6 +67,7 @@ import com.wingedsheep.sdk.scripting.effects.GainControlEffect
 import com.wingedsheep.sdk.scripting.effects.FightEffect
 import com.wingedsheep.sdk.scripting.effects.GrantActivatedAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.GrantActivatedAbilityToGroupEffect
+import com.wingedsheep.sdk.scripting.effects.GrantCantBeBlockedExceptByEffect
 import com.wingedsheep.sdk.scripting.effects.GrantCantBeBlockedByChosenColorEffect
 import com.wingedsheep.sdk.scripting.effects.GrantEvasionKeywordEffect
 import com.wingedsheep.sdk.scripting.effects.GrantHexproofFromChosenColorEffect
@@ -1942,6 +1943,11 @@ internal object ExpiringGrantWindow {
                 // (Sungold Sentinel, Skrelv): the same evasion, its color picked on resolution.
                 leaf is GrantCantBeBlockedByChosenColorEffect && leaf.duration == Duration.EndOfTurn ->
                     payoffs += Payoff(PayoffKind.CREATURE, leaf.target)
+                // "Target creature can't be blocked this turn except by artifact creatures and/or red
+                // creatures" (Firefright Mage): evasion for one attacker, spent only by an attack of
+                // ours that connects this turn — Glaring Spotlight's window, for a single creature.
+                leaf is GrantCantBeBlockedExceptByEffect && leaf.duration == Duration.EndOfTurn ->
+                    payoffs += Payoff(PayoffKind.CREATURE, leaf.target, connects = true)
                 // "Target creature gains protection from the color of your choice until end of turn"
                 // (Mother of Runes, Center Soul): a protection grant whose color is picked on
                 // resolution — it changes the fight the way a `PROTECTION_FROM_<X>` keyword does, and
@@ -2096,6 +2102,7 @@ internal object ExpiringGrantWindow {
                 is GrantKeywordEffect -> leaf.duration == Duration.EndOfTurn
                 is GrantEvasionKeywordEffect -> leaf.duration == Duration.EndOfTurn
                 is GrantCantBeBlockedByChosenColorEffect -> leaf.duration == Duration.EndOfTurn
+                is GrantCantBeBlockedExceptByEffect -> leaf.duration == Duration.EndOfTurn
                 is GrantProtectionFromChosenColorEffect -> leaf.duration == Duration.EndOfTurn
                 is GrantHexproofFromChosenColorEffect -> leaf.duration == Duration.EndOfTurn
                 is ModifyStatsEffect ->

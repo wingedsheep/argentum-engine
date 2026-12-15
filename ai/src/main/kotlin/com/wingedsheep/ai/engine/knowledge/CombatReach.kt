@@ -3,6 +3,7 @@ package com.wingedsheep.ai.engine.knowledge
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.scripting.ActivatedAbility
+import com.wingedsheep.sdk.scripting.effects.GrantCantBeBlockedExceptByEffect
 import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AmassEffect
@@ -143,6 +144,9 @@ internal enum class CombatReach {
                 // attacker of the group kept out of every block — the same blocks denied, from the
                 // attacking side, and as worthless once blockers are declared.
                 is CantBeBlockedGroupEffect -> reach += BLOCK_DENIAL
+                // "Target creature can't be blocked this turn except by artifact creatures and/or red
+                // creatures" (Firefright Mage): every blocker outside the filter denied that attacker.
+                is GrantCantBeBlockedExceptByEffect -> reach += BLOCK_DENIAL
                 else -> Unit
             }
         }
