@@ -495,6 +495,45 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  PLC: {
+    setCode: 'PLC',
+    setName: 'Planar Chaos',
+    archetypes: [
+      {
+        name: 'Sliver Beatdown',
+        colors: ['R', 'W'],
+        creatureTypes: ['Sliver'],
+        keyCard: 'Cautery Sliver',
+        description: 'Sinew Sliver, Battering Sliver and Reflex Sliver share their bonuses with every Sliver, and Cautery Sliver lets any Sliver be sacrificed for {1} to ping any target. Flanking Riftmarked Knight, Blood Knight and Keldon Marauders keep the pressure on in a fast aggro deck.',
+      },
+      {
+        name: 'Rebels',
+        colors: ['W', 'B'],
+        creatureTypes: ['Rebel'],
+        keyCard: 'Necrotic Sliver',
+        description: 'Blightspeaker searches up cheap Rebels, Rathi Trapper and Saltfield Recluse neutralise blockers, and Big Game Hunter, Sunlance and Necrotic Sliver answer whatever gets through. A controlling deck that grinds the opponent down.',
+      },
+      {
+        name: 'Saproling Attrition',
+        colors: ['B', 'G'],
+        creatureTypes: ['Fungus', 'Saproling'],
+        keyCard: 'Darkheart Sliver',
+        description: 'Vitaspore and Psychotrope Thallid grow spore counters into Saprolings to sacrifice, Deadly Grub and Deadwood Treefolk leave value behind, and Darkheart Sliver gives Slivers a sacrifice-for-life outlet. A slow deck that trades one-for-one and wins the long game.',
+      },
+      {
+        name: 'Suspend Value',
+        colors: ['G', 'U'],
+        keyCard: 'Dormant Sliver',
+        description: 'Suspended Giant Dustwasp and Veiling Oddity arrive on later turns for two mana, kicked Citanul Woodreaders draws two and a kicked Ana Battlemage strips three cards from a hand, and Harmonize and Dormant Sliver refill your hand. A patient deck that out-cards the opponent.',
+      },
+      {
+        name: 'Time Counters',
+        colors: ['U', 'R'],
+        keyCard: 'Frenetic Sliver',
+        description: 'Vanishing creatures like Lavacore Elemental, Keldon Marauders and Tidewalker hit hard for a few turns, Timecrafting and Timebender add or strip time counters on either side, and Frenetic Sliver dodges removal on a coin flip. A tempo deck that wins before its threats fade.',
+      },
+    ],
+  },
   MOR: {
     setCode: 'MOR',
     setName: 'Morningtide',

@@ -2161,6 +2161,116 @@
     ]
 }
 
+// Dead // Gone
+{
+    "name": "Dead // Gone",
+    "manaCost": "{R}{2}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Dead deals 2 damage to target creature.\n//\nReturn target creature you don't control to its owner's hand.",
+    "metadata": {
+        "collectorNumber": "113",
+        "artist": "Tomas Giorello",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/6/96fd8d8e-8f2a-4240-bcb7-18f73fd47bd5.jpg?1783943145",
+        "rulings": [
+            {
+                "date": "2022-12-08",
+                "text": "To cast a split card, choose one of its halves to cast. There's no way to cast both halves of this split card."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Split cards have two card faces on a single card. The characteristics of the half you didn't cast are ignored while the spell is on the stack."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Each split card is a single card. For example, if you discard a split card, you've discarded one card, not two. If an effect counts the number of sorcery cards in your graveyard, Assault // Battery counts once, not twice."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Each split card has two names. If an effect instructs you to choose a card name, you may choose one of those names, but not both."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "A split card's characteristics are a combination of its two halves while it is not on the stack. For example, Assault // Battery has a mana value of 5 while it is in your library. If an effect allows you to search your library for a card with mana value 4 or less, you can't find Assault // Battery."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "If an effect allows you to cast a spell with certain characteristics, consider only the characteristics of the half you're casting. For example, if an effect allows you to cast a sorcery spell with mana value 2 or less from among cards in your graveyard, you could cast Assault this way, but not Battery."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "If you copy a spell that's half of a split card, the copy copies that same half. For example, if you copy Assault, the copy is also Assault, not Battery."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ],
+    "layout": "SPLIT",
+    "cardFaces": [
+        {
+            "name": "Dead",
+            "manaCost": "{R}",
+            "typeLine": "Instant",
+            "oracleText": "Dead deals 2 damage to target creature.",
+            "script": {
+                "spellEffect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        },
+        {
+            "name": "Gone",
+            "manaCost": "{2}{R}",
+            "typeLine": "Instant",
+            "oracleText": "Return target creature you don't control to its owner's hand.",
+            "script": {
+                "spellEffect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    },
+                    "destination": "Hand"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControllerNot",
+                                    "predicate": "ControlledByYou"
+                                }
+                            }
+                        },
+                        "id": "t1"
+                    }
+                ]
+            }
+        }
+    ]
+}
+
 // Deadly Grub
 {
     "name": "Deadly Grub",
@@ -8876,6 +8986,114 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Rough // Tumble
+{
+    "name": "Rough // Tumble",
+    "manaCost": "{1}{R}{5}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Rough deals 2 damage to each creature without flying.\n//\nTumble deals 6 damage to each creature with flying.",
+    "metadata": {
+        "collectorNumber": "114",
+        "rarity": "UNCOMMON",
+        "artist": "Luca Zontini",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/c/0c93c9a0-53eb-44cc-bd79-8103774bfd4c.jpg?1783943145",
+        "rulings": [
+            {
+                "date": "2022-12-08",
+                "text": "To cast a split card, choose one of its halves to cast. There's no way to cast both halves of this split card."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Split cards have two card faces on a single card. The characteristics of the half you didn't cast are ignored while the spell is on the stack."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Each split card is a single card. For example, if you discard a split card, you've discarded one card, not two. If an effect counts the number of sorcery cards in your graveyard, Assault // Battery counts once, not twice."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Each split card has two names. If an effect instructs you to choose a card name, you may choose one of those names, but not both."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "A split card's characteristics are a combination of its two halves while it is not on the stack. For example, Assault // Battery has a mana value of 5 while it is in your library. If an effect allows you to search your library for a card with mana value 4 or less, you can't find Assault // Battery."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "If an effect allows you to cast a spell with certain characteristics, consider only the characteristics of the half you're casting. For example, if an effect allows you to cast a sorcery spell with mana value 2 or less from among cards in your graveyard, you could cast Assault this way, but not Battery."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "If you copy a spell that's half of a split card, the copy copies that same half. For example, if you copy Assault, the copy is also Assault, not Battery."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ],
+    "layout": "SPLIT",
+    "cardFaces": [
+        {
+            "name": "Rough",
+            "manaCost": "{1}{R}",
+            "typeLine": "Sorcery",
+            "oracleText": "Rough deals 2 damage to each creature without flying.",
+            "script": {
+                "spellEffect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "NotKeyword",
+                                        "keyword": "FLYING"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        },
+        {
+            "name": "Tumble",
+            "manaCost": "{5}{R}",
+            "typeLine": "Sorcery",
+            "oracleText": "Tumble deals 6 damage to each creature with flying.",
+            "script": {
+                "spellEffect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature kw:flying"
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 6
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        }
     ]
 }
 

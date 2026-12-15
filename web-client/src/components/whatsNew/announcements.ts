@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-plc',
+    date: '2026-12-15',
+    kind: 'set',
+    setCode: 'PLC',
+    title: 'Planar Chaos is complete',
+    body:
+      "Dominaria through a warped mirror, now draftable: colour-shifted classics like Damnation and Sunlance turn up in new colours, vanishing creatures hit hard before they fade, suspend spells arrive turns later for free, and a Sliver for every enemy pair rewards a hive of your own.",
+    tryIf: 'old cards in new colours and planning a few turns ahead',
+  },
+  {
     id: 'set-10e',
     date: '2026-12-11',
     kind: 'set',
