@@ -504,7 +504,7 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         colors: ['R', 'W'],
         creatureTypes: ['Sliver'],
         keyCard: 'Cautery Sliver',
-        description: 'Sinew Sliver, Battering Sliver and Reflex Sliver share their bonuses with every Sliver, and Cautery Sliver turns each one into a shock when it is about to die. Flanking Riftmarked Knight, Blood Knight and Keldon Marauders keep the pressure on in a fast aggro deck.',
+        description: 'Sinew Sliver, Battering Sliver and Reflex Sliver share their bonuses with every Sliver, and Cautery Sliver lets any Sliver be sacrificed for {1} to ping any target. Flanking Riftmarked Knight, Blood Knight and Keldon Marauders keep the pressure on in a fast aggro deck.',
       },
       {
         name: 'Rebels',
@@ -524,7 +524,7 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
         name: 'Suspend Value',
         colors: ['G', 'U'],
         keyCard: 'Dormant Sliver',
-        description: 'Suspended Giant Dustwasp and Veiling Oddity arrive on later turns for two mana, kicker lets Ana Battlemage and Citanul Woodreaders scale with your lands, and Harmonize and Dormant Sliver refill your hand. A patient deck that out-cards the opponent.',
+        description: 'Suspended Giant Dustwasp and Veiling Oddity arrive on later turns for two mana, kicked Citanul Woodreaders draws two and a kicked Ana Battlemage strips three cards from a hand, and Harmonize and Dormant Sliver refill your hand. A patient deck that out-cards the opponent.',
       },
       {
         name: 'Time Counters',

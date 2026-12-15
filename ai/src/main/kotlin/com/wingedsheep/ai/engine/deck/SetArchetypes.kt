@@ -277,7 +277,7 @@ object SetArchetypes {
             setName = "Planar Chaos",
             archetypes = listOf(
                 Archetype("Sliver Beatdown", listOf(Color.RED, Color.WHITE),
-                    "Sinew Sliver, Battering Sliver and Reflex Sliver share their bonuses with every Sliver, and Cautery Sliver turns each one into a shock when it is about to die. Flanking Riftmarked Knight, Blood Knight and Keldon Marauders keep the pressure on in a fast aggro deck.",
+                    "Sinew Sliver, Battering Sliver and Reflex Sliver share their bonuses with every Sliver, and Cautery Sliver lets any Sliver be sacrificed for {1} to ping any target. Flanking Riftmarked Knight, Blood Knight and Keldon Marauders keep the pressure on in a fast aggro deck.",
                     creatureTypes = listOf("Sliver")),
                 Archetype("Rebels", listOf(Color.WHITE, Color.BLACK),
                     "Blightspeaker searches up cheap Rebels, Rathi Trapper and Saltfield Recluse neutralise blockers, and Big Game Hunter, Sunlance and Necrotic Sliver answer whatever gets through. A controlling deck that grinds the opponent down.",
@@ -286,7 +286,7 @@ object SetArchetypes {
                     "Vitaspore and Psychotrope Thallid grow spore counters into Saprolings to sacrifice, Deadly Grub and Deadwood Treefolk leave value behind, and Darkheart Sliver gives Slivers a sacrifice-for-life outlet. A slow deck that trades one-for-one and wins the long game.",
                     creatureTypes = listOf("Fungus", "Saproling")),
                 Archetype("Suspend Value", listOf(Color.GREEN, Color.BLUE),
-                    "Suspended Giant Dustwasp and Veiling Oddity arrive on later turns for two mana, kicker lets Ana Battlemage and Citanul Woodreaders scale with your lands, and Harmonize and Dormant Sliver refill your hand. A patient deck that out-cards the opponent."),
+                    "Suspended Giant Dustwasp and Veiling Oddity arrive on later turns for two mana, kicked Citanul Woodreaders draws two and a kicked Ana Battlemage strips three cards from a hand, and Harmonize and Dormant Sliver refill your hand. A patient deck that out-cards the opponent."),
                 Archetype("Time Counters", listOf(Color.BLUE, Color.RED),
                     "Vanishing creatures like Lavacore Elemental, Keldon Marauders and Tidewalker hit hard for a few turns, Timecrafting and Timebender add or strip time counters on either side, and Frenetic Sliver dodges removal on a coin flip. A tempo deck that wins before its threats fade."),
             )

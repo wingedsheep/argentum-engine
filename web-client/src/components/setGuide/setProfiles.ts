@@ -454,7 +454,7 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
   },
   PLC: {
     tagline: 'Dominaria through a warped mirror: 45 colour-shifted cards replay old favourites in the "wrong" colours, beside vanishing creatures, suspend, echo and a Sliver for every enemy pair.',
-    setting: 'An alternate-reality Dominaria glimpsed through the time rifts, where white raises the dead and black counters spells.',
+    setting: 'An alternate-reality Dominaria glimpsed through the time rifts, where white regenerates and black counters spells.',
     gameplay: 'Planar Chaos is a midrange format with a tempo streak. Vanishing creatures such as Keldon Marauders and Aven Riftwatcher hit above their cost for a few turns and then fade, suspend cards like Giant Dustwasp and Shivan Meteor are cast cheaply turns in advance, and echo creatures ask for their cost again next upkeep. Every pack holds four colour-shifted cards and the whole set bends the colour pie, so blue turns creatures into Apes with Pongify, white burns with Sunlance and black counters with Dash Hopes, while the five enemy-pair Slivers reward drafting a Sliver deck. Removal is fair and spread across all five colours, and morph adds bluffing to combat.',
     tips: [
       'Vanishing creatures are short-lived: play them when they can attack at once, and count the turns they have left before you block with them.',
