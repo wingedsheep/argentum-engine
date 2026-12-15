@@ -275,7 +275,9 @@ class CostCalculator(
         // reductions; the mana component is floored at {0} (it can't be reduced below {0}). Apply
         // increases first so a reduction that overshoots {0} doesn't leave a stale increase behind
         // (e.g. {U} +{1} −{2} → {U}, not {1}{U}).
-        var effectiveCost = increaseGenericCost(baseCost, totalIncrease)
+        // The mana of the either/or half this pricing pays ("… or pay {3}{B}") is an additional
+        // cost, so it is part of the total the reductions take generic mana off (CR 601.2f).
+        var effectiveCost = increaseGenericCost(if (costLeg == null) baseCost else baseCost + legSurcharge(cardDef), totalIncrease)
         if (coloredIncreaseSymbols.isNotEmpty()) {
             effectiveCost = increaseColoredCost(effectiveCost, coloredIncreaseSymbols)
         }
@@ -289,10 +291,8 @@ class CostCalculator(
         // Last, once the cost is final: symbols the caster may pay with life (K'rrik) become
         // Phyrexian. This changes how the cost may be paid, not the cost, so it follows every
         // increase and reduction.
-        val priced = LifePayableMana.apply(state, cardRegistry, casterId, applyOptionalPayments(
+        return LifePayableMana.apply(state, cardRegistry, casterId, applyOptionalPayments(
             state, cardDef, casterId, effectiveCost, chosenTargets, fromZone, declaredCostSlot, announcedX = announcedX))
-        // On top, as CastCostTotaller adds the mana of a declined cost to the finished price.
-        return if (costLeg == null) priced else priced + legSurcharge(cardDef)
     }
 
     /**
@@ -2722,7 +2722,8 @@ class CostCalculator(
      * the mana cost, so the cost increases still land on it and the reductions then take them off
      * again (CR 601.2f) — Thalia, a Sphere of Resistance or Hinata's per-target tax make a free
      * spell cost {1}, a commander cast for free from the command zone still owes its tax. {0} on an
-     * empty board.
+     * empty board. Additional costs are still owed too, so the mana of an either/or half this
+     * pricing pays ([costLeg], Eaten Alive's "or pay {3}{B}") is charged.
      */
     fun calculateFreeCastCost(
         state: GameState,
@@ -2733,7 +2734,7 @@ class CostCalculator(
         declaredCostSlot: ChoiceSlot? = null,
         card: CardDefinition = cardDef,
         spellId: EntityId? = null,
-    ): ManaCost = withCostLeg(null).calculateEffectiveCost( // the totaller charges a free cast no either/or mana
+    ): ManaCost = calculateEffectiveCost(
         state, cardDef, casterId, chosenTargets, fromZone, declaredCostSlot, baseCost = ManaCost.ZERO, card = card,
         spellId = spellId,
     )

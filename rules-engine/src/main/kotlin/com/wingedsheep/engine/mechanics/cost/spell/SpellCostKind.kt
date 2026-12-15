@@ -80,12 +80,6 @@ interface SpellCostKind<in C : Any> {
      */
     fun selectionSupplied(cost: C, payment: AdditionalCostPayment): Boolean = false
 
-    /**
-     * Mana this cost folds into the spell's total cost (CR 601.2f) for the payment the caster made,
-     * as a mana-cost string — the declined leg of an "… or pay {N}" cost. Null for nothing.
-     */
-    fun manaSurcharge(cost: C, payment: AdditionalCostPayment?): String? = null
-
     /** Rejects an illegal submitted payment for [cost] (CR 601.2h); null when it is legal. */
     fun validate(check: SpellCostCheck, cost: C): String? = null
 

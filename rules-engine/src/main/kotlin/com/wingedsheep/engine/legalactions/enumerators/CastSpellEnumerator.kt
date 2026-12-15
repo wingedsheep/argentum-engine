@@ -24,7 +24,9 @@ import com.wingedsheep.engine.handlers.actions.spell.optionalCostsManaPaid
 import com.wingedsheep.engine.mechanics.cost.spell.SpellCostEnumeration
 import com.wingedsheep.engine.mechanics.cost.spell.SpellCostOffer
 import com.wingedsheep.engine.mechanics.cost.spell.PutCountersOnPermanentCostKind
+import com.wingedsheep.engine.mechanics.cost.spell.CostLegs
 import com.wingedsheep.engine.mechanics.cost.spell.SpellCosts
+import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.mechanics.cost.spell.VariablePermanentsCostKind
 import com.wingedsheep.engine.legalactions.utils.TargetEnumerationUtils
 import com.wingedsheep.engine.mechanics.cost.VariablePermanentsCost
@@ -312,9 +314,15 @@ class CastSpellEnumerator(
             // Calculate effective cost after reductions (e.g., Goblin Warchief).
             // Uses minimum possible cost so target-conditional reductions (e.g., Dire Downdraft)
             // mark the spell as castable when a valid discounted target exists.
-            val mainPricing = context.costCalculator.priceByTargets(
-                state, cardDef, playerId, cardId, withTable = !context.skipAutoTapPreview,
-            )
+            // An either/or additional cost ("sacrifice a creature or pay {3}{B}") is priced per way
+            // of paying it: the mana half is an additional cost, so the reductions apply to it too
+            // (CR 601.2f). The ordinary cast pays every mana half (leg 0).
+            val costLegs = if (blightOrPayCost != null || orPayCost != null) CostLegs.of(additionalCosts) else null
+            val blightLeg = costLegs?.indexOfFirst { it.blight != null && it.insteadOfMana.isEmpty() }?.takeIf { it >= 0 }
+            val orPayLeg = costLegs?.indexOfFirst { it.blight == null && it.insteadOfMana.isNotEmpty() }?.takeIf { it >= 0 }
+            fun pricingFor(leg: Int?) = (if (leg == null) context.costCalculator else context.costCalculator.withCostLeg(leg))
+                .priceByTargets(state, cardDef, playerId, cardId, withTable = !context.skipAutoTapPreview)
+            val mainPricing = pricingFor(costLegs?.let { 0 })
             var effectiveCost = mainPricing.min
             // Generic reduction the printed generic can't absorb pays the announced X instead
             // (CR 601.2f) — Spectral Denial's discounts raise its X ceiling.
@@ -340,17 +348,11 @@ class CastSpellEnumerator(
                 }
             }
 
-            // Save base cost for blight path, then add extra mana for the "pay" path
-            val blightBaseCost = effectiveCost
-            if (blightOrPayCost != null) {
-                effectiveCost = effectiveCost + ManaCost.parse(blightOrPayCost.alternativeManaCost)
-            }
-
-            // Save base cost for the or-pay leg path, then add extra mana for the "pay" path
-            val orPayBaseCost = effectiveCost
-            if (orPayCost != null) {
-                effectiveCost = effectiveCost + ManaCost.parse(orPayCost.alternativeManaCost)
-            }
+            // The blight and or-pay legs' own prices, with the same "costs less for each" discount.
+            val blightPricing = blightLeg?.let(::pricingFor)?.reducedBy(offerReduction)
+            val orPayPricing = orPayLeg?.let(::pricingFor)?.reducedBy(offerReduction)
+            val blightBaseCost = blightPricing?.min ?: effectiveCost
+            val orPayBaseCost = orPayPricing?.min ?: effectiveCost
 
             // Spell-level waterbend additional cost (Avatar: The Last Airbender). A *mandatory*
             // waterbend amount is always part of the cost: a fixed {N}, or a literal {X} for the
@@ -581,11 +583,23 @@ class CastSpellEnumerator(
             // spell affordable for {0} when its gates are open. Emitted by its own branch below;
             // don't continue out before reaching it.
             // A free cast still owes the cost increases (CR 601.2f), so price it before offering it.
-            val freeCastCost = if (context.freeCastPermissionFor(cardId)) {
-                context.freeCastCost(cardDef, com.wingedsheep.sdk.core.Zone.HAND, cardId)
-            } else null
+            // A free cast waives only the mana cost: the mana half of an either/or is still owed.
+            val freeCastPermitted = context.freeCastPermissionFor(cardId)
+            fun freeCastCostFor(leg: Int?) = (if (leg == null) context.costCalculator else context.costCalculator.withCostLeg(leg))
+                .calculateFreeCastCost(state, cardDef, playerId, fromZone = com.wingedsheep.sdk.core.Zone.HAND, spellId = cardId)
+            val freeCastCost = if (freeCastPermitted) freeCastCostFor(costLegs?.let { 0 }) else null
             val canAffordFreeCast = freeCastCost != null && context.canPayMana(freeCastCost, spellContext)
-            if (!canAfford && !canAffordAlternative && !canAffordSelfAlternative && !canAffordEvoke && !canAffordImpending && !canAffordCleave && !canAffordOverload && !canAffordAwaken && !canAffordBlightPath && !canAffordOrPayPath && !canAffordFreeCast) {
+            // The free cast of each non-mana leg, when that leg can be paid.
+            val freeBlightCost = if (freeCastPermitted && blightLeg != null && offer.blightCreatures.isNotEmpty()) {
+                freeCastCostFor(blightLeg).takeIf { context.canPayMana(it, spellContext) }
+            } else null
+            val freeOrPayCost = if (freeCastPermitted && orPayLeg != null && orPayCost != null &&
+                SpellCosts.canPayFrom(costEnv, orPayCost.cost, offer.orPayTargets)
+            ) {
+                freeCastCostFor(orPayLeg).takeIf { context.canPayMana(it, spellContext) }
+            } else null
+            if (!canAfford && !canAffordAlternative && !canAffordSelfAlternative && !canAffordEvoke && !canAffordImpending && !canAffordCleave && !canAffordOverload && !canAffordAwaken && !canAffordBlightPath && !canAffordOrPayPath && !canAffordFreeCast &&
+                freeBlightCost == null && freeOrPayCost == null) {
                 // The primary face can't be paid for by any path. Normally we skip it entirely.
                 // But if this is an Adventure/Omen/modal-DFC card whose *secondary* face is
                 // affordable, surface a grayed-out placeholder for the primary face so the
@@ -636,32 +650,38 @@ class CastSpellEnumerator(
                 label: String,
                 baseCost: ManaCost,
                 legCostInfo: AdditionalCostData,
-                surcharge: ManaCost? = null,
+                pricing: CostCalculator.TargetPricedCost? = null,
+                free: Boolean = false,
             ) = OrPayPath(
-                label = label,
-                manaCostString = baseCost.toString(),
-                // The leg's base is the main path's before the surcharges it declines.
-                manaCostByTargetCount = mainPricing.byCount?.mapValues { (_, cost) ->
-                    cost.reduceGeneric(offerReduction).let { if (surcharge != null) it + surcharge else it }.toString()
-                },
-                autoTapPreview = if (context.skipAutoTapPreview) null else {
+                label = if (free) "Free, $label" else label,
+                manaCostString = baseCost.toString().ifEmpty { "{0}" },
+                manaCostByTargetCount = pricing?.byCountStrings(),
+                autoTapPreview = if (context.skipAutoTapPreview) null else if (baseCost.isEmpty()) emptyList() else {
                     context.manaSolver.solve(state, playerId, baseCost, precomputedSources = cachedSources)
                         ?.sources?.map { it.entityId }
                 },
                 costInfo = legCostInfo,
+                free = free,
             )
 
-            val blightPathInfo = if (canAffordBlightPath && blightOrPayCost != null) {
+            val blightCostInfo = blightOrPayCost?.let {
+                AdditionalCostData(
+                    description = "creature to blight",
+                    costType = "Blight",
+                    validBlightTargets = offer.blightCreatures,
+                    blightAmount = it.blightAmount
+                )
+            }
+            val blightPathInfo = if (canAffordBlightPath && blightOrPayCost != null && blightCostInfo != null) {
                 orPayPath(
                     label = "Blight ${blightOrPayCost.blightAmount}",
                     baseCost = blightBaseCost,
-                    legCostInfo = AdditionalCostData(
-                        description = "creature to blight",
-                        costType = "Blight",
-                        validBlightTargets = offer.blightCreatures,
-                        blightAmount = blightOrPayCost.blightAmount
-                    )
+                    legCostInfo = blightCostInfo,
+                    pricing = blightPricing,
                 )
+            } else null
+            val freeBlightPathInfo = if (freeBlightCost != null && blightOrPayCost != null && blightCostInfo != null) {
+                orPayPath("Blight ${blightOrPayCost.blightAmount}", freeBlightCost, blightCostInfo, free = true)
             } else null
 
             // The leg reuses its own cost's client picker ("SacrificePermanent", "DiscardCard",
@@ -669,16 +689,19 @@ class CastSpellEnumerator(
             // drive the exact same selection UI.
             val orPayPathInfo = if (canAffordOrPayPath && orPayCost != null) {
                 SpellCosts.present(costEnv, orPayCost.cost, offer.orPayTargets)?.let { (label, legCostInfo) ->
-                    orPayPath(
-                        label = label, baseCost = orPayBaseCost, legCostInfo = legCostInfo,
-                        surcharge = blightOrPayCost?.let { ManaCost.parse(it.alternativeManaCost) },
-                    )
+                    orPayPath(label = label, baseCost = orPayBaseCost, legCostInfo = legCostInfo, pricing = orPayPricing)
+                }
+            } else null
+            val freeOrPayPathInfo = if (freeOrPayCost != null && orPayCost != null) {
+                SpellCosts.present(costEnv, orPayCost.cost, offer.orPayTargets)?.let { (label, legCostInfo) ->
+                    orPayPath(label, freeOrPayCost, legCostInfo, free = true)
                 }
             } else null
 
             // Every or-pay leg emits the same shape of extra cast action, so the emission sites
-            // below just loop over them.
-            val orPayPaths = listOfNotNull(blightPathInfo, orPayPathInfo)
+            // below just loop over them. A free cast (Omniscience, Weftwalking) offers each leg too.
+            val orPayPaths = listOfNotNull(blightPathInfo, orPayPathInfo) +
+                listOfNotNull(freeBlightPathInfo, freeOrPayPathInfo)
 
             // Calculate X cost info if the spell has X in its cost (printed, or the waterbend {X}
             // folded in above).
@@ -747,8 +770,6 @@ class CastSpellEnumerator(
             // reason an X cost forces its `xSelection` phase first.
             val manaCostByTargetCount = mainPricing.byCount?.mapValues { (_, cost) ->
                 var adjusted = cost.reduceGeneric(offerReduction)
-                if (blightOrPayCost != null) adjusted = adjusted + ManaCost.parse(blightOrPayCost.alternativeManaCost)
-                if (orPayCost != null) adjusted = adjusted + ManaCost.parse(orPayCost.alternativeManaCost)
                 if (mandatoryWaterbend) {
                     adjusted = adjusted + ManaCost.parse(if (spellWaterbend.isX) "{X}" else "{${spellWaterbend.amount}}")
                 }
@@ -1324,9 +1345,9 @@ class CastSpellEnumerator(
                         }
                         for (path in orPayPaths) {
                             result.add(LegalAction(
-                                actionType = "CastSpell",
+                                actionType = if (path.free) "CastWithoutPayingManaCost" else "CastSpell",
                                 description = "Cast ${cardComponent.name} (${path.label})",
-                                action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget)),
+                                action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), useWithoutPayingManaCost = path.free),
                                 additionalCostInfo = path.costInfo,
                                 manaCostString = path.manaCostString,
                                 manaCostByTargetCount = path.manaCostByTargetCount,
@@ -1498,9 +1519,9 @@ class CastSpellEnumerator(
                         }
                         for (path in orPayPaths) {
                             result.add(LegalAction(
-                                actionType = "CastSpell",
+                                actionType = if (path.free) "CastWithoutPayingManaCost" else "CastSpell",
                                 description = "Cast ${cardComponent.name} (${path.label})",
-                                action = CastSpell(playerId, cardId),
+                                action = CastSpell(playerId, cardId, useWithoutPayingManaCost = path.free),
                                 validTargets = firstReqInfo.validTargets,
                                 requiresTargets = true,
                                 targetCount = firstReqInfo.maxTargets,
@@ -1599,9 +1620,9 @@ class CastSpellEnumerator(
                 }
                 for (path in orPayPaths) {
                     result.add(LegalAction(
-                        actionType = "CastSpell",
+                        actionType = if (path.free) "CastWithoutPayingManaCost" else "CastSpell",
                         description = "Cast ${cardComponent.name} (${path.label})",
-                        action = CastSpell(playerId, cardId),
+                        action = CastSpell(playerId, cardId, useWithoutPayingManaCost = path.free),
                         additionalCostInfo = path.costInfo,
                         manaCostString = path.manaCostString,
                         manaCostByTargetCount = path.manaCostByTargetCount,
@@ -3134,6 +3155,8 @@ class CastSpellEnumerator(
         val manaCostByTargetCount: Map<Int, String>?,
         val autoTapPreview: List<EntityId>?,
         val costInfo: AdditionalCostData,
+        /** A cast without paying its mana cost: only the leg's additional costs are owed. */
+        val free: Boolean = false,
     )
 
     /**

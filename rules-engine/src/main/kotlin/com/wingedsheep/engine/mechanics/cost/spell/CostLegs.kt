@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.cost.spell
 
+import com.wingedsheep.sdk.scripting.AdditionalCostPayment
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.ChoiceSlot
@@ -38,6 +39,26 @@ object CostLegs {
         SpellCosts.flattenComposites(costs).fold(listOf(PLAIN)) { legs, cost ->
             legs.flatMap { leg -> leg.paying(cost) }
         }
+
+    /**
+     * The index in [of] of the leg a cast announced with [payment] and [choices] pays: the
+     * either/or costs whose non-mana half the payment supplies, the blight it names, and the
+     * slotted choices it declared. A payment that supplies nothing pays every mana half (leg 0).
+     */
+    fun paidBy(
+        costs: List<AdditionalCost>,
+        payment: AdditionalCostPayment?,
+        choices: Map<ChoiceSlot, Int> = emptyMap(),
+    ): Int {
+        val legs = of(costs)
+        if (legs.size == 1) return 0
+        val insteadOfMana = SpellCosts.flattenComposites(costs).filterIsInstance<AdditionalCost.OrPay>()
+            .filter { SpellCosts.selectionSupplied(it.cost, payment) }.map { it.cost }
+        val blighted = !payment?.blightTargets.isNullOrEmpty()
+        val matching = legs.indices.filter { legs[it].insteadOfMana == insteadOfMana && (legs[it].blight != null) == blighted }
+        return matching.firstOrNull { index -> legs[index].choices.all { (slot, option) -> choices[slot] == option } }
+            ?: matching.firstOrNull() ?: 0
+    }
 
     private fun CostLeg.paying(cost: AdditionalCost): List<CostLeg> = when (cost) {
         is AdditionalCost.OrPay -> listOf(
