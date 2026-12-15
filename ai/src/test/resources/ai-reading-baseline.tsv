@@ -229,6 +229,7 @@ Aether Herder
 Aether Hub
 Aether Inspector
 Aether Meltdown
+Aether Membrane
 Aether Poisoner
 Aether Revolt
 Aether Rift	intent: AnyPlayerMayPayEffect
@@ -307,7 +308,7 @@ Aggressive Negotiations
 Aggressive Sabotage
 Aggressive Urge
 Agility
-Agility Bobblehead	combat: ForEach>GrantCantBeBlockedExceptByEffect; timing: ForEach>GrantKeywordEffect
+Agility Bobblehead
 Agna Qel'a
 Agonasaur Rex
 Agonizing Demise
@@ -5118,7 +5119,7 @@ Deny the Divine
 Denzilore Fatehold
 Depala, Pilot Exemplar
 Depart the Realm
-Departed Deckhand	combat: GrantCantBeBlockedExceptByEffect; intent: GrantCantBeBlockedExceptByEffect; polarity: GrantCantBeBlockedExceptByEffect; timing: GrantCantBeBlockedExceptByEffect
+Departed Deckhand
 Dependable Quinjet
 Deploy the Gatewatch
 Depopulate
@@ -5209,6 +5210,7 @@ Detention Chariot
 Detention Sphere
 Detention Vortex
 Detonate
+Detritivore
 Deus of Calamity
 Devastate
 Devastating Mastery
@@ -5974,6 +5976,7 @@ Duskwielder
 Duskworker
 Dust Animus
 Dust Bowl
+Dust Corona
 Dust Elemental
 Dust Stalker
 Dust to Dust
@@ -6868,6 +6871,7 @@ Extinguish
 Extinguish All Hope
 Extinguish the Light
 Extinguisher Battleship
+Extirpate
 Extra Arms
 Extract a Confession
 Extract the Truth
@@ -7075,6 +7079,7 @@ Fascination
 Fastbond
 Fasting
 Fatal Fissure	polarity: CreateDelayedTriggerEffect
+Fatal Frenzy
 Fatal Fumes
 Fatal Grudge
 Fatal Mutation
@@ -7419,6 +7424,7 @@ Firefist Adept
 Firefist Striker
 Firefly
 Fireforger's Puzzleknot
+Firefright Mage
 Fireglass Mentor
 Firehoof Cavalry
 Firemane Angel
@@ -7986,6 +7992,7 @@ Furor of the Bitten
 Furtive Analyst
 Furtive Courier
 Furtive Homunculus
+Fury Charm
 Fury Sliver
 Furyblade Vampire
 Furyborn Hellkite
@@ -8444,7 +8451,7 @@ Gimli, Counter of Kills
 Gimli, Mournful Avenger
 Gingerbread Cabin
 Gingerbread Hunter
-Gingerbrute	combat: GrantCantBeBlockedExceptByEffect; intent: GrantCantBeBlockedExceptByEffect; timing: GrantCantBeBlockedExceptByEffect
+Gingerbrute
 Giott, King of the Dwarves
 Gird for Battle
 Girder Goons
@@ -9434,6 +9441,7 @@ Hammerfist Giant
 Hammerhand
 Hammerhead Tyrant
 Hammerheim	polarity: RemoveKeywordEffect
+Hammerheim Deadeye
 Hampering Snare
 Hana Kami
 Hanabi Blast
@@ -13651,6 +13659,7 @@ Molten Disaster
 Molten Duplication
 Molten Echoes
 Molten Exhale
+Molten Firebird
 Molten Frame
 Molten Gatekeeper
 Molten Man, Inferno Incarnate
@@ -14543,6 +14552,7 @@ Null Caller
 Null Champion
 Null Elemental Blast
 Null Group Biological Assets
+Null Profusion
 Null Summoner
 Nulldrifter
 Nullhide Ferox	timing: RemoveAllAbilitiesEffect
@@ -16164,6 +16174,7 @@ Pyroclast Consul
 Pyroclastic Elemental
 Pyroclastic Hellion
 Pyroconvergence
+Pyrohemia
 Pyromancer Ascension
 Pyromancer's Assault
 Pyromancer's Gauntlet
@@ -16978,7 +16989,7 @@ Reset
 Reshape
 Reshape the Earth
 Resilient Khenra
-Resilient Roadrunner	combat: GrantCantBeBlockedExceptByEffect; intent: GrantCantBeBlockedExceptByEffect; timing: GrantCantBeBlockedExceptByEffect
+Resilient Roadrunner
 Resistance Is Futile
 Resistance Reunited
 Resistance Skywarden
@@ -17689,7 +17700,7 @@ Saavik, Stoic Student
 Sab-Sunen, Luxa Embodied
 Saber-Tooth Moose-Lion
 Saberclaw Golem
-Sabertooth Alley Cat	combat: GrantCantBeBlockedExceptByEffect; intent: GrantCantBeBlockedExceptByEffect; timing: GrantCantBeBlockedExceptByEffect
+Sabertooth Alley Cat
 Sabertooth Mauler
 Sabertooth Nishoba
 Sabertooth Outrider
@@ -18808,6 +18819,7 @@ Shivan Meteor
 Shivan Oasis
 Shivan Phoenix
 Shivan Reef
+Shivan Wumpus
 Shivan Zombie
 Shizo, Death's Storehouse
 Shoal Kraken
@@ -19176,6 +19188,7 @@ Skirk Fire Marshal
 Skirk Marauder
 Skirk Outrider
 Skirk Prospector
+Skirk Shaman
 Skirk Volcanist
 Skirmish Rhino
 Skirsdag Cultist
@@ -19782,7 +19795,7 @@ Spectral Sliver
 Spectral Snatcher
 Spectral Steel
 Spectrum Sentinel
-Speed, Young Avenger	intent: GrantCantBeBlockedExceptByEffect
+Speed, Young Avenger
 Speedball, New Warrior
 Speedway Fanatic
 Spell Blast
@@ -20313,6 +20326,7 @@ Stinging Shot
 Stinging Study
 Stinging Vitriol
 Stingmoggie
+Stingscourger
 Stinkdrinker Bandit
 Stinkdrinker Daredevil
 Stinkweed Imp
@@ -20602,6 +20616,7 @@ Suit Up	timing: BecomeCreatureEffect
 Suki, Courageous Rescuer
 Suki, Kyoshi Warrior
 Sulam Djinn
+Sulfur Elemental
 Sulfur Falls
 Sulfur Vent
 Sulfuric Vortex
@@ -21172,7 +21187,7 @@ Taster of Wares
 Tataru Taru
 Tato Farmer
 Tatsumasa, the Dragon's Fang
-Tatsunari, Toad Rider	combat: GrantCantBeBlockedExceptByEffect; intent: GrantCantBeBlockedExceptByEffect; polarity: GrantCantBeBlockedExceptByEffect; timing: GrantCantBeBlockedExceptByEffect
+Tatsunari, Toad Rider
 Tattered Apparition
 Tattered Drake
 Tattered Haunter
@@ -22080,7 +22095,7 @@ Timesifter	intent: ExileTopCardContestEffect; intent: TakeExtraTurnEffect
 Timestream Navigator
 Timetwister
 Timid Shieldbearer
-Tin Street Dodger	combat: GrantCantBeBlockedExceptByEffect; intent: GrantCantBeBlockedExceptByEffect; timing: GrantCantBeBlockedExceptByEffect
+Tin Street Dodger
 Tin Street Gossip
 Tin Street Market
 Tinder Farm
