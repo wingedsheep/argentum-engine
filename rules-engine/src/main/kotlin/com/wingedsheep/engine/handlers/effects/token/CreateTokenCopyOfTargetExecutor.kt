@@ -130,8 +130,7 @@ class CreateTokenCopyOfTargetExecutor(
         // "If one or more artifact tokens would be created under your control, that many … are
         // created instead" (Draconic Visitor): a token copy of an artifact is an artifact token.
         // The copy's characteristics are the copiable values plus this effect's exceptions.
-        val prospective = CopyExceptionApplier.apply(targetCard, resolvedExceptions(state, effect, context))
-            .copy(ownerId = controllerId, isDoubleFaced = false)
+        val prospective = prospectiveCopyOf(state, effect, context, targetCard, controllerId)
         TokenCreationReplacementHelper.findTokenSubstitution(
             state, controllerId, prospective,
             predicateEvaluator = amountEvaluator.predicates,
@@ -177,8 +176,7 @@ class CreateTokenCopyOfTargetExecutor(
                 state = state,
                 effect = effect,
                 context = context,
-                auraDefinitionId = targetCard.cardDefinitionId,
-                auraName = targetCard.name,
+                prospective = prospective,
                 controllerId = controllerId,
                 remaining = com.wingedsheep.engine.core.GameLimits
                     .cappedTokenCount(count, "target-copy tokens"),
@@ -314,6 +312,30 @@ class CreateTokenCopyOfTargetExecutor(
         if (id in state.getBattlefield()) return null
         return entity.get<LastKnownPermanentComponent>()?.snapshot?.copiableContainer()
     }
+
+    /**
+     * The token's characteristics before it exists: the copy source's copiable values ([copySource])
+     * with this effect's exceptions applied, owned by [controllerId]. Null when there is nothing to
+     * copy any more. The Aura host choice judges legal hosts by it, so a copy of an Aura that has
+     * left the battlefield — or, as a token, ceased to exist — is still offered what that Aura
+     * could enchant (CR 303.4f, 608.2h).
+     */
+    internal fun prospectiveCopy(
+        state: GameState,
+        effect: CreateTokenCopyOfTargetEffect,
+        context: EffectContext,
+        controllerId: EntityId,
+    ): CardComponent? = copySource(state, effect, context)?.copiableCardComponent()
+        ?.let { prospectiveCopyOf(state, effect, context, it, controllerId) }
+
+    private fun prospectiveCopyOf(
+        state: GameState,
+        effect: CreateTokenCopyOfTargetEffect,
+        context: EffectContext,
+        copied: CardComponent,
+        controllerId: EntityId,
+    ): CardComponent = CopyExceptionApplier.apply(copied, resolvedExceptions(state, effect, context))
+        .copy(ownerId = controllerId, isDoubleFaced = false)
 
     /**
      * The effect's copy exceptions with a game-dependent base P/T

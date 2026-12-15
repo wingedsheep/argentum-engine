@@ -3582,7 +3582,9 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   enters, restricted to what the copied Aura could legally enchant (its `auraTarget`, with targeting
   restrictions such as hexproof/shroud ignored). The choice is raised **before** the token
   exists, so it enters already attached and its enters-the-battlefield triggers see the attachment; a
-  `PermanentAttachedEvent` fires so "becomes attached" triggers (Eriette, the Beguiler) work. With no legal
+  `PermanentAttachedEvent` fires so "becomes attached" triggers (Eriette, the Beguiler) work. An Aura that
+  has left the battlefield is judged as it last existed there, so a dead Aura *token* (gone, CR 704.5d) still
+  gets copies with a host choice. With no legal
   object to enchant the token isn't created at all (CR 303.4g). An effect making several Aura copies asks
   once per token. Because the choice is a mid-resolution pause, `CREATED_TOKENS` is **not** populated on the
   Aura path — branch a following step on the copied target instead (Yenna, Redtooth Regent's "if the token

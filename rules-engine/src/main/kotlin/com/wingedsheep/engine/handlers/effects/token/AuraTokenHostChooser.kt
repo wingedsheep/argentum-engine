@@ -11,8 +11,6 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.identity.copiableCardComponent
-import com.wingedsheep.engine.handlers.effects.copy.CopyExceptionApplier
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -44,16 +42,16 @@ internal object AuraTokenHostChooser {
         state: GameState,
         effect: CreateTokenCopyOfTargetEffect,
         context: EffectContext,
-        auraDefinitionId: String,
-        auraName: String,
+        prospective: CardComponent,
         controllerId: EntityId,
         remaining: Int,
         cardRegistry: CardRegistry?,
         targetFinder: TargetFinder
     ): EffectResult {
         if (remaining <= 0) return EffectResult.success(state)
+        val auraName = prospective.name
 
-        val hosts = legalHosts(state, effect, context, auraDefinitionId, controllerId, cardRegistry, targetFinder = targetFinder)
+        val hosts = legalHosts(state, prospective, controllerId, cardRegistry, targetFinder)
         if (hosts.isEmpty()) {
             // Nothing legal to enchant — the Aura token can't enter (CR 303.4g), and neither can
             // any of the ones still owed, since they would all copy the same Aura.
@@ -84,8 +82,6 @@ internal object AuraTokenHostChooser {
             effect = effect,
             context = context,
             controllerId = controllerId,
-            auraDefinitionId = auraDefinitionId,
-            auraName = auraName,
             remaining = remaining,
         )
 
@@ -96,21 +92,21 @@ internal object AuraTokenHostChooser {
      * Objects the copied Aura could legally enchant. Derived from the Aura card definition's
      * `auraTarget` — the token copies the printed enchant restriction along with everything else.
      * An Aura whose definition declares no enchant restriction has no legal host.
+     *
+     * [prospective] is the token's copiable values with the effect's exceptions applied, as the
+     * executor read them — never the live object, which may have left the battlefield since and,
+     * for an Aura token, ceased to exist (CR 704.5d): the copy still names it as it last existed
+     * there (CR 608.2h).
      */
     private fun legalHosts(
         state: GameState,
-        effect: CreateTokenCopyOfTargetEffect,
-        context: EffectContext,
-        auraDefinitionId: String,
+        prospective: CardComponent,
         controllerId: EntityId,
         cardRegistry: CardRegistry?,
         targetFinder: TargetFinder
     ): List<EntityId> {
-        val auraTarget = cardRegistry?.getCard(auraDefinitionId)?.script?.auraTarget
+        val auraTarget = cardRegistry?.getCard(prospective.cardDefinitionId)?.script?.auraTarget
             ?: return emptyList()
-        val originalId = context.resolveTarget(effect.target, state) ?: return emptyList()
-        val original = state.getEntity(originalId)?.copiableCardComponent() ?: return emptyList()
-        val prospective = CopyExceptionApplier.apply(original, effect.copyExceptions).copy(ownerId = controllerId)
         // An Aura that's also a creature can't enchant anything (CR 303.4d), so a copy whose
         // exceptions make it a creature ("except they're 3/3 Dragon creatures" — Astral Dragon)
         // has no legal host and isn't created at all (CR 303.4g).

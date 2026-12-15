@@ -1878,13 +1878,16 @@ class ModalAndCloneContinuationResumer(
             )
         }
 
-        // More Aura copies owed — each gets its own host choice.
+        // More Aura copies owed — each gets its own host choice, judged on the same copied values
+        // (the copied Aura may have left the battlefield, or ceased to exist, since).
+        val prospective = executor.prospectiveCopy(
+            created.state, continuation.effect, continuation.context, continuation.controllerId
+        ) ?: return checkForMore(created.state, created.events.toList())
         val next = com.wingedsheep.engine.handlers.effects.token.AuraTokenHostChooser.pause(
             state = created.state,
             effect = continuation.effect,
             context = continuation.context,
-            auraDefinitionId = continuation.auraDefinitionId,
-            auraName = continuation.auraName,
+            prospective = prospective,
             controllerId = continuation.controllerId,
             remaining = remaining,
             cardRegistry = services.cardRegistry,

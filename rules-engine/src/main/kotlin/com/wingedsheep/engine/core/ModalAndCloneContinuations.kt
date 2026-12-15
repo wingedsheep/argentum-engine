@@ -673,8 +673,6 @@ data class CreateTokenCopyOfChosenContinuation(
  * @property effect The original create-token-copy effect, re-executed for one token per pick
  * @property context The resolution context, so the effect's target still resolves on resume
  * @property controllerId The player creating (and choosing for) the token
- * @property auraDefinitionId Card definition of the copied Aura, for re-deriving legal hosts
- * @property auraName The copied Aura's name, for the next prompt
  * @property remaining How many Aura tokens are still owed, including the one this pick creates
  */
 @Serializable
@@ -682,8 +680,6 @@ data class CreateTokenCopyAuraHostContinuation(
     val effect: com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfTargetEffect,
     val context: com.wingedsheep.engine.handlers.EffectContext,
     val controllerId: EntityId,
-    val auraDefinitionId: String,
-    val auraName: String,
     val remaining: Int
 ) : AnswerContinuation
 
