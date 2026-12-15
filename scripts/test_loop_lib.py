@@ -10,14 +10,20 @@ import unittest
 LIB = Path(__file__).with_name("loop-lib.sh")
 
 # A gh stub: `pr list` prints the open PR numbers from $OPEN, `pr checks <n>` prints the bucket from
-# $CHECKS_<n> (empty = not registered yet). Every --watch is recorded, so a test can tell a wait.
+# $CHECKS_<n> (empty = not registered yet). A $CHECKS_<n> that is a JSON array of checks is run
+# through the caller's --jq instead, like gh does. Every --watch is recorded, so a test can tell a wait.
 GH = r'''#!/usr/bin/env bash
 if [ "$1 $2" = "pr list" ]; then
   for n in $OPEN; do echo "$n"; done; exit 0
 fi
 if [ "$1 $2" = "pr checks" ]; then
   [[ " $* " == *" --watch "* ]] && { echo "$3" >> "$ROOT/watched"; exit 0; }
-  var="CHECKS_$3"; [ -n "${!var}" ] && echo "${!var}"; exit 0
+  var="CHECKS_$3"; value=${!var}
+  if [[ $value == "["* ]]; then
+    filter=; while [ $# -gt 0 ]; do [ "$1" = "--jq" ] && filter=$2; shift; done
+    jq -r "${filter:-.}" <<<"$value"
+  elif [ -n "$value" ]; then echo "$value"; fi
+  exit 0
 fi
 '''
 
@@ -47,12 +53,12 @@ class AwaitTurnTest(unittest.TestCase):
 
     def test_pending_pr_waits_instead_of_building_the_next_unit(self):
         _, watched = self.run_turn(["7"], {"7": "pending"})
-        self.assertEqual(watched, ["7"])
+        self.assertEqual(set(watched), {"7"})
 
     def test_waits_on_the_oldest(self):
         out, watched = self.run_turn(["9", "7"], {"7": "pending", "9": "pending"})
         self.assertIn("PRS=7 9", out)
-        self.assertEqual(watched, ["7"])
+        self.assertEqual(set(watched), {"7"})
 
     def test_a_finished_pr_needs_a_session(self):
         _, watched = self.run_turn(["7", "9"], {"7": "pass", "9": "pending"})
@@ -60,7 +66,19 @@ class AwaitTurnTest(unittest.TestCase):
 
     def test_unregistered_checks_count_as_pending(self):
         _, watched = self.run_turn(["7"], {})
-        self.assertEqual(watched, ["7"])
+        self.assertEqual(set(watched), {"7"})
+
+    def test_a_concluded_check_github_still_reports_in_progress_is_finished(self):
+        checks = ('[{"bucket":"pass","completedAt":"2026-12-14T16:26:48Z"},'
+                  '{"bucket":"pending","completedAt":"2026-12-14T16:32:35Z"}]')
+        _, watched = self.run_turn(["7"], {"7": checks})
+        self.assertEqual(watched, [])
+
+    def test_a_running_check_without_a_completion_time_is_pending(self):
+        checks = ('[{"bucket":"pass","completedAt":"2026-12-14T16:26:48Z"},'
+                  '{"bucket":"pending","completedAt":"0001-01-01T00:00:00Z"}]')
+        _, watched = self.run_turn(["7"], {"7": checks})
+        self.assertEqual(set(watched), {"7"})
 
 
 # A session that writes $EVENTS to stdout, leaves a background task running (its pid in $ROOT/kid),

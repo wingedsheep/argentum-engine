@@ -70,7 +70,8 @@ LOOP_PR_PROTOCOL="PR LIFECYCLE — every PR is reviewed BEFORE it is opened, so 
      bookkeeping below. Then DON'T stop: \`git fetch\` and carry on in this same session with the build step the
      updated state calls for, so the next PR is already open by the time you finish.
   e. CI still pending or running -> nothing to do; answer WAITING_CI. Never start the next unit while a PR of
-     ours is open."
+     ours is open. A check with a conclusion and a completedAt is finished even when its state still reads
+     IN_PROGRESS (a GitHub glitch) — don't wait on it."
 
 # Our open PRs by branch prefix, oldest first.
 loop_open_prs() {
@@ -78,10 +79,15 @@ loop_open_prs() {
     --jq "[.[] | select(.headRefName | startswith(\"$1\")) | .number] | sort | .[]" 2>/dev/null
 }
 
+# Buckets of PR $1's checks, space-separated. GitHub sometimes leaves a finished job's status at
+# in_progress after it has concluded (completed_at and a conclusion set), which `gh pr checks` reports
+# as pending forever; a check that carries a completion time counts as finished, whatever its bucket.
+LOOP_CHECK_BUCKETS='[.[] | if .bucket == "pending" and ((.completedAt // "") | . != "" and (startswith("0001") | not)) then "pass" else .bucket end] | join(" ")'
+
 # True while PR $1's CI is still running, or hasn't registered yet.
 loop_ci_pending() {
   local buckets
-  buckets=$(gh pr checks "$1" --json bucket --jq '[.[].bucket] | join(" ")' 2>/dev/null)
+  buckets=$(gh pr checks "$1" --json bucket,completedAt --jq "$LOOP_CHECK_BUCKETS" 2>/dev/null)
   [ -z "$buckets" ] || [[ " $buckets " == *" pending "* ]]
 }
 
