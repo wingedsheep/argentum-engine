@@ -20,9 +20,11 @@ import io.kotest.matchers.shouldBe
 /**
  * Time counters are two-sided ([TargetPolarityAnalyzer.counterPolarity] reads them
  * [TargetPolarity.FLEXIBLE]): a turn of delay on a suspended card, a turn of life on a vanishing
- * permanent. So Timebender's "remove two time counters from target permanent or suspended card" /
+ * permanent. Timebender's "remove two time counters from target permanent or suspended card" /
  * "put two time counters on …" keep both sides of the table eligible, and the simulation — whose
  * suspended-card term prices one fewer counter on ours, or one more on theirs, as a gain — picks.
+ * Decision consumers already treated the previously unread slot the same way, so this pins the
+ * choice the reading now names rather than proving a change in it.
  */
 class TwoSidedTimeCountersAiTest : ScenarioTestBase() {
 
