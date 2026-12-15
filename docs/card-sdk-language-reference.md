@@ -6740,7 +6740,11 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   are honored (projected controller first), and a target that has already left the battlefield —
   typically destroyed/exiled by an earlier step of the same effect (Get Lost, Beast Within) —
   resolves to the controller it last had on the battlefield (CR 608.2h last-known information,
-  carried by the engine's `LastKnownPermanentComponent`), falling back to the card's owner.
+  carried by the engine's `LastKnownPermanentComponent`), falling back to the card's owner. A target
+  chosen as a spell or ability on the stack is controlled by the player who cast or activated it, also
+  once an earlier step countered, exiled or bounced it: "Counter target spell. Its controller mills
+  two cards" (Psychic Strike) mills the caster of a card they didn't own, not the owner whose
+  graveyard it went to, and a countered ability's controller still draws (Ertai Resurrected).
 - `EffectTarget.DiscardedAsCost(index = 0)` — a card discarded to pay this spell's additional discard
   cost (`Costs.additional.DiscardCards(...)`) **or this activated ability's cost** (`Costs.Discard(...)`,
   random or chosen, or `Costs.DiscardSelf`). The discarded card is in its owner's graveyard by
@@ -6919,7 +6923,10 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
 - `Player.ControllerOf(desc, entity = ContextTarget(0))` — the controller of `entity`, by default the first
   chosen target. `ControllerOf("enchanted artifact", EffectTarget.EnchantedPermanent)` is an attachment's
   host: "deals 2 damage to enchanted artifact's controller" (Gremlin Infestation), read as the host last
-  existed once it has left the battlefield (CR 608.2h).
+  existed once it has left the battlefield (CR 608.2h). A spell target reads its caster after a counter,
+  as `EffectTarget.TargetController` does, so "Counter target spell. Its controller discards a card"
+  (Dismal Failure) is `CounterSpell() then Discard(1, PlayerRef(ControllerOf("target spell")))`, no
+  snapshot of the controller first.
 - `Player.OwnerOf(desc, entity = ContextTarget(0))` — the owner of `entity`, by default the first chosen
   target. Use it whenever the text says "its owner" and ownership can differ from control. Named readings:
   - `Player.OwnerOfSource` (`entity = Self`) — "[This creature]'s owner shuffles it into their library and
@@ -6976,9 +6983,9 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
     `TriggerContext.targetingSourceEntityId` (the same field ward uses). A becomes-target trigger
     binds the *targeted object* as its triggering entity, so `Player.TriggeringPlayer` is null unless
     the thing targeted was itself a player, and `EffectTarget.ControllerOfTriggeringEntity` names the
-    *victim's* controller. Resolves through the stack object's own controller field, falling back to
-    last-known information and finally the owner if that object was countered in response
-    (CR 608.2h). Fractured Loyalty = `GiveControlToTargetPlayerEffect(permanent =
+    *victim's* controller. Resolves through the stack object's own controller field, and to that
+    controller as the object last existed on the stack once it was countered in response (CR 608.2h)
+    — a spell's caster, not the owner whose graveyard it went to; a countered ability's controller. Fractured Loyalty = `GiveControlToTargetPlayerEffect(permanent =
     EffectTarget.TriggeringEntity, newController = EffectTarget.PlayerRef(Player.ControllerOfCause))`.
   - the opponent behind a `Triggers.self.isDiscarded(cause = ZoneChangeCause.DiscardedByOpponentEffect)`
     trigger: `CardsDiscardedEvent.causeControllerId` stamps the causing controller at the discard
@@ -6993,8 +7000,9 @@ A resolving nonpermanent spell retains its stack instance through serialized eff
   triggering object's controller without it. Not `Player.TriggeringPlayer`, which reads the trigger
   context's *player* slot and is null whenever the thing that triggered the ability was an object.
   Resolves through the same ladder as the `EffectTarget` form (projected controller → controller
-  component → last-known controller → owner, CR 608.2h), so a burn spell that has left the stack by
-  the time the trigger resolves still names its caster. Belltower Sphinx ("whenever a source deals
+  component → last-known controller → owner, CR 608.2h). When the triggering entity is the damage
+  source, the controller captured with the damage answers, so a burn spell that has left the stack by
+  the time the trigger resolves still names its caster — also when it was a card they didn't own. Belltower Sphinx ("whenever a source deals
   damage to this creature, that source's controller mills that many cards") =
   `Patterns.Library.mill(DynamicAmount.ContextProperty(TRIGGER_DAMAGE_AMOUNT),
   EffectTarget.ControllerOfTriggeringEntity)`; Mesmeric Orb is the same shape on
@@ -7324,10 +7332,11 @@ predicate evaluator. Stack entities have no projection entry, so the matchers fa
 base card characteristics on their own. Mana value is the one stack-specific reading: a spell with
 `{X}` in its mana cost counts the X chosen for it, once per `{X}` (CR 202.3e) — Fireball cast for
 X=4 is mana value 5 to a `manaValueAtLeast(5)` filter, `DynamicAmounts.manaValueOf(spell)`, and the
-`SpellCastEvent` a "spell with mana value N" trigger reads. Off the stack X is 0 again, so a "you get
-{E} equal to its mana value" after a counter stores the number first (Electrosiphon:
-`StoreNumber("mv", manaValueOf(spell)) then CounterSpell() then AddDynamicCounters(ENERGY,
-storedNumber("mv"), Controller)`). Engine readers go through `ManaValues.of`.
+`SpellCastEvent` a "spell with mana value N" trigger reads. Off the stack X is 0 again, but a spell
+*target* that left the stack without resolving is read as it last existed there (CR 608.2h), so
+`manaValueOf(spell)` after a counter still counts its X: Hurl into History = `CounterSpell() then
+Discover(manaValueOf(spell))`. Engine readers go through `ManaValues.of` (`ManaValues.ofDepartedSpell`
+for the departed spell).
 
 ### Declaring targets: `target(…)` / `targets(…)`
 
