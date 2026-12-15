@@ -492,6 +492,10 @@ internal object ForageCostKind : SpellCostKind<AdditionalCost.Forage> {
         mapOf(PaymentChannel.SACRIFICED to 1),
     )
 
+    // A forage cast that arrives with no choice (an engine-direct cast) still forages: [pay] picks a
+    // legal payment itself.
+    override fun paysUnprompted(cost: AdditionalCost.Forage) = true
+
     // A submitted choice must be a forage: three other cards from the caster's graveyard, or a Food
     // they control. No choice at all is the engine-direct cast, which [pay] auto-pays.
     override fun validate(check: SpellCostCheck, cost: AdditionalCost.Forage): String? {

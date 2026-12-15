@@ -34,8 +34,8 @@ val NO_DRAWS: List<Draw> = listOf(emptyMap())
 
 /**
  * Splits a submitted payment among the costs that draw from the same [PaymentChannel], so each cost
- * validates and pays only its own share (CR 601.2h — each cost is paid in full, none by another's
- * objects).
+ * validates and pays only its own share: each cost is paid in full (CR 601.2h), and one object
+ * can't pay for two of them.
  *
  * The client fills a channel shared by several pickers by appending each picker's choice, so a
  * channel holds the sum of what its costs take. Which way a cost with several draws is paid — an
@@ -116,7 +116,11 @@ internal object SharedPayment {
         val shared = sharedChannels(draws)
         if (shared.isEmpty()) return costs.map { payment }
         val choice = interpret(draws, payment) ?: return costs.map { payment }
-        val shares = costs.map { shared.fold(payment) { acc, channel -> channel.write(acc, emptyList()) } }.toMutableList()
+        // A cost blanks only the shared channels it draws from; one that declares no draws keeps the list.
+        val shares = costs.indices.map { i ->
+            shared.filter { channel -> draws[i].any { channel in it } }
+                .fold(payment) { acc, channel -> channel.write(acc, emptyList()) }
+        }.toMutableList()
         for (channel in shared) {
             val consumers = costs.indices.filter { channel in draws[it][choice[it]] }
             val counts = consumers.map { draws[it][choice[it]][channel] }

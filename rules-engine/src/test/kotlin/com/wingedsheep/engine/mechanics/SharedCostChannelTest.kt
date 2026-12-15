@@ -24,7 +24,7 @@ import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 
 /**
- * Two costs of one cast that fill the same payment list (CR 601.2h pays each in full): escape's
+ * Two costs of one cast that fill the same payment list, each paid in full (CR 601.2h): escape's
  * "exile three other cards" beside Soaring Stoneglider's "exile two cards from your graveyard or pay
  * {1}{W}", and Osteomancer Adept's forage beside Bayou Groff's "sacrifice a creature or pay {3}". The
  * list holds both costs' objects; the either/or half is taken only when it holds the half's objects
@@ -132,6 +132,18 @@ class SharedCostChannelTest : FunSpec({
         d.getExile(d.player1) shouldContainExactlyInAnyOrder cards
         d.getGraveyard(d.player1) shouldContain bears
         d.state.getBattlefield() shouldContain food
+    }
+
+    test("a forage cast submitted with no payment choice still forages") {
+        val d = driver()
+        val food = d.putPermanentOnBattlefield(d.player1, "Food")
+        val bears = d.putCardInGraveyard(d.player1, "Grizzly Bears")
+        d.addComponent(d.player1, MayCastCreaturesFromGraveyardWithForageComponent())
+        d.giveMana(d.player1, Color.GREEN, 2)
+
+        d.submitSuccess(d.offer(bears, "{1}{G}").copy(additionalCostPayment = null))
+        d.getGraveyard(d.player1) shouldContain food
+        d.state.stack shouldContain bears
     }
 
     test("forage can't be paid with a creature that isn't a Food") {

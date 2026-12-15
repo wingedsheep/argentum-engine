@@ -119,7 +119,7 @@ internal class CastCostPayer(
      * Pays everything the cast owes into [ledger], in the order the rules put it: the additional
      * costs and optional additional costs, the tap/exile payments that reduce the mana (delve,
      * convoke, harmonize, waterbend, improvise), the mana itself, then the costs paid as the mana is
-     * (emerge's sacrifice, forage from a graveyard, the life taxes). Returns the payment on success,
+     * (emerge's sacrifice, the life taxes). Returns the payment on success,
      * or why it can't be paid.
      */
     fun pay(
