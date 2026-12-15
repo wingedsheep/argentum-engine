@@ -581,6 +581,7 @@ Amulet of Safekeeping
 Amulet of Vigor	intent: TapUntapEffect
 An Offer You Can't Refuse
 An Unexpected Party
+Ana Battlemage
 Ana Disciple
 Anaba Bodyguard
 Anaba Shaman
@@ -2406,6 +2407,7 @@ Book Devourer
 Book of Mazarbul
 Book of Rass
 Bookwurm
+Boom // Bust
 Boom Box	intent: Pipeline(ChosenTargets→graveyard)
 Boom Scholar
 Boomer Scrapper
@@ -4495,7 +4497,7 @@ Curator of Sun's Creation
 Curator's Ward
 Curie, Emergent Intelligence
 Curio Vendor
-Curiosity	polarity: Aura>DrawCardsEffect
+Curiosity
 Curiosity Crafter
 Curious Cadaver
 Curious Colossus
@@ -4858,6 +4860,7 @@ Deadly Visit
 Deadly Wanderings
 Deadpool, Trading Card
 Deadshot Minotaur
+Deadwood Treefolk
 Deafening Clarion
 Deafening Silence
 Deal Gone Bad
@@ -6916,6 +6919,7 @@ Ezuri's Archers
 Ezuri's Brigade
 Ezuri, Renegade Leader
 Ezuri, Stalker of Spheres
+Fa'adiyah Seer
 Fable of Wolf and Owl
 Fable of the Mirror-Breaker
 Fabled Hero
@@ -7963,6 +7967,7 @@ Fumulus, the Infestation
 Funeral Longboat
 Funeral Rites
 Funeral Room // Awakening Hall
+Fungal Behemoth
 Fungal Bloom	intent: AddCountersEffect; polarity: AddCountersEffect
 Fungal Colossus
 Fungal Fortitude
@@ -10224,6 +10229,7 @@ Hunting Drake
 Hunting Kavu
 Hunting Pack
 Hunting Triad
+Hunting Wilds
 Huntmaster Liger
 Huntmaster of the Fells
 Hurkyl's Final Meditation
@@ -11029,6 +11035,7 @@ Jayemdae Tome
 Jazal Goldmane
 Jecht, Reluctant Guardian
 Jedit Ojanen
+Jedit Ojanen of Efrava
 Jedit's Dragoons
 Jeering Instigator
 Jegantha, the Wellspring
@@ -11342,6 +11349,7 @@ Kavu Glider
 Kavu Lair
 Kavu Mauler	intent: ModifyStatsEffect
 Kavu Monarch
+Kavu Predator
 Kavu Primarch
 Kavu Runner
 Kavu Scout
@@ -11375,6 +11383,7 @@ Kederekt Leviathan
 Kederekt Parasite
 Keen Buccaneer
 Keen Glidemaster
+Keen Sense
 Keen-Eared Sentry
 Keen-Eyed Archers
 Keen-Eyed Curator
@@ -12711,6 +12720,7 @@ Magosi, the Waterveil
 Magus of the Arena
 Magus of the Bazaar
 Magus of the Coffers
+Magus of the Library
 Magus of the Order
 Magus of the Tabernacle
 Magus of the Wheel
@@ -14864,7 +14874,7 @@ Open the Omenpaths
 Open the Vaults
 Open the Way
 Opera Love Song
-Ophidian Eye	polarity: Aura>DrawCardsEffect
+Ophidian Eye
 Ophiomancer
 Opportunistic Dragon
 Opportunity
@@ -19594,6 +19604,7 @@ Soothing of Sméagol
 Soothsayer Adept
 Sootstoke Kindler
 Sootwalkers
+Sophic Centaur
 Soratami Cloudskater
 Soratami Mirror-Guard
 Soratami Mirror-Mage
@@ -22066,6 +22077,7 @@ Timber Wolves
 Timberland Ancient
 Timberland Guide
 Timberland Ruins
+Timbermare
 Timbermaw Larva
 Timberpack Wolf
 Timberwatch Elf
@@ -22085,6 +22097,7 @@ Time of Need
 Time to Feed
 Time to Reflect
 Timebender
+Timecrafting
 Timeless Lotus
 Timeless Witness
 Timeline Culler
@@ -22719,6 +22732,7 @@ Ugin, Eye of the Storms
 Ugin, the Ineffable
 Ugin, the Spirit Dragon
 Uglúk of the White Hand
+Uktabi Drake
 Uktabi Faerie
 Uktabi Orangutan
 Ukud Cobra
@@ -23627,6 +23641,7 @@ Volcanic Submersion
 Volcanic Upheaval
 Volcanic Villain
 Volcanic Vision
+Volcano Hellion
 Volcano Imp
 Voldaren Ambusher
 Voldaren Bloodcaster
