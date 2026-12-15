@@ -1,0 +1,1 @@
+- #5282 Firefright Mage's "can't be blocked except by …" grant reads as evasion: the AI aims it at its own attacker on its turn before attacks, and combat sees it coming.

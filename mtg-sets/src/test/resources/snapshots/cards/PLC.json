@@ -81,6 +81,63 @@
     ]
 }
 
+// Aether Membrane
+{
+    "name": "Aether Membrane",
+    "manaCost": "{1}{R}{R}",
+    "typeLine": "Creature — Wall",
+    "oracleText": "Defender; reach (This creature can block creatures with flying.)\nWhenever this creature blocks a creature, return that creature to its owner's hand at end of combat.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 5
+    },
+    "keywords": [
+        "DEFENDER",
+        "REACH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Aether Membrane:1",
+                "trigger": {
+                    "type": "BlockEvent",
+                    "attackerFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ]
+                    }
+                },
+                "effect": {
+                    "type": "CreateDelayedTrigger",
+                    "step": "END_COMBAT",
+                    "effect": {
+                        "type": "MoveToZone",
+                        "target": "TriggeringEntity",
+                        "destination": "Hand",
+                        "fromZone": "Battlefield"
+                    }
+                },
+                "descriptionOverride": "Whenever this creature blocks a creature, return that creature to its owner's hand at end of combat."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "93",
+        "rarity": "UNCOMMON",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/7/7767264f-926f-48eb-a5a1-c56b027e645f.jpg?1783943150",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "The blocked creature is returned to its owner's hand at end of combat only if the blocked creature is still on the battlefield. It doesn't matter whether Aether Membrane is on the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Akroma, Angel of Fury
 {
     "name": "Akroma, Angel of Fury",
@@ -1864,6 +1921,120 @@
     ]
 }
 
+// Detritivore
+{
+    "name": "Detritivore",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Creature — Lhurgoyf",
+    "oracleText": "Detritivore's power and toughness are each equal to the number of nonbasic land cards in your opponents' graveyards.\nSuspend X—{X}{3}{R}. X can't be 0. (Rather than cast this card from your hand, you may pay {X}{3}{R} and exile it with X time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)\nWhenever a time counter is removed from this card while it's exiled, destroy target nonbasic land.",
+    "creatureStats": {
+        "power": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateZone",
+                "player": "EachOpponent",
+                "zone": "Graveyard",
+                "filter": {
+                    "cardPredicates": [
+                        "IsLand",
+                        {
+                            "type": "Not",
+                            "predicate": "IsBasicLand"
+                        }
+                    ]
+                }
+            }
+        },
+        "toughness": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateZone",
+                "player": "EachOpponent",
+                "zone": "Graveyard",
+                "filter": {
+                    "cardPredicates": [
+                        "IsLand",
+                        {
+                            "type": "Not",
+                            "predicate": "IsBasicLand"
+                        }
+                    ]
+                }
+            }
+        }
+    },
+    "keywords": [
+        "SUSPEND"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Suspend",
+            "cost": "{X}{3}{R}",
+            "timeCounters": null,
+            "minimumXValue": 1
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Detritivore:1",
+                "trigger": {
+                    "type": "CountersRemovedEvent",
+                    "counterType": "TIME",
+                    "perCounter": true
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsLand",
+                                {
+                                    "type": "Not",
+                                    "predicate": "IsBasicLand"
+                                }
+                            ]
+                        }
+                    },
+                    "id": "t0"
+                },
+                "activeZones": [
+                    "Exile"
+                ],
+                "descriptionOverride": "Whenever a time counter is removed from this card while it's exiled, destroy target nonbasic land."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "96",
+        "rarity": "RARE",
+        "artist": "Paolo Parente",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/e/2ec01f4b-b3df-4e2b-ae93-2f2d0cc279bd.jpg?1783943150",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "The triggered ability is mandatory. If no other player has any nonbasic lands on the battlefield, you must target one of your own."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "If this is suspended, then when the last time counter is removed from it, both its triggered ability and the \"you may cast this spell\" part of the suspend ability will trigger. They can be put on the stack in either order."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Dichotomancy
 {
     "name": "Dichotomancy",
@@ -2361,6 +2532,60 @@
     ]
 }
 
+// Dust Corona
+{
+    "name": "Dust Corona",
+    "manaCost": "{R}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature gets +2/+0 and can't be blocked by creatures with flying.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 0
+            },
+            {
+                "type": "CantBeBlockedBy",
+                "blockerFilter": {
+                    "cardPredicates": [
+                        "IsCreature",
+                        {
+                            "type": "HasKeyword",
+                            "keyword": "FLYING"
+                        }
+                    ]
+                },
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "97",
+        "artist": "Luca Zontini",
+        "flavorText": "\"They infiltrated deep into the enemy camp under cover of darkness . . . and dirt.\"\n—Corus, viashino warrior",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/b/bb554768-d908-474d-832d-d4e36d293712.jpg?1783943148",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "Creatures with the Reach ability (such as Giant Spider) can block this because they don’t actually have Flying."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Dust Elemental
 {
     "name": "Dust Elemental",
@@ -2731,6 +2956,360 @@
     ]
 }
 
+// Extirpate
+{
+    "name": "Extirpate",
+    "manaCost": "{B}",
+    "typeLine": "Instant",
+    "oracleText": "Split second (As long as this spell is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)\nChoose target card in a graveyard other than a basic land card. Search its owner's graveyard, hand, and library for all cards with the same name as that card and exile them. Then that player shuffles.",
+    "keywords": [
+        "SPLIT_SECOND"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": "ChosenTargets",
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "StoreCardName",
+                    "from": "gathered0",
+                    "storeAs": "cardName1"
+                },
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Graveyard",
+                        "player": {
+                            "type": "OwnerOf",
+                            "targetDescription": "target card"
+                        },
+                        "filter": {
+                            "cardPredicates": [
+                                {
+                                    "type": "NameEqualsChosen",
+                                    "variableName": "cardName1"
+                                }
+                            ]
+                        }
+                    },
+                    "storeAs": "gathered2"
+                },
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromMultipleZones",
+                        "zones": [
+                            "Hand",
+                            "Library"
+                        ],
+                        "player": {
+                            "type": "OwnerOf",
+                            "targetDescription": "target card"
+                        },
+                        "filter": {
+                            "cardPredicates": [
+                                {
+                                    "type": "NameEqualsChosen",
+                                    "variableName": "cardName1"
+                                }
+                            ]
+                        }
+                    },
+                    "storeAs": "gathered3",
+                    "search": true
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered3",
+                    "selection": "ChooseAnyNumber",
+                    "storeSelected": "selected4",
+                    "prompt": "Choose the cards with that name to exile",
+                    "selectedLabel": "Exile"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered2",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile",
+                        "player": {
+                            "type": "OwnerOf",
+                            "targetDescription": "target card"
+                        }
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "selected4",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile",
+                        "player": {
+                            "type": "OwnerOf",
+                            "targetDescription": "target card"
+                        }
+                    }
+                },
+                {
+                    "type": "ShuffleLibrary",
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": {
+                            "type": "OwnerOf",
+                            "targetDescription": "target card"
+                        }
+                    }
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "EntityMatches",
+                            "entity": {
+                                "type": "ContextTarget",
+                                "index": 0
+                            },
+                            "filter": "own:you"
+                        }
+                    },
+                    "then": "EmitLibrarySearchedEvent"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Not",
+                                "predicate": "IsBasicLand"
+                            }
+                        ]
+                    },
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "71",
+        "rarity": "RARE",
+        "artist": "Jon Foster",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/6/2608b5fc-3b58-4b02-aef1-35d885b16b01.jpg?1783943155",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Because the first step of casting a spell is to move it from the zone it's in, Extirpate can't be used to stop a spell with flashback from being cast after its controller has announced that they're casting it."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "You don't have to find and exile cards with the same name as the target card in its owner's hand or library if you don't want to, but you do have to exile the cards from the player's graveyard."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Players still get priority while a card with split second is on the stack; their options are just limited to mana abilities and certain special actions."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Players may turn face-down creatures face up while a spell with split second is on the stack."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Split second doesn't stop triggered abilities from triggering, such as that of Chalice of the Void. If one does, its controller puts it on the stack and chooses targets for it, if any. Those abilities will resolve as normal."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Casting a spell with split second won't affect spells and abilities that are already on the stack."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If the resolution of a triggered ability involves casting a spell, that spell can't be cast if a spell with split second is on the stack."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "After a spell with split second resolves (or otherwise leaves the stack), players may again cast spells and activate abilities before the next object on the stack resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Fatal Frenzy
+{
+    "name": "Fatal Frenzy",
+    "manaCost": "{2}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Until end of turn, target creature you control gains trample and gets +X/+0, where X is its power. Sacrifice it at the beginning of the next end step.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GrantKeyword",
+                    "keyword": "TRAMPLE",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "EntityProperty",
+                        "entity": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "numericProperty": "Power"
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "CreateDelayedTrigger",
+                    "step": "END",
+                    "effect": {
+                        "type": "SacrificeTarget",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "98",
+        "rarity": "RARE",
+        "artist": "Steve Ellis",
+        "flavorText": "\"I hope to have such a death—lying in triumph upon the broken bodies of those who slew me.\"\n—Radha, Keldon warlord",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/e/4e2fe87d-e886-4e30-8ff2-3886199f0461.jpg?1783943148",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "If you don’t control the affected creature at end of turn, it isn’t sacrificed."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Firefright Mage
+{
+    "name": "Firefright Mage",
+    "manaCost": "{R}",
+    "typeLine": "Creature — Goblin Spellshaper",
+    "oracleText": "{1}{R}, {T}, Discard a card: Target creature can't be blocked this turn except by artifact creatures and/or red creatures.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Firefright Mage:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{R}"
+                            }
+                        },
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": "AtomDiscard"
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "GrantCantBeBlockedExceptBy",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "blockerFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    {
+                                        "type": "And",
+                                        "predicates": [
+                                            "IsArtifact",
+                                            "IsCreature"
+                                        ]
+                                    },
+                                    {
+                                        "type": "And",
+                                        "predicates": [
+                                            "IsCreature",
+                                            {
+                                                "type": "HasColor",
+                                                "color": "RED"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "99",
+        "artist": "Greg Staples",
+        "flavorText": "After millennia of advancement in goblin military theory, Toggo VI realized that almost everyone is afraid of fire.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/6/a6e1f374-d5fc-4f39-ad2a-2c9dad74efd3.jpg?1783943147"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Frenetic Sliver
 {
     "name": "Frenetic Sliver",
@@ -2887,6 +3466,130 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Fury Charm
+{
+    "name": "Fury Charm",
+    "manaCost": "{1}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Choose one —\n• Destroy target artifact.\n• Target creature gets +1/+1 and gains trample until end of turn.\n• Remove two time counters from target permanent or suspended card.",
+    "script": {
+        "spellEffect": {
+            "type": "Modal",
+            "modes": [
+                {
+                    "effect": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Graveyard",
+                        "byDestruction": true
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "artifact"
+                            },
+                            "id": "t0"
+                        }
+                    ],
+                    "description": "Destroy target artifact"
+                },
+                {
+                    "effect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "toughnessModifier": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "TRAMPLE",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            }
+                        ]
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "creature"
+                            },
+                            "id": "t1"
+                        }
+                    ],
+                    "description": "Target creature gets +1/+1 and gains trample until end of turn"
+                },
+                {
+                    "effect": {
+                        "type": "RemoveCounters",
+                        "counterType": "TIME",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t2"
+                        }
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "permanent",
+                                "alternatives": [
+                                    {
+                                        "baseFilter": {
+                                            "statePredicates": [
+                                                "IsSuspended"
+                                            ]
+                                        },
+                                        "zone": "Exile"
+                                    }
+                                ]
+                            },
+                            "id": "t2"
+                        }
+                    ],
+                    "description": "Remove two time counters from target permanent or suspended card"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "100",
+        "artist": "John Avon",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/5/25e891f1-79fa-43dc-817b-c7838cd03d5f.jpg?1783943147",
+        "rulings": [
+            {
+                "date": "2017-11-17",
+                "text": "If a permanent or suspended card has only one time counter on it, Fury Charm's last mode removes that one counter."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -3101,6 +3804,107 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Hammerheim Deadeye
+{
+    "name": "Hammerheim Deadeye",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Giant Warrior",
+    "oracleText": "Echo {5}{R} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nWhen this creature enters, destroy target creature with flying.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Hammerheim Deadeye:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{5}{R}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "onPaid": {
+                        "type": "EmitKeywordCostPaidEvent",
+                        "keyword": "ECHO"
+                    }
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo {5}{R} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            },
+            {
+                "id": "Hammerheim Deadeye:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature kw:flying"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "101",
+        "rarity": "UNCOMMON",
+        "artist": "Carl Critchlow",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/9/791cb45a-66f0-4609-8da8-56112e31cef0.jpg?1783943147"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -4666,6 +5470,90 @@
     ]
 }
 
+// Molten Firebird
+{
+    "name": "Molten Firebird",
+    "manaCost": "{4}{R}",
+    "typeLine": "Creature — Phoenix",
+    "oracleText": "Flying\nWhen this creature dies, return it to the battlefield under its owner's control at the beginning of the next end step and you skip your next draw step.\n{4}{R}: Exile this creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Molten Firebird:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "CreateDelayedTrigger",
+                            "step": "END",
+                            "effect": {
+                                "type": "MoveToZone",
+                                "target": "Self",
+                                "destination": "Battlefield",
+                                "fromZone": "Graveyard"
+                            }
+                        },
+                        {
+                            "type": "SkipStepOrPhaseEffect",
+                            "part": "DRAW_STEP",
+                            "duration": "NEXT"
+                        }
+                    ]
+                },
+                "descriptionOverride": "When this creature dies, return it to the battlefield under its owner's control at the beginning of the next end step and you skip your next draw step."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Molten Firebird:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{4}{R}"
+                    }
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "Self",
+                    "destination": "Exile"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "117",
+        "rarity": "RARE",
+        "artist": "Christopher Moeller",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/d/dddda66c-2df4-452e-8eca-7e100213fd98.jpg?1783943143",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "The player who controlled Molten Firebird when it was put into a graveyard will skip their next draw step even if Molten Firebird is returned to the battlefield under a different player’s control (because it’s owned by someone else) or isn’t returned to the battlefield at all (because it left the graveyard before the end of the turn, for example)."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "The second ability can be activated only if Molten Firebird is on the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Muck Drubb
 {
     "name": "Muck Drubb",
@@ -4909,6 +5797,83 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Null Profusion
+{
+    "name": "Null Profusion",
+    "manaCost": "{4}{B}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "Skip your draw step.\nWhenever you play a card, draw a card.\nYour maximum hand size is two.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Null Profusion:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "SpellCastEvent",
+                            "requires": [
+                                "SpellIsCard"
+                            ]
+                        },
+                        "LandPlayedEvent"
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "descriptionOverride": "Whenever you play a card, draw a card."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "SkipStepOrPhase",
+                "part": "DRAW_STEP"
+            },
+            {
+                "type": "SetMaximumHandSize",
+                "amount": {
+                    "type": "Fixed",
+                    "amount": 2
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "89",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "flavorText": "\"Some say that time is cyclical and that history inevitably repeats. My will is my own. I won't bow to fate.\"\n—Volrath",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/9/c996792c-0846-4b78-bce5-1c6ad29640f6.jpg?1783943150",
+        "rulings": [
+            {
+                "date": "2009-10-01",
+                "text": "If multiple effects modify your hand size, apply them in timestamp order. For example, if you put Spellbook (an artifact that says you have no maximum hand size) onto the battlefield and then put Null Profusion onto the battlefield, your maximum hand size will be two. However, if those permanents entered in the opposite order, you would have no maximum hand size."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "The triggered ability will trigger when you play a land card or cast a nonland card as a spell. It won't trigger when you play a copy of a card, such as with Isochron Scepter."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "Your maximum hand size is checked only during the cleanup step of your turn. At any other time, you may have any number of cards in hand."
+            },
+            {
+                "date": "2007-02-01",
+                "text": "Countering a spell that has been cast will not prevent you from drawing the card."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -6021,6 +6986,111 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Pyrohemia
+{
+    "name": "Pyrohemia",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of the end step, if no creatures are on the battlefield, sacrifice this enchantment.\n{R}: This enchantment deals 1 damage to each creature and each player.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Pyrohemia:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "SacrificeTarget",
+                    "target": "Self"
+                },
+                "interveningIf": {
+                    "type": "Exists",
+                    "player": "Each",
+                    "zone": "Battlefield",
+                    "filter": "creature",
+                    "negate": true
+                },
+                "descriptionOverride": "At the beginning of the end step, if no creatures are on the battlefield, sacrifice this enchantment."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Pyrohemia:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{R}"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Group",
+                                "filter": {
+                                    "baseFilter": "creature"
+                                }
+                            },
+                            "body": {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": "IterationEntity"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "Each"
+                            },
+                            "body": {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": "Controller"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "119",
+        "rarity": "UNCOMMON",
+        "artist": "Stephen Tappin",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/b/0b778d44-60a9-4230-8090-73c38e7c9697.jpg?1783943143",
+        "rulings": [
+            {
+                "date": "2011-06-01",
+                "text": "Note that \"until end of turn\" effects wear off after \"at the beginning of the end step\" triggered abilities, so an artifact that animates until end of turn can keep this on the battlefield."
+            },
+            {
+                "date": "2011-06-01",
+                "text": "It will stay on the battlefield if there is a creature that is put into the graveyard during the end step. This is because this ability will not trigger at all if there is at least one creature on the battlefield as the end step begins."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "Each activation is considered a new damage effect. An activation can only be 1 point of damage."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -7265,6 +8335,73 @@
     ]
 }
 
+// Shivan Wumpus
+{
+    "name": "Shivan Wumpus",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Beast",
+    "oracleText": "Trample\nWhen this creature enters, any player may sacrifice a land of their choice. If a player does, put this creature on top of its owner's library.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Shivan Wumpus:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.MayPay",
+                            "cost": {
+                                "type": "Sacrifice",
+                                "filter": "land"
+                            }
+                        },
+                        "then": {
+                            "type": "MoveToZone",
+                            "target": "Self",
+                            "destination": "Library",
+                            "placement": "Top"
+                        },
+                        "descriptionOverride": "You may sacrifice a land. If you do, put Shivan Wumpus on top of its owner's library."
+                    }
+                },
+                "descriptionOverride": "When this creature enters, any player may sacrifice a land of their choice. If a player does, put this creature on top of its owner's library."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "121",
+        "rarity": "RARE",
+        "artist": "Ron Spears",
+        "flavorText": "It's easier to move the village than to divert the wumpus.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/9/7958a1e5-b671-4ecb-95de-240ffaf5021e.jpg?1783943143",
+        "rulings": [
+            {
+                "date": "2007-02-01",
+                "text": "When Shivan Wumpus enters, first the active player gets the option to sacrifice a land. If they decline, the next player in turn order gets the option. If a player elects to sacrifice a land, Shivan Wumpus is put on top of its owner's library, but then all remaining players still get the option. If all players decline, then nothing happens and Shivan Wumpus stays on the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Shrouded Lore
 {
     "name": "Shrouded Lore",
@@ -7474,6 +8611,60 @@
     ]
 }
 
+// Skirk Shaman
+{
+    "name": "Skirk Shaman",
+    "manaCost": "{1}{R}{R}",
+    "typeLine": "Creature — Goblin Shaman",
+    "oracleText": "This creature can't be blocked except by artifact creatures and/or red creatures.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CantBeBlockedExceptBy",
+                "blockerFilter": {
+                    "cardPredicates": [
+                        {
+                            "type": "Or",
+                            "predicates": [
+                                {
+                                    "type": "And",
+                                    "predicates": [
+                                        "IsArtifact",
+                                        "IsCreature"
+                                    ]
+                                },
+                                {
+                                    "type": "And",
+                                    "predicates": [
+                                        "IsCreature",
+                                        {
+                                            "type": "HasColor",
+                                            "color": "RED"
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "123",
+        "artist": "Chippy",
+        "flavorText": "In a shaman's grimy hands, a concoction of dried Skirk Ridge herbs can become the face of panic.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/7/47307d3f-14e8-42bd-acf4-1383e5790e6f.jpg?1783943142"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Spellshift
 {
     "name": "Spellshift",
@@ -7598,6 +8789,105 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Stingscourger
+{
+    "name": "Stingscourger",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Goblin Warrior",
+    "oracleText": "Echo {3}{R} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nWhen this creature enters, return target creature an opponent controls to its owner's hand.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Stingscourger:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{3}{R}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "onPaid": {
+                        "type": "EmitKeywordCostPaidEvent",
+                        "keyword": "ECHO"
+                    }
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo {3}{R} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            },
+            {
+                "id": "Stingscourger:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Hand"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:opponent"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "107",
+        "artist": "Wayne Reynolds",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/b/4b10d6b3-2cd9-4628-a079-6ac803b6f3c3.jpg?1783943146"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -7830,6 +9120,77 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Sulfur Elemental
+{
+    "name": "Sulfur Elemental",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Flash\nSplit second (As long as this spell is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)\nWhite creatures get +1/-1.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLASH",
+        "SPLIT_SECOND"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": -1,
+                "filter": {
+                    "baseFilter": "creature white"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "108",
+        "rarity": "UNCOMMON",
+        "artist": "Dave Kendall",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/9/49cba6fd-2474-400d-8568-33fe447abc7c.jpg?1783943146",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Because damage remains marked on a creature until the damage is removed as the turn ends, nonlethal damage dealt to white creatures may become lethal if Sulfur Elemental enters the battlefield during that turn."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Players can't take actions between the time that Sulfur Elemental enters the battlefield and the time state-based actions are performed."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Players still get priority while a card with split second is on the stack; their options are just limited to mana abilities and certain special actions."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Players may turn face-down creatures face up while a spell with split second is on the stack."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Split second doesn't stop triggered abilities from triggering, such as that of Chalice of the Void. If one does, its controller puts it on the stack and chooses targets for it, if any. Those abilities will resolve as normal."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Casting a spell with split second won't affect spells and abilities that are already on the stack."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If the resolution of a triggered ability involves casting a spell, that spell can't be cast if a spell with split second is on the stack."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "After a spell with split second resolves (or otherwise leaves the stack), players may again cast spells and activate abilities before the next object on the stack resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
