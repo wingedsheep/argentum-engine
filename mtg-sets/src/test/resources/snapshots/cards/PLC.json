@@ -1091,7 +1091,15 @@
                     {
                         "type": "TargetObject",
                         "filter": {
-                            "baseFilter": "land ctrl:opponent"
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsLand"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControllerNot",
+                                    "predicate": "ControlledByYou"
+                                }
+                            }
                         },
                         "id": "t1"
                     }
@@ -11794,7 +11802,7 @@
                     },
                     "maxValue": {
                         "type": "Fixed",
-                        "amount": 2147483647
+                        "amount": 1000000
                     },
                     "prompt": "Choose an amount of damage to deal to you and the target creature"
                 },

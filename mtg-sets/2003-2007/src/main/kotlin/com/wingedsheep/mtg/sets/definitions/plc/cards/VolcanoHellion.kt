@@ -68,7 +68,9 @@ val VolcanoHellion = card("Volcano Hellion") {
         trigger = Triggers.self.enters()
         val creature = target(TargetFilter.Creature)
         effect = Effects.ChooseNumberThen(
-            maxValue = Int.MAX_VALUE,
+            // "An amount of your choice" is any number; a million stands in for unbounded without
+            // letting damage marked on top of it, or a lifelink gain from it, overflow an Int.
+            maxValue = 1_000_000,
             prompt = "Choose an amount of damage to deal to you and the target creature",
             then = Effects.DealDamage(DynamicAmounts.xValue(), EffectTarget.Controller, cantBePrevented = true) then
                 Effects.DealDamage(DynamicAmounts.xValue(), creature, cantBePrevented = true),

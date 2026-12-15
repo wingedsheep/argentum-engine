@@ -1,1 +1,1 @@
-- #5283 Auras that draw a card whenever the enchanted creature damages an opponent (Curiosity, Keen Sense) now go on the AI's own creatures, and X time counters (Timecrafting) read as two-sided like Timebender's
+- #5283 "Any number" choices try the small numbers one by one, so Volcano Hellion deals exactly enough to kill its target instead of always 0; Auras that draw whenever the enchanted creature damages an opponent (Curiosity, Keen Sense) go on the AI's own creatures; X time counters (Timecrafting) read two-sided like Timebender's

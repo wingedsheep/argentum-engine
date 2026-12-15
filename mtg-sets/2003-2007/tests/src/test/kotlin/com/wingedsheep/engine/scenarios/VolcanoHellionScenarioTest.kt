@@ -6,6 +6,7 @@ import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.mtg.sets.definitions.m10.cards.SafePassage
 import com.wingedsheep.mtg.sets.definitions.plc.cards.VolcanoHellion
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Step
@@ -27,7 +28,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 class VolcanoHellionScenarioTest : FunSpec({
 
     fun driver(startingLife: Int = 20): GameTestDriver = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(VolcanoHellion))
+        registerCards(TestCards.all + listOf(VolcanoHellion, SafePassage))
         initMirrorMatch(deck = Deck.of("Mountain" to 40), startingLife = startingLife, startingPlayer = 0)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -57,6 +58,21 @@ class VolcanoHellionScenarioTest : FunSpec({
         d.getLifeTotal(me) shouldBe 17
         (bears in d.state.getBattlefield()) shouldBe false
         (bears in d.getGraveyard(opp)) shouldBe true
+    }
+
+    test("the damage can't be prevented: Safe Passage doesn't save you or your creature") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val bears = d.putCreatureOnBattlefield(me, "Grizzly Bears")
+        val passage = d.putCardInHand(me, "Safe Passage")
+        d.giveMana(me, Color.WHITE, 3)
+        d.castSpell(me, passage).error shouldBe null
+        d.bothPass() // Safe Passage resolves: prevent all damage to you and creatures you control this turn
+
+        d.castHellion(me, bears, 3)
+
+        d.getLifeTotal(me) shouldBe 17
+        (bears in d.getGraveyard(me)) shouldBe true
     }
 
     test("choosing 0 deals no damage to either") {

@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.model.CardLayout
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 
 /**
  * Boom // Bust (PLC 112) — split-layout spell.
@@ -30,7 +31,11 @@ val BoomBust = card("Boom // Bust") {
 
         spell {
             val yours = target(TargetFilter.LandYouControl)
-            val theirs = target(TargetFilter(GameObjectFilter.Land.opponentControls()))
+            val theirs = target(
+                TargetFilter(
+                    GameObjectFilter.Land.withControllerPredicate(ControllerPredicate.Not(ControllerPredicate.ControlledByYou)),
+                ),
+            )
             effect = Effects.Destroy(yours) then Effects.Destroy(theirs)
         }
     }

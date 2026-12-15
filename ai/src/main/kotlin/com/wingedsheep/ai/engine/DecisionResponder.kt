@@ -1319,6 +1319,9 @@ class DecisionResponder(
 
     // ── Number choice ────────────────────────────────────────────────────
 
+    /** How many of the smallest numbers a wide "choose a number" range tries one by one. */
+    private val SMALL_NUMBER_SPAN = 20
+
     private fun respondNumber(
         state: GameState,
         decision: ChooseNumberDecision,
@@ -1329,7 +1332,11 @@ class DecisionResponder(
             range <= 10 -> (decision.minValue..decision.maxValue).toList()
             range <= 50 -> (decision.minValue..decision.maxValue step (range / 10).coerceAtLeast(1)).toList() +
                 listOf(decision.maxValue)
-            else -> listOf(decision.minValue, decision.maxValue, (decision.minValue + decision.maxValue) / 2)
+            // "Any number" (Volcano Hellion's "an amount of damage of your choice to you and target
+            // creature"): the bounds alone are 0 and a lethal amount, so the small amounts that do
+            // the work — exactly enough to kill the target — are tried one by one too.
+            else -> (decision.minValue..decision.minValue + SMALL_NUMBER_SPAN).toList() +
+                listOf(decision.maxValue, decision.minValue + range / 2)
         }
 
         val best = candidates.maxByOrNull { n ->
