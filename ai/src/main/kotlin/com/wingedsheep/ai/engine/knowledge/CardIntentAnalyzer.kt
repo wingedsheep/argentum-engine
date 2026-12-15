@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.scripting.conditions.PlayerAttackedWithCreaturesThisT
 import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
 import com.wingedsheep.sdk.scripting.effects.GrantNextSpellRiderEffect
 import com.wingedsheep.sdk.scripting.effects.GrantFlashToSpellsEffect
+import com.wingedsheep.sdk.scripting.effects.GrantCastCreaturesFromGraveyardWithForageEffect
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
@@ -4180,6 +4181,11 @@ object CardIntentAnalyzer {
         // Snapcaster Mage): the card can be cast again from the graveyard — a recursion, paid for
         // with its own mana cost.
         is GrantFlashbackEffect -> setOf(IntentTag.RECURSION)
+
+        // "Until end of turn, you may cast creature spells from your graveyard by foraging"
+        // (Osteomancer Adept): the creature cards in the graveyard come back as spells — a recursion,
+        // paid for with their mana costs and a forage.
+        is GrantCastCreaturesFromGraveyardWithForageEffect -> setOf(IntentTag.RECURSION)
 
         // "Target land gains '{T}: Add {C}{C}'" (Emrakul, the Exigent Doom): a mana ability handed
         // to a permanent is a mana source, as a mana rock is. Any other helpful ability granted for

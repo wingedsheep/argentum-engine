@@ -94,6 +94,7 @@ import com.wingedsheep.sdk.scripting.effects.AddCountersToCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.Chooser
 import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.GrantFlashToSpellsEffect
+import com.wingedsheep.sdk.scripting.effects.GrantCastCreaturesFromGraveyardWithForageEffect
 import com.wingedsheep.sdk.scripting.effects.GrantStaticAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.GrantActivatedAbilityToGroupEffect
 import com.wingedsheep.sdk.scripting.effects.GrantLoyaltyActivationPermissionEffect
@@ -975,6 +976,10 @@ object AiReadingAudit {
             // each (FlashGrantSpendAiTest). When to cast the granter is the question of what it rides
             // beside (a cantrip's end-step hold), which that leaf's reading answers.
             val flashSpentWithCast = expiring is GrantFlashToSpellsEffect && expiring.target == EffectTarget.Controller
+            // "Until end of turn, you may cast creature spells from your graveyard by foraging"
+            // (Osteomancer Adept) is the same: the forage casts it makes legal are offered at once and
+            // weighed like any other cast (ForageGraveyardCastAiTest).
+            val forageCastSpentWithCast = expiring is GrantCastCreaturesFromGraveyardWithForageEffect
             // "Target creature becomes red until end of turn" (Crimson Wisps, Cerulean Wisps): a
             // colour fights nothing of its own. What it changes — a protection from a colour it
             // slips, a colour-matters payoff that now counts it — is on the board the moment it
@@ -1018,7 +1023,7 @@ object AiReadingAudit {
             // animates and leaves with it at cleanup, so it is timed as the animation is.
             val ridesOnAnimation = expiring is GrantActivatedAbilityEffect &&
                 leaves.any { it is BecomeCreatureEffect && it.duration == Duration.EndOfTurn && it.target == expiring.target && isRead(it) }
-            if (isRead(leaf) || ridesOnRemoval || ridesOnCopy || spentWithCast || flashSpentWithCast || colourOnly || ridesOnGrant || ridesOnSelfGrant || ridesOnAnimation || ridesOnCounter || ridesOnDamage || ridesOnDividedDamage) {
+            if (isRead(leaf) || ridesOnRemoval || ridesOnCopy || spentWithCast || flashSpentWithCast || forageCastSpentWithCast || colourOnly || ridesOnGrant || ridesOnSelfGrant || ridesOnAnimation || ridesOnCounter || ridesOnDamage || ridesOnDividedDamage) {
                 sink += Finding(
                     Check.TIMING, read = true, reason = "knows when to spend this until-end-of-turn effect",
                     effectType = label, step = step(leaves, leaf)?.index?.plus(1), stepText = stepText(leaf),

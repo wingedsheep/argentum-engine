@@ -306,6 +306,53 @@ describe('several selection costs on one spell (Ruthless Disposal)', () => {
   })
 })
 
+describe('two pickers that fill the same list (Soaring Stoneglider escaping under Underworld Breach)', () => {
+  const info = castAction({
+    actionType: 'CastSpell',
+    description: 'Cast Soaring Stoneglider',
+    action: { type: 'CastSpell', playerId: 'p1', cardId: 'glider' },
+    additionalCostInfo: {
+      costType: 'ExileFromGraveyard',
+      description: 'Exile two cards from your graveyard',
+      validExileTargets: ['a', 'b', 'c', 'd', 'e'],
+      exileMinCount: 2,
+      exileMaxCount: 2,
+      alsoRequired: [
+        {
+          costType: 'ExileFromGraveyard',
+          description: 'Exile three other cards from your graveyard',
+          validExileTargets: ['a', 'b', 'c', 'd', 'e'],
+          exileMinCount: 3,
+          exileMaxCount: 3,
+        },
+      ],
+    },
+  })
+
+  it('the second picker appends to the first, and offers only what the first left', () => {
+    const afterFirst = mergeResult(
+      info.action,
+      info,
+      { type: 'costPayment', costType: 'ExileFromGraveyard', selectedTargets: ['a' as never, 'b' as never] },
+      {} as never,
+    )
+    const captured: Record<string, unknown>[] = []
+    const store = {
+      startTargeting: (arg: Record<string, unknown>) => { captured.push(arg) },
+    } as unknown as Parameters<typeof enterPhase>[3]
+    enterPhase({ type: 'costPayment', costIndex: 1 }, info, afterFirst, store)
+    expect(captured[0]).toMatchObject({ validTargets: ['c', 'd', 'e'], minTargets: 3 })
+
+    const afterSecond = mergeResult(
+      afterFirst,
+      info,
+      { type: 'costPayment', costType: 'ExileFromGraveyard', selectedTargets: ['c' as never, 'd' as never, 'e' as never] },
+      {} as never,
+    )
+    expect(afterSecond).toMatchObject({ additionalCostPayment: { exiledCards: ['a', 'b', 'c', 'd', 'e'] } })
+  })
+})
+
 describe('enterPhase — sum-gated graveyard exile costs', () => {
   /**
    * Collect evidence N (CR 701.59a) and Baron Helmut Zemo's pip total are the same picker: any

@@ -118,6 +118,63 @@ object SpellCosts {
     fun selectionSupplied(cost: AdditionalCost, payment: AdditionalCostPayment?): Boolean =
         payment != null && dispatch(cost) { kind, leaf -> kind.selectionSupplied(leaf, payment) }
 
+    /**
+     * The ways [cost] can be paid, as what each takes from the payment lists ([PaymentChannel]). An
+     * either/or offers its mana half (taking nothing) first, then its non-mana half's draws; a
+     * composite takes what all its steps take.
+     */
+    fun draws(cost: AdditionalCost): List<Draw> = when (cost) {
+        is AdditionalCost.OrPay -> NO_DRAWS + draws(cost.cost).filter { it.isNotEmpty() }
+        is AdditionalCost.Composite -> cost.steps.fold(NO_DRAWS) { acc, step ->
+            acc.flatMap { a -> draws(step).map { b -> merge(a, b) } }
+        }
+        is AdditionalCost.Choice -> NO_DRAWS
+        else -> dispatch(cost) { kind, leaf -> kind.draws(leaf) }
+    }
+
+    private fun merge(a: Draw, b: Draw): Draw = (a.keys + b.keys).associateWith { channel ->
+        val x = a[channel]
+        val y = b[channel]
+        when {
+            channel !in a -> y
+            channel !in b -> x
+            x == null || y == null -> null
+            else -> x + y
+        }
+    }
+
+    /**
+     * Whether each [AdditionalCost.OrPay] in [costs] (flattened) is paid by its non-mana half. When
+     * the half draws from a payment list another of [costs] also fills (an escape exile beside
+     * "exile two cards … or pay {1}{W}", a forage Food beside "sacrifice a creature or pay {3}"),
+     * the half is taken only if the list holds its objects on top of everyone else's
+     * ([SharedPayment.interpret]); otherwise, as ever, when the payment fills its field at all.
+     */
+    fun orPayHalvesTaken(costs: List<AdditionalCost>, payment: AdditionalCostPayment?): Map<Int, Boolean> {
+        val flat = flattenComposites(costs)
+        val choice = SharedPayment.interpret(flat.map(::draws), payment)
+        return flat.withIndex().filter { it.value is AdditionalCost.OrPay }.associate { (i, cost) ->
+            val half = (cost as AdditionalCost.OrPay).cost
+            // A half that fills no shared list ("pay 2 life") has nothing to count: its field says.
+            val counted = choice != null && draws(half).any { it.isNotEmpty() }
+            i to if (counted) choice!![i] > 0 else selectionSupplied(half, payment)
+        }
+    }
+
+    /**
+     * Each of [costs]' share of [payment] ([SharedPayment.apportion]): the whole payment for a cost
+     * no other cost shares a payment list with, else only the objects it pays with. [check] judges
+     * which objects a cost accepts.
+     */
+    fun shares(check: SpellCostCheck, costs: List<AdditionalCost>): List<AdditionalCostPayment?> =
+        SharedPayment.apportion(costs, costs.map(::draws), check.payment) { cost, share ->
+            validate(check.sharing(share), cost) == null
+        }
+
+    /** Why [payment] can't be split among [costs], or null: one object named twice across them. */
+    fun sharedPaymentError(costs: List<AdditionalCost>, payment: AdditionalCostPayment?): String? =
+        if (SharedPayment.repeated(costs.map(::draws), payment)) "Cannot use the same object to pay two costs" else null
+
     fun validate(check: SpellCostCheck, cost: AdditionalCost): String? =
         dispatch(cost) { kind, leaf -> kind.validate(check, leaf) }
 
@@ -186,7 +243,8 @@ object SpellCosts {
      *  4. the first option (nothing payable — downstream validation/selection then rejects the cast).
      *
      * Cost-vs-mana ([AdditionalCost.OrPay]) reduces to its leg cost when the caster populated that
-     * cost's payment field, and to *nothing* otherwise: declining the leg means they took the pay
+     * cost's payment field — or, when another cost fills the same field, when the field holds the
+     * leg's objects on top of the others' ([orPayHalvesTaken]) — and to *nothing* otherwise: declining the leg means they took the pay
      * path, whose only consequence — the extra mana — is already part of the spell's cost: the
      * totaller prices the [CostLeg] the payment announces ([CostLegs.paidBy]). Paying the leg then runs through that cost's ordinary kind, so the
      * or-pay shape needs no validation or payment code of its own.
@@ -201,17 +259,20 @@ object SpellCosts {
         payment: AdditionalCostPayment?,
         costHandler: CostHandler,
         choices: Map<com.wingedsheep.sdk.scripting.ChoiceSlot, Int> = emptyMap(),
-    ): List<AdditionalCost> = flattenComposites(costs).flatMap { cost ->
-        when (cost) {
-            is AdditionalCost.Choice -> listOf(
-                cost.choiceSlot?.let { choices[it] }?.let { cost.options.getOrNull(it) }
-                    ?: cost.options.firstOrNull { selectionSupplied(it, payment) }
-                    ?: cost.options.firstOrNull { canPay(state, it, playerId, costHandler) }
-                    ?: cost.options.first()
-            )
-            is AdditionalCost.OrPay ->
-                if (selectionSupplied(cost.cost, payment)) listOf(cost.cost) else emptyList()
-            else -> listOf(cost)
-        }
-    }.let(::flattenComposites)
+    ): List<AdditionalCost> {
+        val withChoices = flattenComposites(flattenComposites(costs).map { cost ->
+            if (cost !is AdditionalCost.Choice) cost
+            else cost.choiceSlot?.let { choices[it] }?.let { cost.options.getOrNull(it) }
+                ?: cost.options.firstOrNull { selectionSupplied(it, payment) }
+                ?: cost.options.firstOrNull { canPay(state, it, playerId, costHandler) }
+                ?: cost.options.first()
+        })
+        val taken = orPayHalvesTaken(withChoices, payment)
+        return withChoices.flatMapIndexed { i, cost ->
+            when (cost) {
+                is AdditionalCost.OrPay -> if (taken[i] == true) listOf(cost.cost) else emptyList()
+                else -> listOf(cost)
+            }
+        }.let(::flattenComposites)
+    }
 }

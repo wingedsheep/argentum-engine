@@ -61,7 +61,7 @@ internal object SelectionCostPayment {
         val xValue = (gameAction as? CastSpell)?.xValue ?: 0
         val primary = thresholdTap(state, gameAction, info, existing, order, intents)
             ?: plain(info, existing, order, xValue) ?: return gameAction
-        val payment = info.alsoRequired.fold(primary) { acc, extra -> plain(extra, acc, order, xValue) ?: acc }
+        val payment = info.alsoRequired.fold(primary) { acc, extra -> plain(extra, acc, order, xValue, alongside = true) ?: acc }
         return when (gameAction) {
             is CastSpell -> gameAction.copy(additionalCostPayment = payment)
             is ActivateAbility -> gameAction.copy(costPayment = payment)
@@ -126,7 +126,8 @@ internal object SelectionCostPayment {
         existing: AdditionalCostPayment,
         cheapestFirst: CandidateOrder,
         xValue: Int,
-    ): AdditionalCostPayment? = selection(info, existing, cheapestFirst, xValue)
+        alongside: Boolean = false,
+    ): AdditionalCostPayment? = selection(info, existing, cheapestFirst, xValue, alongside)
         ?.let { withFixedCounterRemovals(info, it, cheapestFirst) }
 
     /**
@@ -174,33 +175,47 @@ internal object SelectionCostPayment {
         existing: AdditionalCostPayment,
         cheapestFirst: CandidateOrder,
         xValue: Int,
-    ): AdditionalCostPayment? = when (info.costType) {
+        alongside: Boolean,
+    ): AdditionalCostPayment? {
+        // A further picker of the same cast ([alongside]) adds to the list the ones before it filled
+        // — escape's exile beside a printed one, a forage Food beside "sacrifice a creature" — and
+        // never names what they took. The first picker fills its list afresh, so paying an offer
+        // again doesn't pay it twice.
+        fun add(current: List<EntityId>, pick: (Set<EntityId>) -> List<EntityId>): List<EntityId> =
+            if (alongside) current + pick(current.toSet()) else pick(emptySet())
+        return when (info.costType) {
         "RemoveCounters" -> existing
         "Blight" -> existing.copy(blightTargets = info.validBlightTargets.take(1))
         // "Put a -1/-1 counter on a creature you control" (Lethal Sting): the cheapest creature takes it.
         "PutCounters" -> existing.copy(
             counterPlacementTargets = cheapestFirst.permanents(info.validCounterPlacementTargets).take(1)
         )
-        "Behold" -> existing.copy(beheldCards = info.validBeholdTargets.take(info.beholdCount))
+        "Behold" -> existing.copy(beheldCards = add(existing.beheldCards) { (info.validBeholdTargets - it).take(info.beholdCount) })
         // "Reveal an Elemental card from your hand" (Flamekin Bladewhirl): the cards stay in hand.
-        "RevealCard" -> existing.copy(revealedCards = info.validRevealTargets.take(info.revealCount))
+        "RevealCard" -> existing.copy(revealedCards = add(existing.revealedCards) { (info.validRevealTargets - it).take(info.revealCount) })
         "TapPermanents" -> existing.copy(
-            tappedPermanents = cheapestFirst.permanents(info.validTapTargets).take(info.tapCount)
+            tappedPermanents = add(existing.tappedPermanents) { cheapestFirst.permanents(info.validTapTargets - it).take(info.tapCount) }
         )
         // "Discard X cards" (Nahiri's Wrath): exactly the cast's announced X.
         "DiscardCard" -> existing.copy(
-            discardedCards = discards(
-                cheapestFirst.state, info, cheapestFirst.cardsInHand(info.validDiscardTargets),
-                if (info.countIsX) xValue else info.discardCount
-            )
+            discardedCards = add(existing.discardedCards) {
+                discards(
+                    cheapestFirst.state, info, cheapestFirst.cardsInHand(info.validDiscardTargets - it),
+                    if (info.countIsX) xValue else info.discardCount
+                )
+            }
         )
         "SacrificePermanent" -> existing.copy(
-            sacrificedPermanents = cheapestFirst.permanents(info.validSacrificeTargets).take(info.sacrificeCount)
+            sacrificedPermanents = add(existing.sacrificedPermanents) {
+                cheapestFirst.permanents(info.validSacrificeTargets - it).take(info.sacrificeCount)
+            }
         )
         "BouncePermanent" -> existing.copy(
-            bouncedPermanents = cheapestFirst.permanents(info.validBounceTargets).take(info.bounceCount)
+            bouncedPermanents = add(existing.bouncedPermanents) { cheapestFirst.permanents(info.validBounceTargets - it).take(info.bounceCount) }
         )
-        "ExileFromGraveyard" -> existing.copy(exiledCards = info.validExileTargets.take(info.exileMinCount))
+        "ExileFromGraveyard" -> existing.copy(
+            exiledCards = add(existing.exiledCards) { (info.validExileTargets - it).take(info.exileMinCount) }
+        )
         // "Tap any number of untapped creatures you control": every candidate when the spell scales
         // with the count (Burn at the Stake's three damage per creature tapped), else only the floor.
         "TapVariable" -> {
@@ -214,6 +229,7 @@ internal object SelectionCostPayment {
                 .take(if (info.countIsX) xValue else info.sacrificeCount)
         )
         else -> null
+        }
     }
 
     /**

@@ -124,6 +124,8 @@ internal object SacrificeCostKind : SpellCostKind<CostAtom.Sacrifice> {
 
     override fun selectionCount(cost: CostAtom.Sacrifice) = cost.selectionCount
 
+    override fun draws(cost: CostAtom.Sacrifice): List<Draw> = listOf(mapOf(PaymentChannel.SACRIFICED to cost.count))
+
     override fun present(env: SpellCostEnumeration, cost: CostAtom.Sacrifice, candidates: List<EntityId>) =
         "Sacrifice" to AdditionalCostData(
             description = cost.leadingDescription,
@@ -231,6 +233,9 @@ internal object DiscardCostKind : SpellCostKind<CostAtom.Discard> {
 
     override fun selectionCount(cost: CostAtom.Discard) = cost.selectionCount
 
+    override fun draws(cost: CostAtom.Discard): List<Draw> =
+        if (cost.random) NO_DRAWS else listOf(mapOf(PaymentChannel.DISCARDED to cost.count))
+
     override fun present(env: SpellCostEnumeration, cost: CostAtom.Discard, candidates: List<EntityId>) =
         "Discard" to AdditionalCostData(
             description = cost.leadingDescription,
@@ -327,6 +332,8 @@ internal object ExileFromCostKind : SpellCostKind<CostAtom.ExileFrom> {
         env.costUtils.findExileTargets(env.state, env.playerId, cost, excludeSelfId = env.castCardId)
 
     override fun selectionCount(cost: CostAtom.ExileFrom) = cost.selectionCount
+
+    override fun draws(cost: CostAtom.ExileFrom): List<Draw> = listOf(mapOf(PaymentChannel.EXILED to cost.count))
 
     // Exile costs identify their source zone so the client opens the matching picker instead of
     // assuming every exile payment comes from the graveyard.
@@ -450,6 +457,8 @@ internal object CollectEvidenceCostKind : SpellCostKind<CostAtom.CollectEvidence
 
     override fun selectionCount(cost: CostAtom.CollectEvidence) = cost.selectionCount
 
+    override fun draws(cost: CostAtom.CollectEvidence): List<Draw> = listOf(mapOf(PaymentChannel.EXILED to null))
+
     override fun canPayFrom(env: SpellCostEnumeration, cost: CostAtom.CollectEvidence, candidates: List<EntityId>) =
         CollectEvidenceResolver.canCollect(
             env.state, env.playerId,
@@ -532,6 +541,8 @@ internal object ExileFromGraveyardForTotalCostKind : SpellCostKind<CostAtom.Exil
 
     override fun selectionCount(cost: CostAtom.ExileFromGraveyardForTotal) = cost.selectionCount
 
+    override fun draws(cost: CostAtom.ExileFromGraveyardForTotal): List<Draw> = listOf(mapOf(PaymentChannel.EXILED to null))
+
     override fun canPayFrom(env: SpellCostEnumeration, cost: CostAtom.ExileFromGraveyardForTotal, candidates: List<EntityId>) =
         GraveyardTotalExileResolver
             .canPay(env.state, env.playerId, cost.measure, cost.minTotal, cost.filter, excludeCardId = env.castCardId, predicateEvaluator = env.predicateEvaluator)
@@ -603,6 +614,8 @@ internal object TapPermanentsCostKind : SpellCostKind<CostAtom.TapPermanents> {
         )
 
     override fun selectionCount(cost: CostAtom.TapPermanents) = cost.selectionCount
+
+    override fun draws(cost: CostAtom.TapPermanents): List<Draw> = listOf(mapOf(PaymentChannel.TAPPED to cost.count))
 
     override fun present(env: SpellCostEnumeration, cost: CostAtom.TapPermanents, candidates: List<EntityId>) =
         "Tap" to AdditionalCostData(
@@ -680,6 +693,8 @@ internal object ReturnToHandCostKind : SpellCostKind<CostAtom.ReturnToHand> {
         env.costUtils.findAbilityBounceTargets(env.state, env.playerId, cost.filter, cost.youControl)
 
     override fun selectionCount(cost: CostAtom.ReturnToHand) = cost.selectionCount
+
+    override fun draws(cost: CostAtom.ReturnToHand): List<Draw> = listOf(mapOf(PaymentChannel.BOUNCED to cost.count))
 
     override fun present(env: SpellCostEnumeration, cost: CostAtom.ReturnToHand, candidates: List<EntityId>) =
         "Return to hand" to AdditionalCostData(
