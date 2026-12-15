@@ -12,7 +12,6 @@ import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.CostHandler
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.ZoneEntryOptions
-import com.wingedsheep.engine.handlers.costs.ForageCostResolver
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.bend.BendEvents
 import com.wingedsheep.engine.handlers.effects.life.LifePaymentService
@@ -184,14 +183,9 @@ internal class CastCostPayer(
         if (isEmergeCast) payEmergeSacrifice(ledger)
         val manaSpent = recordManaSpent(ledger, paymentResult)
 
-        // Forage from a graveyard via MayCastCreaturesFromGraveyardWithForageComponent (e.g.,
-        // Osteomancer Adept). See payGraveyardForage.
-        val isForageCast = zoneResolver.hasMayCastCreaturesFromGraveyardWithForage(
-            ledger.state, action.playerId, action.cardId, cardComponent
-        ) && action.cardId in ledger.state.getZone(ZoneKey(action.playerId, Zone.GRAVEYARD))
-        if (isForageCast) {
-            payGraveyardForage(ledger)?.let { return CastPaymentOutcome.Failed(it) }
-        }
+        // Cast from a graveyard through a forage permission (Osteomancer Adept): its forage was paid
+        // with the other additional costs ([CastAdditionalCosts.owedAdditionalCosts]).
+        val isForageCast = additionalCosts.isForageCast(ledger.state, action)
         payGraveyardLifeCost(ledger)
         payTargetLifeTaxes(ledger)
 
@@ -223,9 +217,15 @@ internal class CastCostPayer(
             ledger.events.addAll(paymentEvents)
         }
         val submitted = ledger.action.additionalCostPayment != null
-        for (cost in costs) {
+        // Split before anything is paid: which objects a cost accepts is judged on the board the
+        // payment was chosen on.
+        val shares = SpellCosts.shares(SpellCostCheck(ledger.state, ledger.action, costHandler, predicateEvaluator), costs)
+        for ((i, cost) in costs.withIndex()) {
             if (!submitted && !SpellCosts.paysUnprompted(cost)) continue
-            SpellCosts.pay(ledger, cost)?.let { return it }
+            ledger.share = shares[i]
+            val error = SpellCosts.pay(ledger, cost)
+            ledger.share = null
+            error?.let { return it }
         }
         return null
     }
@@ -364,31 +364,6 @@ internal class CastCostPayer(
             }
         }
         return manaSpent
-    }
-
-    /**
-     * Forage paid to cast a creature from a graveyard (Osteomancer Adept). The spell being cast is
-     * excluded from the exile pool — it has left the graveyard for the stack and can't be one of the
-     * three cards it exiles to pay for itself. The player's mode + card/Food choice (when supplied
-     * via additionalCostPayment) is honored; otherwise a legal mode is auto-paid. See
-     * [ForageCostResolver].
-     */
-    private fun payGraveyardForage(ledger: SpellCostLedger): String? {
-        val action = ledger.action
-        return when (val forageResult = ForageCostResolver.pay(
-            zones,
-            ledger.state, action.playerId,
-            exileChoices = action.additionalCostPayment?.exiledCards ?: emptyList(),
-            sacrificeChoices = action.additionalCostPayment?.sacrificedPermanents ?: emptyList(),
-            excludeCardId = action.cardId,
-        )) {
-            is ForageCostResolver.Result.Success -> {
-                ledger.state = forageResult.state
-                ledger.events.addAll(forageResult.events)
-                null
-            }
-            is ForageCostResolver.Result.Failure -> forageResult.reason
-        }
     }
 
     /**

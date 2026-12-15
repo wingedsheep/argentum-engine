@@ -61,6 +61,7 @@ internal class CastCostTotaller(
     private val zoneResolver: CastZoneResolver,
     private val predicateEvaluator: PredicateEvaluator,
 ) {
+    private val additionalCosts = CastAdditionalCosts(cardRegistry, costCalculator, zoneResolver, predicateEvaluator)
 
     /**
      * Whether a runtime cast tax owes on this cast. A tax tied to a permission ("costs {8} more to
@@ -101,6 +102,7 @@ internal class CastCostTotaller(
             CostLegs.paidBy(
                 CastCharacteristics.scriptForCast(cardDef, action).additionalCosts,
                 action.additionalCostPayment, action.additionalCostChoices,
+                owed = additionalCosts.owedAdditionalCosts(state, action, cardDef),
             )
         )
         var effectiveCost = baseCost(state, action, cardDef, cardComponent, playForFree, castingFromCommandZone, calc)

@@ -13,6 +13,9 @@ import com.wingedsheep.engine.mechanics.FlashbackGrants
 import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.ZoneKey
+import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.engine.state.components.identity.PlayWithAdditionalCostComponent
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.AdditionalCost
@@ -173,6 +176,18 @@ class CastAdditionalCosts(
         // Falco Spara: a costed cast-from-top permission's additional cost ("by removing a counter
         // from a creature you control"), owed only when it is the permission the cast goes through.
         zoneResolver.topOfLibraryGrantAdditionalCost(state, action.playerId, action.cardId)?.let { add(it) }
+
+        // Osteomancer Adept: a creature cast from a graveyard "by foraging in addition to paying
+        // their other costs". Owed beside the printed costs, so a Food sacrificed for it is told
+        // apart from a creature the spell's own "sacrifice a creature" takes (Bayou Groff).
+        if (isForageCast(state, action)) add(AdditionalCost.Forage)
+    }
+
+    /** Whether [action] casts a creature card from its graveyard through a forage permission. */
+    fun isForageCast(state: GameState, action: CastSpell): Boolean {
+        val card = state.getEntity(action.cardId)?.get<CardComponent>() ?: return false
+        return zoneResolver.hasMayCastCreaturesFromGraveyardWithForage(state, action.playerId, action.cardId, card) &&
+            action.cardId in state.getZone(ZoneKey(action.playerId, Zone.GRAVEYARD))
     }
 
 }

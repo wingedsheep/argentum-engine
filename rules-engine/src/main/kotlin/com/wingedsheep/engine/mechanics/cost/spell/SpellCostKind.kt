@@ -80,6 +80,13 @@ interface SpellCostKind<in C : Any> {
      */
     fun selectionSupplied(cost: C, payment: AdditionalCostPayment): Boolean = false
 
+    /**
+     * The ways [cost] can be paid, as what each takes from the payment lists other costs of the same
+     * cast may also fill ([PaymentChannel]). [SharedPayment] splits a list two costs share by them;
+     * a cost no other cost shares a list with keeps reading the whole payment.
+     */
+    fun draws(cost: C): List<Draw> = NO_DRAWS
+
     /** Rejects an illegal submitted payment for [cost] (CR 601.2h); null when it is legal. */
     fun validate(check: SpellCostCheck, cost: C): String? = null
 
@@ -110,9 +117,14 @@ class SpellCostCheck(
     val action: CastSpell,
     val costHandler: CostHandler,
     val predicateEvaluator: PredicateEvaluator,
+    /** This cost's share of a payment list it shares with another cost ([SharedPayment]). */
+    private val share: AdditionalCostPayment? = null,
 ) {
     val playerId: EntityId get() = action.playerId
-    val payment: AdditionalCostPayment? get() = action.additionalCostPayment
+    val payment: AdditionalCostPayment? get() = share ?: action.additionalCostPayment
+
+    /** The same check, reading [share] as the cost's payment. */
+    fun sharing(share: AdditionalCostPayment?) = SpellCostCheck(state, action, costHandler, predicateEvaluator, share)
 }
 
 /** Where a spell's additional costs are enumerated: the payer, the card being cast, and the finders. */
@@ -202,8 +214,14 @@ class SpellCostLedger(
 ) {
     val playerId: EntityId get() = action.playerId
 
+    /**
+     * The cost being paid's share of a payment list it shares with another cost ([SharedPayment]),
+     * set by the payer around each [SpellCostKind.pay]; null reads the whole submitted payment.
+     */
+    var share: AdditionalCostPayment? = null
+
     /** The submitted payment; [SpellCostKind.pay] is only called when there is one. */
-    val payment: AdditionalCostPayment get() = action.additionalCostPayment ?: AdditionalCostPayment.NONE
+    val payment: AdditionalCostPayment get() = share ?: action.additionalCostPayment ?: AdditionalCostPayment.NONE
 
     val sacrificedSnapshots = mutableListOf<EntitySnapshot>()
     var exiledCardCount = 0

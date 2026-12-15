@@ -486,14 +486,36 @@ internal object ForageCostKind : SpellCostKind<AdditionalCost.Forage> {
     override fun enumerate(env: SpellCostEnumeration, cost: AdditionalCost.Forage, offer: SpellCostOffer) =
         ForageCostResolver.canPay(env.state, env.playerId)
 
+    // Three cards from the graveyard, or one Food — what a forage cast's printed costs leave it.
+    override fun draws(cost: AdditionalCost.Forage): List<Draw> = listOf(
+        mapOf(PaymentChannel.EXILED to ForageCostResolver.EXILE_COUNT),
+        mapOf(PaymentChannel.SACRIFICED to 1),
+    )
+
+    // A submitted choice must be a forage: three other cards from the caster's graveyard, or a Food
+    // they control. No choice at all is the engine-direct cast, which [pay] auto-pays.
+    override fun validate(check: SpellCostCheck, cost: AdditionalCost.Forage): String? {
+        val payment = check.payment ?: return null
+        val exiled = payment.exiledCards
+        val sacrificed = payment.sacrificedPermanents
+        if (exiled.isEmpty() && sacrificed.isEmpty()) return null
+        val candidates = ForageCostResolver.candidates(check.state, check.playerId, excludeCardId = check.action.cardId)
+        val exiles = exiled.size == ForageCostResolver.EXILE_COUNT && exiled.toSet().size == exiled.size &&
+            exiled.all { it in candidates.exileCards }
+        val sacrifices = sacrificed.size == 1 && sacrificed.single() in candidates.foods
+        return if (exiles || sacrifices) null else "To forage, exile three other cards from your graveyard or sacrifice a Food"
+    }
+
     // Honors the player's mode + card/Food choice, falling back to a legal auto-payment otherwise.
-    // The spell is cast from hand here, so it's not in the exile pool — no exclusion needed.
+    // The spell being cast (from a graveyard, under Osteomancer Adept) can't be one of the three
+    // cards it exiles to pay for itself.
     override fun pay(ledger: SpellCostLedger, cost: AdditionalCost.Forage): String? =
         when (val forageResult = ForageCostResolver.pay(
             ledger.zones,
             ledger.state, ledger.playerId,
             exileChoices = ledger.payment.exiledCards,
             sacrificeChoices = ledger.payment.sacrificedPermanents,
+            excludeCardId = ledger.action.cardId,
         )) {
             is ForageCostResolver.Result.Success -> {
                 ledger.state = forageResult.state

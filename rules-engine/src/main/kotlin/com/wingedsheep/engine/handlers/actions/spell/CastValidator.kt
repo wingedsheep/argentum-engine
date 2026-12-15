@@ -783,7 +783,9 @@ internal class CastValidator(
         val check = SpellCostCheck(state, action, costHandler, predicateEvaluator)
         val reduced = SpellCosts.reduceAlternatives(announcedCosts, state, action.playerId,
             action.additionalCostPayment, costHandler, action.additionalCostChoices)
-        reduced.firstNotNullOfOrNull { SpellCosts.validate(check, it) }?.let { return it }
+        SpellCosts.sharedPaymentError(reduced, action.additionalCostPayment)?.let { return it }
+        val shares = SpellCosts.shares(check, reduced)
+        reduced.withIndex().firstNotNullOfOrNull { (i, cost) -> SpellCosts.validate(check.sharing(shares[i]), cost) }?.let { return it }
         val totalLife = reduced.sumOf { SpellCosts.lifeToPay(check, it) }
         if (!state.canPayLife(action.playerId, totalLife, LifePaymentPurpose.CAST_SPELL)) return "Cannot pay combined additional life costs"
         return null

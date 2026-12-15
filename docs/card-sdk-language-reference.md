@@ -901,7 +901,8 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   and payment honors that choice, only auto-paying a legal mode when none was supplied (AI /
   engine-direct). Used as an activated/mana-ability cost (Camellia, Thornvault Forager), a modal
   additional cost (Feed the Cycle), and the graveyard-cast permission (Osteomancer Adept, where the
-  card being cast is excluded from the exile pool). For a "you may forage" *effect* (not a cost) use
+  card being cast is excluded from the exile pool and forage is owed beside the card's printed
+  additional costs). For a "you may forage" *effect* (not a cost) use
   `Patterns.Mechanic.forage(afterEffect?)` instead. Every one of these paths emits the foraged event
   that fires `Triggers.you.forages()` — the cost forms from `ForageCostResolver.pay`, the effect
   form from a marker inside each of its modes — so no context can forage without the payoffs seeing
@@ -1254,7 +1255,12 @@ Several `additionalCost(...)` calls on one card are all owed (CR 601.2h) — "di
 a creature" is `additionalCost(Costs.additional.DiscardCards())` plus
 `additionalCost(Costs.additional.SacrificePermanent(GameObjectFilter.Creature))` (Ruthless Disposal). The
 cast action advertises the first selection cost as `additionalCostInfo` and the rest in its
-`alsoRequired` list; the client prompts each picker in turn.
+`alsoRequired` list; the client prompts each picker in turn. Two pickers that fill the same
+`additionalCostPayment` list (escape's "exile three other cards" beside Soaring Stoneglider's "exile
+two cards from your graveyard", a forage Food beside Bayou Groff's "sacrifice a creature") each append
+their picks, and a later picker doesn't offer what an earlier one took. The engine splits the list
+among the costs that draw from it (`SharedPayment`, each kind's `draws`): each cost validates and pays
+only its own share, and one object named for two costs is rejected.
 
 - `Costs.additional.SacrificePermanent(filter = Any, count = 1)` — sacrifice exactly `count` distinct
   matching permanents you control as a casting cost. Extra selections and repeated entities are rejected
@@ -1413,8 +1419,10 @@ cast action advertises the first selection cost as `additionalCostInfo` and the 
   cost as a whole is always payable. Which leg was taken is recovered at payment time from **which
   `additionalCostPayment` field the client populated**, so `cost` must be a selection-carrying cost
   — a `Behold`, or an atom cost over `Sacrifice` / `Discard` / `ExileFrom` / `TapPermanents` /
-  `ReturnToHand` / `RevealFromHand` — and must not share its field with another additional cost on
-  the same card.
+  `ReturnToHand` / `RevealFromHand`. When another cost of the cast fills the same field (an escape
+  or forage cost beside the either/or), the leg counts as taken only when the field holds the leg's
+  objects on top of the other cost's (`SpellCosts.orPayHalvesTaken`); two either/ors printed on one
+  card that share a field remain unsupported.
   `CastSpellHandler.reduceCostAlternatives` then rewrites the whole cost to that plain leg cost (leg
   paid) or drops it (pay path), so validation, payment, LKI snapshots, behold's pipeline storage and
   discard tracking (CR 701.8) reuse the leg's own paths verbatim. `BlightOrPay` stays a separate

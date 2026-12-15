@@ -391,6 +391,52 @@ export function dropXCountPickerAtZero(
   return phases.filter((p) => !(p.type === 'costPayment' && (p.costIndex ?? 0) === 0))
 }
 
+/**
+ * The `additionalCostPayment` list a cast's cost picker of [costType] fills. Every picker of the cast
+ * that fills the same list appends to it (see `mergeResult`), and a later one doesn't offer what an
+ * earlier one took.
+ */
+type CastCostListField =
+  | 'tappedPermanents'
+  | 'discardedCards'
+  | 'bouncedPermanents'
+  | 'exiledCards'
+  | 'revealedCards'
+  | 'beheldCards'
+  | 'blightTargets'
+  | 'counterPlacementTargets'
+  | 'sacrificedPermanents'
+
+export function castCostPaymentField(costType: string): CastCostListField {
+  switch (costType) {
+    case 'TapPermanents':
+    case 'TapForCostReduction':
+      return 'tappedPermanents'
+    case 'DiscardCard':
+      return 'discardedCards'
+    case 'BouncePermanent':
+      return 'bouncedPermanents'
+    case 'ExileFromGraveyard':
+    case 'ExileFromHand':
+    case 'ExileFromStack':
+    case 'CollectEvidence':
+    case 'ExileForTotal':
+      return 'exiledCards'
+    case 'RevealCard':
+      return 'revealedCards'
+    case 'Behold':
+    case 'ChooseEntity':
+      return 'beheldCards'
+    case 'Blight':
+    case 'BlightVariable':
+      return 'blightTargets'
+    case 'PutCounters':
+      return 'counterPlacementTargets'
+    default:
+      return 'sacrificedPermanents'
+  }
+}
+
 export function mergeResult(
   action: GameAction,
   actionInfo: LegalActionInfo,
@@ -593,32 +639,14 @@ export function mergeResult(
           const casualtyCreature = selectedTargets[0]
           return casualtyCreature ? { ...action, casualtyCreature } : action
         }
-        const fieldUpdate =
-          costType === 'TapPermanents' || costType === 'TapForCostReduction'
-            ? { tappedPermanents: selectedTargets }
-            : costType === 'DiscardCard'
-              ? { discardedCards: selectedTargets }
-              : costType === 'BouncePermanent'
-                ? { bouncedPermanents: selectedTargets }
-                : costType === 'ExileFromGraveyard' || costType === 'ExileFromHand' ||
-                    costType === 'ExileFromStack' ||
-                    costType === 'CollectEvidence' ||
-                    costType === 'ExileForTotal'
-                  ? { exiledCards: selectedTargets }
-                  : costType === 'RevealCard'
-                    ? { revealedCards: selectedTargets }
-                    : costType === 'Behold' || costType === 'ChooseEntity'
-                      ? { beheldCards: selectedTargets }
-                      : costType === 'Blight' || costType === 'BlightVariable'
-                        ? { blightTargets: selectedTargets }
-                        : costType === 'PutCounters'
-                          ? { counterPlacementTargets: selectedTargets }
-                          : { sacrificedPermanents: selectedTargets }
-        // Spread the existing additionalCostPayment so prior phases' fields
-        // (e.g. `blightAmount` from a preceding BlightVariable phase) survive.
+        // Two pickers of one cast can fill the same list — escape's "exile three other cards"
+        // beside a printed "exile two cards from your graveyard" — so each appends its picks; the
+        // engine splits the list among the costs. Spread the existing additionalCostPayment so
+        // prior phases' fields (e.g. `blightAmount` from a preceding BlightVariable phase) survive.
+        const field = castCostPaymentField(costType)
         const additionalCostPayment = {
           ...action.additionalCostPayment,
-          ...fieldUpdate,
+          [field]: [...(action.additionalCostPayment?.[field] ?? []), ...selectedTargets],
         }
         return { ...action, additionalCostPayment }
       }
@@ -1264,6 +1292,12 @@ export function enterPhase(
           break
         default:
           return
+      }
+
+      // An earlier picker of this cast that fills the same list already took these.
+      if (action.type === 'CastSpell') {
+        const taken = new Set(action.additionalCostPayment?.[castCostPaymentField(costType)] ?? [])
+        if (taken.size > 0) validTargets = validTargets.filter((id) => !taken.has(id))
       }
 
       store.startTargeting({

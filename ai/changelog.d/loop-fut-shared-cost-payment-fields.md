@@ -1,0 +1,1 @@
+- #PR Pays a cast whose costs share a payment list (an escaping Soaring Stoneglider's two exiles, a foraged Bayou Groff's Food and creature) with every picker's objects, none twice, instead of the last picker's alone.
