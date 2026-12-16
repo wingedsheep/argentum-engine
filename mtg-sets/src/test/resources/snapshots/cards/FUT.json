@@ -3694,6 +3694,35 @@
     ]
 }
 
+// Imperiosaur
+{
+    "name": "Imperiosaur",
+    "manaCost": "{2}{G}{G}",
+    "typeLine": "Creature — Dinosaur",
+    "oracleText": "Spend only mana produced by basic lands to cast this spell.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "script": {
+        "castManaSources": {
+            "cardPredicates": [
+                "IsBasicLand"
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "145",
+        "rarity": "UNCOMMON",
+        "artist": "Lars Grant-West",
+        "flavorText": "\"An ancient, powerful force has overtaken the valley. I sympathize for its former inhabitants, but I rejoice for the land itself.\"\n—Olanti, Muraganda druid",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/c/3c5136f8-1616-4463-8aa7-122cde6dcddb.jpg?1783943096"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Infiltrator il-Kor
 {
     "name": "Infiltrator il-Kor",

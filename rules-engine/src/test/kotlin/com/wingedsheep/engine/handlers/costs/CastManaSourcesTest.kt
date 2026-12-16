@@ -50,9 +50,21 @@ class CastManaSourcesTest : FunSpec({
         activatedAbility { cost = Costs.Tap; effect = Effects.AddMana(Color.GREEN, 1); manaAbility = true }
     }
 
+    val basic = card("Source Test Basic") {
+        typeLine = "Basic Land"
+        activatedAbility { cost = Costs.Tap; effect = Effects.AddMana(Color.GREEN, 1); manaAbility = true }
+    }
+    val basicFed = card("Basic-Fed Saurian") {
+        manaCost = "{1}"
+        typeLine = "Creature — Dinosaur"
+        power = 5
+        toughness = 5
+        castManaSources = GameObjectFilter.BasicLand
+    }
+
     fun driver(): GameTestDriver {
         val d = GameTestDriver()
-        d.registerCards(TestCards.all + listOf(superion, dork, land, rock))
+        d.registerCards(TestCards.all + listOf(superion, dork, land, rock, basic, basicFed))
         d.initMirrorMatch(deck = Deck.of("Forest" to 40), startingLife = 20)
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
         return d
@@ -129,5 +141,24 @@ class CastManaSourcesTest : FunSpec({
         (offer(d, you, spell)?.affordable ?: false) shouldBe false
         d.submit(CastSpell(you, spell)).error shouldNotBe null
         d.stackSize shouldBe 0
+    }
+
+    // Imperiosaur: the floating pool is judged by the supertypes its source had as it made the mana,
+    // so a tapped basic land's mana pays and a nonbasic land's stays behind.
+    test("basic lands only: floating basic mana pays it, a nonbasic land's mana stays in the pool") {
+        val d = driver()
+        val you = d.activePlayer!!
+        val spell = d.putCardInHand(you, "Basic-Fed Saurian")
+        val b = d.putPermanentOnBattlefield(you, "Source Test Basic")
+        val l = d.putPermanentOnBattlefield(you, "Source Test Land")
+        tap(d, you, l, land)
+        d.submit(CastSpell(you, spell, paymentStrategy = PaymentStrategy.FromPool)).error shouldNotBe null
+        d.stackSize shouldBe 0
+
+        tap(d, you, b, basic)
+        d.submit(CastSpell(you, spell, paymentStrategy = PaymentStrategy.FromPool)).error shouldBe null
+        d.stackSize shouldBe 1
+        pool(d, you).green shouldBe 1
+        pool(d, you).manaUnits.map { it.source.sourceId } shouldBe listOf(l)
     }
 })
