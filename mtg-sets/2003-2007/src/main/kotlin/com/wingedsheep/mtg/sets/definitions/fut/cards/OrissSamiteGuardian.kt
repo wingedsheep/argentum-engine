@@ -21,7 +21,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * battlefield is never a candidate and "another" holds automatically (same shape as Skoa,
  * Embermage). "Creatures that player controls can't attack" is a rule-modifying effect (CR 611.2c),
  * so [Effects.CantAttackGroup] installs it over a live filter: the targeted player is pinned at
- * resolution, and a creature that player gains or casts later this turn can't attack either.
+ * resolution, and a creature that player gains later this turn can't attack either.
  */
 val OrissSamiteGuardian = card("Oriss, Samite Guardian") {
     manaCost = "{1}{W}{W}"

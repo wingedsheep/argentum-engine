@@ -805,9 +805,9 @@ internal object ExpiringGrantWindow {
      *    stays tapped through our next turn (it can neither attack now nor block us then), so any
      *    step of their turn is a window; on ours, only before blocks.
      *  - **Can't cast spells** ("target player can't cast spells this turn", Oriss, Samite
-     *    Guardian's Grandeur) — on the banned player's own turn before their end step, while their
-     *    main phases (or what is left of them) are still ahead, or in a main phase of ours, where it
-     *    keeps them from answering what we cast next. Their end step or our combat buys nothing.
+     *    Guardian's Grandeur) — before the end step of the banned player's own turn, while their
+     *    main phases (or what is left of them) are still ahead, or of ours, where it keeps them from
+     *    answering what we cast or attack with next. An end step buys nothing.
      *  - **A group can't attack** ("creatures that player controls can't attack this turn") — the
      *    can't-attack window over a whole side: an opponent's turn before attackers are declared,
      *    with a creature that could attack. On our own turn it can only bench our attackers.
@@ -924,11 +924,9 @@ internal object ExpiringGrantWindow {
 
     /** Whether "[banned] can't cast spells this turn" still denies them something — see [restrictionHasNoWindow]. */
     private fun castBanHasWindow(state: GameState, playerId: EntityId, banned: EntityId): Boolean =
-        if (state.isActiveTurnFor(banned)) state.step !in TURN_ENDING
-        else state.isActiveTurnFor(playerId) && state.step.phase in MAIN_PHASES
+        (state.isActiveTurnFor(banned) || state.isActiveTurnFor(playerId)) && state.step !in TURN_ENDING
 
     private val TURN_ENDING = setOf(Step.END, Step.CLEANUP)
-    private val MAIN_PHASES = setOf(Phase.PRECOMBAT_MAIN, Phase.POSTCOMBAT_MAIN)
 
     /** What one restriction of [restrictionShape] keeps the permanent (or player) from doing this turn. */
     private enum class Restriction { CANT_ATTACK, CANT_BLOCK, MUST_BLOCK, TAPPED_AND_LOCKED, CANT_CAST }
