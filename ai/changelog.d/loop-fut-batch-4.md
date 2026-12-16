@@ -1,0 +1,1 @@
+- #5292 Hangs Auras that grant poisonous (Snake Cult Initiation) on its own creatures, casts Auras with a destroy-the-host upkeep mode (Quiet Disrepair) on the opponent's permanents, and aims exile-to-library shuffles (Riftsweeper) at the opponent's exiled cards

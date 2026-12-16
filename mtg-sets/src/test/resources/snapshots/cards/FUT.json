@@ -582,6 +582,124 @@
     ]
 }
 
+// Baru, Fist of Krosa
+{
+    "name": "Baru, Fist of Krosa",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Legendary Creature — Human Druid",
+    "oracleText": "Whenever a Forest enters, green creatures you control get +1/+1 and gain trample until end of turn.\nGrandeur — Discard another card named Baru, Fist of Krosa: Create an X/X green Wurm creature token, where X is the number of lands you control.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Baru, Fist of Krosa:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land Forest",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature green ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "toughnessModifier": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": "IterationEntity"
+                            },
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "TRAMPLE",
+                                "target": "IterationEntity"
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "Whenever a Forest enters, green creatures you control get +1/+1 and gain trample until end of turn."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Baru, Fist of Krosa:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomDiscard",
+                        "filter": {
+                            "cardPredicates": [
+                                {
+                                    "type": "NameEquals",
+                                    "name": "Baru, Fist of Krosa"
+                                }
+                            ]
+                        }
+                    }
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 0,
+                    "toughness": 0,
+                    "colors": [
+                        "GREEN"
+                    ],
+                    "creatureTypes": [
+                        "Wurm"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/6/4/6476a5e8-938d-4ca8-bb45-725ab1bd4a38.jpg?1796042258",
+                    "dynamicPower": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "land"
+                    },
+                    "dynamicToughness": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "land"
+                    }
+                },
+                "descriptionOverride": "Grandeur — Discard another card named Baru, Fist of Krosa: Create an X/X green Wurm creature token, where X is the number of lands you control."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "142",
+        "rarity": "RARE",
+        "artist": "Lucio Parrillo",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/a/1a74fcde-7685-402c-9b2a-245aa75d75c1.jpg?1783943096",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "The first ability triggers when a Forest enters under any player's control, but only your creatures get the bonus."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "The size of the Wurm token is determined when the activated ability resolves. It won't change as the number of lands you control changes."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Bitter Ordeal
 {
     "name": "Bitter Ordeal",
@@ -1112,6 +1230,51 @@
     ]
 }
 
+// Centaur Omenreader
+{
+    "name": "Centaur Omenreader",
+    "manaCost": "{3}{G}",
+    "typeLine": "Snow Creature — Centaur Shaman",
+    "oracleText": "As long as this creature is tapped, creature spells you cast cost {2} less to cast.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": {
+                    "type": "YouCast",
+                    "filter": "creature"
+                },
+                "modification": {
+                    "type": "ReduceGenericBy",
+                    "source": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                },
+                "gating": {
+                    "type": "OnlyIf",
+                    "condition": {
+                        "type": "EntityMatches",
+                        "entity": "Self",
+                        "filter": "tapped"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "143",
+        "rarity": "UNCOMMON",
+        "artist": "Justin Sweet",
+        "flavorText": "The wisdom of the omenreaders is legendary. Creatures travel for miles through icy peril to seek their counsel.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/8/5807814f-7b18-431a-8031-898ff70ad69f.jpg?1783943096"
+    }
+}
+
 // Chronomantic Escape
 {
     "name": "Chronomantic Escape",
@@ -1448,6 +1611,61 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Cyclical Evolution
+{
+    "name": "Cyclical Evolution",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Target creature gets +3/+3 until end of turn. Exile Cyclical Evolution with three time counters on it.\nSuspend 3—{2}{G} (Rather than cast this card from your hand, you may pay {2}{G} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)",
+    "keywords": [
+        "SUSPEND"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Suspend",
+            "cost": "{2}{G}",
+            "timeCounters": 3
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "ModifyStats",
+            "powerModifier": {
+                "type": "Fixed",
+                "amount": 3
+            },
+            "toughnessModifier": {
+                "type": "Fixed",
+                "amount": 3
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ],
+        "selfExileOnResolve": true,
+        "selfExileTimeCounters": 3
+    },
+    "metadata": {
+        "collectorNumber": "125",
+        "rarity": "UNCOMMON",
+        "artist": "Matt Cavotta",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/2/f2b2fa14-b08b-4cb9-bd77-c9da1dfa91d4.jpg?1783943100"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -3152,6 +3370,77 @@
     ]
 }
 
+// Heartwood Storyteller
+{
+    "name": "Heartwood Storyteller",
+    "manaCost": "{1}{G}{G}",
+    "typeLine": "Creature — Treefolk",
+    "oracleText": "Whenever a player casts a noncreature spell, each of that player's opponents may draw a card.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Heartwood Storyteller:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsNoncreature"
+                        ]
+                    },
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "TriggeringPlayer"
+                    },
+                    "body": {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.Players",
+                            "players": "EachOpponent"
+                        },
+                        "body": {
+                            "type": "Gated",
+                            "gate": "Gate.MayDecide",
+                            "then": {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            }
+                        }
+                    }
+                },
+                "descriptionOverride": "Whenever a player casts a noncreature spell, each of that player's opponents may draw a card."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "127",
+        "rarity": "RARE",
+        "artist": "Anthony S. Waters",
+        "flavorText": "His roots reach deep, nurtured not by soil and rain, but by millennia of experience.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/2/a2216497-ce38-41fe-bde9-e8066df36d60.jpg?1783943100",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "An ability that triggers when a player casts a spell resolves before the spell that caused it to trigger. It resolves even if that spell is countered."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Homing Sliver
 {
     "name": "Homing Sliver",
@@ -4217,6 +4506,85 @@
     ]
 }
 
+// Llanowar Mentor
+{
+    "name": "Llanowar Mentor",
+    "manaCost": "{G}",
+    "typeLine": "Creature — Elf Spellshaper",
+    "oracleText": "{G}, {T}, Discard a card: Create a 1/1 green Elf Druid creature token named Llanowar Elves. It has \"{T}: Add {G}.\"",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Llanowar Mentor:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{G}"
+                            }
+                        },
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": "AtomDiscard"
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "GREEN"
+                    ],
+                    "creatureTypes": [
+                        "Elf",
+                        "Druid"
+                    ],
+                    "name": "Llanowar Elves",
+                    "imageUri": "https://cards.scryfall.io/normal/front/c/b/cbcb0668-e88c-4462-b079-34f140c0277e.jpg?1783927695",
+                    "activatedAbilities": [
+                        {
+                            "id": "Llanowar Mentor:1",
+                            "cost": "CostTap",
+                            "effect": {
+                                "type": "AddMana",
+                                "color": "GREEN"
+                            },
+                            "timing": "ManaAbility",
+                            "isManaAbility": true,
+                            "descriptionOverride": "{T}: Add {G}."
+                        }
+                    ]
+                },
+                "descriptionOverride": "{G}, {T}, Discard a card: Create a 1/1 green Elf Druid creature token named Llanowar Elves with \"{T}: Add {G}.\""
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "131",
+        "rarity": "UNCOMMON",
+        "artist": "Trevor Hairsine",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/2/b23f0074-40ad-4057-a672-42ed4f9564c0.jpg?1783943098",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Unlike the card Llanowar Elves, the token has no mana cost. Its mana value is 0."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Logic Knot
 {
     "name": "Logic Knot",
@@ -4790,6 +5158,62 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Magus of the Vineyard
+{
+    "name": "Magus of the Vineyard",
+    "manaCost": "{G}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "At the beginning of each player's first main phase, that player adds {G}{G}.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Magus of the Vineyard:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "PRECOMBAT_MAIN",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "TriggeringPlayer"
+                    },
+                    "body": {
+                        "type": "AddMana",
+                        "color": "GREEN",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 2
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "132",
+        "rarity": "RARE",
+        "artist": "Jim Murray",
+        "flavorText": "Battered and beaten by years of salt and claw, he never ceased to walk, and to seed. Only now, in this time of rebirth, do his seeds take root.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/3/03a9453c-09b2-4dbb-969a-369f5e78a90f.jpg?1783943098",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "This ability is not optional."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -6177,6 +6601,131 @@
     ]
 }
 
+// Quagnoth
+{
+    "name": "Quagnoth",
+    "manaCost": "{5}{G}",
+    "typeLine": "Creature — Beast",
+    "oracleText": "Split second (As long as this spell is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)\nShroud (This creature can't be the target of spells or abilities.)\nWhen a spell or ability an opponent controls causes you to discard this card, return it to your hand.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 5
+    },
+    "keywords": [
+        "SPLIT_SECOND",
+        "SHROUD"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Quagnoth:1",
+                "trigger": {
+                    "type": "DiscardEvent",
+                    "cause": "DiscardedByOpponentEffect"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": "Self",
+                    "destination": "Hand"
+                },
+                "descriptionOverride": "When a spell or ability an opponent controls causes you to discard this card, return it to your hand."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "150",
+        "rarity": "RARE",
+        "artist": "Thomas M. Baxa",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/3/335c3aa3-af89-44ce-955a-69e12d83175f.jpg?1783943094",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "If an effect of a spell or ability an opponent controls causes Quagnoth to be discarded, but Quagnoth moves from your hand directly to the Exile zone (due to Leyline of the Void, for example), the ability will trigger from that zone. It will return Quagnoth to your hand from that zone when it resolves."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "If an effect of a spell or ability an opponent controls causes Quagnoth to be discarded, but Quagnoth leaves its new zone after its ability triggers, the ability will have no effect when it resolves."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "If Quagnoth is discarded normally (it moves from your hand to your graveyard), its last ability triggers from your graveyard. If Yixlid Jailer is on the battlefield, it won't trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Quiet Disrepair
+{
+    "name": "Quiet Disrepair",
+    "manaCost": "{1}{G}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant artifact or enchantment\nAt the beginning of your upkeep, choose one —\n• Destroy enchanted permanent.\n• You gain 2 life.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Quiet Disrepair:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Modal",
+                    "modes": [
+                        {
+                            "effect": {
+                                "type": "MoveToZone",
+                                "target": "EnchantedPermanent",
+                                "destination": "Graveyard",
+                                "byDestruction": true
+                            },
+                            "description": "Destroy enchanted permanent"
+                        },
+                        {
+                            "effect": {
+                                "type": "GainLife",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                }
+                            },
+                            "description": "You gain 2 life"
+                        }
+                    ]
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "artifact|enchantment"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "134",
+        "artist": "Glen Angus",
+        "flavorText": "\"Artifice has always stood upon nature's shoulders. Let us watch nature take a turn.\"\n—Freyalise",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/4/541ce95e-5102-44fb-b74d-7469331ca9cc.jpg?1783943097",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "If you choose the \"destroy\" mode and Quiet Disrepair is moved to a different permanent while the ability is on the stack, the newly enchanted permanent will be destroyed when the ability resolves."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "If you choose the \"destroy\" mode and Quiet Disrepair leaves the battlefield while the ability is on the stack, the last permanent it enchanted will be destroyed."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Ramosian Revivalist
 {
     "name": "Ramosian Revivalist",
@@ -6235,6 +6784,52 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Ravaging Riftwurm
+{
+    "name": "Ravaging Riftwurm",
+    "manaCost": "{1}{G}{G}",
+    "typeLine": "Creature — Wurm",
+    "oracleText": "Kicker {4} (You may pay an additional {4} as you cast this spell.)\nVanishing 2 (This creature enters with two time counters on it. At the beginning of your upkeep, remove a time counter from it. When the last is removed, sacrifice it.)\nIf this creature was kicked, it enters with three additional time counters on it.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "VANISHING"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{4}"
+        },
+        {
+            "type": "Numeric",
+            "keyword": "VANISHING",
+            "n": 2
+        }
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "counterType": "TIME",
+                "count": 3,
+                "selfOnly": true,
+                "condition": "WasKicked"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "135",
+        "rarity": "UNCOMMON",
+        "artist": "Michael Phillippi",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/e/5e09949e-c8cd-4bb4-9ed4-699abbc7ad3c.jpg?1783943097"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -6421,6 +7016,70 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Riftsweeper
+{
+    "name": "Riftsweeper",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Elf Shaman",
+    "oracleText": "When this creature enters, choose target face-up exiled card. Its owner shuffles it into their library.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Riftsweeper:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Library",
+                    "placement": "Shuffled"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "statePredicates": [
+                                "IsFaceUp"
+                            ]
+                        },
+                        "zone": "Exile"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "136",
+        "rarity": "UNCOMMON",
+        "artist": "Brian Despain",
+        "flavorText": "\"Beings of the rifts are not natural. No longer will these abominations tread upon the body of Gaea.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/4/847dbbbc-e069-4a90-bc47-c28418bb8540.jpg?1783943097",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "It doesn't matter why the card was exiled or who owns it."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "If Riftsweeper affects a suspended card, the card loses its time counters and is no longer suspended."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -7308,6 +7967,56 @@
     ]
 }
 
+// Snake Cult Initiation
+{
+    "name": "Snake Cult Initiation",
+    "manaCost": "{3}{B}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature has poisonous 3. (Whenever it deals combat damage to a player, that player gets three poison counters. A player with ten or more poison counters loses the game.)",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Snake Cult Initiation:1",
+                    "trigger": {
+                        "type": "DealsDamageEvent",
+                        "damageType": "DamageCombat",
+                        "recipient": {
+                            "type": "RecipientPlayer",
+                            "player": "Any"
+                        }
+                    },
+                    "effect": {
+                        "type": "AddCounters",
+                        "counterType": "POISON",
+                        "count": 3,
+                        "target": {
+                            "type": "PlayerRef",
+                            "player": "TriggeringPlayer"
+                        }
+                    }
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "89",
+        "rarity": "UNCOMMON",
+        "artist": "Justin Sweet",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/3/93b47606-82d1-402c-b1c6-591457b10d86.jpg?1783943108"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Soultether Golem
 {
     "name": "Soultether Golem",
@@ -7853,6 +8562,190 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Stronghold Rats
+{
+    "name": "Stronghold Rats",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Rat",
+    "oracleText": "Shadow (This creature can block or be blocked by only creatures with shadow.)\nWhenever this creature deals combat damage to a player, each player discards a card.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "SHADOW"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Stronghold Rats:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand"
+                                        },
+                                        "storeAs": "hand"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "hand",
+                                        "selection": {
+                                            "type": "ChooseExactly",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "chosenToDiscard",
+                                        "prompt": "Choose a card to discard"
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "chosenToDiscard": "discarded_by_each_player"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "discarded_by_each_player",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        }
+                    ]
+                },
+                "descriptionOverride": "Whenever this creature deals combat damage to a player, each player discards a card."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "79",
+        "rarity": "UNCOMMON",
+        "artist": "Brandon Kitkouski",
+        "flavorText": "In the stronghold's dungeons, the shadows hide in the vermin.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/0/6006922b-20f8-4f38-9522-9851541a6de5.jpg?1783943112"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Summoner's Pact
+{
+    "name": "Summoner's Pact",
+    "manaCost": "{0}",
+    "typeLine": "Instant",
+    "oracleText": "Search your library for a green creature card, reveal it, put it into your hand, then shuffle.\nAt the beginning of your next upkeep, pay {2}{G}{G}. If you don't, you lose the game.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Library",
+                        "filter": "creature green"
+                    },
+                    "storeAs": "searchable",
+                    "search": true
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "searchable",
+                    "selection": {
+                        "type": "ChooseUpTo",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "storeSelected": "found",
+                    "prompt": "Search your library for a green creature card to put into your hand",
+                    "selectedLabel": "Put into your hand"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "found",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Hand"
+                    },
+                    "revealed": true
+                },
+                "ShuffleLibrary",
+                "EmitLibrarySearchedEvent",
+                {
+                    "type": "CreateDelayedTrigger",
+                    "step": "UPKEEP",
+                    "effect": {
+                        "type": "PayOrSuffer",
+                        "cost": {
+                            "type": "PayAtom",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}{G}{G}"
+                            }
+                        },
+                        "suffer": "LoseGame",
+                        "consequenceDescription": "lose the game"
+                    },
+                    "timing": "NextTurn",
+                    "fireOnPlayer": {
+                        "type": "PlayerRef",
+                        "player": "You"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "139",
+        "rarity": "RARE",
+        "artist": "Chippy",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/4/948b026c-cfce-462b-afb6-7a383bd121de.jpg?1783943096",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "If Summoner's Pact is countered, the delayed triggered ability that threatens you with a game loss won't trigger at the beginning of your next upkeep."
+            },
+            {
+                "date": "2013-06-07",
+                "text": "Although originally printed with a characteristic-defining ability that defined its color, this card now has a color indicator. This color indicator can't be affected by text-changing effects (such as the one created by Crystal Spray), although color-changing effects can still overwrite it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ],
+    "colorIndicator": [
+        "GREEN"
     ]
 }
 
@@ -8434,6 +9327,74 @@
     ]
 }
 
+// Virulent Sliver
+{
+    "name": "Virulent Sliver",
+    "manaCost": "{G}",
+    "typeLine": "Creature — Sliver",
+    "oracleText": "All Sliver creatures have poisonous 1. (Whenever a Sliver deals combat damage to a player, that player gets a poison counter. A player with ten or more poison counters loses the game.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Virulent Sliver:1",
+                    "trigger": {
+                        "type": "DealsDamageEvent",
+                        "damageType": "DamageCombat",
+                        "recipient": {
+                            "type": "RecipientPlayer",
+                            "player": "Any"
+                        }
+                    },
+                    "effect": {
+                        "type": "AddCounters",
+                        "counterType": "POISON",
+                        "count": 1,
+                        "target": {
+                            "type": "PlayerRef",
+                            "player": "TriggeringPlayer"
+                        }
+                    }
+                },
+                "filter": {
+                    "baseFilter": "creature Sliver"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "155",
+        "artist": "Franz Vohwinkel",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/6/66de9c95-e590-4b0d-a2d7-886d7a488a10.jpg?1783943094",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Poisonous 1 causes the player to get just one poison counter when a Sliver deals combat damage to them, no matter how much damage that Sliver dealt."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "A player with ten or more poison counters loses the game as a state-based action, even if no permanents with poisonous are on the battlefield."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If a creature has multiple instances of poisonous, each triggers separately."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "If the creature type of a Sliver changes so it's no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Whip-Spine Drake
 {
     "name": "Whip-Spine Drake",
@@ -8531,6 +9492,44 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Wrap in Vigor
+{
+    "name": "Wrap in Vigor",
+    "manaCost": "{1}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Regenerate each creature you control.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Group",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                }
+            },
+            "body": {
+                "type": "Regenerate",
+                "target": "IterationEntity"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "141",
+        "artist": "John Donahue",
+        "flavorText": "Some nature mages unknowingly took advantage of the temporal energies still swirling on Dominaria. What they mistook for healing magic was in fact the manipulation of time.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/7/070d438a-ce68-480b-bdfc-1fc3e151e5f8.jpg?1783943096",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "Wrap in Vigor sets up a separate regeneration shield on each creature you control at the time it resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
