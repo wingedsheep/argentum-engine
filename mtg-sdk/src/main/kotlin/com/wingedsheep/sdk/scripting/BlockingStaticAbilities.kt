@@ -206,14 +206,18 @@ data class CanBlockAsThough(
     val filter: GroupFilter = GroupFilter.source()
 ) : StaticAbility {
     override val description: String = run {
-        val self = filter.scope is Scope.Self
         val kw = assumption.keyword.displayName.lowercase()
+        // One blocker ("this creature", "enchanted creature") reads "it had"; a group reads "they had".
+        val single = filter.scope is Scope.Self || filter.scope is Scope.AttachedTo
         val asThough = when (assumption) {
-            is BlockingAssumption.BlockerHas -> if (self) "as though it had $kw" else "as though they had $kw"
+            is BlockingAssumption.BlockerHas -> if (single) "as though it had $kw" else "as though they had $kw"
             is BlockingAssumption.AttackerLacks -> "as though they didn't have $kw"
         }
-        val who = if (self) "can block" else
-            "${pluralNounPhrase(filter.description).replaceFirstChar { it.uppercase() }} can block"
+        val who = when (filter.scope) {
+            is Scope.Self -> "can block"
+            is Scope.AttachedTo -> "${filter.description.replaceFirstChar { it.uppercase() }} can block"
+            else -> "${pluralNounPhrase(filter.description).replaceFirstChar { it.uppercase() }} can block"
+        }
         "$who ${pluralNounPhrase(attackers.description)} $asThough"
     }
 

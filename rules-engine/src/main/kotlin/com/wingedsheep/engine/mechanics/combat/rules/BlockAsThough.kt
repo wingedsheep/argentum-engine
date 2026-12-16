@@ -24,7 +24,8 @@ import com.wingedsheep.sdk.scripting.CanBlockAsThough
  * live statics on battlefield permanents (not face down, not ability-stripped, text changes
  * applied, conditions evaluated) plus runtime grants still in force. The blocker is matched by the
  * static's group filter and the attacker by its `attackers` filter, both with the holder as
- * predicate source. The scan runs only when the plain keyword answer would forbid the block.
+ * predicate source. [blockerHas] scans only when the blocker lacks the keyword, [attackerHas] only
+ * when the attacker has it; `ShadowRule` consults either only for a shadow attacker.
  *
  * Read by the engine's [FlyingRule] and [ShadowRule] and by the AI's combat math, so the blockers
  * the AI predicts agree with the ones the engine allows.
