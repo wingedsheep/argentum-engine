@@ -171,6 +171,27 @@ object ControllerGrants {
         }
     }
 
+    /**
+     * Whether a *player* holds an [A] that a resolved effect handed out for a duration
+     * ([GameState.grantedStaticAbilities] anchored to a player id) and [matches] it — the third
+     * half of a player-level grant read, beside the permanent ([anyGranting] /
+     * [anyHoldingProjected]) and emblem ([anyEmblemGranting]) routes. Angel's Grace: "You can't
+     * lose the game this turn and your opponents can't win the game this turn" is an effect of a
+     * resolved spell (CR 611.2), so there is no object to carry it; the caster holds it and is its
+     * "you". Read through [com.wingedsheep.engine.mechanics.layers.ProjectedState.liveStaticGrants],
+     * so a grant whose duration has ended no longer counts.
+     */
+    inline fun <reified A : StaticAbility> anyPlayerHoldingWhere(
+        state: GameState,
+        crossinline matches: (ability: A, holderId: EntityId) -> Boolean
+    ): Boolean {
+        if (state.grantedStaticAbilities.isEmpty()) return false
+        return state.projectedState.liveStaticGrants.any { grant ->
+            val ability = grant.ability as? A ?: return@any false
+            grant.entityId in state.turnOrder && matches(ability, grant.entityId)
+        }
+    }
+
     /** Whether [playerId] controls a permanent currently granting [M]. */
     inline fun <reified M> grantedTo(
         state: GameState,

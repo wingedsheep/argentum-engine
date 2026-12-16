@@ -3994,6 +3994,11 @@ object CardIntentAnalyzer {
             else if (ability is MayCastFromGraveyard &&
                 (effect.target == EffectTarget.Controller || effect.target == EffectTarget.Self)
             ) tagsOf(ability)
+            // "You can't lose the game this turn and your opponents can't win the game this turn"
+            // (Angel's Grace): the Platinum Angel lock its caster holds for the turn — the same shield.
+            else if ((ability is GrantCantLoseGame || ability is GrantCantWinGame) &&
+                (effect.target == EffectTarget.Controller || effect.target == EffectTarget.PlayerRef(Player.You))
+            ) tagsOf(ability)
             // "Until your next turn, creatures can't attack you" (Chronomantic Escape): a fog over a
             // whole turn of their attacks, held by its caster — the Moat lock for a while, a shield.
             else if (ability is com.wingedsheep.sdk.scripting.CantBeAttackedBy &&
@@ -4135,6 +4140,11 @@ object CardIntentAnalyzer {
                     effect.target != EffectTarget.Self -> counterTags(replacement.counterType, effect.target)
                 else -> emptySet()
             }
+            // "Until end of turn, damage that would reduce your life total to less than 1 reduces it
+            // to 1 instead" (Angel's Grace, Angel of Grace): Ali from Cairo's floor for a turn — burn
+            // and combat damage can't finish us off, the shield the printed floor is.
+            is com.wingedsheep.sdk.scripting.LifeLossFloor ->
+                if (ExpiringGrantWindow.floorsOwnLifeThisTurn(effect)) setOf(IntentTag.PROTECTION) else emptySet()
             else -> emptySet()
         }
 

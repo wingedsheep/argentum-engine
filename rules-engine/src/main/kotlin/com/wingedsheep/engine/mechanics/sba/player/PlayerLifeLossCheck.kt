@@ -63,7 +63,8 @@ internal fun playerCantLoseGame(state: GameState, playerId: EntityId, predicateE
         ControllerGrants.anyHoldingProjectedWhere<GrantCantLoseGame>(state) { ability, controller -> reach.covers(ability.affected, controller) } ||
         ControllerGrants.anyEmblemGrantingWhere<GrantCantLoseGame>(state, predicateEvaluator = predicateEvaluator) { ability, controller ->
             reach.covers(ability.affected, controller)
-        }
+        } ||
+        ControllerGrants.anyPlayerHoldingWhere<GrantCantLoseGame>(state) { ability, holder -> reach.covers(ability.affected, holder) }
 }
 
 /**
@@ -106,7 +107,7 @@ internal fun playerCantLoseGameFromLife(state: GameState, playerId: EntityId, pr
 }
 
 /**
- * True when [playerId] can't win the game: a permanent or emblem grants "your opponents can't win
+ * True when [playerId] can't win the game: a permanent, emblem or player-held grant (Angel's Grace) grants "your opponents can't win
  * the game" from one of its opponents (Platinum Angel, Herald of Eternal Dawn), or "you can't win
  * the game" from [playerId] or — where players win and lose as a team — a teammate (Abyssal
  * Persecutor). Consulted by the win path so an effect that would make [playerId] win does nothing.
@@ -119,5 +120,6 @@ internal fun playerCantWinGame(state: GameState, playerId: EntityId, predicateEv
         ControllerGrants.anyHoldingProjectedWhere<GrantCantWinGame>(state) { ability, controller -> reach.covers(ability.affected, controller) } ||
         ControllerGrants.anyEmblemGrantingWhere<GrantCantWinGame>(state, predicateEvaluator = predicateEvaluator) { ability, controller ->
             reach.covers(ability.affected, controller)
-        }
+        } ||
+        ControllerGrants.anyPlayerHoldingWhere<GrantCantWinGame>(state) { ability, holder -> reach.covers(ability.affected, holder) }
 }
