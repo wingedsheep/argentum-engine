@@ -1152,6 +1152,7 @@ Aspect of Gorgon
 Aspect of Hydra
 Aspect of Lamprey
 Aspect of Manticore
+Aspect of Mongoose
 Aspect of Wolf
 Asphodel Wanderer
 Asphyxiate
@@ -4108,6 +4109,7 @@ Coral Eel
 Coral Helm
 Coral Merfolk
 Coral Sword
+Coral Trickster
 Coralhelm Chronicler
 Coralhelm Commander
 Coralhelm Guide
@@ -5799,6 +5801,7 @@ Dream Leash
 Dream Salvage
 Dream Seizer
 Dream Spoilers
+Dream Stalker
 Dream Strix
 Dream Thief
 Dream Thrush
@@ -6010,7 +6013,7 @@ Dutiful Servants
 Dutiful Thrull
 Duty Beyond Death
 Duty-Bound Dead
-Dwalin, Weaponmaster	intent: ForEach>AddCountersEffect
+Dwalin, Weaponmaster
 Dwarfhold Champion
 Dwarven Armorer
 Dwarven Blastminer
@@ -6637,6 +6640,7 @@ Erode
 Eroded Canyon
 Erosion
 Errand-Rider of Gondor
+Errant Doomsayers
 Errant Ephemeron
 Errant and Giada
 Errant, Street Artist
@@ -7496,6 +7500,7 @@ Fists of the Anvil
 Fists of the Demigod
 Five-Alarm Fire
 Fix What's Broken
+Flagstones of Trokair
 Flame Blitz
 Flame Burst
 Flame Channeler
@@ -8327,6 +8332,7 @@ Ghitu Chronicler
 Ghitu Encampment
 Ghitu Fire
 Ghitu Fire-Eater
+Ghitu Firebreathing
 Ghitu Journeymage
 Ghitu Lavarunner
 Ghitu War Cry
@@ -8805,6 +8811,7 @@ Goblin Sharpshooter
 Goblin Shortcutter
 Goblin Shrine	polarity: Aura>ConditionalStaticAbility; polarity: Aura>ForEachEffect
 Goblin Sky Raider
+Goblin Skycutter
 Goblin Sledder
 Goblin Smuggler
 Goblin Soothsayer
@@ -10399,7 +10406,7 @@ Ill-Tempered Cyclops
 Ill-Tempered Loner
 Ill-Timed Explosion
 Illegitimate Business
-Illicit Masquerade	intent: ForEach>AddCountersEffect
+Illicit Masquerade
 Illicit Shipment
 Illness in the Ranks
 Illuminate History
@@ -14027,6 +14034,7 @@ Mutinous Massacre
 Mutiny
 Mutual Destruction
 Muxus, Goblin Grandee
+Mwonvuli Acid-Moss
 Mwonvuli Beast Tracker
 My Precious
 Mycoid Shepherd
@@ -18024,7 +18032,7 @@ Saruman, the White Hand
 Saryth, the Viper's Fang
 Satoru Umezawa
 Satoru, the Infiltrator
-Satsuki, the Living Lore	intent: ForEach>AddCountersEffect
+Satsuki, the Living Lore
 Satyr Enchanter
 Satyr Firedancer
 Satyr Grovedancer
@@ -18272,6 +18280,7 @@ Screeching Harpy
 Screeching Scorchbeast
 Screeching Silcaw
 Screeching Skaab
+Screeching Sliver
 Screeching Soulbreaker
 Scrib Nibblers
 Scribe of the Mindful
@@ -19490,6 +19499,7 @@ Slippery Bogle
 Slippery Karst
 Slippery Scoundrel
 Slipstream Eel
+Slipstream Serpent
 Sliptide Serpent
 Slith Ascendant
 Slith Bloodletter
@@ -19997,6 +20007,7 @@ Spikefield Hazard
 Spikeshell Harrier
 Spikeshot Elder
 Spikeshot Goblin
+Spiketail Drakeling
 Spiketail Hatchling
 Spikewheel Acrobat
 Spin Engine
@@ -20045,6 +20056,7 @@ Spirespine
 Spirit Away
 Spirit Bonds
 Spirit Link
+Spirit Loop
 Spirit Mantle
 Spirit Mascot
 Spirit Shackle
@@ -20128,6 +20140,7 @@ Sporeback Wolf
 Sporecap Spider
 Sporecrown Thallid
 Sporemound
+Sporesower Thallid
 Sporeweb Weaver
 Sporogenic Infection
 Sporoloth Ancient
@@ -20582,6 +20595,7 @@ Strange Inversion
 Strangle
 Strangled Cemetery
 Strangleroot Geist
+Strangling Soot
 Strangling Spores
 Strata Scythe
 Strategic Betrayal
@@ -23401,6 +23415,7 @@ Verdant Automaton
 Verdant Catacombs
 Verdant Command
 Verdant Crescendo
+Verdant Embrace
 Verdant Force
 Verdant Haven
 Verdant Kraken
