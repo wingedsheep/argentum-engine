@@ -37,6 +37,7 @@ class LinessaZephyrMageScenarioTest : ScenarioTestBase() {
                     .withCardOnBattlefield(1, "Grizzly Bears")
                     .withCardOnBattlefield(2, "Grizzly Bears")
                     .withCardOnBattlefield(2, "Ornithopter")
+                    .withCardOnBattlefield(2, "Millstone")
                     .withCardOnBattlefield(2, "Glorious Anthem")
                     .withLandsOnBattlefield(2, "Island", 2)
                     .withCardInLibrary(1, "Island")
@@ -65,10 +66,16 @@ class LinessaZephyrMageScenarioTest : ScenarioTestBase() {
 
                 // Return the artifact creature (Ornithopter) as the creature, then whatever else is asked.
                 val askedPlayers = mutableListOf<EntityId>()
+                val millstone = game.findPermanent("Millstone")!!
                 var guard = 0
                 while (game.hasPendingDecision() && guard++ < 8) {
                     val d = game.getPendingDecision() as SelectCardsDecision
                     askedPlayers += d.playerId
+                    if (millstone in d.options) {
+                        withClue("the artifact step no longer offers the artifact creature returned as the creature") {
+                            (ornithopter in d.options) shouldBe false
+                        }
+                    }
                     val pick = if (ornithopter in d.options) ornithopter else d.options.first()
                     game.selectCards(listOf(pick))
                 }
@@ -79,8 +86,9 @@ class LinessaZephyrMageScenarioTest : ScenarioTestBase() {
                 game.isInGraveyard(1, "Linessa, Zephyr Mage").shouldBeTrue()
                 game.isOnBattlefield("Linessa, Zephyr Mage").shouldBeTrue()
 
-                withClue("the artifact creature counted only as the creature; no other artifact to return") {
+                withClue("the artifact creature counted only as the creature; the artifact step took Millstone") {
                     game.isInHand(2, "Ornithopter").shouldBeTrue()
+                    game.isInHand(2, "Millstone").shouldBeTrue()
                     game.findAllPermanents("Grizzly Bears").size shouldBe 2
                 }
                 withClue("the enchantment and exactly one land were returned") {

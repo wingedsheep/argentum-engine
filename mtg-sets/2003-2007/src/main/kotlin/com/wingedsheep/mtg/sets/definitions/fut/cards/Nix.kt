@@ -15,11 +15,8 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Counter target spell if no mana was spent to cast it.
  *
  * Nix targets any spell; the mana-spent check happens on resolution (ruling). It reads the
- * total mana actually paid, recorded on the spell's `SpellOnStackComponent` — so a {0} spell, a
- * spell cast without paying its mana cost, and a copy (whose mana-spent buckets start at 0)
- * are all countered, while a spell that had any mana paid for it (morph's {3}, a Trinisphere tax)
- * is not, regardless of its mana value. The record belongs to the spell, not its current
- * controller, so a Commandeered spell still reads what its original caster paid.
+ * total mana actually paid, recorded on the spell's `SpellOnStackComponent`, so a spell with any
+ * mana paid for it is not countered whatever its mana value, and a {0} spell is.
  */
 val Nix = card("Nix") {
     manaCost = "{U}"
