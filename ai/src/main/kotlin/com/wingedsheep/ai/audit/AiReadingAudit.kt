@@ -848,7 +848,10 @@ object AiReadingAudit {
             val ownTargets = each.space == IterationSpace.Targets && reqs.isNotEmpty() && reqs.all(TargetPolarityAnalyzer::isOwnSide)
             // "Put a loyalty counter on each planeswalker you control" (Way of the Mentor, Mila) is the
             // own-source loyalty counter spread over our side: no target, nothing to hold, and the
-            // loyalty it adds is on the board the simulation prices when it next activates them.
+            // loyalty it adds is on the board the simulation prices when it next activates them. A
+            // marker counter no reader gives a polarity ("put a spore counter on each Fungus you
+            // control", Sporesower Thallid) is the same: fuel for our own permanents' abilities that
+            // spend it, priced when they activate. Polar counters (+1/+1) are read by [CardIntentAnalyzer].
             val ownGroup = (each.space as? IterationSpace.Group)?.filter?.baseFilter?.controllerPredicate ==
                 ControllerPredicate.ControlledByYou
             // Over one declared slot, `ContextTarget(0)` is each pick of that slot, so the body reads
@@ -868,8 +871,8 @@ object AiReadingAudit {
                     (oneSlot && noIntent(it)) || (needsNoIntent(it) && (ownSide || it !is ForceSacrificeEffect)) ||
                     countsOnAPlayerSlot(it, playerSlots) ||
                     (ownTargets && it is TapUntapEffect && !it.tap && it.target is EffectTarget.ContextTarget) ||
-                    (ownGroup && it is AddCountersEffect && it.counterType == CounterType.LOYALTY &&
-                        it.target == EffectTarget.IterationEntity) ||
+                    (ownGroup && it is AddCountersEffect && it.target == EffectTarget.IterationEntity &&
+                        (it.counterType == CounterType.LOYALTY || TargetPolarityAnalyzer.counterPolarity(it.counterType) == null)) ||
                     // "Untap each other Merfolk you control" (Deepway Navigator), "untap all nonland
                     // permanents you control" (Dramatic Reversal): [untapsOwnTarget] over a group of
                     // ours — worth what tapping them again buys, which the simulation sees on the board.

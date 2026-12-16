@@ -126,6 +126,14 @@ class AiReadingByAbilityTest : FunSpec({
         AiReadingAudit.read(card("Way of the Necromancer")).readFully shouldBe true
     }
 
+    test("a marker counter on each permanent of ours needs no intent") {
+        // "Put a spore counter on each Fungus you control": fuel for the Fungi's own spore abilities.
+        val sporesower = AiReadingAudit.read(card("Sporesower Thallid"))
+        sporesower.readFully shouldBe true
+        sporesower.abilities.single { it.ability.kind == AbilityKind.TRIGGERED }
+            .findings.single { it.check == Check.INTENT }.reason shouldContain "needs no intent"
+    }
+
     test("a permanent untapping itself, or a chosen target our side can fill, needs no intent") {
         val monolith = AiReadingAudit.read(card("Basalt Monolith"))
         monolith.readFully shouldBe true
