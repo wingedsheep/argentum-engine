@@ -2671,7 +2671,14 @@ object TargetPolarityAnalyzer {
             // flexible: bouncing your own creature in response to removal is a real play
             // (`lastchance-05`). A move onto the battlefield or out of a graveyard is
             // recursion, whose polarity is about the card's owner rather than a controller.
+            // "Choose target face-up exiled card. Its owner shuffles it into their library"
+            // (Riftsweeper): a face-up card left in exile is one its owner still has a use for —
+            // a suspended spell counting down, an adventurer, a plotted or impulse-drawn card, a
+            // creature held until a source leaves — and the shuffle takes that use away, as
+            // exiling a card out of a graveyard takes away its recursion. Aimed at an opponent's.
             is MoveToZoneEffect -> leaf.target to when {
+                leaf.fromZone == Zone.EXILE && leaf.destination == Zone.LIBRARY && leaf.target.isSlot() ->
+                    TargetPolarity.HARMFUL
                 leaf.fromZone != null && leaf.fromZone != Zone.BATTLEFIELD -> null
                 leaf.destination == Zone.GRAVEYARD || leaf.destination == Zone.EXILE -> TargetPolarity.HARMFUL
                 leaf.destination == Zone.LIBRARY &&
@@ -3641,11 +3648,27 @@ object TargetPolarityAnalyzer {
             // enchanted permanent") both name the object the Aura is cast on, and so does the "it"
             // of a trigger about that object ([hostNames]). The token copy of an attacking host
             // (Mirror Mockery) is [hostAttackCopyReadings]' reading, not this one's.
-            val hostReadings = EffectWalker.payoffLeaves(effect)
+            fun hostReadingsOf(leaves: List<Effect>): List<TargetPolarity> = leaves
                 .filterNot { it is CreateTokenCopyOfTargetEffect && it.target !in HOST_TARGETS }
                 .flatMap { leaf ->
                     classify(leaf, definitions).filter { (target, _) -> target in names }.map { it.second }
                 }
+            val (modals, plain) = EffectWalker.payoffLeaves(effect).partition { it is ModalEffect }
+            // "At the beginning of your upkeep, choose one — destroy enchanted permanent; or you gain
+            // 2 life" (Quiet Disrepair): the Aura's controller picks the mode, so each mode that
+            // touches the host is an option they hold over it. Modes that agree read as one side —
+            // a destroy mode beside a hostless one is removal on a timer; modes that pull the host
+            // both ways are the controller's choice, FLEXIBLE.
+            val modeReadings = modals.flatMap { modal ->
+                val perMode = (modal as ModalEffect).modes
+                    .map { hostReadingsOf(EffectWalker.payoffLeaves(it.effect)) }
+                    .filter { it.isNotEmpty() }
+                    .map(::combine)
+                if (perMode.toSet() == setOf(TargetPolarity.BENEFICIAL, TargetPolarity.HARMFUL)) {
+                    listOf(TargetPolarity.FLEXIBLE)
+                } else perMode
+            }
+            val hostReadings = hostReadingsOf(plain) + modeReadings
             // "+1/-1 or -1/+1", its controller's pick on resolution, serves whichever side the
             // host is on: branches that don't add up to one side are a choice, not a veto on the
             // other abilities.
@@ -3840,7 +3863,29 @@ object TargetPolarityAnalyzer {
      * "enchanted creature has '…'" can be a curse as easily as a gift.
      */
     internal fun grantedTriggerPolarity(ability: TriggeredAbility): TargetPolarity =
-        grantedEffectPolarity(ability.effect, listOfNotNull(ability.targetRequirement))
+        grantedEffectPolarity(
+            ability.effect, listOfNotNull(ability.targetRequirement),
+            if (damagesAnOpponent(ability.trigger)) OPPONENT_PLAYERS + THAT_PLAYER else OPPONENT_PLAYERS,
+        )
+
+    private val THAT_PLAYER = EffectTarget.PlayerRef(Player.TriggeringPlayer)
+
+    /**
+     * "Whenever this creature deals combat damage to a player, that player gets three poison
+     * counters" (poisonous, Snake Cult Initiation's grant): the player the holder's combat damage
+     * reaches — bound as [Player.TriggeringPlayer] — is always one it is attacking, an opponent of
+     * the trigger's controller; so is the player of "deals damage to an opponent". Damage of any
+     * kind to "a player" could be its own controller, and stays unread.
+     */
+    private fun damagesAnOpponent(trigger: EventPattern): Boolean {
+        val damage = trigger as? EventPattern.DealsDamageEvent ?: return false
+        return when (val recipient = damage.recipient) {
+            is Recipient.Player -> recipient.player == Player.EachOpponent ||
+                (recipient.player == Player.Any && damage.damageType == DamageType.Combat)
+            is Recipient.AnotherPlayer -> damage.damageType == DamageType.Combat
+            else -> false
+        }
+    }
 
     /**
      * The steps of a fateseal among [payoff] ([CardIntentAnalyzer.fatesealsOpponentLibraryTop]):
@@ -3879,7 +3924,11 @@ object TargetPolarityAnalyzer {
         if (ability.isManaAbility) TargetPolarity.BENEFICIAL
         else grantedEffectPolarity(ability.effect, ability.targetRequirements)
 
-    private fun grantedEffectPolarity(effect: Effect, requirements: List<TargetRequirement>): TargetPolarity {
+    private fun grantedEffectPolarity(
+        effect: Effect,
+        requirements: List<TargetRequirement>,
+        opponents: Set<EffectTarget> = OPPONENT_PLAYERS,
+    ): TargetPolarity {
         val readings = mutableListOf<TargetPolarity>()
         val payoff = EffectWalker.payoffLeaves(effect)
         val milled = HashSet<String>()
@@ -3904,13 +3953,13 @@ object TargetPolarityAnalyzer {
             // (Invocation of Saint Traft): a delayed step that only takes back what the trigger made
             // is its price; what else it does when it fires reads like any other step.
             if (leaf is CreateDelayedTriggerEffect) {
-                readings += EffectWalker.firedLeaves(leaf, payoff).map { grantedEffectPolarity(it, requirements) }
+                readings += EffectWalker.firedLeaves(leaf, payoff).map { grantedEffectPolarity(it, requirements, opponents) }
                 continue
             }
             // "You may sacrifice Spare Dagger. When you do, it deals 1 damage to any target": the
             // optional action is a price the controller opts into, the reflexive effect the payoff.
             if (leaf is ReflexiveTriggerEffect && leaf.optional) {
-                readings += grantedEffectPolarity(leaf.reflexiveEffect, leaf.reflexiveTargetRequirements)
+                readings += grantedEffectPolarity(leaf.reflexiveEffect, leaf.reflexiveTargetRequirements, opponents)
                 continue
             }
             // "Whenever this creature attacks, it gains your choice of trample or deathtouch"
@@ -3918,7 +3967,7 @@ object TargetPolarityAnalyzer {
             // do — when they agree. Each mode's slots are its own.
             if (leaf is ModalEffect) {
                 readings += leaf.modes.map { mode ->
-                    grantedEffectPolarity(mode.effect, mode.targetRequirements)
+                    grantedEffectPolarity(mode.effect, mode.targetRequirements, opponents)
                 }
                 continue
             }
@@ -3958,10 +4007,10 @@ object TargetPolarityAnalyzer {
                     when {
                         target == EffectTarget.Self -> polarity
                         target.isSlot() -> controllersPick(target, polarity, requirements)
-                        else -> controllerPolarity(leaf) ?: TargetPolarity.UNKNOWN
+                        else -> controllerPolarity(leaf) ?: opponentHarmPolarity(leaf, opponents) ?: TargetPolarity.UNKNOWN
                     }
                 }
-                else -> listOf(controllerPolarity(leaf) ?: opponentHarmPolarity(leaf) ?: TargetPolarity.UNKNOWN)
+                else -> listOf(controllerPolarity(leaf) ?: opponentHarmPolarity(leaf, opponents) ?: TargetPolarity.UNKNOWN)
             }
             readings += reading
         }
@@ -4094,13 +4143,15 @@ object TargetPolarityAnalyzer {
      * player it is attacking, or on every opponent, hurts only the other side of the table — a gift
      * to the holder's controller, who controls the trigger. Null for any other leaf or player.
      */
-    private fun opponentHarmPolarity(leaf: Effect): TargetPolarity? {
+    private fun opponentHarmPolarity(leaf: Effect, opponents: Set<EffectTarget> = OPPONENT_PLAYERS): TargetPolarity? {
         val player = when (leaf) {
             is ForceSacrificeEffect -> leaf.target
             is LoseLifeEffect -> leaf.target
+            // A poison counter on that player is the same clock as life loss (poisonous).
+            is AddCountersEffect -> if (leaf.counterType == CounterType.POISON) leaf.target else return null
             else -> return null
         }
-        return TargetPolarity.BENEFICIAL.takeIf { player in OPPONENT_PLAYERS }
+        return TargetPolarity.BENEFICIAL.takeIf { player in opponents }
     }
 
     private val OPPONENT_PLAYERS: Set<EffectTarget> = setOf(
