@@ -39,6 +39,8 @@ import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
 import com.wingedsheep.sdk.scripting.effects.BecomeCreatureEffect
 import com.wingedsheep.sdk.scripting.effects.CantAttackEffect
 import com.wingedsheep.sdk.scripting.effects.CantBlockEffect
+import com.wingedsheep.sdk.scripting.effects.CantAttackGroupEffect
+import com.wingedsheep.sdk.scripting.effects.CantCastSpellsEffect
 import com.wingedsheep.sdk.scripting.effects.MarkMustAttackEffect
 import com.wingedsheep.sdk.scripting.effects.MarkMustBlockEffect
 import com.wingedsheep.sdk.scripting.effects.MustAttackWindow
@@ -802,6 +804,13 @@ internal object ExpiringGrantWindow {
      *    Without one, all that is left is the tap: on their turn, an untapped permanent tapped now
      *    stays tapped through our next turn (it can neither attack now nor block us then), so any
      *    step of their turn is a window; on ours, only before blocks.
+     *  - **Can't cast spells** ("target player can't cast spells this turn", Oriss, Samite
+     *    Guardian's Grandeur) — before the end step of the banned player's own turn, while their
+     *    main phases (or what is left of them) are still ahead, or of ours, where it keeps them from
+     *    answering what we cast or attack with next. An end step buys nothing.
+     *  - **A group can't attack** ("creatures that player controls can't attack this turn") — the
+     *    can't-attack window over a whole side: an opponent's turn before attackers are declared,
+     *    with a creature that could attack. On our own turn it can only bench our attackers.
      *
      * Outside that window the restriction is worth nothing, and the question is what else the
      * ability buys:
@@ -825,12 +834,17 @@ internal object ExpiringGrantWindow {
         activation: ActivateAbility,
         intents: IntentCatalog,
     ): Boolean {
-        val (restrictions, groupBlockLevers, sideBenefit) = restrictionShape(ability.effect) ?: return false
+        val (restrictions, groupBlockLevers, sideBenefit, groupAttackLevers) = restrictionShape(ability.effect) ?: return false
         if (somethingOnTheStackThreatensUs(state, playerId, intents)) return false
 
         val projected = state.projectedState
         val ourTurn = state.isActiveTurnFor(playerId)
         for ((kind, target) in restrictions) {
+            if (kind == Restriction.CANT_CAST) {
+                val banned = bannedPlayer(playerId, target, activation.targets) ?: return false
+                if (banned == playerId || castBanHasWindow(state, playerId, banned)) return false
+                continue
+            }
             val affected = affectedBy(state, projected, playerId, target, activation.sourceId, activation.targets)
                 ?: return false
             for (permanent in affected) {
@@ -864,11 +878,14 @@ internal object ExpiringGrantWindow {
                 if (ourTurn && opposingCanStillBeBlockedOut(state, creature)) return false
             }
         }
+        if (groupAttackLevers.isNotEmpty() && !ourTurn && state.step in UNTIL_ATTACKERS_DECLARED &&
+            state.activePlayerId?.let { CombatMath.getCreaturesThatCanAttack(state, projected, it).isNotEmpty() } != false
+        ) return false
         if (!sideBenefit) return true
 
         // The side benefit is bought again in the restriction's own window, unless activating now
         // keeps the source tapped through it.
-        return tapsItsSource(ability) && ourTurn && groupBlockLevers.isEmpty() &&
+        return tapsItsSource(ability) && ourTurn && groupBlockLevers.isEmpty() && groupAttackLevers.isEmpty() &&
             restrictions.all { (kind, _) -> kind == Restriction.CANT_ATTACK }
     }
 
@@ -894,8 +911,25 @@ internal object ExpiringGrantWindow {
         }
     }
 
-    /** What one restriction of [restrictionShape] keeps the permanent from doing this turn. */
-    private enum class Restriction { CANT_ATTACK, CANT_BLOCK, MUST_BLOCK, TAPPED_AND_LOCKED }
+    /**
+     * The player a [Restriction.CANT_CAST] binds: its caster, or the one player the activation
+     * chose. Null when that can't be told, which keeps the leaf in charge.
+     */
+    private fun bannedPlayer(playerId: EntityId, target: EffectTarget, targets: List<ChosenTarget>): EntityId? = when (target) {
+        EffectTarget.Controller -> playerId
+        is EffectTarget.ContextTarget, is EffectTarget.BoundVariable ->
+            targets.mapNotNull { (it as? ChosenTarget.Player)?.playerId }.distinct().singleOrNull()
+        else -> null
+    }
+
+    /** Whether "[banned] can't cast spells this turn" still denies them something — see [restrictionHasNoWindow]. */
+    private fun castBanHasWindow(state: GameState, playerId: EntityId, banned: EntityId): Boolean =
+        (state.isActiveTurnFor(banned) || state.isActiveTurnFor(playerId)) && state.step !in TURN_ENDING
+
+    private val TURN_ENDING = setOf(Step.END, Step.CLEANUP)
+
+    /** What one restriction of [restrictionShape] keeps the permanent (or player) from doing this turn. */
+    private enum class Restriction { CANT_ATTACK, CANT_BLOCK, MUST_BLOCK, TAPPED_AND_LOCKED, CANT_CAST }
 
     /**
      * Whether [permanent] currently has an activated ability a lock would take away — printed,
@@ -920,9 +954,9 @@ internal object ExpiringGrantWindow {
 
     /**
      * Whether [effect] is the shape [restrictionHasNoWindow] judges: until-end-of-turn can't-attack
-     * and can't-block restrictions (on a target, or on a plain battlefield group), or a tap of a
-     * target whose activated abilities are locked until end of turn, with at most a counter on or
-     * a tap of the source beside them.
+     * and can't-block restrictions (on a target, or on a plain battlefield group), a group's
+     * can't-attack, a player's can't-cast-spells, or a tap of a target whose activated abilities
+     * are locked until end of turn, with at most a counter on or a tap of the source beside them.
      * The AI reading audit asks it to know which activations have a window reading.
      */
     fun readsRestriction(effect: Effect): Boolean = restrictionShape(effect) != null
@@ -936,6 +970,7 @@ internal object ExpiringGrantWindow {
     private fun restrictionShape(effect: Effect): RestrictionShape? {
         val restrictions = mutableListOf<Pair<Restriction, EffectTarget>>()
         val groupBlockLevers = mutableListOf<GroupFilter>()
+        val groupAttackLevers = mutableListOf<GroupFilter>()
         val tapped = mutableListOf<EffectTarget>()
         var sideBenefit = false
         for (leaf in EffectWalker.leaves(effect)) {
@@ -956,6 +991,11 @@ internal object ExpiringGrantWindow {
                 leaf is MustBlockGroupEffect && leaf.duration == Duration.EndOfTurn && isPlainBattlefieldGroup(leaf.filter) ->
                     groupBlockLevers += leaf.filter
                 takesOverOpposingBlocks(leaf) -> groupBlockLevers += GroupFilter.AllCreaturesOpponentsControl
+                // "Target player can't cast spells this turn, and creatures that player controls
+                // can't attack this turn" (Oriss, Samite Guardian's Grandeur): a lock on a player's
+                // turn, worth something only while that turn's casting or attack is still ahead.
+                leaf is CantCastSpellsEffect && leaf.duration == Duration.EndOfTurn -> restrictions += Restriction.CANT_CAST to leaf.target
+                leaf is CantAttackGroupEffect && leaf.duration == Duration.EndOfTurn -> groupAttackLevers += leaf.filter
                 locksActivatedAbilities(leaf) -> restrictions += Restriction.TAPPED_AND_LOCKED to (leaf as GrantStaticAbilityEffect).target
                 leaf is AddCountersEffect && leaf.target == EffectTarget.Self -> sideBenefit = true
                 leaf is TapUntapEffect && leaf.tap && leaf.target == EffectTarget.Self -> Unit
@@ -965,8 +1005,8 @@ internal object ExpiringGrantWindow {
         }
         val locked = restrictions.filter { it.first == Restriction.TAPPED_AND_LOCKED }.map { it.second }
         if (locked.toSet() != tapped.toSet()) return null
-        return if (restrictions.isEmpty() && groupBlockLevers.isEmpty()) null
-        else RestrictionShape(restrictions, groupBlockLevers, sideBenefit)
+        return if (restrictions.isEmpty() && groupBlockLevers.isEmpty() && groupAttackLevers.isEmpty()) null
+        else RestrictionShape(restrictions, groupBlockLevers, sideBenefit, groupAttackLevers)
     }
 
     /** "You choose which creatures your opponents block with this turn / this combat", and nothing else. */
@@ -984,11 +1024,12 @@ internal object ExpiringGrantWindow {
         group.scope is Scope.Battlefield && group.chosenSubtypeKey == null &&
             !group.excludeTarget && !group.excludeTriggeringEntity
 
-    /** What [restrictionShape] found: targeted restrictions, group can't-blocks, and a source counter. */
+    /** What [restrictionShape] found: targeted restrictions, group can't-blocks, a source counter, and group can't-attacks. */
     private data class RestrictionShape(
         val restrictions: List<Pair<Restriction, EffectTarget>>,
         val groupBlockLevers: List<GroupFilter>,
         val sideBenefit: Boolean,
+        val groupAttackLevers: List<GroupFilter>,
     )
 
     /**
