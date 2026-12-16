@@ -35,8 +35,8 @@ import com.wingedsheep.sdk.scripting.values.DynamicAmount
  * speed, and it is sacrificed *whenever* the last one leaves, not only on an upkeep. Fusing them
  * would silently ignore every off-turn removal.
  *
- * Both triggers are singletons granted by the engine to any permanent whose *projected* keywords
- * include [Keyword.VANISHING], the same shape as [Flanking.blockedByNonFlankerTrigger] and
+ * Both triggers are granted by the engine to any permanent whose *projected* keywords
+ * include [Keyword.VANISHING], one pair per instance (CR 702.63c), the same shape as [Flanking.blockedByNonFlankerTrigger] and
  * [Sieges.defeatAbility]. Deriving from the projection rather than from the printed card is what
  * makes *granted* vanishing work — a token created "with vanishing 3", or a creature that gains
  * vanishing — and what makes a "loses all abilities" effect strip it.
@@ -55,12 +55,17 @@ object Vanishing {
         )
     )
 
+    /** Ability id of [instance]'s countdown or sacrifice: instance 0 keeps the bare id. */
+    private fun instanceId(prefix: String, instance: Int): AbilityId =
+        AbilityId(if (instance == 0) prefix else "${prefix}_$instance")
+
     /**
      * CR 702.63a — "At the beginning of your upkeep, if this permanent has a time counter on it,
-     * remove a time counter from it."
+     * remove a time counter from it." [instance] only distinguishes the ids of a permanent's
+     * several vanishing instances, each of which works separately (CR 702.63c).
      */
-    val upkeepCountdown: TriggeredAbility = TriggeredAbility(
-        id = AbilityId("vanishing_countdown"),
+    fun upkeepCountdown(instance: Int = 0): TriggeredAbility = TriggeredAbility(
+        id = instanceId("vanishing_countdown", instance),
         trigger = EventPattern.StepEvent(Step.UPKEEP, Player.You),
         binding = TriggerBinding.SELF,
         activeZones = setOf(Zone.BATTLEFIELD),
@@ -74,11 +79,11 @@ object Vanishing {
      * CR 702.63a — "When the last time counter is removed from this permanent, sacrifice it."
      *
      * `lastRemoved` fires it only for the removal that empties the pile, so counting 3 → 2 → 1 is
-     * silent and the removal that reaches 0 sacrifices exactly once — however that removal
-     * happened.
+     * silent and the removal that reaches 0 sacrifices exactly once per instance — however that
+     * removal happened. [instance] as in [upkeepCountdown].
      */
-    val lastCounterSacrifice: TriggeredAbility = TriggeredAbility(
-        id = AbilityId("vanishing_sacrifice"),
+    fun lastCounterSacrifice(instance: Int = 0): TriggeredAbility = TriggeredAbility(
+        id = instanceId("vanishing_sacrifice", instance),
         trigger = EventPattern.CountersRemovedEvent(
             counterType = CounterType.TIME,
             lastRemoved = true,
@@ -89,6 +94,13 @@ object Vanishing {
         descriptionOverride = "When the last time counter is removed from this permanent, " +
             "sacrifice it.",
     )
+
+    /**
+     * How many vanishing instances a card prints — each a separate countdown and sacrifice
+     * (CR 702.63c), unlike [printedCount], which sums their entry counters.
+     */
+    fun printedInstances(cardDef: CardDefinition): Int =
+        cardDef.keywordAbilities.count { it is KeywordAbility.Numeric && it.keyword == Keyword.VANISHING }
 
     /**
      * CR 702.63a — "This permanent enters with N time counters on it."

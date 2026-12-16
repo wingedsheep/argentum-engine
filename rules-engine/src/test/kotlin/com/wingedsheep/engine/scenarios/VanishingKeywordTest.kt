@@ -27,17 +27,17 @@ import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 /**
- * Mechanic-level tests for Vanishing N (CR 702.62).
+ * Mechanic-level tests for Vanishing N (CR 702.63).
  *
  * A vanishing card declares one keyword ability; the engine supplies all three printed abilities
  * from [com.wingedsheep.sdk.scripting.Vanishing] — the enters-with-N-time-counters replacement
- * (702.62a) at the entry seam, and the upkeep countdown (702.62b) plus the last-counter sacrifice
- * (702.62c) as keyword-derived triggers.
+ * (702.63a) at the entry seam, and the upkeep countdown plus the last-counter sacrifice (also
+ * 702.63a) as keyword-derived triggers, one pair per instance (702.63c).
  *
  * Three things are worth pinning beyond the happy path:
  *  - the countdown is **yours**, not every upkeep;
  *  - the sacrifice fires on the removal that empties the counters **whatever removed them**, which
- *    is why 702.62b and 702.62c are two abilities here rather than suspend's single fused
+ *    is why the countdown and the sacrifice are two abilities here rather than suspend's single fused
  *    countdown;
  *  - the triggers are derived from the **projected** keyword, so a creature that merely *gains*
  *    vanishing counts down too.
@@ -61,7 +61,7 @@ class VanishingKeywordTest : FunSpec({
         toughness = 2
     }
 
-    /** Removes a time counter at instant speed — the off-turn drain CR 702.62c must notice. */
+    /** Removes a time counter at instant speed — the off-turn drain the sacrifice trigger must notice. */
     val timeSiphon = card("Time Siphon") {
         manaCost = "{U}"
         typeLine = "Instant"
@@ -191,7 +191,61 @@ class VanishingKeywordTest : FunSpec({
         driver.findPermanent(player, "Plain Bear").shouldBeNull()
     }
 
-    test("Vanishing.printedCount sums multiple printed instances (CR 702.62d)") {
+    fun grantVanishing(driver: GameTestDriver, perm: EntityId, controller: EntityId) {
+        val s = driver.state.addFloatingEffects(
+            listOf(
+                ActiveFloatingEffect(
+                    id = EntityId.generate(),
+                    effect = FloatingEffectData(
+                        layer = Layer.ABILITY,
+                        modification = SerializableModification.GrantKeyword(Keyword.VANISHING.name),
+                        affectedEntities = setOf(perm),
+                    ),
+                    duration = Duration.Permanent,
+                    sourceId = perm,
+                    sourceName = "Plain Bear",
+                    controllerId = controller,
+                    timestamp = driver.state.timestamp,
+                )
+            )
+        )
+        driver.replaceState(s)
+    }
+
+    test("each granted vanishing counts down separately (CR 702.63c)") {
+        val driver = createDriver()
+        val player = driver.activePlayer!!
+        castAndResolve(driver, player, "Plain Bear")
+        val bear = driver.findPermanent(player, "Plain Bear")!!
+        driver.replaceState(driver.state.updateEntity(bear) { container ->
+            container.with(CountersComponent().withAdded(CounterType.TIME, 3))
+        })
+        grantVanishing(driver, bear, player)
+        grantVanishing(driver, bear, player)
+        driver.state.projectedState.keywordGrantCount(bear, Keyword.VANISHING.name) shouldBe 2
+
+        resolveNextOwnerUpkeep(driver, player)
+        driver.bothPass() // the second countdown
+
+        timeCounters(driver, bear) shouldBe 1
+    }
+
+    test("a printed and a granted vanishing each count down") {
+        val driver = createDriver()
+        val player = driver.activePlayer!!
+        castAndResolve(driver, player, "Vanishing Bear")
+        val bear = driver.findPermanent(player, "Vanishing Bear")!!
+        timeCounters(driver, bear) shouldBe 2
+        grantVanishing(driver, bear, player)
+
+        resolveNextOwnerUpkeep(driver, player)
+        driver.bothPass() // the second countdown empties it
+        driver.bothPass() // one sacrifice trigger per instance: the first sacrifices it
+
+        driver.findPermanent(player, "Vanishing Bear").shouldBeNull()
+    }
+
+    test("Vanishing.printedCount sums multiple printed instances (CR 702.63c)") {
         val doubled = card("Doubly Vanishing Bear") {
             manaCost = "{1}{G}"
             typeLine = "Creature — Bear"
