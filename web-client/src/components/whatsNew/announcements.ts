@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-fut',
+    date: '2026-12-16',
+    kind: 'set',
+    setCode: 'FUT',
+    title: 'Future Sight is complete',
+    body:
+      "Future Sight is complete and draftable, with a keyword on nearly every card: shadow attackers slip past blockers, hellbent rewards an empty hand, delve and convoke make big spells cheap, its futureshifted cards preview mechanics from sets yet to come, and six new Slivers join the hive.",
+    tryIf: 'a different keyword on every card and racing with shadow creatures',
+  },
+  {
     id: 'set-plc',
     date: '2026-12-15',
     kind: 'set',

@@ -1,0 +1,86 @@
+{
+  "Arc Blade": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Bloodshot Trainee": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bound in Silence": [
+    "removal",
+    "creature-removal"
+  ],
+  "Death Rattle": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fatal Attraction": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ghostfire": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Ichor Slick": [
+    "removal",
+    "creature-removal"
+  ],
+  "Judge Unworthy": [
+    "removal",
+    "creature-removal"
+  ],
+  "Magus of the Abyss": [
+    "removal",
+    "creature-removal"
+  ],
+  "Molten Disaster": [
+    "removal",
+    "creature-removal"
+  ],
+  "Patrician's Scorn": [
+    "removal",
+    "enchantment-removal"
+  ],
+  "Quiet Disrepair": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Riddle of Lightning": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Scourge of Kher Ridges": [
+    "removal",
+    "creature-removal"
+  ],
+  "Slaughter Pact": [
+    "removal",
+    "creature-removal"
+  ],
+  "Spin into Myth": [
+    "removal",
+    "creature-removal"
+  ],
+  "Take Possession": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "planeswalker-removal"
+  ],
+  "Thunderblade Charge": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Witch's Mist": [
+    "removal",
+    "creature-removal"
+  ]
+}

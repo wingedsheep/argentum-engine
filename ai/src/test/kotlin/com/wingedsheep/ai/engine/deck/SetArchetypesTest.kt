@@ -807,6 +807,20 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Future Sight has no gold signposts, so it models six colour pairs from its mechanics" {
+        val synergies = SetArchetypes.getForSet("FUT")!!
+
+        synergies.setName shouldBe "Future Sight"
+        synergies.archetypes.associate { it.name to it.colors.toSet() } shouldBe mapOf(
+            "Shadow" to setOf(Color.WHITE, Color.BLACK),
+            "Hellbent" to setOf(Color.BLACK, Color.RED),
+            "Skies" to setOf(Color.WHITE, Color.BLUE),
+            "Saproling Swarm" to setOf(Color.GREEN, Color.WHITE),
+            "Storm and Suspend" to setOf(Color.BLUE, Color.RED),
+            "Sliver Hive" to setOf(Color.RED, Color.GREEN),
+        )
+    }
+
     "Planar Chaos exposes its five enemy-pair Sliver signpost archetypes" {
         val synergies = SetArchetypes.getForSet("PLC")!!
 
