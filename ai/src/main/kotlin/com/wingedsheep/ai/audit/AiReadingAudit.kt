@@ -1829,6 +1829,8 @@ object AiReadingAudit {
         if (label.startsWith("Pipeline(TopOfLibrary→") && CardIntentAnalyzer.selectsOwnLibraryTop(stages)) return true
         // The same arranging of a target player's library top (Architects of Will, Natural Selection).
         if (label.startsWith("Pipeline(TopOfLibrary→") && CardIntentAnalyzer.reordersTargetLibraryTop(stages)) return true
+        // Fateseal — an opponent's top cards put back on the bottom or top of their library (Spin into Myth).
+        if (label.startsWith("Pipeline(TopOfLibrary→") && CardIntentAnalyzer.fatesealsOpponentLibraryTop(stages)) return true
         // An opponent's top card put into that opponent's hand (Goblin Guide's attack trigger) is the
         // card's drawback: no target, nothing to time, and the card given is on the board the simulation sees.
         if (label.startsWith("Pipeline(TopOfLibrary→") && CardIntentAnalyzer.handsOpponentTheirOwnTop(stages)) return true

@@ -5927,6 +5927,12 @@ one-off pipeline belongs inline in the card file via `Effects.Pipeline { }` (§5
   (default bottom of library) in `restOrder` (default `CardOrder.Random`). Use this for "reveal the top
   N, put all [type] cards into your hand and the rest on the bottom" wording.
 - `lookAtTopAndReorder(count)` — reorder top N.
+- `fateseal(count)` — "Fateseal N" (CR 701.29a): choose an opponent on resolution
+  (`ChooseOpponentForSourceEffect`, promptless with one opponent), look at the top N of *their*
+  library, put any number on the bottom and the rest on top, the fatesealing player ordering both
+  piles. Scry's shape on `Player.ChosenOpponent`'s library, but not scry: no `isScry` gather flag
+  (scry-amount replacements don't apply) and no `ScriedEvent`. Wrap in `Effects.May` for "you may
+  fateseal N" (Mesmeric Sliver); Spin into Myth reuses it.
 - `manifest(count = 1)` — manifest the top N cards (CR 701.40): each is put onto the battlefield
   face down as a 2/2 creature (one at a time). A manifested creature card can be turned face up for
   its mana cost; a manifested non-creature can't. The manifested permanents stay in pipeline

@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardOrder
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
+import com.wingedsheep.sdk.scripting.effects.ChooseOpponentForSourceEffect
 import com.wingedsheep.sdk.scripting.effects.Chooser
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
@@ -310,6 +311,34 @@ object LibraryPatterns {
         is EffectTarget.BoundVariable -> Player.BoundVariable(target.name, target.description)
         is EffectTarget.PlayerRef -> target.player
         else -> Player.You
+    }
+
+    /**
+     * "Fateseal [count]" (CR 701.29a): look at the top [count] cards of an opponent's library, then
+     * put any number of them on the bottom of that library in any order and the rest on top of that
+     * library in any order. Mesmeric Sliver, Spin into Myth.
+     *
+     * Scry's shape aimed at an opponent's library, built from the same primitives but deliberately
+     * *not* [scryPipeline]: fateseal isn't scry, so the gather carries no `isScry` flag (scry-amount
+     * replacements don't apply) and no `ScriedEvent` tail fires "whenever you scry" triggers.
+     *
+     *  1. [ChooseOpponentForSourceEffect] fixes *which* opponent — "an opponent" is a choice made on
+     *     resolution, not a target, and the same player's library must be both looked at and
+     *     rearranged, which [Player.ChosenOpponent] guarantees. With one opponent it is forced and
+     *     promptless.
+     *  2. Gather the top [count] of that library, the controller splits them bottom/top, and the
+     *     controller orders each pile (both are "in any order" for the fatesealing player).
+     */
+    fun fateseal(count: Int): CompositeEffect = namedPattern(descriptionOverride = "fateseal $count") {
+        run(ChooseOpponentForSourceEffect(prompt = "Choose an opponent to fateseal"))
+        val cards = gather(CardSource.TopOfLibrary(DynamicAmount.Fixed(count), Player.ChosenOpponent), name = "fatesealed")
+        val (bottom, top) = chooseAnyNumberSplit(
+            cards, Chooser.Controller, name = "toBottom", remainderName = "toTop",
+            prompt = "Fateseal $count: choose cards to put on the bottom of that player's library",
+            selectedLabel = "Put on bottom", remainderLabel = "Put on top"
+        )
+        toLibraryBottom(bottom, Player.ChosenOpponent, CardOrder.ControllerChooses)
+        toLibraryTop(top, Player.ChosenOpponent, CardOrder.ControllerChooses)
     }
 
     /**

@@ -1738,6 +1738,7 @@ object CardIntentAnalyzer {
         if (looksAtLibraryTop(readingLeaves(root))) add(IntentTag.HIDDEN_INFO)
         if (selectsOwnLibraryTop(readingLeaves(root))) add(IntentTag.CARD_SELECTION)
         if (reordersTargetLibraryTop(readingLeaves(root))) add(IntentTag.CARD_SELECTION)
+        if (fatesealsOpponentLibraryTop(readingLeaves(root))) add(IntentTag.CARD_SELECTION)
         if (EffectWalker.blinkMoves(root).isNotEmpty()) add(IntentTag.PROTECTION)
         if (reshufflesItselfIntoPlay(root)) add(IntentTag.PROTECTION)
         // "Exile up to two target creatures you control, then return those cards to the battlefield"
@@ -2521,6 +2522,37 @@ object CardIntentAnalyzer {
                 to != null && to.zone == Zone.LIBRARY && to.player == player && to.placement == ZonePlacement.Top &&
                     (move.order == CardOrder.ControllerChooses || move.order == CardOrder.OwnerChooses)
             } && leaves.none { it is SelectFromCollectionEffect && it.from == gather.storeAs }
+        }
+    }
+
+    /**
+     * Fateseal (CR 701.29) — "look at the top N cards of an opponent's library, then put any number
+     * of them on the bottom of that library and the rest on top in any order" (Mesmeric Sliver,
+     * Spin into Myth, `Patterns.Library.fateseal`): a gather off an opponent's library top whose
+     * every card goes back into that same library, top or bottom, with us picking which. Scry's card
+     * flow pointed at their draws — a card they wanted buried, a blank left on top — so it reads as
+     * [IntentTag.CARD_SELECTION], as arranging a target player's top does ([reordersTargetLibraryTop]).
+     *
+     * Internal so the reading audit can skip such a pipeline the way it skips a scry leaf, and
+     * [TargetPolarityAnalyzer] can read a trigger granting it as its holder's gain.
+     */
+    internal fun fatesealsOpponentLibraryTop(leaves: List<Effect>): Boolean {
+        val gathers = leaves.filterIsInstance<GatherCardsEffect>().filter {
+            val top = it.source as? CardSource.TopOfLibrary
+            top != null && top.player in OPPONENT_PLAYERS && !top.isMill && !top.isScry && !top.isSurveil
+        }
+        if (gathers.isEmpty()) return false
+        return gathers.all { gather ->
+            val player = (gather.source as CardSource.TopOfLibrary).player
+            val pile = expandDerivedCollections(leaves, mutableSetOf(gather.storeAs))
+            val moves = leaves.filterIsInstance<MoveCollectionEffect>().filter { it.from in pile }
+            val picks = leaves.filterIsInstance<SelectFromCollectionEffect>().filter { it.from in pile }
+            moves.any { (it.destination as? CardDestination.ToZone)?.placement == ZonePlacement.Bottom } &&
+                moves.all { move ->
+                    val to = move.destination as? CardDestination.ToZone
+                    to != null && to.zone == Zone.LIBRARY && to.player == player
+                } &&
+                picks.isNotEmpty() && picks.all { it.chooser == Chooser.Controller }
         }
     }
 
