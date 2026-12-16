@@ -1494,6 +1494,86 @@
     ]
 }
 
+// Cloud Key
+{
+    "name": "Cloud Key",
+    "manaCost": "{3}",
+    "typeLine": "Artifact",
+    "oracleText": "As this artifact enters, choose artifact, creature, enchantment, instant, or sorcery.\nSpells you cast of the chosen type cost {1} less to cast.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": {
+                    "type": "YouCast",
+                    "filter": {
+                        "cardPredicates": [
+                            {
+                                "type": "CardTypeEqualsChosenComponent",
+                                "slot": "MODE"
+                            }
+                        ]
+                    }
+                },
+                "modification": {
+                    "type": "ReduceGeneric",
+                    "amount": 1
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "MODE",
+                "modeOptions": [
+                    {
+                        "id": "Artifact",
+                        "label": "Artifact",
+                        "description": "Artifact spells you cast cost {1} less to cast."
+                    },
+                    {
+                        "id": "Creature",
+                        "label": "Creature",
+                        "description": "Creature spells you cast cost {1} less to cast."
+                    },
+                    {
+                        "id": "Enchantment",
+                        "label": "Enchantment",
+                        "description": "Enchantment spells you cast cost {1} less to cast."
+                    },
+                    {
+                        "id": "Instant",
+                        "label": "Instant",
+                        "description": "Instant spells you cast cost {1} less to cast."
+                    },
+                    {
+                        "id": "Sorcery",
+                        "label": "Sorcery",
+                        "description": "Sorcery spells you cast cost {1} less to cast."
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "160",
+        "rarity": "RARE",
+        "artist": "Trevor Hairsine",
+        "flavorText": "The musical sound of its turning triggers the tumblers of revelation.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/8/b893ab56-44a6-4b3c-bb3e-6deec298cbce.jpg?1783943092",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "The cost reduction applies only to generic mana in the cost of spells of the chosen type you cast."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "To determine the total cost of a spell, start with the mana cost or alternative cost you're paying (such as a flashback cost), add any cost increases (such as kicker costs), then apply any cost reductions (such as that of Cloud Key's ability). The mana value of the spell is determined by only its mana cost, no matter what the total cost to cast that spell was."
+            }
+        ]
+    }
+}
+
 // Cloudseeder
 {
     "name": "Cloudseeder",
@@ -1875,6 +1955,105 @@
     "colorIdentityOverride": [
         "BLACK"
     ]
+}
+
+// Darksteel Garrison
+{
+    "name": "Darksteel Garrison",
+    "manaCost": "{2}",
+    "typeLine": "Artifact — Fortification",
+    "oracleText": "Fortified land has indestructible.\nWhenever fortified land becomes tapped, target creature gets +1/+1 until end of turn.\nFortify {3} ({3}: Attach to target land you control. Fortify only as a sorcery. This card enters unattached and stays on the battlefield if the land leaves.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Darksteel Garrison:1",
+                "trigger": "TapEvent",
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Darksteel Garrison:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{3}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "land you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "land ctrl:you"
+                        },
+                        "id": "land you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isFortifyAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "INDESTRUCTIBLE"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "167",
+        "rarity": "RARE",
+        "artist": "David Martin",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/7/e77eaaa0-40f9-40e4-b0ba-5a8addd764d3.jpg?1783943091",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "Fortification is to lands what Equipment is to creatures. Except for the difference regarding what kind of permanent it can affect, Fortifications and Equipment follow the same rules."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "If Darksteel Garrison and the fortified land would be destroyed at the same time, only Darksteel Garrison is destroyed."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "The second ability triggers whenever the fortified land becomes tapped, not just when it's tapped for mana."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "The triggered ability is mandatory. If you don't have a creature to target, you must target another player's creature, if possible."
+            }
+        ]
+    }
 }
 
 // Daybreak Coronet
@@ -2564,6 +2743,127 @@
     ]
 }
 
+// Epochrasite
+{
+    "name": "Epochrasite",
+    "manaCost": "{2}",
+    "typeLine": "Artifact Creature — Construct",
+    "oracleText": "This creature enters with three +1/+1 counters on it if you didn't cast it from your hand.\nWhen this creature dies, exile it with three time counters on it and it gains suspend. (At the beginning of its owner's upkeep, they remove a time counter. When the last is removed, they may cast this card without paying its mana cost. It has haste.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Epochrasite:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "SourceInZone",
+                                    "zones": [
+                                        "Graveyard"
+                                    ]
+                                }
+                            },
+                            "then": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "Entity",
+                                            "entity": "Self"
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "gathered1",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Exile"
+                                        },
+                                        "storeMovedAs": "moved2"
+                                    },
+                                    {
+                                        "type": "ConditionalOnCollection",
+                                        "collection": "moved2",
+                                        "ifNotEmpty": {
+                                            "type": "Composite",
+                                            "effects": [
+                                                {
+                                                    "type": "AddCounters",
+                                                    "counterType": "TIME",
+                                                    "count": 3,
+                                                    "target": {
+                                                        "type": "PipelineTarget",
+                                                        "collectionName": "moved2"
+                                                    }
+                                                },
+                                                {
+                                                    "type": "GrantSuspend",
+                                                    "target": {
+                                                        "type": "PipelineTarget",
+                                                        "collectionName": "moved2"
+                                                    }
+                                                }
+                                            ]
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "When this creature dies, exile it with three time counters on it and it gains suspend."
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "count": 3,
+                "selfOnly": true,
+                "condition": {
+                    "type": "Not",
+                    "condition": {
+                        "type": "WasCast",
+                        "zone": "Hand",
+                        "caster": "You",
+                        "zoneOwner": "You"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "162",
+        "rarity": "RARE",
+        "artist": "Michael Bruinsma",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/9/7971f6a6-c26c-4f8f-8de7-afc40563967d.jpg?1783943092",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "Epochrasite will enter with three +1/+1 counters on it if you cast it from a zone other than your hand, or if an effect let you put it directly onto the battlefield."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "A creature cast using suspend will enter the battlefield with haste. It will have haste until another player gains control of it."
+            }
+        ]
+    }
+}
+
 // Even the Odds
 {
     "name": "Even the Odds",
@@ -3078,6 +3378,58 @@
     ]
 }
 
+// Ghostfire
+{
+    "name": "Ghostfire",
+    "manaCost": "{2}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Ghostfire is colorless.\nGhostfire deals 3 damage to any target.",
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "Fixed",
+                "amount": 3
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "SetColors",
+                "colors": [],
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "115",
+        "artist": "Cyril Van Der Haegen",
+        "flavorText": "Only those gifted with the eye of Ugin, the spirit dragon, can see his fiery breath.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/6/a60475e5-0d37-4af0-b717-da4c8dea45ac.jpg?1783943102",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "Ghostfire is colorless in all zones. Its damage comes from a colorless source."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Gibbering Descent
 {
     "name": "Gibbering Descent",
@@ -3218,6 +3570,67 @@
         "imageUri": "https://cards.scryfall.io/normal/front/d/7/d7b5231b-aed9-4b88-aba5-43e57a705dc5.jpg"
     },
     "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Glittering Wish
+{
+    "name": "Glittering Wish",
+    "manaCost": "{G}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "You may reveal a multicolored card you own from outside the game and put it into your hand. Exile Glittering Wish.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Sideboard",
+                        "filter": {
+                            "cardPredicates": [
+                                "IsMulticolored"
+                            ]
+                        }
+                    },
+                    "storeAs": "wishable"
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "wishable",
+                    "selection": {
+                        "type": "ChooseUpTo",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "storeSelected": "wishableFound"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "wishableFound",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Hand"
+                    },
+                    "revealed": true
+                }
+            ]
+        },
+        "selfExileOnResolve": true
+    },
+    "metadata": {
+        "collectorNumber": "156",
+        "rarity": "RARE",
+        "artist": "John Donahue",
+        "flavorText": "She wished for gold, but not for the strength to carry it.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/c/ec73e1ba-b543-4c64-aa89-164eef1d15d6.jpg?1783943093"
+    },
+    "colorIdentityOverride": [
+        "GREEN",
         "WHITE"
     ]
 }
@@ -3646,6 +4059,94 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Grove of the Burnwillows
+{
+    "name": "Grove of the Burnwillows",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "{T}: Add {C}.\n{T}: Add {R} or {G}. Each opponent gains 1 life.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Grove of the Burnwillows:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Grove of the Burnwillows:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddMana",
+                            "color": "RED"
+                        },
+                        {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": "EachOpponent"
+                            }
+                        }
+                    ]
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Grove of the Burnwillows:3",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddMana",
+                            "color": "GREEN"
+                        },
+                        {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": "EachOpponent"
+                            }
+                        }
+                    ]
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "176",
+        "rarity": "RARE",
+        "artist": "David Hudnut",
+        "flavorText": "Spring is the most beautiful season in the grove, when the new leaves open from their ember-buds in a race of leaping flames.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/0/e0b4d4b1-6e25-4c4b-a21a-1b7b1c1d6452.jpg?1783943089"
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN"
     ]
 }
 
@@ -4265,6 +4766,101 @@
     "colorIndicator": [
         "WHITE"
     ]
+}
+
+// Jhoira of the Ghitu
+{
+    "name": "Jhoira of the Ghitu",
+    "manaCost": "{1}{U}{R}",
+    "typeLine": "Legendary Creature — Human Wizard",
+    "oracleText": "{2}, Exile a nonland card from your hand: Put four time counters on the exiled card. If it doesn't have suspend, it gains suspend. (At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. If it's a creature, it has haste.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Jhoira of the Ghitu:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomExileFrom",
+                                "zone": "Hand",
+                                "filter": "nonland"
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "ExiledAsCost",
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "gathered0",
+                            "ifNotEmpty": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "AddCounters",
+                                        "counterType": "TIME",
+                                        "count": 4,
+                                        "target": {
+                                            "type": "PipelineTarget",
+                                            "collectionName": "gathered0"
+                                        }
+                                    },
+                                    {
+                                        "type": "GrantSuspend",
+                                        "target": {
+                                            "type": "PipelineTarget",
+                                            "collectionName": "gathered0"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "{2}, Exile a nonland card from your hand: Put four time counters on the exiled card. If it doesn't have suspend, it gains suspend."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "157",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/f/1f437128-3a87-4958-97d0-3940d8761cba.jpg?1783943093",
+        "rulings": [
+            {
+                "date": "2024-06-07",
+                "text": "If an effect refers to a \"suspended card,\" that means a card that (1) has suspend, (2) is in exile, and (3) has one or more time counters on it."
+            },
+            {
+                "date": "2024-06-07",
+                "text": "If the spell requires any targets, those targets are chosen when the spell is finally cast, not when it's exiled."
+            },
+            {
+                "date": "2024-06-07",
+                "text": "A creature cast using suspend will enter the battlefield with haste. It will have haste until another player gains control of it."
+            }
+        ]
+    }
 }
 
 // Judge Unworthy
@@ -5050,6 +5646,90 @@
             {
                 "date": "2021-03-19",
                 "text": "Unlike the card Llanowar Elves, the token has no mana cost. Its mana value is 0."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Llanowar Reborn
+{
+    "name": "Llanowar Reborn",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "This land enters tapped.\n{T}: Add {G}.\nGraft 1 (This land enters with a +1/+1 counter on it. Whenever a creature enters, you may move a +1/+1 counter from this land onto it.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Llanowar Reborn:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature",
+                    "to": "Battlefield"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "MoveCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "source": "Self",
+                        "destination": "TriggeringEntity"
+                    },
+                    "descriptionOverride": "Graft — you may move a +1/+1 counter from this land onto the creature that entered."
+                },
+                "interveningIf": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": {
+                        "statePredicates": [
+                            {
+                                "type": "HasCounter",
+                                "counterType": "PLUS_ONE_PLUS_ONE"
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "Graft — you may move a +1/+1 counter from this land onto the creature that entered."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Llanowar Reborn:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "GREEN"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped",
+            {
+                "type": "EntersWithCounters",
+                "count": 1,
+                "selfOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "171",
+        "rarity": "UNCOMMON",
+        "artist": "Philip Straub",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/4/04d07c6b-1afa-4321-b4f9-f22e81a0b818.jpg?1783943090",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "The +1/+1 counter won't affect Llanowar Reborn in any way unless another effect turns it into a creature."
             }
         ]
     },
@@ -8981,6 +9661,69 @@
     ]
 }
 
+// Sliversmith
+{
+    "name": "Sliversmith",
+    "manaCost": "{2}",
+    "typeLine": "Artifact Creature — Spellshaper",
+    "oracleText": "{1}, {T}, Discard a card: Create a 1/1 colorless Sliver artifact creature token named Metallic Sliver.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Sliversmith:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": "AtomDiscard"
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [],
+                    "creatureTypes": [
+                        "Sliver"
+                    ],
+                    "name": "Metallic Sliver",
+                    "imageUri": "https://cards.scryfall.io/normal/front/2/c/2c7e0d67-b627-4cf7-8f56-e1f0bd75cd5c.jpg?1783927689",
+                    "artifactToken": true
+                },
+                "descriptionOverride": "{1}, {T}, Discard a card: Create a 1/1 colorless Sliver artifact creature token named Metallic Sliver."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "163",
+        "rarity": "UNCOMMON",
+        "artist": "John Avon",
+        "flavorText": "After centuries of labor, its creations outnumber those they were to mimic.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/2/b242b7dd-a632-4024-a69a-179a63fb93a8.jpg?1783943091",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Unlike the card Metallic Sliver, the token has no mana cost. Its mana value is 0."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
 // Snake Cult Initiation
 {
     "name": "Snake Cult Initiation",
@@ -9663,6 +10406,49 @@
     ]
 }
 
+// Storm Entity
+{
+    "name": "Storm Entity",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Haste\nThis creature enters with a +1/+1 counter on it for each other spell cast this turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersWithDynamicCounters",
+                "count": {
+                    "type": "SpellsCastThisTurn",
+                    "player": "Each",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "122",
+        "rarity": "UNCOMMON",
+        "artist": "Lucio Parrillo",
+        "flavorText": "Dweldian magi don't enter the Realm of Thrones when they die. Instead their souls are drawn to great works of magic.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/b/1b2db053-3da0-4c3a-9b36-0eff6477540d.jpg?1783943101",
+        "rulings": [
+            {
+                "date": "2022-12-08",
+                "text": "The number of other spells cast this turn is determined as Storm Entity enters the battlefield. It will count spells that were cast while Storm Entity was on the stack. It will not count copies of spells that were created directly on the stack."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Street Wraith
 {
     "name": "Street Wraith",
@@ -10113,6 +10899,81 @@
     ]
 }
 
+// Tarox Bladewing
+{
+    "name": "Tarox Bladewing",
+    "manaCost": "{2}{R}{R}{R}",
+    "typeLine": "Legendary Creature — Dragon",
+    "oracleText": "Flying, haste\nGrandeur — Discard another card named Tarox Bladewing: Tarox Bladewing gets +X/+X until end of turn, where X is its power.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING",
+        "HASTE"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Tarox Bladewing:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomDiscard",
+                        "filter": "name:Tarox Bladewing"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Max",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "right": {
+                            "type": "EntityProperty",
+                            "entity": "Self",
+                            "numericProperty": "Power"
+                        }
+                    },
+                    "toughnessModifier": {
+                        "type": "Max",
+                        "left": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "right": {
+                            "type": "EntityProperty",
+                            "entity": "Self",
+                            "numericProperty": "Power"
+                        }
+                    },
+                    "target": "Self"
+                },
+                "descriptionOverride": "Grandeur — Discard another card named Tarox Bladewing: Tarox Bladewing gets +X/+X until end of turn, where X is its power."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "123",
+        "rarity": "RARE",
+        "artist": "Aleksi Briclot",
+        "flavorText": "Despising his siblings as insults to his line, he finds and devours each in turn.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/b/0b06bd73-c45a-4560-bd8d-413608c5f89e.jpg?1783943100",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "The +X/+X bonus is based on Tarox Bladewing's power at the time the ability resolves. It won't change if Tarox's power changes later in the turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Thornweald Archer
 {
     "name": "Thornweald Archer",
@@ -10135,6 +10996,203 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Thunderblade Charge
+{
+    "name": "Thunderblade Charge",
+    "manaCost": "{1}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Thunderblade Charge deals 3 damage to any target.\nWhenever one or more creatures you control deal combat damage to a player, if this card is in your graveyard, you may pay {2}{R}{R}{R}. If you do, you may cast it without paying its mana cost.",
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "Fixed",
+                "amount": 3
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ],
+        "triggeredAbilities": [
+            {
+                "id": "Thunderblade Charge:1",
+                "trigger": "OneOrMoreDealCombatDamageToPlayerEvent",
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{2}{R}{R}{R}"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "Entity",
+                                    "entity": "Self"
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "Gated",
+                                "gate": "Gate.MayDecide",
+                                "then": {
+                                    "type": "CastFromCollectionWithoutPayingCost",
+                                    "from": "gathered0"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "activeZones": [
+                    "Graveyard"
+                ],
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Graveyard"
+                    ]
+                },
+                "descriptionOverride": "Whenever one or more creatures you control deal combat damage to a player, if this card is in your graveyard, you may pay {2}{R}{R}{R}. If you do, you may cast it without paying its mana cost."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "124",
+        "rarity": "RARE",
+        "artist": "Justin Murray",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/8/88a85be1-9de5-4f96-9fd1-15f3f17c4bea.jpg?1783943100",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "When the ability triggers, first you choose whether to pay {2}{R}{R}{R}. If you paid, then you choose whether to cast the spell."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "Thunderblade Charge triggers only once per combat damage step per player no matter how many of your creatures deal combat damage to that player, how much damage is dealt, or who that player is. (It might be you if the combat damage is redirected.)"
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Tolaria West
+{
+    "name": "Tolaria West",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "This land enters tapped.\n{T}: Add {U}.\nTransmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with mana value 0, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Tolaria West:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "BLUE"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Tolaria West:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{U}{U}"
+                            }
+                        },
+                        "CostDiscardSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Library",
+                                "filter": "mv=0"
+                            },
+                            "storeAs": "searchable",
+                            "search": true
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "searchable",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "found",
+                            "prompt": "Search your library for a card with mana value 0 to put into your hand",
+                            "selectedLabel": "Put into your hand"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "found",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            },
+                            "revealed": true
+                        },
+                        "ShuffleLibrary",
+                        "EmitLibrarySearchedEvent"
+                    ]
+                },
+                "timing": "SorcerySpeed",
+                "activateFromZone": "Hand",
+                "descriptionOverride": "Transmute {1}{U}{U} — Discard this card to search for a card with the same mana value."
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "173",
+        "rarity": "UNCOMMON",
+        "artist": "Khang Le",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/9/a9e80f06-ea05-4151-920f-7ddc88952169.jpg?1783943089",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Cards with mana cost {0} (like Pact of Negation) and cards with no mana cost (like Ancestral Vision and Tolaria West itself) have mana value 0."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Cards with mana cost {X}, {X}{X}, or {X}{X}{X} have mana value 0."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -10356,6 +11414,42 @@
     ]
 }
 
+// Veilstone Amulet
+{
+    "name": "Veilstone Amulet",
+    "manaCost": "{3}",
+    "typeLine": "Artifact",
+    "oracleText": "Whenever you cast a spell, creatures you control can't be the targets of spells or abilities your opponents control this turn.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Veilstone Amulet:1",
+                "trigger": "SpellCastEvent",
+                "binding": "ANY",
+                "effect": {
+                    "type": "GrantStaticAbility",
+                    "ability": {
+                        "type": "CardsInZonesCantBeTargeted",
+                        "zones": [
+                            "Battlefield"
+                        ],
+                        "filter": "creature ctrl:you",
+                        "sourceController": "EachOpponent"
+                    },
+                    "target": "Controller"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "166",
+        "rarity": "RARE",
+        "artist": "Martina Pilcerova",
+        "flavorText": "Sometimes it's ostentatious to go unseen.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/7/3705d3e4-317e-460d-b16e-e57238a19070.jpg?1783943090"
+    }
+}
+
 // Venser's Diffusion
 {
     "name": "Venser's Diffusion",
@@ -10528,6 +11622,90 @@
     "colorIdentityOverride": [
         "GREEN"
     ]
+}
+
+// Whetwheel
+{
+    "name": "Whetwheel",
+    "manaCost": "{4}",
+    "typeLine": "Artifact",
+    "oracleText": "{X}{X}, {T}: Target player mills X cards.\nMorph {3} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)",
+    "keywordAbilities": [
+        {
+            "type": "Morph",
+            "morphCost": {
+                "type": "PayAtom",
+                "atom": {
+                    "type": "AtomMana",
+                    "cost": "{3}"
+                }
+            }
+        }
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Whetwheel:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{X}{X}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": "XValue",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "isMill": true
+                            },
+                            "storeAs": "milled"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "milled",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{X}{X}, {T}: Target player mills X cards."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "168",
+        "rarity": "RARE",
+        "artist": "Cyril Van Der Haegen",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/c/dc6040b6-cf02-4f7e-a275-177c3a6415aa.jpg?1783943090"
+    },
+    "colorIdentityOverride": []
 }
 
 // Whip-Spine Drake

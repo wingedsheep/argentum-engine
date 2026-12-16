@@ -1732,6 +1732,7 @@ object CardIntentAnalyzer {
         addAll(libraryExileTags(root))
         addAll(revealUntilMillTags(root))
         addAll(handToBattlefieldTags(root))
+        addAll(suspendTags(root))
         addAll(manifestTags(root))
         addAll(ownBoardCounterTags(root))
         if (revealsAnotherHand(readingLeaves(root))) add(IntentTag.HIDDEN_INFO)
@@ -2329,6 +2330,26 @@ object CardIntentAnalyzer {
             it is MoveCollectionEffect && it.from in dug && it.faceDown == null &&
                 (it.destination as? CardDestination.ToZone)?.zone == Zone.BATTLEFIELD
         }
+    }
+
+    /**
+     * "When this creature dies, exile it with three time counters on it and it gains suspend"
+     * (Epochrasite), "{2}, Exile a nonland card from your hand: put four time counters on the exiled
+     * card … it gains suspend" (Jhoira of the Ghitu) — a [GrantSuspendEffect] on a card of our own:
+     * the source itself, or the card its cost exiled. Suspend counts the card down in exile and then
+     * lets its owner cast it without paying its mana cost, so this is a [IntentTag.FREE_SPELL] banked
+     * for a later turn. Neither leaf says it alone: the gather and exile are how a removal starts too.
+     *
+     * Suspend handed to someone else's card — the spell Delay counters — is the price of the
+     * counter, the opponent's card given back for free, and earns nothing here.
+     */
+    private fun suspendTags(root: Effect): Set<IntentTag> {
+        val leaves = readingLeaves(root)
+        val ours = closedCollections(leaves) { it == CardSource.Entity(EffectTarget.Self) || it == CardSource.ExiledAsCost }
+        val suspendsOurs = leaves.any {
+            it is GrantSuspendEffect && (it.target as? EffectTarget.PipelineTarget)?.collectionName in ours
+        }
+        return if (suspendsOurs) setOf(IntentTag.FREE_SPELL) else emptySet()
     }
 
     /**
