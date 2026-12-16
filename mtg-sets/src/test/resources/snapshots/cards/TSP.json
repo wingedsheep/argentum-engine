@@ -371,6 +371,65 @@
     ]
 }
 
+// Angel's Grace
+{
+    "name": "Angel's Grace",
+    "manaCost": "{W}",
+    "typeLine": "Instant",
+    "oracleText": "Split second (As long as this spell is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)\nYou can't lose the game this turn and your opponents can't win the game this turn. Until end of turn, damage that would reduce your life total to less than 1 reduces it to 1 instead.",
+    "keywords": [
+        "SPLIT_SECOND"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GrantStaticAbility",
+                    "ability": "GrantCantLoseGame",
+                    "target": "Controller"
+                },
+                {
+                    "type": "GrantStaticAbility",
+                    "ability": "GrantOpponentsCantWinGame",
+                    "target": "Controller"
+                },
+                {
+                    "type": "GrantReplacementEffect",
+                    "replacement": "LifeLossFloor"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "3",
+        "rarity": "RARE",
+        "artist": "Mark Zug",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/8/580cb5be-fa59-4eb9-8808-7d2943fb6413.jpg?1783943258",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "If you have less than 1 life, damage dealt to you reduces your life total further below 0 (as normal)."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Angel's Grace doesn't prevent damage. It only changes the result of damage dealt to you. For example, a 5/5 creature with lifelink that deals damage to you will still cause its controller to gain 5 life, even if that damage reduces your life total from 3 to 1."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Angel's Grace doesn't stop loss of life from effects that say that you lose life."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "You can't pay more life than you have, even if you won't lose the game."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Ashcoat Bear
 {
     "name": "Ashcoat Bear",

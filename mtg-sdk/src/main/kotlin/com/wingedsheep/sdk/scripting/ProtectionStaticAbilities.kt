@@ -855,7 +855,9 @@ data class CardsInZonesCantBeTargeted(
  *
  * A [ProjectedStaticAbility], so an Equipment or Aura can grant it to the creature it's attached
  * to through [GrantStaticAbility] ("Equipped creature has 'You can't lose the game …'", Cloudsteel
- * Kirin) — the creature's controller is then "you".
+ * Kirin) — the creature's controller is then "you". A resolved spell may hand it to a *player* for a
+ * duration (`Effects.GrantStaticAbility(GrantCantLoseGame(), EffectTarget.Controller,
+ * Duration.EndOfTurn)` — Angel's Grace); that player is then "you".
  */
 @SerialName("GrantCantLoseGame")
 @Serializable

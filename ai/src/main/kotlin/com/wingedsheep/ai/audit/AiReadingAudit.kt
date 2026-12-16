@@ -496,6 +496,9 @@ object AiReadingAudit {
                             ExpiringGrantWindow.exilesEntriesThisTurn(leaf) ||
                             // "Permanents enter tapped this turn" (Due Respect) the same way.
                             ExpiringGrantWindow.tapsEntriesThisTurn(leaf) ||
+                            // "You can't lose the game this turn …" and a life floor for the turn
+                            // (Angel's Grace) the same way: nothing until the damage that would end it.
+                            ExpiringGrantWindow.shieldsFromLossThisTurn(leaf) ||
                             // "Creatures that would enter under an opponent's control enter under
                             // yours this turn" (Gather Specimens) the same way.
                             ExpiringGrantWindow.stealsEntriesThisTurn(leaf) ||
@@ -595,6 +598,7 @@ object AiReadingAudit {
                         ExpiringGrantWindow.exilesEntriesThisTurn(it) ||
                         ExpiringGrantWindow.tapsEntriesThisTurn(it) ||
                         ExpiringGrantWindow.stealsEntriesThisTurn(it) ||
+                        ExpiringGrantWindow.shieldsFromLossThisTurn(it) ||
                         // A forced attack (Goblin Diplomats): HoldPolicy rewards it on their turn before
                         // they attack and refuses it on ours ([ForcedAttackWindow]).
                         (it is MustAttackGroupEffect && ForcedAttackWindow.forcesThisTurn(it))

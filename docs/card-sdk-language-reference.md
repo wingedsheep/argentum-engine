@@ -14314,7 +14314,12 @@ staticAbility {
   (Cloudsteel Kirin's equipped creature), it reaches from the *holder's* controller, read off projection
   (`ControllerGrants.anyHoldingProjectedWhere`), and ends with the grant. A one-shot `Effects.GrantStaticAbility` of
   it lowers the same way (The Book of Exalted Deeds: target Angel gains it with `Duration.Permanent`), so the lock
-  lasts until that creature leaves the battlefield.
+  lasts until that creature leaves the battlefield. Aimed at a **player** —
+  `Effects.GrantStaticAbility(GrantCantLoseGame(), EffectTarget.Controller, Duration.EndOfTurn)` — it is a resolved
+  spell's effect with no object to carry it (CR 611.2): the player holds it and is its "you", read by
+  `ControllerGrants.anyPlayerHoldingWhere` until the duration ends (Angel's Grace: "You can't lose the game this turn
+  and your opponents can't win the game this turn" = that pair of grants for `GrantCantLoseGame()` and
+  `GrantCantWinGame()`).
 - `GrantCantWinGame(affected = Player.EachOpponent)` — "[affected] can't win the game", relative to this
   permanent's controller: an effect that would make an affected player win does nothing at all.
   `Player.EachOpponent` (the default): Herald of Eternal Dawn, Platinum Angel ("You can't lose the game and your

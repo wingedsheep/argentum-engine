@@ -1,10 +1,12 @@
 package com.wingedsheep.engine.mechanics
 
 import com.wingedsheep.engine.core.Outcome
+import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.card
@@ -29,6 +31,10 @@ import io.kotest.matchers.shouldBe
  * game'" (Cloudsteel Kirin). The printed form (Platinum Angel) is stamped as a marker at entry;
  * a *granted* one only exists in projection, so these pin that every loss/win reader sees it:
  * the creature's controller is "you", the lock follows the grant, and it ends with it.
+ *
+ * A resolved spell may also hand the grant to its *player* for a duration (Angel's Grace: "You
+ * can't lose the game this turn and your opponents can't win the game this turn", CR 611.2): there
+ * is no object to carry it, so the holder is the player, who is its "you".
  */
 class GrantedCantLoseGameTest : FunSpec({
 
@@ -96,8 +102,24 @@ class GrantedCantLoseGameTest : FunSpec({
         staticAbility { ability = GrantStaticAbility(GrantCantWinGame(Player.You), filter = Filters.EnchantedCreature) }
     }
 
+    // The player-held route (Angel's Grace): the grant lands on the caster for the turn.
+    val grace = card("Lockward Grace") {
+        manaCost = "{0}"
+        typeLine = "Instant"
+        spell {
+            effect = Effects.GrantStaticAbility(GrantCantLoseGame(), EffectTarget.Controller, Duration.EndOfTurn) then
+                Effects.GrantStaticAbility(GrantCantWinGame(), EffectTarget.Controller, Duration.EndOfTurn)
+        }
+    }
+
+    val drawFive = card("Lockward Draw") {
+        manaCost = "{0}"
+        typeLine = "Instant"
+        spell { effect = Effects.DrawCards(5, EffectTarget.Controller) }
+    }
+
     fun driver(): GameTestDriver = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(ward, host, loseThirty, victory, disenchant, blessing, shatter, curse))
+        registerCards(TestCards.all + listOf(ward, host, loseThirty, victory, disenchant, blessing, shatter, curse, grace, drawFive))
         initMirrorMatch(deck = Deck.of("Plains" to 40))
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -181,5 +203,49 @@ class GrantedCantLoseGameTest : FunSpec({
         d.cast(d.player2, "Lockward Disenchant", listOf(aura))
         d.state.gameOver.shouldBeTrue()
         d.state.winnerId shouldBe d.player1
+    }
+
+    test("a player-held grant keeps its holder in the game this turn, and the loss lands once the turn ends") {
+        val d = driver()
+        val active = d.state.activePlayerId!!
+        val other = d.state.getOpponents(active).single()
+        d.cast(active, "Lockward Grace")
+
+        d.cast(active, "Lockward Lifeloss")
+        d.getLifeTotal(active) shouldBe -10
+        d.state.gameOver.shouldBeFalse()
+
+        // The grant ends in the cleanup step; the next state-based-action check takes the player out.
+        runCatching { d.passPriorityUntil(Step.UPKEEP, other) }
+        d.state.gameOver.shouldBeTrue()
+        d.state.winnerId shouldBe other
+    }
+
+    test("a player-held grant stops an opponent winning and covers every way of losing, not just life") {
+        val d = driver()
+        val active = d.state.activePlayerId!!
+        val other = d.state.getOpponents(active).single()
+        d.cast(active, "Lockward Grace")
+
+        d.cast(other, "Lockward Victory")
+        d.state.gameOver.shouldBeFalse()
+        d.state.winnerId shouldBe null
+
+        // Drawing from an empty library (CR 704.5b) doesn't end the game either.
+        val library = ZoneKey(active, Zone.LIBRARY)
+        d.replaceState(d.state.getZone(library).fold(d.state) { s, id -> s.removeFromZone(library, id) })
+        d.cast(active, "Lockward Draw")
+        d.state.gameOver.shouldBeFalse()
+    }
+
+    test("a player-held grant reaches only its holder") {
+        val d = driver()
+        val active = d.state.activePlayerId!!
+        val other = d.state.getOpponents(active).single()
+        d.cast(active, "Lockward Grace")
+
+        d.cast(other, "Lockward Lifeloss")
+        d.state.gameOver.shouldBeTrue()
+        d.state.winnerId shouldBe active
     }
 })

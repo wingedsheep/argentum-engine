@@ -1,0 +1,1 @@
+- #PR Reads Angel's Grace's turn-long "you can't lose / your opponents can't win" lock and Angel of Grace's until-end-of-turn life floor as protection, kept in hand on an empty stack and cast against the damage that would end the game

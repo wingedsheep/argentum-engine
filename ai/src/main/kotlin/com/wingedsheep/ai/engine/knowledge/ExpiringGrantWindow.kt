@@ -2339,6 +2339,36 @@ internal object ExpiringGrantWindow {
             effect.replacement is com.wingedsheep.sdk.scripting.PermanentsEnterTapped
 
     /**
+     * Whether [effect] keeps its caster in the game for the turn — "you can't lose the game this
+     * turn and your opponents can't win the game this turn" handed to the caster (Angel's Grace), or
+     * Ali from Cairo's "damage can't reduce your life total below 1" floor granted until end of turn
+     * (Angel's Grace, Angel of Grace). Read like a prevention shield: raised before anything could
+     * finish us it leaves the simulated board as it was, so it isn't cast for nothing, and raised in
+     * response to lethal burn or in combat, simulating through that damage prices the game it saves.
+     * No window of its own to hold for. For the AI card-reading audit.
+     */
+    fun shieldsFromLossThisTurn(effect: Effect): Boolean = when (effect) {
+        is GrantStaticAbilityEffect ->
+            effect.duration == Duration.EndOfTurn && effect.target == EffectTarget.Controller &&
+                when (val ability = effect.ability) {
+                    is com.wingedsheep.sdk.scripting.GrantCantLoseGame ->
+                        ability.affected == com.wingedsheep.sdk.scripting.references.Player.You
+                    is com.wingedsheep.sdk.scripting.GrantCantWinGame ->
+                        ability.affected == com.wingedsheep.sdk.scripting.references.Player.EachOpponent
+                    else -> false
+                }
+        is GrantReplacementEffectEffect -> floorsOwnLifeThisTurn(effect)
+        else -> false
+    }
+
+    /** Whether [effect] is the life-floor half of [shieldsFromLossThisTurn]. */
+    fun floorsOwnLifeThisTurn(effect: GrantReplacementEffectEffect): Boolean =
+        effect.duration == Duration.EndOfTurn &&
+            ((effect.replacement as? com.wingedsheep.sdk.scripting.LifeLossFloor)?.appliesTo as?
+                com.wingedsheep.sdk.scripting.EventPattern.LifeLossEvent)?.player ==
+            com.wingedsheep.sdk.scripting.references.Player.You
+
+    /**
      * Whether [effect] grants, until end of turn, +1/+1 counters on each creature of ours that
      * enters (Zameck Guildmage, Combine Guildmage) — a [PayoffKind.ENTRY]. Public for the AI
      * card-reading audit.
