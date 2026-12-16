@@ -448,6 +448,7 @@ class PredicateEvaluator(
             CardPredicate.IsPermanent -> typeLine?.isPermanent
             CardPredicate.IsLegendary -> typeLine?.isLegendary
             CardPredicate.IsSnow -> typeLine?.isSnow
+            CardPredicate.IsBasicLand -> typeLine?.isBasicLand
             CardPredicate.IsNonlegendary -> typeLine?.isLegendary?.not()
             CardPredicate.IsToken -> snapshot.wasToken
             CardPredicate.IsNontoken -> !snapshot.wasToken
@@ -568,7 +569,6 @@ class PredicateEvaluator(
             CardPredicate.IsActivatedAbility,
             CardPredicate.IsLoyaltyAbility,
             CardPredicate.IsActivatedOrTriggeredAbility,
-            CardPredicate.IsBasicLand,
             CardPredicate.IsDoubleFaced,
             is CardPredicate.HasExactlyColors,
             CardPredicate.IsTriggeredAbility,

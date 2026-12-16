@@ -198,12 +198,14 @@ multi-paragraph entry down the same way when you touch it.
   through `keywordAbility(KeywordAbility.Evoke(cost, additionalCost))` instead (see below).
 - `selfAlternativeCost: SelfAlternativeCost?` — generic alternative-cost slot.
 - `castManaSources: GameObjectFilter?` — "Spend only mana produced by <sources> to cast this spell"
-  (Myr Superion: `castManaSources = GameObjectFilter.Creature`). The card-wide counterpart of
+  (Myr Superion: `castManaSources = GameObjectFilter.Creature`; Imperiosaur:
+  `GameObjectFilter.BasicLand`). The card-wide counterpart of
   `SelfAlternativeCost.manaSources`: it binds every cast of the card (normal cost, any alternative
   or additional mana, from any zone) through the same `ManaSourceRestrictedPayment` view — only
   matching permanents' mana abilities are activated, and floating mana counts only if its source
   matched as it made the mana (an animated land's mana is creature mana; a creature sacrificed for
-  its own mana still made creature mana). Keep the filter to type-line predicates. Null = any source.
+  its own mana still made creature mana). Keep the filter to type-line predicates (card types,
+  subtypes, and the basic/snow/legendary supertypes the mana's source tag records). Null = any source.
 - `castTimeCreatureTypeChoice: CastTimeCreatureTypeSource?` — forces a creature-type choice at cast time. No card uses it
   today: "up to N target creature cards of the creature type of your choice" (Aphetto Dredging) is spelled as
   real targets with `TargetObject(sameCreatureType = true)` instead.
