@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Keyword
@@ -43,6 +44,7 @@ class GoblinSkycutterScenarioTest : ScenarioTestBase() {
 
             game.isInGraveyard(1, "Goblin Skycutter") shouldBe true
             game.isOnBattlefield("Air Elemental") shouldBe true
+            game.state.getEntity(elemental)?.get<DamageComponent>()?.amount shouldBe 2
             game.state.projectedState.hasKeyword(elemental, Keyword.FLYING) shouldBe false
         }
     }
