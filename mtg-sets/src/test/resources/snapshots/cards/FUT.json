@@ -3883,6 +3883,74 @@
     ]
 }
 
+// Maelstrom Djinn
+{
+    "name": "Maelstrom Djinn",
+    "manaCost": "{7}{U}",
+    "typeLine": "Creature — Djinn",
+    "oracleText": "Flying\nMorph {2}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)\nWhen this creature is turned face up, put two time counters on it and it gains vanishing. (At the beginning of your upkeep, remove a time counter from it. When the last is removed, sacrifice it.)",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 6
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Morph",
+            "morphCost": {
+                "type": "PayAtom",
+                "atom": {
+                    "type": "AtomMana",
+                    "cost": "{2}{U}"
+                }
+            }
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Maelstrom Djinn:1",
+                "trigger": "TurnFaceUpEvent",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "TIME",
+                            "count": 2,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "VANISHING",
+                            "target": "Self",
+                            "duration": "Permanent"
+                        }
+                    ]
+                },
+                "descriptionOverride": "When this creature is turned face up, put two time counters on it and it gains vanishing."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "39",
+        "rarity": "RARE",
+        "artist": "Hideaki Takamura",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/c/9c102f29-6f3f-4f97-8177-4307586bd1b2.jpg?1783943122",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "If Maelstrom Djinn turns face up and then is somehow turned face down, it will still have vanishing and time counters. The vanishing ability will continue to work as normal. If it's turned face up again, it will get more time counters on it, but it will also get another copy of vanishing. Both abilities would trigger during its controller's upkeep."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Magus of the Future
 {
     "name": "Magus of the Future",

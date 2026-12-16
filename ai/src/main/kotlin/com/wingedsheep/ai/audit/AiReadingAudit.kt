@@ -1234,6 +1234,10 @@ object AiReadingAudit {
         // Changeling granted: its payoff is whatever typal effects then see the creature, which the
         // simulation prices on the board; which creature gets it is the polarity check's (a gift).
         if (leaf is GrantKeywordEffect && leaf.keyword == Keyword.CHANGELING.name) return true
+        // "It gains vanishing" on the permanent itself (Maelstrom Djinn's face-up trigger): a clock
+        // on its own body, the price of the body like a printed Vanishing N — nothing to aim or
+        // time; the engine runs the countdown and the board shows its time counters.
+        if (leaf is GrantKeywordEffect && leaf.keyword == Keyword.VANISHING.name && leaf.target == EffectTarget.Self) return true
         // "Put a charge counter on target artifact" (Surge Node): the counter does nothing of its
         // own — its payoff is the ability of the artifact that spends it, which the simulation
         // prices on the board; which artifact gets it is the polarity check's (a gift).

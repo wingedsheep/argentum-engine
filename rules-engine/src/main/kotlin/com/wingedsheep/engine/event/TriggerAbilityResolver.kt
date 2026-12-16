@@ -130,7 +130,7 @@ class TriggerAbilityResolver(
         // Vanishing N (CR 702.63) — the upkeep countdown and the last-counter sacrifice are
         // intrinsic to the keyword, printed on no card as separate lines. Derived from the
         // projected keywords, so granted vanishing works and "loses all abilities" strips it.
-        val vanishingAbilities = getVanishingTriggeredAbilities(entityId, state)
+        val vanishingAbilities = getVanishingTriggeredAbilities(entityId, cardDefinitionId, state, ownAbilities)
 
         // Fabricate N (CR 702.123) — the enters-the-battlefield choice is intrinsic to the keyword,
         // printed on no card as a separate line. Same derivation shape as vanishing.
@@ -702,19 +702,33 @@ class TriggerAbilityResolver(
      * lost all abilities stops counting down (the keyword is stripped in projection) — matching
      * CR 702.63a, where all three vanishing abilities are abilities of the permanent.
      *
+     * **One countdown and one sacrifice per instance** (CR 702.63c, "each works separately"): the
+     * printed instances (unless the object has lost its own abilities), plus one per continuous
+     * effect that granted bare vanishing (projection tallies them — a Maelstrom Djinn turned face
+     * up twice has two), and at least one while the projected keyword is there at all.
+     *
      * The N-carrying half — "enters with N time counters" — is not here: it is a replacement
      * effect applied at entry from the printed [com.wingedsheep.sdk.scripting.KeywordAbility.Numeric],
      * see `EntersWithReplacements`.
      */
-    private fun getVanishingTriggeredAbilities(entityId: EntityId, state: GameState): List<TriggeredAbility> =
-        if (state.projectedState.hasKeyword(entityId, com.wingedsheep.sdk.core.Keyword.VANISHING)) {
+    private fun getVanishingTriggeredAbilities(
+        entityId: EntityId,
+        cardDefinitionId: String,
+        state: GameState,
+        ownAbilities: Boolean,
+    ): List<TriggeredAbility> {
+        val projected = state.projectedState
+        if (!projected.hasKeyword(entityId, com.wingedsheep.sdk.core.Keyword.VANISHING)) return emptyList()
+        val printed = if (!ownAbilities) 0 else
+            cardRegistry.getCard(cardDefinitionId)?.let(com.wingedsheep.sdk.scripting.Vanishing::printedInstances) ?: 0
+        val granted = projected.keywordGrantCount(entityId, com.wingedsheep.sdk.core.Keyword.VANISHING.name)
+        return (0 until maxOf(printed + granted, 1)).flatMap {
             listOf(
-                com.wingedsheep.sdk.scripting.Vanishing.upkeepCountdown,
-                com.wingedsheep.sdk.scripting.Vanishing.lastCounterSacrifice,
+                com.wingedsheep.sdk.scripting.Vanishing.upkeepCountdown(it),
+                com.wingedsheep.sdk.scripting.Vanishing.lastCounterSacrifice(it),
             )
-        } else {
-            emptyList()
         }
+    }
 
     /**
      * Fabricate N (CR 702.123) as the keyword-derived enters-the-battlefield ability it is. A

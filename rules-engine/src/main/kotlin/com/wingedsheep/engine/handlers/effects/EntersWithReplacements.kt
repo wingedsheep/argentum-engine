@@ -221,7 +221,7 @@ object EntersWithReplacements {
         val events = mutableListOf<GameEvent>()
         val entityName = newState.getEntity(entityId)?.get<CardComponent>()?.name ?: ""
 
-        // Vanishing N (CR 702.62a) — "this permanent enters with N time counters on it" is an
+        // Vanishing N (CR 702.63a) — "this permanent enters with N time counters on it" is an
         // ability of the keyword, not a line any vanishing card prints, so synthesize the
         // replacement from the printed `Vanishing N` and run it through the same path as an
         // authored one. Same `printed + listOfNotNull(synthetic)` shape as granted Riot's

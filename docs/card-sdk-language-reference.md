@@ -16989,7 +16989,12 @@ MacCready, Lamplight Mayor (granted).
   the three parts; they would stack with the engine's. Note the countdown and the sacrifice stay two separate
   abilities (as suspend's countdown and cast do): a vanishing permanent sits where instant-speed
   counter removal can reach it, and it is sacrificed whenever the last counter leaves, not only on
-  an upkeep.
+  an upkeep. **Each instance works separately** (CR 702.63c): the engine derives one countdown and
+  one sacrifice per printed `vanishing(n)` plus one per continuous effect that granted bare
+  vanishing (projection tallies those grants, as it does exalted's), so "it gains vanishing" a
+  second time adds a second countdown. A grant of bare vanishing places no counters (CR 702.63b);
+  the granting effect adds them — Maelstrom Djinn: `Effects.AddCounters(CounterType.TIME, 2,
+  EffectTarget.Self) then Effects.GrantKeyword(Keyword.VANISHING, EffectTarget.Self, Duration.Permanent)`.
 - `Sunburst` — **engine-live.** Declare it and nothing else: `keywords(Keyword.SUNBURST)` (Engineered
   Explosives). CR 702.44a: as the permanent enters **from the stack**, the engine places one counter
   per distinct color of mana spent to cast it (`DistinctColorsManaSpent`; colorless never counts) —
