@@ -1,13 +1,17 @@
 package com.wingedsheep.engine.mechanics
 
 import com.wingedsheep.engine.core.ChooseOptionDecision
+import com.wingedsheep.engine.core.ChooseTargetsDecision
+import com.wingedsheep.engine.core.TargetsResponse
 import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.ecl.cards.BogslithersEmbrace
+import com.wingedsheep.mtg.sets.definitions.ddj.cards.GoblinElectromancer
 import com.wingedsheep.mtg.sets.definitions.ecl.cards.CinderStrike
+import com.wingedsheep.mtg.sets.definitions.ecl.cards.PyrrhicStrike
 import com.wingedsheep.mtg.sets.definitions.mid.cards.EatenAlive
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
@@ -25,6 +29,7 @@ import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeInstanceOf
 
@@ -64,7 +69,7 @@ class ResolutionCastCostLegTest : FunSpec({
     }
 
     fun driver() = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(EatenAlive, BogslithersEmbrace, CinderStrike, cascade, discover, freeFromGraveyard))
+        registerCards(TestCards.all + listOf(EatenAlive, BogslithersEmbrace, CinderStrike, PyrrhicStrike, GoblinElectromancer, cascade, discover, freeFromGraveyard))
         initMirrorMatch(deck = Deck.of("Swamp" to 40), skipMulligans = true, startingPlayer = 0)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -219,5 +224,70 @@ class ResolutionCastCostLegTest : FunSpec({
         d.getGraveyard(d.player1) shouldContain fodder
         d.getExile(d.player2) shouldContain victim
         d.manaLeft() shouldBe 4
+    }
+
+    test("a cost reducer is counted when judging whether the mana half is payable") {
+        val d = driver()
+        val victim = d.putCreatureOnBattlefield(d.player2, "Grizzly Bears")
+        val keeper = d.putCreatureOnBattlefield(d.player1, "Grizzly Bears")
+        d.putCreatureOnBattlefield(d.player1, "Goblin Electromancer")
+        d.putCardOnTopOfLibrary(d.player1, "Eaten Alive")
+        // The Electromancer takes {1} off the cascade spell too. {2}{B} is all the reduced mana
+        // half needs; the printed {3}{B} would be out of reach.
+        d.castFree("Test Cascade", mana = 4, black = 3)
+
+        d.submitTargetSelection(d.player1, listOf(victim)).error shouldBe null
+        d.chooseLeg("Pay {3}{B}", offered = listOf("Pay {3}{B}", "Sacrifice a creature"))
+        d.resolveAll()
+
+        (keeper in d.state.getBattlefield()) shouldBe true
+        d.getExile(d.player2) shouldContain victim
+        d.manaLeft() shouldBe 0
+    }
+
+    test("with two creatures the blight half asks which one gets the counters") {
+        val d = driver()
+        val victim = d.putCreatureOnBattlefield(d.player2, "Grizzly Bears")
+        val first = d.putCreatureOnBattlefield(d.player1, "Centaur Courser")
+        val second = d.putCreatureOnBattlefield(d.player1, "Centaur Courser")
+        d.putCardOnTopOfLibrary(d.player1, "Bogslither's Embrace")
+        d.castFree("Test Discover", mana = 0, black = 0)
+
+        // No mana for {3}: blight is the only way, so it is taken without a question.
+        d.submitTargetSelection(d.player1, listOf(victim)).error shouldBe null
+        d.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>().options shouldContainExactlyInAnyOrder listOf(first, second)
+        d.submitCardSelection(d.player1, listOf(second)).error shouldBe null
+        d.resolveAll()
+
+        d.state.projectedState.getToughness(second) shouldBe 2
+        d.state.projectedState.getToughness(first) shouldBe 3
+        d.getExile(d.player2) shouldContain victim
+    }
+
+    test("a discovered Pyrrhic Strike that announces its blight chooses both modes") {
+        val d = driver()
+        val enchantment = d.putPermanentOnBattlefield(d.player2, "Test Enchantment")
+        val courser = d.putCreatureOnBattlefield(d.player2, "Centaur Courser")
+        val mine = d.putCreatureOnBattlefield(d.player1, "Centaur Courser")
+        d.putCardOnTopOfLibrary(d.player1, "Pyrrhic Strike")
+        d.castFree("Test Discover", mana = 0, black = 0)
+
+        d.chooseLeg("Blight 2", offered = listOf("Pay no additional cost", "Blight 2"))
+        repeat(2) {
+            val modes = d.pendingDecision.shouldBeInstanceOf<ChooseOptionDecision>()
+            modes.options shouldNotContain "Done"
+            d.submitDecision(d.player1, OptionChosenResponse(modes.id, 0)).error shouldBe null
+        }
+        var guard = 0
+        while (guard++ < 5) {
+            val decision = d.pendingDecision as? ChooseTargetsDecision ?: break
+            val req = decision.targetRequirements.first()
+            val pick = listOf(enchantment, courser).first { it in decision.legalTargets[req.index].orEmpty() }
+            d.submitDecision(d.player1, TargetsResponse(decision.id, mapOf(req.index to listOf(pick)))).error shouldBe null
+        }
+        d.resolveAll()
+
+        d.state.projectedState.getToughness(mine) shouldBe 1
+        d.getGraveyard(d.player2) shouldContainAll listOf(enchantment, courser)
     }
 })

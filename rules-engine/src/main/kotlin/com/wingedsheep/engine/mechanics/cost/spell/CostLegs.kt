@@ -1,5 +1,8 @@
 package com.wingedsheep.engine.mechanics.cost.spell
 
+import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.mechanics.CastCharacteristics
+import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.scripting.AdditionalCost
@@ -39,6 +42,16 @@ object CostLegs {
         SpellCosts.flattenComposites(costs).fold(listOf(PLAIN)) { legs, cost ->
             legs.flatMap { leg -> leg.paying(cost) }
         }
+
+    /**
+     * The leg a resolution-time cast announced ([CastSpell.costLeg]) over the costs its script
+     * prints, or null when it announced none and its payment says which.
+     */
+    fun announced(action: CastSpell, cardDef: CardDefinition?): CostLeg? {
+        val index = action.costLeg ?: return null
+        val costs = cardDef?.let { CastCharacteristics.scriptForCast(it, action).additionalCosts } ?: return null
+        return of(costs).getOrNull(index)
+    }
 
     /**
      * The index in [of] of the leg a cast announced with [payment] and [choices] pays: the

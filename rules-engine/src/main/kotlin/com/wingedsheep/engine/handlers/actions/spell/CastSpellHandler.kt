@@ -249,14 +249,6 @@ class CastSpellHandler(
         leg: com.wingedsheep.engine.mechanics.cost.spell.CostLeg?,
     ): List<AdditionalCost> = SpellCosts.reduceAlternatives(costs, state, playerId, payment, costHandler, choices, leg)
 
-    /** The costs whose either/or legs [CastSpell.costLeg] indexes — the ones the totaller prices. */
-    private fun legCosts(action: CastSpell, cardDef: com.wingedsheep.sdk.model.CardDefinition?): List<AdditionalCost> =
-        cardDef?.let { com.wingedsheep.engine.mechanics.CastCharacteristics.scriptForCast(it, action).additionalCosts }.orEmpty()
-
-    /** The leg [CastSpell.costLeg] announces, or null when the payment says which. */
-    private fun announcedLeg(action: CastSpell, cardDef: com.wingedsheep.sdk.model.CardDefinition?) =
-        action.costLeg?.let { com.wingedsheep.engine.mechanics.cost.spell.CostLegs.of(legCosts(action, cardDef)).getOrNull(it) }
-
     /**
      * Ask how a cast an effect makes while it resolves ([CastSpell.askCostLeg]: cascade, discover,
      * "cast it without paying its mana cost") pays its either/or additional costs — "sacrifice a
@@ -269,9 +261,10 @@ class CastSpellHandler(
         state: GameState,
         action: CastSpell,
         cardDef: com.wingedsheep.sdk.model.CardDefinition?,
+        cardComponent: CardComponent,
     ): ExecutionResult? {
-        if (!action.askCostLeg || action.costLeg != null || action.castFaceDown) return null
-        val costs = legCosts(action, cardDef)
+        if (!action.askCostLeg || action.costLeg != null || action.castFaceDown || cardDef == null) return null
+        val costs = com.wingedsheep.engine.mechanics.CastCharacteristics.scriptForCast(cardDef, action).additionalCosts
         val legs = com.wingedsheep.engine.mechanics.cost.spell.CostLegs.of(costs)
         if (legs.size <= 1) return null
         val payment = action.additionalCostPayment
@@ -282,7 +275,7 @@ class CastSpellHandler(
             // A named choice's branch is announced on its own (surfaceAdditionalCostChoice).
             .filter { i -> legs[i].choices.all { (slot, option) -> action.additionalCostChoices[slot]?.equals(option) ?: true } }
             .distinctBy { Triple(legs[it].insteadOfMana, legs[it].blight, legs[it].options) }
-            .filter { legPayable(state, action.playerId, legs[it]) }
+            .filter { legPayable(state, action.copy(costLeg = it), legs[it], cardDef, cardComponent) }
         when (offered.size) {
             0 -> return null
             1 -> return execute(state, action.copy(costLeg = offered.single()))
@@ -312,11 +305,20 @@ class CastSpellHandler(
     }.joinToString(", ") { it.replaceFirstChar(Char::uppercase) }.ifEmpty { "Pay no additional cost" }
 
     /**
-     * Whether [playerId] can pay [leg] now, by a payment this handler can prompt for: each non-mana
+     * Whether the caster can pay [leg] now, by a payment this handler can prompt for: each non-mana
      * half a selection [surfaceUnpaidAdditionalCostSelection] asks for, or one paid unprompted
-     * (life); a blight half needs a creature to blight; the mana half its extra mana.
+     * (life); a blight half needs a creature to blight. The mana is what the cast would charge with
+     * [legCast] announcing that leg — its surcharge and the spell's own cost when it isn't free,
+     * after every increase and reduction (CR 601.2f).
      */
-    private fun legPayable(state: GameState, playerId: EntityId, leg: com.wingedsheep.engine.mechanics.cost.spell.CostLeg): Boolean {
+    private fun legPayable(
+        state: GameState,
+        legCast: CastSpell,
+        leg: com.wingedsheep.engine.mechanics.cost.spell.CostLeg,
+        cardDef: com.wingedsheep.sdk.model.CardDefinition,
+        cardComponent: CardComponent,
+    ): Boolean {
+        val playerId = legCast.playerId
         val halves = SpellCosts.flattenComposites(leg.insteadOfMana + leg.options)
         val promptable = halves.all { cost ->
             SpellCosts.paysUnprompted(cost) || ((cost as? AdditionalCost.Atom)?.atom.let {
@@ -324,9 +326,15 @@ class CastSpellHandler(
                     it is CostAtom.TapPermanents || it is CostAtom.ReturnToHand || it is CostAtom.PutCountersOnPermanent
             })
         }
-        return promptable && halves.all { SpellCosts.canPay(state, it, playerId, costHandler) } &&
-            (leg.blight == null || blightableCreatures(state, playerId).isNotEmpty()) &&
-            (leg.surcharge == ManaCost.ZERO || manaSolver.canPay(state, playerId, leg.surcharge))
+        if (!promptable || !halves.all { SpellCosts.canPay(state, it, playerId, costHandler) }) return false
+        if (leg.blight != null && blightableCreatures(state, playerId).isEmpty()) return false
+        val playForFree = zoneResolver.hasPlayWithoutPayingCost(state, playerId, legCast.cardId) ||
+            legCast.useWithoutPayingManaCost
+        val mana = castCostTotaller.totalCost(
+            state, legCast, cardDef, cardComponent, playForFree,
+            castingFromCommandZone = zoneResolver.hasCommanderCastPermission(state, playerId, legCast.cardId),
+        ) ?: cardComponent.manaCost // as execute() charges a server-initiated cast with no base
+        return mana.isEmpty() || manaSolver.canPay(state, playerId, mana)
     }
 
     private fun blightableCreatures(state: GameState, playerId: EntityId): List<EntityId> {
@@ -345,7 +353,7 @@ class CastSpellHandler(
         action: CastSpell,
         cardDef: com.wingedsheep.sdk.model.CardDefinition?,
     ): ExecutionResult? {
-        val blight = announcedLeg(action, cardDef)?.blight ?: return null
+        val blight = com.wingedsheep.engine.mechanics.cost.spell.CostLegs.announced(action, cardDef)?.blight ?: return null
         if (!action.additionalCostPayment?.blightTargets.isNullOrEmpty()) return null
         val options = blightableCreatures(state, action.playerId)
         if (options.isEmpty()) return ExecutionResult.error(state, "Cannot pay additional cost: no creature to blight")
@@ -582,8 +590,8 @@ class CastSpellHandler(
             return ExecutionResult.error(state, it)
         }
         surfaceAdditionalCostChoice(announcedState, action, rawCosts)?.let { return it }
-        surfaceCostLegAnnouncement(announcedState, action, cardDef)?.let { return it }
-        val leg = announcedLeg(action, cardDef)
+        surfaceCostLegAnnouncement(announcedState, action, cardDef, cardComponent)?.let { return it }
+        val leg = com.wingedsheep.engine.mechanics.cost.spell.CostLegs.announced(action, cardDef)
         surfaceUnannouncedX(announcedState, action, cardDef)?.let { return it }
         pauseForUnannouncedModesOrTargets(announcedState, action, cardDef, cardComponent)?.let { return it }
         surfaceUnannouncedDivision(announcedState, action, cardDef, transformedFace)?.let { return it }
