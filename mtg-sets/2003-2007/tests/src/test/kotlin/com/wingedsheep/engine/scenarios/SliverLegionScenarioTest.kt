@@ -9,8 +9,8 @@ import io.kotest.matchers.shouldBe
  * Sliver Legion (FUT #158) — Legendary Creature — Sliver, 7/7.
  *   All Sliver creatures get +1/+1 for each other Sliver on the battlefield.
  *
- * Pins that "other" is relative to each affected Sliver (not to Sliver Legion), that both
- * players' Slivers are counted and pumped, and that a non-Sliver gets nothing.
+ * Pins that each Sliver counts every other Sliver, that both players' Slivers are counted and
+ * pumped, and that a non-Sliver gets nothing.
  */
 class SliverLegionScenarioTest : ScenarioTestBase() {
 

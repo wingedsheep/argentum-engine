@@ -4,6 +4,10 @@
     "creature-removal",
     "planeswalker-removal"
   ],
+  "Bloodshot Trainee": [
+    "removal",
+    "creature-removal"
+  ],
   "Bound in Silence": [
     "removal",
     "creature-removal"
@@ -20,6 +24,10 @@
     "removal",
     "creature-removal",
     "planeswalker-removal"
+  ],
+  "Ichor Slick": [
+    "removal",
+    "creature-removal"
   ],
   "Judge Unworthy": [
     "removal",
@@ -52,6 +60,10 @@
     "creature-removal"
   ],
   "Slaughter Pact": [
+    "removal",
+    "creature-removal"
+  ],
+  "Spin into Myth": [
     "removal",
     "creature-removal"
   ],

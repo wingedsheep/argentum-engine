@@ -36,7 +36,7 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     setCode: 'FUT',
     title: 'Future Sight is complete',
     body:
-      "Future Sight is complete and draftable. Its futureshifted cards preview mechanics from sets yet to come: shadow attackers slip past blockers, hellbent rewards an empty hand, delve and convoke make big spells cheap, and five new Slivers join the hive.",
+      "Future Sight is complete and draftable, with a keyword on nearly every card: shadow attackers slip past blockers, hellbent rewards an empty hand, delve and convoke make big spells cheap, its futureshifted cards preview mechanics from sets yet to come, and six new Slivers join the hive.",
     tryIf: 'a different keyword on every card and racing with shadow creatures',
   },
   {
