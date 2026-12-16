@@ -13266,18 +13266,31 @@ in the declare-blockers step, even before the turn-based block action has comple
   `TurnManager.getValidBlockers` (the offered blockers), `BlockPhaseManager` (validation and the
   block-requirement checks, so Lure/provoke reach a covered tapped creature) and the client's
   "Can block as though it were untapped" badge — never through projection.
-- `CanBlockAsThoughHadReach(attackers, filter = GroupFilter.source())` — creatures matching `filter`
-  can block attackers matching `attackers` as though they had reach. Dragon Hunter's "This creature can
-  block Dragons as though it had reach" is
-  `CanBlockAsThoughHadReach(GameObjectFilter.Creature.withSubtype("Dragon"))`. It answers only the
-  reach question of CR 702.9b / 702.17b — a flying attacker matching `attackers` — and the creature
-  never gains reach (it doesn't count for "creatures with reach"). Like reach itself, it doesn't let
-  the creature block one that "can't be blocked except by creatures with flying" (Treetop Rangers'
-  ruling), and every other blocking restriction still applies. Both filters are read with
-  the holder as predicate source (`youControl()` is the holder's controller). The until-end-of-turn
-  form is `Effects.GrantStaticAbility(CanBlockAsThoughHadReach(attackers), target)`. Read at block
-  declaration by `BlockAsThoughReach` over `CombatStaticScan` — shared by the engine's `FlyingRule` and
-  the AI's `CombatMath` — never through projection.
+- `CanBlockAsThough(attackers, assumption, filter = GroupFilter.source())` — creatures matching
+  `filter` can block attackers matching `attackers` as though `assumption` held, for that pair only.
+  `assumption` is a `BlockingAssumption`:
+  - `BlockerHas(keyword)` — "… as though it had *keyword*"; `Keyword.REACH` or `Keyword.SHADOW`.
+  - `AttackerLacks(keyword)` — "… as though they didn't have *keyword*"; `Keyword.SHADOW`.
+
+  Any other keyword is rejected at construction (no blocking rule would read it). Dragon Hunter's
+  "This creature can block Dragons as though it had reach" is
+  `CanBlockAsThough(GameObjectFilter.Creature.withSubtype("Dragon"), BlockingAssumption.BlockerHas(Keyword.REACH))`;
+  Aetherflame Wall's "can block creatures with shadow as though they didn't have shadow" is
+  `CanBlockAsThough(GameObjectFilter.Creature.withKeyword(Keyword.SHADOW), BlockingAssumption.AttackerLacks(Keyword.SHADOW))`;
+  Heartwood Dryad's "… as though it had shadow" is the same with `BlockerHas(Keyword.SHADOW)`. The two
+  shadow forms differ when the blocker itself has shadow: `BlockerHas` still blocks shadow creatures,
+  `AttackerLacks` then blocks nothing (Aetherflame Wall's ruling) — shadow and non-shadow creatures
+  can't block one another (CR 702.28b). Shadow assumptions are read only for an attacker that has
+  shadow — a permission never makes a block against a non-shadow attacker illegal. It answers only that keyword's blocking question (flying/reach,
+  CR 702.9b / 702.17b; shadow) — no creature gains or loses the keyword (it doesn't count for
+  "creatures with reach"). Like reach itself, a reach assumption doesn't let the creature block one that
+  "can't be blocked except by creatures with flying" (Treetop Rangers' ruling), and every other
+  blocking restriction still applies. Both filters are read with the holder as predicate source
+  (`youControl()` is the holder's controller). On an Aura spell `filter = GroupFilter.attachedCreature()`
+  (Aether Web). The until-end-of-turn form is
+  `Effects.GrantStaticAbility(CanBlockAsThough(attackers, assumption), target)`. Read at block
+  declaration by `BlockAsThough` (`blockerHas` / `attackerHas`) over `CombatStaticScan` — shared by
+  the engine's `FlyingRule` and `ShadowRule` and the AI's `CombatMath` — never through projection.
 - `SuppressLandwalkForGroup(landwalks, filter = GroupFilter.AllCreatures)` — creatures matching
   `filter` can be blocked as though they didn't have the `landwalks` (members of `Keyword.LANDWALK`:
   Swampwalk … Desertwalk, Nonbasic landwalk, Legendary landwalk; anything else is rejected at construction). A

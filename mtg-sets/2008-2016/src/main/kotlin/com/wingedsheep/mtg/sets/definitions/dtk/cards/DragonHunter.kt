@@ -2,7 +2,9 @@ package com.wingedsheep.mtg.sets.definitions.dtk.cards
 
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.CanBlockAsThoughHadReach
+import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.scripting.BlockingAssumption
+import com.wingedsheep.sdk.scripting.CanBlockAsThough
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.ProtectionScope
@@ -29,7 +31,10 @@ val DragonHunter = card("Dragon Hunter") {
     keywordAbility(KeywordAbility.Protection(ProtectionScope.Subtype("Dragon")))
 
     staticAbility {
-        ability = CanBlockAsThoughHadReach(GameObjectFilter.Creature.withSubtype("Dragon"))
+        ability = CanBlockAsThough(
+            GameObjectFilter.Creature.withSubtype("Dragon"),
+            BlockingAssumption.BlockerHas(Keyword.REACH)
+        )
     }
 
     metadata {

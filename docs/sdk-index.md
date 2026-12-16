@@ -15,6 +15,7 @@ Families:
 - [AdditionalCost](#additionalcost)
 - [AmountFilter](#amountfilter)
 - [AttackPredicate](#attackpredicate)
+- [BlockingAssumption](#blockingassumption)
 - [CardDestination](#carddestination)
 - [CardMeasure](#cardmeasure)
 - [CardPredicate](#cardpredicate)
@@ -165,6 +166,11 @@ Families:
 - `AttackPredicate.DefenderIsBattle` — The attacker was declared as attacking a **battle** — the defender-kind sibling of DefenderIsPlayer (CR 508.1: an attacker is declared as attacking a player, planeswalker, or battle).
 - `AttackPredicate.DefenderIsPlayer` — The attacker was declared as attacking a **player** — not a planeswalker or a battle.
 - `AttackPredicate.FirstTimeEachTurn` — The attacker is attacking *for the first time this turn* — it had not been declared as an attacker in any earlier combat phase this turn.
+
+## BlockingAssumption
+
+- `BlockingAssumption.AttackerLacks(keyword: Keyword)` — "… as though they didn't have keyword" — these attackers count as lacking keyword against the blocker.
+- `BlockingAssumption.BlockerHas(keyword: Keyword)` — "… as though it had keyword" — the blocker counts as having keyword against these attackers.
 
 ## CardDestination
 
@@ -1886,7 +1892,7 @@ Families:
 - `CanAttackDespiteDefender(condition: Condition?, filter: GroupFilter)` — Creatures matching filter can attack as though they didn't have defender, as long as condition holds (always, when it is null).
 - `CanBlockAdditionalForCreatureGroup(count: Int, filter: GroupFilter, dynamicCount: DynamicAmount?)` — Grants "can block an additional N creatures" to a group of creatures.
 - `CanBlockAnyNumber(filter: GroupFilter)` — This creature can block any number of creatures.
-- `CanBlockAsThoughHadReach(attackers: GameObjectFilter, filter: GroupFilter)` — Creatures matching filter can block attackers matching attackers as though they had reach — "This creature can block Dragons as though it had reach" (Dragon Hunter): `CanBlockAsThoughHadReach(GameO…
+- `CanBlockAsThough(attackers: GameObjectFilter, assumption: BlockingAssumption, filter: GroupFilter)` — Creatures matching filter can block attackers matching attackers as though assumption held — a block permission scoped by the *attacker*: - "This creature can block Dragons as though it had reach"…
 - `CanBlockAsThoughUntapped(filter: GroupFilter)` — Creatures matching filter can block as though they were untapped — lifting the "untapped creature" requirement of CR 509.1a for them and nothing else.
 - `CanOnlyAttackAlone(filter: GroupFilter)` — "This creature can only attack alone" (Master of Cruelties): a declaration that has this creature attacking along with any other creature is illegal (CR 508.1c).
 - `CanOnlyBlockCreaturesWith(blockerFilter: GameObjectFilter, filter: GroupFilter)` — This creature can only block creatures matching a filter.

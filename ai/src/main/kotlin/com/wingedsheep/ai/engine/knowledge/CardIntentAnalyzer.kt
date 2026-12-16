@@ -58,7 +58,7 @@ import com.wingedsheep.sdk.scripting.CantBlock
 import com.wingedsheep.sdk.scripting.CanOnlyBlockCreaturesWith
 import com.wingedsheep.sdk.scripting.CanBlockAdditionalForCreatureGroup
 import com.wingedsheep.sdk.scripting.CanBlockAnyNumber
-import com.wingedsheep.sdk.scripting.CanBlockAsThoughHadReach
+import com.wingedsheep.sdk.scripting.CanBlockAsThough
 import com.wingedsheep.sdk.scripting.CantAttackUnless
 import com.wingedsheep.sdk.scripting.CantAttackUnlessPermanentCost
 import com.wingedsheep.sdk.scripting.CantAttackUnlessCoAttacker
@@ -5422,9 +5422,10 @@ object CardIntentAnalyzer {
         is com.wingedsheep.sdk.scripting.OpponentsCantCauseYouTo -> setOf(IntentTag.PROTECTION)
         is CanBlockAdditionalForCreatureGroup ->
             if (static.count > 0 || static.dynamicCount != null) setOf(IntentTag.EXTRA_BLOCKING) else emptySet()
-        // "This creature can block Dragons as though it had reach" (Dragon Hunter): attackers it
-        // otherwise couldn't block become blockable — more blocks open to it, as an extra block is.
-        is CanBlockAsThoughHadReach -> setOf(IntentTag.EXTRA_BLOCKING)
+        // "This creature can block Dragons as though it had reach" (Dragon Hunter), "… creatures with
+        // shadow as though they didn't have shadow" (Aetherflame Wall): attackers it otherwise
+        // couldn't block become blockable — more blocks open to it, as an extra block is.
+        is CanBlockAsThough -> setOf(IntentTag.EXTRA_BLOCKING)
         // "This creature can block any number of creatures" (Palace Guard, Ironfist Crusher): the
         // unbounded form of an extra block — every attacker it can stop, it can stop at once.
         is CanBlockAnyNumber -> setOf(IntentTag.EXTRA_BLOCKING)
@@ -5526,7 +5527,7 @@ object CardIntentAnalyzer {
 
         // A standing reach grant to other creatures (Geist Trappers' "both creatures have reach"
         // while soulbond-paired) opens fliers to them as blockers — more blocks, as Dragon Hunter's
-        // [CanBlockAsThoughHadReach] is; the one-shot "gains reach until end of turn" reads the same.
+        // [CanBlockAsThough] is; the one-shot "gains reach until end of turn" reads the same.
         is GrantKeyword -> keywordTags(static.keyword).ifEmpty {
             if (static.keyword == Keyword.REACH.name && static.filter.scope != Scope.Self) setOf(IntentTag.EXTRA_BLOCKING) else emptySet()
         }

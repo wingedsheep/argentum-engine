@@ -163,7 +163,7 @@ internal object CreatureTypeSynergy {
                 }
                 // "Can block Dragons as though it had reach" (Dragon Hunter): the attacker filter
                 // names the creatures it blocks — a tribe it walls, never one it asks for.
-                if (type == "CanBlockAsThoughHadReach") {
+                if (type == "CanBlockAsThough") {
                     element.forEach { (key, value) -> if (key != "attackers") collect(value, out) }
                     return
                 }
