@@ -76,6 +76,7 @@ import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.GrantCantBeBlockedExceptByEffect
 import com.wingedsheep.sdk.scripting.effects.GrantCantBeBlockedByChosenColorEffect
 import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
+import com.wingedsheep.sdk.scripting.effects.ChooseOpponentForSourceEffect
 import com.wingedsheep.sdk.scripting.effects.SelectionMode
 import com.wingedsheep.sdk.scripting.effects.RemoveFromCombatEffect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
@@ -1824,7 +1825,7 @@ object TargetPolarityAnalyzer {
      * and calling it two-sided would undo what the draw already reads right.
      */
     private fun lossSlots(leaves: List<Effect>, requirements: List<TargetRequirement>): Set<Int> {
-        val (slotOfHand, graveyards, libraries) = heldCards(leaves, requirements)
+        val (slotOfHand, graveyards, libraries, permanents) = heldCards(leaves, requirements)
         if (slotOfHand.isEmpty()) return emptySet()
         return leaves.mapNotNullTo(HashSet()) { leaf ->
             // "Target opponent blights 2" (Champion of the Weird): a -1/-1 counter on a creature
@@ -1851,17 +1852,27 @@ object TargetPolarityAnalyzer {
                         // the best of their deck, played by us.
                         (zone == Zone.BATTLEFIELD && requirements[it] is TargetOpponent &&
                             (move.destination as CardDestination.ToZone).player == Player.You && !move.underOwnersControl)
+                    // "Target player returns a creature they control to its owner's hand, then
+                    // repeats this process for an artifact, an enchantment, and a land" (Linessa,
+                    // Zephyr Mage's grandeur): permanents bounced off a target player's own board
+                    // are their tempo lost, recast at full price — aimed at an opponent.
+                    in permanents -> zone == Zone.GRAVEYARD || zone == Zone.EXILE || zone == Zone.LIBRARY ||
+                        (zone == Zone.HAND && requirements[it].let { r -> r is TargetPlayer || r is TargetOpponent })
                     else -> zone == Zone.GRAVEYARD || zone == Zone.EXILE || zone == Zone.LIBRARY
                 }
             }
         }
     }
 
-    /** The collections of cards a player slot holds, by slot, and which came from a graveyard or a library. */
+    /**
+     * The collections of cards a player slot holds, by slot, and which came from a graveyard, a
+     * library, or the battlefield (a player's permanents).
+     */
     private data class HeldCards(
         val slots: MutableMap<String, Int> = HashMap(),
         val graveyards: MutableSet<String> = HashSet(),
         val libraries: MutableSet<String> = HashSet(),
+        val permanents: MutableSet<String> = HashSet(),
     )
 
     /**
@@ -1873,7 +1884,7 @@ object TargetPolarityAnalyzer {
      */
     private fun heldCards(leaves: List<Effect>, requirements: List<TargetRequirement>): HeldCards {
         val held = HeldCards()
-        val (slotOfHand, graveyards, libraries) = held
+        val (slotOfHand, graveyards, libraries, permanents) = held
         for (leaf in leaves) {
             if (leaf is ForEachEffect && leaf.collectCollections.isNotEmpty() &&
                 (leaf.space is IterationSpace.Group || leaf.space is IterationSpace.Collection)
@@ -1883,6 +1894,7 @@ object TargetPolarityAnalyzer {
                     slotOfHand[all] = inner.slots[each] ?: continue
                     if (each in inner.graveyards) graveyards += all
                     if (each in inner.libraries) libraries += all
+                    if (each in inner.permanents) permanents += all
                 }
                 continue
             }
@@ -1941,7 +1953,11 @@ object TargetPolarityAnalyzer {
             when ((leaf.source as? CardSource.FromZone)?.zone) {
                 Zone.GRAVEYARD -> graveyards += leaf.storeAs
                 Zone.LIBRARY -> libraries += leaf.storeAs
+                Zone.BATTLEFIELD -> permanents += leaf.storeAs
                 else -> Unit
+            }
+            if (leaf.source is CardSource.ControlledPermanents || leaf.source is CardSource.BattlefieldMatching) {
+                permanents += leaf.storeAs
             }
         }
         if (slotOfHand.isEmpty()) return held
@@ -1953,6 +1969,7 @@ object TargetPolarityAnalyzer {
                         if (slotOfHand.putIfAbsent(it, slot) == null) {
                             if (name in graveyards) graveyards += it
                             if (name in libraries) libraries += it
+                            if (name in permanents) permanents += it
                         }
                     }
                 }
@@ -3262,6 +3279,9 @@ object TargetPolarityAnalyzer {
      */
     private val TWO_SIDED_COUNTERS = setOf(CounterType.TIME)
 
+    /** The flags that keep a tapped host tapped through its controller's untap step — see [attachmentReadings]. */
+    private val UNTAP_LOCK_FLAGS = setOf(AbilityFlag.DOESNT_UNTAP.name, AbilityFlag.CANT_BECOME_UNTAPPED.name)
+
     private val BENEFICIAL_COUNTERS = setOf(
         // Loyalty is what a planeswalker spends and what damage takes away: more is always better
         // for its controller (Teyo's "put a loyalty counter on it if it's a planeswalker").
@@ -3530,6 +3550,13 @@ object TargetPolarityAnalyzer {
         // counter on this creature" — is the gift's price, paid a turn at a time after the bonus has
         // landed: a pump that fades, not a curse. With no gift beside it, the harm is the card.
         val prices = mutableListOf<TargetPolarity>()
+        // "Enchanted creature gets +3/+3 and doesn't untap during its controller's untap step"
+        // (Leaden Fists, Vulshok Gauntlets): the lock only bites once the host taps — a blocker
+        // never pays it, an attacker pays it after the bonus has landed — so beside a gift the Aura
+        // gives outright, and no other harm, it is the gift's price. Alone (Dehydration), beside a
+        // tap on entry (Claustrophobia), or beside only a granted ability (Sinking Feeling's way to
+        // untap it) it is the lock the Aura is for.
+        val untapLocks = mutableListOf<TargetPolarity>()
         val steals = ControlEnchantedPermanent in card.script.staticAbilities
         val animates = animatesHost(card.script.staticAbilities)
         for (static in card.script.staticAbilities) {
@@ -3563,6 +3590,9 @@ object TargetPolarityAnalyzer {
                 // that can't attack is still a creature gained, so it prices the gift, not vetoes it.
                 animates && static is GrantKeyword && static.filter.scope == Scope.AttachedTo &&
                     reading == TargetPolarity.HARMFUL -> prices += reading
+                // An untap lock on the host is judged once every reading is in — see [untapLocks].
+                static is GrantKeyword && static.filter.scope == Scope.AttachedTo &&
+                    static.keyword in UNTAP_LOCK_FLAGS -> untapLocks += reading
                 else -> readings += reading
             }
         }
@@ -3688,6 +3718,8 @@ object TargetPolarityAnalyzer {
                 else -> readings += TargetPolarity.UNKNOWN
             }
         }
+        if (TargetPolarity.BENEFICIAL in readings && TargetPolarity.HARMFUL !in readings) prices += untapLocks
+        else readings += untapLocks
         // A price needs a gift the Aura gives outright, so judge it before any consolation joins.
         val payPrices = TargetPolarity.BENEFICIAL !in readings || TargetPolarity.HARMFUL in readings
         if (TargetPolarity.HARMFUL !in readings) readings += consolations
@@ -3811,6 +3843,25 @@ object TargetPolarityAnalyzer {
         grantedEffectPolarity(ability.effect, listOfNotNull(ability.targetRequirement))
 
     /**
+     * The steps of a fateseal among [payoff] ([CardIntentAnalyzer.fatesealsOpponentLibraryTop]):
+     * the opponent it names, the cards gathered off their library top, the pick, and the moves that
+     * put them back. Empty when [payoff] holds none.
+     */
+    private fun fatesealStages(payoff: List<Effect>): List<Effect> {
+        if (!CardIntentAnalyzer.fatesealsOpponentLibraryTop(payoff)) return emptyList()
+        val pile = payoff.filterIsInstance<GatherCardsEffect>()
+            .filter { ((it.source as? CardSource.TopOfLibrary)?.player in CardIntentAnalyzer.OPPONENT_PLAYERS) }
+            .mapTo(HashSet()) { it.storeAs }
+        CardIntentAnalyzer.expandDerivedCollections(payoff, pile)
+        return payoff.filter { leaf ->
+            leaf is ChooseOpponentForSourceEffect ||
+                (leaf is GatherCardsEffect && leaf.storeAs in pile) ||
+                (leaf is SelectFromCollectionEffect && leaf.from in pile) ||
+                (leaf is MoveCollectionEffect && leaf.from in pile)
+        }
+    }
+
+    /**
      * Whether an attachment's own statics curse its host — a harmful static beside any ability it
      * grants (Imprisoned in the Moon's lost abilities, Compulsory Rest's "can't attack or block").
      * What the curse hands its host is then the opponent's consolation, never the Aura's payoff.
@@ -3832,7 +3883,13 @@ object TargetPolarityAnalyzer {
         val readings = mutableListOf<TargetPolarity>()
         val payoff = EffectWalker.payoffLeaves(effect)
         val milled = HashSet<String>()
+        // "All Slivers have 'When this permanent enters, you may fateseal 1'" (Mesmeric Sliver):
+        // the holder's controller picks which of an opponent's top cards to bury — scry pointed at
+        // their draws, card selection for the trigger's controller, as a granted scry is.
+        val fatesealed = fatesealStages(payoff)
+        if (fatesealed.isNotEmpty()) readings += TargetPolarity.BENEFICIAL
         for (leaf in payoff) {
+            if (fatesealed.any { it === leaf }) continue
             // "{1}{U}, {T}: Target player mills three cards" (Evanescent Intellect's grant): a mill
             // of a chosen player is aimed by whoever activates it — at an opponent, as the printed
             // ability's harmful slot is — and its move to the graveyard is the same mill.
