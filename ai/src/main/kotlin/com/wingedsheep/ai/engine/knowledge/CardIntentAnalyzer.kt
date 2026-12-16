@@ -2333,21 +2333,6 @@ object CardIntentAnalyzer {
     }
 
     /**
-     * "Put a creature card from your hand onto the battlefield" (Kinscaer Sentry, Goblin Lackey,
-     * Kaalia), "you may put a land card from your hand onto the battlefield" (Arboreal Grazer,
-     * Burgeoning) — a gather from **our own hand** whose cards, or the ones picked from among them,
-     * move onto our battlefield. Neither leaf says it: the gather is how a discard starts too.
-     *
-     * A land-only gather is an extra land drop, [IntentTag.RAMP]. Anything else is a permanent that
-     * skipped its mana cost — the payoff [IntentTag.FREE_SPELL] names for a spell cast for free.
-     * A face-down move (manifest) is a 2/2, not the card, and stays unread.
-     *
-     * A gather from **another player's library** moved onto our battlefield ("search that player's
-     * library for a card … you may put it onto the battlefield under your control", Sphinx
-     * Ambassador) reads the same: the card is ours for free. It is no tutor — the search is of their
-     * library, not ours ([searchesOwnZones]) — and no disruption alone, since what it takes we play.
-     */
-    /**
      * "When this creature dies, exile it with three time counters on it and it gains suspend"
      * (Epochrasite), "{2}, Exile a nonland card from your hand: put four time counters on the exiled
      * card … it gains suspend" (Jhoira of the Ghitu) — a [GrantSuspendEffect] on a card of our own:
@@ -2367,6 +2352,21 @@ object CardIntentAnalyzer {
         return if (suspendsOurs) setOf(IntentTag.FREE_SPELL) else emptySet()
     }
 
+    /**
+     * "Put a creature card from your hand onto the battlefield" (Kinscaer Sentry, Goblin Lackey,
+     * Kaalia), "you may put a land card from your hand onto the battlefield" (Arboreal Grazer,
+     * Burgeoning) — a gather from **our own hand** whose cards, or the ones picked from among them,
+     * move onto our battlefield. Neither leaf says it: the gather is how a discard starts too.
+     *
+     * A land-only gather is an extra land drop, [IntentTag.RAMP]. Anything else is a permanent that
+     * skipped its mana cost — the payoff [IntentTag.FREE_SPELL] names for a spell cast for free.
+     * A face-down move (manifest) is a 2/2, not the card, and stays unread.
+     *
+     * A gather from **another player's library** moved onto our battlefield ("search that player's
+     * library for a card … you may put it onto the battlefield under your control", Sphinx
+     * Ambassador) reads the same: the card is ours for free. It is no tutor — the search is of their
+     * library, not ours ([searchesOwnZones]) — and no disruption alone, since what it takes we play.
+     */
     private fun handToBattlefieldTags(root: Effect): Set<IntentTag> {
         val leaves = readingLeaves(root)
         val fromHand = handOrTheirLibraryCards(leaves)
