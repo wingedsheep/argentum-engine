@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
  * [com.wingedsheep.sdk.scripting.AdditionalCostPayment].
  */
 @Serializable
-enum class AdditionalCostSelectionKind { SACRIFICE, DISCARD, EXILE, TAP, RETURN_TO_HAND, PUT_COUNTERS }
+enum class AdditionalCostSelectionKind { SACRIFICE, DISCARD, EXILE, TAP, RETURN_TO_HAND, PUT_COUNTERS, BLIGHT }
 
 /**
  * Pause/resume frame for choosing how to pay one selection-requiring additional cost during a
@@ -58,6 +58,17 @@ data class CastCostChoiceContinuation(
     val baseCastAction: CastSpell,
     val slot: com.wingedsheep.sdk.scripting.ChoiceSlot,
     val offeredIndices: List<Int>,
+) : AnswerContinuation
+
+/**
+ * The way of paying an either/or additional cost ([CastSpell.costLeg]) a cast made while an effect
+ * resolves still has to announce (CR 601.2b). [offeredLegs] are the leg indices behind the
+ * decision's options, in order; the pause precedes every payment.
+ */
+@Serializable
+data class CastCostLegContinuation(
+    val baseCastAction: CastSpell,
+    val offeredLegs: List<Int>,
 ) : AnswerContinuation
 
 /** The promised mode is fixed. Bind a non-target recipient before paying for the spell. */

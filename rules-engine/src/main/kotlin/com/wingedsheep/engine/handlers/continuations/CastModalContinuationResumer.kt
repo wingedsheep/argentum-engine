@@ -43,6 +43,7 @@ class CastModalContinuationResumer(
         resumer(CastModalTargetSelectionContinuation::class, ::resumeCastModalTargetSelection),
         resumer(CastSpellAdditionalCostContinuation::class, ::resumeCastSpellAdditionalCost),
         resumer(com.wingedsheep.engine.core.CastCostChoiceContinuation::class, ::resumeCostChoice),
+        resumer(com.wingedsheep.engine.core.CastCostLegContinuation::class, ::resumeCostLeg),
         resumer(com.wingedsheep.engine.core.CastChooseXContinuation::class, ::resumeChooseX),
         resumer(com.wingedsheep.engine.core.CastDivideDamageContinuation::class, ::resumeDivideDamage)
     )
@@ -120,6 +121,20 @@ class CastModalContinuationResumer(
         return finishCast(checkForMore) { castSpellHandler.execute(state.withPriority(action.playerId), action.copy(
             additionalCostChoices = action.additionalCostChoices + (continuation.slot to index)
         )) }
+    }
+
+    /** The way of paying an either/or additional cost a resolution-time cast announced. */
+    private fun resumeCostLeg(
+        state: GameState,
+        continuation: com.wingedsheep.engine.core.CastCostLegContinuation,
+        response: DecisionResponse,
+        checkForMore: CheckForMore,
+    ): ExecutionResult {
+        val action = continuation.baseCastAction
+        val leg = (response as? OptionChosenResponse)?.optionIndex
+            ?.let { continuation.offeredLegs.getOrNull(it) }
+            ?: return ExecutionResult.error(state, "Invalid additional-cost choice")
+        return finishCast(checkForMore) { castSpellHandler.execute(state.withPriority(action.playerId), action.copy(costLeg = leg)) }
     }
 
     /**

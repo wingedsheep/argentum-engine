@@ -1012,7 +1012,7 @@ class LibraryAndZoneContinuationResumer(
         // *before* granting so the bottomed card carries no lingering free-cast grant.
         // A cast prohibition (Drannith Magistrate) forbids the cast outright; it takes the same
         // can't-initiate branch, so the card is bottomed without a free-cast grant.
-        val castAction = CastSpell(continuation.playerId, continuation.cascadeCardId, faceIndex = half.faceIndex)
+        val castAction = CastSpell(continuation.playerId, continuation.cascadeCardId, faceIndex = half.faceIndex, askCostLeg = true)
         val targetPrep = if (!half.castable || castSpellHandler.resolutionCastProhibition(afterBottom, castAction) != null) {
             CastFromCollectionWithoutPayingCostExecutor.TargetPrep.NoLegalTargets
         } else CastFromCollectionWithoutPayingCostExecutor.prepareTargetSelection(
@@ -1163,7 +1163,7 @@ class LibraryAndZoneContinuationResumer(
         // *before* granting so the card reaches hand without a lingering free-cast grant.
         // A cast prohibition (Drannith Magistrate) forbids the cast outright; it takes the same
         // can't-initiate branch, so the card is put into hand without a free-cast grant.
-        val castAction = CastSpell(continuation.playerId, discovered, faceIndex = half.faceIndex)
+        val castAction = CastSpell(continuation.playerId, discovered, faceIndex = half.faceIndex, askCostLeg = true)
         val targetPrep = if (!half.castable || castSpellHandler.resolutionCastProhibition(afterBottom, castAction) != null) {
             CastFromCollectionWithoutPayingCostExecutor.TargetPrep.NoLegalTargets
         } else CastFromCollectionWithoutPayingCostExecutor.prepareTargetSelection(
@@ -1441,6 +1441,7 @@ class LibraryAndZoneContinuationResumer(
                 alternativeCostType = continuation.alternativeCostType,
                 xValue = continuation.xValue,
                 targetGroupCounts = groupCounts,
+                askCostLeg = true,
             ),
         )
 

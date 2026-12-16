@@ -246,7 +246,132 @@ class CastSpellHandler(
         playerId: EntityId,
         payment: AdditionalCostPayment?,
         choices: Map<ChoiceSlot, Int>,
-    ): List<AdditionalCost> = SpellCosts.reduceAlternatives(costs, state, playerId, payment, costHandler, choices)
+        leg: com.wingedsheep.engine.mechanics.cost.spell.CostLeg?,
+    ): List<AdditionalCost> = SpellCosts.reduceAlternatives(costs, state, playerId, payment, costHandler, choices, leg)
+
+    /** The costs whose either/or legs [CastSpell.costLeg] indexes — the ones the totaller prices. */
+    private fun legCosts(action: CastSpell, cardDef: com.wingedsheep.sdk.model.CardDefinition?): List<AdditionalCost> =
+        cardDef?.let { com.wingedsheep.engine.mechanics.CastCharacteristics.scriptForCast(it, action).additionalCosts }.orEmpty()
+
+    /** The leg [CastSpell.costLeg] announces, or null when the payment says which. */
+    private fun announcedLeg(action: CastSpell, cardDef: com.wingedsheep.sdk.model.CardDefinition?) =
+        action.costLeg?.let { com.wingedsheep.engine.mechanics.cost.spell.CostLegs.of(legCosts(action, cardDef)).getOrNull(it) }
+
+    /**
+     * Ask how a cast an effect makes while it resolves ([CastSpell.askCostLeg]: cascade, discover,
+     * "cast it without paying its mana cost") pays its either/or additional costs — "sacrifice a
+     * creature or pay {3}{B}", "blight 2 or pay {1}" — before any cost is paid (CR 601.2b). Such a
+     * cast arrives with no payment, which would otherwise always read as the mana half; a free cast
+     * still owes that mana (CR 601.2f). Offers only the ways the caster can pay now and that this
+     * cast can prompt for; one way left is taken without asking, none leaves the cast as it was.
+     */
+    private fun surfaceCostLegAnnouncement(
+        state: GameState,
+        action: CastSpell,
+        cardDef: com.wingedsheep.sdk.model.CardDefinition?,
+    ): ExecutionResult? {
+        if (!action.askCostLeg || action.costLeg != null || action.castFaceDown) return null
+        val costs = legCosts(action, cardDef)
+        val legs = com.wingedsheep.engine.mechanics.cost.spell.CostLegs.of(costs)
+        if (legs.size <= 1) return null
+        val payment = action.additionalCostPayment
+        // A half the payment already supplies was announced with it.
+        if (!payment?.blightTargets.isNullOrEmpty() ||
+            SpellCosts.orPayHalvesTaken(costs, payment).values.any { it }) return null
+        val offered = legs.indices
+            // A named choice's branch is announced on its own (surfaceAdditionalCostChoice).
+            .filter { i -> legs[i].choices.all { (slot, option) -> action.additionalCostChoices[slot]?.equals(option) ?: true } }
+            .distinctBy { Triple(legs[it].insteadOfMana, legs[it].blight, legs[it].options) }
+            .filter { legPayable(state, action.playerId, legs[it]) }
+        when (offered.size) {
+            0 -> return null
+            1 -> return execute(state, action.copy(costLeg = offered.single()))
+        }
+        val cardName = state.getEntity(action.cardId)?.get<CardComponent>()?.name ?: "the spell"
+        return state.withPriority(action.playerId).suspendForDecision(
+            question = { id -> ChooseOptionDecision(
+                id = id,
+                playerId = action.playerId,
+                prompt = "Choose how to pay $cardName's additional cost",
+                context = DecisionContext(sourceId = action.cardId, sourceName = cardName, phase = DecisionPhase.CASTING),
+                options = offered.map { legLabel(legs[it]) },
+            ) },
+            answer = com.wingedsheep.engine.core.CastCostLegContinuation(action, offered),
+        )
+    }
+
+    /**
+     * What [leg] pays, as an option: "Sacrifice a creature", "Blight 2", "Pay {3}{B}" — or, for the
+     * declined half of an optional cost ("you may blight 1"), "Pay no additional cost".
+     */
+    private fun legLabel(leg: com.wingedsheep.engine.mechanics.cost.spell.CostLeg): String = buildList {
+        leg.blight?.let { add("Blight ${it.blightAmount}") }
+        leg.insteadOfMana.mapTo(this) { it.description }
+        leg.options.mapTo(this) { it.description }
+        if (leg.surcharge != ManaCost.ZERO) add("Pay ${leg.surcharge}")
+    }.joinToString(", ") { it.replaceFirstChar(Char::uppercase) }.ifEmpty { "Pay no additional cost" }
+
+    /**
+     * Whether [playerId] can pay [leg] now, by a payment this handler can prompt for: each non-mana
+     * half a selection [surfaceUnpaidAdditionalCostSelection] asks for, or one paid unprompted
+     * (life); a blight half needs a creature to blight; the mana half its extra mana.
+     */
+    private fun legPayable(state: GameState, playerId: EntityId, leg: com.wingedsheep.engine.mechanics.cost.spell.CostLeg): Boolean {
+        val halves = SpellCosts.flattenComposites(leg.insteadOfMana + leg.options)
+        val promptable = halves.all { cost ->
+            SpellCosts.paysUnprompted(cost) || ((cost as? AdditionalCost.Atom)?.atom.let {
+                it is CostAtom.Sacrifice || it is CostAtom.Discard || it is CostAtom.ExileFrom ||
+                    it is CostAtom.TapPermanents || it is CostAtom.ReturnToHand || it is CostAtom.PutCountersOnPermanent
+            })
+        }
+        return promptable && halves.all { SpellCosts.canPay(state, it, playerId, costHandler) } &&
+            (leg.blight == null || blightableCreatures(state, playerId).isNotEmpty()) &&
+            (leg.surcharge == ManaCost.ZERO || manaSolver.canPay(state, playerId, leg.surcharge))
+    }
+
+    private fun blightableCreatures(state: GameState, playerId: EntityId): List<EntityId> {
+        val projected = state.projectedState
+        return projected.getBattlefieldControlledBy(playerId).filter {
+            projected.isCreature(it) && projected.canReceiveCounters(it, com.wingedsheep.sdk.core.CounterType.MINUS_ONE_MINUS_ONE)
+        }
+    }
+
+    /**
+     * The creature a resolution-time cast that announced the blight half ([CastSpell.costLeg]) puts
+     * its -1/-1 counters on: no client sent a blight target, so ask, or take the only one.
+     */
+    private fun surfaceUnpaidBlight(
+        state: GameState,
+        action: CastSpell,
+        cardDef: com.wingedsheep.sdk.model.CardDefinition?,
+    ): ExecutionResult? {
+        val blight = announcedLeg(action, cardDef)?.blight ?: return null
+        if (!action.additionalCostPayment?.blightTargets.isNullOrEmpty()) return null
+        val options = blightableCreatures(state, action.playerId)
+        if (options.isEmpty()) return ExecutionResult.error(state, "Cannot pay additional cost: no creature to blight")
+        if (options.size == 1) return execute(state, withAdditionalCostSelection(action, AdditionalCostSelectionKind.BLIGHT, options))
+        val cardName = state.getEntity(action.cardId)?.get<CardComponent>()?.name ?: "spell"
+        return state.withPriority(action.playerId).suspendForDecision(
+            question = { decisionId ->
+                SelectCardsDecision(
+                    id = decisionId,
+                    playerId = action.playerId,
+                    prompt = "Choose a creature you control to blight ${blight.blightAmount} for $cardName",
+                    context = DecisionContext(sourceId = action.cardId, sourceName = cardName, phase = DecisionPhase.CASTING),
+                    options = options,
+                    minSelections = 1,
+                    maxSelections = 1,
+                    useTargetingUI = true,
+                )
+            },
+            answer = CastSpellAdditionalCostContinuation(
+                cardId = action.cardId,
+                casterId = action.playerId,
+                baseCastAction = action,
+                costKind = AdditionalCostSelectionKind.BLIGHT,
+            ),
+        )
+    }
 
     /**
      * Casts the spell, one stage of the casting procedure (CR 601.2) after another:
@@ -457,6 +582,8 @@ class CastSpellHandler(
             return ExecutionResult.error(state, it)
         }
         surfaceAdditionalCostChoice(announcedState, action, rawCosts)?.let { return it }
+        surfaceCostLegAnnouncement(announcedState, action, cardDef)?.let { return it }
+        val leg = announcedLeg(action, cardDef)
         surfaceUnannouncedX(announcedState, action, cardDef)?.let { return it }
         pauseForUnannouncedModesOrTargets(announcedState, action, cardDef, cardComponent)?.let { return it }
         surfaceUnannouncedDivision(announcedState, action, cardDef, transformedFace)?.let { return it }
@@ -479,7 +606,7 @@ class CastSpellHandler(
             ?: cardComponent.manaCost
 
         val owedCosts = lockedAdditionalCosts ?: reduceCostAlternatives(
-            rawCosts, announcedState, action.playerId, action.additionalCostPayment, action.additionalCostChoices
+            rawCosts, announcedState, action.playerId, action.additionalCostPayment, action.additionalCostChoices, leg
         )
         // The declared optional cost, put through the *same* reduction as the full list, so payment
         // can recognise it by equality. Reducing both sides is what makes the match survive an
@@ -487,7 +614,7 @@ class CastSpellHandler(
         // a Choice's leg, so an unreduced wrapper would never match and would silently drop the tap
         // cause.
         val declaredSlotCosts = reduceCostAlternatives(
-            listOfNotNull(castCostPayer.declaredSlotCost(announcedState, action, cardDef)), announcedState, action.playerId, action.additionalCostPayment, action.additionalCostChoices
+            listOfNotNull(castCostPayer.declaredSlotCost(announcedState, action, cardDef)), announcedState, action.playerId, action.additionalCostPayment, action.additionalCostChoices, leg
         )
 
         // Server-initiated free cast: pay the spell's printed additional costs even though the mana
@@ -497,6 +624,7 @@ class CastSpellHandler(
         // surfaced here. The pause sits before any cost is paid, so the re-entry on resume (with the
         // chosen entities merged into the payment) is side-effect free.
         surfaceUnpaidAdditionalCostSelection(announcedState, action, owedCosts)?.let { return it }
+        surfaceUnpaidBlight(announcedState, action, cardDef)?.let { return it }
         if (action.additionalCostChoices.isNotEmpty()) {
             val check = com.wingedsheep.engine.mechanics.cost.spell.SpellCostCheck(
                 announcedState, action, costHandler, predicateEvaluator
@@ -1328,6 +1456,7 @@ class CastSpellHandler(
                 AdditionalCostSelectionKind.TAP -> payment?.tappedPermanents?.size ?: 0
                 AdditionalCostSelectionKind.RETURN_TO_HAND -> payment?.bouncedPermanents?.size ?: 0
                 AdditionalCostSelectionKind.PUT_COUNTERS -> payment?.counterPlacementTargets?.size ?: 0
+                AdditionalCostSelectionKind.BLIGHT -> payment?.blightTargets?.size ?: 0
             }
             if (alreadyPaid >= count) continue // supplied by the caller (normal cast) — nothing to choose
 
@@ -1362,6 +1491,7 @@ class CastSpellHandler(
                 AdditionalCostSelectionKind.TAP -> "tap"
                 AdditionalCostSelectionKind.RETURN_TO_HAND -> "return to hand"
                 AdditionalCostSelectionKind.PUT_COUNTERS -> "put counters on"
+                AdditionalCostSelectionKind.BLIGHT -> "blight"
             }
             val prompt = if (atom is CostAtom.PutCountersOnPermanent) {
                 "Choose ${atom.filter.description} to put " +
@@ -1425,6 +1555,8 @@ class CastSpellHandler(
                 payment.copy(bouncedPermanents = payment.bouncedPermanents + chosen)
             AdditionalCostSelectionKind.PUT_COUNTERS ->
                 payment.copy(counterPlacementTargets = payment.counterPlacementTargets + chosen)
+            AdditionalCostSelectionKind.BLIGHT ->
+                payment.copy(blightTargets = payment.blightTargets + chosen)
         }
         return base.copy(additionalCostPayment = merged)
     }

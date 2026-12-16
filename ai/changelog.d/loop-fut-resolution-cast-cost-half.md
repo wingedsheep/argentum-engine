@@ -1,0 +1,1 @@
+- #PR Spells cast while cascade, discover or "cast it without paying" resolve now choose between the halves of an either/or additional cost (sacrifice/blight or pay mana) instead of always paying the mana

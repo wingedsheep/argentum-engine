@@ -251,6 +251,9 @@ object SpellCosts {
      *
      * Composite steps are flattened on the way in and out, so an alternative nested inside a
      * composite is reduced (and priced) like a top-level one.
+     *
+     * An announced [leg] (`CastSpell.costLeg`) decides every either/or by itself: its Choice
+     * options and the or-pay halves it takes instead of mana, before anything is paid.
      */
     fun reduceAlternatives(
         costs: List<AdditionalCost>,
@@ -259,10 +262,13 @@ object SpellCosts {
         payment: AdditionalCostPayment?,
         costHandler: CostHandler,
         choices: Map<com.wingedsheep.sdk.scripting.ChoiceSlot, Int> = emptyMap(),
+        leg: CostLeg? = null,
     ): List<AdditionalCost> {
+        val declared = if (leg == null) choices else leg.choices + choices
         val withChoices = flattenComposites(flattenComposites(costs).map { cost ->
             if (cost !is AdditionalCost.Choice) cost
-            else cost.choiceSlot?.let { choices[it] }?.let { cost.options.getOrNull(it) }
+            else cost.choiceSlot?.let { declared[it] }?.let { cost.options.getOrNull(it) }
+                ?: leg?.let { l -> cost.options.firstOrNull { it in l.options } }
                 ?: cost.options.firstOrNull { selectionSupplied(it, payment) }
                 ?: cost.options.firstOrNull { canPay(state, it, playerId, costHandler) }
                 ?: cost.options.first()
@@ -270,7 +276,8 @@ object SpellCosts {
         val taken = orPayHalvesTaken(withChoices, payment)
         return withChoices.flatMapIndexed { i, cost ->
             when (cost) {
-                is AdditionalCost.OrPay -> if (taken[i] == true) listOf(cost.cost) else emptyList()
+                is AdditionalCost.OrPay ->
+                    if (leg?.let { cost.cost in it.insteadOfMana } ?: (taken[i] == true)) listOf(cost.cost) else emptyList()
                 else -> listOf(cost)
             }
         }.let(::flattenComposites)

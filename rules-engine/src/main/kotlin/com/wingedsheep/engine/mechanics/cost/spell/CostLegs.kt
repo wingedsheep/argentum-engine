@@ -48,15 +48,20 @@ object CostLegs {
      * [owed] is every cost the cast owes — [costs] and those its route adds (escape's exile, a
      * forage permission's forage) — which may fill the same payment list as a half of [costs]
      * ([SpellCosts.orPayHalvesTaken]).
+     *
+     * An [announced] leg (`CastSpell.costLeg`, a resolution-time cast's answer) is the leg, whatever
+     * the payment holds so far.
      */
     fun paidBy(
         costs: List<AdditionalCost>,
         payment: AdditionalCostPayment?,
         choices: Map<ChoiceSlot, Int> = emptyMap(),
         owed: List<AdditionalCost> = costs,
+        announced: Int? = null,
     ): Int {
         val legs = of(costs)
         if (legs.size == 1) return 0
+        announced?.takeIf { it in legs.indices }?.let { return it }
         val flatOwed = SpellCosts.flattenComposites(owed)
         val taken = SpellCosts.orPayHalvesTaken(flatOwed, payment)
         val insteadOfMana = SpellCosts.flattenComposites(costs).filterIsInstance<AdditionalCost.OrPay>()

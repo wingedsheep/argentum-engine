@@ -250,6 +250,7 @@ class CastFromCollectionWithoutPayingCostExecutor(
             CastSpell(
                 casterId, cardId, targets, faceIndex = faceIndex, castFaceDown = castFaceDown, castFused = castFused,
                 useAlternativeCost = alternativeCostType != null, alternativeCostType = alternativeCostType,
+                askCostLeg = true,
             ),
         )
 
