@@ -4992,6 +4992,90 @@
     ]
 }
 
+// Keldon Megaliths
+{
+    "name": "Keldon Megaliths",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "This land enters tapped.\n{T}: Add {R}.\nHellbent — {1}{R}, {T}: This land deals 1 damage to any target. Activate only if you have no cards in hand.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Keldon Megaliths:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "RED"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Keldon Megaliths:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{R}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "AnyTarget",
+                        "id": "t0"
+                    }
+                ],
+                "restrictions": [
+                    {
+                        "type": "ActivationOnlyIfCondition",
+                        "condition": {
+                            "type": "Exists",
+                            "player": "You",
+                            "zone": "Hand",
+                            "negate": true
+                        }
+                    }
+                ]
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "170",
+        "rarity": "UNCOMMON",
+        "artist": "Philip Straub",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/a/3a6d546d-df98-4cb4-a68b-2a0c8bac5a72.jpg?1783943090",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "It doesn't matter how many cards you have in your hand when the ability resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Knight of Sursi
 {
     "name": "Knight of Sursi",
@@ -8516,6 +8600,60 @@
     ]
 }
 
+// River of Tears
+{
+    "name": "River of Tears",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "{T}: Add {U}. If you played a land this turn, add {B} instead.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "River of Tears:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": "PlayerPlayedLandThisTurn"
+                    },
+                    "then": {
+                        "type": "AddMana",
+                        "color": "BLACK"
+                    },
+                    "otherwise": {
+                        "type": "AddMana",
+                        "color": "BLUE"
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "179",
+        "rarity": "RARE",
+        "artist": "Chris J. Anderson",
+        "flavorText": "\"The Westfolk wept, and their tears wore winding rivers into the cheek of the world.\"\n—Glem the Lonebard, \"Origins of Kholon\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/d/8d5b2058-99fc-4d9b-9e3d-056fa3fd1244.jpg?1783943087",
+        "rulings": [
+            {
+                "date": "2017-11-17",
+                "text": "The turn you play River of Tears, it will produce {B} when tapped for mana."
+            },
+            {
+                "date": "2017-11-17",
+                "text": "River of Tears produces {B} only after you've played a land, not after you've put a land onto the battlefield (such as with Evolving Wilds)."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
+    ]
+}
+
 // Saltskitter
 {
     "name": "Saltskitter",
@@ -9658,6 +9796,64 @@
     ],
     "colorIndicator": [
         "BLACK"
+    ]
+}
+
+// Sliver Legion
+{
+    "name": "Sliver Legion",
+    "manaCost": "{W}{U}{B}{R}{G}",
+    "typeLine": "Legendary Creature — Sliver",
+    "oracleText": "All Sliver creatures get +1/+1 for each other Sliver on the battlefield.",
+    "creatureStats": {
+        "power": 7,
+        "toughness": 7
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "creature Sliver"
+                },
+                "powerBonus": {
+                    "type": "AggregateBattlefield",
+                    "player": "Each",
+                    "filter": "permanent Sliver",
+                    "excludeSelf": true
+                },
+                "toughnessBonus": {
+                    "type": "AggregateBattlefield",
+                    "player": "Each",
+                    "filter": "permanent Sliver",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "158",
+        "rarity": "RARE",
+        "artist": "Ron Spears",
+        "flavorText": "Hidden within the clicking, chittering swarm is a unique mind, still young, but growing more aware as time passes.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/b/8bd37a04-87b1-42ad-b3e2-f17cd8998f9d.jpg?1783943092",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "If Sliver Legion and two other Slivers are on the battlefield, for example, each of them gets +2/+2."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "If the creature type of a Sliver changes so it's no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "BLACK",
+        "RED",
+        "GREEN"
     ]
 }
 

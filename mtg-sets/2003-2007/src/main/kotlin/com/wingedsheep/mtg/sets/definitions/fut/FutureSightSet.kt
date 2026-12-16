@@ -1,6 +1,8 @@
 package com.wingedsheep.mtg.sets.definitions.fut
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.sdk.limited.BoosterStrategy
+import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -8,9 +10,9 @@ import com.wingedsheep.sdk.model.Printing
 /**
  * Future Sight (2007)
  *
- * Scaffolded to hold the canonical [CardDefinition]s of cards whose earliest real-expansion
- * printing is Future Sight (e.g. Mass of Ghouls), with later sets contributing reprint
- * [Printing] rows.
+ * The third set of the Time Spiral block: glimpses of Magic's possible futures. 81 "futureshifted" cards
+ * preview mechanics from sets yet to come, beside the block's suspend, echo, vanishing and Slivers, plus
+ * grandeur, the il-Dal and il-Vec mages, Pacts and the Magus cycle.
  *
  * Set Code: FUT
  * Release Date: May 4, 2007
@@ -20,7 +22,18 @@ object FutureSightSet : MtgSet {
     override val code = "FUT"
     override val displayName = "Future Sight"
     override val releaseDate = "2007-05-04"
-    override val incomplete = true
+    override val block = "Time Spiral"
+
+    /** Future Sight printed no basic lands; its drafts and sealed pools used Time Spiral's. */
+    override val basicLandsFallbackCode = "TSP"
+
+    /**
+     * Draft Booster: 11 commons, 3 uncommons and a rare from the 180-card set (60 / 60 / 60). The
+     * futureshifted cards share the ordinary rarity sheets. No mythics in 2007, no basic land slot (Time
+     * Spiral's are supplied at deck building — see [basicLandsFallbackCode]); the foil that replaced a
+     * common in 9 packs of 40 is cosmetic and not modelled. Figures from mtg.wtf/pack/fut.
+     */
+    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

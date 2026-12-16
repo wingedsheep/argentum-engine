@@ -472,6 +472,26 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Slivers', inPlay: 'Each Sliver gives its ability to every Sliver on the battlefield, yours and your opponent\'s, so a few of them grow quickly.' },
     ],
   },
+  FUT: {
+    tagline: 'A glimpse of Magic\'s possible futures: 81 futureshifted cards preview mechanics from sets yet to come, beside the Time Spiral block\'s suspend, echo, shadow and Slivers.',
+    setting: 'Dominaria at the end of the Time Spiral, with the time rifts showing visions of other planes and eras.',
+    gameplay: 'Future Sight is a tempo-heavy, mechanic-dense format. Nearly every common carries a different keyword: shadow creatures like Augur il-Vec and Cutthroat il-Dal attack past blockers, hellbent rewards emptying your hand with Gathan Raiders, delve makes Logic Knot and Death Rattle cheap, convoke lets Sprout Swarm build a Saproling army, and scry cards such as Riddle of Lightning and Judge Unworthy turn a peek at your library into removal. Suspend, echo and vanishing return from the rest of the block, and five new Slivers reward drafting the hive. Removal is plentiful but often conditional, so the player who reads the board best usually wins.',
+    tips: [
+      'Shadow creatures can only block and be blocked by shadow, so race with them rather than holding them back on defence.',
+      'Hellbent cards get much better with an empty hand: curve out and dump your cards before you rely on them.',
+      'Delve and convoke make costs flexible, so count your graveyard and untapped creatures before you decide a spell is too expensive.',
+    ],
+    tryIf: 'a different keyword on every card, shadow races and puzzling out the best line',
+    power: 3, speed: 3, complexity: 5,
+    themes: ['aggro', 'tokens', 'tribal'],
+    mechanics: [
+      { name: 'Shadow', inPlay: 'A creature with shadow can only block or be blocked by other shadow creatures, so it is nearly unblockable but never helps on defence.' },
+      { name: 'Hellbent', inPlay: 'Cards that switch on when you have no cards in hand, pushing you to play everything out quickly.' },
+      { name: 'Delve and convoke', inPlay: 'Delve exiles cards from your graveyard to pay generic mana, and convoke taps your creatures to help pay, so big spells come down early.' },
+      { name: 'Suspend', inPlay: 'Exile the card with time counters for a small cost; it ticks down each upkeep and is cast for free when the last counter comes off.' },
+      { name: 'Slivers', inPlay: 'Each Sliver gives its ability to every Sliver on the battlefield, yours and your opponent\'s, so a few of them grow quickly.' },
+    ],
+  },
   MOR: {
     tagline: 'Lorwyn\'s tribes pick a trade: Rogues prowl, Soldiers reinforce, and every class gets a Banneret and a Kindred Equipment, so drafting by class matters as much as by race.',
     setting: 'Lorwyn, the sunlit fairy-tale plane, where its eight races now also band together by trade.',

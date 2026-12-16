@@ -966,6 +966,34 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         boosterGenerator.getBasicLands("SHM").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
     }
 
+    test("Future Sight draft pack is 11 commons, 3 uncommons and a rare, with Time Spiral basics") {
+        // Draft Booster (mtg.wtf/pack/fut): 11 commons, 3 uncommons and a rare from 60 / 60 / 60 sheets; the
+        // futureshifted cards share those sheets. No mythics in 2007, no basic land slot (Future Sight printed
+        // none; Time Spiral's are supplied at deck building). The foil replacing a common in 9 packs of 40 is
+        // cosmetic.
+        val fut = boosterGenerator.availableSets["FUT"].shouldNotBeNull()
+        fut.fullyImplemented shouldBe true
+        fut.boosterStrategy shouldBe StandardBooster(commons = 11, mythicChance = 0.0)
+        val eligible = fut.cards.filter { it.metadata.inBooster && !it.typeLine.isFreelyAddedBasicLand }
+        // Scryfall `set:fut is:booster -t:basic` (60 / 60 / 60): every card opens.
+        eligible.groupingBy { it.metadata.rarity }.eachCount() shouldBe mapOf(
+            Rarity.COMMON to 60, Rarity.UNCOMMON to 60, Rarity.RARE to 60,
+        )
+        val eligibleNames = eligible.mapTo(hashSetOf()) { it.name }
+        repeat(500) {
+            val pack = boosterGenerator.generateBooster("FUT")
+            withClue("pack ${pack.map { it.name }}") {
+                pack.size shouldBe 15
+                pack.map { it.name }.toSet().size shouldBe 15
+                pack.all { it.name in eligibleNames } shouldBe true
+                pack.count { it.metadata.rarity == Rarity.COMMON } shouldBe 11
+                pack.count { it.metadata.rarity == Rarity.UNCOMMON } shouldBe 3
+                pack.count { it.metadata.rarity == Rarity.RARE } shouldBe 1
+            }
+        }
+        boosterGenerator.getBasicLands("FUT").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
     test("Morningtide draft pack is 11 commons, 3 uncommons and a rare, with Lorwyn basics") {
         // Draft Booster (mtg.wtf/pack/mor): 11 commons, 3 uncommons and a rare — no mythics in 2008, no basic
         // land slot (Morningtide printed none; Lorwyn's are supplied at deck building). The foil replacing a
@@ -2515,7 +2543,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             "MKM" to 13, "OTJ" to 13, "MH3" to 13, "BLB" to 13, "DSK" to 14, "FDN" to 14, "INR" to 13,
             "DFT" to 14, "TDM" to 14, "FIN" to 14, "EOE" to 13, "SPM" to 14, "TLA" to 14, "ECL" to 13,
             "TMT" to 14, "SOS" to 13, "MSH" to 14, "HOB" to 14, "ZNR" to 14, "STX" to 15,
-            "PLC" to 15,
+            "PLC" to 15, "FUT" to 15,
         )
         for ((code, size) in expected) {
             boosterGenerator.availableSets[code].shouldNotBeNull().fullyImplemented shouldBe true

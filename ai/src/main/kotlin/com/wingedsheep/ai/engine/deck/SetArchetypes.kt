@@ -272,6 +272,26 @@ object SetArchetypes {
                     creatureTypes = listOf("Elemental", "Shaman")),
             )
         ),
+        "FUT" to SetSynergies(
+            setCode = "FUT",
+            setName = "Future Sight",
+            archetypes = listOf(
+                Archetype("Shadow", listOf(Color.WHITE, Color.BLACK),
+                    "Augur il-Vec, Spirit en-Dal, Stronghold Rats and a hellbent Cutthroat il-Dal attack with shadow, so almost nothing can block them, while Patrician's Scorn and Grave Peril clear the way. A racing deck that chips the opponent out before they can answer."),
+                Archetype("Hellbent", listOf(Color.BLACK, Color.RED),
+                    "Empty your hand fast: Gathan Raiders grows to a 5/5 with hellbent and unmorphs by discarding a card, Grave Scrabbler and Ichor Slick reward the discard with madness, and Keldon Megaliths and Cutthroat il-Dal switch on once your hand is gone. Henchfiend of Ukor and Bogardan Lancer keep the early pressure up."),
+                Archetype("Skies", listOf(Color.WHITE, Color.BLUE),
+                    "Knight of Sursi, Aven Augur, Whip-Spine Drake, Lucent Liminid and Aven Mindcensor take to the air, while Judge Unworthy, Venser's Diffusion and Delay deal with whatever races back. A tempo deck that wins in the air."),
+                Archetype("Saproling Swarm", listOf(Color.GREEN, Color.WHITE),
+                    "Sporoloth Ancient and Utopia Mycon grow spore counters into Saprolings and Sprout Swarm convokes a new one every turn with buyback; Kavu Primarch convokes with the swarm, and Marshaling Cry pumps the whole team twice. A go-wide deck that overwhelms blockers.",
+                    creatureTypes = listOf("Fungus", "Saproling")),
+                Archetype("Storm and Suspend", listOf(Color.BLUE, Color.RED),
+                    "Suspend Arc Blade, Reality Strobe and Shivan Sand-Mage on quiet turns, then chain spells so Storm Entity arrives big and Haze of Rage copies itself for each spell cast before it. Riddle of Lightning, Foresee and Logic Knot keep the cards and the burn flowing."),
+                Archetype("Sliver Hive", listOf(Color.RED, Color.GREEN),
+                    "Homing Sliver gives every Sliver slivercycling to find the rest of the hive, Virulent Sliver poisons with each hit, Frenzy Sliver and Lymph Sliver splash in, and Sliversmith makes Metallic Slivers. A creature deck whose bonuses stack with every Sliver it adds.",
+                    creatureTypes = listOf("Sliver")),
+            )
+        ),
         "PLC" to SetSynergies(
             setCode = "PLC",
             setName = "Planar Chaos",
