@@ -131,6 +131,60 @@
     ]
 }
 
+// Arc Blade
+{
+    "name": "Arc Blade",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Arc Blade deals 2 damage to any target. Exile Arc Blade with three time counters on it.\nSuspend 3—{2}{R} (Rather than cast this card from your hand, you may pay {2}{R} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)",
+    "keywords": [
+        "SUSPEND"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Suspend",
+            "cost": "{2}{R}",
+            "timeCounters": 3
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "Fixed",
+                "amount": 2
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ],
+        "selfExileOnResolve": true,
+        "selfExileTimeCounters": 3
+    },
+    "metadata": {
+        "collectorNumber": "94",
+        "rarity": "UNCOMMON",
+        "artist": "Shishizaru",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/d/4d1c04fb-213f-4be1-9bba-94c737826bf8.jpg?1783943108",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "If the chosen target is an illegal target by the time Arc Blade tries to resolve, the spell doesn't resolve. You don't exile it with time counters on it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Arcanum Wings
 {
     "name": "Arcanum Wings",
@@ -905,6 +959,51 @@
     ]
 }
 
+// Bogardan Lancer
+{
+    "name": "Bogardan Lancer",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Human Knight",
+    "oracleText": "Bloodthirst 1 (If an opponent was dealt damage this turn, this creature enters with a +1/+1 counter on it.)\nFlanking (Whenever a creature without flanking blocks this creature, the blocking creature gets -1/-1 until end of turn.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLANKING"
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "count": 1,
+                "selfOnly": true,
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "TurnTracking",
+                        "player": "EachOpponent",
+                        "tracker": "DAMAGE_RECEIVED"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "95",
+        "artist": "Jim Murray",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/4/44814464-e5b6-46c6-ac2e-d7234add43f4.jpg?1783943107"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Boldwyr Intimidator
 {
     "name": "Boldwyr Intimidator",
@@ -1273,6 +1372,72 @@
         "flavorText": "The wisdom of the omenreaders is legendary. Creatures travel for miles through icy peril to seek their counsel.",
         "imageUri": "https://cards.scryfall.io/normal/front/5/8/5807814f-7b18-431a-8031-898ff70ad69f.jpg?1783943096"
     }
+}
+
+// Char-Rumbler
+{
+    "name": "Char-Rumbler",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Double strike\n{R}: This creature gets +1/+0 until end of turn.",
+    "creatureStats": {
+        "power": -1,
+        "toughness": 3
+    },
+    "keywords": [
+        "DOUBLE_STRIKE"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Char-Rumbler:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{R}"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": "Self"
+                },
+                "descriptionOverride": "{R}: This creature gets +1/+0 until end of turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "96",
+        "rarity": "UNCOMMON",
+        "artist": "Kev Walker",
+        "flavorText": "Elementals flourished as Dominaria healed and new forms of life adapted to the land's reinfusion with mana.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/e/ae256118-3a7c-4b6e-b716-ba1ddfb4fb85.jpg?1783943107",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "Yes, Char-Rumbler's printed power is -1. While its power is -1 or 0, it simply deals no combat damage."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "A first strike damage step will be created if Char-Rumbler is in combat, even if its power is 0 or less. The normal combat damage step will follow."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "If Char-Rumbler's power changes between the assignment of first-strike combat damage and the assignment of normal combat damage, Char-Rumbler will deal a different amount of damage in each combat damage step."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
 }
 
 // Chronomantic Escape
@@ -2464,6 +2629,63 @@
     ]
 }
 
+// Fatal Attraction
+{
+    "name": "Fatal Attraction",
+    "manaCost": "{2}{R}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nWhen this Aura enters, it deals 2 damage to enchanted creature.\nAt the beginning of your upkeep, this Aura deals 4 damage to enchanted creature.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Fatal Attraction:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": "EnchantedCreature"
+                }
+            },
+            {
+                "id": "Fatal Attraction:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 4
+                    },
+                    "target": "EnchantedCreature"
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "98",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/3/930ff9ec-6b97-445e-b274-7c8c5fe0c0fc.jpg?1783943108"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Festering March
 {
     "name": "Festering March",
@@ -2796,6 +3018,63 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Gathan Raiders
+{
+    "name": "Gathan Raiders",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Creature — Human Warrior",
+    "oracleText": "Hellbent — This creature gets +2/+2 as long as you have no cards in hand.\nMorph—Discard a card. (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywordAbilities": [
+        {
+            "type": "Morph",
+            "morphCost": {
+                "type": "PayAtom",
+                "atom": "AtomDiscard"
+            }
+        }
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 2,
+                    "toughnessBonus": 2,
+                    "filter": {
+                        "baseFilter": "permanent",
+                        "scope": "Self"
+                    }
+                },
+                "condition": {
+                    "type": "Exists",
+                    "player": "You",
+                    "zone": "Hand",
+                    "negate": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "99",
+        "artist": "Paolo Parente",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/a/8af5c695-d0f4-4ea7-bc12-f3a24d5b6a11.jpg?1783943106",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Because damage remains marked on a creature until the damage is removed as the turn ends, nonlethal damage dealt to Gathan Raiders while your hand is empty may become lethal if a card is put into your hand during that turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -3370,6 +3649,68 @@
     ]
 }
 
+// Haze of Rage
+{
+    "name": "Haze of Rage",
+    "manaCost": "{1}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Buyback {2} (You may pay an additional {2} as you cast this spell. If you do, put this card into your hand as it resolves.)\nCreatures you control get +1/+0 until end of turn.\nStorm (When you cast this spell, copy it for each spell cast before it this turn.)",
+    "keywords": [
+        "STORM"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{2}",
+            "displayPrefix": "Buyback",
+            "branchesEffect": false,
+            "declaredSlot": "BOUGHT_BACK"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Group",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                }
+            },
+            "body": {
+                "type": "ModifyStats",
+                "powerModifier": {
+                    "type": "Fixed",
+                    "amount": 1
+                },
+                "toughnessModifier": {
+                    "type": "Fixed",
+                    "amount": 0
+                },
+                "target": "IterationEntity"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "100",
+        "rarity": "UNCOMMON",
+        "artist": "Paolo Parente",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/4/846134c0-5a8d-4ccb-8451-db29b70be3f5.jpg?1783943106",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Haze of Rage affects only creatures you control at the time it resolves. Creatures you begin to control later in the turn won't get +1/+0."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Each time you cast Haze of Rage in a turn, its storm ability will trigger. Each spell you cast before it will be considered when determining how many copies are created, but previous times you created copies of a spell will not."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Heartwood Storyteller
 {
     "name": "Heartwood Storyteller",
@@ -3438,6 +3779,109 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Henchfiend of Ukor
+{
+    "name": "Henchfiend of Ukor",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Ogre",
+    "oracleText": "Haste\nEcho {1}{B} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\n{B/R}: This creature gets +1/+0 until end of turn.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywords": [
+        "HASTE",
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Henchfiend of Ukor:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{1}{B}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "onPaid": {
+                        "type": "EmitKeywordCostPaidEvent",
+                        "keyword": "ECHO"
+                    }
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo {1}{B} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Henchfiend of Ukor:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{B/R}"
+                    }
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 0
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "117",
+        "artist": "Nils Hamm",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/b/3b41cef7-bb16-4d89-9900-dc6d1f5200f0.jpg?1783943101"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
     ]
 }
 
@@ -5190,6 +5634,71 @@
     ]
 }
 
+// Magus of the Moon
+{
+    "name": "Magus of the Moon",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "Nonbasic lands are Mountains.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "SetLandTypesForGroup",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsLand",
+                            {
+                                "type": "Not",
+                                "predicate": "IsBasicLand"
+                            }
+                        ]
+                    }
+                },
+                "landTypes": [
+                    "Mountain"
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "101",
+        "rarity": "RARE",
+        "artist": "Franz Vohwinkel",
+        "flavorText": "Tidal forces of the blood moon wrench and buckle the land, drawing monoliths of stone and soil toward the flaming orb.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/0/c06a4443-6851-4873-8fb8-2ef76c9d6d2c.jpg?1783943105",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "If a nonbasic land has an ability that triggers \"when\" it enters the battlefield, it will lose that ability before it can trigger."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If a nonbasic land has an ability that causes it to enter the battlefield tapped, it will lose that ability before it can apply. The same is also true of any other abilities that modify how a land enters the battlefield or apply \"as\" a land enters the battlefield, such as that of Vesuva or Cavern of Souls."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Nonbasic lands lose any other land types and abilities they had. They gain the land type Mountain and gain the ability \"{T}: Add {R}.\""
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Magus of the Moon doesn't affect names or supertypes. It won't turn any land into a basic land or remove the legendary supertype from a legendary land, and the lands won't be named \"Mountain.\""
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If Magus of the Moon loses its abilities, it continues to turn nonbasic lands into Mountains. This is because effects that change subtypes are applied before considering effects that remove abilities, regardless of the order in which those effects started."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Magus of the Vineyard
 {
     "name": "Magus of the Vineyard",
@@ -6318,6 +6827,80 @@
     ]
 }
 
+// Pact of the Titan
+{
+    "name": "Pact of the Titan",
+    "manaCost": "{0}",
+    "typeLine": "Instant",
+    "oracleText": "Create a 4/4 red Giant creature token.\nAt the beginning of your next upkeep, pay {4}{R}. If you don't, you lose the game.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "CreateToken",
+                    "power": 4,
+                    "toughness": 4,
+                    "colors": [
+                        "RED"
+                    ],
+                    "creatureTypes": [
+                        "Giant"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/0/1/0197284c-3c17-438b-a46d-83131d56c768.jpg?1783927695"
+                },
+                {
+                    "type": "CreateDelayedTrigger",
+                    "step": "UPKEEP",
+                    "effect": {
+                        "type": "PayOrSuffer",
+                        "cost": {
+                            "type": "PayAtom",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{4}{R}"
+                            }
+                        },
+                        "suffer": "LoseGame",
+                        "consequenceDescription": "lose the game"
+                    },
+                    "timing": "NextTurn",
+                    "fireOnPlayer": {
+                        "type": "PlayerRef",
+                        "player": "You"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "103",
+        "rarity": "RARE",
+        "artist": "Raymond Swanland",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/f/8f332ef3-335a-494d-a90f-61a9e9834ccd.jpg?1783943105",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "You have to pay Pact of the Titan's cost during your next upkeep even if the Giant token doesn't survive that long. Okay, you don't have to, but it's a fairly good idea."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If Pact of the Titan is countered, the delayed triggered ability that threatens you with a game loss won't trigger at the beginning of your next upkeep."
+            },
+            {
+                "date": "2013-06-07",
+                "text": "Although originally printed with a characteristic-defining ability that defined its color, this card now has a color indicator. This color indicator can't be affected by text-changing effects (such as the one created by Crystal Spray), although color-changing effects can still overwrite it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ],
+    "colorIndicator": [
+        "RED"
+    ]
+}
+
 // Patrician's Scorn
 {
     "name": "Patrician's Scorn",
@@ -6627,6 +7210,93 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Pyromancer's Swath
+{
+    "name": "Pyromancer's Swath",
+    "manaCost": "{2}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "If an instant or sorcery source you control would deal damage to a permanent or player, it deals that much damage plus 2 to that permanent or player instead.\nAt the beginning of each end step, discard your hand.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Pyromancer's Swath:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand"
+                            },
+                            "storeAs": "discardedHand"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "discardedHand",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        }
+                    ]
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "ModifyDamageAmount",
+                "modifier": 2,
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "source": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    "IsInstant",
+                                    "IsSorcery"
+                                ]
+                            }
+                        ],
+                        "controllerPredicate": "ControlledByYou"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "104",
+        "rarity": "RARE",
+        "artist": "Hideaki Takamura",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/5/456c4d8b-1dec-42ca-af89-4c40545261bb.jpg?1783943104",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "Pyromancer's Swath doesn't change the source or recipient of the damage."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "If all damage from a source is prevented (because of Pay No Heed, for example) or if a source would deal 0 damage, the effect of Pyromancer's Swath will not apply as that source is no longer dealing damage."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "If damage is being dealt to multiple creatures and/or players at the same time, the damage being dealt to each one is increased by 2."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -7351,6 +8021,104 @@
     ]
 }
 
+// Scourge of Kher Ridges
+{
+    "name": "Scourge of Kher Ridges",
+    "manaCost": "{6}{R}{R}",
+    "typeLine": "Creature — Dragon",
+    "oracleText": "Flying\n{1}{R}: This creature deals 2 damage to each creature without flying.\n{5}{R}: This creature deals 6 damage to each other creature with flying.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Scourge of Kher Ridges:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{R}"
+                    }
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "NotKeyword",
+                                        "keyword": "FLYING"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            },
+            {
+                "id": "Scourge of Kher Ridges:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{5}{R}"
+                    }
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature kw:flying",
+                            "excludeSelf": true
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 6
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "107",
+        "rarity": "RARE",
+        "artist": "Daren Bader",
+        "flavorText": "Doom casts its own flickering shadow.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/e/bede410a-8b5c-48c0-8f5d-d8bd17e0b86b.jpg?1783943104",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "If Scourge of Kher Ridges has lost flying, the first activated ability will cause it to deal damage to itself."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Scout's Warning
 {
     "name": "Scout's Warning",
@@ -7816,6 +8584,143 @@
     }
 }
 
+// Shivan Sand-Mage
+{
+    "name": "Shivan Sand-Mage",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Creature — Lizard Shaman",
+    "oracleText": "When this creature enters, choose one —\n• Remove two time counters from target permanent or suspended card.\n• Put two time counters on target permanent with a time counter on it or suspended card.\nSuspend 4—{R} (Rather than cast this card from your hand, you may pay {R} and exile it with four time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywords": [
+        "SUSPEND"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Suspend",
+            "cost": "{R}",
+            "timeCounters": 4
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Shivan Sand-Mage:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Modal",
+                    "modes": [
+                        {
+                            "effect": {
+                                "type": "RemoveCounters",
+                                "counterType": "TIME",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "targetRequirements": [
+                                {
+                                    "type": "TargetObject",
+                                    "filter": {
+                                        "baseFilter": "permanent",
+                                        "alternatives": [
+                                            {
+                                                "baseFilter": {
+                                                    "statePredicates": [
+                                                        "IsSuspended"
+                                                    ]
+                                                },
+                                                "zone": "Exile"
+                                            }
+                                        ]
+                                    },
+                                    "id": "t0"
+                                }
+                            ],
+                            "description": "Remove two time counters from target permanent or suspended card."
+                        },
+                        {
+                            "effect": {
+                                "type": "AddCounters",
+                                "counterType": "TIME",
+                                "count": 2,
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t1"
+                                }
+                            },
+                            "targetRequirements": [
+                                {
+                                    "type": "TargetObject",
+                                    "filter": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsPermanent"
+                                            ],
+                                            "statePredicates": [
+                                                {
+                                                    "type": "HasCounter",
+                                                    "counterType": "TIME"
+                                                }
+                                            ]
+                                        },
+                                        "alternatives": [
+                                            {
+                                                "baseFilter": {
+                                                    "statePredicates": [
+                                                        "IsSuspended"
+                                                    ]
+                                                },
+                                                "zone": "Exile"
+                                            }
+                                        ]
+                                    },
+                                    "id": "t1"
+                                }
+                            ],
+                            "description": "Put two time counters on target permanent with a time counter on it or suspended card."
+                        }
+                    ]
+                },
+                "descriptionOverride": "When this creature enters, choose one — Remove two time counters from target permanent or suspended card; or put two time counters on target permanent with a time counter on it or suspended card."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "108",
+        "rarity": "UNCOMMON",
+        "artist": "Dave Kendall",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/5/75d3e0ff-7738-4f5e-b35a-b9494095ab9f.jpg?1783943104",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "When Shivan Sand-Mage enters, if there are no suspended cards and no permanents with time counters on them, you can't choose the second mode. You'll have to choose the first mode, and will have to choose a permanent as a target (though, in this case, the ability won't do anything when it resolves)."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "If an effect refers to a \"suspended card,\" that means a card that (1) has suspend, (2) is in exile, and (3) has one or more time counters on it."
+            },
+            {
+                "date": "2024-02-02",
+                "text": "When the last time counter is removed, the second triggered ability of suspend (the one that lets you cast the card) triggers. It doesn't matter why the last time counter was removed or what effect removed it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Skirk Ridge Exhumer
 {
     "name": "Skirk Ridge Exhumer",
@@ -7905,6 +8810,86 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Skizzik Surger
+{
+    "name": "Skizzik Surger",
+    "manaCost": "{4}{R}{R}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Haste\nEcho—Sacrifice two lands. (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 4
+    },
+    "keywords": [
+        "HASTE",
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Skizzik Surger:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomSacrifice",
+                            "filter": "land",
+                            "count": 2
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "onPaid": {
+                        "type": "EmitKeywordCostPaidEvent",
+                        "keyword": "ECHO"
+                    }
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo—Sacrifice two lands. (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "120",
+        "rarity": "UNCOMMON",
+        "artist": "Lucio Parrillo",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/b/4b232c36-bff1-4f5e-98a6-ce6a98591aa6.jpg?1783943101"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -8091,6 +9076,84 @@
         "artist": "Paolo Parente",
         "imageUri": "https://cards.scryfall.io/normal/front/6/e/6efa61f0-c7bd-49e2-9d66-bf15ad0e9d03.jpg"
     }
+}
+
+// Sparkspitter
+{
+    "name": "Sparkspitter",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Elemental Spellshaper",
+    "oracleText": "{R}, {T}, Discard a card: Create a 3/1 red Elemental creature token named Spark Elemental. It has trample, haste, and \"At the beginning of the end step, sacrifice this token.\"",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Sparkspitter:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{R}"
+                            }
+                        },
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": "AtomDiscard"
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 3,
+                    "toughness": 1,
+                    "colors": [
+                        "RED"
+                    ],
+                    "creatureTypes": [
+                        "Elemental"
+                    ],
+                    "keywords": [
+                        "TRAMPLE",
+                        "HASTE"
+                    ],
+                    "name": "Spark Elemental",
+                    "imageUri": "https://cards.scryfall.io/normal/front/b/1/b1270173-72fc-489a-beef-85e2d8096bd7.jpg?1783933880",
+                    "triggeredAbilities": [
+                        {
+                            "id": "Sparkspitter:1",
+                            "trigger": {
+                                "type": "StepEvent",
+                                "step": "END",
+                                "player": "Each"
+                            },
+                            "binding": "ANY",
+                            "effect": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "{R}, {T}, Discard a card: Create a 3/1 red Elemental creature token named Spark Elemental. It has trample, haste, and \"At the beginning of the end step, sacrifice this token.\""
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "109",
+        "rarity": "UNCOMMON",
+        "artist": "Dan Murayama Scott",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/1/91431126-05b3-4c2e-aff7-41c2866265f6.jpg?1783943105"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
 }
 
 // Spellweaver Volute
@@ -8554,6 +9617,49 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Steamflogger Boss
+{
+    "name": "Steamflogger Boss",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Goblin Rigger",
+    "oracleText": "Other Riggers you control get +1/+0 and have haste.\nIf a Rigger you control would assemble a Contraption, it assembles two Contraptions instead.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 0,
+                "filter": {
+                    "baseFilter": "permanent Rigger ctrl:you",
+                    "excludeSelf": true
+                }
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "HASTE",
+                "filter": {
+                    "baseFilter": "permanent Rigger ctrl:you",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "121",
+        "rarity": "RARE",
+        "artist": "Warren Mahy",
+        "flavorText": "\"Whip the Xs! Pinch the Os!\nWhat we're building, no one knows!\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/0/007ce039-def1-4039-a0a0-ba72e8872dc5.jpg?1783943101"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 

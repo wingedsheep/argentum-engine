@@ -17,6 +17,9 @@ import io.kotest.matchers.shouldBe
  * denial: the opponent's land taps for the wrong colour. Unread, the static was "abilities not
  * recognised" and Convincing Mirage read as a blank Aura.
  *
+ * The board-wide form — Blood Moon's and Magus of the Moon's "nonbasic lands are Mountains" — is
+ * the same denial on every nonbasic land at once, and read the same way.
+ *
  * The decision it backs: Convincing Mirage goes on the opponent's land, never on our own.
  */
 class LandTypeManaDenialReadingAiTest : ScenarioTestBase() {
@@ -28,6 +31,15 @@ class LandTypeManaDenialReadingAiTest : ScenarioTestBase() {
         test("a land-type-setting Aura reads as mana denial") {
             listOf("Spreading Seas", "Phantasmal Terrain", "Convincing Mirage").forEach { name ->
                 withClue(name) { CardIntentAnalyzer.analyze(card(name)).tags shouldContain IntentTag.MANA_DENIAL }
+            }
+        }
+
+        test("a board-wide one-type overwrite reads as mana denial, not 'abilities not recognised'") {
+            listOf("Blood Moon", "Magus of the Moon", "Harbinger of the Seas").forEach { name ->
+                withClue(name) {
+                    CardIntentAnalyzer.analyze(card(name)).tags shouldContain IntentTag.MANA_DENIAL
+                    AiCardRating.of(card(name), listOf("FUT")).intent.unrecognised shouldBe false
+                }
             }
         }
 

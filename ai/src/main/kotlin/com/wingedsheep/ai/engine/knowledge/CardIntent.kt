@@ -779,7 +779,8 @@ enum class IntentTag {
      * ([com.wingedsheep.sdk.scripting.effects.PreventLandPlaysThisTurnEffect]) and Ward of Bones's
      * opponents-only [com.wingedsheep.sdk.scripting.PlayersCantPlayLands]. Kismet's and Loxodon
      * Gatekeeper's "lands your opponents control enter tapped" ([com.wingedsheep.sdk.scripting.PermanentsEnterTapped])
-     * is the same denial, the land's mana a turn late.
+     * is the same denial, the land's mana a turn late. Blood Moon's and Magus of the Moon's
+     * "nonbasic lands are Mountains" is the board-wide form: every nonbasic land at once.
      */
     MANA_DENIAL,
 
