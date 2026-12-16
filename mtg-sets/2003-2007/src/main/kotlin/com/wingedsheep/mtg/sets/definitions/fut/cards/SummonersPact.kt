@@ -14,7 +14,7 @@ import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
- * Summoner's Pact — Future Sight #139 (canonical; reprinted in MMA, A25, TSR, MB2 — none modelled here)
+ * Summoner's Pact — Future Sight #139 (canonical)
  * {0} · Instant · green color indicator
  *
  * Search your library for a green creature card, reveal it, put it into your hand, then shuffle.

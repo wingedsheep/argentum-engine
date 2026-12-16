@@ -3865,7 +3865,7 @@ object TargetPolarityAnalyzer {
     internal fun grantedTriggerPolarity(ability: TriggeredAbility): TargetPolarity =
         grantedEffectPolarity(
             ability.effect, listOfNotNull(ability.targetRequirement),
-            if (damagesAnOpponent(ability.trigger)) OPPONENT_PLAYERS + THAT_PLAYER else OPPONENT_PLAYERS,
+            if (damagesAnOpponent(ability.trigger, ability.binding)) OPPONENT_PLAYERS + THAT_PLAYER else OPPONENT_PLAYERS,
         )
 
     private val THAT_PLAYER = EffectTarget.PlayerRef(Player.TriggeringPlayer)
@@ -3875,14 +3875,15 @@ object TargetPolarityAnalyzer {
      * counters" (poisonous, Snake Cult Initiation's grant): the player the holder's combat damage
      * reaches — bound as [Player.TriggeringPlayer] — is always one it is attacking, an opponent of
      * the trigger's controller; so is the player of "deals damage to an opponent". Damage of any
-     * kind to "a player" could be its own controller, and stays unread.
+     * kind to "a player" could be its own controller, and stays unread; so does combat damage
+     * watched on any creature but the holder (a non-[TriggerBinding.SELF] binding).
      */
-    private fun damagesAnOpponent(trigger: EventPattern): Boolean {
+    private fun damagesAnOpponent(trigger: EventPattern, binding: TriggerBinding): Boolean {
         val damage = trigger as? EventPattern.DealsDamageEvent ?: return false
         return when (val recipient = damage.recipient) {
             is Recipient.Player -> recipient.player == Player.EachOpponent ||
-                (recipient.player == Player.Any && damage.damageType == DamageType.Combat)
-            is Recipient.AnotherPlayer -> damage.damageType == DamageType.Combat
+                (recipient.player == Player.Any && damage.damageType == DamageType.Combat && binding == TriggerBinding.SELF)
+            is Recipient.AnotherPlayer -> damage.damageType == DamageType.Combat && binding == TriggerBinding.SELF
             else -> false
         }
     }
