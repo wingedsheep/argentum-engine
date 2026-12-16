@@ -66,6 +66,32 @@ class RestrictionWindowTest : ScenarioTestBase() {
         .build()
         .advanceToPriority(1, Step.PRECOMBAT_MAIN)
 
+    /** Oriss, Samite Guardian's Grandeur: "target player can't cast spells this turn, and creatures that player controls can't attack this turn". */
+    private fun TestGame.orissVerdict(): TimingVerdict {
+        val oriss = findPermanent("Oriss, Samite Guardian")!!
+        return HoldPolicy(intents, refuseWastedPayoffs = true).verdictFor(
+            state, player1Id, "Oriss, Samite Guardian",
+            activation = ActivateAbility(
+                player1Id, oriss, intents.definition("Oriss, Samite Guardian")!!.script.activatedAbilities[1].id,
+                targets = listOf(ChosenTarget.Player(player2Id)),
+            ),
+        )
+    }
+
+    private fun orissPosition(activePlayer: Int, step: Step) = scenario()
+        .withPlayers()
+        .withTurnNumber(20)
+        .withActivePlayer(activePlayer)
+        .withLandsOnBattlefield(1, "Plains", 3)
+        .withCardOnBattlefield(1, "Oriss, Samite Guardian")
+        .withCardInHand(1, "Oriss, Samite Guardian")
+        .withCardOnBattlefield(2, "Reaper from the Abyss")
+        .withCardInHand(2, "Swamp")
+        .withLandsOnBattlefield(2, "Swamp", 5)
+        .inPhase(step.phase, step)
+        .build()
+        .advanceToPriority(1, step)
+
     private fun TestGame.activatesEdifice(): Boolean =
         (choice() as? ActivateAbility)?.sourceId == findPermanent("Edifice of Authority")
 
@@ -111,6 +137,22 @@ class RestrictionWindowTest : ScenarioTestBase() {
 
         test("can't block on our own turn before blocks is the window") {
             giantPosition(activePlayer = 1).giantVerdict() shouldNotBe TimingVerdict.NoWindow
+        }
+
+        test("a cast ban and can't-attack on a player is spent in that player's upkeep") {
+            orissPosition(activePlayer = 2, step = Step.UPKEEP).orissVerdict() shouldNotBe TimingVerdict.NoWindow
+        }
+
+        test("a cast ban in our own main phase keeps them from answering what we cast next") {
+            orissPosition(activePlayer = 1, step = Step.PRECOMBAT_MAIN).orissVerdict() shouldNotBe TimingVerdict.NoWindow
+        }
+
+        test("in our own end step a cast ban and can't-attack on them buy nothing") {
+            orissPosition(activePlayer = 1, step = Step.END).orissVerdict() shouldBe TimingVerdict.NoWindow
+        }
+
+        test("in their end step their turn of spells and attacks is already spent") {
+            orissPosition(activePlayer = 2, step = Step.END).orissVerdict() shouldBe TimingVerdict.NoWindow
         }
     }
 }

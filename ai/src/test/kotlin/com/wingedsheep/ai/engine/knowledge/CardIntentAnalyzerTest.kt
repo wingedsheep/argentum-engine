@@ -58,6 +58,10 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
             intentOf("Dead-Iron Sledge").tags shouldContain IntentTag.REMOVAL
         }
 
+        test("creatures can't attack you until your next turn is a shield held by its caster") {
+            intentOf("Chronomantic Escape").tags shouldContain IntentTag.PROTECTION
+        }
+
         test("a control Aura steals its host, and moving it steals the new one") {
             listOf("Control Magic", "Illusory Gains").forEach { name ->
                 withClue(name) { intentOf(name).tags shouldContain IntentTag.REMOVAL }

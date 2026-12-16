@@ -3941,6 +3941,11 @@ object CardIntentAnalyzer {
             else if (ability is MayCastFromGraveyard &&
                 (effect.target == EffectTarget.Controller || effect.target == EffectTarget.Self)
             ) tagsOf(ability)
+            // "Until your next turn, creatures can't attack you" (Chronomantic Escape): a fog over a
+            // whole turn of their attacks, held by its caster — the Moat lock for a while, a shield.
+            else if (ability is com.wingedsheep.sdk.scripting.CantBeAttackedBy &&
+                (effect.target == EffectTarget.Controller || effect.target == EffectTarget.PlayerRef(Player.You))
+            ) setOf(IntentTag.PROTECTION)
             // An evasion static handed out — "gains \"This creature can't be blocked.\"" (Surge
             // Engine), "can't be blocked by creatures with power 2 or less this turn" (Chomping
             // Kavu) — is the evasion the printed static is.

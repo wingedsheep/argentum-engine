@@ -390,6 +390,63 @@
     ]
 }
 
+// Barren Glory
+{
+    "name": "Barren Glory",
+    "manaCost": "{4}{W}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of your upkeep, if you control no permanents other than this enchantment and have no cards in hand, you win the game.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Barren Glory:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": "WinGame",
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "Exists",
+                            "player": "You",
+                            "zone": "Battlefield",
+                            "filter": "permanent",
+                            "negate": true,
+                            "excludeSelf": true
+                        },
+                        {
+                            "type": "Exists",
+                            "player": "You",
+                            "zone": "Hand",
+                            "negate": true
+                        }
+                    ]
+                },
+                "descriptionOverride": "At the beginning of your upkeep, if you control no permanents other than this enchantment and have no cards in hand, you win the game."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "3",
+        "rarity": "RARE",
+        "artist": "Dave Kendall",
+        "flavorText": "\"The only perfect world is an empty world, with no one to sin or wage war.\"\n—Tarran, magus of the disk",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/2/12220d53-3356-4541-aa43-a0de6ed3f7d0.jpg?1783943130",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "Both conditions need to be true for Barren Glory's ability to trigger, and they both need to be true when the ability resolves or it will do nothing. In between, you can control permanents and/or have cards in hand."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Blade of the Sixth Pride
 {
     "name": "Blade of the Sixth Pride",
@@ -736,6 +793,60 @@
     ]
 }
 
+// Chronomantic Escape
+{
+    "name": "Chronomantic Escape",
+    "manaCost": "{4}{W}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Until your next turn, creatures can't attack you. Exile Chronomantic Escape with three time counters on it.\nSuspend 3—{2}{W} (Rather than cast this card from your hand, you may pay {2}{W} and exile it with three time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost.)",
+    "keywords": [
+        "SUSPEND"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Suspend",
+            "cost": "{2}{W}",
+            "timeCounters": 3
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "GrantStaticAbility",
+            "ability": {
+                "type": "CantBeAttackedBy",
+                "attackerFilter": {
+                    "cardPredicates": [
+                        "IsCreature"
+                    ]
+                }
+            },
+            "target": "Controller",
+            "duration": "UntilYourNextTurn"
+        },
+        "selfExileOnResolve": true,
+        "selfExileTimeCounters": 3
+    },
+    "metadata": {
+        "collectorNumber": "4",
+        "rarity": "UNCOMMON",
+        "artist": "Franz Vohwinkel",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/b/cb6989fd-05cf-4169-96c0-37c556454b92.jpg?1783943131",
+        "rulings": [
+            {
+                "date": "2014-02-01",
+                "text": "Unless some effect explicitly says otherwise, a creature that can't attack you can still attack a planeswalker you control."
+            },
+            {
+                "date": "2013-04-15",
+                "text": "Chronomantic Escape can affect creatures that aren't on the battlefield at the time it resolves, because it modifies the announcement of an attack, not the creatures on the battlefield. For example, if Chronomantic Escape resolves on your turn, then on your opponent's turn they cast a creature with haste, that creature can't attack that turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Coalition Relic
 {
     "name": "Coalition Relic",
@@ -928,6 +1039,84 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Daybreak Coronet
+{
+    "name": "Daybreak Coronet",
+    "manaCost": "{W}{W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature with another Aura attached to it\nEnchanted creature gets +3/+3 and has first strike, vigilance, and lifelink. (Damage dealt by the creature also causes its controller to gain that much life.)",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 3,
+                "toughnessBonus": 3
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "FIRST_STRIKE"
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "VIGILANCE"
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "LIFELINK"
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": {
+                    "cardPredicates": [
+                        "IsCreature"
+                    ],
+                    "statePredicates": [
+                        {
+                            "type": "HasAttached",
+                            "filter": {
+                                "cardPredicates": [
+                                    "IsEnchantment",
+                                    {
+                                        "type": "HasSubtype",
+                                        "subtype": "Aura"
+                                    }
+                                ],
+                                "statePredicates": [
+                                    {
+                                        "type": "StateNot",
+                                        "predicate": "IsSource"
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                }
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "21",
+        "rarity": "RARE",
+        "artist": "Scott Hampton",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/f/2f208f3d-ad21-477a-9e9b-de19afd536b0.jpg?1783943126",
+        "rulings": [
+            {
+                "date": "2018-12-07",
+                "text": "If multiple Auras are entering the battlefield at the same time, you choose which player or permanent each enchants before any of them enter the battlefield. This means that Daybreak Coronet can't be put onto the battlefield enchanting a creature that's not enchanted before the Auras all enter the battlefield."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "If all other Auras attached to the enchanted creature stop enchanting it, Daybreak Coronet will be attached to an illegal permanent and will be put into its owner's graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -1204,6 +1393,162 @@
     ]
 }
 
+// Dust of Moments
+{
+    "name": "Dust of Moments",
+    "manaCost": "{2}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Choose one —\n• Remove two time counters from each permanent and each suspended card.\n• Put two time counters on each permanent with a time counter on it and each suspended card.",
+    "script": {
+        "spellEffect": {
+            "type": "Modal",
+            "modes": [
+                {
+                    "effect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "BattlefieldMatching",
+                                    "group": {
+                                        "baseFilter": "permanent"
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Exile",
+                                    "player": "Each",
+                                    "filter": {
+                                        "statePredicates": [
+                                            "IsSuspended"
+                                        ]
+                                    }
+                                },
+                                "storeAs": "gathered1"
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Collection",
+                                    "collection": "gathered0"
+                                },
+                                "body": {
+                                    "type": "RemoveCounters",
+                                    "counterType": "TIME",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 2
+                                    },
+                                    "target": "IterationEntity"
+                                }
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Collection",
+                                    "collection": "gathered1"
+                                },
+                                "body": {
+                                    "type": "RemoveCounters",
+                                    "counterType": "TIME",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 2
+                                    },
+                                    "target": "IterationEntity"
+                                }
+                            }
+                        ]
+                    },
+                    "description": "Remove two time counters from each permanent and each suspended card"
+                },
+                {
+                    "effect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "BattlefieldMatching",
+                                    "group": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsPermanent"
+                                            ],
+                                            "statePredicates": [
+                                                {
+                                                    "type": "HasCounter",
+                                                    "counterType": "TIME"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                },
+                                "storeAs": "gathered0"
+                            },
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Exile",
+                                    "player": "Each",
+                                    "filter": {
+                                        "statePredicates": [
+                                            "IsSuspended"
+                                        ]
+                                    }
+                                },
+                                "storeAs": "gathered1"
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Collection",
+                                    "collection": "gathered0"
+                                },
+                                "body": {
+                                    "type": "AddCounters",
+                                    "counterType": "TIME",
+                                    "count": 2,
+                                    "target": "IterationEntity"
+                                }
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Collection",
+                                    "collection": "gathered1"
+                                },
+                                "body": {
+                                    "type": "AddCounters",
+                                    "counterType": "TIME",
+                                    "count": 2,
+                                    "target": "IterationEntity"
+                                }
+                            }
+                        ]
+                    },
+                    "description": "Put two time counters on each permanent with a time counter on it and each suspended card"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "5",
+        "rarity": "UNCOMMON",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/d/1d2c8f6f-8dcd-4b47-bc79-9657824cf1b7.jpg?1783943130"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Edge of Autumn
 {
     "name": "Edge of Autumn",
@@ -1381,6 +1726,71 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Even the Odds
+{
+    "name": "Even the Odds",
+    "manaCost": "{2}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Cast this spell only if you control fewer creatures than each opponent.\nCreate three 1/1 white Soldier creature tokens.",
+    "script": {
+        "spellEffect": {
+            "type": "CreateToken",
+            "count": {
+                "type": "Fixed",
+                "amount": 3
+            },
+            "power": 1,
+            "toughness": 1,
+            "colors": [
+                "WHITE"
+            ],
+            "creatureTypes": [
+                "Soldier"
+            ],
+            "imageUri": "https://cards.scryfall.io/normal/front/a/5/a58c2fc3-c07f-4f06-a9d5-1d0fe3dbde1f.jpg?1789737284"
+        },
+        "castRestrictions": [
+            {
+                "type": "CastOnlyIfCondition",
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "creature"
+                    },
+                    "operator": "LT",
+                    "right": {
+                        "type": "LeastAmongPlayers",
+                        "players": "EachOpponent",
+                        "inner": {
+                            "type": "AggregateBattlefield",
+                            "player": "You",
+                            "filter": "creature"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "6",
+        "rarity": "UNCOMMON",
+        "artist": "Shishizaru",
+        "flavorText": "\"They who fall singing the battle hymn of Benalia go not unavenged.\"\n—Adom Capashen, Benalish commander",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/7/f704cd76-dca8-4526-b03f-7e3753d8fbb5.jpg?1783943129",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "It doesn't matter how many creatures you control as Even the Odds resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -1744,6 +2154,100 @@
         "artist": "Hideaki Takamura",
         "flavorText": "The blessing adds both protection to the recipient and weightlessness to the stone.",
         "imageUri": "https://cards.scryfall.io/normal/front/d/7/d7b5231b-aed9-4b88-aba5-43e57a705dc5.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Goldmeadow Lookout
+{
+    "name": "Goldmeadow Lookout",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Kithkin Spellshaper",
+    "oracleText": "{W}, {T}, Discard a card: Create a 1/1 white Kithkin Soldier creature token named Goldmeadow Harrier. It has \"{W}, {T}: Tap target creature.\"",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Goldmeadow Lookout:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{W}"
+                            }
+                        },
+                        "CostTap",
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": "AtomDiscard"
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Kithkin",
+                        "Soldier"
+                    ],
+                    "name": "Goldmeadow Harrier",
+                    "activatedAbilities": [
+                        {
+                            "id": "Goldmeadow Lookout:1",
+                            "cost": {
+                                "type": "CostComposite",
+                                "costs": [
+                                    {
+                                        "type": "CostAtomWrapper",
+                                        "atom": {
+                                            "type": "AtomMana",
+                                            "cost": "{W}"
+                                        }
+                                    },
+                                    "CostTap"
+                                ]
+                            },
+                            "effect": {
+                                "type": "TapUntap",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "targetRequirements": [
+                                {
+                                    "type": "TargetObject",
+                                    "filter": {
+                                        "baseFilter": "creature"
+                                    },
+                                    "id": "t0"
+                                }
+                            ],
+                            "descriptionOverride": "{W}, {T}: Tap target creature."
+                        }
+                    ]
+                },
+                "descriptionOverride": "{W}, {T}, Discard a card: Create a 1/1 white Kithkin Soldier creature token named Goldmeadow Harrier. It has \"{W}, {T}: Tap target creature.\""
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "22",
+        "rarity": "UNCOMMON",
+        "artist": "Steve Prescott",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/9/99c0eb4c-c8f1-40cf-ae0a-a413432b4c5f.jpg?1783943126"
     },
     "colorIdentityOverride": [
         "WHITE"
@@ -2229,6 +2733,165 @@
     ]
 }
 
+// Intervention Pact
+{
+    "name": "Intervention Pact",
+    "manaCost": "{0}",
+    "typeLine": "Instant",
+    "oracleText": "The next time a source of your choice would deal damage to you this turn, prevent that damage. You gain life equal to the damage prevented this way.\nAt the beginning of your next upkeep, pay {1}{W}{W}. If you don't, you lose the game.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "PreventDamageShield",
+                    "sourceFilter": "PreventFromChosen",
+                    "onPrevented": {
+                        "type": "GainLife",
+                        "amount": {
+                            "type": "ContextProperty",
+                            "key": "PREVENTED_DAMAGE_AMOUNT"
+                        }
+                    }
+                },
+                {
+                    "type": "CreateDelayedTrigger",
+                    "step": "UPKEEP",
+                    "effect": {
+                        "type": "PayOrSuffer",
+                        "cost": {
+                            "type": "PayAtom",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{W}{W}"
+                            }
+                        },
+                        "suffer": "LoseGame",
+                        "consequenceDescription": "lose the game"
+                    },
+                    "timing": "NextTurn",
+                    "fireOnPlayer": {
+                        "type": "PlayerRef",
+                        "player": "You"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "8",
+        "rarity": "RARE",
+        "artist": "Dave Kendall",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/c/bca127ef-349e-4380-875d-49c14fa03b18.jpg?1783943128",
+        "rulings": [
+            {
+                "date": "2013-06-07",
+                "text": "Although originally printed with a characteristic-defining ability that defined its color, this card now has a color indicator. This color indicator can't be affected by text-changing effects (such as the one created by Crystal Spray), although color-changing effects can still overwrite it."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "The delayed triggered ability will trigger regardless of whether any damage is actually prevented."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ],
+    "colorIndicator": [
+        "WHITE"
+    ]
+}
+
+// Judge Unworthy
+{
+    "name": "Judge Unworthy",
+    "manaCost": "{1}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Choose target attacking or blocking creature. Scry 3, then reveal the top card of your library. Judge Unworthy deals damage equal to that card's mana value to that creature.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "Scry",
+                    "count": 3
+                },
+                {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "RevealCollection",
+                            "from": "gathered0"
+                        },
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "StoredCardManaValue",
+                                "collectionName": "gathered0"
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "StateOr",
+                                "predicates": [
+                                    "IsAttacking",
+                                    "IsBlocking"
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "9",
+        "artist": "Greg Staples",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/6/46b0f9cb-f848-460e-94cc-d85b23133d6e.jpg?1783943129",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "If the target creature is an illegal target by the time Judge Unworthy tries to resolve, the spell doesn't resolve. You don't scry 3 or reveal any card."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Destroying a blocking creature won't cause any of the creatures it was blocking to become unblocked. They won't deal combat damage to the defending player or planeswalker (unless they have trample)."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Kavu Primarch
 {
     "name": "Kavu Primarch",
@@ -2490,6 +3153,112 @@
     ]
 }
 
+// Lost Auramancers
+{
+    "name": "Lost Auramancers",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "Vanishing 3 (This creature enters with three time counters on it. At the beginning of your upkeep, remove a time counter from it. When the last is removed, sacrifice it.)\nWhen this creature dies, if it had no time counters on it, you may search your library for an enchantment card, put it onto the battlefield, then shuffle.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "VANISHING"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Numeric",
+            "keyword": "VANISHING",
+            "n": 3
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Lost Auramancers:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Library",
+                                    "filter": "enchantment"
+                                },
+                                "storeAs": "searchable",
+                                "search": true
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "searchable",
+                                "selection": {
+                                    "type": "ChooseUpTo",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "found",
+                                "prompt": "Search your library for an enchantment card to put onto the battlefield",
+                                "selectedLabel": "Put onto the battlefield"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "found",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Battlefield"
+                                }
+                            },
+                            "ShuffleLibrary",
+                            "EmitLibrarySearchedEvent"
+                        ]
+                    },
+                    "descriptionOverride": "When this creature dies, if it had no time counters on it, you may search your library for an enchantment card, put it onto the battlefield, then shuffle."
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "LastKnownSourceCounters",
+                        "counterType": "TIME"
+                    },
+                    "operator": "EQ",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 0
+                    }
+                },
+                "descriptionOverride": "When this creature dies, if it had no time counters on it, you may search your library for an enchantment card, put it onto the battlefield, then shuffle."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "11",
+        "rarity": "UNCOMMON",
+        "artist": "Brandon Kitkouski",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/3/834bfc49-9411-4a0f-b79b-d0d35f898952.jpg?1783943127",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "If an Aura is put onto the battlefield without being cast, the Aura's controller-to-be chooses what it will enchant as it enters the battlefield. An Aura put onto the battlefield this way doesn't target anything (so it could be attached to a permanent with shroud, for example), but the Aura's enchant ability restricts what it can be attached to. If the Aura can't legally be attached to anything, it remains in its current zone."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Lucent Liminid
 {
     "name": "Lucent Liminid",
@@ -2599,6 +3368,46 @@
                 "text": "If the creature type of a Sliver changes so it's no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
             }
         ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Magus of the Moat
+{
+    "name": "Magus of the Moat",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "Creatures without flying can't attack.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 3
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CantAttack",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "NotKeyword",
+                                "keyword": "FLYING"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "12",
+        "rarity": "RARE",
+        "artist": "John Avon",
+        "flavorText": "\"The spirits of the mythic ones ever circle their beloved keep, forbidding entry to all who come with the heavy tread of hate.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/0/20dcdda9-66a2-401f-9e1b-5603f771f56f.jpg?1783943127"
     },
     "colorIdentityOverride": [
         "WHITE"
@@ -3230,6 +4039,85 @@
     ]
 }
 
+// Oriss, Samite Guardian
+{
+    "name": "Oriss, Samite Guardian",
+    "manaCost": "{1}{W}{W}",
+    "typeLine": "Legendary Creature — Human Cleric",
+    "oracleText": "{T}: Prevent all damage that would be dealt to target creature this turn.\nGrandeur — Discard another card named Oriss, Samite Guardian: Target player can't cast spells this turn, and creatures that player controls can't attack this turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Oriss, Samite Guardian:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "PreventDamageShield",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            },
+            {
+                "id": "Oriss, Samite Guardian:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomDiscard",
+                        "filter": "name:Oriss, Samite Guardian"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "CantCastSpells",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            }
+                        },
+                        {
+                            "type": "CantAttackGroup",
+                            "filter": {
+                                "baseFilter": "creature ctrl:target-player"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t1"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "28",
+        "rarity": "RARE",
+        "artist": "Michael Komarck",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/a/7a9a3aeb-a316-4b1e-927b-36c3f999f2c3.jpg?1783943123"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Pact of Negation
 {
     "name": "Pact of Negation",
@@ -3301,6 +4189,57 @@
     ],
     "colorIndicator": [
         "BLUE"
+    ]
+}
+
+// Patrician's Scorn
+{
+    "name": "Patrician's Scorn",
+    "manaCost": "{3}{W}",
+    "typeLine": "Instant",
+    "oracleText": "If you've cast another white spell this turn, you may cast this spell without paying its mana cost.\nDestroy all enchantments.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "group": {
+                            "baseFilter": "enchantment"
+                        }
+                    },
+                    "storeAs": "destroyAll_gathered"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "destroyAll_gathered",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Destroy"
+                }
+            ]
+        },
+        "selfAlternativeCost": {
+            "manaCost": "",
+            "condition": {
+                "type": "PlayerCastSpellsThisTurn",
+                "filter": "white",
+                "atLeast": 1
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "29",
+        "artist": "John Avon",
+        "flavorText": "Lady Farisa's contempt of tawdry kitsch grew even more infamous after her death.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/e/4edfd70c-2923-4813-bf14-04194518163c.jpg?1783943123"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -3669,6 +4608,128 @@
     ]
 }
 
+// Saltskitter
+{
+    "name": "Saltskitter",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Wurm",
+    "oracleText": "Whenever another creature enters, exile this creature. Return this creature to the battlefield under its owner's control at the beginning of the next end step.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Saltskitter:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature",
+                    "to": "Battlefield"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": "Self",
+                            "destination": "Exile"
+                        },
+                        {
+                            "type": "CreateDelayedTrigger",
+                            "step": "END",
+                            "effect": {
+                                "type": "MoveToZone",
+                                "target": "Self",
+                                "destination": "Battlefield"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "14",
+        "artist": "Chippy",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/2/823bdf79-998f-4d7c-834d-7a474cfa895e.jpg?1783943127",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "If a creature enters after \"at the beginning of the end step\" abilities have triggered during that turn, Saltskitter won't return to the battlefield until the end of the following turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Samite Censer-Bearer
+{
+    "name": "Samite Censer-Bearer",
+    "manaCost": "{W}",
+    "typeLine": "Creature — Human Rebel Cleric",
+    "oracleText": "{W}, Sacrifice this creature: Prevent the next 1 damage that would be dealt to each creature you control this turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Samite Censer-Bearer:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{W}"
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        }
+                    },
+                    "body": {
+                        "type": "PreventDamageShield",
+                        "target": "IterationEntity",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "15",
+        "artist": "William Simpson",
+        "flavorText": "Samite alchemists extracted aromatic traces of healing minerals from the residue of the receding salt dunes.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/d/7de6aeea-0144-4148-b7a6-47b703f64af9.jpg?1783943127",
+        "rulings": [
+            {
+                "date": "2007-05-01",
+                "text": "This ability sets up a separate 1-point damage prevention shield on each creature you control at the time the ability resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Sarcomite Myr
 {
     "name": "Sarcomite Myr",
@@ -3819,6 +4880,48 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Seht's Tiger
+{
+    "name": "Seht's Tiger",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Creature — Cat",
+    "oracleText": "Flash (You may cast this spell any time you could cast an instant.)\nWhen this creature enters, you gain protection from the color of your choice until end of turn. (You can't be targeted, dealt damage, or enchanted by anything of the chosen color.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLASH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Seht's Tiger:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ChooseColorThen",
+                    "then": {
+                        "type": "GrantProtectionFromChosenColor",
+                        "target": "Controller"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "31",
+        "rarity": "RARE",
+        "artist": "Thomas Gianni",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/0/2092edca-cdc9-47e2-9c0c-e73c5a657777.jpg?1783943123"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 

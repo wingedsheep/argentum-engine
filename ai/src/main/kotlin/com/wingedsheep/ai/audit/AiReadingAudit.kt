@@ -808,7 +808,13 @@ object AiReadingAudit {
                 (leaf is MoveToZoneEffect && CardIntentAnalyzer.removesOurOwnPermanent(leaf, reqs)) ||
                 // "Choose one — this creature becomes a 4/4 Rhino …, a 2/2 Bird …, or a 0/8 Plant"
                 // (Skinshifter): a modal body whose every mode needs no intent needs none either.
-                (leaf is ModalEffect && leaf.modes.all { mode -> fired(EffectWalker.payoffLeaves(mode.effect)).all(::needsNoIntent) })
+                // So does a mode that walks gathered cards with such steps (Dust of Moments' "remove two
+                // time counters from each permanent and each suspended card") — see [quietLoopStages].
+                (leaf is ModalEffect && leaf.modes.all { mode ->
+                    val stages = fired(EffectWalker.payoffLeaves(mode.effect))
+                    val quiet = quietLoopStages(stages)
+                    stages.all { stage -> needsNoIntent(stage) || quiet.any { it === stage } }
+                })
         }
         val tags = CardIntentAnalyzer.analyzeEffect(root, reqs, turnAhead = turnAhead, ownPile = ownPile, pileCast = pileCast, source = source, opposingTriggeringEntity = opposingTriggeringEntity).tags
         // Card selection alone doesn't read an ability: scry is a rider on half the cards that
@@ -824,11 +830,12 @@ object AiReadingAudit {
         // it at end step") needs no intent, like a gate's cost: EffectWalker.firedLeaves drops it.
         val leaves = fired(EffectWalker.payoffLeaves(root))
         val blight = ownBlightStages(leaves)
+        val quiet = quietLoopStages(leaves)
         // "Attach all Auras enchanting target permanent to …" (Glamer Spinners): the gather of what
         // hangs off the target is only the collection the re-host below moves, which needs no intent.
         val rehosted = leaves.mapNotNullTo(HashSet()) { (it as? AttachToChosenHostEffect)?.from }
         val unreadLeaves = leaves.filterNot {
-            noIntent(it) || blight.any { stage -> stage === it } ||
+            noIntent(it) || blight.any { stage -> stage === it } || quiet.any { stage -> stage === it } ||
                 (it is GatherCardsEffect && it.source is CardSource.AttachedTo && it.storeAs in rehosted)
         }
         labels(unreadLeaves.filterNot { it is ForEachEffect }).filterNot { noIntentPipeline(it.first, unreadLeaves) }.forEach { (label, leaf) ->
@@ -1630,6 +1637,26 @@ object AiReadingAudit {
         val usedPicks = picks.filter { pick -> counters.any { it.collectionName == pick.storeSelected } }
         val usedGathers = ours.filter { gather -> usedPicks.any { it.from == gather.storeAs } }
         return usedGathers + usedPicks + counters
+    }
+
+    /**
+     * The stages of a walk over gathered cards whose every step needs no intent — Dust of Moments'
+     * "remove two time counters from each permanent and each suspended card": a gather per zone and
+     * a [ForEachEffect] over each collection doing what Timebender's targeted mode does, a
+     * two-sided time-counter move ([needsNoIntent]). The gathers only name what the loops walk, so
+     * they need no intent when every loop they feed needs none, and the walk is worth what its
+     * steps are worth on the board, which the cast's simulation prices. Any other pipeline stage
+     * (a selection, a move) reads the gathered cards for something of its own and keeps the walk
+     * flagged.
+     */
+    private fun quietLoopStages(leaves: List<Effect>): List<Effect> {
+        if (leaves.any { it !is GatherCardsEffect && label(it) in PIPELINE_STAGES }) return emptyList()
+        val loops = leaves.filterIsInstance<ForEachEffect>().filter { loop ->
+            loop.space is IterationSpace.Collection &&
+                fired(EffectWalker.payoffLeaves(loop.body)).let { body -> body.isNotEmpty() && body.all(::needsNoIntent) }
+        }
+        val walked = loops.mapTo(HashSet()) { (it.space as IterationSpace.Collection).collection }
+        return leaves.filterIsInstance<GatherCardsEffect>().filter { it.storeAs in walked } + loops
     }
 
     private fun harmsOnlyItsSource(leaf: Effect): Boolean = when (leaf) {
