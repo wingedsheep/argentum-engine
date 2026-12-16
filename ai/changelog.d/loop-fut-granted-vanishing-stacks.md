@@ -1,1 +1,0 @@
-- #PR Reads a creature giving itself vanishing (Maelstrom Djinn's face-up trigger) as the price of its body
