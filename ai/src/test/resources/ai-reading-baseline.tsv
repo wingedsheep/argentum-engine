@@ -1586,6 +1586,7 @@ Barrage Tyrant
 Barrage of Boulders
 Barrage of Expendables
 Barrels of Blasting Jelly
+Barren Glory
 Barren Moor
 Barrensteppe Siege
 Barrenton Cragtreads
@@ -3548,6 +3549,7 @@ Chromium, the Mutable	timing: RemoveAllAbilitiesEffect; timing: SetCreatureSubty
 Chronic Flooding
 Chronicle of Victory
 Chronicler of Heroes
+Chronomantic Escape
 Chronomaton
 Chronosavant
 Chronostutter
@@ -4808,6 +4810,7 @@ Daybreak Chaplain
 Daybreak Charger
 Daybreak Chimera
 Daybreak Combatants
+Daybreak Coronet
 Daybreak Ranger
 Daydream
 Daysquad Marshal
@@ -5983,6 +5986,7 @@ Dust Bowl
 Dust Corona
 Dust Elemental
 Dust Stalker
+Dust of Moments
 Dust to Dust
 Dusyut Earthcarver
 Dutiful Attendant
@@ -6738,6 +6742,7 @@ Evanescent Intellect
 Evangel of Heliod
 Evangel of Synthesis
 Evelyn, the Covetous	intent: Pipeline(TopOfLibrary→exile)
+Even the Odds
 Even the Score
 Evendo Brushrazer
 Evendo, Waking Haven
@@ -8859,6 +8864,7 @@ Goldmane Griffin
 Goldmaw Champion
 Goldmeadow Dodger
 Goldmeadow Harrier
+Goldmeadow Lookout
 Goldmeadow Nomad
 Goldmeadow Stalwart
 Goldmire Bridge
@@ -10697,6 +10703,7 @@ Interjection
 Interplanar Beacon
 Interpret the Signs
 Interstellar Effigy
+Intervention Pact
 Intet, the Dreamer
 Inti, Seneschal of the Sun
 Intimidation
@@ -11155,6 +11162,7 @@ Joyous Respite
 Jubilant Mascot
 Jubilant Skybonder
 Judge Magister Gabranth
+Judge Unworthy
 Judge of Currents
 Judge's Familiar
 Judgment Bolt
@@ -12457,6 +12465,7 @@ Lorthos, the Tidemaker
 Los Diablos Missile Base
 Lose Calm
 Lose Hope
+Lost Auramancers
 Lost Days
 Lost Isle Calling
 Lost Jitte
@@ -12722,6 +12731,7 @@ Magus of the Arena
 Magus of the Bazaar
 Magus of the Coffers
 Magus of the Library
+Magus of the Moat
 Magus of the Order
 Magus of the Tabernacle
 Magus of the Wheel
@@ -14967,6 +14977,7 @@ Orim's Touch
 Orim, Samite Healer
 Orion
 Oriq Loremage
+Oriss, Samite Guardian
 Ornamental Courage
 Ornery Dilophosaur
 Ornery Goblin
@@ -15262,6 +15273,7 @@ Patient Rebuilding
 Patriar's Seal
 Patriarch's Bidding
 Patrician Geist
+Patrician's Scorn
 Patriot, Shield Wielder
 Patrol Hound
 Patrol Signaler
@@ -17804,6 +17816,7 @@ Salt Road Skirmish
 Salt Vampire	polarity: Pipeline(hand→exile)
 Saltblast
 Saltfield Recluse
+Saltskitter
 Saltwater Stalwart
 Salvage
 Salvage Drone
@@ -17821,6 +17834,7 @@ Sami's Curiosity
 Sami, Ship's Engineer
 Sami, Wildcat Captain
 Samite Archer
+Samite Censer-Bearer
 Samite Healer
 Samite Herbalist
 Samite Ministration
@@ -18396,6 +18410,7 @@ Seething Song
 Segmented Krotiq
 Segovian Angel
 Segovian Leviathan
+Seht's Tiger
 Seifer Almasy
 Seismic Assault
 Seismic Elemental
