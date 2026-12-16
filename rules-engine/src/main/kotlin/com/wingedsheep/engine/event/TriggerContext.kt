@@ -23,6 +23,7 @@ import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.core.Supertype
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.core.Step
@@ -158,6 +159,15 @@ data class TriggerContext(
      * [lastKnownSubtypes]. Null when the trigger's source never left the battlefield.
      */
     val lastKnownCardTypes: Set<String>? = null,
+    /**
+     * Last-known **projected** supertypes (basic, legendary, snow, ...) when the triggering entity
+     * left the battlefield — the supertype sibling of [lastKnownCardTypes], so
+     * [lastKnownTypeLineSnapshot] answers "a basic land" / "a legendary permanent" rather than
+     * reading a departed basic land as nonbasic. Null when it had none or never left.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val lastKnownSupertypes: Set<String>? = null,
     /**
      * Last-known counter map (kind → count) when the triggering source left
      * the battlefield. Used by triggers that move every counter onto another permanent
@@ -394,9 +404,9 @@ data class TriggerContext(
     val sacrificedPermanents: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList(),
 ) {
     /**
-     * The triggering permanent's last-known type line ([lastKnownCardTypes] + [lastKnownSubtypes],
-     * both projected at departure — CR 603.10) as an [EntitySnapshot] the snapshot filter matcher
-     * can read. It carries nothing else, so a predicate on any other characteristic is unknown
+     * The triggering permanent's last-known type line ([lastKnownSupertypes], [lastKnownCardTypes]
+     * and [lastKnownSubtypes], all projected at departure — CR 603.10) as an [EntitySnapshot] the
+     * snapshot filter matcher can read. It carries nothing else, so a predicate on any other characteristic is unknown
      * there. Null when the trigger's source never left the battlefield.
      */
     fun lastKnownTypeLineSnapshot(): EntitySnapshot? {
@@ -406,7 +416,11 @@ data class TriggerContext(
         return EntitySnapshot(
             entityId = entityId,
             subtypes = subtypes,
+            supertypes = lastKnownSupertypes.orEmpty(),
             typeLine = TypeLine(
+                supertypes = lastKnownSupertypes.orEmpty().mapNotNullTo(mutableSetOf()) { name ->
+                    Supertype.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+                },
                 cardTypes = cardTypes.mapNotNullTo(mutableSetOf()) { name ->
                     CardType.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
                 },
@@ -445,6 +459,8 @@ data class TriggerContext(
                     lastKnownToughness = event.lastKnown?.toughness,
                     lastKnownSubtypes = event.lastKnown?.subtypes?.takeIf { it.isNotEmpty() },
                     lastKnownCardTypes = event.lastKnown?.typeLine?.cardTypes
+                        ?.mapTo(mutableSetOf()) { it.name }?.takeIf { it.isNotEmpty() },
+                    lastKnownSupertypes = event.lastKnown?.typeLine?.supertypes
                         ?.mapTo(mutableSetOf()) { it.name }?.takeIf { it.isNotEmpty() },
                     lastKnownCounters = event.lastKnown?.counters?.takeIf { it.isNotEmpty() },
                     lastKnownDamageDealtByPlayers =
