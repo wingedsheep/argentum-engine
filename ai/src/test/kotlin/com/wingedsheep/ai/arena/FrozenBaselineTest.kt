@@ -183,7 +183,13 @@ class FrozenBaselineTest : FunSpec({
          * **`LEGACY_V0` did not move.** With `", topLibraryCastRider=null"` stripped from the
          * recorded action text, this branch reproduces the previous golden `94e1186d5a2372f8`
          * exactly. Seat 1 still wins on turn 20 at life -8 / 16.
+         *
+         * Re-blessed 2026-12-16 for resolution-time casts announcing an either/or additional cost
+         * adding `CastSpell.costLeg` and `CastSpell.askCostLeg`. **`LEGACY_V0` did not move.** With
+         * `", costLeg=null, askCostLeg=false"` stripped from the recorded action text, this branch
+         * reproduces the previous golden `b5383a6dae1475c8` exactly. Seat 1 still wins on turn 20
+         * at life -8 / 16.
          */
-        private const val GOLDEN_HASH = "b5383a6dae1475c8"
+        private const val GOLDEN_HASH = "07be5628f897f558"
     }
 }
