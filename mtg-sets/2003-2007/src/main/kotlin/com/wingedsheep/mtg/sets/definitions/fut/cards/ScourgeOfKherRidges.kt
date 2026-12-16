@@ -2,12 +2,11 @@ package com.wingedsheep.mtg.sets.definitions.fut.cards
 
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Costs
-import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Scourge of Kher Ridges
@@ -37,17 +36,15 @@ val ScourgeOfKherRidges = card("Scourge of Kher Ridges") {
 
     activatedAbility {
         cost = Costs.Mana("{1}{R}")
-        effect = Effects.ForEachInGroup(
-            GroupFilter(GameObjectFilter.Creature.withoutKeyword(Keyword.FLYING)),
-            Effects.DealDamage(2, EffectTarget.IterationEntity)
+        effect = Patterns.Group.dealDamageToAll(
+            2, GroupFilter(GameObjectFilter.Creature.withoutKeyword(Keyword.FLYING))
         )
     }
 
     activatedAbility {
         cost = Costs.Mana("{5}{R}")
-        effect = Effects.ForEachInGroup(
-            GroupFilter(GameObjectFilter.Creature.withKeyword(Keyword.FLYING), excludeSelf = true),
-            Effects.DealDamage(6, EffectTarget.IterationEntity)
+        effect = Patterns.Group.dealDamageToAll(
+            6, GroupFilter(GameObjectFilter.Creature.withKeyword(Keyword.FLYING), excludeSelf = true)
         )
     }
 

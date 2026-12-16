@@ -21,7 +21,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * At the beginning of each end step, discard your hand.
  *
  * Pyromancer's Gauntlet's additive [ModifyDamageAmount] (+2, dealt by the original source, applied
- * per recipient) with a colorless instant-or-sorcery source filter, and the unscoped [Recipient.Any]
+ * per recipient) with an instant-or-sorcery source filter of any colour, and the unscoped [Recipient.Any]
  * for "a permanent or player". The discard fires at every end step, opponents' included.
  */
 val PyromancersSwath = card("Pyromancer's Swath") {
