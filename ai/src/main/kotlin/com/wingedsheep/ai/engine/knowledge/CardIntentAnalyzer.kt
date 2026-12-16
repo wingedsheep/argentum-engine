@@ -5846,7 +5846,13 @@ object CardIntentAnalyzer {
         // The same overwrite as a static on the enchanted land: one type is that mana denial, several
         // basic types ("is a Mountain, Forest, and Plains", Lush Growth) tap for several colours —
         // colour fixing on our own land, [IntentTag.RAMP] as Realmwright's chosen type is.
+        // Board-wide, one type over lands we don't only control ourselves — Blood Moon's and Magus of
+        // the Moon's "nonbasic lands are Mountains", Harbinger of the Seas's "… are Islands",
+        // Conversion's "all Mountains are Plains" — is the same denial on every such land at once:
+        // the deck built around it runs basics, the opponent's duals and utility lands are stripped.
         is com.wingedsheep.sdk.scripting.SetLandTypesForGroup -> when {
+            static.filter.scope == Scope.Battlefield && static.landTypes.size == 1 &&
+                static.filter.baseFilter.controllerPredicate != ControllerPredicate.ControlledByYou -> setOf(IntentTag.MANA_DENIAL)
             static.filter.scope != com.wingedsheep.sdk.scripting.filters.unified.Scope.AttachedTo || static.landTypes.isEmpty() -> emptySet()
             static.landTypes.size == 1 -> setOf(IntentTag.MANA_DENIAL)
             static.landTypes.all { it in com.wingedsheep.sdk.core.Subtype.ALL_BASIC_LAND_TYPES } -> setOf(IntentTag.RAMP)

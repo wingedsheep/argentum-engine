@@ -1,0 +1,1 @@
+- #5294 Blood Moon, Magus of the Moon and Harbinger of the Seas's "nonbasic lands are <type>" read as mana denial instead of an unrecognised static
