@@ -1610,6 +1610,7 @@ Bartered Cow
 Bartizan Bats
 Bartolomé del Presidio
 Bartz and Boko
+Baru, Fist of Krosa
 Basal Sliver
 Basal Thrull
 Basalt Monolith
@@ -1980,7 +1981,7 @@ Blade of Shared Souls
 Blade of the Bloodchief
 Blade of the Oni
 Blade of the Sixth Pride
-Blade of the Swarm	polarity: MoveToZoneEffect
+Blade of the Swarm
 Blade-Blizzard Kitsune
 Blade-Tribe Berserkers
 Bladebrand
@@ -3260,6 +3261,7 @@ Centaur Courser
 Centaur Glade
 Centaur Healer
 Centaur Nurturer
+Centaur Omenreader
 Centaur Peacemaker
 Centaur Safeguard
 Centaur Veteran
@@ -4569,6 +4571,7 @@ Cutthroat il-Dal
 Cyberdrive Awakener
 Cybernetic Specialist
 Cycle of Renewal
+Cyclical Evolution
 Cyclone
 Cyclone Sire
 Cyclone Summoner
@@ -9678,6 +9681,7 @@ Heartwarming Redemption
 Heartwood Crafter
 Heartwood Giant
 Heartwood Shard
+Heartwood Storyteller
 Heartwood Treefolk
 Heat Ray
 Heat Shimmer
@@ -12365,6 +12369,7 @@ Llanowar Envoy
 Llanowar Greenwidow
 Llanowar Knight
 Llanowar Loamspeaker
+Llanowar Mentor
 Llanowar Scout
 Llanowar Sentinel
 Llanowar Stalker
@@ -12750,6 +12755,7 @@ Magus of the Library
 Magus of the Moat
 Magus of the Order
 Magus of the Tabernacle
+Magus of the Vineyard
 Magus of the Wheel
 Maha, Its Feathers Night
 Mahadi, Emporium Master
@@ -16252,6 +16258,7 @@ Quag Sickness
 Quag Vampires
 Quagmire
 Quagmire Druid
+Quagnoth
 Quake, Agent of S.H.I.E.L.D.
 Quakebringer
 Quakefoot Cyclops
@@ -16323,6 +16330,7 @@ Quicksmith Genius
 Quicksmith Rebel
 Quicksmith Spy
 Quiet Contemplation
+Quiet Disrepair
 Quiet Purity
 Quietus Spike
 Quill-Blade Laureate
@@ -16631,6 +16639,7 @@ Ravager's Mace
 Ravages of War
 Ravaging Blaze
 Ravaging Horde
+Ravaging Riftwurm
 Raven Eagle
 Raven Guild Initiate
 Raven Guild Master
@@ -17233,6 +17242,7 @@ Rift Elemental
 Rift Sower
 Riftburst Hellion
 Riftmarked Knight
+Riftsweeper
 Riftwing Cloudskate
 Rig for War
 Rigging Runner
@@ -18516,7 +18526,7 @@ Sentinel Sarah Lyons
 Sentinel Sliver
 Sentinel Spider
 Sentinel Totem
-Sentinel of Lost Lore	polarity: MoveToZoneEffect
+Sentinel of Lost Lore
 Sentinel of the Eternal Watch
 Sentinel of the Nameless City
 Sentinel of the Pearl Trident
@@ -19527,6 +19537,7 @@ Smothering Tithe
 Smuggler's Copter
 Smuggler's Surprise
 Sméagol, Helpful Guide
+Snake Cult Initiation
 Snake Umbra
 Snake of the Golden Grove
 Snakeform
@@ -20610,6 +20621,7 @@ Stronghold Confessor
 Stronghold Discipline
 Stronghold Machinist
 Stronghold Overseer
+Stronghold Rats
 Stronghold Zeppelin
 Structural Assault
 Structural Collapse
@@ -20725,6 +20737,7 @@ Summon: Yojimbo	intent: GrantStaticAbilityEffect
 Summoned Dromedary
 Summoner's Bane
 Summoner's Grimoire
+Summoner's Pact
 Summoning Trap
 Summons of Saruman
 Sun Ce, Young Conquerer
@@ -23546,6 +23559,7 @@ Virtuous Charge
 Virulent Emissary
 Virulent Plague
 Virulent Silencer
+Virulent Sliver
 Virulent Swipe
 Virulent Wound
 Virus Beetle
@@ -24641,6 +24655,7 @@ Wraith, Vicious Vigilante
 Wrangle
 Wrangler of the Damned
 Wrap in Flames
+Wrap in Vigor
 Wrath of God
 Wrath of the Bloodmane
 Wrath of the Skies
