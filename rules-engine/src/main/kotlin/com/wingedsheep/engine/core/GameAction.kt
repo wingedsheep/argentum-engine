@@ -108,6 +108,21 @@ data class CastSpell(
     /** Explicit branches of named additional-cost choices; retained independently of payment. */
     val additionalCostChoices: Map<ChoiceSlot, Int> = emptyMap(),
     /**
+     * Which way of paying the spell's either/or additional costs the caster announced (CR 601.2b) —
+     * "sacrifice a creature or pay {3}{B}", "blight 2 or pay {1}" — as an index into
+     * `CostLegs.of` over the costs the cast owes, or null to read it off [additionalCostPayment]
+     * (a filled half's field says it was taken; none filled is the all-mana way, index 0).
+     * Set by the handler from the caster's answer when [askCostLeg] asks for it.
+     */
+    val costLeg: Int? = null,
+    /**
+     * A cast an effect makes while it resolves (cascade, discover, "cast it without paying its mana
+     * cost") has no client to announce how it pays an either/or additional cost, so an empty
+     * payment would silently take the mana half. When true and [costLeg] is null, the handler asks
+     * the caster which half before any cost is paid (CR 601.2b, 601.2f).
+     */
+    val askCostLeg: Boolean = false,
+    /**
      * Whether the spell's *optional* waterbend additional cost was elected (Avatar: The Last
      * Airbender — [com.wingedsheep.sdk.scripting.SpellWaterbendCost] with `optional = true`).
      * Always `false` for spells with no optional waterbend cost, and irrelevant for a *mandatory*

@@ -1433,6 +1433,12 @@ only its own share, and one object named for two costs is rejected.
   Electromancer makes that {3}{B}{B} a {2}{B}{B}), and a cast without paying its mana cost still owes
   it — Omniscience offers Eaten Alive free with a sacrifice, or for {3}{B} without one. The totaller
   prices the leg the cast's payment announces (`CostLegs.paidBy`).
+  A cast an effect makes while it resolves (cascade, discover, `CastFromCollection`) has no client
+  payment, so it is marked `CastSpell.askCostLeg` and the handler asks the caster which way they pay
+  before any cost is paid ("Sacrifice a creature" / "Pay {3}{B}", "Blight 1" / "Pay no additional
+  cost"), offering only the ways they can pay now; the answer is `CastSpell.costLeg`, which
+  `reduceAlternatives`, the validator and the totaller read ahead of the payment. A blight half
+  taken this way then asks which creature to blight.
 - `Costs.additional.BeholdOrPay(filter = Filters.Any, alternativeManaCost, storeAs = "beheld")` —
   "behold a [filter] or pay {mana}" (Lys Alana Dignitary). `OrPay(AdditionalCost.Behold(filter,
   storeAs = storeAs), …)`; the behold path surfaces as a `costType = "Behold"` cost over one

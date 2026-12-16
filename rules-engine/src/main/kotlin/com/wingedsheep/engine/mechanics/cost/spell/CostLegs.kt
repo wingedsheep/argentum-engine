@@ -1,5 +1,8 @@
 package com.wingedsheep.engine.mechanics.cost.spell
 
+import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.mechanics.CastCharacteristics
+import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.scripting.AdditionalCost
@@ -41,6 +44,16 @@ object CostLegs {
         }
 
     /**
+     * The leg a resolution-time cast announced ([CastSpell.costLeg]) over the costs its script
+     * prints, or null when it announced none and its payment says which.
+     */
+    fun announced(action: CastSpell, cardDef: CardDefinition?): CostLeg? {
+        val index = action.costLeg ?: return null
+        val costs = cardDef?.let { CastCharacteristics.scriptForCast(it, action).additionalCosts } ?: return null
+        return of(costs).getOrNull(index)
+    }
+
+    /**
      * The index in [of] of the leg a cast announced with [payment] and [choices] pays: the
      * either/or costs whose non-mana half the payment supplies, the blight it names, and the
      * slotted choices it declared. A payment that supplies nothing pays every mana half (leg 0).
@@ -48,15 +61,20 @@ object CostLegs {
      * [owed] is every cost the cast owes — [costs] and those its route adds (escape's exile, a
      * forage permission's forage) — which may fill the same payment list as a half of [costs]
      * ([SpellCosts.orPayHalvesTaken]).
+     *
+     * An [announced] leg (`CastSpell.costLeg`, a resolution-time cast's answer) is the leg, whatever
+     * the payment holds so far.
      */
     fun paidBy(
         costs: List<AdditionalCost>,
         payment: AdditionalCostPayment?,
         choices: Map<ChoiceSlot, Int> = emptyMap(),
         owed: List<AdditionalCost> = costs,
+        announced: Int? = null,
     ): Int {
         val legs = of(costs)
         if (legs.size == 1) return 0
+        announced?.takeIf { it in legs.indices }?.let { return it }
         val flatOwed = SpellCosts.flattenComposites(owed)
         val taken = SpellCosts.orPayHalvesTaken(flatOwed, payment)
         val insteadOfMana = SpellCosts.flattenComposites(costs).filterIsInstance<AdditionalCost.OrPay>()

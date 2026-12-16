@@ -771,10 +771,18 @@ internal class CastValidator(
      * ([CastCostPayer.owedAdditionalCosts]) — against the submitted payment (CR 601.2h).
      */
     private fun validateOwedCosts(state: GameState, action: CastSpell, cardDef: CardDefinition?): String? =
-        validateAdditionalCosts(state, castCostPayer.owedAdditionalCosts(state, action, cardDef), action)
+        validateAdditionalCosts(
+            state, castCostPayer.owedAdditionalCosts(state, action, cardDef), action,
+            leg = com.wingedsheep.engine.mechanics.cost.spell.CostLegs.announced(action, cardDef),
+        )
 
     /** The first reason the submitted payment can't pay [additionalCosts] (CR 601.2h), or null. */
-    private fun validateAdditionalCosts(state: GameState, additionalCosts: List<AdditionalCost>, action: CastSpell): String? {
+    private fun validateAdditionalCosts(
+        state: GameState,
+        additionalCosts: List<AdditionalCost>,
+        action: CastSpell,
+        leg: com.wingedsheep.engine.mechanics.cost.spell.CostLeg?,
+    ): String? {
         SpellCosts.validateChoiceDeclarations(additionalCosts, action.additionalCostChoices)?.let { return it }
         // Missing named branches are announced by execute() before targets or payment.
         val announcedCosts = SpellCosts.flattenComposites(additionalCosts).filterNot {
@@ -782,7 +790,7 @@ internal class CastValidator(
         }
         val check = SpellCostCheck(state, action, costHandler, predicateEvaluator)
         val reduced = SpellCosts.reduceAlternatives(announcedCosts, state, action.playerId,
-            action.additionalCostPayment, costHandler, action.additionalCostChoices)
+            action.additionalCostPayment, costHandler, action.additionalCostChoices, leg)
         SpellCosts.sharedPaymentError(reduced, action.additionalCostPayment)?.let { return it }
         val shares = SpellCosts.shares(check, reduced)
         reduced.withIndex().firstNotNullOfOrNull { (i, cost) -> SpellCosts.validate(check.sharing(shares[i]), cost) }?.let { return it }
@@ -1302,9 +1310,19 @@ internal class CastValidator(
             cardId = action.cardId,
             controllerId = action.playerId,
             declaredCostSlot = action.declaredCostSlot,
-            blightPaid = action.additionalCostPayment?.blightTargets?.isNotEmpty() == true,
+            // A resolution-time cast that announced its blight half names the creature only after
+            // its modes are chosen; the announcement is what commits it to paying (CR 601.2b).
+            blightPaid = action.additionalCostPayment?.blightTargets?.isNotEmpty() == true ||
+                announcedLegBlights(state, action),
             conditionEvaluator = conditionEvaluator
         )
         return range.first to range.last
+    }
+
+    private fun announcedLegBlights(state: GameState, action: CastSpell): Boolean {
+        if (action.costLeg == null) return false
+        val cardDef = state.getEntity(action.cardId)?.get<CardComponent>()
+            ?.let { cardRegistry.getCard(it.cardDefinitionId) }
+        return com.wingedsheep.engine.mechanics.cost.spell.CostLegs.announced(action, cardDef)?.blight != null
     }
 }

@@ -103,6 +103,7 @@ internal class CastCostTotaller(
                 CastCharacteristics.scriptForCast(cardDef, action).additionalCosts,
                 action.additionalCostPayment, action.additionalCostChoices,
                 owed = additionalCosts.owedAdditionalCosts(state, action, cardDef),
+                announced = action.costLeg,
             )
         )
         var effectiveCost = baseCost(state, action, cardDef, cardComponent, playForFree, castingFromCommandZone, calc)
