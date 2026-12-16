@@ -1,0 +1,1 @@
+- #<pr> Suspend granted to a card of our own (Epochrasite's dies trigger, Jhoira of the Ghitu's exile-from-hand ability) reads as a free spell banked in exile: Epochrasite's draft heuristic now credits its return, and Jhoira is valued on the board as a repeatable free-spell engine
