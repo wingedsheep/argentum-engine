@@ -3545,7 +3545,7 @@
     "script": {
         "staticAbilities": [
             {
-                "type": "CanBlockAsThoughHadReach",
+                "type": "CanBlockAsThough",
                 "attackers": {
                     "cardPredicates": [
                         "IsCreature",
@@ -3554,6 +3554,10 @@
                             "subtype": "Dragon"
                         }
                     ]
+                },
+                "assumption": {
+                    "type": "BlockerHas",
+                    "keyword": "REACH"
                 }
             }
         ]

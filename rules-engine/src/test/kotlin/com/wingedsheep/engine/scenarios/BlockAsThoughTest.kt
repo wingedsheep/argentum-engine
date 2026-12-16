@@ -3,7 +3,7 @@ package com.wingedsheep.engine.scenarios
 import com.wingedsheep.engine.core.DeclareBlockers
 import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.core.Outcome
-import com.wingedsheep.engine.mechanics.combat.rules.BlockAsThoughReach
+import com.wingedsheep.engine.mechanics.combat.rules.BlockAsThough
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.Keyword
@@ -12,7 +12,8 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.scripting.CanBlockAsThoughHadReach
+import com.wingedsheep.sdk.scripting.BlockingAssumption
+import com.wingedsheep.sdk.scripting.CanBlockAsThough
 import com.wingedsheep.sdk.scripting.CantBeBlockedExceptBy
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
@@ -23,19 +24,29 @@ import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContainIgnoringCase
 
 /**
- * [CanBlockAsThoughHadReach] — "This creature can block Dragons as though it had reach" (Dragon
- * Hunter). A creature with flying can't be blocked except by creatures with flying and/or reach
- * (CR 702.9b / 702.17b); the static answers that reach question for the attackers its filter names
- * and nothing else — the blocker doesn't gain reach, and other flyers still evade it.
+ * [CanBlockAsThough] — a block permission scoped by the attacker.
+ *
+ * Reach: "This creature can block Dragons as though it had reach" (Dragon Hunter). A creature with
+ * flying can't be blocked except by creatures with flying and/or reach (CR 702.9b / 702.17b); the
+ * static answers that reach question for the attackers its filter names and nothing else — the
+ * blocker doesn't gain reach, and other flyers still evade it.
+ *
+ * Shadow: shadow and non-shadow creatures can't block one another (CR 702.28b). "… as though it had
+ * shadow" (Heartwood Dryad) pretends the blocker has shadow; "… as though they didn't have shadow"
+ * (Aetherflame Wall) pretends the attacker lacks it — so a Wall that itself has shadow blocks
+ * nothing at all (Aetherflame Wall's ruling), while a Dryad with shadow still blocks shadow.
  */
-class BlockAsThoughReachTest : FunSpec({
+class BlockAsThoughTest : FunSpec({
+
+    val asThoughReach = BlockingAssumption.BlockerHas(Keyword.REACH)
+    val shadowCreatures = GameObjectFilter.Creature.withKeyword(Keyword.SHADOW)
 
     val dragonHunter = card("Test Dragon Hunter") {
         manaCost = "{W}"
         typeLine = "Creature — Human Warrior"
         power = 2
         toughness = 1
-        staticAbility { ability = CanBlockAsThoughHadReach(GameObjectFilter.Creature.withSubtype("Dragon")) }
+        staticAbility { ability = CanBlockAsThough(GameObjectFilter.Creature.withSubtype("Dragon"), asThoughReach) }
     }
 
     // Battlefield scope: "Creatures you control can block Dragons as though they had reach."
@@ -43,8 +54,9 @@ class BlockAsThoughReachTest : FunSpec({
         manaCost = "{1}{G}"
         typeLine = "Enchantment"
         staticAbility {
-            ability = CanBlockAsThoughHadReach(
+            ability = CanBlockAsThough(
                 GameObjectFilter.Creature.withSubtype("Dragon"),
+                asThoughReach,
                 GroupFilter(GameObjectFilter.Creature.youControl())
             )
         }
@@ -105,7 +117,42 @@ class BlockAsThoughReachTest : FunSpec({
         spell {
             val t = target(TargetFilter.Creature)
             effect = Effects.GrantStaticAbility(
-                CanBlockAsThoughHadReach(GameObjectFilter.Creature.withSubtype("Dragon")), t
+                CanBlockAsThough(GameObjectFilter.Creature.withSubtype("Dragon"), asThoughReach), t
+            )
+        }
+    }
+
+    fun shadowBlocker(name: String, assumption: BlockingAssumption, hasShadow: Boolean) = card(name) {
+        manaCost = "{2}{R}"
+        typeLine = "Creature — Wall"
+        power = 0
+        toughness = 4
+        if (hasShadow) keywords(Keyword.SHADOW)
+        staticAbility { ability = CanBlockAsThough(shadowCreatures, assumption) }
+    }
+
+    // "Can block creatures with shadow as though they didn't have shadow" (Aetherflame Wall).
+    val aetherflameWall = shadowBlocker("Test Aetherflame Wall", BlockingAssumption.AttackerLacks(Keyword.SHADOW), false)
+    val shadowAetherflameWall = shadowBlocker("Test Shadow Aetherflame Wall", BlockingAssumption.AttackerLacks(Keyword.SHADOW), true)
+    // "Can block creatures with shadow as though it had shadow" (Heartwood Dryad).
+    val heartwoodDryad = shadowBlocker("Test Heartwood Dryad", BlockingAssumption.BlockerHas(Keyword.SHADOW), false)
+    val shadowHeartwoodDryad = shadowBlocker("Test Shadow Heartwood Dryad", BlockingAssumption.BlockerHas(Keyword.SHADOW), true)
+
+    val shadowKnight = card("Test Shadow Knight") {
+        manaCost = "{1}{B}"
+        typeLine = "Creature — Knight"
+        power = 2
+        toughness = 2
+        keywords(Keyword.SHADOW)
+    }
+
+    val shadowSight = card("Test Shadow Sight") {
+        manaCost = "{0}"
+        typeLine = "Instant"
+        spell {
+            val t = target(TargetFilter.Creature)
+            effect = Effects.GrantStaticAbility(
+                CanBlockAsThough(shadowCreatures, BlockingAssumption.AttackerLacks(Keyword.SHADOW)), t
             )
         }
     }
@@ -113,7 +160,10 @@ class BlockAsThoughReachTest : FunSpec({
     fun createDriver(): GameTestDriver {
         val driver = GameTestDriver()
         driver.registerCards(TestCards.all)
-        listOf(dragonHunter, dragonNets, flyingDragon, flyingBird, skyDragon, flyingChangeling, reachSpider, mute, dragonSight)
+        listOf(
+            dragonHunter, dragonNets, flyingDragon, flyingBird, skyDragon, flyingChangeling, reachSpider, mute, dragonSight,
+            aetherflameWall, shadowAetherflameWall, heartwoodDryad, shadowHeartwoodDryad, shadowKnight, shadowSight
+        )
             .forEach(driver::registerCard)
         driver.initMirrorMatch(
             deck = Deck.of("Forest" to 20, "Island" to 10, "Grizzly Bears" to 10),
@@ -239,7 +289,105 @@ class BlockAsThoughReachTest : FunSpec({
         val dragon = driver.putCreatureOnBattlefield(driver.player1, "Test Flying Dragon")
         val bird = driver.putCreatureOnBattlefield(driver.player1, "Test Flying Bird")
         val evaluator = com.wingedsheep.engine.handlers.PredicateEvaluator(driver.cardRegistry)
-        BlockAsThoughReach.hasReachAgainst(driver.state, hunter, dragon, driver.cardRegistry, evaluator) shouldBe true
-        BlockAsThoughReach.hasReachAgainst(driver.state, hunter, bird, driver.cardRegistry, evaluator) shouldBe false
+        BlockAsThough.blockerHas(driver.state, hunter, dragon, Keyword.REACH, driver.cardRegistry, evaluator) shouldBe true
+        BlockAsThough.blockerHas(driver.state, hunter, bird, Keyword.REACH, driver.cardRegistry, evaluator) shouldBe false
+    }
+
+    // ── Shadow (CR 702.28b) ──────────────────────────────────────────────
+
+    test("a creature without shadow or a permission can't block a shadow creature") {
+        val driver = createDriver()
+        val result = driver.attackAndBlock("Test Shadow Knight", "Grizzly Bears")
+        result.outcome shouldNotBe Outcome.Done
+        result.error shouldContainIgnoringCase "shadow"
+    }
+
+    test("as though they didn't have shadow: it can block a shadow creature") {
+        val driver = createDriver()
+        driver.attackAndBlock("Test Shadow Knight", "Test Aetherflame Wall").error shouldBe null
+    }
+
+    test("as though they didn't have shadow: it still blocks creatures without shadow") {
+        val driver = createDriver()
+        driver.attackAndBlock("Grizzly Bears", "Test Aetherflame Wall").error shouldBe null
+    }
+
+    test("as though they didn't have shadow: with shadow itself it can't block a shadow creature") {
+        val driver = createDriver()
+        val result = driver.attackAndBlock("Test Shadow Knight", "Test Shadow Aetherflame Wall")
+        result.outcome shouldNotBe Outcome.Done
+        result.error shouldContainIgnoringCase "shadow"
+    }
+
+    test("as though they didn't have shadow: with shadow itself it can't block a creature without shadow") {
+        val driver = createDriver()
+        val result = driver.attackAndBlock("Grizzly Bears", "Test Shadow Aetherflame Wall")
+        result.outcome shouldNotBe Outcome.Done
+    }
+
+    test("as though it had shadow: it can block a shadow creature") {
+        val driver = createDriver()
+        driver.attackAndBlock("Test Shadow Knight", "Test Heartwood Dryad").error shouldBe null
+    }
+
+    test("as though it had shadow: it still blocks creatures without shadow") {
+        val driver = createDriver()
+        driver.attackAndBlock("Grizzly Bears", "Test Heartwood Dryad").error shouldBe null
+    }
+
+    test("as though it had shadow: with shadow itself it still blocks a shadow creature, but not one without") {
+        val driver = createDriver()
+        driver.attackAndBlock("Test Shadow Knight", "Test Shadow Heartwood Dryad").error shouldBe null
+        val other = createDriver()
+        other.attackAndBlock("Grizzly Bears", "Test Shadow Heartwood Dryad").outcome shouldNotBe Outcome.Done
+    }
+
+    test("the shadow permission doesn't gain or remove the keyword") {
+        val driver = createDriver()
+        val wall = driver.putCreatureOnBattlefield(driver.player2, "Test Aetherflame Wall")
+        val knight = driver.putCreatureOnBattlefield(driver.player1, "Test Shadow Knight")
+        driver.state.projectedState.hasKeyword(wall, Keyword.SHADOW) shouldBe false
+        driver.state.projectedState.hasKeyword(knight, Keyword.SHADOW) shouldBe true
+    }
+
+    test("having lost all its abilities, it can't block the shadow creature") {
+        val driver = createDriver()
+        val result = driver.attackAndBlock("Test Shadow Knight", "Test Aetherflame Wall") { _, blocker ->
+            val spell = putCardInHand(player1, "Test Mute")
+            castSpell(player1, spell, listOf(blocker)).error shouldBe null
+            bothPass()
+        }
+        result.outcome shouldNotBe Outcome.Done
+    }
+
+    test("an until-end-of-turn shadow grant lets the creature block the shadow creature") {
+        val driver = createDriver()
+        driver.attackAndBlock("Test Shadow Knight", "Grizzly Bears") { _, blocker ->
+            val spell = putCardInHand(player1, "Test Shadow Sight")
+            castSpell(player1, spell, listOf(blocker)).error shouldBe null
+            bothPass()
+        }.error shouldBe null
+    }
+
+    test("the shared reader answers each side per pair") {
+        val driver = createDriver()
+        val wall = driver.putCreatureOnBattlefield(driver.player2, "Test Aetherflame Wall")
+        val dryad = driver.putCreatureOnBattlefield(driver.player2, "Test Heartwood Dryad")
+        val knight = driver.putCreatureOnBattlefield(driver.player1, "Test Shadow Knight")
+        val evaluator = com.wingedsheep.engine.handlers.PredicateEvaluator(driver.cardRegistry)
+        val registry = driver.cardRegistry
+        BlockAsThough.attackerHas(driver.state, knight, wall, Keyword.SHADOW, registry, evaluator) shouldBe false
+        BlockAsThough.attackerHas(driver.state, knight, dryad, Keyword.SHADOW, registry, evaluator) shouldBe true
+        BlockAsThough.blockerHas(driver.state, dryad, knight, Keyword.SHADOW, registry, evaluator) shouldBe true
+        BlockAsThough.blockerHas(driver.state, wall, knight, Keyword.SHADOW, registry, evaluator) shouldBe false
+    }
+
+    test("an assumption about a keyword no blocking rule reads is rejected") {
+        io.kotest.assertions.throwables.shouldThrow<IllegalArgumentException> {
+            BlockingAssumption.AttackerLacks(Keyword.FLYING)
+        }
+        io.kotest.assertions.throwables.shouldThrow<IllegalArgumentException> {
+            BlockingAssumption.BlockerHas(Keyword.HORSEMANSHIP)
+        }
     }
 })

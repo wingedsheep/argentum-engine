@@ -22,7 +22,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
-import com.wingedsheep.engine.mechanics.combat.rules.BlockAsThoughReach
+import com.wingedsheep.engine.mechanics.combat.rules.BlockAsThough
 import com.wingedsheep.engine.mechanics.combat.rules.LandwalkSuppression
 import com.wingedsheep.sdk.scripting.CantBeBlockedBy
 import com.wingedsheep.engine.mechanics.combat.rules.BlockCheckContext
@@ -63,14 +63,23 @@ object CombatMath {
         if (Keyword.FLYING.name in aKeywords) {
             if (Keyword.FLYING.name !in bKeywords && Keyword.REACH.name !in bKeywords &&
                 (cardRegistry == null ||
-                    !BlockAsThoughReach.hasReachAgainst(state, blocker, attacker, cardRegistry, PredicateEvaluator(cardRegistry)))
+                    !BlockAsThough.blockerHas(state, blocker, attacker, Keyword.REACH, cardRegistry, PredicateEvaluator(cardRegistry)))
             ) return false
         }
 
-        // Shadow: only blocked by shadow
+        // Shadow (CR 702.28b): shadow and non-shadow creatures can't block one another — unless a
+        // "can block creatures with shadow as though …" permission changes a side for this pair,
+        // read by the same helper the engine's ShadowRule uses.
         if (Keyword.SHADOW.name in aKeywords) {
-            if (Keyword.SHADOW.name !in bKeywords) return false
-        }
+            if (cardRegistry == null) {
+                if (Keyword.SHADOW.name !in bKeywords) return false
+            } else {
+                val evaluator = PredicateEvaluator(cardRegistry)
+                if (BlockAsThough.attackerHas(state, attacker, blocker, Keyword.SHADOW, cardRegistry, evaluator) !=
+                    BlockAsThough.blockerHas(state, blocker, attacker, Keyword.SHADOW, cardRegistry, evaluator)
+                ) return false
+            }
+        } else if (Keyword.SHADOW.name in bKeywords) return false
 
         // Horsemanship: only blocked by horsemanship
         if (Keyword.HORSEMANSHIP.name in aKeywords) {

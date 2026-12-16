@@ -1355,7 +1355,7 @@ class StaticAbilityHandler(
             is com.wingedsheep.sdk.scripting.MustBlockEachAttacker,
             is com.wingedsheep.sdk.scripting.CanBlockAsThoughUntapped,
             is com.wingedsheep.sdk.scripting.SuppressLandwalkForGroup,
-            is com.wingedsheep.sdk.scripting.CanBlockAsThoughHadReach,
+            is com.wingedsheep.sdk.scripting.CanBlockAsThough,
             is CantAttackUnless,
             is com.wingedsheep.sdk.scripting.CantAttackUnlessPermanentCost,
             is com.wingedsheep.sdk.scripting.ExertAsItAttacks,

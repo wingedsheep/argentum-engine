@@ -136,36 +136,86 @@ data class CanOnlyBlockCreaturesWith(
 }
 
 /**
- * Creatures matching [filter] can block attackers matching [attackers] as though they had reach —
- * "This creature can block Dragons as though it had reach" (Dragon Hunter):
- * `CanBlockAsThoughHadReach(GameObjectFilter.Creature.withSubtype(Subtype.DRAGON))`.
+ * What a [CanBlockAsThough] permission pretends, for one blocker/attacker pair, when blocks are
+ * checked: that the blocker has a keyword it lacks ([BlockerHas]), or that the attacker lacks a
+ * keyword it has ([AttackerLacks]). The two are not interchangeable — Heartwood Dryad's "can block
+ * creatures with shadow as though it had shadow" and Aetherflame Wall's "can block creatures with
+ * shadow as though they didn't have shadow" differ when the blocker itself has shadow: the Dryad
+ * still blocks shadow creatures, the Wall then blocks nothing (Aetherflame Wall's ruling).
  *
- * A rule permission scoped by the *attacker*, so it is not [GrantKeyword] of reach (which reaches
- * every flyer) and not [CanOnlyBlockCreaturesWith] (a restriction on the blocker, the opposite
- * polarity). It answers exactly the reach question of CR 702.9b / 702.17b — a flying attacker
- * matching [attackers] can be blocked by a covered creature — and nothing else: the creature doesn't
- * gain reach (it doesn't count for "creatures with reach"), it still can't block a creature that
- * "can't be blocked except by creatures with flying" (reach doesn't satisfy that — Treetop Rangers'
+ * Only the keywords a blocking rule consults are accepted, so a permission is never silently inert:
+ * [BlockerHas] takes reach (CR 702.17b) or shadow (CR 702.28b); [AttackerLacks] takes shadow.
+ */
+@Serializable
+sealed interface BlockingAssumption {
+    val keyword: Keyword
+
+    /** "… as though it had [keyword]" — the blocker counts as having [keyword] against these attackers. */
+    @SerialName("BlockerHas")
+    @Serializable
+    data class BlockerHas(override val keyword: Keyword) : BlockingAssumption {
+        init {
+            require(keyword in SUPPORTED) { "BlockerHas supports ${SUPPORTED.joinToString()}, not $keyword" }
+        }
+
+        companion object {
+            val SUPPORTED = setOf(Keyword.REACH, Keyword.SHADOW)
+        }
+    }
+
+    /** "… as though they didn't have [keyword]" — these attackers count as lacking [keyword] against the blocker. */
+    @SerialName("AttackerLacks")
+    @Serializable
+    data class AttackerLacks(override val keyword: Keyword) : BlockingAssumption {
+        init {
+            require(keyword in SUPPORTED) { "AttackerLacks supports ${SUPPORTED.joinToString()}, not $keyword" }
+        }
+
+        companion object {
+            val SUPPORTED = setOf(Keyword.SHADOW)
+        }
+    }
+}
+
+/**
+ * Creatures matching [filter] can block attackers matching [attackers] as though [assumption] held —
+ * a block permission scoped by the *attacker*:
+ * - "This creature can block Dragons as though it had reach" (Dragon Hunter):
+ *   `CanBlockAsThough(GameObjectFilter.Creature.withSubtype("Dragon"), BlockingAssumption.BlockerHas(Keyword.REACH))`.
+ * - "This creature can block creatures with shadow as though they didn't have shadow" (Aetherflame
+ *   Wall): `CanBlockAsThough(GameObjectFilter.Creature.withKeyword(Keyword.SHADOW), BlockingAssumption.AttackerLacks(Keyword.SHADOW))`.
+ * - "… as though it had shadow" (Heartwood Dryad): the same with `BlockerHas(Keyword.SHADOW)`.
+ *
+ * Not [GrantKeyword] (which changes the creature for every attacker and for "creatures with reach")
+ * and not [CanOnlyBlockCreaturesWith] (a restriction on the blocker, the opposite polarity). It answers
+ * exactly the one keyword question of the blocking rule that keyword drives — flying/reach (CR 702.9b
+ * / 702.17b), shadow (CR 702.28b) — and nothing else: no creature gains or loses the keyword, a reach
+ * assumption doesn't satisfy "can't be blocked except by creatures with flying" (Treetop Rangers'
  * ruling), and every other blocking restriction still applies.
  *
- * Read at block declaration through `CombatStaticScan` by `BlockAsThoughReach` (engine
- * `FlyingRule` and the AI's `CombatMath`), never through projection. [attackers] is matched with
- * the holder as predicate source, so `youControl()` means the holder's controller; [filter] picks
- * the covered blockers (default: this creature).
+ * Read at block declaration through `CombatStaticScan` by `BlockAsThough` (the engine's `FlyingRule`
+ * and `ShadowRule`, and the AI's `CombatMath`), never through projection. [attackers] is matched with
+ * the holder as predicate source, so `youControl()` means the holder's controller; [filter] picks the
+ * covered blockers (default: this creature — spell it `GroupFilter.attachedCreature()` on an Aura).
  */
-@SerialName("CanBlockAsThoughHadReach")
+@SerialName("CanBlockAsThough")
 @Serializable
-data class CanBlockAsThoughHadReach(
+data class CanBlockAsThough(
     val attackers: GameObjectFilter,
+    val assumption: BlockingAssumption,
     val filter: GroupFilter = GroupFilter.source()
 ) : StaticAbility {
-    override val description: String =
-        if (filter.scope is Scope.Self) {
-            "can block ${pluralNounPhrase(attackers.description)} as though it had reach"
-        } else {
-            "${pluralNounPhrase(filter.description).replaceFirstChar { it.uppercase() }} can block " +
-                "${pluralNounPhrase(attackers.description)} as though they had reach"
+    override val description: String = run {
+        val self = filter.scope is Scope.Self
+        val kw = assumption.keyword.displayName.lowercase()
+        val asThough = when (assumption) {
+            is BlockingAssumption.BlockerHas -> if (self) "as though it had $kw" else "as though they had $kw"
+            is BlockingAssumption.AttackerLacks -> "as though they didn't have $kw"
         }
+        val who = if (self) "can block" else
+            "${pluralNounPhrase(filter.description).replaceFirstChar { it.uppercase() }} can block"
+        "$who ${pluralNounPhrase(attackers.description)} $asThough"
+    }
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newAttackers = attackers.applyTextReplacement(replacer)

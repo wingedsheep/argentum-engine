@@ -40,7 +40,7 @@ class UnblockableRule : BlockEvasionRule {
 
 /**
  * Flying: Can only be blocked by creatures with flying or reach (CR 702.9b) — or by a creature that
- * can block this attacker as though it had reach ([BlockAsThoughReach]).
+ * can block this attacker as though it had reach ([BlockAsThough]).
  */
 class FlyingRule(
     private val predicateEvaluator: PredicateEvaluator
@@ -48,7 +48,7 @@ class FlyingRule(
     override fun check(ctx: BlockCheckContext): String? {
         if (ctx.projected.hasKeyword(ctx.attackerId, Keyword.FLYING)) {
             val canBlockFlying = ctx.projected.hasKeyword(ctx.blockerId, Keyword.FLYING) ||
-                BlockAsThoughReach.hasReachAgainst(ctx.state, ctx.blockerId, ctx.attackerId, ctx.cardRegistry, predicateEvaluator)
+                BlockAsThough.blockerHas(ctx.state, ctx.blockerId, ctx.attackerId, Keyword.REACH, ctx.cardRegistry, predicateEvaluator)
             if (!canBlockFlying) {
                 val blockerName = ctx.publicName(ctx.blockerId)
                 val attackerName = ctx.publicName(ctx.attackerId)
@@ -81,12 +81,29 @@ class HorsemanshipRule : BlockEvasionRule {
  * CR 702.28b — "A creature with shadow can't be blocked by creatures without shadow, and a
  * creature without shadow can't be blocked by creatures with shadow." Both halves matter: the
  * reminder text on every shadow card reads "can block **or be blocked by** only creatures with
- * shadow", so a shadow blocker is just as restricted as a shadow attacker.
+ * shadow", so a shadow blocker is just as restricted as a shadow attacker. A [BlockAsThough]
+ * permission can change either side for one pair (Heartwood Dryad, Aetherflame Wall).
  */
-class ShadowRule : BlockEvasionRule {
+class ShadowRule(
+    private val predicateEvaluator: PredicateEvaluator
+) : BlockEvasionRule {
     override fun check(ctx: BlockCheckContext): String? {
-        val attackerHasShadow = ctx.projected.hasKeyword(ctx.attackerId, Keyword.SHADOW)
-        val blockerHasShadow = ctx.projected.hasKeyword(ctx.blockerId, Keyword.SHADOW)
+        val attackerHasShadow: Boolean
+        val blockerHasShadow: Boolean
+        if (ctx.projected.hasKeyword(ctx.attackerId, Keyword.SHADOW)) {
+            // "Can block creatures with shadow as though it had shadow / as though they didn't have
+            // shadow" ([BlockAsThough]) changes what each side counts as for this pair only. Only a
+            // shadow attacker is read with them, so the common no-shadow pair never scans statics.
+            attackerHasShadow = BlockAsThough.attackerHas(
+                ctx.state, ctx.attackerId, ctx.blockerId, Keyword.SHADOW, ctx.cardRegistry, predicateEvaluator
+            )
+            blockerHasShadow = BlockAsThough.blockerHas(
+                ctx.state, ctx.blockerId, ctx.attackerId, Keyword.SHADOW, ctx.cardRegistry, predicateEvaluator
+            )
+        } else {
+            attackerHasShadow = false
+            blockerHasShadow = ctx.projected.hasKeyword(ctx.blockerId, Keyword.SHADOW)
+        }
         if (attackerHasShadow == blockerHasShadow) return null
         val blockerName = ctx.publicName(ctx.blockerId)
         val attackerName = ctx.publicName(ctx.attackerId)
@@ -754,7 +771,7 @@ fun defaultBlockEvasionRules(
     UnblockableRule(),
     FlyingRule(predicateEvaluator),
     HorsemanshipRule(),
-    ShadowRule(),
+    ShadowRule(predicateEvaluator),
     SkulkRule(),
     FearRule(),
     IntimidateRule(),

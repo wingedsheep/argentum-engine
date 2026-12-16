@@ -1,0 +1,1 @@
+- #5298 Combat math reads "can block creatures with shadow as though they didn't have / as though it had shadow" (Aetherflame Wall, Aether Web) through the engine's own rule, and no longer lets a shadow creature block one without shadow

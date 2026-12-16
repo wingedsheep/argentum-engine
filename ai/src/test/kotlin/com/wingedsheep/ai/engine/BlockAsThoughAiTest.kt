@@ -16,10 +16,46 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  * "This creature can block Dragons as though it had reach" (Dragon Hunter): the AI reads the
  * permission as more blocks open to the creature, not as an ask for Dragons, and its combat math
  * lets the creature block a flying Dragon — so facing lethal from one, it walls it.
+ *
+ * "Can block creatures with shadow as though they didn't have shadow" (Aetherflame Wall): the same
+ * reading, and its combat math lets the Wall block a shadow creature through the engine's helper —
+ * while a shadow creature still can't block one without shadow (CR 702.28b).
  */
-class BlockAsThoughReachAiTest : ScenarioTestBase() {
+class BlockAsThoughAiTest : ScenarioTestBase() {
 
     init {
+        test("Aetherflame Wall reads as extra blocking and asks for no tribe") {
+            val wall = cardRegistry.requireCard("Aetherflame Wall")
+            CardIntentAnalyzer.analyze(wall).tags shouldContain IntentTag.EXTRA_BLOCKING
+            CreatureTypeSynergy.rewarded(wall) shouldBe emptySet()
+        }
+
+        test("the shadow-block permission is a term in Aetherflame Wall's pick heuristic") {
+            val terms = LimitedCardRater.explain(cardRegistry.requireCard("Aetherflame Wall")).heuristic
+            terms.map { it.part } shouldContain "Static ability 1"
+        }
+
+        test("combat math lets Aetherflame Wall block a shadow creature, and keeps shadow two-sided") {
+            val game = scenario()
+                .withPlayers("Attacker", "AI")
+                .withCardOnBattlefield(1, "Dauthi Slayer")
+                .withCardOnBattlefield(1, "Grizzly Bears")
+                .withCardOnBattlefield(2, "Aetherflame Wall")
+                .withCardOnBattlefield(2, "Hill Giant")
+                .withCardOnBattlefield(2, "Dauthi Horror")
+                .withActivePlayer(1)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+            val projected = game.state.projectedState
+            val slayer = game.findPermanent("Dauthi Slayer")!!
+            val bears = game.findPermanent("Grizzly Bears")!!
+            CombatMath.canBeBlockedBy(game.state, projected, slayer, game.findPermanent("Aetherflame Wall")!!, cardRegistry) shouldBe true
+            CombatMath.canBeBlockedBy(game.state, projected, slayer, game.findPermanent("Hill Giant")!!, cardRegistry) shouldBe false
+            withClue("a shadow creature can't block a creature without shadow") {
+                CombatMath.canBeBlockedBy(game.state, projected, bears, game.findPermanent("Dauthi Horror")!!, cardRegistry) shouldBe false
+            }
+        }
+
         test("Dragon Hunter reads as extra blocking and asks for no tribe") {
             val hunter = cardRegistry.requireCard("Dragon Hunter")
             CardIntentAnalyzer.analyze(hunter).tags shouldContain IntentTag.EXTRA_BLOCKING

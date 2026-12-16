@@ -568,6 +568,10 @@ object LimitedCardRater {
                 return 0.2 * (if (static.dynamicCount != null) 1 else static.count).coerceIn(0, 3)
             // "Can block any number of creatures" (Palace Guard): priced as the capped extra block.
             is CanBlockAnyNumber -> if (static.filter.scope == Scope.Self) return 0.2 * com.wingedsheep.ai.engine.evaluation.BoardPresence.ANY_NUMBER_EXTRA_BLOCKS
+            // "Can block Dragons as though it had reach" (Dragon Hunter), "… creatures with shadow as
+            // though they didn't have shadow" (Aetherflame Wall, Aether Web): one evasion class it can
+            // now wall — narrower than a whole extra block, so half of one.
+            is com.wingedsheep.sdk.scripting.CanBlockAsThough -> return 0.1
             is CantBlock -> if (static.filter.scope == Scope.Self) return -0.3
             // Conditional forms (Giant Turtle) land near "can't attack alone" after the 0.6 above.
             is CantAttack -> if (static.filter.scope == Scope.Self) return -0.5
