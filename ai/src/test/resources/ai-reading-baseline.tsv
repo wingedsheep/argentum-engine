@@ -3741,6 +3741,7 @@ Clot Sliver
 Cloud Crusader
 Cloud Dragon
 Cloud Elemental
+Cloud Key
 Cloud Manta
 Cloud Pirates
 Cloud Spirit
@@ -4731,6 +4732,7 @@ Darksteel Citadel
 Darksteel Colossus
 Darksteel Forge
 Darksteel Gargoyle
+Darksteel Garrison
 Darksteel Ingot
 Darksteel Juggernaut
 Darksteel Myr
@@ -6606,6 +6608,7 @@ Epicure of Blood
 Epiphany Storm
 Epiphany at the Drownyard
 Epitaph Golem
+Epochrasite
 Equestrian Skill
 Equilibrium Adept
 Equinox
@@ -8338,6 +8341,7 @@ Ghost Warden
 Ghost of Illyria
 Ghost, Spectral Saboteur
 Ghostblade Eidolon
+Ghostfire
 Ghostfire Blade
 Ghostfire Slice
 Ghostform
@@ -8604,6 +8608,7 @@ Glister Bairn
 Glitch Ghost Surveyor
 Glittering Frost
 Glittering Stockpile
+Glittering Wish
 Glittermonger
 Global Ruin
 Gloom
@@ -9237,6 +9242,7 @@ Groundskeeper
 Groundswell
 Group Project
 Grove Rumbler
+Grove of the Burnwillows
 Grove of the Guardian
 Grovetender Druids
 Grow Extra Arms
@@ -11112,6 +11118,7 @@ Jhessian Infiltrator
 Jhessian Lookout
 Jhessian Thief
 Jhessian Zombies
+Jhoira of the Ghitu
 Jhoira's Familiar
 Jhoira, Ageless Innovator
 Jhoira, Weatherlight Captain
@@ -12378,6 +12385,7 @@ Llanowar Greenwidow
 Llanowar Knight
 Llanowar Loamspeaker
 Llanowar Mentor
+Llanowar Reborn
 Llanowar Scout
 Llanowar Sentinel
 Llanowar Stalker
@@ -19495,6 +19503,7 @@ Sliver Construct
 Sliver Hive
 Sliver Hivelord
 Sliver Overlord
+Sliversmith
 Slobad, Goblin Tinkerer
 Slobad, Iron Goblin
 Slogurk, the Overslime
@@ -20499,6 +20508,7 @@ Stop Cold
 Storied Veteran
 Storm Caller
 Storm Crow
+Storm Entity
 Storm Fleet Aerialist
 Storm Fleet Arsonist
 Storm Fleet Pyromancer
@@ -21257,6 +21267,7 @@ Tarkir Duneshaper
 Tarmogoyf
 Tarnation Vista
 Tarnished Citadel
+Tarox Bladewing
 Tarpan
 Tarrian's Journal	timing: GrantStaticAbilityEffect
 Tarrian's Soulcleaver
@@ -22058,6 +22069,7 @@ Thunder Wall
 Thunder of Hooves
 Thunder of Unity
 Thunder-Thrash Elder
+Thunderblade Charge
 Thunderblust
 Thunderbolt
 Thunderbolts Conspiracy	intent: AddCreatureTypeEffect; intent: MoveToZoneEffect
@@ -22243,6 +22255,7 @@ Toil // Trouble
 Toil to Renown
 Tokka & Rahzar, Terrible Twos
 Tolaria	polarity: RemoveKeywordEffect
+Tolaria West
 Tolarian Academy
 Tolarian Contempt	intent: ForEach>AddCountersEffect
 Tolarian Emissary
@@ -23319,6 +23332,7 @@ Veil of Summer	timing: ForEach>GrantEvasionKeywordEffect; timing: GrantEvasionKe
 Veilborn Ghoul
 Veiled Shade
 Veiling Oddity
+Veilstone Amulet
 Vein Drinker
 Vein Ripper
 Veinfire Borderpost
@@ -24229,6 +24243,7 @@ Wheel of Torture
 Whelming Wave
 When We Were Young
 Where Ancients Tread
+Whetwheel
 Whims of the Fates
 Whimwader
 Whip Sergeant
