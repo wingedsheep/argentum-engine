@@ -1,0 +1,1 @@
+- #PR A line that makes a graveyard card castable (Dralnu, Lich Lord's {T}, the SOS instant Flashback) now scores as at least casting that card right after, and aims the grant at the card worth casting; a grant nothing can spend this turn (a sorcery on the opponent's turn) is passed. Dralnu's repeatable grant now counts as in-play value; harmonize/escape grants read as recursion.

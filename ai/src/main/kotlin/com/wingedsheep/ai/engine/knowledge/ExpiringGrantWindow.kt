@@ -3,6 +3,7 @@ package com.wingedsheep.ai.engine.knowledge
 import com.wingedsheep.engine.handlers.effects.composite.asConditional
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
+import com.wingedsheep.sdk.scripting.effects.GrantFlashbackEffect
 import com.wingedsheep.sdk.scripting.effects.GrantSpellsCantBeCounteredEffect
 import com.wingedsheep.ai.engine.CombatMath
 import com.wingedsheep.ai.engine.evaluation.CardAdvantage
@@ -2337,6 +2338,22 @@ internal object ExpiringGrantWindow {
     fun tapsEntriesThisTurn(effect: Effect): Boolean =
         effect is GrantReplacementEffectEffect && effect.duration == Duration.EndOfTurn &&
             effect.replacement is com.wingedsheep.sdk.scripting.PermanentsEnterTapped
+
+    /**
+     * Whether [effect] hands a card in a graveyard a way to be cast until end of turn — "target
+     * instant or sorcery card in your graveyard gains flashback until end of turn" (Dralnu, Lich Lord;
+     * Flashback; Archmage's Newt), harmonize (Songcrafter Mage) or escape (Desdemona). The grant is
+     * spent on the cast it makes legal, in the window it is granted in: `Strategist` scores the line as
+     * at least that cast ([com.wingedsheep.ai.engine.AiProfile.castGrantedGraveyardCards]), and where
+     * the granted card can't be cast before the grant ends there is no such cast and passing beats it.
+     * No window of its own to hold for. For the AI card-reading audit.
+     */
+    fun spentOnTheCastItGrants(effect: Effect): Boolean = when (effect) {
+        is GrantFlashbackEffect -> effect.duration == Duration.EndOfTurn
+        is com.wingedsheep.sdk.scripting.effects.GrantHarmonizeEffect -> effect.duration == Duration.EndOfTurn
+        is com.wingedsheep.sdk.scripting.effects.GrantEscapeEffect -> effect.duration == Duration.EndOfTurn
+        else -> false
+    }
 
     /**
      * Whether [effect] keeps its caster in the game for the turn — "you can't lose the game this

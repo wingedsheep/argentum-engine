@@ -2961,6 +2961,9 @@ object TargetPolarityAnalyzer {
             // "Target instant or sorcery card in your graveyard gains flashback": its owner may cast
             // it again, so the best card is the one to give it to — a recursion slot.
             is GrantFlashbackEffect -> leaf.target to TargetPolarity.BENEFICIAL
+            // Harmonize and escape granted the same way (Songcrafter Mage, Desdemona).
+            is com.wingedsheep.sdk.scripting.effects.GrantHarmonizeEffect -> leaf.target to TargetPolarity.BENEFICIAL
+            is com.wingedsheep.sdk.scripting.effects.GrantEscapeEffect -> leaf.target to TargetPolarity.BENEFICIAL
             // "Target land gains '{T}: Add {C}{C}'": the mana is its controller's to spend. Any
             // other granted ability is activated by the holder's controller too, so it reads as
             // that ability's effect would for them (Quicksmith Spy's "{T}: Draw a card").

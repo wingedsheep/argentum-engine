@@ -411,6 +411,7 @@ class AIPlayer(
                     setupFromHandFirst = profile.marksBeforeTheSweep,
                     fetchedLandDropFollowUp = profile.fetchedLandDropFollowUp,
                     recastBouncedPermanents = profile.recastBouncedPermanents,
+                    castGrantedGraveyardCards = profile.castGrantedGraveyardCards,
                     anticipateTargetResponses = profile.anticipateTargetResponses,
                     precombatPumpsForThePlan = profile.precombatPumpsForThePlan,
                     holdInstantSpeedDeploys = profile.holdInstantSpeedDeploys,

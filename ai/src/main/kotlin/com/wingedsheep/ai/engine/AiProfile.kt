@@ -1111,6 +1111,19 @@ data class AiProfile(
      */
     val recastBouncedPermanents: Boolean = false,
     /**
+     * Price a line that **makes a card in our graveyard castable** — "target instant or sorcery card
+     * in your graveyard gains flashback until end of turn" (Dralnu, Lich Lord; Flashback) — by the
+     * cast it makes legal.
+     *
+     * The search is one action deep, and the grant alone is a permission the board evaluator gives no
+     * weight to: the AI scored Dralnu's {T} as a tapped body and never used it, and nothing told it a
+     * grant on a sorcery at the opponent's end step is spent on nothing. `Strategist` adds each cast
+     * from our graveyard the root did not offer as a follow-up of the line, adjusted as its own
+     * decision would be, and target refinement aims the grant where that cast is worth most. Where no
+     * such cast is legal and affordable in the leaf, the line keeps its own score — below passing.
+     */
+    val castGrantedGraveyardCards: Boolean = false,
+    /**
      * In our own precombat main, price a **pump that changes who attacks** by the attack it buys.
      *
      * PR #3211's known gap. [HoldPolicy] holds a combat trick out of the main phase and
@@ -2628,6 +2641,7 @@ data class AiProfile(
             enablersFirst = true,
             fetchedLandDropFollowUp = true,
             recastBouncedPermanents = true,
+            castGrantedGraveyardCards = true,
             precombatPumpsForThePlan = true,
             spendFuelWalkers = true,
             walkersPricedAsEngines = true,

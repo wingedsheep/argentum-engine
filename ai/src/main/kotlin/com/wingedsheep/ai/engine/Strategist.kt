@@ -255,6 +255,12 @@ class Strategist(
      */
     private val recastBouncedPermanents: Boolean = false,
     /**
+     * [AiProfile.castGrantedGraveyardCards] — a line that makes a card in our graveyard castable
+     * scores as at least casting it right after, and its target aims where that cast is worth most.
+     * See [grantedCastFollowUps] and [bestGrantedCast].
+     */
+    private val castGrantedGraveyardCards: Boolean = false,
+    /**
      * [AiProfile.anticipateTargetResponses] — a candidate aimed at an opponent's permanents is
      * scored with that opponent's visible answer already used against it. See [TargetResponses].
      */
@@ -559,6 +565,10 @@ class Strategist(
             // ── Pass 1e: the permanent a line returns to our hand, cast again — see [bouncedPermanentFollowUps] ──
             if (recastBouncedPermanents && !forcedPlay) {
                 addAll(bouncedPermanentFollowUps(evaluationState, leaves, leafStates, playerId, budget))
+            }
+            // ── Pass 1e': the graveyard card a line makes castable, cast — see [grantedCastFollowUps] ──
+            if (castGrantedGraveyardCards && !forcedPlay) {
+                addAll(grantedCastFollowUps(evaluationState, legalActions, leaves, leafStates, playerId, budget))
             }
             // ── Pass 1f: what a line that takes away an opponent's answer lets through — see [answerBreakerFollowUps] ──
             if (!forcedPlay) {
@@ -2028,6 +2038,82 @@ class Strategist(
         }
     }
 
+    /**
+     * For each non-land leaf, casting the graveyard cards it made castable —
+     * [AiProfile.castGrantedGraveyardCards].
+     *
+     * The search is one action deep, so "target instant or sorcery card in your graveyard gains
+     * flashback until end of turn" (Dralnu, Lich Lord's {T}; the SOS instant Flashback) scores as a
+     * tapped creature or a card spent for a permission the board evaluator gives no weight to, and the
+     * AI never grants it — or grants it where the granted card can't be cast before the grant ends.
+     * What the grant buys is the cast it makes legal, so the line is worth at least that cast, adjusted
+     * as its own decision would be. Where no cast is legal and affordable in the leaf (a sorcery
+     * granted on the opponent's turn, no mana left for the flashback cost) there is no follow-up and
+     * the line keeps its own score: the grant is wasted, and passing beats it.
+     *
+     * Any window, not only our main phase — an instant granted at the opponent's end step is cast
+     * there. Only a leaf where we hold priority again with nothing pending, in the step the line
+     * started in, and only casts from our graveyard the root did not already offer. Stops when the
+     * budget does.
+     */
+    private fun grantedCastFollowUps(
+        root: GameState,
+        legalActions: List<LegalAction>,
+        leaves: List<LegalAction>,
+        leafStates: List<GameState>,
+        playerId: EntityId,
+        budget: DecisionBudget,
+    ): List<LandFollowUp> {
+        val offered = castsOffered(legalActions)
+        val followUps = mutableListOf<LandFollowUp>()
+        for (i in leaves.indices) {
+            if (budget.expired()) return followUps
+            val action = leaves[i].action
+            if (action !is CastSpell && action !is ActivateAbility) continue
+            val after = leafStates[i]
+            val casts = grantedCasts(root, offered, after, playerId)
+            if (casts.isEmpty()) continue
+            val here = StateProgress.digest(after)
+            for (cast in casts) {
+                if (budget.expired()) return followUps
+                val (materialized, simulation) = materialize(after, cast, playerId, budget, here)
+                if (simulation is SimulationResult.Illegal || simulation is SimulationResult.StoppedAtLimit) continue
+                followUps += LandFollowUp(i, cast.copy(action = materialized), simulation.state, note = "then casts")
+            }
+        }
+        return followUps
+    }
+
+    /** The best static score among the graveyard casts [leaf] made legal — [grantedCastFollowUps]' target twin. */
+    private fun bestGrantedCast(root: GameState, offered: Set<EntityId>, leaf: GameState, playerId: EntityId): Double =
+        grantedCasts(root, offered, leaf, playerId).maxOfOrNull { cast ->
+            simulator.simulate(leaf, heuristicTargets(leaf, cast, playerId)).scoreOrRankLast { after ->
+                evaluator.evaluate(after, after.projectedState, playerId)
+            }
+        } ?: Double.NEGATIVE_INFINITY
+
+    /** The cards a position's legal actions offer to cast, whatever their zone. */
+    private fun castsOffered(legalActions: List<LegalAction>): Set<EntityId> =
+        legalActions.mapNotNullTo(HashSet()) { (it.action as? CastSpell)?.cardId }
+
+    /**
+     * The affordable casts, from [leaf], of cards in [playerId]'s graveyard that the root did not
+     * offer ([offered]). Empty when [leaf] is not a position where we hold priority again, in the
+     * step the line started in, with nothing pending.
+     */
+    private fun grantedCasts(root: GameState, offered: Set<EntityId>, leaf: GameState, playerId: EntityId): List<LegalAction> {
+        if (leaf.gameOver || leaf.pendingDecision != null || leaf.step != root.step ||
+            leaf.priorityPlayerId != playerId
+        ) return emptyList()
+        val graveyard = leaf.getZone(ZoneKey(playerId, Zone.GRAVEYARD)).filterTo(HashSet()) { it !in offered }
+        if (graveyard.isEmpty()) return emptyList()
+        return candidatesFrom(simulator.getLegalActions(leaf, playerId)).filter { cast ->
+            val action = cast.action as? CastSpell ?: return@filter false
+            action.cardId in graveyard && !cast.hasUnfillableTargetRequirement &&
+                !(targetPolarityFromEffect && TargetSelection.aimsOnlyAtTheWrongSide(leaf, cast, playerId, intents))
+        }
+    }
+
     /** The mana value of an enumerated cast's price, or null when it has none to compare (X). */
     private fun priceOf(action: LegalAction): Int? {
         if (action.hasXCost) return null
@@ -2418,6 +2504,9 @@ class Strategist(
         // requirement having at most one candidate is the common case, and digesting the whole
         // position for each affordable candidate to find that out is waste.
         val here by lazy(LazyThreadSafetyMode.NONE) { StateProgress.digest(state) }
+        val rootGraveyardCasts by lazy(LazyThreadSafetyMode.NONE) {
+            castsOffered(simulator.getLegalActions(state, playerId))
+        }
         val targetCandidates =
             if (forceTargetRefinement) maxOf(budget.allowances.targetCandidates, RESCUE_TARGET_CANDIDATES)
             else budget.allowances.targetCandidates
@@ -2459,7 +2548,10 @@ class Strategist(
                             }
                         } else null
                         if (attackGain != null) evaluator.evaluate(state, state.projectedState, playerId) + attackGain
-                        else if (recastBouncedPermanents) maxOf(direct, bestReplayOfBounced(state, leaf, playerId)) else direct
+                        else {
+                            val replayed = if (recastBouncedPermanents) maxOf(direct, bestReplayOfBounced(state, leaf, playerId)) else direct
+                            if (castGrantedGraveyardCards) maxOf(replayed, bestGrantedCast(state, rootGraveyardCasts, leaf, playerId)) else replayed
+                        }
                     }
                 }
             } ?: continue
