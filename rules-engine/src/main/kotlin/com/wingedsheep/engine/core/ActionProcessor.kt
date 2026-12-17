@@ -12,6 +12,7 @@ import com.wingedsheep.engine.handlers.actions.room.RoomModule
 import com.wingedsheep.engine.handlers.actions.special.SpecialActionsModule
 import com.wingedsheep.engine.handlers.actions.spell.SpellModule
 import com.wingedsheep.engine.mechanics.SplitSecond
+import com.wingedsheep.engine.replacement.OptionalReplacements
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.core.UndoPolicyComputer
@@ -80,9 +81,20 @@ class ActionProcessor(
             return ProcessedAction(ExecutionResult.rejected(state, Rejection.IllegalAction(validationError)))
         }
 
+        // The answer to an optional replacement's question: record it and replay the action that
+        // asked it, from the state that action started from (OptionalReplacements).
+        if (OptionalReplacements.answersReplay(state, action)) {
+            val (restored, original, submitted) = OptionalReplacements.resume(state, action as SubmitDecision)
+            val replayed = process(restored, original)
+            val result = replayed.result
+            if (result.outcome is Outcome.Rejected) return ProcessedAction(ExecutionResult.rejected(state, result.outcome.reason))
+            return replayed.copy(result = result.copy(events = listOf(submitted) + result.events))
+        }
+        val start = OptionalReplacements.begin(state)
+
         // Handlers never detect triggers or check state-based actions themselves. The one settle
         // boundary does that for every action, paused or not (CR 117.5, 603.3).
-        val executed = services.settler.settle(registry.execute(ControlHistory.initialize(state), action)).let {
+        val executed = services.settler.settle(registry.execute(ControlHistory.initialize(start), action)).let {
             it.copy(state = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.settle(it.state))
         }
         val paymentError = forcedManaPaymentSafety.rejection(state, executed, action)
@@ -95,6 +107,10 @@ class ActionProcessor(
         // events describe work that is being thrown away and must not reach the tracker. The
         // typed reason survives: validation refusals above are IllegalAction, and anything
         // execution rejects keeps its own reason.
+        // The run met an optional replacement it has no answer for (or arrivals on top of a library
+        // that its owner still has to order): throw the run away and ask on the starting state.
+        OptionalReplacements.question(start, action, checked)?.let { return ProcessedAction(it) }
+
         val outcome = checked.outcome
         val result = if (outcome is Outcome.Rejected) {
             ExecutionResult.rejected(state, outcome.reason)
@@ -102,7 +118,7 @@ class ActionProcessor(
             // Cards revealed into hand or bounced back to hand stay visible until a same-named
             // card is played — see [RevealedInHandTracker]. Paused actions are accepted in-flight
             // actions, so they retain this existing bookkeeping just like completed successes.
-            com.wingedsheep.engine.mechanics.RevealedInHandTracker.applyAfterAction(checked)
+            com.wingedsheep.engine.mechanics.RevealedInHandTracker.applyAfterAction(OptionalReplacements.finish(checked))
         }
         val undoPolicy = if (computeUndo) {
             UndoPolicyComputer.compute(action, state, result, services.cardRegistry)

@@ -30,8 +30,10 @@ class FacadeBoundaryTest : FunSpec({
             "Conditions.EntityMatches(...) (or Conditions.SourceMatches/TargetMatchesFilter/…)",
         // Every effect data class is named `…Effect`; a card never constructs one directly. The
         // lookbehind lets qualified calls through — `Effects.GrantReplacementEffect(…)`,
-        // `ModalEffect.chooseOne(…)` — and objects (`SacrificeSelfEffect`) aren't constructions.
-        Regex("""((?<![\w.])|\bscripting\.effects\.)[A-Z]\w*Effect\s*\(""") to "the Effects.* facade for that effect",
+        // `ModalEffect.chooseOne(…)` — and objects (`SacrificeSelfEffect`) aren't constructions. The
+        // static ability `GrantReplacementEffect` ("[group] have '<replacement effect>'", Pulmonic
+        // Sliver) isn't an effect — its effect sibling is `GrantReplacementEffectEffect` — so it passes.
+        Regex("""((?<![\w.])|\bscripting\.effects\.)(?!GrantReplacementEffect\s*\()[A-Z]\w*Effect\s*\(""") to "the Effects.* facade for that effect",
         Regex("""(?<![\w.])(GatedEffect\s*\(|Gate\.[A-Z])""") to
             "Effects.If / May / MayPay / MayPayX / IfYouDo",
         // Amounts go through DynamicAmounts (and the `+ - * /` operators); most facades that take an

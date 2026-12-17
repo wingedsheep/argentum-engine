@@ -3215,6 +3215,23 @@ object CardIntentAnalyzer {
                 it is StatePredicate.IsBlockingEntity
         }
 
+    /**
+     * A permanent's own "if this would be put into a graveyard [from the battlefield], put it on top
+     * of its owner's library / into its owner's hand instead" — the card comes back to be cast
+     * again rather than being lost. A shuffle into the library (Progenitus) or the bottom (Nissa's
+     * Chosen) doesn't return it.
+     */
+    internal fun keepsItsCardOnDeath(replacement: ReplacementEffect): Boolean {
+        if (replacement !is RedirectZoneChange || !replacement.selfOnly) return false
+        val event = replacement.appliesTo as? EventPattern.ZoneChangeEvent ?: return false
+        if (event.to != Zone.GRAVEYARD || (event.from != null && event.from != Zone.BATTLEFIELD)) return false
+        return when (replacement.newDestination) {
+            Zone.HAND -> true
+            Zone.LIBRARY -> replacement.placement == com.wingedsheep.sdk.scripting.effects.ZonePlacement.Default
+            else -> false
+        }
+    }
+
     /** A battlefield group only our own permanents fill — "Sliver creatures you control", "Ninjas you control". */
     private fun grantsOnlyToOwnGroup(group: GroupFilter): Boolean =
         group.scope == Scope.Battlefield && group.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou
@@ -5479,6 +5496,12 @@ object CardIntentAnalyzer {
             addAll(standingReplacementTags(static.replacement))
             if (DamageShields.selfShieldValue(static.replacement) > 0.0 && grantsOnlyToOwnGroup(static.filter)) {
                 add(IntentTag.PROTECTION)
+            }
+            // "All Slivers have 'If this permanent would be put into a graveyard, you may put it on
+            // top of its owner's library instead'" (Pulmonic Sliver): each of our dying holders comes
+            // back as our next draw instead of being lost — a card returned, read as recursion.
+            if (keepsItsCardOnDeath(static.replacement) && !opponentsOnly(static.filter.baseFilter.controllerPredicate)) {
+                add(IntentTag.RECURSION)
             }
         }
         // "You may cast creature spells as though they had flash" (Prophet of Kruphix, Vedalken

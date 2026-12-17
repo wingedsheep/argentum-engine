@@ -1154,6 +1154,18 @@ replayed when the shield is consumed.
   pipeline and saves a `ReplacementChoiceContinuation`, which the `ReplacementContinuationResumer`
   pops when the decision arrives — no per-card bespoke dispatchers for each choice point.
 
+**Optional zone-change replacements: rewind and replay.** "If this permanent would be put into a
+graveyard, you may put it on top of its owner's library instead" (Pulmonic Sliver) is answered as the
+event would happen — and a permanent leaves the battlefield from dozens of places (a resolving spell,
+a sacrifice paid as a cost, a state-based action, combat damage), none of which can stop half-way
+through a zone change. Because an action is a pure function of the state it starts from, randomness
+included, the `ActionProcessor` doesn't pause the mover: a run that meets an unanswered optional
+replacement reads it as declined and finishes, the processor throws that run away, asks the question
+on the state the action started from (stacked above any question that state was already waiting on),
+and replays the action with the answer recorded in `GameState.replacementChoices`. Each new question
+costs one more rewind; the replay that meets none is the action's real result, and the players never
+see a discarded run. `engine/replacement/OptionalReplacements` holds the protocol.
+
 ### 2.8 State-Based Actions
 
 **Principle:** The engine continuously enforces game invariants via automatic state-based actions.

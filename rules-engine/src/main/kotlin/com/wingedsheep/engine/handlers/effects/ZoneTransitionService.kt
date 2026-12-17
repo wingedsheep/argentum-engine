@@ -315,6 +315,23 @@ class ZoneTransitionService(
         options: ZoneEntryOptions = ZoneEntryOptions(),
         fromZoneKey: ZoneKey? = null
     ): ZoneTransitionResult {
+        val moved = move(state, entityId, destinationZone, options, fromZoneKey)
+        // An optional replacement ("you may … instead") this move met: record the question it
+        // couldn't ask, or the accepted arrival, for the action processor (OptionalReplacements).
+        val redirect = moved.redirectResult ?: return moved
+        if (redirect.unaskedOptional == null && !redirect.acceptedOptional) return moved
+        // A member of a simultaneous event shares the event's look-back; a lone move is its own event.
+        val event = options.lookBackGrants?.event ?: state.nextObjectGeneration
+        return moved.copy(state = com.wingedsheep.engine.replacement.OptionalReplacements.note(moved.state, entityId, redirect, event))
+    }
+
+    private fun move(
+        state: GameState,
+        entityId: EntityId,
+        destinationZone: Zone,
+        options: ZoneEntryOptions,
+        fromZoneKey: ZoneKey?
+    ): ZoneTransitionResult {
         // 1. Look up entity info
         val container = state.getEntity(entityId)
             ?: return ZoneTransitionResult(state, emptyList())
@@ -430,6 +447,8 @@ class ZoneTransitionService(
                 // battlefield yet to replace their entry.
                 battlefieldSourceState = options.entryCounterReplacementState ?: state,
                 predicateEvaluator = predicateEvaluator,
+                // A wipe moved one object at a time froze each member's granted abilities first.
+                frozenOwnGrants = options.lookBackGrants?.ownGrantedReplacements,
                 entersAsCreature = {
                     EntryCharacteristics.wouldBeCreature(
                         state, entityId, options.controllerId, options.entryCopy, options.faceDown,

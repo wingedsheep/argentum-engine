@@ -14,6 +14,7 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityId
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
+import com.wingedsheep.sdk.scripting.ReplacementEffect
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import kotlinx.serialization.Serializable
@@ -30,6 +31,16 @@ import kotlinx.serialization.Serializable
  *   ("enchanted creature has 'When this creature dies, …'", [AttachmentGrantedTriggers]). By trigger
  *   time the attachment may be gone: put into the graveyard by the state-based action after its
  *   host's (CR 704.5m), destroyed in the same event, or — bestow — turned back into a creature.
+ * - [ownGrantedReplacements] — the replacement effects other permanents granted it ("All Slivers
+ *   have 'If this permanent would be put into a graveyard, …'", `GrantReplacementEffect`). Not a
+ *   trigger, but the same look-back: replacements apply as the event would happen, so a Sliver
+ *   destroyed in the same wipe as its granter still has the ability (the zone-change redirect
+ *   reads it from here).
+ * - [event] — which simultaneous event the move belongs to: `GameState.nextObjectGeneration` as
+ *   the look-back state stood. Every member of one event shares it, and a later event starts after
+ *   an earlier one moved something, so its counter is higher. Optional replacements group the cards
+ *   an owner may order on top of their library by it (`OptionalReplacements`). Not a grant, so it
+ *   doesn't count toward [isEmpty].
  * - [observerSelfGrantIds] — not the departing permanent's own: the conditional self-granted
  *   leaves-the-battlefield abilities of every permanent on the battlefield at the time
  *   ([ConditionalSelfGrants.observers]). A source that stays put is judged by the state before the
@@ -46,9 +57,12 @@ data class LookBackGrants(
     val conditionalSelfGrantIds: List<AbilityId> = emptyList(),
     val attachmentGrantedTriggers: List<TriggeredAbility> = emptyList(),
     val observerSelfGrantIds: Map<EntityId, List<AbilityId>> = emptyMap(),
+    val ownGrantedReplacements: List<ReplacementEffect> = emptyList(),
+    val event: Long? = null,
 ) {
     val isEmpty: Boolean
-        get() = conditionalSelfGrantIds.isEmpty() && attachmentGrantedTriggers.isEmpty() && observerSelfGrantIds.isEmpty()
+        get() = conditionalSelfGrantIds.isEmpty() && attachmentGrantedTriggers.isEmpty() &&
+            observerSelfGrantIds.isEmpty() && ownGrantedReplacements.isEmpty()
 
     companion object {
         /** The look-back grants of [entityId] as it stands in [state]. */
@@ -68,11 +82,15 @@ data class LookBackGrants(
                 conditionEvaluator,
             ),
             observerSelfGrantIds = observers,
+            ownGrantedReplacements = if (state.hasReplacementEffectGrants)
+                state.projectedState.getGrantedReplacementEffects(entityId) else emptyList(),
+            event = state.nextObjectGeneration,
         )
 
         /**
          * [of] for each of [entityIds], taken from one [state] before any of them moves — the
-         * look-back for a batch that leaves as one simultaneous event. Entities with none are omitted.
+         * look-back for a batch that leaves as one simultaneous event. Every member gets an entry,
+         * grants or not, so each carries the event's [event].
          */
         fun frozen(
             state: GameState,
@@ -82,8 +100,7 @@ data class LookBackGrants(
         ): Map<EntityId, LookBackGrants> = buildMap {
             val observers = ConditionalSelfGrants.observers(state, cardRegistry, conditionEvaluator)
             for (id in entityIds) {
-                val grants = of(state, id, cardRegistry, conditionEvaluator, observers)
-                if (!grants.isEmpty) put(id, grants)
+                put(id, of(state, id, cardRegistry, conditionEvaluator, observers))
             }
         }
     }

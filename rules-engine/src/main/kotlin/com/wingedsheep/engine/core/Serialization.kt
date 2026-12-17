@@ -423,6 +423,8 @@ val engineSerializersModule = SerializersModule {
         subclass(AddManaPipsContinuation::class)
         subclass(SelectFromCollectionContinuation::class)
         subclass(GraveyardOrderContinuation::class)
+        subclass(OptionalReplacementReplay::class)
+        subclass(OptionalReplacementOrderReplay::class)
         subclass(TriggerOrderContinuation::class)
         subclass(MoveCollectionOrderContinuation::class)
         subclass(SelectTargetPipelineContinuation::class)

@@ -4640,6 +4640,56 @@
     "colorIdentityOverride": []
 }
 
+// Pulmonic Sliver
+{
+    "name": "Pulmonic Sliver",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Creature — Sliver",
+    "oracleText": "All Sliver creatures have flying.\nAll Slivers have \"If this permanent would be put into a graveyard, you may put it on top of its owner's library instead.\"",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "FLYING",
+                "filter": {
+                    "baseFilter": "creature Sliver"
+                }
+            },
+            {
+                "type": "GrantReplacementEffect",
+                "replacement": {
+                    "type": "RedirectZoneChange",
+                    "newDestination": "Library",
+                    "appliesTo": {
+                        "type": "ZoneChangeEvent",
+                        "from": "Battlefield",
+                        "to": "Graveyard"
+                    },
+                    "selfOnly": true,
+                    "optional": true
+                },
+                "filter": {
+                    "baseFilter": "permanent Sliver"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "36",
+        "rarity": "RARE",
+        "artist": "Jeff Easley",
+        "flavorText": "Like a great bellows it hisses, and its kin, both living and dead, are lifted to safety.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/1/31c19d42-aaaf-417c-a303-74262f82e365.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Quilled Sliver
 {
     "name": "Quilled Sliver",

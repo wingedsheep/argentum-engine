@@ -184,6 +184,14 @@ data class GameState(
     /** Replacement effects granted to entities temporarily (e.g., Forgotten Cellar's "exile instead of graveyard this turn") */
     val grantedReplacementEffects: List<GrantedReplacementEffect> = emptyList(),
 
+    /**
+     * The optional replacements ("you may … instead") the action being processed has asked about
+     * and the answers given — see [com.wingedsheep.engine.replacement.OptionalReplacements]. Empty
+     * between actions.
+     */
+    val replacementChoices: com.wingedsheep.engine.replacement.ReplacementChoices =
+        com.wingedsheep.engine.replacement.ReplacementChoices.NONE,
+
     /** Cast-keyword abilities granted to card entities temporarily (e.g., Songcrafter Mage grants Harmonize) */
     val grantedKeywordAbilities: List<GrantedKeywordAbility> = emptyList(),
 
