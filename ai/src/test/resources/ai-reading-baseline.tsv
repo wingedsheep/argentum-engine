@@ -10971,6 +10971,7 @@ Ixalli's Lorekeeper
 Ixhel, Scion of Atraxa	intent: ForEach>GrantMayPlayFromExileEffect; intent: ForEach>Pipeline(TopOfLibrary→exile)
 Ixidor's Will
 Ixidor, Reality Sculptor	intent: TurnFaceUpEffect; polarity: TurnFaceUpEffect
+Ixidron
 Iymrith, Desert Doom
 Izoni, Center of the Web
 Izoni, Thousand-Eyed
