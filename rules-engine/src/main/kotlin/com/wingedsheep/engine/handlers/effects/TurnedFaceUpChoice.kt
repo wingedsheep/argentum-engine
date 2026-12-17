@@ -22,14 +22,14 @@ import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.TurnFaceUpEvent
 import com.wingedsheep.engine.core.TurnedFaceUpCopyContinuation
 import com.wingedsheep.engine.core.Suspension
+import com.wingedsheep.engine.core.ReplacementRidersContinuation
+import com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry
 import com.wingedsheep.engine.handlers.effects.permanent.types.becomeCopyInPlace
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.state.components.identity.copiableCardComponent
-import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.scripting.EntersAsCopy
 import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.ReplacementEffect
-import com.wingedsheep.sdk.scripting.effects.CopyExceptions
 
 /**
  * "As this creature enters **or is turned face up**, it becomes your choice of 5/1 or 1/5"
@@ -92,12 +92,15 @@ object TurnedFaceUpChoice {
         entityId: EntityId,
         controllerId: EntityId,
         choice: ReplacementEffect,
+        heldTurnUp: TurnFaceUpEvent? = null,
     ): EffectResult {
+        // A turn-up held for this question is released however it ends.
+        val released = listOfNotNull(heldTurnUp)
         if (!isFaceUpPermanent(state, entityId) || state.projectedState.hasLostAllAbilities(entityId)) {
-            return EffectResult.success(state)
+            return EffectResult.success(state, released)
         }
-        val card = state.getEntity(entityId)?.get<CardComponent>() ?: return EffectResult.success(state)
-        if (choice is EntersAsCopy) return askCopy(state, entityId, controllerId, card, choice)
+        val card = state.getEntity(entityId)?.get<CardComponent>() ?: return EffectResult.success(state, released)
+        if (choice is EntersAsCopy) return askCopy(state, entityId, controllerId, card, choice, heldTurnUp)
         if (choice !is EntersWithChoice) return EffectResult.success(state)
         val prompt = PermanentEntryReplacements.entersChoicePrompt(state, entityId, controllerId, card, choice, fromZone = null)
             ?: return EffectResult.success(state)
@@ -130,9 +133,10 @@ object TurnedFaceUpChoice {
         controllerId: EntityId,
         card: CardComponent,
         choice: EntersAsCopy,
+        heldTurnUp: TurnFaceUpEvent?,
     ): EffectResult {
         val candidates = PermanentEntryReplacements.entersAsCopyCandidates(state, entityId, controllerId, choice, copyCandidates)
-        if (candidates.isEmpty()) return EffectResult.success(state)
+        if (candidates.isEmpty()) return EffectResult.success(state, listOfNotNull(heldTurnUp))
         val filterDesc = choice.copyFilter.description
         val question = { decisionId: String ->
             SelectCardsDecision(
@@ -148,7 +152,7 @@ object TurnedFaceUpChoice {
             )
         }
         return EffectResult.from(
-            state.suspendForDecision(question, TurnedFaceUpCopyContinuation(entityId, controllerId, choice))
+            state.suspendForDecision(question, TurnedFaceUpCopyContinuation(entityId, controllerId, choice, heldTurnUp))
         )
     }
 
@@ -170,35 +174,46 @@ object TurnedFaceUpChoice {
     ): Pair<GameState, List<GameEvent>>? {
         if (!isFaceUpPermanent(state, entityId) || copiedId !in state.getBattlefield()) return null
         val copied = state.getEntity(copiedId)?.copiableCardComponent() ?: return null
-        val exceptions = choice.exceptions.over(
-            CopyExceptions(
-                nameOverride = choice.nameOverride, addedKeywords = choice.additionalKeywords.toSet(),
-                addedSubtypes = choice.additionalSubtypes.map { Subtype(it) }.toSet(),
-                addedColors = choice.additionalColors, powerOverride = choice.powerOverride,
-                toughnessOverride = choice.toughnessOverride,
-            )
-        )
-        val next = becomeCopyInPlace(state, entityId, copied, exceptions, choice.duration, controllerId, cardRegistry)
+        val next = becomeCopyInPlace(state, entityId, copied, EffectCopyEntry.exceptionsOf(choice), choice.duration, controllerId, cardRegistry)
             ?: return null
         val copiedChoice = of(next.getEntity(entityId)!!, cardRegistry) as? EntersWithChoice
         return queue(next, entityId, controllerId, copiedChoice) to listOf(CopiableCharacteristicsChangedEvent(entityId))
     }
 
     /**
-     * The settle boundary's half of the copy choice: while a permanent is being asked what to copy
-     * as it's turned face up, its [TurnFaceUpEvent] is taken out of [events] and parked on the
-     * question, to be emitted once it's answered. Turning face up and the copy are one event (CR
-     * 614.1e), so its "when this is turned face up" abilities — and every "whenever a permanent is
-     * turned face up" reading its face-up characteristics — trigger on what it became.
+     * The settle boundary's half of the copy choice: while a permanent's "what does it copy as it's
+     * turned face up" question is open — or still queued behind another permanent's question from
+     * the same turn-up — its [TurnFaceUpEvent] is taken out of [events] and held on that question,
+     * to be emitted once it's answered. Turning face up and the copy are one event (CR 614.1e), so
+     * its "when this is turned face up" abilities, and every "whenever a permanent is turned face
+     * up" reading its face-up characteristics, trigger on what it became.
      */
     fun park(state: GameState, events: List<GameEvent>): Pair<GameState, List<GameEvent>> {
-        val top = state.peekContinuation() as? Suspension ?: return state to events
-        val asking = top.answer as? TurnedFaceUpCopyContinuation ?: return state to events
-        if (asking.heldTurnUp != null) return state to events
-        val turnUp = events.firstOrNull { it is TurnFaceUpEvent && it.entityId == asking.entityId } as? TurnFaceUpEvent
-            ?: return state to events
-        val parked = top.copy(answer = asking.copy(heldTurnUp = turnUp))
-        return state.copy(continuationStack = state.continuationStack.dropLast(1) + parked) to (events - turnUp)
+        if (state.pendingDecision == null) return state to events
+        val turnUps = events.filterIsInstance<TurnFaceUpEvent>().associateBy { it.entityId }
+        if (turnUps.isEmpty()) return state to events
+        val held = mutableListOf<TurnFaceUpEvent>()
+        fun hold(rider: PendingReplacementRider): PendingReplacementRider {
+            if (rider.turnedFaceUpChoice !is EntersAsCopy || rider.heldTurnUp != null) return rider
+            val turnUp = turnUps[rider.subjectId] ?: return rider
+            held += turnUp
+            return rider.copy(heldTurnUp = turnUp)
+        }
+        val stack = state.continuationStack.map { frame ->
+            when {
+                frame is ReplacementRidersContinuation -> frame.copy(riders = frame.riders.map(::hold))
+                frame is Suspension && frame.answer is TurnedFaceUpCopyContinuation -> {
+                    val asking = frame.answer as TurnedFaceUpCopyContinuation
+                    val turnUp = turnUps[asking.entityId]
+                    if (asking.heldTurnUp != null || turnUp == null) frame
+                    else frame.copy(answer = asking.copy(heldTurnUp = turnUp)).also { held += turnUp }
+                }
+                else -> frame
+            }
+        }
+        val riders = state.pendingReplacementRiders.map(::hold)
+        if (held.isEmpty()) return state to events
+        return state.copy(continuationStack = stack, pendingReplacementRiders = riders) to events.filterNot { it in held }
     }
 
     private fun isFaceUpPermanent(state: GameState, entityId: EntityId): Boolean =

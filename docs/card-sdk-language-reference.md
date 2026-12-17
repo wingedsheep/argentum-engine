@@ -22489,7 +22489,7 @@ not update an existing copy.
   `RevertCopyWhenTurnedFaceDownComponent`, and `TurnFaceDownExecutor` ends it *before* reading the
   face-down permanent's turn-up data, so it is face down as its own card and turns up for its own
   morph cost (a `Permanent` copy — Clone — keeps applying underneath and lends only the copied
-  creature's morph; a floating effect with this duration on the permanent ends at the same moment).
+  creature's morph). Only copy effects honour this duration.
   Only `Permanent`, `EndOfTurn` and `UntilTurnedFaceDown` are accepted — any other duration throws at
   definition time. `alsoAsTurnedFaceUp = true` makes the same choice **as the permanent is turned face
   up** ("As this creature enters or is turned face up, you may choose another creature on the

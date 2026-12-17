@@ -135,8 +135,7 @@ sealed interface Duration {
      * turned face down, it becomes a copy of that creature" (Vesuvan Shapeshifter). It ends the
      * moment the permanent turns face down, before its face-down characteristics (and the morph
      * cost it can be turned up for) are read, so the permanent is face down as its own card. Only
-     * a copy effect ([com.wingedsheep.sdk.scripting.EntersAsCopy.duration]) uses it today; a floating effect
-     * on the permanent with this duration ends at the same moment.
+     * a copy effect ([com.wingedsheep.sdk.scripting.EntersAsCopy.duration]) honours it.
      */
     @SerialName("UntilTurnedFaceDown")
     @Serializable

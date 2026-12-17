@@ -744,7 +744,7 @@ class CleanupPhaseManager(
                 is Duration.DuringAffectedPlayersNextTurn ->
                     floatingEffect.duringTurnOf != null && !floatingEffect.inAffectedPlayersTurn(newState)
                 is Duration.UntilNextEndStep -> true  // Expired on entry to the next end step (performNextEndStepExpiry)
-                is Duration.UntilTurnedFaceDown -> true  // Expired as the affected permanent turns face down (TurnFaceDownExecutor)
+                is Duration.UntilTurnedFaceDown -> true  // Copy-only: the copy ends in TurnFaceDownExecutor; no floating effect carries it
                 is Duration.Permanent -> true  // Never expires
                 // Event-bounded ("until this card is cast from exile"): never a turn boundary. Only
                 // the activated-ability grant store reads the ending event today (SpellCaster).

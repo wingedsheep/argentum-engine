@@ -1,6 +1,9 @@
 package com.wingedsheep.engine.mechanics
 
 import com.wingedsheep.engine.core.CastSpell
+import com.wingedsheep.engine.core.ChooseOptionDecision
+import com.wingedsheep.engine.core.OptionChosenResponse
+import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.TurnFaceUp
 import com.wingedsheep.engine.core.YesNoDecision
@@ -22,7 +25,11 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.grantedTriggeredAbility
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.ChoiceType
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.EntersWithChoice
+import com.wingedsheep.sdk.scripting.EntryCharacteristics
+import com.wingedsheep.sdk.scripting.ModeOption
 import com.wingedsheep.sdk.scripting.EntersAsCopy
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CopyExceptions
@@ -103,6 +110,23 @@ class TurnedFaceUpCopyTest : FunSpec({
             effect = Effects.GainLife(2)
         }
     }
+    val morpher = card("Copy Up Test Morpher") {
+        manaCost = "{2}"
+        typeLine = "Creature — Shapeshifter"
+        power = 2
+        toughness = 2
+        replacementEffect(
+            EntersWithChoice(
+                ChoiceType.MODE,
+                modeOptions = listOf(
+                    ModeOption("5/1", "5/1", becomes = EntryCharacteristics(5, 1)),
+                    ModeOption("1/5", "1/5", becomes = EntryCharacteristics(1, 5)),
+                ),
+                alsoAsTurnedFaceUp = true,
+            )
+        )
+        morph = "{2}"
+    }
     val cloner = card("Copy Up Test Cloner") {
         manaCost = "{0}"
         typeLine = "Creature — Shapeshifter"
@@ -128,7 +152,7 @@ class TurnedFaceUpCopyTest : FunSpec({
     }
 
     fun driver() = GameTestDriver().also {
-        it.registerCards(TestCards.all + listOf(shifter, bear, herald, unveiler, wizardWatcher, cloner, turnUp, turnDown))
+        it.registerCards(TestCards.all + listOf(shifter, bear, herald, unveiler, wizardWatcher, morpher, cloner, turnUp, turnDown))
         it.initMirrorMatch(Deck.of("Forest" to 40), skipMulligans = true, startingPlayer = 0)
         it.passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -151,6 +175,15 @@ class TurnedFaceUpCopyTest : FunSpec({
         question.playerId shouldBe player1
         question.minSelections shouldBe 0
         submitCardSelection(player1, listOfNotNull(choice)).error shouldBe null
+    }
+
+    /** A face-down [card], with Illusionary Mask's "turned face up instead" rider. */
+    fun GameTestDriver.maskedFaceDown(player: EntityId, card: String): EntityId {
+        val id = putCreatureOnBattlefield(player, card)
+        removeSummoningSickness(id)
+        val handler = StaticAbilityHandler(cardRegistry)
+        replaceState(state.updateEntity(id) { c -> FaceUpInstead.stamp(c, handler, cardRegistry).with(FaceDownComponent) })
+        return id
     }
 
     fun GameTestDriver.cast(name: String, target: EntityId) {
@@ -295,6 +328,14 @@ class TurnedFaceUpCopyTest : FunSpec({
         d.submitCardSelection(d.player1, listOf(id)).error shouldBe null
         d.name(clone) shouldBe bear.name
 
+        d.passPriorityUntil(Step.UPKEEP, d.player1)
+        withClue("the Clone copied the upkeep trigger along with the bear") { d.state.stack.size shouldBe 2 }
+        repeat(2) {
+            d.bothPass()
+            d.pendingDecision.shouldBeInstanceOf<YesNoDecision>()
+            d.submitYesNo(d.player1, false).error shouldBe null
+        }
+        d.passPriorityUntil(Step.PRECOMBAT_MAIN)
         d.cast(turnDown.name, clone)
         d.faceDown(clone) shouldBe true
         withClue("a Clone's copy is permanent: it stays a copy of the bear underneath, which has no morph") {
@@ -303,15 +344,54 @@ class TurnedFaceUpCopyTest : FunSpec({
         }
     }
 
-    test("the question survives a save and load") {
+    test("the question and its held turn-up survive a save and load") {
         val d = driver()
-        val bearId = d.putCreatureOnBattlefield(d.player2, bear.name)
+        val unveilerId = d.putCreatureOnBattlefield(d.player2, unveiler.name)
         val id = d.castShifter(faceDown = true)
         d.cast(turnUp.name, id)
         val json = Json { serializersModule = engineSerializersModule; allowStructuredMapKeys = true }
         d.replaceState(json.decodeFromString<GameState>(json.encodeToString(GameState.serializer(), d.state)))
-        d.copy(bearId)
-        d.name(id) shouldBe bear.name
+        d.copy(unveilerId)
+        d.name(id) shouldBe unveiler.name
         d.state.getBattlefield() shouldContain id
+        d.bothPass()
+        d.getLifeTotal(d.player1) shouldBe 23
+    }
+
+    test("a copied creature's own as-turned-face-up choice is asked next") {
+        val d = driver()
+        val morpherId = d.putCreatureOnBattlefield(d.player2, morpher.name)
+        val id = d.castShifter(faceDown = true)
+        d.cast(turnUp.name, id)
+        d.copy(morpherId)
+        val question = d.pendingDecision.shouldBeInstanceOf<ChooseOptionDecision>()
+        question.playerId shouldBe d.player1
+        d.submitDecision(d.player1, OptionChosenResponse(question.id, question.options.indexOf("5/1"))).error shouldBe null
+        d.size(id) shouldBe (5 to 1)
+    }
+
+    test("turned face up together with another choosing creature, the copy's trigger still sees what it became") {
+        val d = driver()
+        d.putCreatureOnBattlefield(d.player2, unveiler.name)
+        val other = d.maskedFaceDown(d.player1, morpher.name)
+        val id = d.maskedFaceDown(d.player1, shifter.name)
+        d.passPriorityUntil(Step.DECLARE_ATTACKERS)
+        d.declareAttackers(d.player1, listOf(other, id), d.player2).error shouldBe null
+        repeat(2) {
+            when (val q = d.pendingDecision) {
+                is ChooseOptionDecision ->
+                    d.submitDecision(d.player1, OptionChosenResponse(q.id, q.options.indexOf("1/5"))).error shouldBe null
+                is SelectCardsDecision ->
+                    d.submitCardSelection(d.player1, listOf(d.findPermanent(d.player2, unveiler.name)!!)).error shouldBe null
+                else -> error("expected a turn-up question, got $q")
+            }
+        }
+        d.name(id) shouldBe unveiler.name
+        d.size(other) shouldBe (1 to 5)
+        withClue("the copied Unveiler's turned-face-up trigger fired") {
+            d.state.stack.size shouldBe 1
+            d.bothPass()
+            d.getLifeTotal(d.player1) shouldBe 23
+        }
     }
 })

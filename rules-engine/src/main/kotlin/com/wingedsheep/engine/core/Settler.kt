@@ -127,8 +127,8 @@ class Settler(
         if (detected.pendingDecision != null) {
             return ExecutionResult.propagatePause(detected, events)
         }
-        if (detected.pendingSubgame != null && subgames != null) return startSubgame(detected, result.events)
-        return finishCleanupStep(drain(detected, result.events), result.events.size)
+        if (detected.pendingSubgame != null && subgames != null) return startSubgame(detected, events)
+        return finishCleanupStep(drain(detected, events), events.size)
     }
 
     /**

@@ -96,13 +96,6 @@ class TurnFaceDownExecutor(
             val faceDown = unmasked.with(FaceDownComponent)
             if (turnUpData != null) faceDown.with(turnUpData) else faceDown.without<MorphDataComponent>()
         }.let { LayerTimestamps.renew(it, targetId) } // CR 613.7f
-            .let { s ->
-                // Any other effect on it that lasts "until it's turned face down" ends too.
-                if (s.floatingEffects.none { it.duration == Duration.UntilTurnedFaceDown }) s
-                else s.copy(floatingEffects = s.floatingEffects.filterNot {
-                    it.duration == Duration.UntilTurnedFaceDown && targetId in it.effect.affectedEntities
-                })
-            }
 
         return EffectResult.success(
             newState,
