@@ -15,6 +15,7 @@ import com.wingedsheep.ai.engine.knowledge.TargetPolarity
 import com.wingedsheep.ai.engine.knowledge.TargetPolarityAnalyzer
 import com.wingedsheep.engine.mechanics.AbsorbInstances
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.mechanics.cost.isFreeManaPayment
 import com.wingedsheep.engine.handlers.effects.composite.asConditional
 import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
 import com.wingedsheep.engine.mechanics.targeting.NumericTargetEquality
@@ -1469,6 +1470,7 @@ class DecisionResponder(
             topOrBottomByDraw(state, decision)?.let { return it }
         }
         enteringPlayerChoice(state, decision, playerId)?.let { return it }
+        freeCostLeg(state, decision, playerId)?.let { return it }
         if (priors != null) return respondOptionInformed(state, decision, playerId, priors)
 
         val best = decision.options.indices.maxByOrNull { index ->
@@ -1477,6 +1479,30 @@ class DecisionResponder(
                 playerId
             )
         }!!
+        return OptionChosenResponse(decision.id, best)
+    }
+
+    /**
+     * "Pay {1}{R}" / "Pay {0}" / "Sacrifice it" — a resolution-time cost choice with a {0} leg (a
+     * [com.wingedsheep.sdk.scripting.FreeKeywordCosts] waiver: Thick-Skinned Goblin on an echo
+     * cost). Picking a dearer leg only selects it — its mana is asked for next — so it simulates to
+     * the same board as the {0} leg, and the plain tie fell to the first option, the printed cost.
+     * Ties lean to the free leg; a simulated difference (a sacrifice that is better) still wins.
+     * Null for any other question.
+     */
+    private fun freeCostLeg(
+        state: GameState,
+        decision: ChooseOptionDecision,
+        playerId: EntityId,
+    ): OptionChosenResponse? {
+        val payment = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }
+            ?.answer as? CostPaymentContinuation ?: return null
+        val choice = payment.cost as? com.wingedsheep.sdk.scripting.costs.PayCost.Choice ?: return null
+        val free = choice.options.indexOfFirst(::isFreeManaPayment)
+        if (free < 0) return null
+        val best = bestWithTieBreak(decision.options.indices.toList(), { if (it == free) 1.0 else 0.0 }) { index ->
+            evaluateResult(state, simulator.simulateDecision(state, OptionChosenResponse(decision.id, index)), playerId)
+        }
         return OptionChosenResponse(decision.id, best)
     }
 

@@ -145,6 +145,11 @@ internal object CardAsks {
                 // "You may pay {0} rather than pay cycling costs" (New Perspectives) is fuelled
                 // only by the deck's own cycling cards.
                 if (static is FreeCyclingCosts) asks.merge(CYCLING, DeckSynergy.FEEDERS_WANTED, ::minOf)
+                // "You may pay {0} rather than pay the echo cost for permanents you control"
+                // (Thick-Skinned Goblin) is fuelled only by the deck's own echo permanents.
+                if (static is com.wingedsheep.sdk.scripting.FreeKeywordCosts) {
+                    asks.merge(GameObjectFilter.Any.withKeyword(static.keyword), DeckSynergy.FEEDERS_WANTED, ::minOf)
+                }
                 // "Each [filter] card in your hand has cycling {1}{U}" (Rhet-Tomb Mystic) is fuelled by
                 // the deck's own cards of that kind; a creature type is [CreatureTypeSynergy]'s to read.
                 if (static is GrantCyclingToCardsInHand && static.players != Player.EachOpponent) {

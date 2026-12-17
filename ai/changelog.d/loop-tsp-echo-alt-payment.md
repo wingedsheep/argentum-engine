@@ -1,0 +1,1 @@
+- #5315 With a "pay {0} rather than pay the echo cost" permanent out (Thick-Skinned Goblin), pays echo with {0} instead of the printed cost; drafts the Goblin as a small echo payoff and reads echo cards as its fuel.

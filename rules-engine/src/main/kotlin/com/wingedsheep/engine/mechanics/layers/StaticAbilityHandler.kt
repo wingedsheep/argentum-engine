@@ -1423,6 +1423,7 @@ class StaticAbilityHandler(
             is EquipAbilitiesAtInstantSpeed,
             is FreeFirstEquipEachTurn,
             is com.wingedsheep.sdk.scripting.FreeCyclingCosts,
+            is com.wingedsheep.sdk.scripting.FreeKeywordCosts,
             is ReduceEquipCost,
             is ReduceActivatedAbilityCost,
             is com.wingedsheep.sdk.scripting.IncreaseActivatedAbilityCost,

@@ -712,6 +712,16 @@ class CastPermissionUtils(
         hasActiveControllerPermission(state, playerId) { it is FreeCyclingCosts }
 
     /**
+     * True when [playerId] controls a [com.wingedsheep.sdk.scripting.FreeKeywordCosts] grant for
+     * [keyword] whose condition (if any) holds — Thick-Skinned Goblin lets them pay {0} rather than
+     * an echo cost. Read by `PayOrSufferExecutor` as a keyword-cost payment resolves.
+     */
+    fun hasFreeKeywordCost(state: GameState, playerId: EntityId, keyword: com.wingedsheep.sdk.core.Keyword): Boolean =
+        hasActiveControllerPermission(state, playerId) {
+            it is com.wingedsheep.sdk.scripting.FreeKeywordCosts && it.keyword == keyword
+        }
+
+    /**
      * Total generic-mana reduction [playerId] has for activating equip abilities, summed across
      * every controlled [ReduceEquipCost] grant whose condition (if any) currently holds
      * (Éowyn, Lady of Rohan). Multiple sources stack additively. Returns 0 when none apply.
@@ -795,7 +805,8 @@ class CastPermissionUtils(
     /**
      * Scan the permanents [playerId] controls (projected control, so a stolen New Perspectives or
      * Forge Anew grants its new controller) for a static ability matching [predicate], unwrapping a
-     * [ConditionalStaticAbility] and evaluating its condition against the granting permanent.
+     * [ConditionalStaticAbility] and evaluating its condition against the granting permanent. A
+     * permanent that has lost all its abilities (Humility, Turn to Frog) grants nothing.
      */
     private fun hasActiveControllerPermission(
         state: GameState,
@@ -805,6 +816,7 @@ class CastPermissionUtils(
         val projected = state.projectedState
         for (entityId in state.getBattlefield()) {
             if (projected.getController(entityId) != playerId) continue
+            if (projected.hasLostAllAbilities(entityId)) continue
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             val classLevel = state.getEntity(entityId)
                 ?.get<com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent>()?.currentLevel

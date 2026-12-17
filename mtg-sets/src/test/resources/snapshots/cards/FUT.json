@@ -2224,10 +2224,7 @@
                         "atom": "AtomDiscard"
                     },
                     "suffer": "SacrificeSelf",
-                    "onPaid": {
-                        "type": "EmitKeywordCostPaidEvent",
-                        "keyword": "ECHO"
-                    }
+                    "keyword": "ECHO"
                 },
                 "interveningIf": {
                     "type": "All",
@@ -4316,10 +4313,7 @@
                         }
                     },
                     "suffer": "SacrificeSelf",
-                    "onPaid": {
-                        "type": "EmitKeywordCostPaidEvent",
-                        "keyword": "ECHO"
-                    }
+                    "keyword": "ECHO"
                 },
                 "interveningIf": {
                     "type": "All",
@@ -9102,10 +9096,7 @@
                         }
                     },
                     "suffer": "SacrificeSelf",
-                    "onPaid": {
-                        "type": "EmitKeywordCostPaidEvent",
-                        "keyword": "ECHO"
-                    }
+                    "keyword": "ECHO"
                 },
                 "interveningIf": {
                     "type": "All",
@@ -9665,10 +9656,7 @@
                         }
                     },
                     "suffer": "SacrificeSelf",
-                    "onPaid": {
-                        "type": "EmitKeywordCostPaidEvent",
-                        "keyword": "ECHO"
-                    }
+                    "keyword": "ECHO"
                 },
                 "interveningIf": {
                     "type": "All",

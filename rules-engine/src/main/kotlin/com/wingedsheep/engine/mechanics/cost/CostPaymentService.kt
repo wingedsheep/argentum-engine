@@ -324,7 +324,7 @@ class CostPaymentService(private val services: EngineServices) {
         // Offer only options the payer can actually pay; index 0..affordable.size-1 maps positionally,
         // and the trailing option (the consequence, or "Don't pay") means decline.
         val affordable = cost.options.filter { canAfford(state, payerId, it, sourceId) }
-        val labels = affordable.map { it.description.replaceFirstChar { ch -> ch.uppercase() } } +
+        val labels = affordable.map(::payCostOptionLabel) +
             (ctx.consequence?.replaceFirstChar { it.uppercase() } ?: "Don't pay")
         // Store the reduced (affordable-only) Choice so the resumer can map the option index directly.
         val reduced = PayCost.Choice(affordable)
@@ -1163,3 +1163,23 @@ data class CostPaymentExecution(
     val events: List<GameEvent>,
     val success: Boolean
 )
+
+/**
+ * Whether [cost] is a mana payment of {0} — the leg a [com.wingedsheep.sdk.scripting.FreeKeywordCosts]
+ * waiver adds, or Shah of Naar Isle's printed Echo {0}. Nothing is spent paying it.
+ */
+fun isFreeManaPayment(cost: PayCost): Boolean {
+    val mana = ((cost as? PayCost.Atom)?.atom as? CostAtom.Mana)?.cost ?: return false
+    return mana.cmc == 0 && mana.symbols.all { it is com.wingedsheep.sdk.core.ManaSymbol.Generic }
+}
+
+/**
+ * One option's button text in a "pay one of these costs" choice, its own verb first: a mana option
+ * reads "Pay {1}{R}" (a [com.wingedsheep.sdk.scripting.FreeKeywordCosts] waiver "Pay {0}"), not a
+ * bare symbol run. Shared by the cost-payment service and `PayOrSufferExecutor`'s choice prompt.
+ */
+fun payCostOptionLabel(cost: PayCost): String {
+    val mana = ((cost as? PayCost.Atom)?.atom as? CostAtom.Mana)?.cost
+    if (mana != null) return "Pay $mana"
+    return cost.description.replaceFirstChar { it.uppercase() }
+}

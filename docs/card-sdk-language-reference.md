@@ -1568,6 +1568,11 @@ payer's life total is **at least** the amount (CR 119.4), so a player at exactly
 controller in the same resolution; null (the default) when paying only avoids the `suffer`. For "you may [cost].
 If you do, …", with nothing suffered, use `Effects.MayPay`.
 
+**`keyword`** marks the payment as a keyword's own cost — `echo(…)` sets `Keyword.ECHO`; null (the default) for a
+plain "unless". The engine then announces a paid cost (`KeywordCostPaidEvent`, for `Triggers.self.keywordCostPaid`)
+and, when the payer controls a `FreeKeywordCosts(keyword)` grant, offers {0} as another way to pay it: the prompt
+becomes "Pay {1}{R}" / "Pay {0}" / the consequence, and picking {0} pays it at once (Thick-Skinned Goblin).
+
 **`consequenceDescription`** is the prompt's words for what happens if the cost isn't paid ("Pay {2}
 or **…**?"), and every `Costs.pay` variant's prompt renders it. Null generates the clause from
 `suffer`, which is right while the payer is the ability's controller. It stops being right the moment
@@ -11111,8 +11116,8 @@ Triggers.you.casts(GameObjectFilter.Noncreature or
   SELF with `Keyword.ECHO` = "when this creature's echo cost is paid" (Shah of Naar Isle). Backed by
   `EventPattern.KeywordCostPaidEvent` + the engine `KeywordCostPaidEvent`, with the permanent as the
   triggering entity. It watches the payment, so a paid {0} fires it and a declined cost doesn't. Only
-  keywords whose builder announces the payment fire it: the internal `EmitKeywordCostPaidEventEffect(keyword)`
-  as the `onPaid` of their `PayOrSuffer`. Today that is `echo(…)`.
+  keywords whose builder marks its `PayOrSuffer` with `keyword` fire it — the engine runs the internal
+  `EmitKeywordCostPaidEventEffect(keyword)` once it is paid, a `FreeKeywordCosts` {0} included. Today that is `echo(…)`.
 - `Triggers.<subject>.becomesMonstrous()` — a permanent gains the monstrous designation
   (CR 701.37b) when a monstrosity ability resolves on it. SELF = "when this creature becomes
   monstrous" (Ember Swallower). Backed by `EventPattern.BecameMonstrousEvent` + the engine
@@ -14673,6 +14678,16 @@ riders, matching how the engine already treats e.g. City of Brass's damage durin
   reductions still apply on top (a Tithe Taker tax makes it {1}). An `{X}` cycling cost is free at
   X = 0; announcing a larger X pays the printed cost. A non-mana cycling cost (Street Wraith's 2 life) is waived
   too. Consulted by `CastPermissionUtils.cyclingBaseCost` / `.cyclingNonManaCost` from the cycling enumerator and both cycling handlers.
+- `FreeKeywordCosts(keyword)` — the controller may pay {0} rather than pay a keyword's own cost while that keyword's
+  ability resolves: `FreeKeywordCosts(Keyword.ECHO)` is Thick-Skinned Goblin's "You may pay {0} rather than pay the echo
+  cost for permanents you control". Read where a `PayOrSuffer` marked with that `keyword` resolves (`echo(…)`): the
+  payer controlling an active grant answers "pay the echo cost", "pay {0}" or "don't pay" — an unaffordable echo cost
+  leaves {0} and the sacrifice, a printed Echo {0} is still one yes/no — and paying {0} counts as paying the echo cost
+  (`keywordCostPaid` fires). Only `echo(…)` marks its payment today, so another keyword has nothing to waive
+  until its builder sets `keyword`. Non-mana echo costs ("Echo—Discard a card") are waived too. Controller-scoped, gated by a
+  `ConditionalStaticAbility` if needed, and inert on a permanent that lost all abilities. Not `FreeCyclingCosts`:
+  cycling is an activation priced before it's activated, and no `Keyword`. Consulted by
+  `CastPermissionUtils.hasFreeKeywordCost`. Engine test: `FreeKeywordCostsTest`.
 - `ReduceEquipCost(amount, targetFilter = null, onlyOwnEquip = false, onlyOtherEquip = false)` — the controller's equip abilities cost
   `{amount}` generic mana less to activate (Éowyn, Lady of Rohan: "Equip abilities you activate cost
   {1} less to activate"). The engine reduces only the generic portion of the equip cost (floored at
@@ -17179,11 +17194,12 @@ MacCready, Lamplight Mayor (granted).
   `card { echo(ManaCost.parse("{1}{R}")) }` builder helper, or `echo(Costs.pay.…)` for any other cost ("Echo—Discard a
   card" is `echo(Costs.pay.Discard())`). It composes `Triggers.you.beginningOf(UPKEEP)` with
   the intervening if `All(SourceInZone(BATTLEFIELD), Not(SourceMatches(Any.controlledSinceYourLastUpkeep())))` →
-  `PayOrSuffer(cost, suffer = SacrificeSelfEffect, onPaid = EmitKeywordCostPaidEventEffect(ECHO))`; the last part fires
-  `Triggers.self.keywordCostPaid(Keyword.ECHO)` ("when this creature's echo cost is paid", Shah of Naar Isle). It is owed on the first upkeep after
+  `PayOrSuffer(cost, suffer = SacrificeSelfEffect, keyword = Keyword.ECHO)`; the keyword marks it as the echo cost, so
+  paying fires `Triggers.self.keywordCostPaid(Keyword.ECHO)` ("when this creature's echo cost is paid", Shah of Naar Isle). It is owed on the first upkeep after
   the permanent entered or came under your control, never again while you keep it, and anew after a blink or a
   control change (see "Continuous control" under state predicates). An unaffordable cost skips straight to the
-  sacrifice. Mogg War Marshal (mana), Deepcavern Imp (discard). Engine test: `EchoTest`.
+  sacrifice. Mogg War Marshal (mana), Deepcavern Imp (discard). Engine test: `EchoTest`. "You may pay {0} rather than
+  pay the echo cost for permanents you control" is the static `FreeKeywordCosts(Keyword.ECHO)` (Thick-Skinned Goblin).
 - `Unleash` — "Unleash (You may have this creature enter with a +1/+1 counter on it. It can't block as long as it has a
   +1/+1 counter on it.)" (CR 702.98). Display-only keyword; wire it with the `card { unleash() }` builder helper
   (`dsl/mechanics/UnleashDsl.kt`), which composes the Riot/Tribute shape: an `EntersWithChoice(ChoiceType.MODE,

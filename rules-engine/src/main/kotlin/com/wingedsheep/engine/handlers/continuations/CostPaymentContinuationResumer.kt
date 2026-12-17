@@ -313,6 +313,9 @@ class CostPaymentContinuationResumer(
         // Re-enter the service with the chosen sub-cost, carrying the same follow-up. It pushes a
         // fresh CostPaymentContinuation and pauses again — handling a sub-cost that itself needs input.
         val chosen = cost.options[response.optionIndex]
+        // A {0} leg (a FreeKeywordCosts waiver: "Pay {0}") has nothing to pay and nothing left to
+        // confirm — picking it is paying it.
+        if (com.wingedsheep.engine.mechanics.cost.isFreeManaPayment(chosen)) return paid(state, emptyList(), continuation, checkForMore)
         val result = paymentService.pay(state, continuation.payerId, chosen, continuation.sourceId, contextOf(continuation))
         return when (result) {
             is PaymentResult.Pending -> ExecutionResult.propagatePause(result.state, result.events)

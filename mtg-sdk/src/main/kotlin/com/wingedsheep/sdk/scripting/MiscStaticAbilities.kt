@@ -2612,6 +2612,32 @@ data object FreeCyclingCosts : StaticAbility {
 }
 
 /**
+ * The controller may pay {0} rather than pay the [keyword] cost of a payment that keyword's own
+ * ability asks for — Thick-Skinned Goblin's "You may pay {0} rather than pay the echo cost for
+ * permanents you control". The engine reads it where a [com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect]
+ * whose `keyword` is [keyword] resolves — today only `echo(…)` marks its payment, so another
+ * keyword here has nothing to waive — and offers the payer three answers: the printed cost, {0},
+ * or not paying (Thick-Skinned Goblin ruling, 2006-09-25). Paying {0} *is* paying that cost, so
+ * "when this creature's echo cost is paid" (Shah of Naar Isle) triggers either way.
+ *
+ * "For permanents you control" is the payer's scope, not an extra filter: an upkeep keyword cost
+ * (echo) is only ever paid by the controller of the permanent whose ability asks for it, so the
+ * grant is checked against the payer. Gate it with a [ConditionalStaticAbility] for an "as long as".
+ *
+ * Not [FreeCyclingCosts] — cycling is an activated ability the legal-action enumerator prices
+ * before activation (and it is no [Keyword]); this is a payment asked for while an ability
+ * resolves. Not [FreeFirstEquipEachTurn] — a once-each-turn waiver of an activation cost.
+ */
+@SerialName("FreeKeywordCosts")
+@Serializable
+data class FreeKeywordCosts(val keyword: Keyword) : StaticAbility {
+    override val description: String = when (keyword) {
+        Keyword.ECHO -> "You may pay {0} rather than pay the echo cost for permanents you control"
+        else -> "You may pay {0} rather than pay ${keyword.displayName.lowercase()} costs"
+    }
+}
+
+/**
  * The controller's equip abilities cost [amount] generic mana less to activate (Éowyn, Lady of
  * Rohan: "Equip abilities you activate cost {1} less to activate"). The engine keys this off
  * `ActivatedAbility.isEquipAbility` and reduces only the generic portion of the equip cost,

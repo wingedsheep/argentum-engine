@@ -630,6 +630,10 @@ object LimitedCardRater {
             // tapped" (Averna, the Chaos Bloom): a land per cascade, so it pays off only in a deck that
             // cascades — half a ramp term, like a conditional static.
             is CascadeMayPutOntoBattlefield -> return tagValue(CardIntentAnalyzer.staticTags(static)) * 0.5
+            // "You may pay {0} rather than pay the echo cost for permanents you control"
+            // (Thick-Skinned Goblin): a free upkeep for each echo permanent the deck plays — a payoff
+            // only in a deck with that keyword, priced like a narrow conditional static.
+            is com.wingedsheep.sdk.scripting.FreeKeywordCosts -> return FREE_KEYWORD_COSTS_VALUE
             else -> Unit
         }
         if (static is ModifyStats) {
@@ -716,6 +720,7 @@ object LimitedCardRater {
         if (card.hasCycling) CYCLING_BONUS else 0.0
 
     private const val CYCLING_BONUS = 0.3
+    private const val FREE_KEYWORD_COSTS_VALUE = 0.2
 
     /**
      * What a reading is worth when no leaf below prices the effect by its own fields: the highest

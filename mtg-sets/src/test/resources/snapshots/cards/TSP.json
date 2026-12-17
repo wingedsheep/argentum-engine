@@ -4092,10 +4092,7 @@
                         }
                     },
                     "suffer": "SacrificeSelf",
-                    "onPaid": {
-                        "type": "EmitKeywordCostPaidEvent",
-                        "keyword": "ECHO"
-                    }
+                    "keyword": "ECHO"
                 },
                 "interveningIf": {
                     "type": "All",
@@ -6885,6 +6882,54 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Thick-Skinned Goblin
+{
+    "name": "Thick-Skinned Goblin",
+    "manaCost": "{1}{R}",
+    "typeLine": "Creature — Goblin Shaman",
+    "oracleText": "You may pay {0} rather than pay the echo cost for permanents you control.\n{R}: This creature gains protection from red until end of turn.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Thick-Skinned Goblin:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{R}"
+                    }
+                },
+                "effect": {
+                    "type": "GrantKeyword",
+                    "keyword": "PROTECTION_FROM_RED",
+                    "target": "Self"
+                },
+                "descriptionOverride": "{R}: This creature gains protection from red until end of turn."
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "FreeKeywordCosts",
+                "keyword": "ECHO"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "182",
+        "rarity": "UNCOMMON",
+        "artist": "Ralph Horsley",
+        "flavorText": "The shaman of the tribe is responsible for keeping track of all its treasures, including angry pets and cursed lamps of fiery doom.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/b/5b1a82da-ae5c-4f3d-8aa0-4bd3de7bf0b6.jpg?1783943215"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 

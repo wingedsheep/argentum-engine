@@ -57,6 +57,15 @@ class CardAsksTest : FunSpec({
         answers("New Perspectives", "Grizzly Bears") shouldBe false
     }
 
+    test("a free-echo static asks for the deck's echo permanents") {
+        // Thick-Skinned Goblin: "you may pay {0} rather than pay the echo cost for permanents you
+        // control" — echo cards feed it, whatever their echo costs; a card with no echo doesn't.
+        read("Thick-Skinned Goblin").asks shouldHaveSize 1
+        answers("Thick-Skinned Goblin", "Mogg War Marshal") shouldBe true
+        answers("Thick-Skinned Goblin", "Deepcavern Imp") shouldBe true
+        answers("Thick-Skinned Goblin", "Grizzly Bears") shouldBe false
+    }
+
     test("a discount scoped to one alternative cost asks for the cards that have that cost") {
         // Warbringer: "Dash costs you pay cost {2} less" cheapens only dash cards, so the deck's
         // dash cards feed it and a card without dash doesn't — not every spell, as an unscoped

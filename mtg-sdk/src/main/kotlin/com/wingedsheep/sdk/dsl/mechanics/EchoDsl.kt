@@ -7,7 +7,6 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.PayCost
-import com.wingedsheep.sdk.scripting.effects.EmitKeywordCostPaidEventEffect
 import com.wingedsheep.sdk.scripting.effects.SacrificeSelfEffect
 
 /**
@@ -25,8 +24,10 @@ import com.wingedsheep.sdk.scripting.effects.SacrificeSelfEffect
  *    entered or changed control, never again while you keep controlling it, and again after it
  *    leaves your control and comes back (a new controller, or a blink, owes the echo anew);
  *  - [Effects.PayOrSuffer] of [cost] whose suffer sacrifices it. An unaffordable cost skips the
- *    prompt straight to the sacrifice. Paying announces it, for "when this creature's echo cost is
- *    paid" (`Triggers.self.keywordCostPaid(Keyword.ECHO)`, Shah of Naar Isle).
+ *    prompt straight to the sacrifice. Marked as Echo's cost (`keyword = Keyword.ECHO`), so paying
+ *    announces it, for "when this creature's echo cost is paid"
+ *    (`Triggers.self.keywordCostPaid(Keyword.ECHO)`, Shah of Naar Isle), and a
+ *    [com.wingedsheep.sdk.scripting.FreeKeywordCosts] grant offers {0} instead (Thick-Skinned Goblin).
  */
 fun CardBuilder.echo(cost: PayCost) {
     // Mana is printed after a space ("Echo {1}{R}"), any other cost after a dash ("Echo—Discard a card").
@@ -42,7 +43,7 @@ fun CardBuilder.echo(cost: PayCost) {
         effect = Effects.PayOrSuffer(
             cost = cost,
             suffer = SacrificeSelfEffect,
-            onPaid = EmitKeywordCostPaidEventEffect(Keyword.ECHO),
+            keyword = Keyword.ECHO,
         )
         description = "$printed (At the beginning of your upkeep, if this came under your control since " +
             "the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
