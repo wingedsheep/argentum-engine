@@ -1,0 +1,1 @@
+- #5304 Angel of Suffering's "prevent that damage and mill" is now read as the damage shield over you it is (Protection intent), now that it is a PreventDamage prevention instead of a bespoke damage-to-mill replacement the readers never saw

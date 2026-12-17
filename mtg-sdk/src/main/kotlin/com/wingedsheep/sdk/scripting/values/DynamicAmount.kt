@@ -544,7 +544,9 @@ enum class ContextPropertyKey(val description: String) {
      * dealt as it reached that prevention, before any of it was prevented. Differs from
      * [PREVENTED_DAMAGE_AMOUNT] only when the damage can't be prevented (CR 615.12: the rider still
      * runs, having prevented 0) or the prevention is partial. Gloom Surgeon: "prevent that damage and
-     * exile that many cards" still exiles for damage that can't be prevented, per its ruling.
+     * exile that many cards" still exiles for damage that can't be prevented, per its ruling. Inside a
+     * [com.wingedsheep.sdk.scripting.ReplaceDamageWith] rest it is the damage replaced instead of dealt
+     * (Dralnu, Lich Lord's "sacrifice that many permanents instead").
      */
     WOULD_BE_DAMAGE_AMOUNT("the damage that would be dealt"),
     /** The amount of life gained in the current trigger payload (False Cure, Lich's Mastery). */

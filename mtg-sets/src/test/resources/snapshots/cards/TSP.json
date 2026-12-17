@@ -1708,6 +1708,67 @@
     ]
 }
 
+// Dralnu, Lich Lord
+{
+    "name": "Dralnu, Lich Lord",
+    "manaCost": "{3}{U}{B}",
+    "typeLine": "Legendary Creature — Zombie Wizard",
+    "oracleText": "If damage would be dealt to Dralnu, sacrifice that many permanents instead.\n{T}: Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost. (You may cast that card from your graveyard for its flashback cost. Then exile it.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Dralnu, Lich Lord:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "GrantFlashback",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "instant|sorcery own:you",
+                            "zone": "Graveyard"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "ReplaceDamageWith",
+                "replacementEffect": {
+                    "type": "ForceSacrifice",
+                    "filter": "permanent",
+                    "target": "Controller",
+                    "dynamicCount": {
+                        "type": "ContextProperty",
+                        "key": "WOULD_BE_DAMAGE_AMOUNT"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "237",
+        "rarity": "RARE",
+        "artist": "Greg Staples",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/3/b3828efe-cbe1-473c-8dde-60ea9aaf23a2.jpg?1783943203"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
+    ]
+}
+
 // Dread Return
 {
     "name": "Dread Return",

@@ -320,7 +320,7 @@
     "script": {
         "replacementEffects": [
             {
-                "type": "ReplaceDamageWithMill",
+                "type": "PreventDamage",
                 "appliesTo": {
                     "type": "DamageEvent",
                     "recipient": {
@@ -328,8 +328,35 @@
                         "player": "You"
                     }
                 },
-                "miller": "You",
-                "multiplier": 2
+                "onPrevented": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Multiply",
+                                    "amount": {
+                                        "type": "ContextProperty",
+                                        "key": "WOULD_BE_DAMAGE_AMOUNT"
+                                    },
+                                    "multiplier": 2
+                                },
+                                "isMill": true
+                            },
+                            "storeAs": "milled"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "milled",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            }
+                        }
+                    ]
+                }
             }
         ]
     },

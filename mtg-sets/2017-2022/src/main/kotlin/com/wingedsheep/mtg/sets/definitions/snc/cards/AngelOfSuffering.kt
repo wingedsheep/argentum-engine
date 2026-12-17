@@ -1,12 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.snc.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.dsl.DynamicAmounts
+import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.times
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EventPattern
-import com.wingedsheep.sdk.scripting.ReplaceDamageWithMill
+import com.wingedsheep.sdk.scripting.PreventDamage
 import com.wingedsheep.sdk.scripting.events.Recipient
-import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * Angel of Suffering
@@ -17,7 +19,8 @@ import com.wingedsheep.sdk.scripting.references.Player
  * Flying
  * If damage would be dealt to you, prevent that damage and mill twice that many cards.
  *
- * A [ReplaceDamageWithMill] prevention effect with you as the miller. Per the rulings, the damage is
+ * A [PreventDamage] prevention effect whose rest mills you for twice the damage itself
+ * ([DynamicAmounts.wouldBeDamage]). Per the rulings, the damage is
  * prevented even if the library is too small, and damage that can't be prevented is still dealt —
  * you mill twice that many cards either way.
  */
@@ -33,10 +36,9 @@ val AngelOfSuffering = card("Angel of Suffering") {
     keywords(Keyword.FLYING)
 
     replacementEffect(
-        ReplaceDamageWithMill(
+        PreventDamage(
             appliesTo = EventPattern.DamageEvent(recipient = Recipient.You),
-            miller = Player.You,
-            multiplier = 2,
+            onPrevented = Patterns.Library.mill(DynamicAmounts.wouldBeDamage() * 2),
         )
     )
 

@@ -21,7 +21,8 @@ import kotlinx.serialization.Serializable
  * The owed rest of one application of a replacement effect whose printed text goes on to *do*
  * something — [com.wingedsheep.sdk.scripting.PreventDamage.onPrevented] ("You gain life equal to
  * the damage prevented this way"), [com.wingedsheep.sdk.scripting.PreventDamageByRemovingCounter.onRemoved]
- * ("then give each player a rad counter for each +1/+1 counter removed this way") and
+ * ("then give each player a rad counter for each +1/+1 counter removed this way"),
+ * [com.wingedsheep.sdk.scripting.ReplaceDamageWith.replacementEffect] ("sacrifice that many permanents instead") and
  * [ExileCounteredSpellInstead.then] ("and you may play that
  * card without paying its mana cost").
  *
@@ -68,7 +69,7 @@ data class PendingReplacementRider(
     val controllerId: EntityId,
     val subjectId: EntityId,
     val amount: Int = 0,
-    /** The damage that reached a prevention rider's prevention, before it prevented any (null = [amount]). */
+    /** The damage that reached a damage rider's replacement — before a prevention prevented any, or all of it for an "instead" ([com.wingedsheep.sdk.scripting.ReplaceDamageWith]) (null = [amount]). */
     val wouldBeAmount: Int? = null,
     val damageSourceId: EntityId? = null,
     val damageSourceControllerId: EntityId? = null,
