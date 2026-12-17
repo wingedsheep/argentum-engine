@@ -1,13 +1,16 @@
 package com.wingedsheep.mtg.sets.definitions.lci.cards
 
-import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.predicates.CardPredicate
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 
 /**
@@ -39,10 +42,10 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  *    modeled as a `Composite` that runs the ability-strip **before** the counter, so the countered
  *    ability's source is still readable off its stack entity when we look it up (the counter then
  *    removes the ability from the stack):
- *      * [Effects.RemoveAbilitiesFromSourceOfTargetedAbility] finds the targeted ability's source
- *        permanent; if it is currently an artifact, creature, or planeswalker on the battlefield
- *        (`sourceCardTypes`), it applies a Layer-6 "loses all abilities" floating effect keyed to
- *        Tishana via [Duration.WhileSourceOnBattlefield]. If the source has already left the
+ *      * [EffectTarget.SourceOfAbility] names the targeted ability's source permanent; if it is
+ *        currently an artifact, creature, or planeswalker on the battlefield (an `If` over
+ *        `EntityMatches`), [Effects.RemoveAllAbilities] applies a Layer-6 "loses all abilities"
+ *        floating effect keyed to Tishana via [Duration.WhileSourceOnBattlefield]. If the source has already left the
  *        battlefield, or is (say) an enchantment or land, no strip happens.
  *      * [Effects.CounterAbility] then counters the targeted ability.
  *    Because the strip's floating effect is source-keyed to Tishana, it ends the moment Tishana
@@ -70,10 +73,20 @@ val TishanasTidebinder = card("Tishana's Tidebinder") {
 
         target(TargetFilter.ActivatedOrTriggeredAbilityOnStack, optional = true)
 
-        // Strip first (source still readable off the stack entity), then counter.
-        effect = Effects.RemoveAbilitiesFromSourceOfTargetedAbility(
-            duration = Duration.WhileSourceOnBattlefield("this creature"),
-            sourceCardTypes = setOf(CardType.ARTIFACT, CardType.CREATURE, CardType.PLANESWALKER)
+        // Strip first (the source is still readable off the stack entity), then counter.
+        val countered = EffectTarget.SourceOfAbility()
+        effect = Effects.If(
+            condition = Conditions.EntityMatches(
+                countered,
+                GameObjectFilter(
+                    cardPredicates = listOf(
+                        CardPredicate.Or(
+                            listOf(CardPredicate.IsArtifact, CardPredicate.IsCreature, CardPredicate.IsPlaneswalker)
+                        )
+                    )
+                )
+            ),
+            then = Effects.RemoveAllAbilities(countered, Duration.WhileSourceOnBattlefield("this creature")),
         ) then
             Effects.CounterAbility()
         description = "When this creature enters, counter up to one target activated or triggered " +

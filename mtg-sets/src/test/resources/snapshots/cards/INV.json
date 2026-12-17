@@ -14617,7 +14617,12 @@
         "spellEffect": {
             "type": "Composite",
             "effects": [
-                "DestroySourceOfTargetedAbility",
+                {
+                    "type": "MoveToZone",
+                    "target": "SourceOfAbility",
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
                 {
                     "type": "Counter",
                     "target": "CounterTarget.SpellOrAbility"

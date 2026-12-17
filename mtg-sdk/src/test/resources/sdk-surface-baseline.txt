@@ -613,7 +613,6 @@ DamageToTargetCantBePreventedThisTurnEffect — Effect
 DealDamageEffect — Effect
 DealDamagePerEntityInZoneEffect — Effect
 DestroyAllEquipmentOnTargetEffect — Effect
-DestroySourceOfTargetedAbilityEffect — Effect
 DiscoverEffect — Effect
 DistributeCountersAmongFilteredEffect — Effect
 DistributeCountersAmongTargetsEffect — Effect
@@ -794,7 +793,6 @@ RedistributeLifeTotalsEffect — Effect
 ReduceMaximumHandSizeEffect — Effect
 ReflexiveTriggerEffect — Effect
 RegenerateEffect — Effect
-RemoveAbilitiesFromSourceOfTargetedAbilityEffect — Effect
 RemoveAllAbilitiesEffect — Effect
 RemoveAllCountersEffect — Effect
 RemoveAllCountersOfTypeEffect — Effect
@@ -1668,6 +1666,7 @@ DynamicAmount.SpellsCastThisGame — DynamicAmount — Once Upon a Time — Dyna
 DynamicAmount.TallyInCollection — DynamicAmount — Plague of Vermin — DynamicAmount.DistinctEntitiesInCollections, DynamicAmount.VariableReference — DistinctEntitiesInCollections collapses duplicates by design (a tally is made of them) and VariableReference's _count is the whole collection whoever it names; neither can take a per-player axis without changing what every existing caller counts
 EffectTarget.AttackedBy — EffectTarget — Raid Bombardment — PlayerRef(Player.DefendingPlayer), EffectTarget.AttachedToTriggeringPermanent — DefendingPlayer is a Player and always names a player (an attacked planeswalker's controller), so it can't be the planeswalker damage goes to; AttachedToTriggeringPermanent is a parameterless trigger-specific hop to an attachment host, while this hops from any attacker reference to its declared defender with last-known fallback
 EffectTarget.DamageRecipient — EffectTarget — Zagras, Thief of Heartbeats — EffectTarget.DamageSource, EffectTarget.TriggeringEntity — DamageSource names the other side of the same damage event and a role axis on that data object would fork its one meaning ("that creature" that dealt it); TriggeringEntity is already bound to the damage source on every source-filtered deals-damage observer (the "exile it" payoffs read it there), so the damaged permanent has no other name
+EffectTarget.SourceOfAbility — EffectTarget — Trickbind — EffectTarget.TargetingSource, EffectTarget.TargetController — TargetingSource names a stack object itself (and only inside a becomes-the-target trigger), TargetController hops from a target to its controller (a player); neither hops from a stack ability to the permanent it came from. Subsumes and deletes DestroySourceOfTargetedAbilityEffect and RemoveAbilitiesFromSourceOfTargetedAbilityEffect, whose "that permanent" is now this reference fed to Destroy / RemoveAllAbilities / GrantStaticAbility
 EffectTarget.TokenCreator — EffectTarget — Gutter Grime — EffectTarget.GrantingSource, EffectTarget.Self — Self names the token itself and GrantingSource the permanent whose static granted a resolving ability (captured at stack time); neither carries the creation-time provenance link a token's own CDA reads during projection, and a role axis on either data object would fork its one meaning
 EmitKeywordCostPaidEventEffect — Effect — Shah of Naar Isle — EmitKeywordCounterEventEffect, ForagedEffect — EmitKeywordCounterEventEffect fires only if a +1/+1 counter can land on the source, which a payment has nothing to do with; ForagedEffect is a parameterless marker of one player action, not of a permanent's keyword cost
 EmitKeywordCounterEventEffect — Effect — Watchful Radstag — EmitExploitedEventEffect, EmitChampionedEventEffect — replaces EmitTrainedEventEffect with a keyword axis (TRAINING, EVOLVE) so training and evolve share one "a resolving [keyword] ability put a +1/+1 counter on this creature" emitter; the exploit and champion emitters signal a sacrifice and an exile, not a counter placement

@@ -1531,6 +1531,7 @@ object CardLinter {
         "BoundVariable",
         "TriggeringEntity",
         "IterationEntity",
+        "SourceOfAbility",
         "DiscardedAsCost",
         "RevealedAsCost",
         "LibraryTop",

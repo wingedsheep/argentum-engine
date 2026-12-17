@@ -1,0 +1,1 @@
+- #TBD Casts "counter target activated or triggered ability" spells (Trickbind, Tishana's Tidebinder, Teferi's Response on an ability): an ability target is now built as a stack target instead of being dropped as illegal, and Trickbind's activation lock is read as riding on its counter.

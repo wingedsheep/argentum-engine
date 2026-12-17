@@ -1212,6 +1212,17 @@ class ConditionEvaluator(
                     PredicateContext.fromEffectContext(it.effectContext)
                 )
             } ?: false
+        // The permanent an ability on the stack came from ("if an ability of an artifact,
+        // creature, or planeswalker is countered this way"): its projected characteristics.
+        is EffectTarget.SourceOfAbility ->
+            (ctx as? Resolution)?.let {
+                val sourceId = com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
+                    .resolveEntity(entity, it.effectContext, state)
+                sourceId != null && predicates.matches(
+                    state, state.projectedState, sourceId, condition.filter,
+                    PredicateContext.fromEffectContext(it.effectContext)
+                )
+            } ?: false
         // Unsupported roles; the CardLinter rejects them at load. Listed rather than folded into
         // an `else` so that a new EffectTarget has to be placed on one side or the other.
         EffectTarget.AffectedEntity,

@@ -98,6 +98,9 @@ fun lkiPolicyFor(reference: EffectTarget.SingleEntity): LkiPolicy = when (refere
     is EffectTarget.DiscardedAsCost,
     // The spell or ability that did the targeting is a stack object, never a permanent.
     EffectTarget.TargetingSource,
+    // The source of an ability on the stack is read where it is now: a source that left the
+    // battlefield names nothing ("if a permanent's ability is countered this way").
+    is EffectTarget.SourceOfAbility,
     // The damage source is read where it is now; a departed one is simply gone (no snapshot taken).
     EffectTarget.DamageSource,
     EffectTarget.DamageRecipient,

@@ -166,7 +166,8 @@ object ResolutionFilterBaker {
         is EffectTarget.ContextTarget, is EffectTarget.BoundVariable, is EffectTarget.PipelineTarget,
         EffectTarget.TriggeringEntity, EffectTarget.TargetingSource, EffectTarget.DamageSource,
         EffectTarget.DamageRecipient, is EffectTarget.DiscardedAsCost, is EffectTarget.RevealedAsCost,
-        is EffectTarget.SacrificedAsCost, is EffectTarget.ExiledAsCost, is EffectTarget.TappedAsCost -> true
+        is EffectTarget.SacrificedAsCost, is EffectTarget.ExiledAsCost, is EffectTarget.TappedAsCost,
+        is EffectTarget.SourceOfAbility -> true
         else -> false
     }
 

@@ -350,6 +350,29 @@ sealed interface EffectTarget {
     }
 
     /**
+     * SOURCE OF ABILITY: the permanent an activated or triggered ability on the stack came from —
+     * "that permanent" in "if a permanent's ability is countered this way, …" (Trickbind, Teferi's
+     * Response, Tishana's Tidebinder). [ability] names the stack object, usually the spell's own
+     * target ([ContextTarget]`(0)`).
+     *
+     * Names something only while [ability] is an activated or triggered ability still on the stack
+     * whose source is a permanent on the battlefield: a spell, an ability of a card in a hand or
+     * graveyard (cycling, a flashback-like activation), or an ability whose source has since left
+     * the battlefield names nothing, so the effect aimed at it does nothing. Because a counter
+     * removes the ability from the stack, compose the effect on the source **before** the counter:
+     * `Effects.GrantStaticAbility(..., target = SourceOfAbility()) then Effects.CounterAbility()`.
+     *
+     * Closest neighbours: [TargetingSource] names the stack object itself (not its source), and
+     * [TargetController] the target's controller (a player, not a permanent). Resolution-only;
+     * needs the game state, so executors read it through the state-aware resolver.
+     */
+    @SerialName("SourceOfAbility")
+    @Serializable
+    data class SourceOfAbility(val ability: SingleEntity = ContextTarget(0)) : SingleEntity {
+        override val description: String = "the permanent ${ability.description} came from"
+    }
+
+    /**
      * DAMAGE SOURCE: the object that dealt the damage of a deals-damage trigger — "it" in "whenever
      * equipped creature deals combat damage to a player, you may sacrifice it" (Ogre-Head Helm).
      * Only meaningful inside a [com.wingedsheep.sdk.scripting.EventPattern.DealsDamageEvent]
