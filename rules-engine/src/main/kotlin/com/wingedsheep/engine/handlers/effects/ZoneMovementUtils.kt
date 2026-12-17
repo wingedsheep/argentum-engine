@@ -610,6 +610,7 @@ object ZoneMovementUtils {
             // already its printed self, and a new object must not inherit a stale revert.
             .without<com.wingedsheep.engine.state.components.identity.RevertCopyAtEndOfTurnComponent>()
             .without<com.wingedsheep.engine.state.components.identity.RevertCopyAtNextEndStepComponent>()
+            .without<com.wingedsheep.engine.state.components.identity.RevertCopyWhenTurnedFaceDownComponent>()
             .without<com.wingedsheep.engine.state.components.identity.RevertCopyAtYourNextTurnComponent>()
             .without<com.wingedsheep.engine.state.components.identity.CopyWhileAttachedComponent>()
             // The Ring-bearer designation is tied to the permanent; a permanent that leaves the

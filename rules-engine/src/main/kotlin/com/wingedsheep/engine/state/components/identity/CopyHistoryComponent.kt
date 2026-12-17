@@ -30,11 +30,11 @@ fun ComponentContainer.recordCopyLayer(
     attachmentId: EntityId? = null,
 ): ComponentContainer {
     // A later permanent layer can never expose any earlier identity; discard its shadowed history.
-    if (duration !in setOf(Duration.EndOfTurn, Duration.UntilNextEndStep,
-            Duration.UntilYourNextTurn, Duration.WhileSourceAttachedToAffected, Duration.WhileSourceAttached)) {
+    if (duration !in setOf(Duration.EndOfTurn, Duration.UntilNextEndStep, Duration.UntilYourNextTurn,
+            Duration.WhileSourceAttachedToAffected, Duration.WhileSourceAttached, Duration.UntilTurnedFaceDown)) {
         return without<CopyHistoryComponent>().without<RevertCopyAtEndOfTurnComponent>()
             .without<RevertCopyAtNextEndStepComponent>().without<RevertCopyAtYourNextTurnComponent>()
-            .without<CopyWhileAttachedComponent>()
+            .without<CopyWhileAttachedComponent>().without<RevertCopyWhenTurnedFaceDownComponent>()
     }
     val existing = get<CopyHistoryComponent>()
     val current = ownCardUnderTextExchange() ?: get<FlippedComponent>()?.unflippedCard ?: get<CardComponent>() ?: return this
@@ -46,6 +46,7 @@ fun ComponentContainer.recordCopyLayer(
             has<RevertCopyAtNextEndStepComponent>() -> Duration.UntilNextEndStep
             has<RevertCopyAtYourNextTurnComponent>() -> Duration.UntilYourNextTurn
             has<CopyWhileAttachedComponent>() -> Duration.WhileSourceAttachedToAffected
+            has<RevertCopyWhenTurnedFaceDownComponent>() -> Duration.UntilTurnedFaceDown
             else -> null
         }
         if (previousDuration != null && currentCopy?.originalCardComponent != null) {

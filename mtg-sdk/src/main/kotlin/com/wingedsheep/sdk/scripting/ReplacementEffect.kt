@@ -2728,8 +2728,11 @@ data class ReplaceLifePaymentWithLibraryExile(
  * @param duration How long the copy lasts. [Duration.Permanent] (default) is every Clone;
  *                   [Duration.EndOfTurn] is "you may have it become a copy of any creature on the
  *                   battlefield until end of turn" (Cursed Mirror) — at cleanup the permanent reverts
- *                   to its printed self, riders (the granted haste) included. No other duration is
- *                   supported.
+ *                   to its printed self, riders (the granted haste) included.
+ *                   [Duration.UntilTurnedFaceDown] is "until this creature is turned face down, it
+ *                   becomes a copy of that creature" (Vesuvan Shapeshifter): the copy ends as the
+ *                   permanent turns face down, so it is face down as its own card and can be turned
+ *                   up for its own morph cost. No other duration is supported.
  * @param copyOf When non-null, the entrant copies **this one object** instead of a candidate its
  *                   controller chooses as it enters — "the next time one or more creatures or
  *                   planeswalkers enter this turn, they enter as copies of the chosen creature"
@@ -2763,6 +2766,18 @@ data class ReplaceLifePaymentWithLibraryExile(
  *                   (`Conditions.SourceWasEmbalmed`). A holding clause is layered over [exceptions]
  *                   and becomes part of the copy's copiable values (CR 707.9b) like any other
  *                   exception; a failing one changes nothing. Not allowed with [copyOf].
+ * @param alsoAsTurnedFaceUp When true, the same copy choice is also made **as the permanent is turned
+ *                   face up** — "As this creature enters or is turned face up, you may choose another
+ *                   creature on the battlefield. If you do, until this creature is turned face down,
+ *                   it becomes a copy of that creature" (Vesuvan Shapeshifter). Like
+ *                   [EntersWithChoice.alsoAsTurnedFaceUp], both halves are one replacement effect
+ *                   (CR 614.1c / 614.1e): the turn-up choice doesn't use the stack, is made however
+ *                   the permanent was turned face up, and the permanent becomes the copy without
+ *                   entering — the copied creature's enters abilities don't apply, its "when this is
+ *                   turned face up" abilities do. A permanent entering face down chooses nothing until
+ *                   it's turned face up. Requires the classic as-enters choice from the battlefield:
+ *                   no [copyOf], [condition], [conditionalExceptions], [entersWithCounters],
+ *                   [tappedIfCopied], [exileCopiedCard] or [filterByTotalManaSpent].
  */
 @SerialName("EntersAsCopy")
 @Serializable
@@ -2786,20 +2801,29 @@ data class EntersAsCopy(
     val copyOf: EffectTarget? = null,
     val condition: Condition? = null,
     val conditionalExceptions: List<ConditionalCopyExceptions> = emptyList(),
+    val alsoAsTurnedFaceUp: Boolean = false,
     override val appliesTo: EventPattern = EventPattern.ZoneChangeEvent(
         filter = GameObjectFilter.Any,
         to = Zone.BATTLEFIELD
     )
 ) : ReplacementEffect {
     init {
+        require(!alsoAsTurnedFaceUp || (copyOf == null && condition == null && conditionalExceptions.isEmpty() &&
+            entersWithCounters.isEmpty() && !tappedIfCopied && !exileCopiedCard && !filterByTotalManaSpent &&
+            copyFromZone == Zone.BATTLEFIELD)) {
+            "EntersAsCopy(alsoAsTurnedFaceUp = true) is the classic as-enters choice from the battlefield; " +
+                "it can't take copyOf, condition, conditionalExceptions, entersWithCounters, tappedIfCopied, " +
+                "exileCopiedCard, filterByTotalManaSpent or another copyFromZone"
+        }
         require(copyOf == null || conditionalExceptions.isEmpty()) {
             "EntersAsCopy(copyOf = …) is a granted copy; it has no entrant-relative conditional exceptions"
         }
         require(copyOf == null || condition == null) {
             "EntersAsCopy(copyOf = …) is a granted copy; gate the grant, not the copy, with a condition"
         }
-        require(duration == Duration.Permanent || duration == Duration.EndOfTurn) {
-            "EntersAsCopy supports only Permanent or EndOfTurn durations, got $duration"
+        require(duration == Duration.Permanent || duration == Duration.EndOfTurn ||
+            duration == Duration.UntilTurnedFaceDown) {
+            "EntersAsCopy supports only Permanent, EndOfTurn or UntilTurnedFaceDown durations, got $duration"
         }
         require(copyOf == null || (!optional && copyFromZone == Zone.BATTLEFIELD &&
             !filterByTotalManaSpent && !exileCopiedCard)) {
@@ -2820,6 +2844,11 @@ data class EntersAsCopy(
         val lead = if (copyOf != null) {
             val copied = if (copyOf is EffectTarget.SpecificEntity) "the chosen object" else copyOf.description
             "each ${entrants ?: "permanent"} entering enters ${tappedWord}as a copy of $copied"
+        } else if (alsoAsTurnedFaceUp || duration == Duration.UntilTurnedFaceDown) {
+            val moment = if (alsoAsTurnedFaceUp) "enters or is turned face up" else "enters"
+            val verb = if (optional) "you may choose" else "choose"
+            val until = if (duration == Duration.UntilTurnedFaceDown) "until $subject is turned face down, " else ""
+            "As $subject $moment, $verb another $filterDesc on the battlefield. If you do, ${until}it becomes a copy of that ${filterDesc.lowercase()}"
         } else if (duration == Duration.EndOfTurn) {
             val who = if (optional) "you may have it" else "it"
             // "Becomes a copy … until end of turn" is printed on non-creatures (Cursed Mirror).

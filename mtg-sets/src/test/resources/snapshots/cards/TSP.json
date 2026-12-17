@@ -7381,6 +7381,99 @@
     "colorIdentityOverride": []
 }
 
+// Vesuvan Shapeshifter
+{
+    "name": "Vesuvan Shapeshifter",
+    "manaCost": "{3}{U}{U}",
+    "typeLine": "Creature — Shapeshifter",
+    "oracleText": "As this creature enters or is turned face up, you may choose another creature on the battlefield. If you do, until this creature is turned face down, it becomes a copy of that creature, except it has \"At the beginning of your upkeep, you may turn this creature face down.\"\nMorph {1}{U} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 0
+    },
+    "keywordAbilities": [
+        {
+            "type": "Morph",
+            "morphCost": {
+                "type": "PayAtom",
+                "atom": {
+                    "type": "AtomMana",
+                    "cost": "{1}{U}"
+                }
+            }
+        }
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "EntersAsCopy",
+                "exceptions": {
+                    "addedTriggeredAbilities": [
+                        {
+                            "id": "Vesuvan Shapeshifter:1",
+                            "trigger": {
+                                "type": "StepEvent",
+                                "step": "UPKEEP"
+                            },
+                            "binding": "ANY",
+                            "effect": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.MayDecide",
+                                    "sourceRequiredZone": "Battlefield"
+                                },
+                                "then": {
+                                    "type": "TurnFaceDown",
+                                    "target": "Self"
+                                },
+                                "descriptionOverride": "At the beginning of your upkeep, you may turn this creature face down."
+                            },
+                            "descriptionOverride": "At the beginning of your upkeep, you may turn this creature face down."
+                        }
+                    ]
+                },
+                "duration": "UntilTurnedFaceDown",
+                "alsoAsTurnedFaceUp": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "90",
+        "rarity": "RARE",
+        "artist": "Quinton Hoover",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/5/458031cc-238d-45f0-9a81-b52e82286e0f.jpg?1783943237",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Vesuvan Shapeshifter copies exactly what is printed on the creature it's copying and nothing else (unless it's copying a creature that's copying something else or that's a token; see below). It doesn't copy whether a creature is tapped or untapped, whether it has any counters on it or Auras and/or Equipment attached to it, or any non-copy effects that changed its power, toughness, types, color, and so on. Most notably, if it copies a creature that's not normally a creature, it won't be a creature."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If a copied creature has {X} in its mana cost, X is 0."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If a copied creature is copying something else, Vesuvan Shapeshifter uses the copiable values of that creature. In most cases, Vesuvan Shapeshifter will copy whatever that creature is copying."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If a copied creature is a token that isn't a copy of something else, Vesuvan Shapeshifter copies the original characteristics of that token as stated by the effect that created it. Vesuvan Shapeshifter isn't a token in this case."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Any enters-the-battlefield abilities of the copied creature will trigger if Vesuvan Shapeshifter is entering the battlefield. Any \"As [this creature] enters the battlefield\" or \"[This creature] enters the battlefield with\" abilities of the copied creature will also work. If a Vesuvan Shapeshifter becomes a copy of a creature after it's already on the battlefield, these abilities won't apply as Vesuvan Shapeshifter becomes a copy since it's not entering the battlefield; instead, any \"As [this creature] is turned face up\" or \"When [this creature] is turned face up\" abilities will apply."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If something copies Vesuvan Shapeshifter, the new copy will also have the triggered ability to turn it face down. However, once face-down, it won't have Vesuvan Shapeshifter's morph ability, so it can't be turned face up unless whatever it's copying also has a morph ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Viashino Bladescout
 {
     "name": "Viashino Bladescout",

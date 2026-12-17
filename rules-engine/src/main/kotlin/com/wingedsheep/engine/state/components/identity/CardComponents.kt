@@ -233,6 +233,15 @@ data object RevertCopyAtEndOfTurnComponent : Component
 data object RevertCopyAtNextEndStepComponent : Component
 
 /**
+ * Marks a permanent whose current copy identity lasts "until this creature is turned face down"
+ * (`Duration.UntilTurnedFaceDown` — Vesuvan Shapeshifter). `TurnFaceDownExecutor` expires that
+ * copy layer as the permanent turns face down, before it reads the turn-up data, and drops the
+ * marker.
+ */
+@Serializable
+data object RevertCopyWhenTurnedFaceDownComponent : Component
+
+/**
  * Marks a permanent whose current copy identity lasts "until your next turn" — reverted to its
  * pre-copy [CardComponent] after the untap step of [playerId]'s next turn, the same hook every
  * other `Duration.UntilYourNextTurn` effect expires on

@@ -12,7 +12,6 @@ import com.wingedsheep.engine.handlers.effects.TurnedFaceUpChoice
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.ExileCounteredSpellInstead
 import com.wingedsheep.sdk.scripting.effects.Effect
 import kotlinx.serialization.Serializable
@@ -83,7 +82,9 @@ data class PendingReplacementRider(
     val targets: List<ChosenTarget> = emptyList(),
     val namedTargets: Map<String, ChosenTarget> = emptyMap(),
     val boundObjects: List<CapturedObjectBinding> = emptyList(),
-    val turnedFaceUpChoice: EntersWithChoice? = null,
+    val turnedFaceUpChoice: com.wingedsheep.sdk.scripting.ReplacementEffect? = null,
+    /** A turned-face-up copy choice's [com.wingedsheep.engine.core.TurnFaceUpEvent], held until it's answered ([TurnedFaceUpChoice.park]). */
+    val heldTurnUp: com.wingedsheep.engine.core.TurnFaceUpEvent? = null,
 ) {
     init {
         require(listOf(effect != null, chooseEnteringAttackTarget, turnedFaceUpChoice != null).count { it } == 1) {
@@ -127,7 +128,7 @@ object ReplacementRiders {
             val result = if (rider.chooseEnteringAttackTarget) {
                 EnteringAttackChoice.ask(current, rider.subjectId, rider.controllerId)
             } else if (turnedFaceUpChoice != null) {
-                TurnedFaceUpChoice.ask(current, rider.subjectId, rider.controllerId, turnedFaceUpChoice)
+                TurnedFaceUpChoice.ask(current, rider.subjectId, rider.controllerId, turnedFaceUpChoice, rider.heldTurnUp)
             } else execute(current.copy(activeReplacementChain = rider.replacementChain ?: previousChain),
                 checkNotNull(rider.effect), contextFor(current, rider))
             events += result.events

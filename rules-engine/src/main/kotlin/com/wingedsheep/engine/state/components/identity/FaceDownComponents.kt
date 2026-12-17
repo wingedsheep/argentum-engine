@@ -188,5 +188,5 @@ data class FaceDownModeComponent(
 data class TurnsFaceUpInsteadComponent(
     val faceUpStatics: com.wingedsheep.engine.mechanics.layers.ContinuousEffectSourceComponent? = null,
     val faceUpReplacements: com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent? = null,
-    val faceUpChoice: com.wingedsheep.sdk.scripting.EntersWithChoice? = null,
+    val faceUpChoice: com.wingedsheep.sdk.scripting.ReplacementEffect? = null,
 ) : Component

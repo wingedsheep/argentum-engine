@@ -135,15 +135,18 @@ object EffectCopyEntry {
             copiedCardDefinitionId = target.cardDefinitionId, originalCardComponent = original)), choice.replacement.duration) }
     }
 
-    /** [original] as a copy of [choice]'s copied object, its "except …" riders applied (CR 707.9b). */
-    fun copiedIdentity(original: CardComponent, choice: EntryCopyChoice): CardComponent? {
-        val target = choice.copiedCard ?: return null
-        val r = choice.replacement
-        val exceptions = r.exceptions.over(com.wingedsheep.sdk.scripting.effects.CopyExceptions(
+    /** Every "except …" rider of [r] as one [com.wingedsheep.sdk.scripting.effects.CopyExceptions] (CR 707.9b). */
+    fun exceptionsOf(r: EntersAsCopy): com.wingedsheep.sdk.scripting.effects.CopyExceptions =
+        r.exceptions.over(com.wingedsheep.sdk.scripting.effects.CopyExceptions(
             nameOverride = r.nameOverride, addedKeywords = r.additionalKeywords.toSet(),
             addedSubtypes = r.additionalSubtypes.map { com.wingedsheep.sdk.core.Subtype(it) }.toSet(),
             addedColors = r.additionalColors, powerOverride = r.powerOverride, toughnessOverride = r.toughnessOverride,
         ))
+
+    /** [original] as a copy of [choice]'s copied object, its "except …" riders applied (CR 707.9b). */
+    fun copiedIdentity(original: CardComponent, choice: EntryCopyChoice): CardComponent? {
+        val target = choice.copiedCard ?: return null
+        val exceptions = exceptionsOf(choice.replacement)
         return CopyExceptionApplier.apply(target.copy(ownerId = original.ownerId,
             isDoubleFaced = original.isDoubleFaced), exceptions,
             copierColors = original.colors, copierStats = original.baseStats)
@@ -151,8 +154,14 @@ object EffectCopyEntry {
 
     /**
      * Mark an as-enters copy that lasts only "until end of turn" (Cursed Mirror) with the cleanup
-     * revert marker the group copy effects already use; a permanent copy is left untagged.
+     * revert marker the group copy effects already use, and one that lasts "until this creature is
+     * turned face down" (Vesuvan Shapeshifter) with the marker turning face down reads; a permanent
+     * copy is left untagged.
      */
-    fun tagCopyDuration(container: ComponentContainer, duration: Duration): ComponentContainer =
-        if (duration == Duration.EndOfTurn) container.with(RevertCopyAtEndOfTurnComponent) else container
+    fun tagCopyDuration(container: ComponentContainer, duration: Duration): ComponentContainer = when (duration) {
+        Duration.EndOfTurn -> container.with(RevertCopyAtEndOfTurnComponent)
+        Duration.UntilTurnedFaceDown ->
+            container.with(com.wingedsheep.engine.state.components.identity.RevertCopyWhenTurnedFaceDownComponent)
+        else -> container
+    }
 }

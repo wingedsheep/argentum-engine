@@ -131,6 +131,19 @@ sealed interface Duration {
     }
 
     /**
+     * Effect lasts until the affected permanent is turned face down — "until this creature is
+     * turned face down, it becomes a copy of that creature" (Vesuvan Shapeshifter). It ends the
+     * moment the permanent turns face down, before its face-down characteristics (and the morph
+     * cost it can be turned up for) are read, so the permanent is face down as its own card. Only
+     * a copy effect ([com.wingedsheep.sdk.scripting.EntersAsCopy.duration]) honours it.
+     */
+    @SerialName("UntilTurnedFaceDown")
+    @Serializable
+    data object UntilTurnedFaceDown : Duration {
+        override val description = "until it's turned face down"
+    }
+
+    /**
      * Effect lasts until end of combat.
      * Example: Fog effects, combat tricks
      */

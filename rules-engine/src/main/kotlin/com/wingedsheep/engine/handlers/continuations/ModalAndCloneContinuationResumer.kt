@@ -49,6 +49,7 @@ class ModalAndCloneContinuationResumer(
         resumer(com.wingedsheep.engine.core.DevourEnteringTokenContinuation::class, ::resumeDevourEnteringToken),
         resumer(com.wingedsheep.engine.core.EnteringAttackChoiceContinuation::class, ::resumeEnteringAttackChoice),
         resumer(com.wingedsheep.engine.core.TurnedFaceUpChoiceContinuation::class, ::resumeTurnedFaceUpChoice),
+        resumer(com.wingedsheep.engine.core.TurnedFaceUpCopyContinuation::class, ::resumeTurnedFaceUpCopy),
         resumer(CloneAuraEntryContinuation::class, ::resumeCloneAuraEntry),
         resumer(CloneEntersContinuation::class, ::resumeCloneEnters),
         resumer(MutateMergeContinuation::class, ::resumeMutateMerge),
@@ -151,6 +152,24 @@ class ModalAndCloneContinuationResumer(
                 state, continuation.entityId, modeId, services.cardRegistry),
             emptyList(),
         )
+    }
+
+    /**
+     * Make the permanent the copy its controller chose as it was turned face up, or leave it its
+     * own card on a decline — [com.wingedsheep.engine.handlers.effects.TurnedFaceUpChoice.answerCopy].
+     */
+    private fun resumeTurnedFaceUpCopy(
+        state: GameState, continuation: com.wingedsheep.engine.core.TurnedFaceUpCopyContinuation,
+        response: DecisionResponse, checkForMore: CheckForMore,
+    ): ExecutionResult {
+        if (response !is CardsSelectedResponse) return ExecutionResult.error(state, "Expected a creature to copy")
+        val turnUp = listOfNotNull(continuation.heldTurnUp)
+        val copiedId = response.selectedCards.firstOrNull() ?: return checkForMore(state, turnUp)
+        val (next, events) = com.wingedsheep.engine.handlers.effects.TurnedFaceUpChoice.answerCopy(
+            state, continuation.entityId, continuation.controllerId, copiedId, continuation.replacement,
+            services.cardRegistry,
+        ) ?: return checkForMore(state, turnUp)
+        return checkForMore(next, events + turnUp)
     }
 
     private fun resumeCloneAuraEntry(

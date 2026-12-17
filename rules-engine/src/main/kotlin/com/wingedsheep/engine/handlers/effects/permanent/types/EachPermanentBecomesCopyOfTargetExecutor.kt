@@ -264,6 +264,9 @@ internal fun becomeCopyInPlace(
         when (duration) {
             Duration.EndOfTurn -> updated = updated.with(RevertCopyAtEndOfTurnComponent)
             Duration.UntilNextEndStep -> updated = updated.with(RevertCopyAtNextEndStepComponent)
+            Duration.UntilTurnedFaceDown -> updated = updated.with(
+                com.wingedsheep.engine.state.components.identity.RevertCopyWhenTurnedFaceDownComponent
+            )
             Duration.UntilYourNextTurn -> updated = updated.with(
                 RevertCopyAtYourNextTurnComponent(controllerId)
             )
