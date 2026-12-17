@@ -701,6 +701,16 @@ data class CapCounterPlacementThisTurn(
  * discard this card, put it onto the battlefield instead of putting it into your graveyard".
  * `NotCycled` exempts the cycling-cost discard: Abandoned Sarcophagus's "if a card that has cycling
  * would be put into your graveyard from anywhere and it wasn't cycled, exile it instead".
+ *
+ * ## "You may … instead"
+ *
+ * [optional] makes the redirect a choice: "If this permanent would be put into a graveyard, you may
+ * put it on top of its owner's library instead" (Pulmonic Sliver, granted to every Sliver with the
+ * static `GrantReplacementEffect`). "You" — the controller of the permanent that has the
+ * replacement — answers as the event would happen, whatever moved the permanent (a spell, a
+ * sacrifice cost, a state-based action); declining leaves the event to any other replacement that
+ * applies. Only a permanent's departure from the battlefield can ask, so an optional redirect must
+ * name `from = Zone.BATTLEFIELD`.
  */
 @SerialName("RedirectZoneChange")
 @Serializable
@@ -711,9 +721,13 @@ data class RedirectZoneChange(
     val selfOnly: Boolean = false,
     val placement: ZonePlacement = ZonePlacement.Default,
     val reveal: Boolean = false,
-    val requiredCause: ZoneChangeCause = ZoneChangeCause.Any
+    val requiredCause: ZoneChangeCause = ZoneChangeCause.Any,
+    override val optional: Boolean = false
 ) : ReplacementEffect {
     init {
+        require(!optional || (appliesTo as? EventPattern.ZoneChangeEvent)?.from == Zone.BATTLEFIELD) {
+            "An optional RedirectZoneChange must apply to a departure from the battlefield (from = Zone.BATTLEFIELD)"
+        }
         require(placement in REDIRECT_PLACEMENTS) {
             "RedirectZoneChange.placement must be one of $REDIRECT_PLACEMENTS, was $placement"
         }
@@ -729,6 +743,7 @@ data class RedirectZoneChange(
                 append("If a spell or ability an opponent controls causes you to discard this card, ")
             ZoneChangeCause.NotCycled -> append("If ${appliesTo.description} and it wasn't cycled, ")
         }
+        if (optional) append("you may ")
         if (reveal) append("reveal it and ")
         if (placement == ZonePlacement.Shuffled) {
             append("shuffle it into its owner's library instead")

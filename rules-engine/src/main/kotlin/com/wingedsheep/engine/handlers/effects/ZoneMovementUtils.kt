@@ -109,7 +109,16 @@ data class ZoneChangeRedirectResult(
     val linkSourceId: EntityId? = null,
     val libraryPlacement: LibraryPlacement? = null,
     val reveal: Boolean = false,
-    val riderTiming: ReplacementRiderTiming = ReplacementRiderTiming.WITH_REPLACEMENT
+    val riderTiming: ReplacementRiderTiming = ReplacementRiderTiming.WITH_REPLACEMENT,
+    /**
+     * An optional replacement ("you may … instead") that applies but has no answer yet: this
+     * result reads it as declined, and the mover records the question
+     * ([com.wingedsheep.engine.replacement.OptionalReplacements.note]) so the action is asked and
+     * replayed.
+     */
+    val unaskedOptional: com.wingedsheep.engine.replacement.OptionalReplacementQuestion? = null,
+    /** This redirect is an optional replacement its chooser accepted. */
+    val acceptedOptional: Boolean = false
 ) {
     /** The redirect's library placement when it sends the card to [zone]'s library, else null. */
     fun libraryPlacementFor(zone: Zone): LibraryPlacement? =
@@ -968,6 +977,11 @@ object ZoneMovementUtils {
      *        would exist on the battlefield ([EntryCharacteristics.wouldBeCreature], CR 614.12) —
      *        a manifested noncreature card is, a Heliod short of devotion isn't. Asked at most once,
      *        and only by a replacement that filters on creature-ness; null reads the printed type line.
+     * @param frozenOwnGrants For a permanent leaving the battlefield as part of a simultaneous
+     *        event moved one object at a time: the replacement effects other permanents granted it
+     *        just before the event ([com.wingedsheep.engine.event.LookBackGrants.ownGrantedReplacements]).
+     *        They are its abilities for this event even if their granter has already moved. Null
+     *        reads them off [battlefieldSourceState].
      */
     fun checkZoneChangeRedirect(
         state: GameState,
@@ -976,7 +990,8 @@ object ZoneMovementUtils {
         toZone: Zone,
         battlefieldSourceState: GameState = state,
         predicateEvaluator: PredicateEvaluator,
-        entersAsCreature: (() -> Boolean)? = null
+        entersAsCreature: (() -> Boolean)? = null,
+        frozenOwnGrants: List<com.wingedsheep.sdk.scripting.ReplacementEffect>? = null
     ): ZoneChangeRedirectResult {
         val container = state.getEntity(entityId) ?: return ZoneChangeRedirectResult(toZone)
         val enteringIsCreature = entersAsCreature?.takeIf { toZone == Zone.BATTLEFIELD }?.let { lazy(it) }
@@ -1050,6 +1065,42 @@ object ZoneMovementUtils {
             }
         }
 
+        // "You may … instead" (Pulmonic Sliver) — weighed before the mandatory replacements below,
+        // because the affected object's controller chooses which replacement applies first: a yes
+        // replaces the event, a no leaves it to the others.
+        var unasked: com.wingedsheep.engine.replacement.OptionalReplacementQuestion? = null
+        if (fromZone == Zone.BATTLEFIELD) {
+            for (candidate in optionalRedirects(state, entityId, battlefieldSourceState, frozenOwnGrants)) {
+                val (effect, chooserId, sourceId) = candidate
+                val event = effect.appliesTo as? com.wingedsheep.sdk.scripting.EventPattern.ZoneChangeEvent ?: continue
+                if (event.to != null && event.to != toZone) continue
+                if (event.from != null && event.from != fromZone) continue
+                if (!matchesZoneChangeFilter(state, entityId, container, event.filter, chooserId, battlefieldSourceState, sourceId, enteringIsCreature)) continue
+                if (!causeSatisfied(state, entityId, container, effect.requiredCause)) continue
+                val ref = state.objectRef(entityId) ?: continue
+                when (state.replacementChoices.answerFor(ref)) {
+                    true -> return acceptedOptional(state, entityId, effect, null)
+                    false -> {}
+                    null -> if (unasked == null) unasked = optionalQuestion(state, entityId, chooserId, sourceId, toZone, effect)
+                }
+            }
+        }
+        val mandatory = mandatoryRedirect(state, entityId, container, fromZone, toZone, battlefieldSourceState, predicateEvaluator, enteringIsCreature, frozenOwnGrants)
+        return if (unasked == null) mandatory else mandatory.copy(unaskedOptional = unasked)
+    }
+
+    /** [checkZoneChangeRedirect]'s mandatory replacements, from the finality counter on. */
+    private fun mandatoryRedirect(
+        state: GameState,
+        entityId: EntityId,
+        container: ComponentContainer,
+        fromZone: Zone?,
+        toZone: Zone,
+        battlefieldSourceState: GameState,
+        predicateEvaluator: PredicateEvaluator,
+        enteringIsCreature: Lazy<Boolean>?,
+        frozenOwnGrants: List<com.wingedsheep.sdk.scripting.ReplacementEffect>?
+    ): ZoneChangeRedirectResult {
         // Check for finality counter — if a permanent with a finality counter
         // would die (go from battlefield to graveyard), exile it instead.
         if (fromZone == Zone.BATTLEFIELD && toZone == Zone.GRAVEYARD) {
@@ -1068,15 +1119,21 @@ object ZoneMovementUtils {
 
         for (permanentId in battlefieldSourceState.getBattlefield()) {
             val permContainer = battlefieldSourceState.getEntity(permanentId) ?: continue
-            val replacementComponent = battlefieldSourceState.activeReplacementSource(permanentId) ?: continue
+            // The moving permanent's own granted abilities as they stood before a simultaneous
+            // event, when its mover froze them (the granter may have left in that same event).
+            val replacementEffects = if (permanentId == entityId && fromZone == Zone.BATTLEFIELD && frozenOwnGrants != null) {
+                printedReplacements(battlefieldSourceState, permanentId) + frozenOwnGrants
+            } else battlefieldSourceState.activeReplacementSource(permanentId)?.replacementEffects ?: continue
             // "You" is the source's controller as it is now — a stolen Kalitas shields its new
             // controller's opponents' creatures (layer 2), not its owner's.
             val sourceControllerId = battlefieldSourceState.projectedState.getController(permanentId)
                 ?: permContainer.get<ControllerComponent>()?.playerId ?: continue
 
-            for (effect in replacementComponent.replacementEffects) {
+            for (effect in replacementEffects) {
                 when (effect) {
                     is RedirectZoneChange -> {
+                        // An optional one was weighed before any mandatory replacement.
+                        if (effect.optional) continue
                         // A printed selfOnly redirect is the moving card's own ability and is handled
                         // above via SelfZoneRedirectComponent (in every zone). One a permanent holds
                         // here is a granted one (GrantReplacementEffect — "All Slivers have 'If this
@@ -1148,7 +1205,7 @@ object ZoneMovementUtils {
         // instead …'" — Elemental Expressionist), so it redirects only the holder itself.
         for (grant in state.grantedReplacementEffects) {
             val effect = grant.replacement
-            if (effect !is RedirectZoneChange) continue
+            if (effect !is RedirectZoneChange || effect.optional) continue
             if (effect.selfOnly && grant.entityId != entityId) continue
 
             val event = effect.appliesTo
@@ -1166,6 +1223,89 @@ object ZoneMovementUtils {
         }
 
         return ZoneChangeRedirectResult(toZone)
+    }
+
+    /**
+     * The optional zone-change replacements that could apply to [entityId] leaving the battlefield,
+     * each with the player who chooses ("you": the controller of the permanent that has it) and
+     * the permanent that has it (null for a resolved grant). Its own granted abilities are read
+     * from [frozenOwnGrants] when the mover froze them before a simultaneous event: a Sliver dying
+     * in the same wipe as the Pulmonic Sliver that grants it still has the ability.
+     */
+    private fun optionalRedirects(
+        state: GameState,
+        entityId: EntityId,
+        battlefieldSourceState: GameState,
+        frozenOwnGrants: List<com.wingedsheep.sdk.scripting.ReplacementEffect>?
+    ): List<Triple<RedirectZoneChange, EntityId, EntityId?>> {
+        val found = mutableListOf<Triple<RedirectZoneChange, EntityId, EntityId?>>()
+        for (permanentId in battlefieldSourceState.getBattlefield()) {
+            val effects = if (permanentId == entityId && frozenOwnGrants != null) {
+                printedReplacements(battlefieldSourceState, permanentId) + frozenOwnGrants
+            } else battlefieldSourceState.activeReplacementSource(permanentId)?.replacementEffects ?: continue
+            val chooser = battlefieldSourceState.projectedState.getController(permanentId)
+                ?: battlefieldSourceState.getEntity(permanentId)?.get<ControllerComponent>()?.playerId ?: continue
+            for (effect in effects) {
+                if (effect !is RedirectZoneChange || !effect.optional) continue
+                if (effect.selfOnly && permanentId != entityId) continue
+                found += Triple(effect, chooser, permanentId)
+            }
+        }
+        for (grant in state.grantedReplacementEffects) {
+            val effect = grant.replacement as? RedirectZoneChange ?: continue
+            if (!effect.optional || (effect.selfOnly && grant.entityId != entityId)) continue
+            found += Triple(effect, grant.controllerId, null)
+        }
+        return found
+    }
+
+    /** [permanentId]'s printed replacement effects, while it has its abilities. */
+    private fun printedReplacements(state: GameState, permanentId: EntityId): List<com.wingedsheep.sdk.scripting.ReplacementEffect> {
+        val printed = state.getEntity(permanentId)
+            ?.get<com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent>()
+            ?: return emptyList()
+        if (state.projectedState.hasLostAllAbilities(permanentId) || state.projectedState.isFaceDown(permanentId)) return emptyList()
+        return printed.replacementEffects
+    }
+
+    private fun optionalQuestion(
+        state: GameState,
+        entityId: EntityId,
+        chooserId: EntityId,
+        sourceId: EntityId?,
+        toZone: Zone,
+        effect: RedirectZoneChange
+    ): com.wingedsheep.engine.replacement.OptionalReplacementQuestion? {
+        val ref = state.objectRef(entityId) ?: return null
+        val instead = when {
+            effect.newDestination == Zone.LIBRARY && effect.placement == com.wingedsheep.sdk.scripting.effects.ZonePlacement.Bottom ->
+                "put it on the bottom of its owner's library"
+            effect.newDestination == Zone.LIBRARY && effect.placement == com.wingedsheep.sdk.scripting.effects.ZonePlacement.Shuffled ->
+                "shuffle it into its owner's library"
+            effect.newDestination == Zone.LIBRARY -> "put it on top of its owner's library"
+            effect.newDestination == Zone.HAND -> "put it into its owner's hand"
+            else -> "put it into ${effect.newDestination.displayName}"
+        }
+        return com.wingedsheep.engine.replacement.OptionalReplacementQuestion(ref, chooserId, sourceId, toZone, instead)
+    }
+
+    private fun acceptedOptional(
+        state: GameState,
+        entityId: EntityId,
+        effect: RedirectZoneChange,
+        unasked: com.wingedsheep.engine.replacement.OptionalReplacementQuestion?
+    ): ZoneChangeRedirectResult {
+        val placement = ZoneChangeRedirectResult.libraryPlacementOf(effect.placement)
+            ?: if (effect.newDestination == Zone.LIBRARY)
+                com.wingedsheep.engine.replacement.OptionalReplacements.libraryPlacement(state, entityId)
+            else null
+        return ZoneChangeRedirectResult(
+            effect.newDestination,
+            libraryPlacement = placement,
+            reveal = effect.reveal,
+            unaskedOptional = unasked,
+            acceptedOptional = true
+        )
     }
 
     /**

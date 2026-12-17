@@ -27,7 +27,7 @@ class ContinuationResumerCoverageTest : FunSpec({
     test("every AnswerContinuation has a registered resumer") {
         val discovered = findLeafSealedSubclasses(AnswerContinuation::class)
         check(discovered.size > 100) { "walker found only ${discovered.size} AnswerContinuation types" }
-        val missing = (discovered - handler.registeredAnswerTypes())
+        val missing = (discovered - handler.registeredAnswerTypes() - STRUCTURAL_ANSWERS)
             .map { it.qualifiedName ?: it.java.name }
             .sorted()
         if (missing.isNotEmpty()) {
@@ -75,6 +75,15 @@ class ContinuationResumerCoverageTest : FunSpec({
          * `tryAutoResume`. Each entry names that code path.
          */
         private val STRUCTURAL_AUTOMATIC: Set<KClass<*>> = setOf<KClass<*>>(
+        )
+
+        /**
+         * Answers consumed before the action registry runs, by `ActionProcessor.process`: the
+         * answer replays a whole action (`OptionalReplacements`), which no resumer can do.
+         */
+        private val STRUCTURAL_ANSWERS: Set<KClass<*>> = setOf<KClass<*>>(
+            com.wingedsheep.engine.core.OptionalReplacementReplay::class,
+            com.wingedsheep.engine.core.OptionalReplacementOrderReplay::class,
         )
 
         /** Same walker as [EffectExecutorCoverageTest]. */
