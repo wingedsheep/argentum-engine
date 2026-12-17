@@ -5170,7 +5170,7 @@ Descendants' Path
 Descent into Madness
 Descent of the Dragons
 Desculpting Blast
-Desdemona, Freedom's Edge	intent: GrantEscapeEffect; polarity: GrantEscapeEffect
+Desdemona, Freedom's Edge
 Desecrated Earth
 Desecrated Tomb
 Desecration Demon	intent: AnyPlayerMayPayEffect
@@ -5735,7 +5735,7 @@ Drake Umbra
 Drake-Skull Cameo
 Drakewing Krasis
 Drakuseth, Maw of Flames
-Dralnu, Lich Lord	timing: GrantFlashbackEffect
+Dralnu, Lich Lord
 Dramatic Accusation
 Dramatic Entrance
 Dramatic Finale
@@ -7562,7 +7562,7 @@ Flash Conscription	polarity: mixed(GainControlEffect+GrantKeywordEffect+GrantTri
 Flash Counter
 Flash Flood
 Flash Thompson, Spider-Fan
-Flashback	timing: GrantFlashbackEffect
+Flashback
 Flashfires
 Flashfreeze
 Flatten
@@ -19688,7 +19688,7 @@ Song of Freyalise
 Song of Stupefaction
 Song of Totentanz
 Song-Mad Treachery
-Songcrafter Mage	intent: GrantHarmonizeEffect; polarity: GrantHarmonizeEffect
+Songcrafter Mage
 Sonic Assault
 Sonic Shrieker
 Sonorous Howlbonder
