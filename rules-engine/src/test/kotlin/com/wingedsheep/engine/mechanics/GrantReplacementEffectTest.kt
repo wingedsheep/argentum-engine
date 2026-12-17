@@ -14,6 +14,8 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantReplacementEffect
+import com.wingedsheep.sdk.scripting.ModifyStats
+import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.scripting.PreventDamage
 import com.wingedsheep.sdk.scripting.RedirectZoneChange
 import com.wingedsheep.sdk.scripting.events.Recipient
@@ -68,8 +70,14 @@ class GrantReplacementEffectTest : FunSpec({
         }
     }
 
+    val petroglyphs = card("Test Petroglyphs") {
+        manaCost = "{3}{G}"
+        typeLine = "Enchantment"
+        staticAbility { ability = ModifyStats(2, 2, GroupFilter(Filters.CreatureWithNoAbilities)) }
+    }
+
     fun driver() = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(shepherd, shrine, drone, ward))
+        registerCards(TestCards.all + listOf(shepherd, shrine, drone, ward, petroglyphs))
         initMirrorMatch(Deck.of("Forest" to 40))
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -163,5 +171,27 @@ class GrantReplacementEffectTest : FunSpec({
 
         (d.state.getEntity(mine)?.get<DamageComponent>()?.amount ?: 0) shouldBe 0
         (d.state.getEntity(theirs)?.get<DamageComponent>()?.amount ?: 0) shouldBe 1
+    }
+
+    test("a holder granted the replacement after losing its abilities keeps it") {
+        val d = driver(); val me = d.activePlayer!!
+        val sliver = d.putCreatureOnBattlefield(me, drone.name)
+
+        d.run(Effects.RemoveAllAbilities(EffectTarget.ContextTarget(0)), listOf(sliver))
+        d.putPermanentOnBattlefield(me, shrine.name)
+        d.destroy(sliver)
+
+        d.state.getLibrary(me).first() shouldBe sliver
+    }
+
+    test("a creature whose only ability is a granted replacement has an ability") {
+        val d = driver(); val me = d.activePlayer!!
+        d.putPermanentOnBattlefield(me, petroglyphs.name)
+        val sliver = d.putCreatureOnBattlefield(me, drone.name)
+        d.state.projectedState.getPower(sliver) shouldBe 3
+
+        d.putPermanentOnBattlefield(me, shrine.name)
+
+        d.state.projectedState.getPower(sliver) shouldBe 1
     }
 })

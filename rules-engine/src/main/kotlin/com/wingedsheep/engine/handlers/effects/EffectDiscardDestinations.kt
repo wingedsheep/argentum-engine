@@ -127,7 +127,7 @@ object EffectDiscardDestinations {
 
     fun prepare(state: GameState, effect: Effect, context: EffectContext,
                 cards: List<EntityId>, playerId: EntityId, zones: ZoneTransitionService): EffectResult? {
-        val entries = ActiveReplacements.all(state).filter { it.granted || !state.projectedState.hasLostAllAbilities(it.sourceId) }.filter { it.effect is OptionalEffectDiscardDestination }
+        val entries = ActiveReplacements.all(state) { it is OptionalEffectDiscardDestination }
         if (entries.isEmpty()) return null
         val hand = state.getHand(playerId)
         val causeControllerId = causeControllerOf(context)

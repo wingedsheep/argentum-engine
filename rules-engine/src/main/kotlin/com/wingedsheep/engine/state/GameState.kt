@@ -1785,6 +1785,23 @@ data class GameState(
      * memoized like [emblemStaticHolders]. Emblems are never registered in a zone, so replacement
      * read sites that walk the battlefield consult this list beside it.
      */
+    /**
+     * Whether any battlefield permanent hands out a replacement effect through a
+     * [com.wingedsheep.sdk.scripting.GrantReplacementEffect] static — read off base components, so
+     * the replacement read sites skip the projection lookup for granted ones in the common case
+     * where nothing grants any.
+     */
+    val hasReplacementEffectGrants: Boolean by lazy {
+        fun com.wingedsheep.engine.mechanics.layers.ContinuousEffectData.grantsReplacement(): Boolean =
+            modification is com.wingedsheep.engine.mechanics.layers.Modification.GrantReplacementEffect ||
+                (modification as? com.wingedsheep.engine.mechanics.layers.Modification.GrantStaticAbility)
+                    ?.holderEffects?.any { it.grantsReplacement() } == true
+        getBattlefield().any { id ->
+            entities[id]?.get<com.wingedsheep.engine.mechanics.layers.ContinuousEffectSourceComponent>()
+                ?.effects?.any { it.grantsReplacement() } == true
+        }
+    }
+
     val emblemReplacementHolders: List<EntityId> by lazy {
         val result = ArrayList<EntityId>()
         for ((id, container) in entities) {
@@ -1809,12 +1826,13 @@ data class GameState(
     fun activeReplacementSource(entityId: EntityId): com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent? {
         val component = getEntity(entityId)
             ?.get<com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent>()
+        if (component == null && !hasReplacementEffectGrants) return null
         val printed = component?.takeUnless {
             projectedState.hasLostAllAbilities(entityId) || projectedState.isFaceDown(entityId)
         }
         // A granted replacement survives a face-down holder and a removal applied before it in
         // Layer 6 (CR 613.7) — the projection already cleared the grants a later removal took.
-        val granted = projectedState.getGrantedReplacementEffects(entityId)
+        val granted = if (hasReplacementEffectGrants) projectedState.getGrantedReplacementEffects(entityId) else emptyList()
         if (granted.isEmpty()) return printed
         return com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent(
             (printed?.replacementEffects ?: emptyList()) + granted
