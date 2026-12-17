@@ -1796,7 +1796,9 @@ data class GameState(
     }
 
     /**
-     * The printed replacement effects [entityId] currently has, or null when it has none in force.
+     * The replacement effects [entityId] currently has, or null when it has none in force: its
+     * printed ones plus any a [com.wingedsheep.sdk.scripting.GrantReplacementEffect] gives it
+     * (projected, Layer 6).
      * A permanent that has lost all abilities (Humility, Infinite Coursework) or is face down
      * (CR 708.2) keeps its [com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent]
      * in base state, but none of its replacement abilities apply — so every read site that walks
@@ -1807,9 +1809,16 @@ data class GameState(
     fun activeReplacementSource(entityId: EntityId): com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent? {
         val component = getEntity(entityId)
             ?.get<com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent>()
-            ?: return null
-        if (projectedState.hasLostAllAbilities(entityId) || projectedState.isFaceDown(entityId)) return null
-        return component
+        val printed = component?.takeUnless {
+            projectedState.hasLostAllAbilities(entityId) || projectedState.isFaceDown(entityId)
+        }
+        // A granted replacement survives a face-down holder and a removal applied before it in
+        // Layer 6 (CR 613.7) — the projection already cleared the grants a later removal took.
+        val granted = projectedState.getGrantedReplacementEffects(entityId)
+        if (granted.isEmpty()) return printed
+        return com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent(
+            (printed?.replacementEffects ?: emptyList()) + granted
+        )
     }
 
     private val cachedBattlefield: List<EntityId> by lazy {

@@ -611,12 +611,14 @@ internal class EffectApplicator(
                     values.staticAbilities.add(mod.ability)
                     values.staticAbilitySourceIds.add(effect.sourceId)
                 }
+                is Modification.GrantReplacementEffect -> values.replacementEffects.add(mod.replacement)
                 is Modification.RemoveAllAbilities -> {
                     values.keywords.clear()
                     values.protectionSpares.clear()
                     values.grantedKeywordInstances.clear()
                     values.staticAbilities.clear()
                     values.staticAbilitySourceIds.clear()
+                    values.replacementEffects.clear()
                     values.manaAbilityLifeTax = 0
                     // Mana abilities survive only while every removal so far spared them: a full
                     // removal before or after "except mana abilities" takes them too.

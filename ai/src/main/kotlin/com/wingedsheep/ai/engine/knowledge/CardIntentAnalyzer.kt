@@ -5472,6 +5472,15 @@ object CardIntentAnalyzer {
         // it reads as the ability does — Urban Burgeoning's granted untap, and Bludgeon Brawl's
         // artifacts each turned into an Equipment whose "Equipped creature gets +X/+0" is a pump.
         is GrantStaticAbility -> tagsOf(static.ability)
+        // "[group] have '<replacement>'": each holder has the replacement as its own, so it reads as
+        // the same replacement printed would — and a body's shield over itself ("prevent all damage
+        // that would be dealt to this creature"), handed to every creature of ours, shields our side.
+        is com.wingedsheep.sdk.scripting.GrantReplacementEffect -> buildSet {
+            addAll(standingReplacementTags(static.replacement))
+            if (DamageShields.selfShieldValue(static.replacement) > 0.0 && grantsOnlyToOwnGroup(static.filter)) {
+                add(IntentTag.PROTECTION)
+            }
+        }
         // "You may cast creature spells as though they had flash" (Prophet of Kruphix, Vedalken
         // Orrery): a card held up and cast on the opponent's turn. A grant to every player (Quick
         // Sliver's "any player may cast Sliver spells …") is as much theirs, so reads as no plan.

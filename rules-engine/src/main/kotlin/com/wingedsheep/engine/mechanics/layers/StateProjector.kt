@@ -624,6 +624,7 @@ class StateProjector {
                 grantedKeywordInstances = v.grantedKeywordInstances,
                 staticAbilities = v.staticAbilities.toList(),
                 staticAbilitySourceIds = v.staticAbilitySourceIds.toList(),
+                replacementEffects = if (v.replacementEffects.isEmpty()) emptyList() else v.replacementEffects.toList(),
                 enchantmentRestrictions = v.enchantmentRestrictions.toList(),
                 protectionSpares = if (v.protectionSpares.isEmpty()) emptyMap() else v.protectionSpares.mapValues { it.value.toList() },
                 prohibitedKeywords = v.prohibitedKeywords,

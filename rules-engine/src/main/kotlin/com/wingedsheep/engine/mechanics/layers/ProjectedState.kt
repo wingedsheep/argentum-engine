@@ -93,6 +93,12 @@ data class ProjectedValues(
      * read date the ability by the later of holder and granter (CR 613.7a).
      */
     val staticAbilitySourceIds: List<EntityId> = emptyList(),
+    /**
+     * Replacement effects the object has through a [com.wingedsheep.sdk.scripting.GrantReplacementEffect]
+     * (Layer 6) — beside, never instead of, its printed ones. Read through
+     * [com.wingedsheep.engine.state.GameState.activeReplacementSource].
+     */
+    val replacementEffects: List<com.wingedsheep.sdk.scripting.ReplacementEffect> = emptyList(),
     val enchantmentRestrictions: List<ActiveEnchantmentRestriction> = emptyList(),
     /**
      * For each `PROTECTION_FROM_*` keyword in [keywords] held *only* by grants that spare some
@@ -598,6 +604,10 @@ class ProjectedState(
     fun getStaticAbilities(entityId: EntityId): List<com.wingedsheep.sdk.scripting.StaticAbility> =
         projectedValues[entityId]?.staticAbilities ?: emptyList()
 
+    /** See [ProjectedValues.replacementEffects]. */
+    fun getGrantedReplacementEffects(entityId: EntityId): List<com.wingedsheep.sdk.scripting.ReplacementEffect> =
+        projectedValues[entityId]?.replacementEffects ?: emptyList()
+
     /**
      * The ids of the effect sources behind [getStaticAbilities], index for index — see
      * [ProjectedValues.staticAbilitySourceIds].
@@ -767,6 +777,7 @@ internal fun buildIntermediateProjectedState(
             grantedKeywordInstances = v.grantedKeywordInstances.toMap(),
             staticAbilities = v.staticAbilities.toList(),
             staticAbilitySourceIds = v.staticAbilitySourceIds.toList(),
+            replacementEffects = if (v.replacementEffects.isEmpty()) emptyList() else v.replacementEffects.toList(),
             enchantmentRestrictions = v.enchantmentRestrictions.toList(),
             protectionSpares = if (v.protectionSpares.isEmpty()) emptyMap() else v.protectionSpares.mapValues { it.value.toList() },
             prohibitedKeywords = v.prohibitedKeywords.toSet(),

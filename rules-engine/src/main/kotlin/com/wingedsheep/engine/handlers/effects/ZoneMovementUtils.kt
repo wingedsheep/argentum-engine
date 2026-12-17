@@ -1077,10 +1077,12 @@ object ZoneMovementUtils {
             for (effect in replacementComponent.replacementEffects) {
                 when (effect) {
                     is RedirectZoneChange -> {
-                        // selfOnly redirects are the moving card's own ability and are handled
-                        // above via SelfZoneRedirectComponent (in every zone); never let them
-                        // redirect other cards passing through the battlefield source.
-                        if (effect.selfOnly) continue
+                        // A printed selfOnly redirect is the moving card's own ability and is handled
+                        // above via SelfZoneRedirectComponent (in every zone). One a permanent holds
+                        // here is a granted one (GrantReplacementEffect — "All Slivers have 'If this
+                        // permanent would …'"): it redirects only its holder leaving the battlefield,
+                        // never another card passing through.
+                        if (effect.selfOnly && (permanentId != entityId || fromZone != Zone.BATTLEFIELD)) continue
 
                         val event = effect.appliesTo
                         if (event !is com.wingedsheep.sdk.scripting.EventPattern.ZoneChangeEvent) continue
