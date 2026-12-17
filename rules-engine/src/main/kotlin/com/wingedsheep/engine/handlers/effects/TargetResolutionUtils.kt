@@ -174,10 +174,16 @@ object TargetResolutionUtils {
      */
     private fun abilitySourcePermanent(state: GameState, abilityId: EntityId): EntityId? {
         val ability = state.getEntity(abilityId) ?: return null
-        val sourceId = ability.get<ActivatedAbilityOnStackComponent>()?.sourceId
-            ?: ability.get<TriggeredAbilityOnStackComponent>()?.sourceId
-            ?: return null
-        return sourceId.takeIf { it in state.getBattlefield() }
+        val activated = ability.get<ActivatedAbilityOnStackComponent>()
+        val triggered = ability.get<TriggeredAbilityOnStackComponent>()
+        val sourceId = activated?.sourceId ?: triggered?.sourceId ?: return null
+        if (sourceId !in state.getBattlefield()) return null
+        // A source that left and came back since the ability was put on the stack is a new object
+        // (CR 400.7): it isn't the permanent whose ability this is.
+        val stamped = activated?.sourceBattlefieldTimestamp ?: triggered?.sourceBattlefieldTimestamp
+        val current = state.getEntity(sourceId)
+            ?.get<com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent>()?.timestamp
+        return sourceId.takeIf { stamped == null || stamped == current }
     }
 
     /**

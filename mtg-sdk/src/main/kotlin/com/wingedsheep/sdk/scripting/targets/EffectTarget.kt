@@ -357,7 +357,7 @@ sealed interface EffectTarget {
      *
      * Names something only while [ability] is an activated or triggered ability still on the stack
      * whose source is a permanent on the battlefield: a spell, an ability of a card in a hand or
-     * graveyard (cycling, a flashback-like activation), or an ability whose source has since left
+     * graveyard (cycling or channel from a hand, unearth or embalm from a graveyard), or an ability whose source has since left
      * the battlefield names nothing, so the effect aimed at it does nothing. Because a counter
      * removes the ability from the stack, compose the effect on the source **before** the counter:
      * `Effects.GrantStaticAbility(..., target = SourceOfAbility()) then Effects.CounterAbility()`.

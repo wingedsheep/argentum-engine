@@ -9,7 +9,6 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 
@@ -78,13 +77,7 @@ val TishanasTidebinder = card("Tishana's Tidebinder") {
         effect = Effects.If(
             condition = Conditions.EntityMatches(
                 countered,
-                GameObjectFilter(
-                    cardPredicates = listOf(
-                        CardPredicate.Or(
-                            listOf(CardPredicate.IsArtifact, CardPredicate.IsCreature, CardPredicate.IsPlaneswalker)
-                        )
-                    )
-                )
+                GameObjectFilter.Artifact or GameObjectFilter.Creature or GameObjectFilter.Planeswalker
             ),
             then = Effects.RemoveAllAbilities(countered, Duration.WhileSourceOnBattlefield("this creature")),
         ) then

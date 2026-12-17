@@ -102,6 +102,34 @@ class SourceOfAbilityTest : FunSpec({
         d.findPermanent(activator, "Source Test Pinger") shouldBe null
     }
 
+    test("a source that left and returned since the activation is a new object and is spared") {
+        val d = driver()
+        val activator = d.activePlayer!!
+        val caster = d.getOpponent(activator)
+        // Cast for real, so it enters with the entry stamp an activation records.
+        val pingerCard = d.putCardInHand(activator, "Source Test Pinger")
+        d.giveColorlessMana(activator, 1)
+        d.castSpell(activator, pingerCard).outcome shouldBe Outcome.Done
+        d.bothPass()
+        val pinger = d.findPermanent(activator, "Source Test Pinger")!!
+        d.removeSummoningSickness(pinger)
+
+        d.submit(ActivateAbility(activator, pinger, Pinger.activatedAbilities[0].id)).outcome shouldBe Outcome.Done
+        val ability = d.getTopOfStack()!!
+        // The activator flickers the Pinger in response (CR 400.7: it returns as a new object).
+        val cloudshift = d.putCardInHand(activator, "Cloudshift")
+        d.giveMana(activator, Color.WHITE, 1)
+        d.castSpell(activator, cloudshift, listOf(pinger)).outcome shouldBe Outcome.Done
+        d.bothPass()
+        d.getTopOfStack() shouldBe ability
+
+        d.respond(caster, activator, "Source Test Ruin", ability)
+
+        d.stackSize shouldBe 0
+        d.getLifeTotal(activator) shouldBe 20 // still countered
+        d.findPermanent(activator, "Source Test Pinger") shouldNotBe null
+    }
+
     test("a targeted spell has no source permanent: it is countered and nothing is destroyed") {
         val d = driver()
         val activator = d.activePlayer!!

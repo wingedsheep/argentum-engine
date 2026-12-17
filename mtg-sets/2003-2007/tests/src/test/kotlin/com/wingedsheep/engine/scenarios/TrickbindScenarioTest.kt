@@ -14,6 +14,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.PreventActivatedAbilities
 import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.core.spec.style.FunSpec
@@ -154,6 +155,8 @@ class TrickbindScenarioTest : FunSpec({
         driver.stackSize shouldBe 0
         driver.getLifeTotal(activator) shouldBe 20 // still countered
         driver.findPermanent(activator, "Trickbind Test Martyr") shouldBe null
+        // No activation lock was created for the departed source.
+        driver.state.grantedStaticAbilities.none { it.ability is PreventActivatedAbilities } shouldBe true
         // Nothing else is locked.
         driver.canActivate(activator, tinkerer) shouldBe true
     }
