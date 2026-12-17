@@ -860,9 +860,9 @@ class CostCalculator(
      * The number of cards in [playerId]'s graveyard with the same name as the spell being cast —
      * Locket of Yesterdays. CR 201.2a: one name in common is enough, so a split card in the
      * graveyard (both names, CR 709.4a) counts toward either half; [spellCard] carries only the cast
-     * face's name. A nameless spell — a face-down cast, which reaches here with a null [spellCard] —
-     * shares a name with nothing and reduces by 0. Graveyard cards have no projection, so the
-     * printed name is authoritative.
+     * face's name. A face-down spell is nameless (CR 708.2a) and never reaches here —
+     * [calculateFaceDownCost] applies only face-down modifiers — and a null or blank [spellCard]
+     * reduces by 0. Graveyard cards have no projection, so the printed name is authoritative.
      */
     private fun countGraveyardCardsSharingName(
         state: GameState,

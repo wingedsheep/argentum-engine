@@ -1,11 +1,12 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.AlternativeCostType
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.core.ManaCost
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
@@ -85,20 +86,43 @@ class LocketOfYesterdaysScenarioTest : ScenarioTestBase() {
                 priced.toString() shouldBe "{U}"
             }
 
-            test("a spell cast from the graveyard doesn't count itself (flashback)") {
-                val game = board("Think Twice", "Think Twice").build()
-                val (casting, _) = game.findCardsInGraveyard(1, "Think Twice")
-                val flashback = calculator().calculateEffectiveCost(
-                    game.state,
-                    cardRegistry.requireCard("Think Twice"),
-                    game.player1Id,
-                    fromZone = Zone.GRAVEYARD,
-                    baseCost = ManaCost.parse("{2}{U}"),
-                    spellId = casting,
+            fun flashback(game: TestGame, card: EntityId) = game.execute(
+                CastSpell(
+                    playerId = game.player1Id,
+                    cardId = card,
+                    targets = emptyList(),
+                    useAlternativeCost = true,
+                    alternativeCostType = AlternativeCostType.FLASHBACK,
                 )
-                withClue("flashback {2}{U}: only the *other* Think Twice reduces it, to {1}{U}") {
-                    flashback.genericAmount shouldBe 1
+            )
+
+            test("a spell cast from the graveyard doesn't count itself (flashback)") {
+                // The card's ruling: the spell is on the stack as its cost is determined. With a
+                // lone Think Twice in the graveyard its flashback stays {2}{U}, which two Islands
+                // can't pay — were it counting itself, it would cost {1}{U} and succeed.
+                val game = board("Think Twice").withLandsOnBattlefield(1, "Island", 2).build()
+                val casting = game.findCardsInGraveyard(1, "Think Twice").single()
+                val cast = flashback(game, casting)
+                withClue("a lone Think Twice is not reduced by itself") { cast.error shouldNotBe null }
+            }
+
+            test("flashback is reduced by the *other* same-named cards — {1}{U} with a second copy") {
+                val game = board("Think Twice", "Think Twice").withLandsOnBattlefield(1, "Island", 2).build()
+                val casting = game.findCardsInGraveyard(1, "Think Twice").first()
+                withClue("the flashback cast is offered as affordable") {
+                    game.getLegalActions(1).any { info ->
+                        val action = info.action
+                        action is CastSpell && action.cardId == casting && action.useAlternativeCost &&
+                            info.isAffordable
+                    } shouldBe true
                 }
+                val cast = flashback(game, casting)
+                withClue("flashback {2}{U} minus the other Think Twice is {1}{U}: ${cast.error}") {
+                    cast.error shouldBe null
+                }
+                game.resolveStack()
+                game.handSize(1) shouldBe 1
+                game.isInExile(1, "Think Twice") shouldBe true
             }
 
             test("a split card in the graveyard shares a name with a spell cast as either half") {
