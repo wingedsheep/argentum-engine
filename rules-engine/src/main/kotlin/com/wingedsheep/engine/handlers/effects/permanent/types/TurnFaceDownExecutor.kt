@@ -52,8 +52,8 @@ class TurnFaceDownExecutor(
         val container = state.getEntity(targetId)
             ?: return EffectResult.error(state, "Target entity not found")
 
-        // Already face down: nothing happens (CR 708.2b). A melded permanent (CR 713.7) or a
-        // double-faced one (CR 712.13) can't be turned face down either.
+        // Already face down: nothing happens (CR 708.2b). A meld card — melded or not yet melded
+        // (CR 713.7) — or a double-faced permanent (CR 712.13) can't be turned face down either.
         if (container.has<FaceDownComponent>() || container.has<MeldedComponent>() ||
             container.has<DoubleFacedComponent>()
         ) {
@@ -61,7 +61,9 @@ class TurnFaceDownExecutor(
         }
         val cardDefinitionId = container.get<CardComponent>()?.cardDefinitionId
         val cardDef = cardDefinitionId?.let { cardRegistry.getCard(it) }
-        if (cardDef != null && (cardDef.isDoubleFaced || cardDef.layout == CardLayout.MODAL_DFC)) {
+        if (cardDef != null && (cardDef.isDoubleFaced || cardDef.layout == CardLayout.MODAL_DFC) ||
+            cardDefinitionId != null && cardRegistry.isMeldPart(cardDefinitionId)
+        ) {
             return EffectResult.success(state)
         }
 
