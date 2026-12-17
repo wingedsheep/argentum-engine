@@ -30,6 +30,7 @@ import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.EmitKeywordCostPaidEventEffect
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.engine.mechanics.cost.isFreeManaPayment
+import com.wingedsheep.engine.mechanics.cost.payCostOptionLabel
 import com.wingedsheep.sdk.scripting.effects.SacrificeEffect
 import com.wingedsheep.sdk.scripting.CompelledAction
 import com.wingedsheep.engine.mechanics.CompelledActionImmunity
@@ -984,7 +985,7 @@ class PayOrSufferExecutor(
         val availableOptions = mutableListOf<Pair<Int, String>>()
         for ((index, option) in cost.options.withIndex()) {
             if (!forbidsPayment(state, payingPlayerId, option, context) && canPayCost(state, payingPlayerId, option, context)) {
-                availableOptions.add(index to option.description.replaceFirstChar { it.uppercase() })
+                availableOptions.add(index to payCostOptionLabel(option))
             }
         }
 

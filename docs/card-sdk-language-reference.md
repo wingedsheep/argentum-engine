@@ -14683,7 +14683,8 @@ riders, matching how the engine already treats e.g. City of Brass's damage durin
   cost for permanents you control". Read where a `PayOrSuffer` marked with that `keyword` resolves (`echo(…)`): the
   payer controlling an active grant answers "pay the echo cost", "pay {0}" or "don't pay" — an unaffordable echo cost
   leaves {0} and the sacrifice, a printed Echo {0} is still one yes/no — and paying {0} counts as paying the echo cost
-  (`keywordCostPaid` fires). Non-mana echo costs ("Echo—Discard a card") are waived too. Controller-scoped, gated by a
+  (`keywordCostPaid` fires). Only `echo(…)` marks its payment today, so another keyword has nothing to waive
+  until its builder sets `keyword`. Non-mana echo costs ("Echo—Discard a card") are waived too. Controller-scoped, gated by a
   `ConditionalStaticAbility` if needed, and inert on a permanent that lost all abilities. Not `FreeCyclingCosts`:
   cycling is an activation priced before it's activated, and no `Keyword`. Consulted by
   `CastPermissionUtils.hasFreeKeywordCost`. Engine test: `FreeKeywordCostsTest`.

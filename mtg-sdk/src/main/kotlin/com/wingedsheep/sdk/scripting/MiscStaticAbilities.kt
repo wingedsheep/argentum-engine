@@ -2615,7 +2615,8 @@ data object FreeCyclingCosts : StaticAbility {
  * The controller may pay {0} rather than pay the [keyword] cost of a payment that keyword's own
  * ability asks for — Thick-Skinned Goblin's "You may pay {0} rather than pay the echo cost for
  * permanents you control". The engine reads it where a [com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect]
- * whose `keyword` is [keyword] resolves, and offers the payer three answers: the printed cost, {0},
+ * whose `keyword` is [keyword] resolves — today only `echo(…)` marks its payment, so another
+ * keyword here has nothing to waive — and offers the payer three answers: the printed cost, {0},
  * or not paying (Thick-Skinned Goblin ruling, 2006-09-25). Paying {0} *is* paying that cost, so
  * "when this creature's echo cost is paid" (Shah of Naar Isle) triggers either way.
  *

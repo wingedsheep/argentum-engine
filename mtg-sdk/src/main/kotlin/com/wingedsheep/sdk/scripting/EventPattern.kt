@@ -2206,9 +2206,9 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
      * counts and a declined or unaffordable one never does.
      *
      * Binding SELF = "this creature's [keyword] cost"; ANY with a [filter] = any matching
-     * permanent's. Only keywords whose builder announces the payment
-     * ([com.wingedsheep.sdk.scripting.effects.EmitKeywordCostPaidEventEffect]) ever fire it; today
-     * that is [Keyword.ECHO].
+     * permanent's. Only keywords whose builder marks its payment with
+     * [com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect.keyword] ever fire it (the engine
+     * then announces the payment); today that is [Keyword.ECHO].
      */
     @SerialName("KeywordCostPaidEvent")
     @Serializable
