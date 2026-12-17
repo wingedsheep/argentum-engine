@@ -21748,36 +21748,6 @@ The priority groups are (CR 616.1a–f):
   Martyrs of Korlis uses `Conditions.SourceIsUntapped` for "As long as this creature is untapped, all
   damage that would be dealt to you by artifacts is dealt to this creature instead" (`redirectTo =
   EffectTarget.Self`, `source = GameObjectFilter.Artifact`).
-- `ReplaceDamageWithCounters(counterType, sacrificeThreshold = null, appliesTo = DamageEvent(recipient =
-  You), counterRecipient = DamageCounterRecipient.ReplacementHost)` — replace matching damage
-  (CR 614.1a, an "instead" effect: the damage is never dealt, so nothing that keys on damage being
-  dealt sees it) with `counterType` counters. Not a prevention effect, so it still applies to damage
-  that can't be prevented. `appliesTo` filters recipient, source, damage type and amount;
-  `counterRecipient` says where the counters land:
-  - `ReplacementHost` (default) — on the permanent that has the ability. **Force Bubble**: "If damage
-    would be dealt to you, put that many depletion counters on this enchantment instead"
-    (`DamageEvent(recipient = You)`, `sacrificeThreshold = 4` for the paired "sacrifice it when it has
-    four or more"). **Anti-Venom, Horrifying Healer** is the self-damage case where host and damaged
-    permanent coincide (`recipient = Recipient.Self`).
-  - `DamagedPermanent` — on the permanent that would have been dealt the damage. **Soul-Scar Mage**:
-    "If a source you control would deal noncombat damage to a creature an opponent controls, put that
-    many -1/-1 counters on that creature instead" — `DamageEvent(recipient =
-    Recipient.CreatureOpponentControls, source = GameObjectFilter.Any.youControl(), damageType =
-    DamageType.NonCombat)`. A player recipient has nowhere to put counters, so the replacement
-    declines rather than eating the damage.
-
-  **`damagedPlayerMills = true`** adds a second result to the same replacement: when the damage was
-  headed for a player, that player also mills that many cards (through the mill-amount
-  replacements). **Szadek, Lord of Secrets**: `DamageEvent(recipient = AnyPlayer, source =
-  GameObjectFilter.Any.sourceItself(), damageType = Combat)` + `damagedPlayerMills = true` — one replacement, so the
-  counters and the mill can't be split across two replacements competing for one damage event.
-  The recipient is matched by the shared damage-replacement recipient matcher, so every
-  `Recipient` works here.
-
-  Wired in both damage paths (`DamageUtils.applyReplaceDamageWithCounters` for the general path,
-  `CombatDamageManager` for combat); combat callers pass `isCombatDamage = true` so a noncombat-only
-  pattern isn't applied to combat damage. The source and recipient are matched by the same shared
-  matchers as every other damage replacement.
 - `ReplaceDamageWith(replacementEffect, appliesTo = DamageEvent(recipient = Self))` — "if [damage] would be
   dealt, **instead** [effect]" (CR 614.1a). The damage is never dealt — no lifelink, no deathtouch, no
   "is dealt damage" trigger — and, not being prevention, it replaces damage that can't be prevented too.
@@ -21795,8 +21765,23 @@ The priority groups are (CR 616.1a–f):
   several copies replace the damage only once. "**Prevent** that damage and …" is not this but
   `PreventDamage(onPrevented = …)` reading `wouldBeDamage()`, so damage that can't be prevented is still
   dealt and the rest still runs — The Mindskinner (`onPrevented = Patterns.Library.mill(wouldBeDamage(), EffectTarget.PlayerRef(Player.EachOpponent))`)
-  and Angel of Suffering (`Patterns.Library.mill(wouldBeDamage() * 2)`).
-  Counters instead is still `ReplaceDamageWithCounters` (its cards are expressible here and migrate next).
+  and Angel of Suffering (`Patterns.Library.mill(wouldBeDamage() * 2)`); **Anti-Venom, Horrifying Healer**'s
+  "prevent that damage and put that many +1/+1 counters on him" is that shape too
+  (`onPrevented = AddDynamicCounters(PLUS_ONE_PLUS_ONE, wouldBeDamage(), Self)`).
+
+  **Counters instead** is this replacement with `Effects.AddDynamicCounters(type, wouldBeDamage(), …)`; the
+  counters go through the counter-placement replacements (Hardened Scales) like any placement.
+  **Phytohydra**: "If damage would be dealt to this creature, put that many +1/+1 counters on it instead" —
+  counters on `Self`. **Soul-Scar Mage**: "If a source you control would deal noncombat damage to a creature
+  an opponent controls, put that many -1/-1 counters on that creature instead" — counters on
+  `EffectTarget.TriggeringEntity`, `appliesTo = DamageEvent(recipient = CreatureOpponentControls, source =
+  GameObjectFilter.Any.youControl(), damageType = NonCombat)`. **Szadek, Lord of Secrets**: "instead put that
+  many +1/+1 counters on Szadek and that player mills that many cards" — one replacement whose effect is
+  `AddDynamicCounters(…, Self) then Library.mill(wouldBeDamage(), PlayerRef(TriggeringPlayer))`, so the two
+  results can't be split across two replacements competing for one damage event. **Force Bubble**: "If
+  damage would be dealt to you, put that many depletion counters on this enchantment instead" — `recipient =
+  You`, counters on `Self`; its "when there are four or more depletion counters on this enchantment,
+  sacrifice it" is a separate `stateTriggeredAbility` over `Conditions.SourceCounterCountAtLeast`.
 - `HealOtherDamage(appliesTo = DamageEvent(recipient = Self))` — the damage is dealt **in full**, but
   as part of the same replacement all *other* damage already marked on the recipient is **healed**
   (CR 701.69a: "If an effect states that damage already dealt to a permanent 'is healed,' that
@@ -21804,7 +21789,7 @@ The priority groups are (CR 616.1a–f):
   Fighter**: "If damage would be dealt to Wolverine, instead that damage is dealt, but all other
   damage already dealt to him is healed." The only member of the damage family that leaves the
   *amount* alone — it can't be expressed as `PreventDamage` (subtracts), `CapDamage` (clamps) or
-  `ReplaceDamageWithCounters` (swaps the damage for something else), because its whole job is the
+  `ReplaceDamageWith` (swaps the damage for something else), because its whole job is the
   side effect on already-marked damage. Observable result: marked damage never accumulates across
   separate damage *events*, so the recipient only ever carries the most recent event's damage.
   Applied **once per damage event, not per instance**: all combat damage in a step is dealt
@@ -22278,7 +22263,7 @@ The priority groups are (CR 616.1a–f):
   move/distribute, explore, adapt…), **entering with counters** (CR 122.6: printed and granted
   enters-with, starting loyalty/defense, devour, reveal-for-counters, impending's time counters, a
   Saga's entry lore counter(s), a graveyard-cast rider's finality counter, and tokens created "with a
-  counter on it", and a creature returned "with the noted counters" by Tawnos's Coffin), **damage dealt as counters** (wither, `ReplaceDamageWithCounters`, toxic's poison),
+  counter on it", and a creature returned "with the noted counters" by Tawnos's Coffin), **damage dealt as counters** (wither, toxic's poison), counters put instead of damage (`ReplaceDamageWith` + `AddDynamicCounters` — Phytohydra, Soul-Scar Mage),
   **costs** (`Costs.PutCounterOnSelf`, `PutCountersOnPermanent` — including as a pay-or-suffer cost — blight, a [+N] loyalty cost) and the
   Saga's precombat-main **turn-based** lore counter. Counters put on a card in a non-battlefield zone
   (suspend's time counters, exile-with-counters) are not on a permanent, so these never touch them.
@@ -22637,8 +22622,7 @@ not update an existing copy.
   `CardSource.TopOfLibrary(isMill | isScry | isSurveil = true)` that only `Patterns.Library.mill` /
   `scry` / `surveil` (and `Effects.Scry` / `Effects.Surveil`, every surveil spelling) set, plus the
   mill cost atom (activated-ability costs and `PayCost` mills), the pay-or-suffer mill (Deep Spawn)
-  and the counters-and-mill damage replacement
-  (`ReplaceDamageWithCounters.damagedPlayerMills`) — so a paused-and-resumed pipeline never double-modifies, and exile-top / look-at-top
+  — so a paused-and-resumed pipeline never double-modifies, and exile-top / look-at-top
   gathers are never affected. The bigger look carries through: the scry top/bottom choice and the
   surveil graveyard choice select *any number* of the looked-at cards, so the extra cards are part of
   what is scried or surveiled (CR 701.25b), and the `ScriedEvent` / `SurveiledEvent` count includes
@@ -22654,9 +22638,8 @@ not update an existing copy.
   same question is asked at the mill effect, an activated ability's mill cost (before anything is
   paid; a client may pre-fill `AdditionalCostPayment.millCount`, accepted only when some order
   produces it), a `PayCost` mill such as a morph cost and the pay-or-suffer mill (after the payer
-  agrees), and the counters-and-mill damage replacement
-  (`ReplaceDamageWithCounters.damagedPlayerMills`), which mills directly when no order matters and
-  otherwise run the mill as a replacement rider that asks. **Exception:** an as-enters payment
+  agrees). A damage replacement whose rest mills (Szadek, Undead Alchemist — `ReplaceDamageWith`) runs
+  an ordinary mill effect, so it asks the same way. **Exception:** an as-enters payment
   (`EntryPayment` — "enters only if you pay …") with a mill `PayCost` doesn't ask; when the order
   would matter its payment fails and counts as declined. No card prints that shape today.
   - Bruvac the Grandiloquent: "If an opponent would mill one or more cards, they mill twice that many

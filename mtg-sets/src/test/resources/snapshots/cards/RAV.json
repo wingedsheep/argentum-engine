@@ -11949,18 +11949,15 @@
     "script": {
         "replacementEffects": [
             {
-                "type": "ReplaceDamageWithCounters",
-                "counterType": "PLUS_ONE_PLUS_ONE",
-                "appliesTo": {
-                    "type": "DamageEvent",
-                    "recipient": {
-                        "type": "RecipientObject",
-                        "filter": {
-                            "statePredicates": [
-                                "IsSource"
-                            ]
-                        }
-                    }
+                "type": "ReplaceDamageWith",
+                "replacementEffect": {
+                    "type": "AddDynamicCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "amount": {
+                        "type": "ContextProperty",
+                        "key": "WOULD_BE_DAMAGE_AMOUNT"
+                    },
+                    "target": "Self"
                 }
             }
         ]
@@ -15765,8 +15762,48 @@
     "script": {
         "replacementEffects": [
             {
-                "type": "ReplaceDamageWithCounters",
-                "counterType": "PLUS_ONE_PLUS_ONE",
+                "type": "ReplaceDamageWith",
+                "replacementEffect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddDynamicCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "amount": {
+                                "type": "ContextProperty",
+                                "key": "WOULD_BE_DAMAGE_AMOUNT"
+                            },
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "TopOfLibrary",
+                                        "count": {
+                                            "type": "ContextProperty",
+                                            "key": "WOULD_BE_DAMAGE_AMOUNT"
+                                        },
+                                        "player": "TriggeringPlayer",
+                                        "isMill": true
+                                    },
+                                    "storeAs": "milled"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "milled",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Graveyard",
+                                        "player": "TriggeringPlayer"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                },
                 "appliesTo": {
                     "type": "DamageEvent",
                     "recipient": {
@@ -15779,8 +15816,7 @@
                         ]
                     },
                     "damageType": "DamageCombat"
-                },
-                "damagedPlayerMills": true
+                }
             }
         ]
     },

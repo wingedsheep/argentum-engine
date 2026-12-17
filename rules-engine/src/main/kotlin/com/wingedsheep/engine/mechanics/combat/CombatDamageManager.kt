@@ -380,9 +380,6 @@ internal class CombatDamageManager(
             newState = dealFinalDamage(newState, assignment.sourceId, assignment.targetId, assignment.amount, events, damagedAsThoughInfect, modifierProjected)
         }
         newState = replaceWholeStepLifeReduction(newState, lifeBeforeStep, ridersBeforeStep, events, eventsBeforeStep)
-        val replacementResults = DamageReplacementChain.applyResults(zones, newState, replacement.results)
-        newState = replacementResults.state
-        events.addAll(replacementResults.events)
         coalesceCounterRemovals(events, 0)
         for ((controllerId, gained) in preventionLifeGains) {
             val (gainedState, gainEvent) = DamageUtils.gainLife(newState, controllerId, gained, predicateEvaluator = predicateEvaluator)

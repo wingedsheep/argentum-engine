@@ -1,11 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.rav.cards
 
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.dsl.DynamicAmounts
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EventPattern
-import com.wingedsheep.sdk.scripting.ReplaceDamageWithCounters
+import com.wingedsheep.sdk.scripting.ReplaceDamageWith
 import com.wingedsheep.sdk.scripting.events.Recipient
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Phytohydra — Ravnica: City of Guilds #218 (canonical printing; reprinted in RVR)
@@ -13,8 +16,8 @@ import com.wingedsheep.sdk.scripting.events.Recipient
  *
  * If damage would be dealt to this creature, put that many +1/+1 counters on it instead.
  *
- * One [ReplaceDamageWithCounters] with `Recipient.Self` — the Anti-Venom clause, unchanged.
- * The "instead" matters and the primitive already gets it right (CR 614.1a): the damage is
+ * One [ReplaceDamageWith] over `Recipient.Self` whose effect puts `wouldBeDamage()` +1/+1 counters on
+ * itself. The "instead" matters (CR 614.1a): the damage is
  * *replaced*, never dealt and never prevented. Two rulings fall out of that for free:
  *
  * - "Phytohydra's ability doesn't prevent damage. Damage that can't be prevented will still be
@@ -23,9 +26,6 @@ import com.wingedsheep.sdk.scripting.events.Recipient
  * - First strike gets the counters in the first-strike damage step, before Phytohydra deals its own
  *   damage in the second (2005-10-01) — nothing special-cased; the replacement runs per damage
  *   event on whichever step deals it.
- *
- * The counter recipient defaults to the replacement's own host, which here is also the damaged
- * permanent, so the default is the printed "on it".
  */
 val Phytohydra = card("Phytohydra") {
     manaCost = "{2}{G}{W}{W}"
@@ -36,8 +36,8 @@ val Phytohydra = card("Phytohydra") {
     oracleText = "If damage would be dealt to this creature, put that many +1/+1 counters on it instead."
 
     replacementEffect(
-        ReplaceDamageWithCounters(
-            counterType = CounterType.PLUS_ONE_PLUS_ONE,
+        ReplaceDamageWith(
+            Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE, DynamicAmounts.wouldBeDamage(), EffectTarget.Self),
             appliesTo = EventPattern.DamageEvent(recipient = Recipient.Self),
         )
     )

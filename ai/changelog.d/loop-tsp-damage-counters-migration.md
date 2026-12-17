@@ -1,0 +1,1 @@
+- #5305 The AI reads the rest of a damage replacement: counters put instead of damage (Phytohydra, Szadek) or after a prevention (Anti-Venom) feed its +1/+1-counter synergy, and Force Bubble reads as a damage shield over you.

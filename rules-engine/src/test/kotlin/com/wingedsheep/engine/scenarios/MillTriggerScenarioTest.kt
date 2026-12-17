@@ -106,13 +106,13 @@ class MillTriggerScenarioTest : ScenarioTestBase() {
     private val damageMiller = card("Mill Damage Replacer") {
         manaCost = "{0}"; typeLine = "Creature — Vampire"; power = 1; toughness = 1
         replacementEffect(
-            com.wingedsheep.sdk.scripting.ReplaceDamageWithCounters(
-                counterType = CounterType.PLUS_ONE_PLUS_ONE,
+            com.wingedsheep.sdk.scripting.ReplaceDamageWith(
+                Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE, DynamicAmounts.wouldBeDamage(), com.wingedsheep.sdk.scripting.targets.EffectTarget.Self)
+                    .then(Patterns.Library.mill(DynamicAmounts.wouldBeDamage(), com.wingedsheep.sdk.scripting.targets.EffectTarget.PlayerRef(Player.TriggeringPlayer))),
                 appliesTo = com.wingedsheep.sdk.scripting.EventPattern.DamageEvent(
                     recipient = com.wingedsheep.sdk.scripting.events.Recipient.AnyPlayer,
                     source = GameObjectFilter.Any.sourceItself(),
                 ),
-                damagedPlayerMills = true,
             )
         )
         activatedAbility {

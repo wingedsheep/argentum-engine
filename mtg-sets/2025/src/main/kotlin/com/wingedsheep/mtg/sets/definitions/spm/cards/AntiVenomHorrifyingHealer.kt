@@ -2,14 +2,16 @@ package com.wingedsheep.mtg.sets.definitions.spm.cards
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.dsl.Conditions
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EventPattern
-import com.wingedsheep.sdk.scripting.ReplaceDamageWithCounters
+import com.wingedsheep.sdk.scripting.PreventDamage
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Anti-Venom, Horrifying Healer — Marvel's Spider-Man #1
@@ -20,9 +22,10 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * If damage would be dealt to Anti-Venom, prevent that damage and put that many +1/+1 counters
  * on him.
  *
- * The damage-to-counters clause is a `Recipient.Self` `ReplaceDamageWithCounters`, now wired
- * on the creature-damage paths (`CombatDamageManager.applyDamageToCreature` +
- * `DamageUtils.applyDamage`).
+ * The damage clause says "prevent", not "instead", so it is a prevention effect ([PreventDamage])
+ * whose `onPrevented` rest puts `wouldBeDamage()` +1/+1 counters on him — the shape of The
+ * Mindskinner's "prevent that damage. Each opponent mills that many": damage that can't be prevented
+ * is dealt, and he still gets the counters.
  */
 val AntiVenomHorrifyingHealer = card("Anti-Venom, Horrifying Healer") {
     manaCost = "{W}{W}{W}{W}{W}"
@@ -43,11 +46,10 @@ val AntiVenomHorrifyingHealer = card("Anti-Venom, Horrifying Healer") {
         effect = Effects.PutOntoBattlefield(creature)
     }
 
-    // If damage would be dealt to Anti-Venom, prevent it and put that many +1/+1 counters on him.
     replacementEffect(
-        ReplaceDamageWithCounters(
-            counterType = CounterType.PLUS_ONE_PLUS_ONE,
-            appliesTo = EventPattern.DamageEvent(recipient = Recipient.Self)
+        PreventDamage(
+            appliesTo = EventPattern.DamageEvent(recipient = Recipient.Self),
+            onPrevented = Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE, DynamicAmounts.wouldBeDamage(), EffectTarget.Self)
         )
     )
 

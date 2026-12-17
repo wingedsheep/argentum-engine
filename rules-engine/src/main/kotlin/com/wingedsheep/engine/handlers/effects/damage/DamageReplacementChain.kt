@@ -45,15 +45,13 @@ object DamageReplacementChain {
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val sourceSnapshot: EntitySnapshot? = null
     )
-    data class DeferredResult(val damage: Instance, val host: EntityId, val controller: EntityId, val effect: ReplacementEffect)
-    data class AppliedResults(val state: GameState, val events: List<GameEvent>)
     sealed interface Result {
         data class Ask(val state: GameState, val question: (String) -> PendingDecision,
                        val choiceKey: String, val optionKeys: List<String>,
                        val numberMax: Int? = null, val numberPrefix: String? = null, val numberMin: Int = 0,
                        val events: List<GameEvent> = emptyList()) : Result
         data class Done(val state: GameState, val instances: List<Instance>, val events: List<GameEvent>,
-                        val lifeGains: Map<EntityId, Int>, val results: List<DeferredResult> = emptyList()) : Result
+                        val lifeGains: Map<EntityId, Int>) : Result
     }
     fun record(state: GameState, choiceKey: String, option: String): GameState {
         val index = choiceKey.toInt()
@@ -100,8 +98,6 @@ object DamageReplacementChain {
                     working = dealt.state
                     events += dealt.events
                 }
-                val applied = applyResults(zones, working, result.results)
-                working = applied.state; events += applied.events
                 for ((controller, amount) in result.lifeGains) {
                     val (gained, event) = DamageUtils.gainLife(working, controller, amount, predicateEvaluator = zones.predicateEvaluator)
                     working = gained; event?.let(events::add)
@@ -124,26 +120,9 @@ object DamageReplacementChain {
         }
     }
 
-    fun applyResults(zones: ZoneTransitionService, state: GameState, results: List<DeferredResult>): AppliedResults {
-        var working = state
-        val events = mutableListOf<GameEvent>()
-        for (result in results) {
-            val d = result.damage
-            when (val effect = result.effect) {
-                is ReplaceDamageWithCounters -> {
-                    val applied = DamageUtils.applyReplaceDamageWithCounters(zones, working, d.targetId, d.amount, d.sourceId,
-                        d.isCombatDamage, result.host, effect, result.controller)
-                    if (applied != null) { working = applied.state; events += applied.events }
-                }
-                else -> error("Not a deferred damage result")
-            }
-        }
-        return AppliedResults(working, events)
-    }
-
     private data class Pending(val damage: Instance, val applied: Set<String> = emptySet())
     private data class Step(val state: GameState, val damage: List<Instance>, val events: List<GameEvent> = emptyList(),
-                            val gains: Map<EntityId, Int> = emptyMap(), val results: List<DeferredResult> = emptyList())
+                            val gains: Map<EntityId, Int> = emptyMap())
     private data class Allocation(val key: String, val capacity: Int, val verb: String,
                                   val apply: (GameState, Int) -> Step)
     private data class Batch(val key: String, val apply: (List<Instance>) -> BatchStep)
@@ -173,7 +152,6 @@ object DamageReplacementChain {
         val candidateCache = java.util.IdentityHashMap<Pending, List<Candidate>>()
         val events = mutableListOf<GameEvent>()
         val gains = linkedMapOf<EntityId, Int>()
-        val results = mutableListOf<DeferredResult>()
         var matchingState = state
         val batchShieldTargets = mutableSetOf<EntityId>()
         val batchRedirects = mutableSetOf<EntityId>()
@@ -255,7 +233,7 @@ object DamageReplacementChain {
                     whole[index].damage.amount > 0 && available(whole[index]).any { it.batch?.key == selected.batch.key }
                 }
                 val applied = selected.batch.apply(eligible.map { whole[it].damage })
-                working = applied.step.state; events += applied.step.events; results += applied.step.results
+                working = applied.step.state; events += applied.step.events
                 applied.step.gains.forEach { (id, amount) -> gains.merge(id, amount, Int::plus) }
                 val transformed = eligible.zip(applied.outputs).toMap()
                 pending.clear()
@@ -333,7 +311,7 @@ object DamageReplacementChain {
                     }
                     val candidate = eligible.getValue(index)
                     val result = candidate.allocation!!.apply(working, allocated)
-                    working = result.state; events += result.events; results += result.results
+                    working = result.state; events += result.events
                     result.gains.forEach { (id, amount) -> gains.merge(id, amount, Int::plus) }
                     result.damage.forEach { pending.addLast(Pending(it, item.applied + candidate.key)) }
                 }
@@ -358,12 +336,12 @@ object DamageReplacementChain {
                 }
                 choiceIndex++
                 val result = if (answer == yes.key) yes.apply() else no.apply()
-                working = result.state; events += result.events; results += result.results
+                working = result.state; events += result.events
                 result.gains.forEach { (id, amount) -> gains.merge(id, amount, Int::plus) }
                 result.damage.asReversed().forEach { pending.addFirst(Pending(it, current.applied + identity(selected.key))) }
             } else {
                 val result = selected.apply()
-                working = result.state; events += result.events; results += result.results
+                working = result.state; events += result.events
                 result.gains.forEach { (id, amount) -> gains.merge(id, amount, Int::plus) }
                 result.damage.asReversed().forEach { pending.addFirst(Pending(it, current.applied + identity(selected.key))) }
             }
@@ -380,7 +358,7 @@ object DamageReplacementChain {
         }
         if (batchRedirects.isNotEmpty()) working = working.copy(floatingEffects = working.floatingEffects.filterNot { it.id in batchRedirects })
         val (finished, finalEvents) = DamageReplacementReveals.finish(working.copy(damageReplacementChoices = emptyList()), events)
-        return Result.Done(finished, final.map { it.damage }, finalEvents, gains, results)
+        return Result.Done(finished, final.map { it.damage }, finalEvents, gains)
     }
 
     /**
@@ -522,11 +500,6 @@ object DamageReplacementChain {
                         val target = DamageUtils.resolveRedirectTarget(state, effect.redirectTo, d.sourceId, host, d.targetId)
                         if (target != null && target != d.targetId && (target in state.turnOrder || target in state.getBattlefield())) {
                             out += Candidate(key, "$hostName — redirect to ${name(state, target)}", host) { Step(state, listOf(d.copy(targetId = target))) }
-                        }
-                    }
-                    is ReplaceDamageWithCounters -> if (effect.counterRecipient != DamageCounterRecipient.DamagedPermanent || d.targetId !in state.turnOrder) {
-                        out += Candidate(key, "$hostName — replace damage with counters", host) {
-                            Step(state, emptyList(), results = listOf(DeferredResult(d, host, controller, effect)))
                         }
                     }
                     // "Instead" (CR 614.1a), not prevention: it replaces unpreventable damage too, and

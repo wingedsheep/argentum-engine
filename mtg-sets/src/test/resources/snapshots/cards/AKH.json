@@ -13894,8 +13894,16 @@
         ],
         "replacementEffects": [
             {
-                "type": "ReplaceDamageWithCounters",
-                "counterType": "MINUS_ONE_MINUS_ONE",
+                "type": "ReplaceDamageWith",
+                "replacementEffect": {
+                    "type": "AddDynamicCounters",
+                    "counterType": "MINUS_ONE_MINUS_ONE",
+                    "amount": {
+                        "type": "ContextProperty",
+                        "key": "WOULD_BE_DAMAGE_AMOUNT"
+                    },
+                    "target": "TriggeringEntity"
+                },
                 "appliesTo": {
                     "type": "DamageEvent",
                     "recipient": {
@@ -13906,8 +13914,7 @@
                         "controllerPredicate": "ControlledByYou"
                     },
                     "damageType": "DamageNonCombat"
-                },
-                "counterRecipient": "DamagedPermanent"
+                }
             }
         ]
     },

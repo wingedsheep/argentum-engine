@@ -4,7 +4,10 @@ import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.PreventDamage
 import com.wingedsheep.sdk.scripting.RedirectDamage
+import com.wingedsheep.sdk.scripting.ReplaceDamageWith
 import com.wingedsheep.sdk.scripting.ReplacementEffect
+import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
+import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
 import com.wingedsheep.sdk.scripting.events.AmountFilter
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.events.Recipient
@@ -32,6 +35,11 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * would be dealt to you is dealt to enchanted creature instead", Pariah's Shield's "equipped
  * creature": the host soaks it, ours or (an Aura on an opponent's creature) theirs. A redirect
  * elsewhere (Harsh Judgment's "to that spell's controller") is not.
+ *
+ * So is an "instead" whose whole rest is counters on the shield itself — Force Bubble's "if damage
+ * would be dealt to you, put that many depletion counters on this enchantment instead": the
+ * enchantment soaks the damage. A rest that costs us something else (sacrificing permanents, losing
+ * life) is a trade, not a shield.
  */
 internal object DamageShields {
     /** Where a [RedirectDamage] shield sends the damage: its own body, or the permanent it is attached to. */
@@ -41,6 +49,7 @@ internal object DamageShields {
         val pattern = when (replacement) {
             is PreventDamage -> replacement.appliesTo
             is RedirectDamage -> if (replacement.redirectTo in SOAKERS) replacement.appliesTo else return false
+            is ReplaceDamageWith -> if (soaksIntoItself(replacement)) replacement.appliesTo else return false
             else -> return false
         }
         val event = pattern as? EventPattern.DamageEvent ?: return false
@@ -68,6 +77,14 @@ internal object DamageShields {
             else -> 0.0
         }
     }
+
+    private fun soaksIntoItself(replacement: ReplaceDamageWith): Boolean =
+        EffectWalker.leaves(replacement.replacementEffect).toList().let { leaves ->
+            leaves.isNotEmpty() && leaves.all {
+                (it is AddCountersEffect && it.target == EffectTarget.Self) ||
+                    (it is AddDynamicCountersEffect && it.target == EffectTarget.Self)
+            }
+        }
 
     /** Never dies in combat and kills what it blocks over time — about a strong keyword's worth. */
     private const val SELF_COMBAT_SHIELD_VALUE = 0.6
