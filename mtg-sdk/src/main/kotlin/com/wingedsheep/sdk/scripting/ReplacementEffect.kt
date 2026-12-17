@@ -3698,18 +3698,19 @@ data class ReplaceDamageWithCounters(
 }
 
 /**
- * "If [appliesTo], [effect] instead" — replace matched damage with an effect (CR 614.1a). The
+ * "If [appliesTo], instead [replacementEffect]" — replace matched damage with an effect (CR 614.1a). The
  * damage is never dealt: nothing that keys on damage being dealt sees it (no lifelink, no deathtouch,
  * no "whenever this is dealt damage"), and because it is not a prevention effect it replaces damage
  * that can't be prevented too.
  *
- * [effect] is the rest of the same replacement, not a trigger: it never uses the stack and runs before
+ * [replacementEffect] is the rest of the same replacement, not a trigger: it never uses the stack and runs before
  * state-based actions, once per damage instance it replaced. Inside it
  * [com.wingedsheep.sdk.dsl.DynamicAmounts.wouldBeDamage] reads "that many" (the damage the instance
  * would have dealt, after any replacement applied to it before this one), `Self` is this permanent,
  * "you" its controller, [EffectTarget.TriggeringEntity] the permanent the damage would have been dealt
  * to and [Player.TriggeringPlayer] the player it would have been dealt to; "that source" is
- * [EffectTarget.DamageSource].
+ * [EffectTarget.DamageSource]. An effect naming [Player.TriggeringPlayer] wants a player-only recipient
+ * in [appliesTo] (`AnyPlayer`, `Opponent`, …): damage headed for a permanent has no such player.
  *
  * - Dralnu, Lich Lord — "If damage would be dealt to Dralnu, sacrifice that many permanents instead":
  *   `DamageEvent(recipient = Self)`, `Sacrifice(Permanent, wouldBeDamage(), Controller)`.
@@ -3719,22 +3720,22 @@ data class ReplaceDamageWithCounters(
  *
  * "Prevent that damage and [do X]" (The Mindskinner, Angel of Suffering) is a prevention effect, not
  * this: [PreventDamage] with an `onPrevented` rider reading `wouldBeDamage()`, so damage that can't
- * be prevented is still dealt and the rider still runs. Counters put "instead" stay
- * [ReplaceDamageWithCounters], whose threshold and counter-recipient axes this doesn't carry.
+ * be prevented is still dealt and the rider still runs. Counters put "instead" are still
+ * [ReplaceDamageWithCounters] today; its cards are expressible here and move over next.
  */
 @SerialName("ReplaceDamageWith")
 @Serializable
 data class ReplaceDamageWith(
-    val effect: Effect,
+    val replacementEffect: Effect,
     override val appliesTo: EventPattern = EventPattern.DamageEvent(recipient = Recipient.Self)
 ) : ReplacementEffect {
     override val description: String =
-        "If ${appliesTo.description}, ${effect.description.replaceFirstChar { it.lowercase() }} instead"
+        "If ${appliesTo.description}, instead ${replacementEffect.description.replaceFirstChar { it.lowercase() }}"
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        val newEffect = effect.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo || newEffect !== effect) copy(effect = newEffect, appliesTo = newAppliesTo) else this
+        val newEffect = replacementEffect.applyTextReplacement(replacer)
+        return if (newAppliesTo !== appliesTo || newEffect !== replacementEffect) copy(replacementEffect = newEffect, appliesTo = newAppliesTo) else this
     }
 }
 

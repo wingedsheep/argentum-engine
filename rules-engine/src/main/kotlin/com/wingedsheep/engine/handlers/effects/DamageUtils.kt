@@ -3521,8 +3521,8 @@ object DamageUtils {
     }
 
     /**
-     * "…and [millers] mill [count] cards" as the rest of a damage replacement (Szadek, The
-     * Mindskinner). Each miller's count goes through their mill-amount replacements
+     * "…and [millers] mill [count] cards" as the rest of a damage replacement (Szadek,
+     * Lord of Secrets). Each miller's count goes through their mill-amount replacements
      * ([KeywordActionAmountModifier]) like any other mill, and the top cards are snapshotted before
      * moving so a shrinking library isn't re-read; all millers' cards move as one mill.
      *

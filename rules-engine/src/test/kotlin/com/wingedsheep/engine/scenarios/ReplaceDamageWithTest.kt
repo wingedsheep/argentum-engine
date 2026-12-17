@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.CombatResolutionDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.support.GameTestDriver
@@ -38,7 +39,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 class ReplaceDamageWithTest : FunSpec({
 
     val millInstead = ReplaceDamageWith(
-        effect = Patterns.Library.mill(DynamicAmounts.wouldBeDamage(), EffectTarget.PlayerRef(Player.TriggeringPlayer)),
+        replacementEffect = Patterns.Library.mill(DynamicAmounts.wouldBeDamage(), EffectTarget.PlayerRef(Player.TriggeringPlayer)),
         appliesTo = EventPattern.DamageEvent(recipient = Recipient.AnyPlayer),
     )
     val millHost = card("Test Mill Instead") {
@@ -83,7 +84,7 @@ class ReplaceDamageWithTest : FunSpec({
     fun GameTestDriver.damageOn(id: EntityId): Int = state.getEntity(id)?.get<DamageComponent>()?.amount ?: 0
 
     test("description reads as an instead effect") {
-        millInstead.description.endsWith(" instead") shouldBe true
+        millInstead.description.contains(", instead ") shouldBe true
     }
 
     test("damage to a player is replaced: no life lost, the damaged player mills that many, not the controller") {
@@ -184,5 +185,33 @@ class ReplaceDamageWithTest : FunSpec({
         d.assertLifeTotal(d.player1, 20)
         d.getGraveyardCardNames(d.player2) shouldContainExactlyInAnyOrder listOf("Mountain", "Mountain")
         d.findPermanent(d.player2, "Mountain") shouldNotBe null
+    }
+
+    test("double-blocked: each blocker's damage is its own sacrifice, asked even after the host is gone") {
+        val d = driver()
+        val host = d.putCreatureOnBattlefield(d.player1, "Test Lich")
+        d.removeSummoningSickness(host)
+        val lands = List(5) { d.putPermanentOnBattlefield(d.player1, "Mountain") }
+        val blockers = List(2) { d.putCreatureOnBattlefield(d.player2, "Grizzly Bears") }
+
+        d.passPriorityUntil(Step.DECLARE_ATTACKERS)
+        d.declareAttackers(d.player1, listOf(host), d.player2).error shouldBe null
+        d.passPriorityUntil(Step.DECLARE_BLOCKERS)
+        d.declareBlockers(d.player2, blockers.associateWith { listOf(host) }).error shouldBe null
+        d.bothPass()
+        d.autoSubmitCombatDeclarationIfNeeded()
+        if (d.pendingDecision is CombatResolutionDecision) d.confirmCombatDamage().error shouldBe null
+
+        // First Bears' 2 damage: sacrifice two, the host among them.
+        d.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>().playerId shouldBe d.player1
+        d.submitCardSelection(d.player1, listOf(host, lands[0])).error shouldBe null
+        // Second Bears' 2 damage is still replaced: two more, though the host has left.
+        d.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>().playerId shouldBe d.player1
+        d.submitCardSelection(d.player1, lands.subList(1, 3)).error shouldBe null
+
+        d.pendingDecision shouldBe null
+        d.findPermanent(d.player1, "Test Lich") shouldBe null
+        d.getGraveyardCardNames(d.player1) shouldContainExactlyInAnyOrder listOf("Test Lich", "Mountain", "Mountain", "Mountain")
+        d.state.getBattlefield().count { it in lands } shouldBe 2
     }
 })

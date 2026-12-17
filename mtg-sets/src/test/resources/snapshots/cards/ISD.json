@@ -13944,7 +13944,7 @@
         "replacementEffects": [
             {
                 "type": "ReplaceDamageWith",
-                "effect": {
+                "replacementEffect": {
                     "type": "Composite",
                     "effects": [
                         {

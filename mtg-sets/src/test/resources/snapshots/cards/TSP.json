@@ -1745,7 +1745,7 @@
         "replacementEffects": [
             {
                 "type": "ReplaceDamageWith",
-                "effect": {
+                "replacementEffect": {
                     "type": "ForceSacrifice",
                     "filter": "permanent",
                     "target": "Controller",

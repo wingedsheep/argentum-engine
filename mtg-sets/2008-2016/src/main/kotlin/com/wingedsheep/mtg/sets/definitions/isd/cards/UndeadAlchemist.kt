@@ -46,7 +46,7 @@ val UndeadAlchemist = card("Undead Alchemist") {
 
     replacementEffect(
         ReplaceDamageWith(
-            effect = Patterns.Library.mill(
+            replacementEffect = Patterns.Library.mill(
                 DynamicAmounts.wouldBeDamage(), EffectTarget.PlayerRef(Player.TriggeringPlayer)
             ),
             appliesTo = EventPattern.DamageEvent(

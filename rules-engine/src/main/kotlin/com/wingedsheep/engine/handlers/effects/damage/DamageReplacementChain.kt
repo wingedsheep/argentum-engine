@@ -531,9 +531,9 @@ object DamageReplacementChain {
                     }
                     // "Instead" (CR 614.1a), not prevention: it replaces unpreventable damage too, and
                     // its effect is the rest of the same replacement, run before state-based actions.
-                    is ReplaceDamageWith -> out += Candidate(key, "$hostName — ${effect.effect.description.replaceFirstChar { it.lowercase() }} instead", host) {
+                    is ReplaceDamageWith -> out += Candidate(key, "$hostName — replace ${d.amount} damage instead", host) {
                         Step(state.copy(pendingReplacementRiders = state.pendingReplacementRiders +
-                            PendingReplacementRider(effect.effect, host, controller, d.targetId, amount = 0, wouldBeAmount = d.amount,
+                            PendingReplacementRider(effect.replacementEffect, host, controller, d.targetId, amount = 0, wouldBeAmount = d.amount,
                                 damageSourceId = d.sourceId, damageSourceControllerId = sourceController(state, d))), emptyList())
                     }
                     is PreventDamageByRemovingCounter -> {

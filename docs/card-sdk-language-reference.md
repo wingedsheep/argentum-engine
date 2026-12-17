@@ -21778,10 +21778,10 @@ The priority groups are (CR 616.1a–f):
   `CombatDamageManager` for combat); combat callers pass `isCombatDamage = true` so a noncombat-only
   pattern isn't applied to combat damage. The source and recipient are matched by the same shared
   matchers as every other damage replacement.
-- `ReplaceDamageWith(effect, appliesTo = DamageEvent(recipient = Self))` — "if [damage] would be
-  dealt, [effect] **instead**" (CR 614.1a). The damage is never dealt — no lifelink, no deathtouch, no
+- `ReplaceDamageWith(replacementEffect, appliesTo = DamageEvent(recipient = Self))` — "if [damage] would be
+  dealt, **instead** [effect]" (CR 614.1a). The damage is never dealt — no lifelink, no deathtouch, no
   "is dealt damage" trigger — and, not being prevention, it replaces damage that can't be prevented too.
-  `effect` is the rest of the same replacement (a `PendingReplacementRider`): it never uses the stack,
+  `replacementEffect` is the rest of the same replacement (a `PendingReplacementRider`): it never uses the stack,
   runs once per damage instance it replaced before state-based actions, and may ask a question (a
   sacrifice choice), from the spell path and the combat damage step alike. Inside it
   `DynamicAmounts.wouldBeDamage()` is "that many", `Self` this permanent, "you" its controller,
@@ -21790,13 +21790,13 @@ The priority groups are (CR 616.1a–f):
   "If damage would be dealt to Dralnu, sacrifice that many permanents instead" —
   `ReplaceDamageWith(Effects.Sacrifice(GameObjectFilter.Permanent, DynamicAmounts.wouldBeDamage(), EffectTarget.Controller))`.
   **Undead Alchemist**: "If a Zombie you control would deal combat damage to a player, instead that
-  player mills that many cards" — `effect = Patterns.Library.mill(wouldBeDamage(), EffectTarget.PlayerRef(Player.TriggeringPlayer))`,
+  player mills that many cards" — `replacementEffect = Patterns.Library.mill(wouldBeDamage(), EffectTarget.PlayerRef(Player.TriggeringPlayer))`,
   `appliesTo = DamageEvent(recipient = AnyPlayer, source = GameObjectFilter.Creature.withSubtype("Zombie").youControl(), damageType = Combat)`;
   several copies replace the damage only once. "**Prevent** that damage and …" is not this but
   `PreventDamage(onPrevented = …)` reading `wouldBeDamage()`, so damage that can't be prevented is still
   dealt and the rest still runs — The Mindskinner (`onPrevented = Patterns.Library.mill(wouldBeDamage(), EffectTarget.PlayerRef(Player.EachOpponent))`)
   and Angel of Suffering (`Patterns.Library.mill(wouldBeDamage() * 2)`).
-  Counters instead is `ReplaceDamageWithCounters`.
+  Counters instead is still `ReplaceDamageWithCounters` (its cards are expressible here and migrate next).
 - `HealOtherDamage(appliesTo = DamageEvent(recipient = Self))` — the damage is dealt **in full**, but
   as part of the same replacement all *other* damage already marked on the recipient is **healed**
   (CR 701.69a: "If an effect states that damage already dealt to a permanent 'is healed,' that

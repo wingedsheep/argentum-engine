@@ -7,6 +7,7 @@ import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.core.PaymentStrategy
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.state.components.battlefield.DamageComponent
+import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -80,5 +81,7 @@ class DralnuLichLordScenarioTest : FunSpec({
 
         d.getLifeTotal(opp) shouldBe 17
         d.getExile(me).contains(bolt) shouldBe true
+        // The flashback cost was its mana cost, {R}: the one red given was spent on it.
+        (d.state.getEntity(me)?.get<ManaPoolComponent>()?.red ?: 0) shouldBe 0
     }
 })
