@@ -27,6 +27,7 @@ import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.model.CardDefinition
+import com.wingedsheep.engine.mechanics.ObjectNames
 import com.wingedsheep.sdk.model.CardFace
 import com.wingedsheep.sdk.model.CardLayout
 import com.wingedsheep.sdk.model.CharacteristicValue
@@ -201,6 +202,7 @@ class CostCalculator(
                 addColoredReduction = { coloredReductionSymbols += it },
                 addColoredReductionWithOverflow = { coloredReductionWithOverflow += it },
                 addColoredIncrease = { coloredIncreaseSymbols += it },
+                spellId = spellId,
             )
         }
 
@@ -216,6 +218,7 @@ class CostCalculator(
                 addColoredReductionWithOverflow = { coloredReductionWithOverflow += it },
                 addColoredIncrease = { coloredIncreaseSymbols += it },
                 abilitySourceId = spellId,
+                spellId = spellId,
             )
         }
 
@@ -265,6 +268,7 @@ class CostCalculator(
                 addColoredReductionWithOverflow = { coloredReductionWithOverflow += it },
                 addColoredIncrease = { coloredIncreaseSymbols += it },
                 abilitySourceId = sourceId,
+                spellId = spellId,
             )
         }
 
@@ -682,12 +686,15 @@ class CostCalculator(
         addColoredReductionWithOverflow: (ManaSymbol) -> Unit,
         addColoredIncrease: (ManaSymbol) -> Unit,
         abilitySourceId: EntityId? = null,
+        // The card being cast, when known — the spell-relative sources must not count it where
+        // it still sits while priced (a flashback card in the graveyard, CR 601.2a).
+        spellId: EntityId? = null,
     ) {
         when (modification) {
             is CostModification.ReduceGeneric -> addGenericReduction(modification.amount)
             is CostModification.ReduceGenericBy ->
                 addGenericReduction(
-                    evaluateReduction(state, modification.source, casterId, chosenTargets, abilitySourceId, cardDef)
+                    evaluateReduction(state, modification.source, casterId, chosenTargets, abilitySourceId, cardDef, spellId)
                 )
             is CostModification.ReduceColored -> {
                 ManaCost.parse(modification.symbols).symbols
@@ -696,7 +703,7 @@ class CostCalculator(
             }
             is CostModification.ReduceColoredPerUnit -> {
                 val units =
-                    evaluateReduction(state, modification.countSource, casterId, chosenTargets, abilitySourceId, cardDef)
+                    evaluateReduction(state, modification.countSource, casterId, chosenTargets, abilitySourceId, cardDef, spellId)
                 val coloredSymbols = ManaCost.parse(modification.symbols).symbols
                     .filterIsInstance<ManaSymbol.Colored>()
                 repeat(units) { coloredSymbols.forEach(addColoredReductionWithOverflow) }
@@ -713,7 +720,7 @@ class CostCalculator(
             is CostModification.IncreaseGeneric -> addGenericIncrease(modification.amount)
             is CostModification.IncreaseGenericBy ->
                 addGenericIncrease(
-                    evaluateReduction(state, modification.source, casterId, chosenTargets, abilitySourceId, cardDef)
+                    evaluateReduction(state, modification.source, casterId, chosenTargets, abilitySourceId, cardDef, spellId)
                 )
             is CostModification.IncreaseColored -> {
                 ManaCost.parse(modification.symbols).symbols
@@ -722,7 +729,7 @@ class CostCalculator(
             }
             is CostModification.IncreaseManaPerUnit -> {
                 val units =
-                    evaluateReduction(state, modification.countSource, casterId, chosenTargets, abilitySourceId, cardDef)
+                    evaluateReduction(state, modification.countSource, casterId, chosenTargets, abilitySourceId, cardDef, spellId)
                 val perUnit = ManaCost.parse(modification.symbols)
                 val coloredSymbols = perUnit.symbols.filterIsInstance<ManaSymbol.Colored>()
                 if (units > 0 && perUnit.genericAmount > 0) addGenericIncrease(units * perUnit.genericAmount)
@@ -763,7 +770,8 @@ class CostCalculator(
         playerId: EntityId,
         chosenTargets: List<EntityId> = emptyList(),
         abilitySourceId: EntityId? = null,
-        spellCard: CardDefinition? = null
+        spellCard: CardDefinition? = null,
+        spellId: EntityId? = null,
     ): Int {
         return when (source) {
             is CostReductionSource.Fixed -> source.amount
@@ -843,6 +851,32 @@ class CostCalculator(
                 countGraveyardCardTypes(state, playerId) * source.amountPerType
             is CostReductionSource.SharedCardTypesWithLinkedExile ->
                 sharedCardTypesWithLinkedExile(state, abilitySourceId, spellCard) * source.amountPerType
+            is CostReductionSource.CardsInGraveyardSharingNameWithSpell ->
+                countGraveyardCardsSharingName(state, playerId, spellCard, spellId) * source.amountPerCard
+        }
+    }
+
+    /**
+     * The number of cards in [playerId]'s graveyard with the same name as the spell being cast —
+     * Locket of Yesterdays. CR 201.2a: one name in common is enough, so a split card in the
+     * graveyard (both names, CR 709.4a) counts toward either half; [spellCard] carries only the cast
+     * face's name. A nameless spell — a face-down cast, which reaches here with a null [spellCard] —
+     * shares a name with nothing and reduces by 0. Graveyard cards have no projection, so the
+     * printed name is authoritative.
+     */
+    private fun countGraveyardCardsSharingName(
+        state: GameState,
+        playerId: EntityId,
+        spellCard: CardDefinition?,
+        spellId: EntityId?,
+    ): Int {
+        val spellName = spellCard?.name?.takeIf { it.isNotBlank() } ?: return 0
+        return state.getGraveyard(playerId).count { entityId ->
+            // The spell is on the stack as its cost is determined (CR 601.2a, 601.2f), so a card
+            // priced from the graveyard (flashback) is not "in your graveyard" for its own count.
+            if (entityId == spellId) return@count false
+            val container = state.getEntity(entityId) ?: return@count false
+            ObjectNames.share(ObjectNames.of(container), spellName)
         }
     }
 
