@@ -1023,8 +1023,14 @@ object AiReadingAudit {
             // ban binds the countered spell's controller and is spent in the counter's own window —
             // a spell on the stack — so when to cast it is the counter's question, which the
             // counterspell readers answer.
-            val ridesOnCounter = expiring is CantCastSpellsEffect && expiring.target == EffectTarget.TargetController &&
-                leaves.any { it is CounterEffect }
+            // "Counter target activated or triggered ability. If a permanent's ability is countered
+            // this way, activated abilities of that permanent can't be activated this turn"
+            // (Trickbind): the lock lands on the countered ability's source as the counter resolves,
+            // so it too is spent in the counter's window.
+            val ridesOnCounter = (
+                (expiring is CantCastSpellsEffect && expiring.target == EffectTarget.TargetController) ||
+                    (expiring is GrantStaticAbilityEffect && expiring.target is EffectTarget.SourceOfAbility)
+                ) && leaves.any { it is CounterEffect }
             // "Players can't gain life this turn. … deals 3 damage to target player" (Skullcrack): the
             // lock rides on the burn beside it — it keeps the damage from being gained back in the
             // same turn, so when to cast it is the damage's question, which the damage readers answer.

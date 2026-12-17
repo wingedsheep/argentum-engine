@@ -1092,14 +1092,17 @@ object TargetSelection {
             // spell/ability (Reprieve, or Sandman's "target land card from your graveyard")
             // surfaces `validTargets` with `targetZone = null`. So fall back to authoritative
             // game state and build the variant the target's actual zone demands:
-            //  - a spell on the stack must become a `ChosenTarget.Spell`, not a `Permanent`
+            //  - a spell or ability on the stack must become a `ChosenTarget.Spell`, not a `Permanent`
             //    (else the engine rejects the cast, "Target must be a spell on the stack");
             //  - a card in a non-battlefield zone (graveyard/exile/hand/library/command) must
             //    become a `ChosenTarget.Card` carrying that zone, not a `Permanent` (else the
             //    engine rejects it — e.g. Sandman's graveyard land — and the AI re-picks the
             //    same failing activation forever).
             // Mirrors the web client's target-payload builder (pipelinePhases.ts).
-            val isSpell = state.isSpellOnStack(entityId)
+            // An activated or triggered ability on the stack ("counter target activated or
+            // triggered ability", Trickbind, Tishana's Tidebinder) is a stack object too, and the
+            // engine takes it as a `ChosenTarget.Spell` just the same.
+            val isSpell = state.isSpellOnStack(entityId) || entityId in state.stack
             val isPlayer = state.getEntity(entityId)?.get<PlayerComponent>() != null
             val cardZone = zoneOfCardTarget(state, entityId)
             when {

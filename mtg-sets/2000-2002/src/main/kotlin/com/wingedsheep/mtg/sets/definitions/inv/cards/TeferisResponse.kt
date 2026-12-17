@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Teferi's Response
@@ -42,7 +43,7 @@ val TeferisResponse = card("Teferi's Response") {
         // targets to be a land you control (via CardPredicate.TargetsMatching).
         // Destroy the source permanent BEFORE countering — at this point the stack
         // entity still carries its ability component so we can read sourceId.
-        effect = Effects.DestroySourceOfTargetedAbility() then
+        effect = Effects.Destroy(EffectTarget.SourceOfAbility()) then
             Effects.CounterSpellOrAbility() then
             Effects.DrawCards(2)
     }

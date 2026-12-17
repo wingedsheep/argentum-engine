@@ -19987,16 +19987,23 @@
                     "type": "Composite",
                     "effects": [
                         {
-                            "type": "RemoveAbilitiesFromSourceOfTargetedAbility",
-                            "duration": {
-                                "type": "WhileSourceOnBattlefield",
-                                "sourceDescription": "this creature"
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "EntityMatches",
+                                    "entity": "SourceOfAbility",
+                                    "filter": "artifact|creature|planeswalker"
+                                }
                             },
-                            "sourceCardTypes": [
-                                "ARTIFACT",
-                                "CREATURE",
-                                "PLANESWALKER"
-                            ]
+                            "then": {
+                                "type": "RemoveAllAbilities",
+                                "target": "SourceOfAbility",
+                                "duration": {
+                                    "type": "WhileSourceOnBattlefield",
+                                    "sourceDescription": "this creature"
+                                }
+                            }
                         },
                         {
                             "type": "Counter",

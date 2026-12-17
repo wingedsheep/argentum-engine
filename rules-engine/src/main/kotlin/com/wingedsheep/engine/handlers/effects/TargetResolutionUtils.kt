@@ -144,6 +144,9 @@ object TargetResolutionUtils {
         is EffectTarget.AttackedBy -> state?.let { s ->
             entityOf(target.attacker, context, s, projected)?.let { attackedPlayerOrPlaneswalker(s, it) }
         }
+        is EffectTarget.SourceOfAbility -> state?.let { s ->
+            entityOf(target.ability, context, s, projected)?.let { abilitySourcePermanent(s, it) }
+        }
         EffectTarget.TargetController -> state?.let { s ->
             context.targets.firstOrNull()?.let { controllerOfTarget(s, it) }
         }
@@ -162,6 +165,25 @@ object TargetResolutionUtils {
         is EffectTarget.GroupRef,
         is EffectTarget.FilteredTarget,
         EffectTarget.EachDamagedBySourceThisGame -> null
+    }
+
+    /**
+     * [EffectTarget.SourceOfAbility]: the permanent the activated or triggered ability
+     * [abilityId] on the stack came from, or null when [abilityId] is a spell, has left the stack,
+     * or came from an object that isn't (or is no longer) a permanent on the battlefield.
+     */
+    private fun abilitySourcePermanent(state: GameState, abilityId: EntityId): EntityId? {
+        val ability = state.getEntity(abilityId) ?: return null
+        val activated = ability.get<ActivatedAbilityOnStackComponent>()
+        val triggered = ability.get<TriggeredAbilityOnStackComponent>()
+        val sourceId = activated?.sourceId ?: triggered?.sourceId ?: return null
+        if (sourceId !in state.getBattlefield()) return null
+        // A source that left and came back since the ability was put on the stack is a new object
+        // (CR 400.7): it isn't the permanent whose ability this is.
+        val stamped = activated?.sourceBattlefieldTimestamp ?: triggered?.sourceBattlefieldTimestamp
+        val current = state.getEntity(sourceId)
+            ?.get<com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent>()?.timestamp
+        return sourceId.takeIf { stamped == null || stamped == current }
     }
 
     /**
