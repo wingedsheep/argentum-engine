@@ -4266,6 +4266,9 @@ object CardIntentAnalyzer {
         // Snapcaster Mage): the card can be cast again from the graveyard — a recursion, paid for
         // with its own mana cost.
         is GrantFlashbackEffect -> setOf(IntentTag.RECURSION)
+        // Harmonize (Songcrafter Mage) and escape (Desdemona, Freedom's Edge) granted the same way:
+        // the card is cast again from the graveyard, paid with its cost (plus a tap or an exile).
+        is GrantHarmonizeEffect, is GrantEscapeEffect -> setOf(IntentTag.RECURSION)
 
         // "Until end of turn, you may cast creature spells from your graveyard by foraging"
         // (Osteomancer Adept): the creature cards in the graveyard come back as spells — a recursion,
@@ -6521,8 +6524,13 @@ object CardIntentAnalyzer {
                             // the next instant or sorcery to hand) is a card gained for no card
                             // spent — unlike a graveyard return paid for by a discard (Undertaker).
                             EffectWalker.leaves(ability.effect).any {
-                                it is GrantNextSpellResolveDestinationEffect &&
-                                    it.destination == AfterResolveDestination.HAND
+                                (it is GrantNextSpellResolveDestinationEffect &&
+                                    it.destination == AfterResolveDestination.HAND) ||
+                                    // A graveyard card made castable each activation (Dralnu, Lich
+                                    // Lord's {T}: flashback until end of turn) is the same spell
+                                    // again for no card spent, as the trigger twin (Archmage's
+                                    // Newt) already counts.
+                                    ExpiringGrantWindow.spentOnTheCastItGrants(it)
                             })
                 }
             }

@@ -499,6 +499,10 @@ object AiReadingAudit {
                             // "You can't lose the game this turn …" and a life floor for the turn
                             // (Angel's Grace) the same way: nothing until the damage that would end it.
                             ExpiringGrantWindow.shieldsFromLossThisTurn(leaf) ||
+                            // "Target instant or sorcery card in your graveyard gains flashback until
+                            // end of turn" (Flashback): spent on the cast it makes legal, in the window
+                            // it is cast in — Strategist scores the line as that cast.
+                            ExpiringGrantWindow.spentOnTheCastItGrants(leaf) ||
                             // "Creatures that would enter under an opponent's control enter under
                             // yours this turn" (Gather Specimens) the same way.
                             ExpiringGrantWindow.stealsEntriesThisTurn(leaf) ||
@@ -599,6 +603,8 @@ object AiReadingAudit {
                         ExpiringGrantWindow.tapsEntriesThisTurn(it) ||
                         ExpiringGrantWindow.stealsEntriesThisTurn(it) ||
                         ExpiringGrantWindow.shieldsFromLossThisTurn(it) ||
+                        // A flashback grant (Dralnu, Lich Lord) — see spentOnTheCastItGrants.
+                        ExpiringGrantWindow.spentOnTheCastItGrants(it) ||
                         // A forced attack (Goblin Diplomats): HoldPolicy rewards it on their turn before
                         // they attack and refuses it on ours ([ForcedAttackWindow]).
                         (it is MustAttackGroupEffect && ForcedAttackWindow.forcesThisTurn(it))
