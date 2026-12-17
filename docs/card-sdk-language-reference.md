@@ -12299,7 +12299,7 @@ staticAbility {
   loudly when the granter's statics are lowered. This holder-generation is the *static* grant's; a resolved
   `Effects.GrantStaticAbility` lowers its ability on the holder by its own route (its step 3 in `StateProjector`)
   and does not nest a further `GrantStaticAbility` inside it.
-- `GrantReplacementEffect(replacement, filter)` — "[filter] have '<replacement effect>'" — the static, group-wide sibling of the durational `Effects.GrantReplacementEffect` (which records a resolved grant in `GameState.grantedReplacementEffects`). Each permanent the filter matches has the replacement as an ability of its own, projected in Layer 6 (`Modification.GrantReplacementEffect` → `ProjectedValues.replacementEffects`): a self-scoped replacement (`Recipient.Self`, a `selfOnly = true` `RedirectZoneChange`) is about the holder, its "you" is the holder's controller, and the grant ends when the granter leaves, the holder stops matching, or the holder loses all abilities with a later timestamp (CR 613.7). Every replacement reader meets it through `GameState.activeReplacementSource`, beside the holder's printed ones — and, unlike those, it still applies to a face-down holder or one that lost its abilities before the grant. A granted `selfOnly` `RedirectZoneChange` redirects only its holder leaving the battlefield. Pulmonic Sliver's "All Slivers have 'If this permanent would be put into a graveyard, … put it on top of its owner's library instead'" is `GrantReplacementEffect(RedirectZoneChange(Zone.LIBRARY, EventPattern.ZoneChangeEvent(to = Zone.GRAVEYARD), selfOnly = true), GroupFilter(GameObjectFilter.Permanent.withSubtype("Sliver")))` plus `optional = true` and `from = Zone.BATTLEFIELD` for its "you may" (see `RedirectZoneChange`). A battlefield permanent dying in the same event as the granter is still covered (the granter is on the battlefield when the event would happen, CR 614.1).
+- `GrantReplacementEffect(replacement, filter)` — "[filter] have '<replacement effect>'" — the static, group-wide sibling of the durational `Effects.GrantReplacementEffect` (which records a resolved grant in `GameState.grantedReplacementEffects`). Each permanent the filter matches has the replacement as an ability of its own, projected in Layer 6 (`Modification.GrantReplacementEffect` → `ProjectedValues.replacementEffects`): a self-scoped replacement (`Recipient.Self`, a `selfOnly = true` `RedirectZoneChange`) is about the holder, its "you" is the holder's controller, and the grant ends when the granter leaves, the holder stops matching, or the holder loses all abilities with a later timestamp (CR 613.7). Every replacement reader meets it through `GameState.activeReplacementSource`, beside the holder's printed ones — and, unlike those, it still applies to a face-down holder or one that lost its abilities before the grant. A granted `selfOnly` `RedirectZoneChange` redirects only its holder leaving the battlefield. Pulmonic Sliver's "All Slivers have 'If this permanent would be put into a graveyard, … put it on top of its owner's library instead'" is `GrantReplacementEffect(RedirectZoneChange(Zone.LIBRARY, EventPattern.ZoneChangeEvent(from = Zone.BATTLEFIELD, to = Zone.GRAVEYARD), selfOnly = true, optional = true), GroupFilter(GameObjectFilter.Permanent.withSubtype("Sliver")))` — `optional` is its "you may" (see `RedirectZoneChange`). A battlefield permanent dying in the same event as the granter is still covered (the granter is on the battlefield when the event would happen, CR 614.1).
 - `GrantTriggeredAbility(ability, filter)` — "[filter] have '<triggered ability>'". On a battlefield-scoped
   `GroupFilter` it is the lord shape — Unctus, Grand Metatect's "Other blue creatures you control have 'Whenever
   this creature becomes tapped, draw a card, then discard a card'" is `GrantTriggeredAbility(<becomesTapped → loot>,
@@ -21948,17 +21948,20 @@ The priority groups are (CR 616.1a–f):
   (`ZoneTransitionService`), spell resolution, counters, and fizzles (`StackResolver`).
   **"You may … instead" (`optional = true`):** the redirect is a choice made by "you" — the controller
   of the permanent that has it — as the event would happen, whatever moved the permanent: a resolving
-  spell, a sacrifice paid as a cost, a state-based action, combat damage. It must name
-  `from = Zone.BATTLEFIELD` (only a permanent's departure can ask). It is weighed before the mandatory
+  spell, a sacrifice paid as a cost, a state-based action, combat damage. The engine asks only about a
+  permanent's own departure, so it must be `selfOnly`, name `from = Zone.BATTLEFIELD`, and not
+  `linkToSource` — printed on the card or granted to it. It is weighed before the mandatory
   replacements (CR 616.1 — the affected object's controller picks which applies first): yes replaces the
   event, no leaves it to the others (a Rest in Peace still exiles a declined Sliver). No mover can stop
   mid-move for a question, so the `ActionProcessor` rewinds instead
   (`engine/replacement/OptionalReplacements`): a run that meets an unanswered optional replacement reads
   it as declined, is thrown away, and the question is asked on the state the action started from; the
   answer is recorded per object (`GameState.replacementChoices`) and the action replayed — randomness
-  lives in the state, so the replay is the same action. Several cards one owner accepted onto the top of
-  their library in one action are ordered by that owner (an `OrderObjectsDecision`, answer not logged),
-  and the replay places each below the ones ordered above it. A permanent leaving in the same
+  lives in the state, so the replay is the same action. Simultaneous questions are asked in APNAP order.
+  Several cards one owner accepted onto the top of their library in one simultaneous event (a wipe, one
+  state-based-action pass) are ordered by that owner (an `OrderObjectsDecision`, answer not logged), and
+  the replay places each below the ones ordered above it; arrivals from separate events of one action
+  stack in the order they happened. A permanent leaving in the same
   simultaneous event as its granter still has its granted ability: a wipe that moves its members one at a
   time freezes each one's granted replacements first (`LookBackGrants.ownGrantedReplacements`). Code that
   executes effects outside the processor sees the declined branch. Pulmonic Sliver's "All Slivers have 'If

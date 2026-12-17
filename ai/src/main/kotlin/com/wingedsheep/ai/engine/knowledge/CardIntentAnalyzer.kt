@@ -3215,7 +3215,6 @@ object CardIntentAnalyzer {
                 it is StatePredicate.IsBlockingEntity
         }
 
-    /** A battlefield group only our own permanents fill — "Sliver creatures you control", "Ninjas you control". */
     /**
      * A permanent's own "if this would be put into a graveyard [from the battlefield], put it on top
      * of its owner's library / into its owner's hand instead" — the card comes back to be cast
@@ -3228,12 +3227,12 @@ object CardIntentAnalyzer {
         if (event.to != Zone.GRAVEYARD || (event.from != null && event.from != Zone.BATTLEFIELD)) return false
         return when (replacement.newDestination) {
             Zone.HAND -> true
-            Zone.LIBRARY -> replacement.placement == com.wingedsheep.sdk.scripting.effects.ZonePlacement.Default ||
-                replacement.placement == com.wingedsheep.sdk.scripting.effects.ZonePlacement.Top
+            Zone.LIBRARY -> replacement.placement == com.wingedsheep.sdk.scripting.effects.ZonePlacement.Default
             else -> false
         }
     }
 
+    /** A battlefield group only our own permanents fill — "Sliver creatures you control", "Ninjas you control". */
     private fun grantsOnlyToOwnGroup(group: GroupFilter): Boolean =
         group.scope == Scope.Battlefield && group.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou
 

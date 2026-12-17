@@ -709,8 +709,8 @@ data class CapCounterPlacementThisTurn(
  * static `GrantReplacementEffect`). "You" — the controller of the permanent that has the
  * replacement — answers as the event would happen, whatever moved the permanent (a spell, a
  * sacrifice cost, a state-based action); declining leaves the event to any other replacement that
- * applies. Only a permanent's departure from the battlefield can ask, so an optional redirect must
- * name `from = Zone.BATTLEFIELD`.
+ * applies. The engine asks only about a permanent's own departure from the battlefield, so an
+ * optional redirect must be [selfOnly], name `from = Zone.BATTLEFIELD`, and not [linkToSource].
  */
 @SerialName("RedirectZoneChange")
 @Serializable
@@ -725,8 +725,10 @@ data class RedirectZoneChange(
     override val optional: Boolean = false
 ) : ReplacementEffect {
     init {
-        require(!optional || (appliesTo as? EventPattern.ZoneChangeEvent)?.from == Zone.BATTLEFIELD) {
-            "An optional RedirectZoneChange must apply to a departure from the battlefield (from = Zone.BATTLEFIELD)"
+        require(!optional || (selfOnly && !linkToSource &&
+            (appliesTo as? EventPattern.ZoneChangeEvent)?.from == Zone.BATTLEFIELD)) {
+            "An optional RedirectZoneChange must be selfOnly, apply to a departure from the battlefield " +
+                "(from = Zone.BATTLEFIELD) and not linkToSource"
         }
         require(placement in REDIRECT_PLACEMENTS) {
             "RedirectZoneChange.placement must be one of $REDIRECT_PLACEMENTS, was $placement"

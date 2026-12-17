@@ -125,7 +125,8 @@ object SbaZoneMovementHelper {
         // The redirect was checked here, not by the move: record an optional replacement's
         // unasked question or accepted arrival for the action processor (OptionalReplacements).
         newState = com.wingedsheep.engine.replacement.OptionalReplacements.note(
-            transitionResult.state, entityId, redirectResult.takeUnless { exileInstead }
+            transitionResult.state, entityId, redirectResult.takeUnless { exileInstead },
+            event = passStartState.nextObjectGeneration
         )
 
         val events = mutableListOf<GameEvent>(

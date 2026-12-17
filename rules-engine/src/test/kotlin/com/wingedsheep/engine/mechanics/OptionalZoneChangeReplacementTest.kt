@@ -17,6 +17,7 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantReplacementEffect
+import com.wingedsheep.sdk.scripting.ModifyStats
 import com.wingedsheep.sdk.scripting.RedirectZoneChange
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
@@ -91,6 +92,36 @@ class OptionalZoneChangeReplacementTest : FunSpec({
             effect = Effects.DealDamage(5, creature)
         }
     }
+    val ping = card("Ping Creature") {
+        manaCost = "{0}"
+        typeLine = "Instant"
+        spell {
+            val creature = target(TargetFilter.Creature)
+            effect = Effects.DealDamage(1, creature)
+        }
+    }
+    val seize = card("Seize Creature") {
+        manaCost = "{0}"
+        typeLine = "Sorcery"
+        spell {
+            val creature = target(TargetFilter.Creature)
+            effect = Effects.GainControl(creature)
+        }
+    }
+    val anthem = card("Test Anthem Sliver") {
+        manaCost = "{2}"
+        typeLine = "Creature — Sliver"
+        power = 1
+        toughness = 1
+        staticAbility { ability = ModifyStats(1, 1, GroupFilter(GameObjectFilter.Creature.withSubtype("Sliver"))) }
+    }
+    val phoenix = card("Test Returning Bird") {
+        manaCost = "{2}"
+        typeLine = "Creature — Bird"
+        power = 2
+        toughness = 2
+        replacementEffect(lift)
+    }
     val sanctum = card("Test Void Sanctum") {
         manaCost = "{2}"
         typeLine = "Enchantment"
@@ -98,7 +129,7 @@ class OptionalZoneChangeReplacementTest : FunSpec({
     }
 
     fun driver() = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(lifter, drone, martyr, ruin, sweep, sweepEach, zap, sanctum))
+        registerCards(TestCards.all + listOf(lifter, drone, martyr, ruin, sweep, sweepEach, zap, sanctum, ping, seize, anthem, phoenix))
         initMirrorMatch(Deck.of("Forest" to 40), skipMulligans = true)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -194,6 +225,7 @@ class OptionalZoneChangeReplacementTest : FunSpec({
         d.cast(me, ruin.name, listOf(sliver))
         d.resolveUntilAsked()
 
+        withClue("no names where the Sliver really goes") { d.yesNo().noText shouldBe "Exile it" }
         d.submitYesNo(me, false).error shouldBe null
         d.state.getExile(me) shouldContain sliver
     }
@@ -252,6 +284,77 @@ class OptionalZoneChangeReplacementTest : FunSpec({
         d.pendingDecision shouldBe null
         d.state.getLibrary(me).first() shouldBe other
         d.getGraveyard(me) shouldContain granter
+    }
+
+    test("a card's own printed optional replacement asks too") {
+        val d = driver(); val me = d.activePlayer!!
+        val bird = d.putCreatureOnBattlefield(me, phoenix.name)
+        d.cast(me, ruin.name, listOf(bird))
+        d.resolveUntilAsked()
+
+        d.yesNo().context.subjectEntityId shouldBe bird
+        d.submitYesNo(me, true).error shouldBe null
+        d.state.getLibrary(me).first() shouldBe bird
+    }
+
+    test("arrivals from separate events of one action aren't ordered: the later one lands on top") {
+        val d = driver(); val me = d.activePlayer!!
+        d.putCreatureOnBattlefield(me, lifter.name)
+        val lord = d.putCreatureOnBattlefield(me, anthem.name)
+        val hurt = d.putCreatureOnBattlefield(me, drone.name)
+        d.cast(me, ping.name, listOf(hurt))
+        d.resolveUntilAsked()
+        withClue("the anthem keeps the damaged Sliver alive") { d.state.getBattlefield() shouldContain hurt }
+
+        // Destroying the anthem is one event; the damaged Sliver then dies to a state-based action.
+        d.cast(me, ruin.name, listOf(lord))
+        d.resolveUntilAsked()
+        var guard = 0
+        while (d.pendingDecision is YesNoDecision && guard++ < 5) d.submitYesNo(me, true).error shouldBe null
+
+        d.pendingDecision shouldBe null
+        d.state.getLibrary(me).take(2) shouldBe listOf(hurt, lord)
+    }
+
+    test("a stolen Sliver: its controller answers, and it goes on top of its owner's library") {
+        val d = driver(); val me = d.activePlayer!!; val opp = d.getOpponent(me)
+        d.putCreatureOnBattlefield(me, lifter.name)
+        val theirs = d.putCreatureOnBattlefield(opp, drone.name)
+        d.cast(me, seize.name, listOf(theirs))
+        d.resolveUntilAsked()
+        d.state.projectedState.getController(theirs) shouldBe me
+
+        d.cast(me, ruin.name, listOf(theirs))
+        d.resolveUntilAsked()
+        d.yesNo().playerId shouldBe me
+        d.submitYesNo(me, true).error shouldBe null
+        d.state.getLibrary(opp).first() shouldBe theirs
+        d.state.getLibrary(me) shouldNotContain theirs
+    }
+
+    for (turn in listOf("the first player's turn", "the second player's turn")) {
+        test("simultaneous questions to both players come in APNAP order ($turn)") {
+            val d = driver()
+            if (turn == "the second player's turn") {
+                d.passPriorityUntil(Step.PRECOMBAT_MAIN, activePlayer = d.getOpponent(d.activePlayer!!))
+            }
+            val ap = d.activePlayer!!; val nap = d.getOpponent(ap)
+            // One of the two turns moves the non-active player's Sliver first, whatever the
+            // battlefield's iteration order.
+            val napSliver = d.putCreatureOnBattlefield(nap, lifter.name)
+            val apSliver = d.putCreatureOnBattlefield(ap, drone.name)
+            d.cast(ap, sweep.name)
+            d.resolveUntilAsked()
+
+            d.yesNo().playerId shouldBe ap
+            d.yesNo().context.subjectEntityId shouldBe apSliver
+            d.submitYesNo(ap, true).error shouldBe null
+            d.yesNo().playerId shouldBe nap
+            d.yesNo().context.subjectEntityId shouldBe napSliver
+            d.submitYesNo(nap, true).error shouldBe null
+            d.state.getLibrary(ap).first() shouldBe apSliver
+            d.state.getLibrary(nap).first() shouldBe napSliver
+        }
     }
 
     test("a permanent that isn't a Sliver is never asked about") {

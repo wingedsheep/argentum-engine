@@ -320,7 +320,9 @@ class ZoneTransitionService(
         // couldn't ask, or the accepted arrival, for the action processor (OptionalReplacements).
         val redirect = moved.redirectResult ?: return moved
         if (redirect.unaskedOptional == null && !redirect.acceptedOptional) return moved
-        return moved.copy(state = com.wingedsheep.engine.replacement.OptionalReplacements.note(moved.state, entityId, redirect))
+        // A member of a simultaneous event shares the event's look-back; a lone move is its own event.
+        val event = options.lookBackGrants?.event ?: state.nextObjectGeneration
+        return moved.copy(state = com.wingedsheep.engine.replacement.OptionalReplacements.note(moved.state, entityId, redirect, event))
     }
 
     private fun move(

@@ -28,21 +28,36 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import kotlinx.serialization.Serializable
 
-/** A player's answer to an optional replacement ("you may … instead") for one object. */
+/**
+ * A player's answer to an optional replacement ("you may … instead") for one object: whether
+ * [objectRef] goes where [instead] says. Keyed by both, so declining one optional replacement
+ * leaves a different one on the same object still to ask.
+ */
 @Serializable
-data class OptionalReplacementAnswer(val objectRef: ObjectRef, val accept: Boolean)
+data class OptionalReplacementAnswer(val objectRef: ObjectRef, val instead: String, val accept: Boolean)
 
 /**
  * The order, top card first, in which [ownerId] puts the cards they chose to send to the top of
- * their library with optional replacements during one action (Pulmonic Sliver's ruling: the
- * player chooses the order and doesn't reveal it).
+ * their library with optional replacements in one simultaneous event (Pulmonic Sliver's ruling:
+ * the player chooses the order and doesn't reveal it).
  */
 @Serializable
 data class LibraryTopOrder(val ownerId: EntityId, val topFirst: List<EntityId>)
 
 /**
+ * A card an accepted optional replacement put on top of its owner's library, and the event it
+ * moved in: `GameState.nextObjectGeneration` as the event's look-back state stood (CR 603.10a).
+ * The cards of one simultaneous event share it; each later event of the action starts after an
+ * earlier one moved something, so its counter is higher.
+ */
+@Serializable
+data class LibraryTopArrival(val entityId: EntityId, val event: Long)
+
+/**
  * An optional replacement a run of an action met with no answer recorded: [chooserId] must say
- * whether [objectRef], about to move to [originalDestination], goes where [instead] says.
+ * whether [objectRef], about to move to [originalDestination], goes where [instead] says; "no"
+ * sends it to [declinedDestination] (another replacement may still change it). [event] is the
+ * simultaneous event it was met in (see [LibraryTopArrival]).
  */
 @Serializable
 data class OptionalReplacementQuestion(
@@ -51,6 +66,8 @@ data class OptionalReplacementQuestion(
     val sourceId: EntityId?,
     val originalDestination: Zone,
     val instead: String,
+    val declinedDestination: Zone = originalDestination,
+    val event: Long = 0,
 )
 
 /**
@@ -60,7 +77,8 @@ data class OptionalReplacementQuestion(
  * @property answers The answers given so far for this action, each for one object (CR 400.7: a
  *   card that moves becomes a new object, so a later event asks again).
  * @property libraryOrders The owners' orders for simultaneous arrivals on top of their library.
- * @property unasked The first question the latest run met without an answer.
+ * @property unasked The question the latest run must ask next: its first event's, and within that
+ *   event the first in APNAP order (CR 616.1, simultaneous choices).
  * @property acceptedToLibraryTop Cards the latest run put on top of their owner's library through
  *   an accepted optional replacement, in arrival order.
  */
@@ -69,12 +87,13 @@ data class ReplacementChoices(
     val answers: List<OptionalReplacementAnswer> = emptyList(),
     val libraryOrders: List<LibraryTopOrder> = emptyList(),
     val unasked: OptionalReplacementQuestion? = null,
-    val acceptedToLibraryTop: List<EntityId> = emptyList(),
+    val acceptedToLibraryTop: List<LibraryTopArrival> = emptyList(),
 ) {
     val isEmpty: Boolean
         get() = answers.isEmpty() && libraryOrders.isEmpty() && unasked == null && acceptedToLibraryTop.isEmpty()
 
-    fun answerFor(ref: ObjectRef): Boolean? = answers.lastOrNull { it.objectRef == ref }?.accept
+    fun answerFor(ref: ObjectRef, instead: String): Boolean? =
+        answers.lastOrNull { it.objectRef == ref && it.instead == instead }?.accept
 
     companion object {
         val NONE = ReplacementChoices()
@@ -99,9 +118,10 @@ data class ReplacementChoices(
  * Code that executes effects outside the processor (an AI's static estimate) therefore sees the
  * declined branch, and never a question.
  *
- * Several cards one owner put on top of their library in one action are ordered by that owner
- * (they don't reveal the order): the run that found them is rewound once more for the order, and
- * the replay places each card below the ones the owner put above it.
+ * Several cards one owner put on top of their library in one simultaneous event are ordered by
+ * that owner (they don't reveal the order): the run that found them is rewound once more for the
+ * order, and the replay places each card below the ones the owner put above it. Cards from
+ * separate events of one action just stack in the order they arrived.
  */
 object OptionalReplacements {
 
@@ -140,7 +160,7 @@ object OptionalReplacements {
                         if (accept) (suspension.question as YesNoDecision).yesText else (suspension.question as YesNoDecision).noText
                 )
                 Triple(popped.copy(replacementChoices = choices.copy(
-                    answers = choices.answers + OptionalReplacementAnswer(answer.objectRef, accept)
+                    answers = choices.answers + OptionalReplacementAnswer(answer.objectRef, answer.instead, accept)
                 )), answer.action, event)
             }
             is OptionalReplacementOrderReplay -> {
@@ -148,8 +168,7 @@ object OptionalReplacements {
                 // The order stays hidden: the log only says it was chosen.
                 val event = DecisionSubmittedEvent(suspension.question.id, action.playerId, description = null)
                 Triple(popped.copy(replacementChoices = choices.copy(
-                    libraryOrders = choices.libraryOrders.filter { it.ownerId != answer.ownerId } +
-                        LibraryTopOrder(answer.ownerId, order)
+                    libraryOrders = choices.libraryOrders + LibraryTopOrder(answer.ownerId, order)
                 )), answer.action, event)
             }
             else -> error("Not an optional replacement question: $answer")
@@ -165,16 +184,16 @@ object OptionalReplacements {
         val choices = executed.state.replacementChoices
         choices.unasked?.let { return askYesNo(start, action, it) }
         if (choices.acceptedToLibraryTop.size < 2) return null
+        val seen = executed.state
         val unordered = choices.acceptedToLibraryTop
-            .filter { it in executed.state.getLibrary(ownerOf(executed.state, it) ?: return@filter false) }
-            .groupBy { ownerOf(executed.state, it)!! }
-            .filterValues { cards -> cards.size > 1 && !GraveyardOrdering.allSameCard(executed.state, cards) }
-            .filter { (owner, cards) ->
-                val order = choices.libraryOrders.firstOrNull { it.ownerId == owner }?.topFirst.orEmpty()
-                !order.containsAll(cards)
+            .filter { it.entityId in seen.getLibrary(ownerOf(seen, it.entityId) ?: return@filter false) }
+            .groupBy({ ownerOf(seen, it.entityId)!! to it.event }, { it.entityId })
+            .filter { (key, cards) ->
+                cards.size > 1 && !GraveyardOrdering.allSameCard(seen, cards) &&
+                    choices.libraryOrders.none { it.ownerId == key.first && it.topFirst.containsAll(cards) }
             }
-        val (owner, cards) = unordered.entries.firstOrNull() ?: return null
-        return askOrder(start, action, owner, cards, executed.state)
+        val (key, cards) = unordered.entries.firstOrNull() ?: return null
+        return askOrder(start, action, key.first, cards, seen)
     }
 
     /**
@@ -183,26 +202,43 @@ object OptionalReplacements {
      */
     fun libraryPlacement(state: GameState, entityId: EntityId): LibraryPlacement {
         val owner = ownerOf(state, entityId) ?: return LibraryPlacement.Top
-        val order = state.replacementChoices.libraryOrders.firstOrNull { it.ownerId == owner }?.topFirst
+        val order = state.replacementChoices.libraryOrders
+            .firstOrNull { it.ownerId == owner && entityId in it.topFirst }?.topFirst
             ?: return LibraryPlacement.Top
-        if (entityId !in order) return LibraryPlacement.Top
         val library = state.getLibrary(owner)
         val below = order.takeWhile { it != entityId }.maxOfOrNull { library.indexOf(it) } ?: -1
         return if (below < 0) LibraryPlacement.Top else LibraryPlacement.NthFromTop(below + 1)
     }
 
-    /** [state] with what the mover learned from [redirect] for [entityId]'s move. */
-    fun note(state: GameState, entityId: EntityId, redirect: ZoneChangeRedirectResult?): GameState {
+    /**
+     * [state] with what the mover learned from [redirect] for [entityId]'s move, made in the
+     * simultaneous event [event] (see [LibraryTopArrival]).
+     */
+    fun note(state: GameState, entityId: EntityId, redirect: ZoneChangeRedirectResult?, event: Long): GameState {
         if (redirect == null) return state
-        val unasked = redirect.unaskedOptional
+        val unasked = redirect.unaskedOptional?.copy(event = event)
         if (unasked == null && !redirect.acceptedOptional) return state
         val choices = state.replacementChoices
         return state.copy(replacementChoices = choices.copy(
-            unasked = choices.unasked ?: unasked,
+            unasked = firstToAsk(state, choices.unasked, unasked),
             acceptedToLibraryTop = if (redirect.acceptedOptional && redirect.destinationZone == Zone.LIBRARY &&
                 redirect.libraryPlacement !is LibraryPlacement.Bottom && redirect.libraryPlacement !is LibraryPlacement.Shuffled
-            ) choices.acceptedToLibraryTop + entityId else choices.acceptedToLibraryTop
+            ) choices.acceptedToLibraryTop + LibraryTopArrival(entityId, event) else choices.acceptedToLibraryTop
         ))
+    }
+
+    /**
+     * The earlier event's question; within one event, the one whose chooser comes first in APNAP
+     * order (CR 616.1: players affected by simultaneous replacements choose in APNAP order).
+     */
+    private fun firstToAsk(
+        state: GameState,
+        current: OptionalReplacementQuestion?,
+        met: OptionalReplacementQuestion?,
+    ): OptionalReplacementQuestion? {
+        if (current == null || met == null || met.event != current.event) return current ?: met
+        val order = state.apnapOrder
+        return if (order.indexOf(met.chooserId) in 0 until order.indexOf(current.chooserId)) met else current
     }
 
     private fun ownerOf(state: GameState, entityId: EntityId): EntityId? =
@@ -224,9 +260,13 @@ object OptionalReplacements {
                     sourceName = sourceName, phase = DecisionPhase.RESOLUTION,
                     subjectEntityId = q.objectRef.entityId),
                 yesText = q.instead.replaceFirstChar { it.uppercase() },
-                noText = if (q.originalDestination == Zone.GRAVEYARD) "Put it into the graveyard" else "Decline",
+                noText = when (q.declinedDestination) {
+                    Zone.GRAVEYARD -> "Put it into the graveyard"
+                    Zone.EXILE -> "Exile it"
+                    else -> "Decline"
+                },
             )
-        }, OptionalReplacementReplay(action, q.objectRef))
+        }, OptionalReplacementReplay(action, q.objectRef, q.instead))
     }
 
     private fun askOrder(start: GameState, action: GameAction, owner: EntityId, cards: List<EntityId>, seen: GameState): ExecutionResult =

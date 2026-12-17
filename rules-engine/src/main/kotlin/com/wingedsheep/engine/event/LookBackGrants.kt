@@ -36,6 +36,11 @@ import kotlinx.serialization.Serializable
  *   trigger, but the same look-back: replacements apply as the event would happen, so a Sliver
  *   destroyed in the same wipe as its granter still has the ability (the zone-change redirect
  *   reads it from here).
+ * - [event] — which simultaneous event the move belongs to: `GameState.nextObjectGeneration` as
+ *   the look-back state stood. Every member of one event shares it, and a later event starts after
+ *   an earlier one moved something, so its counter is higher. Optional replacements group the cards
+ *   an owner may order on top of their library by it (`OptionalReplacements`). Not a grant, so it
+ *   doesn't count toward [isEmpty].
  * - [observerSelfGrantIds] — not the departing permanent's own: the conditional self-granted
  *   leaves-the-battlefield abilities of every permanent on the battlefield at the time
  *   ([ConditionalSelfGrants.observers]). A source that stays put is judged by the state before the
@@ -53,6 +58,7 @@ data class LookBackGrants(
     val attachmentGrantedTriggers: List<TriggeredAbility> = emptyList(),
     val observerSelfGrantIds: Map<EntityId, List<AbilityId>> = emptyMap(),
     val ownGrantedReplacements: List<ReplacementEffect> = emptyList(),
+    val event: Long? = null,
 ) {
     val isEmpty: Boolean
         get() = conditionalSelfGrantIds.isEmpty() && attachmentGrantedTriggers.isEmpty() &&
@@ -78,11 +84,13 @@ data class LookBackGrants(
             observerSelfGrantIds = observers,
             ownGrantedReplacements = if (state.hasReplacementEffectGrants)
                 state.projectedState.getGrantedReplacementEffects(entityId) else emptyList(),
+            event = state.nextObjectGeneration,
         )
 
         /**
          * [of] for each of [entityIds], taken from one [state] before any of them moves — the
-         * look-back for a batch that leaves as one simultaneous event. Entities with none are omitted.
+         * look-back for a batch that leaves as one simultaneous event. Every member gets an entry,
+         * grants or not, so each carries the event's [event].
          */
         fun frozen(
             state: GameState,
@@ -92,8 +100,7 @@ data class LookBackGrants(
         ): Map<EntityId, LookBackGrants> = buildMap {
             val observers = ConditionalSelfGrants.observers(state, cardRegistry, conditionEvaluator)
             for (id in entityIds) {
-                val grants = of(state, id, cardRegistry, conditionEvaluator, observers)
-                if (!grants.isEmpty) put(id, grants)
+                put(id, of(state, id, cardRegistry, conditionEvaluator, observers))
             }
         }
     }
