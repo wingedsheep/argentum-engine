@@ -10,6 +10,10 @@ import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
+import com.wingedsheep.engine.state.components.identity.CopyOfComponent
+import com.wingedsheep.engine.state.components.identity.RevertCopyWhenTurnedFaceDownComponent
+import com.wingedsheep.engine.handlers.effects.copy.expireCopyLayers
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.engine.state.components.identity.DoubleFacedComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.MeldedComponent
@@ -34,6 +38,11 @@ import kotlin.reflect.KClass
  * turn-up data), and drops a stale manifest/cloak procedure from a permanent that was manifested,
  * turned face up, and is now turned face down again. A permanent with neither ability gets no
  * data: it stays face down until an effect turns it up.
+ *
+ * A copy effect that lasts "until this creature is turned face down" (Vesuvan Shapeshifter,
+ * [com.wingedsheep.sdk.scripting.Duration.UntilTurnedFaceDown]) ends first, so the turn-up data is
+ * read off the permanent's own card. Any other copy effect keeps applying underneath the face-down
+ * status, and its copied morph ability is what turns the permanent back up.
  */
 class TurnFaceDownExecutor(
     private val cardRegistry: CardRegistry
@@ -59,21 +68,41 @@ class TurnFaceDownExecutor(
         ) {
             return EffectResult.success(state)
         }
-        val cardDefinitionId = container.get<CardComponent>()?.cardDefinitionId
-        val cardDef = cardDefinitionId?.let { cardRegistry.getCard(it) }
-        if (cardDef != null && (cardDef.isDoubleFaced || cardDef.layout == CardLayout.MODAL_DFC) ||
-            cardDefinitionId != null && cardRegistry.isMeldPart(cardDefinitionId)
+        // Whether it can be turned face down is a question about the physical card, not about what
+        // a copy effect currently makes it.
+        val physicalId = container.get<CopyOfComponent>()?.originalCardDefinitionId
+            ?: container.get<CardComponent>()?.cardDefinitionId
+        val physicalDef = physicalId?.let { cardRegistry.getCard(it) }
+        if (physicalDef != null && (physicalDef.isDoubleFaced || physicalDef.layout == CardLayout.MODAL_DFC) ||
+            physicalId != null && cardRegistry.isMeldPart(physicalId)
         ) {
             return EffectResult.success(state)
         }
 
+        // A copy that lasts "until this creature is turned face down" (Vesuvan Shapeshifter) ends
+        // now, so the face-up characteristics the permanent would turn up to — and the morph cost it
+        // turns up for — are its own again.
+        val unmasked = if (container.has<RevertCopyWhenTurnedFaceDownComponent>()) {
+            container.expireCopyLayers(cardRegistry) { it.duration == Duration.UntilTurnedFaceDown }
+                .without<RevertCopyWhenTurnedFaceDownComponent>()
+        } else container
+        val cardDefinitionId = unmasked.get<CardComponent>()?.cardDefinitionId
+        val cardDef = cardDefinitionId?.let { cardRegistry.getCard(it) }
+
         val controllerId = container.get<ControllerComponent>()?.playerId ?: context.controllerId
         val turnUpData = cardDefinitionId?.let { FaceDownTurnUp.dataFor(cardDef, it, FaceDownMode.HIDDEN) }
 
-        val newState = state.updateEntity(targetId) { c ->
-            val faceDown = c.with(FaceDownComponent)
+        val newState = state.updateEntity(targetId) { _ ->
+            val faceDown = unmasked.with(FaceDownComponent)
             if (turnUpData != null) faceDown.with(turnUpData) else faceDown.without<MorphDataComponent>()
         }.let { LayerTimestamps.renew(it, targetId) } // CR 613.7f
+            .let { s ->
+                // Any other effect on it that lasts "until it's turned face down" ends too.
+                if (s.floatingEffects.none { it.duration == Duration.UntilTurnedFaceDown }) s
+                else s.copy(floatingEffects = s.floatingEffects.filterNot {
+                    it.duration == Duration.UntilTurnedFaceDown && targetId in it.effect.affectedEntities
+                })
+            }
 
         return EffectResult.success(
             newState,

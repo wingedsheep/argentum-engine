@@ -12,7 +12,6 @@ import com.wingedsheep.engine.handlers.effects.TurnedFaceUpChoice
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.ExileCounteredSpellInstead
 import com.wingedsheep.sdk.scripting.effects.Effect
 import kotlinx.serialization.Serializable
@@ -83,7 +82,7 @@ data class PendingReplacementRider(
     val targets: List<ChosenTarget> = emptyList(),
     val namedTargets: Map<String, ChosenTarget> = emptyMap(),
     val boundObjects: List<CapturedObjectBinding> = emptyList(),
-    val turnedFaceUpChoice: EntersWithChoice? = null,
+    val turnedFaceUpChoice: com.wingedsheep.sdk.scripting.ReplacementEffect? = null,
 ) {
     init {
         require(listOf(effect != null, chooseEnteringAttackTarget, turnedFaceUpChoice != null).count { it } == 1) {

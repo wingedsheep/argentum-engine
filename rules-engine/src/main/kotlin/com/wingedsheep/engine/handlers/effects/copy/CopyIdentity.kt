@@ -76,7 +76,8 @@ fun copyExpiryEvents(before: com.wingedsheep.engine.state.GameState, after: com.
     before.getBattlefield().mapNotNull { id ->
         val previous = before.getEntity(id) ?: return@mapNotNull null
         if (!previous.has<CopyHistoryComponent>() && !previous.has<RevertCopyAtEndOfTurnComponent>() &&
-            !previous.has<RevertCopyAtNextEndStepComponent>() && !previous.has<RevertCopyAtYourNextTurnComponent>()) return@mapNotNull null
+            !previous.has<RevertCopyAtNextEndStepComponent>() && !previous.has<RevertCopyAtYourNextTurnComponent>() &&
+            !previous.has<RevertCopyWhenTurnedFaceDownComponent>()) return@mapNotNull null
         if (previous.get<CardComponent>() == after.getEntity(id)?.get<CardComponent>()) null
         else com.wingedsheep.engine.core.CopiableCharacteristicsChangedEvent(id)
     }

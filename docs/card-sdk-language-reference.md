@@ -22484,8 +22484,26 @@ not update an existing copy.
   (Cursed Mirror — `additionalKeywords = listOf(HASTE)`). Every entry path (cast, land/direct entry,
   zone-moving effects) tags the copy with `RevertCopyAtEndOfTurnComponent`, the same marker
   `EachPermanentBecomesCopyOfTargetEffect(duration = EndOfTurn)` uses, so cleanup restores the
-  printed card, riders included. Only `Permanent` and `EndOfTurn` are accepted — any other duration
-  throws at definition time. Leaving the battlefield strips every temporary-copy revert marker along
+  printed card, riders included. `Duration.UntilTurnedFaceDown` is "until this creature is turned face
+  down, it becomes a copy of that creature" (Vesuvan Shapeshifter): the copy is tagged
+  `RevertCopyWhenTurnedFaceDownComponent`, and `TurnFaceDownExecutor` ends it *before* reading the
+  face-down permanent's turn-up data, so it is face down as its own card and turns up for its own
+  morph cost (a `Permanent` copy — Clone — keeps applying underneath and lends only the copied
+  creature's morph; a floating effect with this duration on the permanent ends at the same moment).
+  Only `Permanent`, `EndOfTurn` and `UntilTurnedFaceDown` are accepted — any other duration throws at
+  definition time. `alsoAsTurnedFaceUp = true` makes the same choice **as the permanent is turned face
+  up** ("As this creature enters or is turned face up, you may choose another creature on the
+  battlefield" — Vesuvan Shapeshifter), the copy sibling of `EntersWithChoice.alsoAsTurnedFaceUp`:
+  every turn-up route (morph special action, `TurnFaceUp` effects, Illusionary Mask's face-up-instead)
+  queues it through `TurnedFaceUpChoice` as a replacement rider asked before state-based actions,
+  never offering the permanent itself. The permanent becomes the copy in place without entering, so
+  the copied creature's enters abilities don't apply; its "when this is turned face up" triggers are
+  detected as the copy is made, and its own `EntersWithChoice.alsoAsTurnedFaceUp` choice is asked
+  next. It requires the classic as-enters choice from the battlefield (no `copyOf`, `condition`,
+  `conditionalExceptions`, `entersWithCounters`, `tappedIfCopied`, `exileCopiedCard`,
+  `filterByTotalManaSpent`). A permanent cast or put onto the battlefield face down chooses nothing
+  until it's turned face up. Vesuvan Shapeshifter's "except it has 'At the beginning of your upkeep,
+  you may turn this creature face down'" is `exceptions = CopyExceptions(addedTriggeredAbilities = …)`. Leaving the battlefield strips every temporary-copy revert marker along
   with the copy, so a returning card never inherits a stale revert. Works both when the source is
   cast as a spell (resolved off the stack) **and** when it enters the battlefield directly — a land
   played (Echoing Deeps) pauses via `PermanentEntryReplacements.pauseForEntersAsCopy`, its resumer

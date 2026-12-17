@@ -151,8 +151,14 @@ object EffectCopyEntry {
 
     /**
      * Mark an as-enters copy that lasts only "until end of turn" (Cursed Mirror) with the cleanup
-     * revert marker the group copy effects already use; a permanent copy is left untagged.
+     * revert marker the group copy effects already use, and one that lasts "until this creature is
+     * turned face down" (Vesuvan Shapeshifter) with the marker turning face down reads; a permanent
+     * copy is left untagged.
      */
-    fun tagCopyDuration(container: ComponentContainer, duration: Duration): ComponentContainer =
-        if (duration == Duration.EndOfTurn) container.with(RevertCopyAtEndOfTurnComponent) else container
+    fun tagCopyDuration(container: ComponentContainer, duration: Duration): ComponentContainer = when (duration) {
+        Duration.EndOfTurn -> container.with(RevertCopyAtEndOfTurnComponent)
+        Duration.UntilTurnedFaceDown ->
+            container.with(com.wingedsheep.engine.state.components.identity.RevertCopyWhenTurnedFaceDownComponent)
+        else -> container
+    }
 }

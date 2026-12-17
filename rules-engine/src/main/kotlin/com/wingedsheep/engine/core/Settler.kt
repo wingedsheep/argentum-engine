@@ -115,13 +115,17 @@ class Settler(
         if (state.pendingTriggers.isEmpty() && state.triggersBeingPlaced.isEmpty() &&
             result.events.all { it is PriorityChangedEvent }) return result
 
+        // A permanent asked what to copy as it's turned face up hasn't finished turning face up:
+        // its turn-up event waits on the question, so what triggers on it sees the copy.
+        val (parked, events) = com.wingedsheep.engine.handlers.effects.TurnedFaceUpChoice.park(state, result.events)
+
         // Once the triggers are queued, a Siege's defeat trigger spares it on its own (CR 704.5v);
         // the pre-detection marker combat damage armed is spent.
         val detected = com.wingedsheep.engine.mechanics.battle.Battles.disarmDefeatTriggers(
-            detect(state, triggeringEvents(result.events))
+            detect(parked, triggeringEvents(events))
         )
         if (detected.pendingDecision != null) {
-            return ExecutionResult.propagatePause(detected, result.events)
+            return ExecutionResult.propagatePause(detected, events)
         }
         if (detected.pendingSubgame != null && subgames != null) return startSubgame(detected, result.events)
         return finishCleanupStep(drain(detected, result.events), result.events.size)

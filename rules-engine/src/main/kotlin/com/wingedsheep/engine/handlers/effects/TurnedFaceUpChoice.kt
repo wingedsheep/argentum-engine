@@ -14,11 +14,29 @@ import com.wingedsheep.engine.state.components.identity.EntryCharacteristicsBaki
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ChoiceSlot
+import com.wingedsheep.engine.core.CopiableCharacteristicsChangedEvent
+import com.wingedsheep.engine.core.DecisionContext
+import com.wingedsheep.engine.core.DecisionPhase
+import com.wingedsheep.engine.core.GameEvent
+import com.wingedsheep.engine.core.SelectCardsDecision
+import com.wingedsheep.engine.core.TurnFaceUpEvent
+import com.wingedsheep.engine.core.TurnedFaceUpCopyContinuation
+import com.wingedsheep.engine.core.Suspension
+import com.wingedsheep.engine.handlers.effects.permanent.types.becomeCopyInPlace
+import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.state.components.identity.copiableCardComponent
+import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.scripting.EntersAsCopy
 import com.wingedsheep.sdk.scripting.EntersWithChoice
+import com.wingedsheep.sdk.scripting.ReplacementEffect
+import com.wingedsheep.sdk.scripting.effects.CopyExceptions
 
 /**
  * "As this creature enters **or is turned face up**, it becomes your choice of 5/1 or 1/5"
- * ([EntersWithChoice.alsoAsTurnedFaceUp] — Aquamorph Entity): the turned-face-up half.
+ * ([EntersWithChoice.alsoAsTurnedFaceUp] — Aquamorph Entity) and "As this creature enters or is
+ * turned face up, you may choose another creature on the battlefield. If you do, … it becomes a
+ * copy of that creature" ([EntersAsCopy.alsoAsTurnedFaceUp] — Vesuvan Shapeshifter): the
+ * turned-face-up half.
  *
  * Every route that turns a permanent face up — the morph special action, an effect, and
  * [com.wingedsheep.engine.mechanics.FaceUpInstead] — calls [queue] once the permanent is face up.
@@ -32,17 +50,26 @@ import com.wingedsheep.sdk.scripting.EntersWithChoice
  */
 object TurnedFaceUpChoice {
 
-    /** The choice the card [container] currently is makes as it's turned face up, if any. */
-    fun of(container: ComponentContainer, cardRegistry: CardRegistry): EntersWithChoice? =
+    /** Copy candidates are matched on their battlefield characteristics only, like other as-enters permanent choices. */
+    private val copyCandidates = PredicateEvaluator(cardRegistry = null)
+
+    /**
+     * The choice the card [container] currently is makes as it's turned face up, if any: an
+     * [EntersWithChoice] or an [EntersAsCopy] marked `alsoAsTurnedFaceUp`.
+     */
+    fun of(container: ComponentContainer, cardRegistry: CardRegistry): ReplacementEffect? =
         container.get<CardComponent>()?.let { cardRegistry.getCard(it.cardDefinitionId) }
             ?.script?.replacementEffects
-            ?.firstNotNullOfOrNull { effect -> (effect as? EntersWithChoice)?.takeIf { it.alsoAsTurnedFaceUp } }
+            ?.firstOrNull { effect ->
+                (effect as? EntersWithChoice)?.alsoAsTurnedFaceUp == true ||
+                    (effect as? EntersAsCopy)?.alsoAsTurnedFaceUp == true
+            }
 
     /**
      * Queue [choice] for [entityId], which was just turned face up. A question already queued isn't
      * queued twice: a replayed damage event turns the same permanent face up again.
      */
-    fun queue(state: GameState, entityId: EntityId, controllerId: EntityId, choice: EntersWithChoice?): GameState {
+    fun queue(state: GameState, entityId: EntityId, controllerId: EntityId, choice: ReplacementEffect?): GameState {
         if (choice == null) return state
         if (state.pendingReplacementRiders.any { it.turnedFaceUpChoice != null && it.subjectId == entityId }) return state
         return state.copy(
@@ -60,11 +87,18 @@ object TurnedFaceUpChoice {
      * The queued question. A permanent that left, or that has no abilities once face up (Humility),
      * makes no choice.
      */
-    fun ask(state: GameState, entityId: EntityId, controllerId: EntityId, choice: EntersWithChoice): EffectResult {
+    fun ask(
+        state: GameState,
+        entityId: EntityId,
+        controllerId: EntityId,
+        choice: ReplacementEffect,
+    ): EffectResult {
         if (!isFaceUpPermanent(state, entityId) || state.projectedState.hasLostAllAbilities(entityId)) {
             return EffectResult.success(state)
         }
         val card = state.getEntity(entityId)?.get<CardComponent>() ?: return EffectResult.success(state)
+        if (choice is EntersAsCopy) return askCopy(state, entityId, controllerId, card, choice)
+        if (choice !is EntersWithChoice) return EffectResult.success(state)
         val prompt = PermanentEntryReplacements.entersChoicePrompt(state, entityId, controllerId, card, choice, fromZone = null)
             ?: return EffectResult.success(state)
         return EffectResult.from(
@@ -84,6 +118,87 @@ object TurnedFaceUpChoice {
                 it.withCastChoice(ChoiceSlot.MODE, ChoiceValue.TextChoice(modeId)), modeId, cardRegistry
             )
         }
+    }
+
+    /**
+     * "You may choose another creature on the battlefield" — the permanent itself is never a
+     * candidate. With nothing to copy, or once declined, it stays its own face-up card.
+     */
+    private fun askCopy(
+        state: GameState,
+        entityId: EntityId,
+        controllerId: EntityId,
+        card: CardComponent,
+        choice: EntersAsCopy,
+    ): EffectResult {
+        val candidates = PermanentEntryReplacements.entersAsCopyCandidates(state, entityId, controllerId, choice, copyCandidates)
+        if (candidates.isEmpty()) return EffectResult.success(state)
+        val filterDesc = choice.copyFilter.description
+        val question = { decisionId: String ->
+            SelectCardsDecision(
+                id = decisionId,
+                playerId = controllerId,
+                prompt = if (choice.optional) "You may choose another $filterDesc for ${card.name} to copy"
+                    else "Choose another $filterDesc for ${card.name} to copy",
+                context = DecisionContext(sourceId = entityId, sourceName = card.name, phase = DecisionPhase.RESOLUTION),
+                options = candidates,
+                minSelections = if (choice.optional) 0 else 1,
+                maxSelections = 1,
+                useTargetingUI = true,
+            )
+        }
+        return EffectResult.from(
+            state.suspendForDecision(question, TurnedFaceUpCopyContinuation(entityId, controllerId, choice))
+        )
+    }
+
+    /**
+     * The permanent becomes a copy of [copiedId] (CR 707.2) for [EntersAsCopy.duration], with the
+     * replacement's "except …" riders. It is already on the battlefield, so nothing about entering
+     * applies to the copy (the copied creature's enters abilities don't); its own "as this is turned
+     * face up" choice ([EntersWithChoice.alsoAsTurnedFaceUp]) is queued next — a replacement
+     * applies to an event only once, so a copied Vesuvan doesn't ask again. Returns null when the
+     * copy can't be made.
+     */
+    fun answerCopy(
+        state: GameState,
+        entityId: EntityId,
+        controllerId: EntityId,
+        copiedId: EntityId,
+        choice: EntersAsCopy,
+        cardRegistry: CardRegistry,
+    ): Pair<GameState, List<GameEvent>>? {
+        if (!isFaceUpPermanent(state, entityId) || copiedId !in state.getBattlefield()) return null
+        val copied = state.getEntity(copiedId)?.copiableCardComponent() ?: return null
+        val exceptions = choice.exceptions.over(
+            CopyExceptions(
+                nameOverride = choice.nameOverride, addedKeywords = choice.additionalKeywords.toSet(),
+                addedSubtypes = choice.additionalSubtypes.map { Subtype(it) }.toSet(),
+                addedColors = choice.additionalColors, powerOverride = choice.powerOverride,
+                toughnessOverride = choice.toughnessOverride,
+            )
+        )
+        val next = becomeCopyInPlace(state, entityId, copied, exceptions, choice.duration, controllerId, cardRegistry)
+            ?: return null
+        val copiedChoice = of(next.getEntity(entityId)!!, cardRegistry) as? EntersWithChoice
+        return queue(next, entityId, controllerId, copiedChoice) to listOf(CopiableCharacteristicsChangedEvent(entityId))
+    }
+
+    /**
+     * The settle boundary's half of the copy choice: while a permanent is being asked what to copy
+     * as it's turned face up, its [TurnFaceUpEvent] is taken out of [events] and parked on the
+     * question, to be emitted once it's answered. Turning face up and the copy are one event (CR
+     * 614.1e), so its "when this is turned face up" abilities — and every "whenever a permanent is
+     * turned face up" reading its face-up characteristics — trigger on what it became.
+     */
+    fun park(state: GameState, events: List<GameEvent>): Pair<GameState, List<GameEvent>> {
+        val top = state.peekContinuation() as? Suspension ?: return state to events
+        val asking = top.answer as? TurnedFaceUpCopyContinuation ?: return state to events
+        if (asking.heldTurnUp != null) return state to events
+        val turnUp = events.firstOrNull { it is TurnFaceUpEvent && it.entityId == asking.entityId } as? TurnFaceUpEvent
+            ?: return state to events
+        val parked = top.copy(answer = asking.copy(heldTurnUp = turnUp))
+        return state.copy(continuationStack = state.continuationStack.dropLast(1) + parked) to (events - turnUp)
     }
 
     private fun isFaceUpPermanent(state: GameState, entityId: EntityId): Boolean =
