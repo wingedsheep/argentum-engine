@@ -1855,7 +1855,7 @@ serialized shape; the facade for each is:
 | `TauntEffect` | `Effects.Taunt` |
 | `TransformEffect` | `Effects.Transform` |
 | `FlipEffect` | `Effects.Flip` |
-| `TurnFaceDownEffect` | `Effects.TurnFaceDown` |
+| `TurnFaceDownEffect` | `Effects.TurnFaceDown(target)` — a face-up permanent becomes a 2/2 face-down creature with no text (CR 708.2a); it does nothing to one already face down, double-faced or melded (CR 708.2b, 712.13, 713.7). Its turn-up data is re-derived from the card: only a printed morph or disguise ability turns it back up (CR 702.37e / 702.168d) — even when it was cast face up — never a manifest/cloak route it once had, and no disguise ward. Mass form: `ForEachInGroup(group, TurnFaceDown(IterationEntity))`, under `OnEnterRun` for **Ixidron**'s "as this creature enters, turn all other nontoken creatures face down" |
 | `TurnFaceUpEffect` | `Effects.TurnFaceUp` |
 
 Types that are not effects no longer carry the `Effect` suffix, so the rule has no exceptions:

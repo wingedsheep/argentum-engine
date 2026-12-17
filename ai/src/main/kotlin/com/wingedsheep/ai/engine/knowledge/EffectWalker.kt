@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.model.CardScript
 import com.wingedsheep.sdk.scripting.CantBlock
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.OnEnterRun
 import com.wingedsheep.sdk.scripting.SagaChapterAbility
 import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
@@ -257,7 +258,8 @@ object EffectWalker {
 
     /**
      * Every effect slot on [script] that the walk knows how to read: the spell effect, each
-     * triggered ability, each Saga chapter, and each non-mana activated ability.
+     * triggered ability, each "as this enters" [OnEnterRun] replacement, each Saga chapter, and each
+     * non-mana activated ability.
      *
      * A chapter ability is a triggered ability (CR 714.2b), so it is a [Origin.TRIGGERED] slot. It
      * triggers as the Saga enters or as its controller's precombat main phase begins (CR 714.3),
@@ -273,6 +275,12 @@ object EffectWalker {
         script.spellEffect?.let { add(Slot(it, Origin.SPELL, script.targetRequirements)) }
         script.triggeredAbilities.forEach {
             add(Slot(readableEffect(it), Origin.TRIGGERED, listOfNotNull(it.targetRequirement) + it.additionalTargetRequirements, turnAhead = firesWithItsTurnAhead(it), opposingTriggeringEntity = triggersOnOpposingCreature(it)))
+        }
+        // "As this permanent enters, …" ([OnEnterRun], Ixidron turning every other creature face
+        // down) is a replacement, not a trigger, but it does what an enters trigger does — once, as
+        // the permanent arrives — so it is read and discounted as one.
+        script.replacementEffects.filterIsInstance<OnEnterRun>().forEach {
+            add(Slot(it.effect, Origin.TRIGGERED))
         }
         script.sagaChapters.sortedBy { it.chapter }.forEach {
             add(Slot(it.effect, Origin.TRIGGERED, chapterTargets(it), turnAhead = true))

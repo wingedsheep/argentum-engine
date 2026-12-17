@@ -3621,6 +3621,62 @@
     ]
 }
 
+// Ixidron
+{
+    "name": "Ixidron",
+    "manaCost": "{3}{U}{U}",
+    "typeLine": "Creature — Illusion",
+    "oracleText": "As this creature enters, turn all other nontoken creatures face down. (They're 2/2 creatures.)\nIxidron's power and toughness are each equal to the number of face-down creatures on the battlefield.",
+    "creatureStats": {
+        "power": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateBattlefield",
+                "player": "Each",
+                "filter": "creature facedown"
+            }
+        },
+        "toughness": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateBattlefield",
+                "player": "Each",
+                "filter": "creature facedown"
+            }
+        }
+    },
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "OnEnterRunEffect",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature nontoken",
+                            "excludeSelf": true
+                        }
+                    },
+                    "body": {
+                        "type": "TurnFaceDown",
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "65",
+        "rarity": "RARE",
+        "artist": "Terese Nielsen",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/2/a2f5c613-80ad-487f-995a-6a869c137798.jpg?1783943244"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Jedit's Dragoons
 {
     "name": "Jedit's Dragoons",
