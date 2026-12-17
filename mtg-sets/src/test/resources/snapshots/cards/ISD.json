@@ -13943,7 +13943,34 @@
         ],
         "replacementEffects": [
             {
-                "type": "ReplaceDamageWithMill",
+                "type": "ReplaceDamageWith",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "ContextProperty",
+                                    "key": "WOULD_BE_DAMAGE_AMOUNT"
+                                },
+                                "player": "TriggeringPlayer",
+                                "isMill": true
+                            },
+                            "storeAs": "milled"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "milled",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": "TriggeringPlayer"
+                            }
+                        }
+                    ]
+                },
                 "appliesTo": {
                     "type": "DamageEvent",
                     "recipient": {
@@ -13961,9 +13988,7 @@
                         "controllerPredicate": "ControlledByYou"
                     },
                     "damageType": "DamageCombat"
-                },
-                "miller": "TriggeringPlayer",
-                "prevents": false
+                }
             }
         ]
     },

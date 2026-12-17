@@ -1629,7 +1629,7 @@ class StaticAbilityHandler(
             is com.wingedsheep.sdk.scripting.RedirectDamage,
             is com.wingedsheep.sdk.scripting.DamageCantBePrevented,
             is ReplaceDamageWithCounters,
-            is com.wingedsheep.sdk.scripting.ReplaceDamageWithMill,
+            is com.wingedsheep.sdk.scripting.ReplaceDamageWith,
             is com.wingedsheep.sdk.scripting.HealOtherDamage,
             is com.wingedsheep.sdk.scripting.LoyaltyDamageFloor,
             // Counter replacement (Guile):

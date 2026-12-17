@@ -21778,26 +21778,25 @@ The priority groups are (CR 616.1a–f):
   `CombatDamageManager` for combat); combat callers pass `isCombatDamage = true` so a noncombat-only
   pattern isn't applied to combat damage. The source and recipient are matched by the same shared
   matchers as every other damage replacement.
-- `ReplaceDamageWithMill(appliesTo = DamageEvent(recipient = Opponent), miller = Player.EachOpponent, multiplier = 1, prevents = true)`
-  — prevent matching damage and `miller` mills `multiplier` times that many cards, as one prevention
-  effect (not a trigger). `miller` is read relative to the replacement's controller: `EachOpponent`
-  (every opponent, not just the damaged one), `You`, or `TriggeringPlayer` — "that player", the
-  damaged player (the replacement declines when the damage is headed for a permanent); any other
-  reference is rejected at construction. **`prevents = false`** is the "instead" form (CR 614.1a):
-  not a prevention effect, so it also replaces damage that can't be prevented. **Undead Alchemist**:
-  "If a Zombie you control would deal combat damage to a player, instead that player mills that many
-  cards" — `DamageEvent(recipient = AnyPlayer, source = GameObjectFilter.Creature.withSubtype("Zombie").youControl(),
-  damageType = Combat)`, `miller = Player.TriggeringPlayer`, `prevents = false`; several copies
-  replace the damage only once. (Counters *plus* the damaged player's mill is
-  `ReplaceDamageWithCounters.damagedPlayerMills`.) The Mindskinner:
-  `DamageEvent(recipient = Recipient.Opponent, source = GameObjectFilter.Any.youControl())` with the
-  defaults covers both the unblockable creature's combat damage and noncombat damage from any source
-  you control. Angel of Suffering ("prevent that damage and mill twice that many cards"):
-  `DamageEvent(recipient = Recipient.You)`, `miller = Player.You`, `multiplier = 2`. Damage that
-  **can't be prevented** is still dealt in full and the mill still happens (both cards' rulings);
-  preventable damage is replaced once however many copies apply. Wired in both damage paths
-  (`DamageUtils.applyReplaceDamageWithMill` for the general path, `CombatDamageManager` for combat).
-  Damage-type filtering is honored just like every other damage replacement.
+- `ReplaceDamageWith(effect, appliesTo = DamageEvent(recipient = Self))` — "if [damage] would be
+  dealt, [effect] **instead**" (CR 614.1a). The damage is never dealt — no lifelink, no deathtouch, no
+  "is dealt damage" trigger — and, not being prevention, it replaces damage that can't be prevented too.
+  `effect` is the rest of the same replacement (a `PendingReplacementRider`): it never uses the stack,
+  runs once per damage instance it replaced before state-based actions, and may ask a question (a
+  sacrifice choice), from the spell path and the combat damage step alike. Inside it
+  `DynamicAmounts.wouldBeDamage()` is "that many", `Self` this permanent, "you" its controller,
+  `EffectTarget.TriggeringEntity` the permanent the damage was headed for, `Player.TriggeringPlayer`
+  the player it was headed for, and `EffectTarget.DamageSource` its source. **Dralnu, Lich Lord**:
+  "If damage would be dealt to Dralnu, sacrifice that many permanents instead" —
+  `ReplaceDamageWith(Effects.Sacrifice(GameObjectFilter.Permanent, DynamicAmounts.wouldBeDamage(), EffectTarget.Controller))`.
+  **Undead Alchemist**: "If a Zombie you control would deal combat damage to a player, instead that
+  player mills that many cards" — `effect = Patterns.Library.mill(wouldBeDamage(), EffectTarget.PlayerRef(Player.TriggeringPlayer))`,
+  `appliesTo = DamageEvent(recipient = AnyPlayer, source = GameObjectFilter.Creature.withSubtype("Zombie").youControl(), damageType = Combat)`;
+  several copies replace the damage only once. "**Prevent** that damage and …" is not this but
+  `PreventDamage(onPrevented = …)` reading `wouldBeDamage()`, so damage that can't be prevented is still
+  dealt and the rest still runs — The Mindskinner (`onPrevented = Patterns.Library.mill(wouldBeDamage(), EffectTarget.PlayerRef(Player.EachOpponent))`)
+  and Angel of Suffering (`Patterns.Library.mill(wouldBeDamage() * 2)`).
+  Counters instead is `ReplaceDamageWithCounters`.
 - `HealOtherDamage(appliesTo = DamageEvent(recipient = Self))` — the damage is dealt **in full**, but
   as part of the same replacement all *other* damage already marked on the recipient is **healed**
   (CR 701.69a: "If an effect states that damage already dealt to a permanent 'is healed,' that
@@ -22638,8 +22637,8 @@ not update an existing copy.
   `CardSource.TopOfLibrary(isMill | isScry | isSurveil = true)` that only `Patterns.Library.mill` /
   `scry` / `surveil` (and `Effects.Scry` / `Effects.Surveil`, every surveil spelling) set, plus the
   mill cost atom (activated-ability costs and `PayCost` mills), the pay-or-suffer mill (Deep Spawn)
-  and the damage-to-mill replacements (`ReplaceDamageWithMill`,
-  `ReplaceDamageWithCounters.damagedPlayerMills`) — so a paused-and-resumed pipeline never double-modifies, and exile-top / look-at-top
+  and the counters-and-mill damage replacement
+  (`ReplaceDamageWithCounters.damagedPlayerMills`) — so a paused-and-resumed pipeline never double-modifies, and exile-top / look-at-top
   gathers are never affected. The bigger look carries through: the scry top/bottom choice and the
   surveil graveyard choice select *any number* of the looked-at cards, so the extra cards are part of
   what is scried or surveiled (CR 701.25b), and the `ScriedEvent` / `SurveiledEvent` count includes
@@ -22655,8 +22654,8 @@ not update an existing copy.
   same question is asked at the mill effect, an activated ability's mill cost (before anything is
   paid; a client may pre-fill `AdditionalCostPayment.millCount`, accepted only when some order
   produces it), a `PayCost` mill such as a morph cost and the pay-or-suffer mill (after the payer
-  agrees), and the damage-to-mill replacements (`ReplaceDamageWithMill`,
-  `ReplaceDamageWithCounters.damagedPlayerMills`), which mill directly when no order matters and
+  agrees), and the counters-and-mill damage replacement
+  (`ReplaceDamageWithCounters.damagedPlayerMills`), which mills directly when no order matters and
   otherwise run the mill as a replacement rider that asks. **Exception:** an as-enters payment
   (`EntryPayment` — "enters only if you pay …") with a mill `PayCost` doesn't ask; when the order
   would matter its payment fails and counts as declined. No card prints that shape today.

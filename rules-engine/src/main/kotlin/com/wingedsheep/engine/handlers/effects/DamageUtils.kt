@@ -98,7 +98,6 @@ import com.wingedsheep.sdk.scripting.RedirectDamage
 import com.wingedsheep.sdk.scripting.effects.RedirectScope
 import com.wingedsheep.sdk.scripting.DamageCounterRecipient
 import com.wingedsheep.sdk.scripting.ReplaceDamageWithCounters
-import com.wingedsheep.sdk.scripting.ReplaceDamageWithMill
 import com.wingedsheep.sdk.scripting.ReplacementEffect
 import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.scripting.events.DamageType
@@ -3573,106 +3572,4 @@ object DamageUtils {
         milledEvent?.let(events::add)
         return trackedState to events
     }
-
-    /**
-     * The outcome of [applyReplaceDamageWithMill]: the state after the mill, its events, and whether
-     * the damage was prevented. Unpreventable damage still mills but is not prevented — the caller
-     * then keeps dealing it.
-     */
-    data class MillReplacement(
-        val state: GameState,
-        val events: List<EngineGameEvent>,
-        val damagePrevented: Boolean
-    )
-
-    /**
-     * Check for [ReplaceDamageWithMill] replacement effects (The Mindskinner, Angel of Suffering).
-     *
-     * Scans the battlefield for permanents whose replacement effect matches the damage
-     * ([ReplaceDamageWithMill.appliesTo]); a match prevents the damage and has
-     * [ReplaceDamageWithMill.miller] mill [ReplaceDamageWithMill.multiplier] times [amount] cards.
-     * [targetId] is the damage recipient (a player), [sourceId] the damage source. Returns null when
-     * none matches.
-     *
-     * Preventable damage is replaced once: the first match prevents it, leaving nothing for a second
-     * copy to replace (The Mindskinner's ruling). Damage that [cantBePrevented] is still dealt, so the
-     * event survives every application — each matching effect mills, and the caller deals the damage.
-     * An "instead" effect ([ReplaceDamageWithMill.prevents] = false, Undead Alchemist) replaces even
-     * unpreventable damage.
-     *
-     * Mirrors [applyReplaceDamageWithCounters]; like it, damage-type filtering is not applied
-     * (the modelled cards replace damage of any type).
-     */
-    fun applyReplaceDamageWithMill(
-        zones: ZoneTransitionService,
-        state: GameState,
-        targetId: EntityId,
-        amount: Int,
-        sourceId: EntityId?,
-        cantBePrevented: Boolean = isDamagePreventionDisabled(state, targetId, sourceId, predicateEvaluator = zones.predicateEvaluator),
-        selectedHost: EntityId? = null,
-        selectedEffect: ReplaceDamageWithMill? = null,
-        selectedController: EntityId? = null
-    ): MillReplacement? {
-        if (amount <= 0) return null
-        val projected = state.projectedState
-        var newState = state
-        val events = mutableListOf<EngineGameEvent>()
-        var applied = false
-
-        for (entityId in selectedHost?.let(::listOf) ?: state.getBattlefield()) {
-            val replacementEffects = if (selectedHost != null) listOfNotNull(selectedEffect)
-                else state.activeReplacementSource(entityId)?.replacementEffects ?: continue
-            val sourceControllerId = selectedController ?: replacementHostController(state, entityId) ?: continue
-
-            for (effect in replacementEffects) {
-                if (effect !is ReplaceDamageWithMill) continue
-                if (selectedHost != null && (entityId != selectedHost || effect != selectedEffect)) continue
-
-                if (selectedHost == null) {
-                    val damageEvent = effect.appliesTo
-                    if (damageEvent !is EventPattern.DamageEvent) continue
-                    if (!damageEvent.amount.matches(amount)) continue
-
-                    val sourceMatches = damageSourceMatches(
-                        state, projected, damageEvent.source, sourceId,
-                        hostId = entityId, hostControllerId = sourceControllerId, recipientId = targetId,
-                        predicateEvaluator = zones.predicateEvaluator
-                    )
-                    if (!sourceMatches) continue
-
-                    val recipientMatches = damageRecipientMatches(
-                        state, projected, damageEvent.recipient, targetId,
-                        hostId = entityId, hostControllerId = sourceControllerId,
-                        predicateEvaluator = zones.predicateEvaluator
-                    )
-                    if (!recipientMatches) continue
-
-                }
-
-                val millers = when (effect.miller) {
-                    Player.You -> listOf(sourceControllerId)
-                    // "that player mills" — the damaged player; damage to a permanent has no one to mill.
-                    Player.TriggeringPlayer -> if (targetId in state.turnOrder) listOf(targetId) else continue
-                    else -> state.getOpponents(sourceControllerId)
-                }
-                // One mill instruction for every miller (CR 603.2c: a single milled event), its
-                // count resized by each miller's mill replacements (Bruvac) like any other mill.
-                val (milledState, millEvents) = millAsReplacementResult(
-                    zones, newState, millers, amount * effect.multiplier, effect.miller,
-                    hostId = entityId, controllerId = sourceControllerId, subjectId = targetId
-                )
-                newState = milledState
-                events += millEvents
-                applied = true
-                // An "instead" replacement (prevents = false) isn't prevention, so it replaces even
-                // damage that can't be prevented.
-                if (!cantBePrevented || !effect.prevents) return MillReplacement(newState, events, damagePrevented = true)
-                break
-            }
-        }
-
-        return if (applied) MillReplacement(newState, events, damagePrevented = false) else null
-    }
-
 }

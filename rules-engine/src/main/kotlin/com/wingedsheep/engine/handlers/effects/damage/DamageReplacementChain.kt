@@ -25,7 +25,6 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.*
 import com.wingedsheep.sdk.scripting.events.DamageType
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.RedirectScope
 import kotlinx.serialization.Serializable
@@ -134,11 +133,6 @@ object DamageReplacementChain {
                 is ReplaceDamageWithCounters -> {
                     val applied = DamageUtils.applyReplaceDamageWithCounters(zones, working, d.targetId, d.amount, d.sourceId,
                         d.isCombatDamage, result.host, effect, result.controller)
-                    if (applied != null) { working = applied.state; events += applied.events }
-                }
-                is ReplaceDamageWithMill -> {
-                    val applied = DamageUtils.applyReplaceDamageWithMill(zones, working, d.targetId, d.amount, d.sourceId,
-                        d.cantBePrevented, result.host, effect, result.controller)
                     if (applied != null) { working = applied.state; events += applied.events }
                 }
                 else -> error("Not a deferred damage result")
@@ -535,13 +529,12 @@ object DamageReplacementChain {
                             Step(state, emptyList(), results = listOf(DeferredResult(d, host, controller, effect)))
                         }
                     }
-                    is ReplaceDamageWithMill -> if (effect.miller != Player.TriggeringPlayer || d.targetId in state.turnOrder) {
-                        // An "instead" replacement (prevents = false) isn't prevention: it replaces
-                        // unpreventable damage too.
-                        val dealtAnyway = disabled && effect.prevents
-                        out += Candidate(key, if (effect.prevents) "$hostName — prevent damage and mill" else "$hostName — mill instead of damage", host) {
-                            Step(state, if (dealtAnyway) listOf(d) else emptyList(), results = listOf(DeferredResult(d.copy(cantBePrevented = dealtAnyway), host, controller, effect)))
-                        }
+                    // "Instead" (CR 614.1a), not prevention: it replaces unpreventable damage too, and
+                    // its effect is the rest of the same replacement, run before state-based actions.
+                    is ReplaceDamageWith -> out += Candidate(key, "$hostName — ${effect.effect.description.replaceFirstChar { it.lowercase() }} instead", host) {
+                        Step(state.copy(pendingReplacementRiders = state.pendingReplacementRiders +
+                            PendingReplacementRider(effect.effect, host, controller, d.targetId, amount = 0, wouldBeAmount = d.amount,
+                                damageSourceId = d.sourceId, damageSourceControllerId = sourceController(state, d))), emptyList())
                     }
                     is PreventDamageByRemovingCounter -> {
                         val present = state.getEntity(d.targetId)?.get<CountersComponent>()?.getCount(effect.counterType) ?: 0

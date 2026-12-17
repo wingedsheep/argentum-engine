@@ -2,13 +2,15 @@ package com.wingedsheep.mtg.sets.definitions.isd.cards
 
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.ReplaceDamageWithMill
+import com.wingedsheep.sdk.scripting.ReplaceDamageWith
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.references.Player
@@ -25,9 +27,9 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Whenever a creature card is put into an opponent's graveyard from their library, exile that card
  * and create a 2/2 black Zombie creature token.
  *
- * The first ability is an "instead" replacement, not prevention ([ReplaceDamageWithMill] with
- * `prevents = false`), so it replaces combat damage that can't be prevented too; the damaged
- * player is the miller (`Player.TriggeringPlayer`). Several Alchemists replace the damage only
+ * The first ability is an "instead" replacement, not prevention ([ReplaceDamageWith]), so it
+ * replaces combat damage that can't be prevented too; the damaged player is the miller
+ * (`Player.TriggeringPlayer`). Several Alchemists replace the damage only
  * once (ruling). Per the second ruling, every Alchemist's trigger creates a token even when an
  * earlier one already exiled the card.
  */
@@ -43,14 +45,15 @@ val UndeadAlchemist = card("Undead Alchemist") {
         "that card and create a 2/2 black Zombie creature token."
 
     replacementEffect(
-        ReplaceDamageWithMill(
+        ReplaceDamageWith(
+            effect = Patterns.Library.mill(
+                DynamicAmounts.wouldBeDamage(), EffectTarget.PlayerRef(Player.TriggeringPlayer)
+            ),
             appliesTo = EventPattern.DamageEvent(
                 recipient = Recipient.AnyPlayer,
                 source = GameObjectFilter.Creature.withSubtype("Zombie").youControl(),
                 damageType = DamageType.Combat,
             ),
-            miller = Player.TriggeringPlayer,
-            prevents = false,
         )
     )
 

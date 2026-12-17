@@ -3698,68 +3698,43 @@ data class ReplaceDamageWithCounters(
 }
 
 /**
- * Replace matched damage with a mill of [multiplier] times that many cards — [miller] does the milling;
- * a prevention effect unless [prevents] is false.
+ * "If [appliesTo], [effect] instead" — replace matched damage with an effect (CR 614.1a). The
+ * damage is never dealt: nothing that keys on damage being dealt sees it (no lifelink, no deathtouch,
+ * no "whenever this is dealt damage"), and because it is not a prevention effect it replaces damage
+ * that can't be prevented too.
  *
- * Models The Mindskinner (DSK): "If a source you control would deal damage to an opponent, prevent
- * that damage and each opponent mills that many cards" (the defaults), and Angel of Suffering (SNC):
- * "If damage would be dealt to you, prevent that damage and mill twice that many cards"
- * (`recipient = You`, `miller = Player.You`, `multiplier = 2`). The [appliesTo] pattern scopes which
- * damage is replaced.
+ * [effect] is the rest of the same replacement, not a trigger: it never uses the stack and runs before
+ * state-based actions, once per damage instance it replaced. Inside it
+ * [com.wingedsheep.sdk.dsl.DynamicAmounts.wouldBeDamage] reads "that many" (the damage the instance
+ * would have dealt, after any replacement applied to it before this one), `Self` is this permanent,
+ * "you" its controller, [EffectTarget.TriggeringEntity] the permanent the damage would have been dealt
+ * to and [Player.TriggeringPlayer] the player it would have been dealt to; "that source" is
+ * [EffectTarget.DamageSource].
  *
- * [miller] is read relative to this permanent's controller: [Player.EachOpponent] (every opponent,
- * not just the damaged one — the printed "each opponent") or [Player.You]. ("The damaged player
- * mills" is [ReplaceDamageWithCounters.damagedPlayerMills].)
+ * - Dralnu, Lich Lord — "If damage would be dealt to Dralnu, sacrifice that many permanents instead":
+ *   `DamageEvent(recipient = Self)`, `Sacrifice(Permanent, wouldBeDamage(), Controller)`.
+ * - Undead Alchemist — "If a Zombie you control would deal combat damage to a player, instead that
+ *   player mills that many cards": `DamageEvent(recipient = AnyPlayer, source = Zombie you control,
+ *   damageType = Combat)`, `Library.mill(wouldBeDamage(), PlayerRef(TriggeringPlayer))`.
  *
- * [Player.TriggeringPlayer] is "that player" — the damaged player, so the replacement declines when
- * the damage is headed for a permanent.
- *
- * The mill is part of the same prevention effect, not a trigger. Per both cards' rulings, damage
- * that **can't be prevented** is still dealt in full, and the mill still happens; damage that can be
- * prevented is prevented even when the library is too small to mill the full count.
- *
- * [prevents] = false is the "instead" form (CR 614.1a), not a prevention effect: the damage is
- * replaced by the mill even when it can't be prevented. Undead Alchemist (ISD): "If a Zombie you
- * control would deal combat damage to a player, instead that player mills that many cards" —
- * `DamageEvent(recipient = AnyPlayer, source = Zombie you control, damageType = Combat)`,
- * `miller = Player.TriggeringPlayer`, `prevents = false`.
+ * "Prevent that damage and [do X]" (The Mindskinner, Angel of Suffering) is a prevention effect, not
+ * this: [PreventDamage] with an `onPrevented` rider reading `wouldBeDamage()`, so damage that can't
+ * be prevented is still dealt and the rider still runs. Counters put "instead" stay
+ * [ReplaceDamageWithCounters], whose threshold and counter-recipient axes this doesn't carry.
  */
-@SerialName("ReplaceDamageWithMill")
+@SerialName("ReplaceDamageWith")
 @Serializable
-data class ReplaceDamageWithMill(
-    override val appliesTo: EventPattern = EventPattern.DamageEvent(
-        recipient = Recipient.Opponent
-    ),
-    val miller: Player = Player.EachOpponent,
-    val multiplier: Int = 1,
-    val prevents: Boolean = true
+data class ReplaceDamageWith(
+    val effect: Effect,
+    override val appliesTo: EventPattern = EventPattern.DamageEvent(recipient = Recipient.Self)
 ) : ReplacementEffect {
-    init {
-        require(miller in SUPPORTED_MILLERS) { "ReplaceDamageWithMill.miller must be one of $SUPPORTED_MILLERS, was $miller" }
-        require(multiplier >= 1) { "ReplaceDamageWithMill.multiplier must be at least 1, was $multiplier" }
-    }
-
-    override val description: String = buildString {
-        append("If ${appliesTo.description}, ")
-        append(if (prevents) "prevent that damage and " else "instead ")
-        append(
-            when (miller) {
-                Player.You -> "you mill"
-                Player.TriggeringPlayer -> "that player mills"
-                else -> "each opponent mills"
-            }
-        )
-        append(if (multiplier == 2) " twice that many cards" else if (multiplier > 2) " $multiplier times that many cards" else " that many cards")
-    }
+    override val description: String =
+        "If ${appliesTo.description}, ${effect.description.replaceFirstChar { it.lowercase() }} instead"
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo) copy(appliesTo = newAppliesTo) else this
-    }
-
-    companion object {
-        private val SUPPORTED_MILLERS: Set<Player> =
-            setOf(Player.EachOpponent, Player.You, Player.TriggeringPlayer)
+        val newEffect = effect.applyTextReplacement(replacer)
+        return if (newAppliesTo !== appliesTo || newEffect !== effect) copy(effect = newEffect, appliesTo = newAppliesTo) else this
     }
 }
 

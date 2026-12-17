@@ -1,12 +1,16 @@
 package com.wingedsheep.mtg.sets.definitions.dsk.cards
 
 import com.wingedsheep.sdk.core.AbilityFlag
+import com.wingedsheep.sdk.dsl.DynamicAmounts
+import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.ReplaceDamageWithMill
+import com.wingedsheep.sdk.scripting.PreventDamage
 import com.wingedsheep.sdk.scripting.events.Recipient
+import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * The Mindskinner (DSK 66)
@@ -18,10 +22,10 @@ import com.wingedsheep.sdk.scripting.events.Recipient
  * If a source you control would deal damage to an opponent, prevent that damage and each opponent
  * mills that many cards.
  *
- * The second ability is a damage replacement ([ReplaceDamageWithMill]): it covers both combat
- * damage from the unblockable 10/1 and noncombat damage from any other source you control. The
- * damage is replaced (CR 615) — neither dealt nor "prevented" in the shield sense — and each
- * opponent mills that many cards instead.
+ * The second ability is a prevention effect ([PreventDamage]) whose rest mills: it covers both
+ * combat damage from the unblockable 10/1 and noncombat damage from any other source you control.
+ * Each opponent mills "that many" — the damage itself ([DynamicAmounts.wouldBeDamage]), so damage
+ * that can't be prevented is still dealt and still mills that many (ruling).
  */
 val TheMindskinner = card("The Mindskinner") {
     manaCost = "{U}{U}{U}"
@@ -36,11 +40,14 @@ val TheMindskinner = card("The Mindskinner") {
     flags(AbilityFlag.CANT_BE_BLOCKED)
 
     replacementEffect(
-        ReplaceDamageWithMill(
+        PreventDamage(
             appliesTo = EventPattern.DamageEvent(
                 recipient = Recipient.Opponent,
                 source = GameObjectFilter.Any.youControl(),
-            )
+            ),
+            onPrevented = Patterns.Library.mill(
+                DynamicAmounts.wouldBeDamage(), EffectTarget.PlayerRef(Player.EachOpponent)
+            ),
         )
     )
 

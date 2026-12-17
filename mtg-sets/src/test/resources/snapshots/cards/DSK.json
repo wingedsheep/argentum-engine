@@ -17606,7 +17606,7 @@
     "script": {
         "replacementEffects": [
             {
-                "type": "ReplaceDamageWithMill",
+                "type": "PreventDamage",
                 "appliesTo": {
                     "type": "DamageEvent",
                     "recipient": {
@@ -17616,6 +17616,33 @@
                     "source": {
                         "controllerPredicate": "ControlledByYou"
                     }
+                },
+                "onPrevented": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "ContextProperty",
+                                    "key": "WOULD_BE_DAMAGE_AMOUNT"
+                                },
+                                "player": "EachOpponent",
+                                "isMill": true
+                            },
+                            "storeAs": "milled"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "milled",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": "EachOpponent"
+                            }
+                        }
+                    ]
                 }
             }
         ]
