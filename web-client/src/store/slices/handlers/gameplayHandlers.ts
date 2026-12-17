@@ -1107,6 +1107,7 @@ export function createGameplayHandlers(set: SetState, get: GetState): Pick<Messa
           message: msg.message,
           gameId: msg.gameId,
           ...(msg.ante ? { ante: msg.ante } : {}),
+          ...(msg.canPlayAgain ? { canPlayAgain: true } : {}),
         },
         ...CLEARED_ANIMATIONS,
       })

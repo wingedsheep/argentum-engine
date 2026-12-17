@@ -36,6 +36,9 @@ import java.util.concurrent.ConcurrentHashMap
  *   once with the same decks — there is nothing left to choose.
  * - **Add friend** needs both seats signed in; it sends a request, or accepts theirs.
  * - **Block** is described on [BlockService]. To the blocked player it looks like the blocker left.
+ *
+ * A vs-AI quick game has no post-game, only **Play Again** ([playAgainVsAi]): its recipe pins both
+ * decks as dealt, and the one human asking is enough to start the same game again.
  */
 @Component
 class PostGameService(
@@ -70,6 +73,8 @@ class PostGameService(
 
     /** Called as a game ends, while its session still lists the seats. */
     fun onGameOver(gameSession: GameSession) {
+        // A vs-AI recipe stays put for Play Again, which may come long after the game ended.
+        if (recipes.peek(gameSession.sessionId)?.vsAi == true) return
         val recipe = recipes.take(gameSession.sessionId)
         val players = gameSession.getPlayers()
         if (players.size != 2 || players.any { it.webSocketSession is AiWebSocketSession }) return
@@ -89,6 +94,10 @@ class PostGameService(
     fun handle(session: WebSocketSession, message: ClientMessage) {
         val identity = sessionRegistry.getIdentityByWsId(session.id) ?: run {
             sender.sendError(session, ErrorCode.NOT_CONNECTED, "Not connected"); return
+        }
+        if (message is ClientMessage.PlayAgainVsAi) {
+            playAgainVsAi(session, identity, message.gameId)
+            return
         }
         val gameId = when (message) {
             is ClientMessage.PostGameRematch -> message.gameId
@@ -141,6 +150,34 @@ class PostGameService(
         val reason = busy?.let { "${it.name} is no longer available" } ?: "The rematch couldn't start"
         postGame.seats.forEach { postGame.notices[it.playerId] = reason }
         broadcast(postGame)
+    }
+
+    /**
+     * Replay a finished vs-AI game with the same settings and the same two decks. Only the game's
+     * own player may, once: the recipe is taken here, and the new game records its own, so Play
+     * Again chains. A replay that can't start (already in a lobby or a live game) puts it back.
+     */
+    private fun playAgainVsAi(session: WebSocketSession, identity: PlayerIdentity, gameId: String) {
+        val recipe = recipes.peek(gameId)
+        if (recipe == null || !recipe.vsAi || recipe.seats.none { it.playerId == identity.playerId }) {
+            sender.sendError(session, ErrorCode.INVALID_ACTION, "That game can no longer be played again")
+            return
+        }
+        if (isBusyElsewhere(identity)) {
+            sender.sendError(session, ErrorCode.INVALID_ACTION, "You are already in another game")
+            return
+        }
+        // Two clicks in the same instant: only the one that takes the recipe starts a game.
+        val taken = recipes.take(gameId) ?: return
+        val started = runCatching { quickGameLobbyHandler.startRematch(taken) }
+            .onFailure { logger.error("Play again for vs-AI game $gameId failed to start", it) }
+            .getOrDefault(false)
+        if (started) {
+            logger.info("Play again of vs-AI game $gameId started")
+            return
+        }
+        recipes.restore(gameId, taken)
+        sender.sendError(session, ErrorCode.INVALID_ACTION, "The game couldn't start — try again from the menu")
     }
 
     private fun addFriend(postGame: PostGame, me: Seat, them: Seat) {

@@ -251,7 +251,13 @@ sealed interface ServerMessage {
          */
         val winnerIds: List<EntityId> = emptyList(),
         /** What changed hands in a game played for ante (CR 407); null when it wasn't. */
-        val ante: AnteOutcome? = null
+        val ante: AnteOutcome? = null,
+        /**
+         * A vs-AI quick game the player can replay at once with the same two decks — their own and
+         * the AI's, exactly as dealt, random pools included — by sending
+         * [ClientMessage.PlayAgainVsAi].
+         */
+        val canPlayAgain: Boolean = false,
     ) : ServerMessage
 
     /**

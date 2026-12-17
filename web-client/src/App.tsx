@@ -576,24 +576,31 @@ function GameOverlay() {
           {/* Played for ante (CR 407): what changed hands, before the next-step actions. */}
           {gameOverState.ante && <AnteResultPanel ante={gameOverState.ante} viewerId={viewerId} />}
           {postGame && <PostGamePanel postGame={postGame} />}
+          {/* The toast below can't show over this card; a failed Play Again says why here. */}
+          {rematch?.error && (
+            <p className={overlay.reason} role="alert" data-testid="game-over-error">{rematch.error}</p>
+          )}
           <div className={overlay.actions}>
             {/* The quick lobby is destroyed when the game starts
-                (`QuickGameLobbyHandler.startGame` removes it), but the recipe that built it is not —
-                so a rematch is that recipe replayed, and for a vs-AI game every input is decidable
-                locally: no new protocol, no lobby to keep alive. A human 1v1 rematch needs the
-                server to ask both players and re-seat them — that is `PostGamePanel`, driven by the
-                server's `PostGameService`, which replays the finished game's own recipe.
-
-                A rematch and a saved setup are the same object with different seats: a rematch is
-                a recipe replayed with the seats intact, a setup is one replayed with them open. */}
+                (`QuickGameLobbyHandler.startGame` removes it), but the server writes down a recipe
+                for the game first. Against the AI, Play Again replays it with both decks pinned as
+                dealt (`useRematch`); a human 1v1 rematch needs the server to ask both players and
+                re-seat them — that is `PostGamePanel`, driven by the server's `PostGameService`. */}
             {/* Against a person, the panel above carries the one primary action (Rematch). */}
             {betweenGames ? (
               // The match goes on. Ready up with the same deck from here; "Sideboard first" below
               // opens the sideboarding screen instead.
               <NextGameActions snapshot={betweenGames} onReady={readyWithSameDeck} />
             ) : postGame ? null : rematch ? (
-              <button type="button" onClick={rematch.play} className={overlay.primary} data-testid="game-over-play-again">
-                Play Again
+              <button
+                type="button"
+                onClick={rematch.play}
+                className={overlay.primary}
+                disabled={rematch.starting}
+                title="The same game again, you and the AI each on the deck you just played"
+                data-testid="game-over-play-again"
+              >
+                {rematch.starting ? 'Starting…' : 'Play Again'}
               </button>
             ) : (
               <button type="button" onClick={returnToMenu} className={overlay.primary}>

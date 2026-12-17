@@ -518,22 +518,37 @@ class QuickGameLobbyHandler(
      * same deck submissions, already readied, handed to the ordinary [startGame]. Locked like a
      * matchmade lobby so nobody else can wander in between. Returns false, creating nothing, when
      * either player is in a lobby again.
+     *
+     * A vs-AI recipe ([com.wingedsheep.gameserver.social.RematchRecipe.vsAi]) re-seats the AI and
+     * hands [startGame] the decks the first game dealt, so a random pool or a generated AI deck is
+     * replayed rather than re-rolled.
      */
     fun startRematch(recipe: com.wingedsheep.gameserver.social.RematchRecipe): Boolean {
         if (recipe.seats.any { lobbyRepository.findContainingPlayer(it.playerId) != null }) return false
-        val lobby = QuickGameLobby(vsAi = false, setCode = recipe.setCode, momirBasic = recipe.momirBasic)
+        if (recipe.vsAi && !aiGameManager.isEnabled) return false
+        val lobby = QuickGameLobby(vsAi = recipe.vsAi, setCode = recipe.setCode, momirBasic = recipe.momirBasic)
         lobby.applyFormat(recipe.format)
         lobby.matchmade = true
         lobby.ranked = recipe.ranked && lobby.rankedEligible
         lobby.playingForAnte = recipe.playingForAnte && !lobby.ranked
         recipe.seats.forEach { lobby.players += it.copy(ready = true) }
+        if (recipe.vsAi) {
+            lobby.aiDeckSpec = recipe.aiDeckSpec
+            lobby.players += QuickGameLobbyPlayer(
+                playerId = com.wingedsheep.sdk.model.EntityId("ai-pending-${lobby.lobbyId}"),
+                playerName = "AI Opponent",
+                isAi = true,
+                ready = true,
+                deckList = emptyMap(),
+            )
+        }
         lobbyRepository.save(lobby)
         recipe.seats.forEach { markPlayerInLobby(it.playerId, lobby.lobbyId) }
         logger.info("Rematch lobby ${lobby.lobbyId}: ${recipe.seats.joinToString(" vs ") { it.playerName }}")
         return lobbyRepository.withLock(lobby.lobbyId) { current ->
             if (current == null || current.started) return@withLock false
             current.started = true
-            startGame(current)
+            startGame(current, recipe.decks, recipe.aiDeck)
         }
     }
 
@@ -787,8 +802,17 @@ class QuickGameLobbyHandler(
         }
     }
 
-    /** Returns false when the game could not start (the lobby was closed with the reason). */
-    private fun startGame(lobby: QuickGameLobby): Boolean {
+    /**
+     * Returns false when the game could not start (the lobby was closed with the reason).
+     *
+     * [pinnedDecks] / [pinnedAiDeck] are a vs-AI Play Again's decks as the first game dealt them:
+     * a seat (or the AI) found there plays that deck instead of resolving its submission again.
+     */
+    private fun startGame(
+        lobby: QuickGameLobby,
+        pinnedDecks: Map<com.wingedsheep.sdk.model.EntityId, GeneratedDeck> = emptyMap(),
+        pinnedAiDeck: GeneratedDeck? = null,
+    ): Boolean {
         // The one Rules × Table conflict, read from the single statement of it.
         lobby.rulesTableConflict?.let { conflict ->
             logger.warn("Lobby ${lobby.lobbyId}: $conflict")
@@ -867,6 +891,7 @@ class QuickGameLobbyHandler(
         // builds under the lobby's format — which for a commander shape now includes picking the
         // commander.
         val humanDecks = humanPlayers.associate { lobbyPlayer ->
+            pinnedDecks[lobbyPlayer.playerId]?.let { return@associate lobbyPlayer.playerId to it }
             // Momir Basic has no deckbuilding: the fixed 60 basics are substituted at seating time.
             if (lobby.momirBasic) return@associate lobbyPlayer.playerId to GeneratedDeck(emptyMap(), sideboard = momirWishboard)
             // A seat that pinned its own sets keeps them; one on "Any set" draws from the shared set.
@@ -884,6 +909,7 @@ class QuickGameLobbyHandler(
         }
         val aiDeck = when {
             !lobby.vsAi -> null
+            pinnedAiDeck != null -> pinnedAiDeck
             lobby.momirBasic -> GeneratedDeck(MomirBasicSetup.fixedBasicDeck, sideboard = momirWishboard)
             // An Auto AI facing a submitted deck plays out of that deck's sets — a sibling starter
             // when there is one — instead of a pool rolled from an unrelated set.
@@ -1004,8 +1030,15 @@ class QuickGameLobbyHandler(
 
         gamePlayHandler.startGame(gameSession)
         logger.info("Quick lobby ${lobby.lobbyId} → game ${gameSession.sessionId} started")
-        com.wingedsheep.gameserver.social.RematchRecipe.of(lobby)
-            ?.let { rematchRecipes.record(gameSession.sessionId, it) }
+        val rematch = if (aiDeck != null) {
+            com.wingedsheep.gameserver.social.RematchRecipe.ofVsAi(lobby, humanDecks, aiDeck, sharedRandomSet)
+        } else {
+            com.wingedsheep.gameserver.social.RematchRecipe.of(lobby)
+        }
+        rematch?.let {
+            rematchRecipes.record(gameSession.sessionId, it)
+            gameSession.playAgainVsAi = it.vsAi
+        }
         // The lobby has done its job; remove it so the same player can create another later.
         lobby.players.forEach { clearPlayerLobbyMembership(it.playerId, lobby.lobbyId) }
         lobbyRepository.remove(lobby.lobbyId)
