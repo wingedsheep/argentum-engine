@@ -2,13 +2,15 @@ package com.wingedsheep.mtg.sets.definitions.akh.cards
 
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.dsl.DynamicAmounts
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.DamageCounterRecipient
 import com.wingedsheep.sdk.scripting.EventPattern
-import com.wingedsheep.sdk.scripting.ReplaceDamageWithCounters
+import com.wingedsheep.sdk.scripting.ReplaceDamageWith
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.events.Recipient
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Soul-Scar Mage — Amonkhet #148 (canonical printing)
@@ -27,21 +29,15 @@ import com.wingedsheep.sdk.scripting.events.Recipient
  * `source = YouControl` for "a source you control" (a permanent, a spell on the stack, or an
  * ability alike), `damageType = NonCombat` so combat damage is untouched, and
  * `recipient = CreatureOpponentControls` for the creatures it applies to. The counters land on the
- * damaged creature rather than on the Mage, which is [DamageCounterRecipient.DamagedPermanent].
+ * damaged creature rather than on the Mage — `EffectTarget.TriggeringEntity` inside [ReplaceDamageWith].
  *
  * Fight damage is noncombat damage, so a fight an opponent's creature loses leaves -1/-1 counters
  * behind (2017-04-18 ruling) — that falls out of the pattern without a special case.
  *
- * **Known deviation — CR 616.1 ordering is not modelled.** When this replacement competes with
- * another replacement or prevention effect, CR 616.1 gives the choice of which to apply first to
- * "the affected object's controller" — the opponent, here — and the card's own 2017-04-18 ruling
- * spells out both directions they would use it in (converting the damage to counters *before*
- * Insult could double it, so Insult no longer applies; or taking Djeru's Resolve's prevention over
- * the counters). The engine has no 616.1 prompt at all: it amplifies before it replaces, and it
- * places counters ahead of a shield counter — in both cases the order the affected player would
- * not have chosen. That is engine-wide behaviour rather than anything specific to this card, and
- * the `ruling(...)` block below ships the ordering ruling verbatim, so this note is here to keep
- * the two from reading as a contradiction.
+ * When it competes with another replacement or prevention effect, the affected creature's controller
+ * — the opponent — chooses which applies first (CR 616.1, the 2017-04-18 ruling): the damage
+ * replacement chain asks them, so they can take the counters before Insult doubles the damage, or
+ * Djeru's Resolve's prevention instead of the counters.
  */
 val SoulScarMage = card("Soul-Scar Mage") {
     manaCost = "{R}"
@@ -57,14 +53,13 @@ val SoulScarMage = card("Soul-Scar Mage") {
     prowess()
 
     replacementEffect(
-        ReplaceDamageWithCounters(
-            counterType = CounterType.MINUS_ONE_MINUS_ONE,
+        ReplaceDamageWith(
+            Effects.AddDynamicCounters(CounterType.MINUS_ONE_MINUS_ONE, DynamicAmounts.wouldBeDamage(), EffectTarget.TriggeringEntity),
             appliesTo = EventPattern.DamageEvent(
                 recipient = Recipient.CreatureOpponentControls,
                 source = GameObjectFilter.Any.youControl(),
                 damageType = DamageType.NonCombat
-            ),
-            counterRecipient = DamageCounterRecipient.DamagedPermanent
+            )
         )
     )
 

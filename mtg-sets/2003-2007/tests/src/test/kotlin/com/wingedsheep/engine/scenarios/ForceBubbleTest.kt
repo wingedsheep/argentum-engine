@@ -14,9 +14,12 @@ import io.kotest.matchers.shouldBe
 /**
  * Tests for Force Bubble:
  * {2}{W}{W} Enchantment
- * If damage would be dealt to you, put that many depletion counters on Force Bubble instead.
- * When there are four or more depletion counters on Force Bubble, sacrifice it.
- * At the beginning of each end step, remove all depletion counters from Force Bubble.
+ * If damage would be dealt to you, put that many depletion counters on this enchantment instead.
+ * When there are four or more depletion counters on this enchantment, sacrifice it.
+ * At the beginning of each end step, remove all depletion counters from this enchantment.
+ *
+ * The sacrifice is a state trigger (CR 603.8): it uses the stack, so the Bubble is still there —
+ * and still replacing damage — until it resolves.
  */
 class ForceBubbleTest : FunSpec({
 
@@ -86,11 +89,53 @@ class ForceBubbleTest : FunSpec({
         driver.castSpell(opponent, bolt2, listOf(activePlayer))
         driver.bothPass() // 6 counters — triggers sacrifice
 
+        // The state trigger is on the stack; the Bubble is still there until it resolves.
+        getDepletionCounters(driver, bubble) shouldBe 6
+        driver.state.stack.size shouldBe 1
+        driver.findPermanent(activePlayer, "Force Bubble") shouldBe bubble
+        driver.bothPass()
+
         // Force Bubble should be sacrificed
         driver.findPermanent(activePlayer, "Force Bubble") shouldBe null
+        driver.getGraveyardCardNames(activePlayer).contains("Force Bubble") shouldBe true
 
         // Life should still be 20 — both were prevented
         driver.getLifeTotal(activePlayer) shouldBe 20
+    }
+
+    test("damage dealt while the sacrifice trigger waits is still replaced") {
+        val driver = createDriver()
+        driver.initMirrorMatch(
+            deck = Deck.of("Plains" to 20, "Mountain" to 20),
+            startingLife = 20
+        )
+
+        val activePlayer = driver.activePlayer!!
+        val opponent = driver.getOpponent(activePlayer)
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+
+        val bubble = driver.putPermanentOnBattlefield(activePlayer, "Force Bubble")
+        driver.passPriority(activePlayer)
+        val bolt1 = driver.putCardInHand(opponent, "Lightning Bolt")
+        driver.giveMana(opponent, Color.RED, 1)
+        driver.castSpell(opponent, bolt1, listOf(activePlayer))
+        driver.bothPass()
+        driver.passPriority(activePlayer)
+        val bolt2 = driver.putCardInHand(opponent, "Lightning Bolt")
+        driver.giveMana(opponent, Color.RED, 1)
+        driver.castSpell(opponent, bolt2, listOf(activePlayer))
+        driver.bothPass()
+        // 6 counters: the sacrifice trigger goes on the stack. A third Bolt in response is still replaced.
+        driver.state.stack.size shouldBe 1
+        driver.passPriority(activePlayer)
+        val bolt3 = driver.putCardInHand(opponent, "Lightning Bolt")
+        driver.giveMana(opponent, Color.RED, 1)
+        driver.castSpell(opponent, bolt3, listOf(activePlayer)).error shouldBe null
+        driver.bothPass()
+        driver.getLifeTotal(activePlayer) shouldBe 20
+        getDepletionCounters(driver, bubble) shouldBe 9
+        driver.bothPass()
+        driver.findPermanent(activePlayer, "Force Bubble") shouldBe null
     }
 
     test("end step removes all depletion counters") {

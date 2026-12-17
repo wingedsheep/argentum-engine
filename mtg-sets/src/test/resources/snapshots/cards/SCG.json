@@ -3654,11 +3654,11 @@
     "name": "Force Bubble",
     "manaCost": "{2}{W}{W}",
     "typeLine": "Enchantment",
-    "oracleText": "If damage would be dealt to you, put that many depletion counters on Force Bubble instead.\nWhen there are four or more depletion counters on Force Bubble, sacrifice it.\nAt the beginning of each end step, remove all depletion counters from Force Bubble.",
+    "oracleText": "If damage would be dealt to you, put that many depletion counters on this enchantment instead.\nWhen there are four or more depletion counters on this enchantment, sacrifice it.\nAt the beginning of each end step, remove all depletion counters from this enchantment.",
     "script": {
         "triggeredAbilities": [
             {
-                "id": "Force Bubble:1",
+                "id": "Force Bubble:2",
                 "trigger": {
                     "type": "StepEvent",
                     "step": "END",
@@ -3676,11 +3676,51 @@
                 }
             }
         ],
+        "stateTriggeredAbilities": [
+            {
+                "id": "Force Bubble:1",
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "EntityProperty",
+                        "entity": "Self",
+                        "numericProperty": {
+                            "type": "CounterCount",
+                            "counterType": "DEPLETION"
+                        }
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 4
+                    }
+                },
+                "effect": {
+                    "type": "SacrificeTarget",
+                    "target": "Self"
+                },
+                "descriptionOverride": "When there are four or more depletion counters on this enchantment, sacrifice it."
+            }
+        ],
         "replacementEffects": [
             {
-                "type": "ReplaceDamageWithCounters",
-                "counterType": "DEPLETION",
-                "sacrificeThreshold": 4
+                "type": "ReplaceDamageWith",
+                "replacementEffect": {
+                    "type": "AddDynamicCounters",
+                    "counterType": "DEPLETION",
+                    "amount": {
+                        "type": "ContextProperty",
+                        "key": "WOULD_BE_DAMAGE_AMOUNT"
+                    },
+                    "target": "Self"
+                },
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "You"
+                    }
+                }
             }
         ]
     },

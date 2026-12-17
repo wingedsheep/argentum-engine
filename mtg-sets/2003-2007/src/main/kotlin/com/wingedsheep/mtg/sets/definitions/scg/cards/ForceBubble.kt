@@ -1,11 +1,13 @@
 package com.wingedsheep.mtg.sets.definitions.scg.cards
 
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.dsl.Conditions
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.ReplaceDamageWithCounters
+import com.wingedsheep.sdk.scripting.ReplaceDamageWith
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -15,27 +17,33 @@ import com.wingedsheep.sdk.core.Step
  * Force Bubble
  * {2}{W}{W}
  * Enchantment
- * If damage would be dealt to you, put that many depletion counters on
- * Force Bubble instead.
- * When there are four or more depletion counters on Force Bubble, sacrifice it.
- * At the beginning of each end step, remove all depletion counters from
- * Force Bubble.
+ * If damage would be dealt to you, put that many depletion counters on this enchantment instead.
+ * When there are four or more depletion counters on this enchantment, sacrifice it.
+ * At the beginning of each end step, remove all depletion counters from this enchantment.
+ *
+ * The first ability is an "instead" replacement ([ReplaceDamageWith]), not prevention, so it takes
+ * damage that can't be prevented too. The second is a state trigger (CR 603.8): six damage at once
+ * becomes six counters, and then it triggers (ruling) — it uses the stack, so the Bubble keeps
+ * replacing damage until it resolves.
  */
 val ForceBubble = card("Force Bubble") {
     manaCost = "{2}{W}{W}"
     colorIdentity = "W"
     typeLine = "Enchantment"
-    oracleText = "If damage would be dealt to you, put that many depletion counters on Force Bubble instead.\nWhen there are four or more depletion counters on Force Bubble, sacrifice it.\nAt the beginning of each end step, remove all depletion counters from Force Bubble."
+    oracleText = "If damage would be dealt to you, put that many depletion counters on this enchantment instead.\nWhen there are four or more depletion counters on this enchantment, sacrifice it.\nAt the beginning of each end step, remove all depletion counters from this enchantment."
 
-    // Replacement effect: damage to you → depletion counters on this enchantment
-    // Sacrifice threshold handles the state-triggered "when 4+ counters, sacrifice" ability
     replacementEffect(
-        ReplaceDamageWithCounters(
-            counterType = CounterType.DEPLETION,
-            sacrificeThreshold = 4,
+        ReplaceDamageWith(
+            Effects.AddDynamicCounters(CounterType.DEPLETION, DynamicAmounts.wouldBeDamage(), EffectTarget.Self),
             appliesTo = EventPattern.DamageEvent(recipient = Recipient.You)
         )
     )
+
+    stateTriggeredAbility {
+        condition = Conditions.SourceCounterCountAtLeast(CounterType.DEPLETION, 4)
+        effect = Effects.SacrificeTarget(EffectTarget.Self)
+        description = "When there are four or more depletion counters on this enchantment, sacrifice it."
+    }
 
     // At the beginning of each end step, remove all depletion counters
     triggeredAbility {

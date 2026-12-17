@@ -293,8 +293,7 @@
         ],
         "replacementEffects": [
             {
-                "type": "ReplaceDamageWithCounters",
-                "counterType": "PLUS_ONE_PLUS_ONE",
+                "type": "PreventDamage",
                 "appliesTo": {
                     "type": "DamageEvent",
                     "recipient": {
@@ -305,6 +304,15 @@
                             ]
                         }
                     }
+                },
+                "onPrevented": {
+                    "type": "AddDynamicCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "amount": {
+                        "type": "ContextProperty",
+                        "key": "WOULD_BE_DAMAGE_AMOUNT"
+                    },
+                    "target": "Self"
                 }
             }
         ]

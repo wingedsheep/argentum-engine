@@ -33,8 +33,8 @@ class SimultaneousLoopDamageTest : FunSpec({
     val store = card("Loop Counter Store") {
         manaCost = "{0}"
         typeLine = "Enchantment"
-        replacementEffect(ReplaceDamageWithCounters(CounterType.PLUS_ONE_PLUS_ONE,
-            appliesTo = EventPattern.DamageEvent(recipient = Recipient.You)))
+        replacementEffect(ReplaceDamageWith(Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE, DynamicAmounts.wouldBeDamage(), EffectTarget.Self),
+            EventPattern.DamageEvent(recipient = Recipient.You)))
         replacementEffect(ModifyDamageAmount(dynamicModifier = DynamicAmounts.countersOnSelf(CounterType.PLUS_ONE_PLUS_ONE),
             appliesTo = EventPattern.DamageEvent(recipient = Recipient.Opponent)))
     }

@@ -824,6 +824,18 @@ object SynergyAxes {
         // counters arrive through an as-enters replacement rather than an effect, so the effect
         // walk above never sees them — but they are +1/+1 counters put down all the same.
         if (script.replacementEffects.any(::entersWithPlusCounters)) add(SynergyAxis.PLUS_COUNTERS)
+        // "If damage would be dealt to this creature, put that many +1/+1 counters on it instead"
+        // (Phytohydra, Szadek), "prevent that damage and put that many +1/+1 counters on him"
+        // (Anti-Venom): the rest of a damage replacement runs each time the damage comes, so it
+        // feeds what the same effect printed on a trigger would.
+        for (replacement in script.replacementEffects) {
+            val rest = when (replacement) {
+                is com.wingedsheep.sdk.scripting.ReplaceDamageWith -> replacement.replacementEffect
+                is com.wingedsheep.sdk.scripting.PreventDamage -> replacement.onPrevented
+                else -> null
+            } ?: continue
+            addAll(effectFeeds(rest, creatureSource))
+        }
         // "If you cast a creature spell this way, that creature enters with an additional +1/+1
         // counter on it" (Mikey & Don): a top-of-library permission's rider puts down the same counters.
         for (static in script.staticAbilities) {

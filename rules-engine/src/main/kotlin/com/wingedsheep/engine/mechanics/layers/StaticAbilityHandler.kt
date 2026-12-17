@@ -34,7 +34,6 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.DoubleDamage
 import com.wingedsheep.sdk.scripting.ModifyDamageAmount
 import com.wingedsheep.sdk.scripting.PreventDamage
-import com.wingedsheep.sdk.scripting.ReplaceDamageWithCounters
 import com.wingedsheep.sdk.scripting.PreventLifeGain
 import com.wingedsheep.sdk.scripting.CantBeBlocked
 import com.wingedsheep.sdk.scripting.CantAttack
@@ -1628,7 +1627,6 @@ class StaticAbilityHandler(
             is com.wingedsheep.sdk.scripting.SetMinimumDamage,
             is com.wingedsheep.sdk.scripting.RedirectDamage,
             is com.wingedsheep.sdk.scripting.DamageCantBePrevented,
-            is ReplaceDamageWithCounters,
             is com.wingedsheep.sdk.scripting.ReplaceDamageWith,
             is com.wingedsheep.sdk.scripting.HealOtherDamage,
             is com.wingedsheep.sdk.scripting.LoyaltyDamageFloor,

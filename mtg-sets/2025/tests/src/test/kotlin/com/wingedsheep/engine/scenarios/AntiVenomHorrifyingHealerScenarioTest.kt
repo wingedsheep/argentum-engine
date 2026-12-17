@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.PaymentStrategy
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.DamageComponent
+import com.wingedsheep.engine.state.components.battlefield.DamageUnpreventableThisTurnComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
@@ -24,9 +25,9 @@ import com.wingedsheep.engine.core.Outcome
  *  - "When Anti-Venom enters, if he was cast, return target creature card from your graveyard to
  *    the battlefield." (an intervening-"if" `Conditions.WasCast` ETB reanimation), and
  *  - "If damage would be dealt to Anti-Venom, prevent that damage and put that many +1/+1 counters
- *    on him." — the `Recipient.Self` `ReplaceDamageWithCounters` wired on both creature-damage
- *    paths: `DamageUtils.applyDamage` (noncombat) and `CombatDamageManager.applyDamageToCreature`
- *    (combat).
+ *    on him." — a prevention effect (`PreventDamage` over `Recipient.Self`) whose `onPrevented` rest
+ *    puts `wouldBeDamage()` +1/+1 counters on him, from spell damage and combat damage alike. Like
+ *    The Mindskinner, damage that can't be prevented is dealt and the counters still come.
  */
 class AntiVenomHorrifyingHealerScenarioTest : FunSpec({
 
@@ -88,6 +89,18 @@ class AntiVenomHorrifyingHealerScenarioTest : FunSpec({
         driver.state.getBattlefield().contains(av) shouldBe true
         // Anti-Venom still dealt its own 5 — the 3/3 blocker is destroyed.
         driver.state.getBattlefield().contains(courser) shouldBe false
+    }
+
+    test("damage that can't be prevented is dealt, and he still gets that many +1/+1 counters") {
+        val (driver, you, _) = newGame()
+        val av = driver.putCreatureOnBattlefield(you, "Anti-Venom, Horrifying Healer") // 5/5
+        driver.replaceState(driver.state.updateEntity(av) { it.with(DamageUnpreventableThisTurnComponent) })
+
+        driver.bolt(you, ChosenTarget.Permanent(av)) // 3 damage
+
+        driver.state.getEntity(av)?.get<DamageComponent>()?.amount shouldBe 3
+        driver.state.getEntity(av)?.get<CountersComponent>()?.getCount(CounterType.PLUS_ONE_PLUS_ONE) shouldBe 3
+        driver.state.getBattlefield().contains(av) shouldBe true
     }
 
     test("cast: the intervening-if ETB returns a creature card from your graveyard to the battlefield") {

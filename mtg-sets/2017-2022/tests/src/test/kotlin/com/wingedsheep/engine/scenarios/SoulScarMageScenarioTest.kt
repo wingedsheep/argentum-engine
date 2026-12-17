@@ -18,10 +18,10 @@ import io.kotest.matchers.shouldBe
  * Soul-Scar Mage (AKH) — "If a source you control would deal noncombat damage to a creature an
  * opponent controls, put that many -1/-1 counters on that creature instead."
  *
- * A `ReplaceDamageWithCounters` whose event pattern carries all three clauses
+ * A `ReplaceDamageWith` whose event pattern carries all three clauses
  * (`source = YouControl`, `damageType = NonCombat`, `recipient = CreatureOpponentControls`) and
  * whose counters land on the *damaged* permanent rather than on the Mage
- * (`DamageCounterRecipient.DamagedPermanent`).
+ * (`EffectTarget.TriggeringEntity`).
  *
  * The tests below pin each clause separately, because each one is a way the replacement could
  * over-apply: combat damage, damage to your own creatures, damage to players, and damage from a

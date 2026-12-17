@@ -1765,7 +1765,7 @@ data class SetMinimumDamage(
  * Unlike every other member of this family the *amount* is untouched — this is the one damage
  * replacement whose whole job is a side effect on the recipient's already-marked damage, which is
  * why it can't be expressed as [PreventDamage] (which subtracts), [CapDamage] (which clamps), or
- * [ReplaceDamageWithCounters] (which swaps the damage for something else). The observable result is
+ * [ReplaceDamageWith] (which swaps the damage for something else). The observable result is
  * that marked damage never accumulates across separate damage events: the recipient effectively
  * only ever has the most recent event's damage on it.
  *
@@ -3612,90 +3612,8 @@ data class EntersWithDevour(
 }
 
 // =============================================================================
-// Damage-to-Counters Replacement Effect
+// Damage "Instead" Replacement Effect
 // =============================================================================
-
-/**
- * Where the counters land when a [ReplaceDamageWithCounters] applies.
- *
- * The recipient of the *damage* is already named by the replacement's `appliesTo` pattern; this
- * names the recipient of the *counters*, which is a separate question the printed cards answer
- * two different ways.
- */
-@Serializable
-enum class DamageCounterRecipient {
-    /**
-     * The permanent that has the replacement effect — "put that many depletion counters on
-     * **this enchantment** instead" (Force Bubble), and the self-damage case where the host and
-     * the damaged permanent happen to be the same object (Anti-Venom).
-     */
-    ReplacementHost,
-
-    /**
-     * The permanent that would have been dealt the damage — "put that many -1/-1 counters on
-     * **that creature** instead" (Soul-Scar Mage). Only meaningful when the pattern's recipient
-     * is a permanent; a player recipient has nowhere to put them, and the replacement declines.
-     */
-    DamagedPermanent
-}
-
-/**
- * Replace damage with counters (CR 614.1a — an "instead" effect, so the damage is never dealt and
- * nothing that keys on damage being dealt sees it; notably *not* a prevention effect, so it still
- * applies to damage that can't be prevented).
- *
- * Which damage is replaced comes from [appliesTo] — recipient, source, damage type and amount are
- * all filterable there. Where the counters go comes from [counterRecipient]:
- *
- * - Force Bubble — "If damage would be dealt to you, put that many depletion counters on this
- *   enchantment instead": `DamageEvent(recipient = You)`, counters on the [ReplacementHost].
- * - Soul-Scar Mage — "If a source you control would deal noncombat damage to a creature an
- *   opponent controls, put that many -1/-1 counters on that creature instead":
- *   `DamageEvent(recipient = CreatureOpponentControls, source = YouControl,
- *   damageType = NonCombat)`, counters on the [DamagedPermanent].
- *
- * @param counterType The type of counter to add (e.g. [CounterType.DEPLETION], [CounterType.MINUS_ONE_MINUS_ONE])
- * @param sacrificeThreshold If non-null, sacrifice this permanent when it has
- *        this many or more counters of the specified type (state-triggered ability).
- *        Only meaningful together with [DamageCounterRecipient.ReplacementHost].
- * @param counterRecipient Which permanent receives the counters. Defaults to the replacement's
- *        own host, which is what every "on this permanent" printing says.
- * @param damagedPlayerMills When the replaced damage was headed for a **player**, that player also
- *        mills that many cards as part of the same replacement — Szadek, Lord of Secrets: "If
- *        Szadek would deal combat damage to a player, instead put that many +1/+1 counters on
- *        Szadek and that player mills that many cards." One replacement producing both results, so
- *        they can never be split across two replacements that would each want to consume the same
- *        damage event. Ignored when the recipient is a permanent.
- */
-@SerialName("ReplaceDamageWithCounters")
-@Serializable
-data class ReplaceDamageWithCounters(
-    val counterType: CounterType,
-    val sacrificeThreshold: Int? = null,
-    override val appliesTo: EventPattern = EventPattern.DamageEvent(
-        recipient = Recipient.You
-    ),
-    val counterRecipient: DamageCounterRecipient = DamageCounterRecipient.ReplacementHost,
-    val damagedPlayerMills: Boolean = false
-) : ReplacementEffect {
-    override val description: String = buildString {
-        val where = when (counterRecipient) {
-            DamageCounterRecipient.ReplacementHost -> "this permanent"
-            DamageCounterRecipient.DamagedPermanent -> "that permanent"
-        }
-        append("If ${appliesTo.description}, put that many ${counterType.printed} counters on $where")
-        if (damagedPlayerMills) append(" and that player mills that many cards")
-        append(" instead")
-        if (sacrificeThreshold != null) {
-            append(". When there are $sacrificeThreshold or more ${counterType.printed} counters on this permanent, sacrifice it")
-        }
-    }
-
-    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
-        val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo) copy(appliesTo = newAppliesTo) else this
-    }
-}
 
 /**
  * "If [appliesTo], instead [replacementEffect]" — replace matched damage with an effect (CR 614.1a). The
@@ -3717,11 +3635,19 @@ data class ReplaceDamageWithCounters(
  * - Undead Alchemist — "If a Zombie you control would deal combat damage to a player, instead that
  *   player mills that many cards": `DamageEvent(recipient = AnyPlayer, source = Zombie you control,
  *   damageType = Combat)`, `Library.mill(wouldBeDamage(), PlayerRef(TriggeringPlayer))`.
+ * - Phytohydra — "If damage would be dealt to this creature, put that many +1/+1 counters on it
+ *   instead": `AddDynamicCounters(PLUS_ONE_PLUS_ONE, wouldBeDamage(), Self)`. The counters go through
+ *   the counter-placement replacements (Hardened Scales) like any other placement.
+ * - Soul-Scar Mage — "… put that many -1/-1 counters on that creature instead": the counters land on
+ *   [EffectTarget.TriggeringEntity], the damaged permanent.
+ * - Szadek, Lord of Secrets — "instead put that many +1/+1 counters on Szadek and that player mills
+ *   that many cards": one replacement whose effect is both results, so they can never be split across
+ *   two replacements competing for the same damage event.
  *
  * "Prevent that damage and [do X]" (The Mindskinner, Angel of Suffering) is a prevention effect, not
  * this: [PreventDamage] with an `onPrevented` rider reading `wouldBeDamage()`, so damage that can't
- * be prevented is still dealt and the rider still runs. Counters put "instead" are still
- * [ReplaceDamageWithCounters] today; its cards are expressible here and move over next.
+ * be prevented is still dealt and the rider still runs — Anti-Venom, Horrifying Healer's "prevent that
+ * damage and put that many +1/+1 counters on him" is that shape too.
  */
 @SerialName("ReplaceDamageWith")
 @Serializable

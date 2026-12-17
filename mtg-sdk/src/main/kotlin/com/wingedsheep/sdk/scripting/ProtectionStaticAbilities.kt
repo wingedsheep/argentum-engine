@@ -946,7 +946,7 @@ data object GrantCantLoseGameFromLife : StaticAbility {
  * Not [com.wingedsheep.sdk.scripting.GrantKeyword]: that hands the keyword to sources, so they
  * would count as "creatures with wither/infect" — the rulings say the source doesn't gain the
  * keyword — and it can't reach spells or recipient-scope the change. Not
- * [ReplaceDamageWithCounters]: that is an "instead" replacement, so the damage is never dealt and
+ * [com.wingedsheep.sdk.scripting.ReplaceDamageWith] (counters put instead): that is an "instead" replacement, so the damage is never dealt and
  * lifelink and damage triggers miss it.
  */
 @SerialName("DamageAsThoughSourceHad")
