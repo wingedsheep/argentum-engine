@@ -563,6 +563,19 @@ sealed interface Modification {
     ) : Modification {
         override val layer get() = Layer.ABILITY
     }
+
+    /**
+     * The affected permanent has [replacement] as an ability of its own — a
+     * [com.wingedsheep.sdk.scripting.GrantReplacementEffect]. Recorded in
+     * [MutableProjectedValues.replacementEffects]; every replacement reader meets it through
+     * [com.wingedsheep.engine.state.GameState.activeReplacementSource].
+     */
+    @Serializable
+    data class GrantReplacementEffect(
+        val replacement: com.wingedsheep.sdk.scripting.ReplacementEffect
+    ) : Modification {
+        override val layer get() = Layer.ABILITY
+    }
     /**
      * [prohibitsGain] is "can't have or gain [keyword]": besides removing the keyword where it
      * applies, it records the keyword in [MutableProjectedValues.prohibitedKeywords], so no grant
@@ -1002,6 +1015,8 @@ internal data class MutableProjectedValues(
     /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.grantedKeywordInstances]. */
     val grantedKeywordInstances: MutableMap<String, Int> = mutableMapOf(),
     val staticAbilities: MutableList<com.wingedsheep.sdk.scripting.StaticAbility> = mutableListOf(),
+    /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.replacementEffects]. */
+    val replacementEffects: MutableList<com.wingedsheep.sdk.scripting.ReplacementEffect> = mutableListOf(),
     /** Parallel to [staticAbilities]: the source of the effect that gave each entry. */
     val staticAbilitySourceIds: MutableList<EntityId> = mutableListOf(),
     val enchantmentRestrictions: MutableList<ActiveEnchantmentRestriction> = mutableListOf(),
@@ -1062,7 +1077,8 @@ internal data class MutableProjectedValues(
 
 /** Whether this gives the affected object an ability in Layer 6, so it is gone once its source or the object loses them. */
 internal fun Modification.isAbilityGrant(): Boolean = this is Modification.GrantKeyword ||
-    this is Modification.GrantStaticAbility || this is Modification.GrantUnprojectedAbility
+    this is Modification.GrantStaticAbility || this is Modification.GrantUnprojectedAbility ||
+    this is Modification.GrantReplacementEffect
 
 /**
  * Whether this changes a rule of the game rather than a characteristic: what may, can't or must

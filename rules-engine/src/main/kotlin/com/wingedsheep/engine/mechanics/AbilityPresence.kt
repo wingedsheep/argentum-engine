@@ -75,7 +75,8 @@ internal object AbilityPresence {
                 (hasOwn(card) || IntrinsicManaAbilities.forCard(card).isNotEmpty())
         } else {
             hasOwnOnBattlefield(state, projected, entityId, values, card) || values.keywords.any { it !in FLAG_NAMES } ||
-                values.staticAbilities.isNotEmpty() || values.hasExileOnDeathAbility || values.hasUnprojectedAbility
+                values.staticAbilities.isNotEmpty() || values.replacementEffects.isNotEmpty() ||
+                values.hasExileOnDeathAbility || values.hasUnprojectedAbility
         }
         return ownAbilities || hasResolvedGrant(state, projected, entityId) ||
             if (values != null) hasEmblemGrant(state, projected, entityId, predicates)

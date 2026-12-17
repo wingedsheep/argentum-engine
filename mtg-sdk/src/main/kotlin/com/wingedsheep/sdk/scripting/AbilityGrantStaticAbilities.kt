@@ -79,6 +79,38 @@ data class GrantStaticAbility(
 }
 
 /**
+ * Grants a replacement effect to a filtered set of permanents — "All Slivers have 'If this
+ * permanent would be put into a graveyard, you may put it on top of its owner's library
+ * instead'" (Pulmonic Sliver).
+ *
+ * The continuous-grant sibling of [GrantTriggeredAbility] / [GrantStaticAbility] (whose fields
+ * are typed to their own ability families, so neither can carry a [ReplacementEffect]) and of the
+ * one-shot `GrantReplacementEffectEffect` (a resolved "gains ... until end of turn" grant, not a
+ * characteristic that lasts while the granter is in play). Each holder gains [replacement] in
+ * Layer 6 (CR 613.1f) as an ability of its own: a self-scoped replacement ("if *this permanent*
+ * would ...") is about the holder, its "you" is the holder's controller, and the grant ends when
+ * the granter leaves or the holder stops matching or loses its abilities.
+ *
+ * @property replacement The replacement effect each holder has.
+ * @property filter The permanents that gain it, relative to the granting permanent.
+ */
+@SerialName("GrantReplacementEffect")
+@Serializable
+data class GrantReplacementEffect(
+    val replacement: ReplacementEffect,
+    val filter: GroupFilter
+) : StaticAbility {
+    override val description: String = "${filter.description} have \"${replacement.description}\""
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        val newReplacement = replacement.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newReplacement !== replacement) {
+            copy(filter = newFilter, replacement = newReplacement)
+        } else this
+    }
+}
+
+/**
  * A [StaticAbility] the engine reads off a permanent's *projected* static abilities
  * (`ProjectedState.getStaticAbilities`) rather than its printed script, so a holder has it
  * however it got it — printed, or granted by [GrantStaticAbility]. Implementing it is a promise

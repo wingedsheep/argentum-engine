@@ -1077,10 +1077,12 @@ object ZoneMovementUtils {
             for (effect in replacementComponent.replacementEffects) {
                 when (effect) {
                     is RedirectZoneChange -> {
-                        // selfOnly redirects are the moving card's own ability and are handled
-                        // above via SelfZoneRedirectComponent (in every zone); never let them
-                        // redirect other cards passing through the battlefield source.
-                        if (effect.selfOnly) continue
+                        // A printed selfOnly redirect is the moving card's own ability and is handled
+                        // above via SelfZoneRedirectComponent (in every zone). One a permanent holds
+                        // here is a granted one (GrantReplacementEffect — "All Slivers have 'If this
+                        // permanent would …'"): it redirects only its holder leaving the battlefield,
+                        // never another card passing through.
+                        if (effect.selfOnly && (permanentId != entityId || fromZone != Zone.BATTLEFIELD)) continue
 
                         val event = effect.appliesTo
                         if (event !is com.wingedsheep.sdk.scripting.EventPattern.ZoneChangeEvent) continue
@@ -1506,11 +1508,9 @@ object ZoneMovementUtils {
     ): Boolean {
         val projected = lookupState.projectedState
         return com.wingedsheep.engine.replacement.ActiveReplacements.all(lookupState).any { active ->
+            // A host that lost its abilities (or is face down) no longer lists its printed ones in
+            // ActiveReplacements; a projected grant it holds still applies.
             val replacement = active.effect as? RegenerateInsteadOfDestruction ?: return@any false
-            // A printed replacement is one of its host's abilities: gone once the host loses them.
-            if (!active.granted &&
-                (projected.hasLostAllAbilities(active.sourceId) || projected.isFaceDown(active.sourceId))
-            ) return@any false
             val context = PredicateContext(controllerId = active.controllerId, sourceId = active.sourceId)
             predicateEvaluator.matches(lookupState, projected, entityId, replacement.appliesTo.filter, context)
         }
@@ -1704,11 +1704,9 @@ object ZoneMovementUtils {
     ): DestructionReplacement? {
         val projected = lookupState.projectedState
         for (active in com.wingedsheep.engine.replacement.ActiveReplacements.all(lookupState)) {
+            // A host that lost its abilities (or is face down) no longer lists its printed ones in
+            // ActiveReplacements; a projected grant it holds still applies.
             val replacement = active.effect as? ReplaceDestructionWith ?: continue
-            // A printed replacement is one of its host's abilities: gone once the host loses them.
-            if (!active.granted &&
-                (projected.hasLostAllAbilities(active.sourceId) || projected.isFaceDown(active.sourceId))
-            ) continue
             val context = PredicateContext(controllerId = active.controllerId, sourceId = active.sourceId)
             if (predicateEvaluator.matches(lookupState, projected, entityId, replacement.appliesTo.filter, context)) {
                 return DestructionReplacement(active.sourceId, active.controllerId, replacement.replacementEffect)

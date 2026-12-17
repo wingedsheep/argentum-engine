@@ -1,0 +1,1 @@
+- #5302 Reads a lord's granted replacement ("creatures you control have 'Prevent all damage that would be dealt to this creature'") as the replacement printed on each holder — a shield over its side

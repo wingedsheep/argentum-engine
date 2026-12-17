@@ -72,15 +72,20 @@ object ActiveReplacements {
      * Every printed-on-the-battlefield, emblem-held and granted replacement effect currently in
      * force — or, with [accept], only those it admits. The filter runs before a printed source's
      * projected controller is read, so a read site interested in one kind (the enter-tapped
-     * kernel) never forces a layer projection over sources that hold none of it.
+     * kernel) never forces a layer projection over sources that hold none of it — a granted
+     * kind is looked up in projection only while some permanent grants one
+     * ([GameState.hasReplacementEffectGrants]).
      */
     fun all(state: GameState, accept: (ReplacementEffect) -> Boolean = { true }): List<ActiveReplacement> {
         val results = mutableListOf<ActiveReplacement>()
 
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
-            // Filter on the base component first: reading the active source projects the state.
-            if (container.get<ReplacementEffectSourceComponent>()?.replacementEffects?.none(accept) != false) continue
+            // Filter on the base component first: reading the active source projects the state. A
+            // permanent with no printed match may still hold a granted one (GrantReplacementEffect).
+            if (container.get<ReplacementEffectSourceComponent>()?.replacementEffects?.none(accept) != false &&
+                (!state.hasReplacementEffectGrants || state.projectedState.getGrantedReplacementEffects(entityId).none(accept))
+            ) continue
             val replacementSource = state.activeReplacementSource(entityId) ?: continue
             val controllerId = state.projectedState.getController(entityId)
                 ?: container.get<ControllerComponent>()?.playerId

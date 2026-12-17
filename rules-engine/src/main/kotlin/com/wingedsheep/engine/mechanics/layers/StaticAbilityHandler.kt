@@ -894,6 +894,12 @@ class StaticAbilityHandler(
                 ),
                 affectsFilter = convertGroupFilter(ability.filter),
             )
+            // The holder has the replacement as its own ability (Layer 6); replacement readers meet it
+            // through GameState.activeReplacementSource.
+            is com.wingedsheep.sdk.scripting.GrantReplacementEffect -> ContinuousEffectData(
+                modification = Modification.GrantReplacementEffect(ability.replacement),
+                affectsFilter = convertGroupFilter(ability.filter),
+            )
             is com.wingedsheep.sdk.scripting.CanAttackAsThoughHasty -> {
                 ContinuousEffectData(
                     modification = Modification.CanAttackAsThoughHasty,
