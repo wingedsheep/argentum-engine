@@ -4706,6 +4706,54 @@
     ]
 }
 
+// Premature Burial
+{
+    "name": "Premature Burial",
+    "manaCost": "{1}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Destroy target nonblack creature that entered since your last turn ended.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Graveyard",
+            "byDestruction": true
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "NotColor",
+                                "color": "BLACK"
+                            }
+                        ],
+                        "statePredicates": [
+                            "EnteredSinceYourLastTurnEnded"
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "125",
+        "rarity": "UNCOMMON",
+        "artist": "Clint Langley",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/9/e96cea6a-fea6-4a6b-84b2-7b57237be96a.jpg?1783943229"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Prismatic Lens
 {
     "name": "Prismatic Lens",

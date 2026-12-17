@@ -476,6 +476,24 @@ sealed interface StatePredicate {
     }
 
     /**
+     * Entered the battlefield **since your last turn ended** (Premature Burial) — during any turn
+     * after "your" most recent finished turn, this one included; "you" is the effect source's
+     * controller. A player who hasn't finished a turn yet counts every entry since the game began.
+     * A permanent that left and returned is a new object (CR 400.7), so only its latest entry counts.
+     *
+     * Closest types: [EnteredThisTurn] reads the entered-this-turn marker the next untap step
+     * clears, so it can't see a creature that entered during an opponent's turn once yours has
+     * begun; [AttackedLastTurn] is a combat record keyed to the permanent's controller, not to the
+     * asking player's turn boundary. This one compares the permanent's entry turn with the asking
+     * player's last-turn-ended record.
+     */
+    @SerialName("EnteredSinceYourLastTurnEnded")
+    @Serializable
+    data object EnteredSinceYourLastTurnEnded : Entity {
+        override val description: String = "entered since your last turn ended"
+    }
+
+    /**
      * One of its activated abilities was activated this turn — loyalty, mana, crew or any other
      * (Cut Short's "planeswalker that was activated this turn"). Stays true after the ability
      * leaves the stack or the permanent loses the ability.

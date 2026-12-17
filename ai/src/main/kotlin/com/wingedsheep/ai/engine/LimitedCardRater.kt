@@ -515,7 +515,26 @@ object LimitedCardRater {
      * eighteen probe creatures, so its slot — the removal and the card it draws — keeps under half
      * its value: in a deck that doesn't know its opponent, the card is usually a cantrip.
      */
-    private fun narrowDiscount(slot: EffectWalker.Slot): Double {
+    private fun narrowDiscount(slot: EffectWalker.Slot): Double = breadthDiscount(slot) * entryWindowDiscount(slot)
+
+    /**
+     * [RECENT_ENTRY_SHARE] for removal that can only aim at a creature that entered since its
+     * caster's last turn ended (Premature Burial): it answers what the opponent just played, never
+     * the threat already on the board. [RemovalBreadth] reads printed cards, so it can't see this
+     * game-state window; 1.0 for everything else.
+     */
+    private fun entryWindowDiscount(slot: EffectWalker.Slot): Double =
+        if (RemovalBreadth.isRemoval(slot.effect) && slot.targets.any(::aimsAtRecentEntries)) RECENT_ENTRY_SHARE else 1.0
+
+    /** Whether [requirement] can only aim at an object that entered since its caster's last turn ended. */
+    private fun aimsAtRecentEntries(requirement: TargetRequirement): Boolean =
+        (requirement as? com.wingedsheep.sdk.scripting.targets.TargetObject)?.filter?.baseFilter?.statePredicates
+            ?.any { it == com.wingedsheep.sdk.scripting.predicates.StatePredicate.EnteredSinceYourLastTurnEnded } == true
+
+    /** The share of its value removal keeps when it can only reach creatures that just entered. */
+    private const val RECENT_ENTRY_SHARE = 0.7
+
+    private fun breadthDiscount(slot: EffectWalker.Slot): Double {
         // A slot aiming only off the table (null) isn't removal to discount: the heuristic prices
         // its graveyard or hand effect as whatever it is.
         val breadth = RemovalBreadth.forLimitedSlot(slot) ?: return 1.0

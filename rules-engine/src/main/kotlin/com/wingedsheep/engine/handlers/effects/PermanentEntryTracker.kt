@@ -57,6 +57,29 @@ object PermanentEntryTracker {
             ?.includes(entityId, entry.timestamp) == true
     }
 
+    /**
+     * The turn the battlefield permanent [container] entered, or null when it carries no record (an
+     * imported board, or a permanent put there before the game began). The stamped turn wins over the
+     * marker: between a turn's end and the next untap step a permanent carries both.
+     */
+    fun enteredOnTurn(state: GameState, container: com.wingedsheep.engine.state.ComponentContainer?): Int? =
+        container?.get<com.wingedsheep.engine.state.components.battlefield.EnteredOnTurnComponent>()?.turn
+            ?: state.turnNumber.takeIf {
+                container?.has<com.wingedsheep.engine.state.components.battlefield.EnteredThisTurnComponent>() == true
+            }
+
+    /**
+     * `StatePredicate.EnteredSinceYourLastTurnEnded`: an entry on [enteredOnTurn] came after
+     * [playerId]'s most recent finished turn. A player with no finished turn yet counts every entry.
+     */
+    fun enteredSinceLastTurnEndedOf(state: GameState, enteredOnTurn: Int?, playerId: EntityId?): Boolean {
+        if (enteredOnTurn == null || playerId == null) return false
+        val lastEnded = state.getEntity(playerId)
+            ?.get<com.wingedsheep.engine.state.components.player.LastTurnActivityComponent>()
+            ?.endedOnTurn ?: return true
+        return enteredOnTurn > lastEnded
+    }
+
     /** Entry filters and gates read only components and counts, never a printed script. */
     private val entryRiderEvaluator = PredicateEvaluator(cardRegistry = null)
 

@@ -24027,6 +24027,17 @@ then stolen still matches; one an opponent cast that you then gained control of 
 only — the narrowed form has no last-known answer. It needs a recorded entry, so on an imported board
 (or a game saved before entries carried a timestamp) nothing matches it until something enters.
 
+`StatePredicate.EnteredSinceYourLastTurnEnded`, fluent `.enteredSinceYourLastTurnEnded()`, matches a
+permanent that entered the battlefield **since your last turn ended** — during any turn after "your"
+most recent finished turn, the current turn included (Premature Burial's
+`target(TargetFilter.Creature.notColor(Color.BLACK).enteredSinceYourLastTurnEnded())`).
+"You" is the effect source's controller; a player who hasn't finished a turn yet counts every entry
+since the game began. It compares the permanent's entry turn (`EnteredOnTurnComponent`, stamped from
+the entered-this-turn marker when each turn ends) with that player's last-turn-ended record
+(`LastTurnActivityComponent.endedOnTurn`). A permanent that left and came back counts only its latest
+entry (CR 400.7); a permanent that has left answers from its last-known snapshot. Permanents put onto
+an imported board carry no entry turn and don't match.
+
 ### Continuous control since the turn began, or since your last upkeep
 
 `StatePredicate.ControlledContinuouslySince(since: ControlMark)` matches a battlefield object whose
