@@ -3899,6 +3899,51 @@
     ]
 }
 
+// Locket of Yesterdays
+{
+    "name": "Locket of Yesterdays",
+    "manaCost": "{1}",
+    "typeLine": "Artifact",
+    "oracleText": "Spells you cast cost {1} less to cast for each card with the same name as that spell in your graveyard.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": {
+                    "type": "YouCast",
+                    "filter": {}
+                },
+                "modification": {
+                    "type": "ReduceGenericBy",
+                    "source": "CardsInGraveyardSharingNameWithSpell"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "258",
+        "rarity": "UNCOMMON",
+        "artist": "Dany Orizio",
+        "flavorText": "Every hour, at the turning of the glass, its owner had whispered to the locket, seeding it with secrets. This would be her legacy, her memory, if the rifts should take her.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/3/b316f198-4465-4fb5-a7a6-a92bf8eae8c1.jpg?1783943198",
+        "rulings": [
+            {
+                "date": "2006-09-25",
+                "text": "Locket of Yesterdays reduces only the amount of mana you need to pay to cast a spell. The spell's mana cost and mana value are not affected."
+            },
+            {
+                "date": "2006-09-25",
+                "text": "Colored costs can't be reduced by this effect. For example, a spell that costs {2}{R} can't be reduced by more than {2}."
+            },
+            {
+                "date": "2006-09-25",
+                "text": "The spell being cast doesn't reduce its own cost, even if you're casting it from a graveyard. At the time the cost is reduced, the spell is on the stack."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
 // Lotus Bloom
 {
     "name": "Lotus Bloom",

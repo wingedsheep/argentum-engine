@@ -1120,6 +1120,31 @@ sealed interface CostReductionSource {
         override val description: String =
             "the number of card types it shares with cards exiled with this permanent"
     }
+
+    /**
+     * Reduces cost by [amountPerCard] for each card in the caster's graveyard with the same name as
+     * the spell being cast — Locket of Yesterdays ("Spells you cast cost {1} less to cast for each
+     * card with the same name as that spell in your graveyard").
+     *
+     * Like [SharedCardTypesWithLinkedExile], the amount is a function of the *spell*, so it is
+     * priced against the caster's own `CardDefinition`. The two closest types don't take the axis:
+     * [CardsInGraveyardMatchingFilter] counts graveyard cards against a fixed filter that knows
+     * nothing of the spell being priced (no `GameObjectFilter` can name "that spell" in a cost
+     * context), and [SharedCardTypesWithLinkedExile] intersects card *types* with a linked-exile
+     * pile rather than counting graveyard cards by name.
+     *
+     * "Same name" is CR 201.2a — at least one name in common, so a split card in the graveyard
+     * (two names, CR 709.4a) matches a spell cast as either half; a spell cast as one face has only
+     * that face's name. A face-down spell has no name and shares none (CR 201.2a), reducing by 0.
+     */
+    @SerialName("CardsInGraveyardSharingNameWithSpell")
+    @Serializable
+    data class CardsInGraveyardSharingNameWithSpell(
+        val amountPerCard: Int = 1
+    ) : CostReductionSource {
+        override val description: String =
+            "the number of cards with the same name as that spell in your graveyard"
+    }
 }
 
 /**
