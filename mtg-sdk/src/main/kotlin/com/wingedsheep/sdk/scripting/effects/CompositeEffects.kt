@@ -718,8 +718,9 @@ data class ReflexiveTriggerEffect(
  * cost is paid" (Shah of Naar Isle). Emits `KeywordCostPaidEvent`, the event
  * [com.wingedsheep.sdk.scripting.EventPattern.KeywordCostPaidEvent] watches; changes nothing else.
  *
- * Wired in by the keyword's own builder ([com.wingedsheep.sdk.dsl.echo]) as the
- * [PayOrSufferEffect.onPaid] of its upkeep payment. Card authors should not use it directly.
+ * Composed by the engine as the paid tail of a [PayOrSufferEffect] whose [PayOrSufferEffect.keyword]
+ * is set (the [com.wingedsheep.sdk.dsl.echo] builder's upkeep payment). Card authors should not use
+ * it directly.
  */
 @SerialName("EmitKeywordCostPaidEvent")
 @Serializable
@@ -740,8 +741,13 @@ data class EmitKeywordCostPaidEventEffect(val keyword: Keyword) : Effect {
  * @property cost The cost that can be paid to avoid the consequence
  * @property suffer The consequence if the cost is not paid
  * @property onPaid What happens once the cost *is* paid, in the same resolution, under the ability's
- *   controller. Null (the default) when paying only avoids [suffer]. Echo uses it to announce that
- *   its cost was paid. For "you may [cost]. If you do, …", with nothing suffered, use `Effects.MayPay`.
+ *   controller. Null (the default) when paying only avoids [suffer]. For "you may [cost]. If you
+ *   do, …", with nothing suffered, use `Effects.MayPay`.
+ * @property keyword The keyword whose cost this is — Echo's upkeep payment ([com.wingedsheep.sdk.dsl.echo]).
+ *   Null (the default) for a plain "unless". A keyword cost is identifiable to the rest of the game:
+ *   paying it announces `KeywordCostPaidEvent` ("when this creature's echo cost is paid", Shah of
+ *   Naar Isle), and a [com.wingedsheep.sdk.scripting.FreeKeywordCosts] grant the payer controls
+ *   offers {0} beside it (Thick-Skinned Goblin).
  * @property player Who must make the choice (defaults to controller)
  * @property consequenceDescription The prompt's words for what happens if the cost isn't paid
  */
@@ -768,7 +774,8 @@ data class PayOrSufferEffect(
      * name a placeholder the player can't resolve.
      */
     val consequenceDescription: String? = null,
-    val onPaid: Effect? = null
+    val onPaid: Effect? = null,
+    val keyword: Keyword? = null
 ) : Effect {
     override val description: String = buildString {
         append("${suffer.description} unless you ${cost.description}")

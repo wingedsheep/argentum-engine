@@ -26,6 +26,10 @@ import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.PayCost
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect
+import com.wingedsheep.sdk.scripting.effects.CompositeEffect
+import com.wingedsheep.sdk.scripting.effects.EmitKeywordCostPaidEventEffect
+import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.engine.mechanics.cost.isFreeManaPayment
 import com.wingedsheep.sdk.scripting.effects.SacrificeEffect
 import com.wingedsheep.sdk.scripting.CompelledAction
 import com.wingedsheep.engine.mechanics.CompelledActionImmunity
@@ -58,6 +62,9 @@ class PayOrSufferExecutor(
 ) : EffectExecutor<PayOrSufferEffect> {
     private val predicateEvaluator = zones.predicateEvaluator
     private val dynamicAmountEvaluator = predicateEvaluator.amounts
+    private val permissions by lazy {
+        com.wingedsheep.engine.legalactions.utils.CastPermissionUtils(cardRegistry, predicateEvaluator, predicateEvaluator.conditions)
+    }
 
     override val effectType: KClass<PayOrSufferEffect> = PayOrSufferEffect::class
 
@@ -80,6 +87,38 @@ class PayOrSufferExecutor(
         val payingPlayerId = context.resolvePlayerTarget(effect.player, state)
             ?: context.controllerId
 
+        return resolvePayment(state, lowerKeywordCost(state, effect, payingPlayerId), context, sourceId, payingPlayerId)
+    }
+
+    /**
+     * A keyword's own cost (Echo) as the payment it really is: paying announces it — the
+     * [EmitKeywordCostPaidEventEffect] tail "when this creature's echo cost is paid" (Shah of Naar
+     * Isle) watches — and a [com.wingedsheep.sdk.scripting.FreeKeywordCosts] grant [payerId]
+     * controls adds {0} as a second way to pay it (Thick-Skinned Goblin: "you may pay {0}, pay its
+     * echo cost, or choose not to pay"). Paying {0} is paying the echo cost, so it announces too.
+     * A plain "unless" (no keyword) is returned as is.
+     */
+    private fun lowerKeywordCost(state: GameState, effect: PayOrSufferEffect, payerId: EntityId): PayOrSufferEffect {
+        val keyword = effect.keyword ?: return effect
+        val announce = EmitKeywordCostPaidEventEffect(keyword)
+        val onPaid = effect.onPaid?.let { CompositeEffect(listOf(announce, it)) } ?: announce
+        val cost = if (permissions.hasFreeKeywordCost(state, payerId, keyword)) withZeroOption(effect.cost) else effect.cost
+        return effect.copy(cost = cost, onPaid = onPaid, keyword = null)
+    }
+
+    /** [cost] with {0} beside it — unless it already costs {0} (Shah of Naar Isle's Echo {0}). */
+    private fun withZeroOption(cost: PayCost): PayCost {
+        val options = (cost as? PayCost.Choice)?.options ?: listOf(cost)
+        return if (options.any(::isFreeManaPayment)) cost else PayCost.Choice(options + PayCost.Atom(CostAtom.Mana(ZERO_MANA)))
+    }
+
+    private fun resolvePayment(
+        state: GameState,
+        effect: PayOrSufferEffect,
+        context: EffectContext,
+        sourceId: EntityId,
+        payingPlayerId: EntityId
+    ): EffectResult {
         // Shared counter costs depend on the payer's permanents/counters, not a live source.
         // A triggered ability still resolves after its token source has ceased to exist.
         val counterCost = (effect.cost as? PayCost.Atom)?.atom
@@ -1461,6 +1500,9 @@ class PayOrSufferExecutor(
     }
 
     companion object {
+        /** "{0}" — printed, so the option reads "Pay {0}" ([ManaCost.ZERO] prints nothing). */
+        private val ZERO_MANA = ManaCost.parse("{0}")
+
 
         /**
          * The cards a confirmed random "unless you discard" payment discards: [count] of the

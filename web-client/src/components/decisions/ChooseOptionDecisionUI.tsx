@@ -4,6 +4,7 @@ import type { EntityId, ChooseOptionDecision } from '@/types'
 import { useResponsive } from '@/hooks/useResponsive.ts'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { optionIcon } from '@/assets/icons/options'
+import { AbilityText } from '@/components/ui/ManaSymbols'
 import { DecisionCardPreview } from './DecisionComponents'
 import styles from './DecisionUI.module.css'
 
@@ -187,7 +188,8 @@ export function ChooseOptionDecisionUI({
                 onClick={() => setSelectedIndex(opt.index)}
                 className={`${styles.optionItem} ${selectedIndex === opt.index ? styles.optionItemSelected : ''}`}
               >
-                <span>{opt.label}</span>
+                {/* "Pay {1}{R}" / "Pay {0}" — cost options draw their mana symbols. */}
+                <AbilityText text={opt.label} />
                 {description && (
                   <span className={styles.optionTileDescription}> — {description}</span>
                 )}
