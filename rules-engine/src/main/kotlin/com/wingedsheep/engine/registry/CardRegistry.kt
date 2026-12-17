@@ -37,6 +37,8 @@ class CardRegistry(private val parent: CardRegistry? = null) {
     private val mergedDefinitions = java.util.concurrent.ConcurrentHashMap<String, CardDefinition>()
     // Reverse DFC index: back face name -> front face name
     private val backFaceToFrontFace = mutableMapOf<String, String>()
+    // Names of the meld cards some registered meld result is made of (CR 712.5)
+    private val meldPartNames = mutableSetOf<String>()
 
     /**
      * Register a single card definition.
@@ -71,6 +73,7 @@ class CardRegistry(private val parent: CardRegistry? = null) {
             // Track the reverse mapping so scenario builders can find the front face.
             backFaceToFrontFace[backFace.name] = card.name
         }
+        if (card.meldResult) meldPartNames += card.meldParts
         // A flip card's upside-down half (CR 710), resolvable by name once the permanent flips.
         card.flipSide?.let { flipSide ->
             if (!cardsByName.containsKey(flipSide.name)) {
@@ -214,6 +217,13 @@ class CardRegistry(private val parent: CardRegistry? = null) {
     }
 
     /**
+     * Whether [name] is a meld card — one half of a registered meld result's pair (CR 712.5), such
+     * as Gisela, the Broken Blade. A meld card is an ordinary card until it melds, so only its
+     * result knows it; "meld cards on the battlefield can't be turned face down" (CR 713.7) asks.
+     */
+    fun isMeldPart(name: String): Boolean = name in meldPartNames || parent?.isMeldPart(name) == true
+
+    /**
      * Clear all registered cards.
      */
     fun clear() {
@@ -221,5 +231,6 @@ class CardRegistry(private val parent: CardRegistry? = null) {
         cardsByNameAndNumber.clear()
         variantsByName.clear()
         backFaceToFrontFace.clear()
+        meldPartNames.clear()
     }
 }

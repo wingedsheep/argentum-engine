@@ -1,0 +1,1 @@
+- #5307 The AI reads an "as this permanent enters" effect like an enters trigger: Ixidron turning every other creature face down counts as neutralizing removal in its intent and its draft rating.

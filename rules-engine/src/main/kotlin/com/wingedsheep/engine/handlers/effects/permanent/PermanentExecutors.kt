@@ -219,7 +219,7 @@ class PermanentExecutors(
         ReturnSelfFromZoneTransformedExecutor(zones, cardRegistry),
         ExileAndReturnTransformedExecutor(zones, cardRegistry),
         MeldEffectExecutor(zones, cardRegistry),
-        TurnFaceDownExecutor(),
+        TurnFaceDownExecutor(cardRegistry),
         TurnFaceUpExecutor(cardRegistry),
         RevealFaceDownPermanentExecutor(),
         // attachments
