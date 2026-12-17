@@ -1,0 +1,1 @@
+- #5314 Removal that can only aim at a creature that entered since its caster's last turn ended (Premature Burial) is priced below the same spell without the window in the pick heuristic.

@@ -673,6 +673,7 @@ class BeginningPhaseManager(
         StatePredicate.IsBlockingIterationEntity,
         StatePredicate.CreatedBySource,
         is StatePredicate.EnteredThisTurn,
+        StatePredicate.EnteredSinceYourLastTurnEnded,
         StatePredicate.ActivatedThisTurn,
         is StatePredicate.WasDealtDamageThisTurn,
         StatePredicate.DealtCombatDamageToSourceControllerThisTurn,

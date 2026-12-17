@@ -614,6 +614,12 @@ internal class AffectsFilterResolver(
             } else {
                 container.has<EnteredThisTurnComponent>()
             }
+        StatePredicate.EnteredSinceYourLastTurnEnded ->
+            com.wingedsheep.engine.handlers.effects.PermanentEntryTracker.enteredSinceLastTurnEndedOf(
+                state,
+                com.wingedsheep.engine.handlers.effects.PermanentEntryTracker.enteredOnTurn(state, container),
+                sourceController
+            )
         StatePredicate.ActivatedThisTurn -> container.get<AbilityActivatedThisTurnComponent>()?.anyActivated == true
         // Counter history — the per-permanent marker, so a group static gated on "each creature you
         // control that you've put one or more +1/+1 counters on this turn" (Kid Loki) resolves

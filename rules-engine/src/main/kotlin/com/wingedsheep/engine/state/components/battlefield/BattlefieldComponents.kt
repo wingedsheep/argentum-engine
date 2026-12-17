@@ -711,6 +711,17 @@ data class LastKnownPermanentComponent(
 data object EnteredThisTurnComponent : Component
 
 /**
+ * The turn ([turn] = `GameState.turnNumber`) this permanent entered the battlefield, for entries
+ * before the current turn. `TurnManager.startTurn` stamps it from [EnteredThisTurnComponent] as each
+ * turn ends — so every entry path that sets the marker is covered — and it is stripped when the
+ * permanent leaves the battlefield (CR 400.7). Read through
+ * `PermanentEntryTracker.enteredOnTurn`, which answers the current turn from the marker. Backs
+ * `StatePredicate.EnteredSinceYourLastTurnEnded` (Premature Burial).
+ */
+@Serializable
+data class EnteredOnTurnComponent(val turn: Int) : Component
+
+/**
  * Permanent was exerted (CR 701.43a) — it won't untap during its controller's next untap step.
  *
  * Unlike a stun counter (CR 122.1d), which is only consumed when it actually prevents an untap,

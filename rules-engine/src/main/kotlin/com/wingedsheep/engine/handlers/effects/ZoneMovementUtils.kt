@@ -703,6 +703,7 @@ object ZoneMovementUtils {
             // object; the card that leaves has its printed enchant ability again (CR 400.7).
             .without<com.wingedsheep.engine.state.components.battlefield.GainedEnchantRestrictionComponent>()
             .without<EnteredThisTurnComponent>()
+            .without<com.wingedsheep.engine.state.components.battlefield.EnteredOnTurnComponent>()
             .without<ExileOnLeaveBattlefieldComponent>()
             .without<com.wingedsheep.engine.state.components.battlefield.EnteredViaAbilityComponent>()
             .without<SagaComponent>()

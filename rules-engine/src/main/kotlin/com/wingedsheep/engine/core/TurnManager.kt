@@ -268,10 +268,20 @@ class TurnManager(
                         spellsCast = state.playerSpellsCastThisTurn[pid] ?: 0,
                         nontokenPermanentsPutOntoBattlefield = container
                             .get<com.wingedsheep.engine.state.components.player.NontokenPermanentsPutOntoBattlefieldThisTurnComponent>()
-                            ?.count ?: 0
+                            ?.count ?: 0,
+                        endedOnTurn = state.turnNumber
                     )
                 ) else container
                 withRecord.without<com.wingedsheep.engine.state.components.player.NontokenPermanentsPutOntoBattlefieldThisTurnComponent>()
+            }
+        }
+
+        // "Entered since your last turn ended" (Premature Burial): the outgoing turn's entries keep
+        // their turn number once the next untap step clears the entered-this-turn marker.
+        for ((entityId, container) in state.entities) {
+            if (!container.has<com.wingedsheep.engine.state.components.battlefield.EnteredThisTurnComponent>()) continue
+            newState = newState.updateEntity(entityId) {
+                it.with(com.wingedsheep.engine.state.components.battlefield.EnteredOnTurnComponent(state.turnNumber))
             }
         }
 

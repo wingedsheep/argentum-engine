@@ -349,7 +349,7 @@ class PredicateEvaluator(
      * discipline. Only the status [EntitySnapshot] freezes is answered: attacking
      * ([EntitySnapshot.wasAttacking]), blocking ([EntitySnapshot.wasBlocking]), modified
      * ([EntitySnapshot.wasModified]), face-down ([EntitySnapshot.wasFaceDown]), tapped
-     * ([EntitySnapshot.wasTapped]), entered this turn ([EntitySnapshot.enteredOnTurn], compared against the current turn)
+     * ([EntitySnapshot.wasTapped]), entered this turn or since your last turn ended ([EntitySnapshot.enteredOnTurn])
      * and its damage sources this turn ([EntitySnapshot.damageSources]).
      */
     private fun matchesSnapshotState(
@@ -376,6 +376,11 @@ class PredicateEvaluator(
             // The under-your-control form reads the live entry log; the snapshot doesn't freeze it.
             is StatePredicate.EnteredThisTurn ->
                 if (predicate.underYourControl) null else snapshot.enteredOnTurn == state.turnNumber
+            StatePredicate.EnteredSinceYourLastTurnEnded ->
+                context.controllerId?.let {
+                    com.wingedsheep.engine.handlers.effects.PermanentEntryTracker
+                        .enteredSinceLastTurnEndedOf(state, snapshot.enteredOnTurn, it)
+                }
             // The recipient's record of its damage sources, frozen with the rest of the snapshot —
             // "if a Giant, Wizard, or spell you controlled dealt damage to it this turn" read off a
             // permanent this very damage destroyed (Aegar, the Freezing Flame).
@@ -2148,6 +2153,14 @@ class PredicateEvaluator(
                     container.has<EnteredThisTurnComponent>() ||
                         container.get<LastKnownPermanentComponent>()?.snapshot?.enteredOnTurn == state.turnNumber
                 }
+            // The live entry turn on the battlefield, else the frozen one (CR 608.2h).
+            StatePredicate.EnteredSinceYourLastTurnEnded ->
+                com.wingedsheep.engine.handlers.effects.PermanentEntryTracker.enteredSinceLastTurnEndedOf(
+                    state,
+                    com.wingedsheep.engine.handlers.effects.PermanentEntryTracker.enteredOnTurn(state, container)
+                        ?: container.get<LastKnownPermanentComponent>()?.snapshot?.enteredOnTurn,
+                    context?.controllerId
+                )
             StatePredicate.ActivatedThisTurn ->
                 container.get<AbilityActivatedThisTurnComponent>()?.anyActivated == true
 

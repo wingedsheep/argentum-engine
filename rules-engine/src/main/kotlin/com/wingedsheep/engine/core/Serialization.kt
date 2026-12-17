@@ -676,6 +676,7 @@ val engineSerializersModule = SerializersModule {
         subclass(com.wingedsheep.engine.state.components.battlefield.GainedEnchantRestrictionComponent::class)
         subclass(LastKnownPermanentComponent::class)
         subclass(EnteredThisTurnComponent::class)
+        subclass(com.wingedsheep.engine.state.components.battlefield.EnteredOnTurnComponent::class)
         subclass(WasDealtDamageThisTurnComponent::class)
         subclass(DamageUnpreventableThisTurnComponent::class)
         subclass(HasDealtDamageComponent::class)

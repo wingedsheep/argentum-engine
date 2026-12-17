@@ -1064,6 +1064,9 @@ interface ObjectFilterBuilder<out Self> {
 
     /** Must have entered the battlefield this turn */
     fun enteredThisTurn() = withStatePredicate(StatePredicate.EnteredThisTurn())
+
+    /** Entered the battlefield since your last turn ended (Premature Burial). */
+    fun enteredSinceYourLastTurnEnded() = withStatePredicate(StatePredicate.EnteredSinceYourLastTurnEnded)
     fun activatedThisTurn() = withStatePredicate(StatePredicate.ActivatedThisTurn)
 
     /**

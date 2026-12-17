@@ -2474,12 +2474,14 @@ data class NontokenPermanentsPutOntoBattlefieldThisTurnComponent(
  * `TurnManager.startTurn` when that turn ends and kept until their next turn ends — a player's
  * record survives every other player's turn in between. Absent until the player has finished a
  * turn. Backs `TurnTracker.SPELLS_CAST_DURING_THEIR_LAST_TURN` and
- * `NONTOKEN_PERMANENTS_PUT_DURING_THEIR_LAST_TURN` (Arboria).
+ * `NONTOKEN_PERMANENTS_PUT_DURING_THEIR_LAST_TURN` (Arboria). [endedOnTurn] is that turn's
+ * `GameState.turnNumber` — "since your last turn ended" (`StatePredicate.EnteredSinceYourLastTurnEnded`).
  */
 @Serializable
 data class LastTurnActivityComponent(
     val spellsCast: Int = 0,
-    val nontokenPermanentsPutOntoBattlefield: Int = 0
+    val nontokenPermanentsPutOntoBattlefield: Int = 0,
+    val endedOnTurn: Int = 0
 ) : Component
 
 /**
