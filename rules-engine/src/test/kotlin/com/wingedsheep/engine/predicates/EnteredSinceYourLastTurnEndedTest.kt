@@ -5,6 +5,8 @@ import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
 import com.wingedsheep.engine.state.components.battlefield.EnteredOnTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.EnteredThisTurnComponent
+import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent
+import com.wingedsheep.engine.state.components.stack.captureLastKnown
 import com.wingedsheep.engine.state.components.player.LastTurnActivityComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -97,5 +99,25 @@ class EnteredSinceYourLastTurnEndedTest : FunSpec({
         val left = ZoneMovementUtils.stripBattlefieldComponents(d.state.getEntity(a)!!)
         left.has<EnteredOnTurnComponent>() shouldBe false
         left.has<EnteredThisTurnComponent>() shouldBe false
+    }
+
+    test("a permanent that has left answers from its last-known entry turn (CR 608.2h)") {
+        val d = createDriver()
+        val p1 = d.player1
+        val p2 = d.player2
+        d.passPriorityUntil(Step.PRECOMBAT_MAIN, p1)
+        val a = d.enter(p1)
+        d.passPriorityUntil(Step.PRECOMBAT_MAIN, p2)
+
+        val snapshot = captureLastKnown(d.state, a)
+        d.replaceState(d.state.updateEntity(a) {
+            ZoneMovementUtils.stripBattlefieldComponents(it).with(LastKnownPermanentComponent(snapshot))
+        })
+        d.moveToGraveyard(a)
+
+        withClue("it entered during player 1's last turn, before player 2 has finished one") {
+            d.since(p1, a) shouldBe false
+            d.since(p2, a) shouldBe true
+        }
     }
 })
