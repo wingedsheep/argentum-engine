@@ -209,7 +209,7 @@ class OptionalZoneChangeReplacementTest : FunSpec({
             val asked = mutableListOf<EntityId>()
             var guard = 0
             while (d.pendingDecision is YesNoDecision && guard++ < 5) {
-                asked += d.yesNo().context.triggeringEntityId!!
+                asked += d.yesNo().context.subjectEntityId!!
                 d.submitYesNo(me, true).error shouldBe null
             }
             withClue("both Slivers were asked about") { asked.toSet() shouldBe setOf(granter, other) }
@@ -245,7 +245,7 @@ class OptionalZoneChangeReplacementTest : FunSpec({
         d.resolveUntilAsked()
         var guard = 0
         while (d.pendingDecision is YesNoDecision && guard++ < 5) {
-            val about = d.yesNo().context.triggeringEntityId
+            val about = d.yesNo().context.subjectEntityId
             d.submitYesNo(me, about == other).error shouldBe null
         }
 

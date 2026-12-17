@@ -218,8 +218,11 @@ object OptionalReplacements {
         return suspend(start, { id ->
             YesNoDecision(
                 id, q.chooserId, "$name would $would. ${q.instead.replaceFirstChar { it.uppercase() }} instead?",
-                DecisionContext(sourceId = q.sourceId, sourceName = sourceName, phase = DecisionPhase.RESOLUTION,
-                    triggeringEntityId = q.objectRef.entityId),
+                // A permanent's own ability ("if this permanent would …") is shown once, as the
+                // card the question is about, not a second time as its source.
+                DecisionContext(sourceId = q.sourceId?.takeIf { it != q.objectRef.entityId },
+                    sourceName = sourceName, phase = DecisionPhase.RESOLUTION,
+                    subjectEntityId = q.objectRef.entityId),
                 yesText = q.instead.replaceFirstChar { it.uppercase() },
                 noText = if (q.originalDestination == Zone.GRAVEYARD) "Put it into the graveyard" else "Decline",
             )
@@ -236,7 +239,7 @@ object OptionalReplacements {
                     SearchCardInfo(name = c?.name ?: "Card", manaCost = c?.manaCost?.toString() ?: "",
                         typeLine = c?.typeLine?.toString() ?: "", imageUri = c?.imageUri)
                 },
-                orderingTitle = "Order Library", firstLabel = "TOP OF LIBRARY", lastLabel = "DEEPER",
+                orderingTitle = "Order Library", firstLabel = "TOP OF LIBRARY", lastLabel = "DEEPER IN LIBRARY",
             )
         }, OptionalReplacementOrderReplay(action, owner, cards))
 
