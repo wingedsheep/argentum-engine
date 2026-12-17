@@ -844,6 +844,15 @@ sealed interface ClientMessage {
     @SerialName("postGameBlock")
     data class PostGameBlock(val gameId: String, val block: Boolean = true) : ClientMessage
 
+    /**
+     * After a vs-AI quick game ([ServerMessage.GameOver.canPlayAgain]): start the same game again
+     * straight away, with the same settings and the same two decks — a random pool or an AI deck
+     * the server rolled is replayed as dealt, not re-rolled.
+     */
+    @Serializable
+    @SerialName("playAgainVsAi")
+    data class PlayAgainVsAi(val gameId: String) : ClientMessage
+
     /** You left the game-over screen; your opponent's rematch offer to you lapses. */
     @Serializable
     @SerialName("postGameLeave")

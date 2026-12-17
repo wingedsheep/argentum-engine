@@ -1654,6 +1654,11 @@ export interface GameOverMessage {
   readonly gameId?: string
   /** What changed hands because the game was played for ante (CR 407). Absent/null otherwise. */
   readonly ante?: AnteResult | null
+  /**
+   * A vs-AI quick game the server can replay at once with the same two decks (random pools and the
+   * AI's generated deck included) — send `playAgainVsAi`.
+   */
+  readonly canPlayAgain?: boolean
 }
 
 /**
@@ -2615,6 +2620,7 @@ export type ClientMessage =
   | { readonly type: 'postGameAddFriend'; readonly gameId: string }
   | { readonly type: 'postGameBlock'; readonly gameId: string; readonly block: boolean }
   | { readonly type: 'postGameLeave'; readonly gameId: string }
+  | { readonly type: 'playAgainVsAi'; readonly gameId: string }
 
 /**
  * Connect to the server with a player name.

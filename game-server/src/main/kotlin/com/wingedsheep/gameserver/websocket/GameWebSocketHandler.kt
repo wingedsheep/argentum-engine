@@ -177,7 +177,8 @@ class GameWebSocketHandler(
                 is ClientMessage.PostGameRematch,
                 is ClientMessage.PostGameAddFriend,
                 is ClientMessage.PostGameBlock,
-                is ClientMessage.PostGameLeave -> postGameService.handle(session, clientMessage)
+                is ClientMessage.PostGameLeave,
+                is ClientMessage.PlayAgainVsAi -> postGameService.handle(session, clientMessage)
 
                 // Admin telemetry only — recorded below with every other message.
                 is ClientMessage.ReportActivity -> {}

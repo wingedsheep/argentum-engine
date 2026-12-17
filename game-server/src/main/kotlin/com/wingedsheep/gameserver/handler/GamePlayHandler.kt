@@ -695,7 +695,10 @@ class GamePlayHandler(
         val customMessage = gameSession.stallMessage()
             ?: events.filterIsInstance<PlayerLostEvent>().firstOrNull()?.message
         val ante = settleAnte(gameSession)
-        val message = ServerMessage.GameOver(winnerId, gameOverReason, customMessage, gameSession.sessionId, winnerIds, ante)
+        val message = ServerMessage.GameOver(
+            winnerId, gameOverReason, customMessage, gameSession.sessionId, winnerIds, ante,
+            canPlayAgain = gameSession.playAgainVsAi,
+        )
 
         gameSession.getPlayers()
             .filterNot { it.playerId in gameSession.departedForMatch }
