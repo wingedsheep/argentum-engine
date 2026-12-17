@@ -568,7 +568,7 @@ class Strategist(
             }
             // ── Pass 1e': the graveyard card a line makes castable, cast — see [grantedCastFollowUps] ──
             if (castGrantedGraveyardCards && !forcedPlay) {
-                addAll(grantedCastFollowUps(evaluationState, legalActions, leaves, leafStates, playerId, budget))
+                addAll(grantedCastFollowUps(evaluationState, leaves, leafStates, playerId, budget))
             }
             // ── Pass 1f: what a line that takes away an opponent's answer lets through — see [answerBreakerFollowUps] ──
             if (!forcedPlay) {
@@ -2053,25 +2053,24 @@ class Strategist(
      *
      * Any window, not only our main phase — an instant granted at the opponent's end step is cast
      * there. Only a leaf where we hold priority again with nothing pending, in the step the line
-     * started in, and only casts from our graveyard the root did not already offer. Stops when the
-     * budget does.
+     * started in, and only cards in our graveyard the line granted a graveyard-cast keyword
+     * (flashback, harmonize, escape — `GameState.grantedKeywordAbilities`): a leaf with no new grant
+     * costs one list comparison, never an enumeration. Stops when the budget does.
      */
     private fun grantedCastFollowUps(
         root: GameState,
-        legalActions: List<LegalAction>,
         leaves: List<LegalAction>,
         leafStates: List<GameState>,
         playerId: EntityId,
         budget: DecisionBudget,
     ): List<LandFollowUp> {
-        val offered = castsOffered(legalActions)
         val followUps = mutableListOf<LandFollowUp>()
         for (i in leaves.indices) {
             if (budget.expired()) return followUps
             val action = leaves[i].action
             if (action !is CastSpell && action !is ActivateAbility) continue
             val after = leafStates[i]
-            val casts = grantedCasts(root, offered, after, playerId)
+            val casts = grantedCasts(root, after, playerId)
             if (casts.isEmpty()) continue
             val here = StateProgress.digest(after)
             for (cast in casts) {
@@ -2085,31 +2084,34 @@ class Strategist(
     }
 
     /** The best static score among the graveyard casts [leaf] made legal — [grantedCastFollowUps]' target twin. */
-    private fun bestGrantedCast(root: GameState, offered: Set<EntityId>, leaf: GameState, playerId: EntityId): Double =
-        grantedCasts(root, offered, leaf, playerId).maxOfOrNull { cast ->
+    private fun bestGrantedCast(root: GameState, leaf: GameState, playerId: EntityId): Double =
+        grantedCasts(root, leaf, playerId).maxOfOrNull { cast ->
             simulator.simulate(leaf, heuristicTargets(leaf, cast, playerId)).scoreOrRankLast { after ->
                 evaluator.evaluate(after, after.projectedState, playerId)
             }
         } ?: Double.NEGATIVE_INFINITY
 
-    /** The cards a position's legal actions offer to cast, whatever their zone. */
-    private fun castsOffered(legalActions: List<LegalAction>): Set<EntityId> =
-        legalActions.mapNotNullTo(HashSet()) { (it.action as? CastSpell)?.cardId }
-
     /**
-     * The affordable casts, from [leaf], of cards in [playerId]'s graveyard that the root did not
-     * offer ([offered]). Empty when [leaf] is not a position where we hold priority again, in the
-     * step the line started in, with nothing pending.
+     * The affordable casts, from [leaf], of cards in [playerId]'s graveyard that the line from [root]
+     * granted a graveyard-cast keyword. Empty — without enumerating — when the line granted none, or
+     * when [leaf] is not a position where we hold priority again, in the step the line started in,
+     * with nothing pending.
      */
-    private fun grantedCasts(root: GameState, offered: Set<EntityId>, leaf: GameState, playerId: EntityId): List<LegalAction> {
+    private fun grantedCasts(root: GameState, leaf: GameState, playerId: EntityId): List<LegalAction> {
         if (leaf.gameOver || leaf.pendingDecision != null || leaf.step != root.step ||
             leaf.priorityPlayerId != playerId
         ) return emptyList()
-        val graveyard = leaf.getZone(ZoneKey(playerId, Zone.GRAVEYARD)).filterTo(HashSet()) { it !in offered }
-        if (graveyard.isEmpty()) return emptyList()
+        val grants = leaf.grantedKeywordAbilities
+        if (grants.isEmpty() || grants === root.grantedKeywordAbilities) return emptyList()
+        val before = root.grantedKeywordAbilities.toHashSet()
+        val graveyard = leaf.getZone(ZoneKey(playerId, Zone.GRAVEYARD))
+        val granted = grants.mapNotNullTo(HashSet()) { grant ->
+            grant.entityId.takeIf { grant !in before && it in graveyard }
+        }
+        if (granted.isEmpty()) return emptyList()
         return candidatesFrom(simulator.getLegalActions(leaf, playerId)).filter { cast ->
             val action = cast.action as? CastSpell ?: return@filter false
-            action.cardId in graveyard && !cast.hasUnfillableTargetRequirement &&
+            action.cardId in granted && !cast.hasUnfillableTargetRequirement &&
                 !(targetPolarityFromEffect && TargetSelection.aimsOnlyAtTheWrongSide(leaf, cast, playerId, intents))
         }
     }
@@ -2504,9 +2506,6 @@ class Strategist(
         // requirement having at most one candidate is the common case, and digesting the whole
         // position for each affordable candidate to find that out is waste.
         val here by lazy(LazyThreadSafetyMode.NONE) { StateProgress.digest(state) }
-        val rootGraveyardCasts by lazy(LazyThreadSafetyMode.NONE) {
-            castsOffered(simulator.getLegalActions(state, playerId))
-        }
         val targetCandidates =
             if (forceTargetRefinement) maxOf(budget.allowances.targetCandidates, RESCUE_TARGET_CANDIDATES)
             else budget.allowances.targetCandidates
@@ -2550,7 +2549,7 @@ class Strategist(
                         if (attackGain != null) evaluator.evaluate(state, state.projectedState, playerId) + attackGain
                         else {
                             val replayed = if (recastBouncedPermanents) maxOf(direct, bestReplayOfBounced(state, leaf, playerId)) else direct
-                            if (castGrantedGraveyardCards) maxOf(replayed, bestGrantedCast(state, rootGraveyardCasts, leaf, playerId)) else replayed
+                            if (castGrantedGraveyardCards) maxOf(replayed, bestGrantedCast(state, leaf, playerId)) else replayed
                         }
                     }
                 }

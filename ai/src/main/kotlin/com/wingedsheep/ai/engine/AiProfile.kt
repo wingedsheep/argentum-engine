@@ -1118,7 +1118,7 @@ data class AiProfile(
      * The search is one action deep, and the grant alone is a permission the board evaluator gives no
      * weight to: the AI scored Dralnu's {T} as a tapped body and never used it, and nothing told it a
      * grant on a sorcery at the opponent's end step is spent on nothing. `Strategist` adds each cast
-     * from our graveyard the root did not offer as a follow-up of the line, adjusted as its own
+     * of a graveyard card the line granted flashback, harmonize or escape as a follow-up of the line, adjusted as its own
      * decision would be, and target refinement aims the grant where that cast is worth most. Where no
      * such cast is legal and affordable in the leaf, the line keeps its own score — below passing.
      */
