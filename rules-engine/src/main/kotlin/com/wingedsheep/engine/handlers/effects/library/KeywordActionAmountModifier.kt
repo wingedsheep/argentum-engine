@@ -72,13 +72,6 @@ object KeywordActionAmountModifier {
         outcomes(state, playerId, originalCount, predicateEvaluator, Action.MILL)
 
     /**
-     * The mill count when no choice is needed, or null when [playerId] must choose the order of
-     * their mill replacements first ([millOutcomes] has more than one entry).
-     */
-    fun millIfUnambiguous(state: GameState, playerId: EntityId, originalCount: Int, predicateEvaluator: PredicateEvaluator): Int? =
-        millOutcomes(state, playerId, originalCount, predicateEvaluator).singleOrNull()?.count
-
-    /**
      * Option labels for choosing among [outcomes] — "Mill 12 (The Water Crystal, then Bruvac the
      * Grandiloquent)" — aligned with [outcomes].
      */
