@@ -22,19 +22,23 @@ import { useState } from 'react'
 import { useGameStore } from '@/store/gameStore'
 import { getWebSocket } from '@/store/slices/shared'
 
-export function useRematch(): { play: () => void; starting: boolean } | null {
+export function useRematch(): { play: () => void; starting: boolean; error: string | null } | null {
   const gameId = useGameStore((s) => (s.gameOverState?.canPlayAgain ? s.gameOverState.gameId ?? null : null))
-  const lastErrorAt = useGameStore((s) => s.lastError?.timestamp ?? null)
+  const lastError = useGameStore((s) => s.lastError)
+  const lastErrorAt = lastError?.timestamp ?? null
   const [asked, setAsked] = useState<{ gameId: string; at: number } | null>(null)
 
   if (!gameId) return null
   // Waiting for the new game — until the server answers a replay it can't start with an error,
   // which offers the button again.
-  const starting = asked?.gameId === gameId && (lastErrorAt === null || lastErrorAt < asked.at)
+  const askedHere = asked?.gameId === gameId
+  const answered = askedHere && lastErrorAt !== null && lastErrorAt >= asked.at
   return {
-    starting,
+    starting: askedHere && !answered,
+    // Only the server's answer to this click — not an in-game error still on screen from before.
+    error: answered ? lastError?.message ?? null : null,
     play: () => {
-      if (starting) return
+      if (askedHere && !answered) return
       setAsked({ gameId, at: Date.now() })
       getWebSocket()?.send({ type: 'playAgainVsAi', gameId })
     },

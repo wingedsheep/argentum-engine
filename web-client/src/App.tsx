@@ -577,8 +577,8 @@ function GameOverlay() {
           {gameOverState.ante && <AnteResultPanel ante={gameOverState.ante} viewerId={viewerId} />}
           {postGame && <PostGamePanel postGame={postGame} />}
           {/* The toast below can't show over this card; a failed Play Again says why here. */}
-          {rematch && lastError && (
-            <p className={overlay.reason} role="alert" data-testid="game-over-error">{lastError.message}</p>
+          {rematch?.error && (
+            <p className={overlay.reason} role="alert" data-testid="game-over-error">{rematch.error}</p>
           )}
           <div className={overlay.actions}>
             {/* The quick lobby is destroyed when the game starts
