@@ -875,9 +875,9 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       ] },
       { kind: 'p', text: 'In a lobby, + Add AI adds a seat and the host removes one with ×. Each AI seat has its own deck chooser: Auto (the server rolls a deck, or the AI builds from its pool), From sets, or Pick a deck — any saved, example or pasted deck. Commander needs a picked Commander deck, so the AI’s commander can start in the command zone.' },
       { kind: 'p', text: 'Want a different timer, pack count or deck size, or AI seats with chosen decks? Under the launch panel’s Play button, “Open a lobby to change them” opens the same game as a lobby instead of starting it. Change what you like, then press Start.' },
-      { kind: 'p', text: 'On Auto, the AI matches the deck you bring. Play a starter deck or your own list and the AI plays from the same set or sets: another starter deck from them when there is one — Boros Mice meets one of the other Bloomburrow tribes — otherwise a deck built from those sets, 60 cards against a 60-card deck and a sealed pool against a 40-card one. Bring a constructed deck drawn from many sets — a Standard deck, say — and the AI builds a fresh deck for the format yours was built for, so a Standard deck meets a different Standard deck each game. That is the format your saved deck or starter deck names (a Highlander deck meets a Highlander deck); a pasted list is matched to the narrowest of Standard, Pioneer, Modern, Legacy and Vintage it is legal in. The AI seat’s row in the lobby names the sets or the format it will use. Choose From sets or Pick a deck to decide yourself.' },
+      { kind: 'p', text: 'On Auto, the AI matches the deck you bring. Play a starter deck or your own list and the AI plays from the same set or sets: another starter deck from them when there is one — Boros Mice meets one of the other Bloomburrow tribes — otherwise a deck built from those sets, 60 cards against a 60-card deck and a sealed pool against a 40-card one. Bring a constructed deck drawn from many sets — a Standard deck, say — and the AI builds a fresh deck for the format yours was built for, so a Standard deck meets a different Standard deck each new game (Play Again keeps the one it just played). That is the format your saved deck or starter deck names (a Highlander deck meets a Highlander deck); a pasted list is matched to the narrowest of Standard, Pioneer, Modern, Legacy and Vintage it is legal in. The AI seat’s row in the lobby names the sets or the format it will use. Choose From sets or Pick a deck to decide yourself.' },
       { kind: 'p', text: 'There is a single AI strength; it is not adjustable. In a draft or sealed event the AI drafts and builds its own deck from what it is dealt.' },
-      { kind: 'tip', text: 'Against the AI, the game-over screen offers Play Again, which rebuilds the same game in one click.' },
+      { kind: 'tip', text: 'Against the AI, the game-over screen offers Play Again: the same game in one click, with the same two decks — a random pool or a deck the AI rolled is dealt again, not re-rolled.' },
     ],
     related: ['axis-limits', 'cards-draft', 'event-round-robin', 'learn-to-play'],
   },
@@ -1523,7 +1523,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     body: [
       { kind: 'p', text: 'The confirmation says what conceding means at your table: in a 1v1 it ends the game, in a pod the others play on, and in Two-Headed Giant your whole team is out.' },
       { kind: 'ul', items: [
-        'Play Again — against the AI, rebuilds the same game in one click.',
+        'Play Again — against the AI, starts the same game again in one click, you and the AI each on the deck you just played.',
         'Keep Watching — in multiplayer, an eliminated player can stay and spectate the rest; Leave Game exits.',
         'Watch Replay — opens this game’s replay.',
         'Return to Menu — leave the game.',

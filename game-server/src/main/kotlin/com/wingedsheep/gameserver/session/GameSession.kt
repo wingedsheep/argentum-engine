@@ -190,6 +190,14 @@ class GameSession(
     @Volatile
     var publicSpectate: Boolean = false
 
+    /**
+     * A vs-AI quick game whose decks were written down at start, so the result screen can offer
+     * Play Again with the very same decks (`ClientMessage.PlayAgainVsAi`). Sent on
+     * [com.wingedsheep.gameserver.protocol.ServerMessage.GameOver.canPlayAgain].
+     */
+    @Volatile
+    var playAgainVsAi: Boolean = false
+
     private val players = mutableMapOf<EntityId, PlayerSession>()
     private val deckLists = mutableMapOf<EntityId, List<String>>()
     /**

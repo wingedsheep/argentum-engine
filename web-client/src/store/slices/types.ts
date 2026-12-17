@@ -258,6 +258,8 @@ export interface GameOverState {
    * of the game) alongside the exit buttons.
    */
   eliminated?: boolean
+  /** A vs-AI quick game the server can replay with the same two decks (Play Again). */
+  canPlayAgain?: boolean
   /** The ante settlement (CR 407) when the game was played for ante. */
   ante?: import('../../types').AnteResult | null
 }

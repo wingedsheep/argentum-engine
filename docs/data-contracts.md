@@ -633,6 +633,12 @@ moved between the players' pools for the rest of the event; `refilledWith` names
 loser's deck at 40. `SPOILS` means they were recorded on signed-in players' profiles, readable with
 `GET /api/stats/me/spoils` → `{ won: Spoil[], lost: Spoil[] }`, `Spoil = { cardName, imageUri, opponentName, gameId, at }`.
 
+**`gameOver.canPlayAgain`** — true for a vs-AI quick game. The client may then send **`playAgainVsAi`**
+`{ gameId }` (any time within the recipe's 12-hour sweep) to start the same game again at once: same settings,
+and both decks exactly as dealt — a Random pool and the AI's generated deck are replayed, not re-rolled. The new
+game arrives as an ordinary `gameCreated`; a replay that can't start answers with an `INVALID_ACTION` error and
+can be tried again. Each replay records its own recipe, so Play Again chains.
+
 ## 4. Scenario Builder Payload (REST / HTTP)
 
 The Scenario Builder lets any player construct an arbitrary board state and play it. It is a
