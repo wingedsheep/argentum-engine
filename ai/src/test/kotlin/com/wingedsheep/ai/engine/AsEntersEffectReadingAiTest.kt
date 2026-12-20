@@ -34,8 +34,9 @@ class AsEntersEffectReadingAiTest : ScenarioTestBase() {
 
     private fun card(name: String) = cardRegistry.getCard(name)!!
 
+    /** The answer of the profile live players face. */
     private fun TestGame.aiAnswer() =
-        AIPlayer.create(cardRegistry, player1Id).respondToDecision(state, state.pendingDecision!!)
+        AIPlayer.create(cardRegistry, player1Id, AiProfile.LIVE).respondToDecision(state, state.pendingDecision!!)
 
     init {
         test("an as-enters mass turn-face-down reads as neutralizing removal") {
@@ -93,6 +94,37 @@ class AsEntersEffectReadingAiTest : ScenarioTestBase() {
             game.execute(PlayLand(game.player1Id, game.findCardsInHand(1, "Auntie's Hovel").single())).error shouldBe null
             game.state.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
             game.aiAnswer().shouldBeInstanceOf<CardsSelectedResponse>().selectedCards shouldHaveSize 1
+        }
+
+        test("of several Goblins to reveal, the AI shows the one it wants least") {
+            val game = scenario().withPlayers("AI", "Opponent")
+                .withCardInHand(1, "Auntie's Hovel")
+                .withCardInHand(1, "Siege-Gang Commander")
+                .withCardInHand(1, "Raging Goblin")
+                .withLandsOnBattlefield(1, "Mountain", 5)
+                .withActivePlayer(1)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+            game.execute(PlayLand(game.player1Id, game.findCardsInHand(1, "Auntie's Hovel").single())).error shouldBe null
+            game.state.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>().options shouldHaveSize 2
+            game.aiAnswer().shouldBeInstanceOf<CardsSelectedResponse>().selectedCards shouldBe
+                game.findCardsInHand(1, "Raging Goblin")
+        }
+
+        test("the AI beholds a Dragon it controls rather than reveal one from its hand") {
+            val game = scenario().withPlayers("AI", "Opponent")
+                .withCardInHand(1, "Sarkhan, Dragon Ascendant")
+                .withCardInHand(1, "Shivan Dragon")
+                .withCardOnBattlefield(1, "Dragon Hatchling")
+                .withLandsOnBattlefield(1, "Mountain", 2)
+                .withActivePlayer(1)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+            game.castSpell(1, "Sarkhan, Dragon Ascendant").error shouldBe null
+            game.resolveStack()
+            game.state.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>().options shouldHaveSize 2
+            game.aiAnswer().shouldBeInstanceOf<CardsSelectedResponse>().selectedCards shouldBe
+                listOf(game.findPermanent("Dragon Hatchling")!!)
         }
 
         test("the AI beholds a Dragon for Dragon's Disciple's counter") {

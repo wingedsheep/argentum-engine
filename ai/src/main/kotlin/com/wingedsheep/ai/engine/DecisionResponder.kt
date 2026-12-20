@@ -717,15 +717,21 @@ class DecisionResponder(
         // "Sacrifice it unless you [cost]" / "you may [cost]" answered with cards: all of the cost or none
         // of it. The prompt-word routing below offered one card for "sacrifice two lands" (Cosmic
         // Larva), which the engine reads as declining.
-        // Showing a card is the same question at no price: "you may reveal a Goblin card from your hand.
+        // Showing a card is the same question, its price what the opponent learns: "you may reveal a Goblin card from your hand.
         // If you don't, this land enters tapped" (Auntie's Hovel), "you may behold a Dragon. If you do, …"
         // (Dragon's Disciple). The prompt names no word the routing below knows, and a lone card to
         // show was declined under profiles that don't count selections by value.
         val payment = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
         if (min == 0 && (payment is CostPaymentContinuation || payment is PayOrSufferContinuation ||
-                payment is MayRevealCardFromHandContinuation || payment is BeholdContinuation)
+                payment is MayRevealCardFromHandContinuation)
         ) {
             return payOrDecline(state, decision, playerId)
+        }
+        // Beholding a permanent shows the opponent nothing new, so a card in hand is shown only
+        // when no permanent will do.
+        if (min == 0 && payment is BeholdContinuation) {
+            val permanents = options.filterNot { it in payment.handOptionIds }
+            return payOrDecline(state, decision, playerId, spendable = permanents.ifEmpty { options })
         }
 
         // Context-aware ranking
@@ -801,19 +807,24 @@ class DecisionResponder(
     /**
      * A resolution-time cost paid with cards ([CostPaymentContinuation], [PayOrSufferContinuation]), or a
      * card to show ([MayRevealCardFromHandContinuation], [BeholdContinuation]): the full count of the ones
-     * we can best spare, or nothing, whichever leaves the better board.
+     * we can best spare among [spendable], or nothing, whichever leaves the better board.
      */
-    private fun payOrDecline(state: GameState, decision: SelectCardsDecision, playerId: EntityId): DecisionResponse {
+    private fun payOrDecline(
+        state: GameState,
+        decision: SelectCardsDecision,
+        playerId: EntityId,
+        spendable: List<EntityId> = decision.options,
+    ): DecisionResponse {
         val decline = CardsSelectedResponse(decision.id, emptyList())
-        if (decision.options.size < decision.maxSelections) return decline
+        if (spendable.size < decision.maxSelections) return decline
         val battlefield = state.getBattlefield().toSet()
-        val ranked = if (decision.options.all { it in battlefield }) {
-            decision.options.sortedBy { id ->
+        val ranked = if (spendable.all { it in battlefield }) {
+            spendable.sortedBy { id ->
                 val card = state.getEntity(id)?.get<CardComponent>() ?: return@sortedBy 0.0
                 BoardPresence.permanentValue(state, state.projectedState, id, card, intents)
             }
         } else {
-            rankCardsContextual(state, decision.options, playerId, wantToKeep = false)
+            rankCardsContextual(state, spendable, playerId, wantToKeep = false)
         }
         val payment = CardsSelectedResponse(decision.id, ranked.take(decision.maxSelections))
         val payScore = evaluateChoice(state, simulator.simulateDecision(state, payment), playerId)
