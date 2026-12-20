@@ -18180,8 +18180,8 @@ answer it and would silently return `false`.
   equal to the number of Forests sacrificed as it entered" is
   `replacementEffect(OnEnterRun(Effects.SacrificeAnyNumber(Land.withSubtype(FOREST).untapped()) then
   Effects.RecordValueAsEntered(DynamicAmounts.permanentsSacrificedThisWay())))` with the same
-  `dynamicStats(...)` read. Because it rides `OnEnterRun`, it inherits that replacement's entry paths
-  (cast, played, put onto the battlefield by a single-card move) and its scope gaps.
+  `dynamicStats(...)` read. Because it rides `OnEnterRun`, it runs on that replacement's entry paths:
+  every entry except a token's.
   **Why not a pipeline variable or a counter:** `VariableReference` dies with the resolution that set
   it, and a CDA is consulted during layer projection long afterwards; a counter is visible, removable
   game state, while this is a fixed fact about how the permanent entered. It is stored as its own
@@ -22161,7 +22161,9 @@ The priority groups are (CR 616.1a–f):
   one's clause runs, before the next instruction and before triggers are looked for. The clause never
   sees what entered alongside its permanent (CR 614.13a): no filter, count or "you control" condition
   matches a simultaneous entrant, so Ixidron returning with other creatures leaves them face up and
-  Shimatsu can't sacrifice them. **Not covered:** tokens — one minted from a card, or a copy of one,
+  Shimatsu can't sacrifice them. A permanent that enters with no abilities (Murmuring Bosk under
+  Blood Moon) or face down has no clause to run, and another effect's "puts it onto the battlefield,
+  then …" (`PutOntoBattlefieldThen`) waits for the permanent's own clause. **Not covered:** tokens — one minted from a card, or a copy of one,
   enters without running the clause.
 
   **Entry order caveat.** CR 614.12a says an as-enters choice is made *before* the permanent enters;

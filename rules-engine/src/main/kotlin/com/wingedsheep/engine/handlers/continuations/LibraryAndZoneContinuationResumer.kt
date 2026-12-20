@@ -313,7 +313,7 @@ class LibraryAndZoneContinuationResumer(
             targetFinder = services.targetFinder
         )
         val (newState, moveEvents) = executor.moveAuraToBattlefield(
-            state, auraId, targetId, destPlayerId, tapped = continuation.tapped
+            state, auraId, targetId, destPlayerId, tapped = continuation.tapped, entryGroup = continuation.entryGroup
         )
 
         // The next Aura (if any) is asked about by the same code that asked about this one: an
@@ -329,7 +329,8 @@ class LibraryAndZoneContinuationResumer(
             underOwnersControl = continuation.underOwnersControl,
             excludedHosts = continuation.excludedHosts,
             tapped = continuation.tapped,
-            objectReferences = continuation.objectReferences
+            objectReferences = continuation.objectReferences,
+            entryGroup = continuation.entryGroup
         )
         if (next.outcome is Outcome.Paused) return next.toExecutionResult()
         return checkForMore(next.state, next.events.toList())

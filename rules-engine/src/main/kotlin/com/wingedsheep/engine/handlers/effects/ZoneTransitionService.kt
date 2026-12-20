@@ -1289,7 +1289,8 @@ class ZoneTransitionService(
                         // "As this enters, …" (OnEnterRun), however an effect moved it here. A
                         // battlefield-to-battlefield redirect isn't an entry.
                         if (fromZone != Zone.BATTLEFIELD) {
-                            newState = EntryRiderReplacements.queueOnEnterRun(newState, entityId, destControllerId, enteringDef)
+                            newState = EntryRiderReplacements.queueOnEnterRun(
+                                newState, entityId, destControllerId, enteringDef, cardRegistry, predicateEvaluator)
                         }
                     }
                 }

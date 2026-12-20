@@ -302,7 +302,7 @@ object PermanentEntryReplacements {
      * input like any other effect; the caller forwards the pause (with the entry events it has
      * already collected) and the normal continuation machinery finishes the rest.
      *
-     * @return the [EffectResult] of running the replacement, or `null` if the card has no
+     * @return the [EffectResult] of running the replacement, or `null` if the permanent has no
      *   [OnEnterRun] — the caller then completes entry normally.
      */
     fun runOnEnterRunEffect(
@@ -324,6 +324,8 @@ object PermanentEntryReplacements {
     ): EffectResult? {
         val cardDefinitionId = state.getEntity(entityId)?.get<CardComponent>()?.cardDefinitionId ?: return null
         val onEnter = onEnterRunEffectFor(cardRegistry.getCard(cardDefinitionId)) ?: return null
+        // A permanent with no abilities on the battlefield (Humility) has no such clause (CR 614.12).
+        if (state.projectedState.hasLostAllAbilities(entityId)) return null
         return effectExecutor(state, onEnter.effect, onEnterRunContext(state, entityId, controllerId, xValue, parentOrigin))
     }
 

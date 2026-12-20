@@ -1,1 +1,1 @@
-- #PR The AI knows Living End, Living Death and Twilight's Call pay off a full graveyard, and no longer reads the cards they return as graveyard hate or exile fuel
+- #5322 The AI knows Living End, Living Death and Twilight's Call pay off a full graveyard, and no longer reads the cards they return as graveyard hate or exile fuel

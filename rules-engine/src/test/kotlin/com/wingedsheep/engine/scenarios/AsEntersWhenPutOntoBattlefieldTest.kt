@@ -16,8 +16,11 @@ import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.LoseAllAbilities
 import com.wingedsheep.sdk.scripting.OnEnterRun
+import com.wingedsheep.sdk.scripting.PutOntoBattlefieldThen
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.SearchDestination
@@ -38,8 +41,9 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  *
  * Pins: a searched-up permanent runs its clause and can ask its question; in a batch everything
  * enters first and each clause runs in turn, before the next instruction and before triggers; a
- * clause can neither see nor choose what entered alongside its permanent (CR 614.13a); an Aura runs
- * it too; a face-down entry doesn't (CR 708.2a).
+ * clause can neither see nor choose what entered alongside its permanent (CR 614.13a); it comes
+ * before another effect's "then …" about the same entry; an Aura runs it too; a face-down entry
+ * (CR 708.2a) and a permanent with no abilities (CR 614.12) don't.
  */
 class AsEntersWhenPutOntoBattlefieldTest : ScenarioTestBase() {
 
@@ -111,6 +115,19 @@ class AsEntersWhenPutOntoBattlefieldTest : ScenarioTestBase() {
         }
     }
 
+    private val equilibrium = card("Entry Equilibrium") {
+        manaCost = "{U}"; typeLine = "Enchantment"
+        replacementEffect(PutOntoBattlefieldThen(
+            putter = Player.EachOpponent,
+            effect = Effects.Sacrifice(GameObjectFilter.Land, 1, EffectTarget.PlayerRef(Player.TriggeringPlayer)),
+            appliesTo = EventPattern.ZoneChangeEvent(filter = GameObjectFilter.Land, to = Zone.BATTLEFIELD)))
+    }
+
+    private val silence = card("Entry Silence") {
+        manaCost = "{W}"; typeLine = "Enchantment"
+        staticAbility { ability = LoseAllAbilities(filter = GroupFilter(GameObjectFilter.Creature)) }
+    }
+
     private val manifest = card("Entry Manifest") {
         manaCost = "{G}"; typeLine = "Sorcery"
         spell { effect = Patterns.Library.manifest() }
@@ -134,7 +151,8 @@ class AsEntersWhenPutOntoBattlefieldTest : ScenarioTestBase() {
 
     init {
         listOf(revealLand("Entry Grove"), revealLand("Entry Thicket"), soldierLand, soldier, turner, eater, blesser,
-            blessedAura, search("Entry Search", 1), search("Entry Double Search", 2), massReturn, manifest)
+            blessedAura, search("Entry Search", 1), search("Entry Double Search", 2), massReturn, manifest,
+            equilibrium, silence)
             .forEach(cardRegistry::register)
 
         test("a land found by a search asks its reveal question, and enters untapped when the card is shown") {
@@ -225,6 +243,50 @@ class AsEntersWhenPutOntoBattlefieldTest : ScenarioTestBase() {
             game.isOnBattlefield("Entry Aura") shouldBe true
             // 3 as it enters, 1 for the card put there.
             game.getLifeTotal(1) shouldBe 24
+        }
+
+        test("an Aura entering in the same batch can't be chosen either, though it is placed after") {
+            val game = board("Entry Mass Return").withCardOnBattlefield(1, "Grizzly Bears")
+                .withCardInGraveyard(1, "Entry Aura").withCardInGraveyard(1, "Entry Eater").build()
+            val bears = game.findPermanent("Grizzly Bears")!!
+            game.cast("Entry Mass Return")
+            game.selectTargets(listOf(bears)).error shouldBe null
+            game.options() shouldContain bears
+            game.options() shouldNotContain game.findPermanent("Entry Aura")!!
+        }
+
+        test("a land that would have no abilities has no clause to run") {
+            val game = board("Entry Search").withCardOnBattlefield(2, "Blood Moon")
+                .withCardInHand(1, "Forest").withCardInLibrary(1, "Entry Grove").build()
+            game.cast("Entry Search")
+            game.selectCards(game.findCardsInLibrary(1, "Entry Grove")).error shouldBe null
+            game.hasPendingDecision() shouldBe false
+            game.tapped("Entry Grove") shouldBe false
+        }
+
+        test("a creature cast while creatures lose all abilities runs no clause either") {
+            val game = board("Entry Blesser").withCardOnBattlefield(2, "Entry Silence")
+                .withLandsOnBattlefield(1, "Plains", 1).build()
+            game.cast("Entry Blesser")
+            game.isOnBattlefield("Entry Blesser") shouldBe true
+            game.getLifeTotal(1) shouldBe 20
+        }
+
+        test("'puts it onto the battlefield, then sacrifices a land' waits for the land's own clause") {
+            val game = board("Entry Search").withCardOnBattlefield(2, "Entry Equilibrium")
+                .withCardInHand(1, "Forest").withCardInLibrary(1, "Entry Grove").build()
+            game.cast("Entry Search")
+            game.selectCards(game.findCardsInLibrary(1, "Entry Grove")).error shouldBe null
+            val grove = game.findPermanent("Entry Grove")!!
+            withClue("first the reveal") {
+                game.state.pendingDecision!!.context.sourceId shouldBe grove
+                game.options() shouldNotContain grove
+            }
+            game.skipSelection().error shouldBe null
+            withClue("then the sacrifice") { game.options() shouldContain grove }
+            game.selectCards(listOf(grove)).error shouldBe null
+            game.isInGraveyard(1, "Entry Grove") shouldBe true
+            game.hasPendingDecision() shouldBe false
         }
 
         test("a card manifested face down has no such clause") {

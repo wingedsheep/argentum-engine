@@ -69,8 +69,14 @@ object EntryRiderReplacements {
      * enters, …" — when an effect moved it onto the battlefield. The clause can ask a question and
      * may belong to one of several permanents entering at once, so it runs from the queue: after
      * the whole batch has entered, before the next instruction, state-based actions and trigger
-     * detection. [definition] is the card the permanent entered as. Called by the zone transition
-     * only: a played land and a resolving permanent spell run theirs themselves
+     * detection. It runs ahead of every rider that isn't an as-enters clause: "puts it onto the
+     * battlefield, then sacrifices a land" (Land Equilibrium) comes after the entry is complete.
+     *
+     * A permanent that would have no abilities on the battlefield has no such clause (CR 614.12;
+     * Blood Moon), judged by the effects already there before this entry event.
+     *
+     * [definition] is the card the permanent entered as. Called by the zone transition only: a
+     * played land and a resolving permanent spell run theirs themselves
      * ([PermanentEntryReplacements]).
      */
     fun queueOnEnterRun(
@@ -78,11 +84,18 @@ object EntryRiderReplacements {
         enteringEntityId: EntityId,
         controllerId: EntityId,
         definition: com.wingedsheep.sdk.model.CardDefinition?,
+        cardRegistry: com.wingedsheep.engine.registry.CardRegistry,
+        predicateEvaluator: PredicateEvaluator,
     ): GameState {
         val onEnter = PermanentEntryReplacements.onEnterRunEffectFor(definition) ?: return state
-        return state.copy(pendingReplacementRiders = state.pendingReplacementRiders + PendingReplacementRider(
+        if (EntryCharacteristics.wouldLoseAllAbilities(
+                withoutEntering(state, enteringEntityId), enteringEntityId, controllerId, cardRegistry, predicateEvaluator)
+        ) return state
+        val rider = PendingReplacementRider(
             effect = onEnter.effect, hostId = enteringEntityId, controllerId = controllerId,
-            subjectId = enteringEntityId, asEnters = true))
+            subjectId = enteringEntityId, asEnters = true)
+        val (asEnters, rest) = state.pendingReplacementRiders.partition { it.asEnters }
+        return state.copy(pendingReplacementRiders = asEnters + rider + rest)
     }
 
     /**
@@ -144,7 +157,7 @@ object EntryRiderReplacements {
         }
 
     /**
-     * [state] as it was before the entry event that brought [entityId], for the pre-entry gates:
+     * [state] as it was before the entry event that brought [entityId], for what is judged then:
      * without it, and without every permanent entering in the same simultaneous event (two lands
      * fetched by one search arrive together, so neither is on the board when the other would enter).
      */

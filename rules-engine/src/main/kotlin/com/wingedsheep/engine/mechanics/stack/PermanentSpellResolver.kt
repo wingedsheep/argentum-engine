@@ -698,15 +698,13 @@ internal class PermanentSpellResolver(
         // (read ahead's chapter number) get them too.
         val enteredState = afterEntry
 
-        // The generic "as this permanent enters, …" replacement ([OnEnterRun]). The move path
-        // (MoveToZoneEffectExecutor) and the land path (PlayLandHandler) already run it; a permanent
-        // *cast as a spell* did not, which made the replacement silently inert on every creature and
-        // enchantment carrying it — Nameless Race's "as this creature enters, pay any amount of
-        // life". Runs after entry, like the move path, so the effect sees a real permanent.
+        // The generic "as this permanent enters, …" replacement ([OnEnterRun]) of a permanent cast
+        // as a spell — Nameless Race's "as this creature enters, pay any amount of life". Runs after
+        // entry, so the effect sees a real permanent.
         //
         // The effect may pause for a decision; the paused result carries the entry events with it so
-        // the ETB triggers are deferred to the resume path rather than lost, exactly as the move
-        // path documents. Skipped for a face-down entry (CR 708.2 — no abilities).
+        // the ETB triggers are deferred to the resume path rather than lost. Skipped for a face-down
+        // entry (CR 708.2 — no abilities).
         if (cardDef != null && !spellComponent.castFaceDown) {
             val onEnterResult = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
                 .runOnEnterRunEffect(

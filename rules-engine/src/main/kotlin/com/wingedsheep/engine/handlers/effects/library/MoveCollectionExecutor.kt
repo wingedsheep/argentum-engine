@@ -889,6 +889,8 @@ class MoveCollectionExecutor(
         entersWith: EntersWithCharacteristics? = null
     ): EffectResult {
         val destZone = destination.zone
+        // The whole batch enters in one event, the Auras placed after their hosts are chosen included.
+        val (entryGroup, state) = if (destZone == Zone.BATTLEFIELD && cards.size > 1) state.newRoutingId() else null to state
 
         // When moving to battlefield, detect auras that need target selection (Rule 303.4f)
         if (destZone == Zone.BATTLEFIELD && targetFinder != null) {
@@ -912,7 +914,7 @@ class MoveCollectionExecutor(
 
                 if (nonAuraCards.isNotEmpty()) {
                     val nonAuraResult = moveCardsToZoneInternal(
-                        newState, context, nonAuraCards, destination, destPlayerId, revealed, moveType, faceDown, noRegenerate, storeMovedAs, underOwnersControl, revealToSelf, entryCounterType, replacementSourceState, entersWith
+                        newState, context, nonAuraCards, destination, destPlayerId, revealed, moveType, faceDown, noRegenerate, storeMovedAs, underOwnersControl, revealToSelf, entryCounterType, replacementSourceState, entersWith, entryGroup
                     )
                     newState = nonAuraResult.state
                     events.addAll(nonAuraResult.events)
@@ -940,12 +942,13 @@ class MoveCollectionExecutor(
                     excludedHosts = cards,
                     // "Return them to the battlefield tapped" covers the Auras too (Brought Back).
                     tapped = destination.placement == ZonePlacement.Tapped ||
-                        destination.placement == ZonePlacement.TappedAndAttacking
+                        destination.placement == ZonePlacement.TappedAndAttacking,
+                    entryGroup = entryGroup
                 )
             }
         }
 
-        return moveCardsToZoneInternal(state, context, cards, destination, destPlayerId, revealed, moveType, faceDown, noRegenerate, storeMovedAs, underOwnersControl, revealToSelf, entryCounterType, replacementSourceState, entersWith)
+        return moveCardsToZoneInternal(state, context, cards, destination, destPlayerId, revealed, moveType, faceDown, noRegenerate, storeMovedAs, underOwnersControl, revealToSelf, entryCounterType, replacementSourceState, entersWith, entryGroup)
     }
 
     /**
@@ -968,7 +971,8 @@ class MoveCollectionExecutor(
         underOwnersControl: Boolean = false,
         excludedHosts: List<EntityId> = emptyList(),
         tapped: Boolean = false,
-        objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment()
+        objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
+        entryGroup: String? = null
     ): EffectResult {
         val cardComponent = state.getEntity(auraId)?.get<CardComponent>()
         val cardDef = cardComponent?.let { cardRegistry.getCard(it.cardDefinitionId) }
@@ -978,7 +982,7 @@ class MoveCollectionExecutor(
             // No aura target defined — skip this aura (leave in current zone)
             return continueAuraProcessingOrFinish(
                 state, events, remainingAuras, controllerId, destPlayerId, sourceId, sourceName,
-                underOwnersControl, excludedHosts, tapped, objectReferences
+                underOwnersControl, excludedHosts, tapped, objectReferences, entryGroup
             )
         }
 
@@ -994,7 +998,7 @@ class MoveCollectionExecutor(
             // No legal targets — Aura stays in current zone per Rule 303.4g
             return continueAuraProcessingOrFinish(
                 state, events, remainingAuras, controllerId, destPlayerId, sourceId, sourceName,
-                underOwnersControl, excludedHosts, tapped, objectReferences
+                underOwnersControl, excludedHosts, tapped, objectReferences, entryGroup
             )
         }
 
@@ -1028,7 +1032,8 @@ class MoveCollectionExecutor(
             underOwnersControl = underOwnersControl,
             excludedHosts = excludedHosts,
             tapped = tapped,
-            objectReferences = objectReferences
+            objectReferences = objectReferences,
+            entryGroup = entryGroup
         )
 
         return EffectResult.from(state.suspendForDecision(decision, continuation, events))
@@ -1050,7 +1055,8 @@ class MoveCollectionExecutor(
         underOwnersControl: Boolean = false,
         excludedHosts: List<EntityId> = emptyList(),
         tapped: Boolean = false,
-        objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment()
+        objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
+        entryGroup: String? = null
     ): EffectResult {
         if (remainingAuras.isNotEmpty()) {
             val nextAuraId = remainingAuras.first()
@@ -1070,7 +1076,8 @@ class MoveCollectionExecutor(
                 underOwnersControl = underOwnersControl,
                 excludedHosts = excludedHosts,
                 tapped = tapped,
-                objectReferences = objectReferences
+                objectReferences = objectReferences,
+                entryGroup = entryGroup
             )
         }
         return EffectResult.success(state, events)
@@ -1089,10 +1096,11 @@ class MoveCollectionExecutor(
         replacementSourceState: GameState? = null,
         paidToEnter: Boolean = false,
         tapped: Boolean = false,
+        entryGroup: String? = null,
     ): Pair<GameState, List<GameEvent>> {
         val transition = zones.moveToZone(state, auraId, Zone.BATTLEFIELD,
             com.wingedsheep.engine.handlers.effects.ZoneEntryOptions(
-                controllerId = destPlayerId, auraHostId = targetId, tapped = tapped,
+                controllerId = destPlayerId, auraHostId = targetId, tapped = tapped, simultaneousEntryGroup = entryGroup,
                 entryCounters = listOfNotNull(entryCounterType?.let { com.wingedsheep.engine.handlers.effects.SuppliedEntryCounter(it) }),
                 entryCounterReplacementState = replacementSourceState,
                 entryChoices = context?.entryChoices?.get(auraId)?.values.orEmpty(),
@@ -1121,7 +1129,8 @@ class MoveCollectionExecutor(
         revealToSelf: Boolean = true,
         entryCounterType: com.wingedsheep.sdk.core.CounterType? = null,
         replacementSourceState: GameState? = null,
-        entersWith: EntersWithCharacteristics? = null
+        entersWith: EntersWithCharacteristics? = null,
+        entryGroup: String? = null
     ): EffectResult {
         val destZone = destination.zone
         val events = mutableListOf<GameEvent>()
@@ -1139,12 +1148,6 @@ class MoveCollectionExecutor(
         } else {
             state
         }
-
-        val entryGroup = if (destZone == Zone.BATTLEFIELD && cards.size > 1) {
-            val (group, allocatedState) = newState.newRoutingId()
-            newState = allocatedState
-            group
-        } else null
 
         // Leaves-the-battlefield abilities look back to before this one simultaneous event
         // (CR 603.10a): freeze each card's look-back grants before the first card moves.
