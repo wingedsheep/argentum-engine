@@ -79,6 +79,14 @@ class OpponentControlsTeammateTest : FunSpec({
             effect = Effects.Destroy(creature)
         }
     }
+    val take = card("Take Any Creature") {
+        manaCost = "{0}"
+        typeLine = "Instant"
+        spell {
+            val creature = target(TargetFilter.Creature)
+            effect = Effects.GainControl(creature)
+        }
+    }
     val exile = card("Exile Any Creature") {
         manaCost = "{0}"
         typeLine = "Instant"
@@ -143,7 +151,7 @@ class OpponentControlsTeammateTest : FunSpec({
         }
     }
     val extra = listOf(
-        poke, ping, kill, exile, sensitive, warded, mourner, lawman, hunter, robber,
+        take, poke, ping, kill, exile, sensitive, warded, mourner, lawman, hunter, robber,
         enchantment("Rival Weakness", ModifyStats(-1, 0, GroupFilter(GameObjectFilter.Creature.opponentControls()))),
         enchantment("Others' Weakness", ModifyStats(-1, 0, GroupFilter(GameObjectFilter.Creature.youDontControl()))),
         enchantment(
@@ -297,6 +305,15 @@ class OpponentControlsTeammateTest : FunSpec({
         d.giveMana(p[0], Color.RED, 3)
         d.castAndResolve(p[0], "Barrage of Boulders")
         bears.map { d.state.getEntity(it)?.get<DamageComponent>()?.amount ?: 0 } shouldBe listOf(0, 1, 1, 1)
+    }
+
+    test("\"you control but don't own\" takes in a creature taken from a teammate") {
+        val (d, p) = teamGame()
+        val bears = p.map { d.putCreatureOnBattlefield(it, "Grizzly Bears") }
+        d.putPermanentOnBattlefield(p[0], "Laughing Jasper Flint")
+        d.castAndResolve(p[0], "Take Any Creature", at(bears[1]))
+        d.castAndResolve(p[0], "Take Any Creature", at(bears[2]))
+        bears.map { d.state.projectedState.hasSubtype(it, "Mercenary") } shouldBe listOf(false, true, true, false)
     }
 
     for (tax in listOf("Rival Tax", "Rival Aim Tax", "Rival Hand Tax")) {

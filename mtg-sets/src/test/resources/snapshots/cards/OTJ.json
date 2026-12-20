@@ -10320,7 +10320,10 @@
                             "type": "ControllerAnd",
                             "predicates": [
                                 "ControlledByYou",
-                                "OwnedByOpponent"
+                                {
+                                    "type": "ControllerNot",
+                                    "predicate": "OwnedByYou"
+                                }
                             ]
                         }
                     }

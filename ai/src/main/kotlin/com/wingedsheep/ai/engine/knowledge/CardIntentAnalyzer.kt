@@ -356,8 +356,9 @@ object CardIntentAnalyzer {
         val tags = pipelineTags(effect, turnAhead = turnAhead, ownPile = ownPile, pileCast = pileCast).toMutableSet()
         var removalReach: Reach? = null
         val refunds = refundsOf(effect)
-        tags += markerCounterTags(source, readingLeaves(effect, requirements), requirements)
-        for (leaf in readingLeaves(effect, requirements)) {
+        val leaves = readingLeaves(effect, requirements)
+        tags += markerCounterTags(source, leaves, requirements)
+        for (leaf in leaves) {
             tags += refundedTagsOf(leaf, refunds)
             if (opposingTriggeringEntity) tags += opposingTriggeringEntityTags(leaf)
             // "Target creature becomes a Coward" beside "Cowards can't block Warriors" is the
