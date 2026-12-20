@@ -45,10 +45,13 @@ class MagicLinkService(
     /**
      * Upsert the account for [rawEmail] and email it a single-use sign-in link. Idempotent-ish.
      *
+     * [requestHost] is the login request's `Host` header; it only ever changes the link's origin if
+     * it matches a configured entry in [AuthProperties.linkOrigins] — see [resolveLinkBase].
+     *
      * Returns the link's path (`/login/verify?token=…`) — never sent to the client except by the
      * dev-only shortcut in `AuthController`, which offers it when no mail can be sent.
      */
-    fun requestLogin(rawEmail: String, now: Instant = Instant.now()): String {
+    fun requestLogin(rawEmail: String, requestHost: String? = null, now: Instant = Instant.now()): String {
         val email = rawEmail.trim().lowercase()
         require(emailRegex.matches(email)) { "Invalid email address" }
 
@@ -65,11 +68,34 @@ class MagicLinkService(
         )
 
         val path = "/login/verify?token=$rawToken"
-        val link = "${props.auth.baseUrl.trimEnd('/')}$path"
+        val link = "${resolveLinkBase(requestHost)}$path"
         emailService.sendMagicLink(email, link)
         logger.info("Issued magic-link login token for {}", email)
         return path
     }
+
+    /**
+     * The origin this request's magic link is minted against: [AuthProperties.baseUrl], unless the
+     * request arrived at a host listed in [AuthProperties.linkOrigins] — the multi-door case, where
+     * each door a server answers on must be able to complete its own sign-in (a link pointing at a
+     * different origin stores the session in that origin's localStorage, not the door's). Hosts are
+     * compared lowercased and scheme-free, host[:port] for host[:port]; the matching origin keeps its
+     * configured scheme. The Host header is attacker-supplied, so nothing outside the configured set
+     * is ever honored — an unrecognized Host falls back to [baseUrl], leaving single-origin servers
+     * byte-for-byte on their existing behavior.
+     */
+    private fun resolveLinkBase(requestHost: String?): String {
+        val base = props.auth.baseUrl.trimEnd('/')
+        val host = requestHost?.hostKey()
+        if (host.isNullOrEmpty()) return base
+        return (listOf(base) + props.auth.linkOrigins)
+            .firstOrNull { it.hostKey() == host }
+            ?.trimEnd('/') ?: base
+    }
+
+    /** host[:port] form of an origin or Host header value: lowercased, scheme-stripped, slash-trimmed. */
+    private fun String.hostKey(): String =
+        trim().lowercase().removePrefix("https://").removePrefix("http://").trimEnd('/')
 
     /** Validate [rawToken] from a magic link, consume it, and mint an auth token. */
     fun verify(rawToken: String, now: Instant = Instant.now()): LoginResult {
