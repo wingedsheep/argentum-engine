@@ -20,7 +20,7 @@ val MastersRebuke = card("Master's Rebuke") {
     oracleText = "Target creature you control deals damage equal to its power to target creature or planeswalker you don't control."
     spell {
         val source = target(TargetFilter.Creature.youControl())
-        val victim = target(TargetFilter(GameObjectFilter.CreatureOrPlaneswalker.opponentControls()))
+        val victim = target(TargetFilter(GameObjectFilter.CreatureOrPlaneswalker.youDontControl()))
         effect = Effects.DealDamage(DynamicAmounts.powerOf(source), victim, damageSource = source)
     }
     metadata {

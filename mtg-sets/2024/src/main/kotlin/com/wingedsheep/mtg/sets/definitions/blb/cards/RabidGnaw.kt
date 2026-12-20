@@ -22,7 +22,7 @@ val RabidGnaw = card("Rabid Gnaw") {
 
     spell {
         val myCreature = target(TargetFilter.CreatureYouControl)
-        val theirCreature = target(TargetFilter.CreatureOpponentControls)
+        val theirCreature = target(TargetFilter.Creature.youDontControl())
         effect = Effects.ModifyStats(1, 0, myCreature) then
             Effects.DealDamage(
                 amount = DynamicAmounts.powerOf(myCreature),

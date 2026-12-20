@@ -40,7 +40,7 @@ val FoeRazerRegent = card("Foe-Razer Regent") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         optional = true
-        val t = target(TargetFilter.CreatureOpponentControls)
+        val t = target(TargetFilter.Creature.youDontControl())
         effect = Effects.Fight(EffectTarget.Self, t)
     }
 

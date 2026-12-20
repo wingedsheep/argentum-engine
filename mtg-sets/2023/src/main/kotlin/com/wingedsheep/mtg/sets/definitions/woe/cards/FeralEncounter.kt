@@ -39,9 +39,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * waiting around for the opponent's combat.
  *
  * "Up to one target creature you don't control" is an `optional` requirement, so the trigger still
- * goes on the stack with no second target and the damage simply doesn't happen — matching the
- * house reading of "you don't control" as [TargetFilter.Creature.opponentControls] (cf. Clear Shot,
- * whose oracle line is identical).
+ * goes on the stack with no second target and the damage simply doesn't happen.
  */
 val FeralEncounter = card("Feral Encounter") {
     manaCost = "{G}{G}"
@@ -72,7 +70,7 @@ val FeralEncounter = card("Feral Encounter") {
                 step = Step.BEGIN_COMBAT,
                 timing = DelayedTriggerTiming.THIS_TURN_ONLY) {
                 val firstCreature = target(TargetFilter.Creature.youControl())
-                val secondCreature = target(TargetFilter.Creature.opponentControls(), optional = true)
+                val secondCreature = target(TargetFilter.Creature.youDontControl(), optional = true)
                 effect = Effects.DealDamage(
                     DynamicAmounts.powerOf(firstCreature),
                     secondCreature,

@@ -32,7 +32,7 @@ val HunterOfEyeblights = card("Hunter of Eyeblights") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        val marked = target(TargetFilter.CreatureOpponentControls)
+        val marked = target(TargetFilter.Creature.youDontControl())
         effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, marked)
     }
 

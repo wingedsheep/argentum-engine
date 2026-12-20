@@ -42,7 +42,7 @@ val MythosOfIlluna = card("Mythos of Illuna") {
                     grantedTriggeredAbility {
                         trigger = Triggers.self.enters()
                         interveningIf = Conditions.SourceMatches(GameObjectFilter.Creature)
-                        val opposingCreature = target(TargetFilter.CreatureOpponentControls, optional = true)
+                        val opposingCreature = target(TargetFilter.Creature.youDontControl(), optional = true)
                         effect = Effects.Fight(EffectTarget.Self, opposingCreature)
                         description = "When this token enters, if it's a creature, it fights up to " +
                             "one target creature you don't control."

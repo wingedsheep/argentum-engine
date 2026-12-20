@@ -52,7 +52,7 @@ val AgathasChampion = card("Agatha's Champion") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         interveningIf = Conditions.WasBargained
-        val foe = target(TargetFilter.CreatureOpponentControls, optional = true)
+        val foe = target(TargetFilter.Creature.youDontControl(), optional = true)
         effect = Effects.Fight(EffectTarget.Self, foe)
         description = "When this creature enters, if it was bargained, it fights up to one target " +
             "creature you don't control."

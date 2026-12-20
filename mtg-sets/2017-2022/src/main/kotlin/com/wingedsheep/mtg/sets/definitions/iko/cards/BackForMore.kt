@@ -19,8 +19,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * wiring: the spell's own target is snapshotted into a pipeline collection before the reflexive
  * effect runs (the reflexive resolution replaces the context targets), so the fight reads the
  * returned creature from that collection and the opposing creature from the reflexive target.
- * `optional = true` on the reflexive requirement is the "up to one". Every creature you don't
- * control is one an opponent controls.
+ * `optional = true` on the reflexive requirement is the "up to one".
  */
 val BackForMore = card("Back for More") {
     manaCost = "{4}{B}{G}"
@@ -42,7 +41,7 @@ val BackForMore = card("Back for More") {
                     optional = false,
                     descriptionOverride = "When you do, it fights up to one target creature you don't control."
                 ) {
-                    val opposingCreature = target(TargetFilter.CreatureOpponentControls, optional = true)
+                    val opposingCreature = target(TargetFilter.Creature.youDontControl(), optional = true)
                     effect = Effects.Fight(returned.asTarget, opposingCreature)
                 }
             )

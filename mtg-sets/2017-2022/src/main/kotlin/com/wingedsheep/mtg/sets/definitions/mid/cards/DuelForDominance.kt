@@ -36,7 +36,7 @@ val DuelForDominance = card("Duel for Dominance") {
 
     spell {
         val mine = target(TargetFilter.CreatureYouControl)
-        val theirs = target(TargetFilter.CreatureOpponentControls)
+        val theirs = target(TargetFilter.Creature.youDontControl())
 
         effect = Effects.If(
             condition = Conditions.CompareAmounts(

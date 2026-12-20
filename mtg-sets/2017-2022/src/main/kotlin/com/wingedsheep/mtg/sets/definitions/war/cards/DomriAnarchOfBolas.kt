@@ -45,13 +45,13 @@ val DomriAnarchOfBolas = card("Domri, Anarch of Bolas") {
     // −2: Target creature you control fights target creature you don't control.
     loyaltyAbility(-2) {
         val yours = target(TargetFilter.CreatureYouControl)
-        val theirs = target(TargetFilter.CreatureOpponentControls)
+        val theirs = target(TargetFilter.Creature.youDontControl())
         // Fight requires both targets to be legal at resolution; if either is illegal,
         // no creature deals or is dealt damage (per the printed ruling on this card).
         effect = Effects.If(
             condition = Conditions.All(
                 Conditions.TargetMatchesFilter(GameObjectFilter.Creature.youControl(), yours),
-                Conditions.TargetMatchesFilter(GameObjectFilter.Creature.opponentControls(), theirs)
+                Conditions.TargetMatchesFilter(GameObjectFilter.Creature.youDontControl(), theirs)
             ),
             then = Effects.Fight(yours, theirs)
         )

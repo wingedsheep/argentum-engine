@@ -838,7 +838,7 @@ object CardIntentAnalyzer {
         if (event.to != Zone.BATTLEFIELD) return emptySet()
         return when (event.filter.controllerPredicate) {
             null -> setOf(IntentTag.SYMMETRIC_RULE)
-            ControllerPredicate.ControlledByOpponent ->
+            ControllerPredicate.ControlledByOpponent, ControllerPredicate.Not(ControllerPredicate.ControlledByYou) ->
                 if (CardPredicate.IsLand in event.filter.cardPredicates) setOf(IntentTag.MANA_DENIAL) else emptySet()
             else -> emptySet()
         }
@@ -3293,6 +3293,16 @@ object CardIntentAnalyzer {
     private fun groupHitsYou(group: GroupFilter): Boolean =
         !opponentsOnly(group.baseFilter.controllerPredicate) && SynergyAxes.couldBeCreature(group.baseFilter)
 
+    /** "… an opponent controls" or "… you don't control": from our seat, both name the other side's permanents. */
+    internal fun someoneElses(predicate: ControllerPredicate?): Boolean =
+        predicate == ControllerPredicate.ControlledByOpponent ||
+            predicate is ControllerPredicate.Not && predicate.predicate == ControllerPredicate.ControlledByYou
+
+    /** [someoneElses], or the same of ownership: "… an opponent owns", "cards you don't own". */
+    internal fun someoneElsesOrOwned(predicate: ControllerPredicate?): Boolean =
+        someoneElses(predicate) || predicate == ControllerPredicate.OwnedByOpponent ||
+            predicate is ControllerPredicate.Not && predicate.predicate == ControllerPredicate.OwnedByYou
+
     /** "Creatures your opponents control", "creatures you don't control" (Plague Wind), and the like. */
     /** Whether a filter with [predicate] only matches permanents an opponent controls. */
     internal fun opponentsOnly(predicate: ControllerPredicate?): Boolean = when (predicate) {
@@ -5669,7 +5679,7 @@ object CardIntentAnalyzer {
         // Resurgent, Mirari's Wake, Mana Flare): every tap of a matching source makes extra mana — a
         // mana engine, [IntentTag.RAMP]. One that pumps only an opponent's lands is theirs.
         is AdditionalManaOnSourceTap ->
-            if (static.sourceFilter.controllerPredicate == ControllerPredicate.ControlledByOpponent) emptySet()
+            if (someoneElses(static.sourceFilter.controllerPredicate)) emptySet()
             else setOf(IntentTag.RAMP)
         // "Whenever enchanted land is tapped for mana, its controller adds an additional one mana of
         // any color" (Fertile Ground, Verdant Haven, Wild Growth): the Aura's polarity names our own
@@ -5678,7 +5688,7 @@ object CardIntentAnalyzer {
         // "If you tap a permanent for mana, it produces twice as much of that mana instead" (Mana
         // Reflection, Nyxbloom Ancient): every tap of ours makes more — a mana engine, as above.
         is com.wingedsheep.sdk.scripting.MultiplyManaOnSourceTap ->
-            if (static.sourceFilter.controllerPredicate == ControllerPredicate.ControlledByOpponent) emptySet()
+            if (someoneElses(static.sourceFilter.controllerPredicate)) emptySet()
             else setOf(IntentTag.RAMP)
         // "Enchanted creature has 'Whenever this creature deals combat damage to a player, you may
         // draw a card'" (Sixth Sense): a trigger handed to the host for good that serves whoever
@@ -6139,7 +6149,7 @@ object CardIntentAnalyzer {
         // is still read as protection on purpose: its controller builds around it. One aimed at the
         // opponents' spells alone would only blank our own counterspells, and reads nothing.
         is com.wingedsheep.sdk.scripting.GrantCantBeCountered ->
-            if (static.filter.controllerPredicate == ControllerPredicate.ControlledByOpponent) emptySet()
+            if (someoneElses(static.filter.controllerPredicate)) emptySet()
             else setOf(IntentTag.PROTECTION)
         // Every player's spells and permanents read the same color word. Their own colors stay put.
         com.wingedsheep.sdk.scripting.ChangeAllColorWordsToChosenColor -> setOf(IntentTag.SYMMETRIC_RULE)

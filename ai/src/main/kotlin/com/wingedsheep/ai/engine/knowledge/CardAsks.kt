@@ -469,7 +469,7 @@ internal object CardAsks {
     }
 
     private fun opponents(filter: GameObjectFilter): Boolean =
-        filter.controllerPredicate in OPPONENT_SCOPES || filter.anyOf.any(::opponents)
+        filter.controllerPredicate in OPPONENT_SCOPES || CardIntentAnalyzer.someoneElsesOrOwned(filter.controllerPredicate) || filter.anyOf.any(::opponents)
 
     private fun namesCreatureType(filter: GameObjectFilter): Boolean = namesSubtypeIn(filter, CREATURE_TYPES)
 
@@ -495,8 +495,6 @@ internal object CardAsks {
     )
 
     private val OPPONENT_SCOPES: Set<ControllerPredicate> = setOf(
-        ControllerPredicate.ControlledByOpponent,
-        ControllerPredicate.OwnedByOpponent,
         ControllerPredicate.ControlledByDefendingPlayer,
         ControllerPredicate.ControlledByTargetOpponent,
     )

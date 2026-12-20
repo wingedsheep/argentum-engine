@@ -32,7 +32,7 @@ val FriendlyRivalry = card("Friendly Rivalry") {
                 baseRequirement = TargetObject(filter = TargetFilter.CreatureYouControl.legendary(), optional = true)
             ))
         // Target 2: creature you don't control
-        val theirCreature = target(TargetFilter.CreatureOpponentControls)
+        val theirCreature = target(TargetFilter.Creature.youDontControl())
 
         effect = Effects.DealDamage(
             amount = DynamicAmounts.powerOf(myCreature),

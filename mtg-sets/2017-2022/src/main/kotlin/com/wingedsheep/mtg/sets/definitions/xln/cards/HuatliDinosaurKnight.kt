@@ -43,7 +43,7 @@ val HuatliDinosaurKnight = card("Huatli, Dinosaur Knight") {
 
     loyaltyAbility(-3) {
         val dino = target(TargetFilter(GameObjectFilter.Permanent.withSubtype("Dinosaur").youControl()))
-        val theirs = target(TargetFilter.Creature.opponentControls())
+        val theirs = target(TargetFilter.Creature.youDontControl())
         effect = Effects.DealDamage(DynamicAmounts.powerOf(dino), theirs, damageSource = dino)
         description = "Target Dinosaur you control deals damage equal to its power to target creature " +
             "you don't control."

@@ -45,7 +45,7 @@ val CaseOfTheGatewayExpress = card("Case of the Gateway Express") {
         "Solved — Creatures you control get +1/+0."
 
     triggeredAbility {
-        val creature = target(TargetFilter.Creature.opponentControls())
+        val creature = target(TargetFilter.Creature.youDontControl())
         trigger = Triggers.self.enters()
         effect = Effects.ForEachInGroup(
             filter = Filters.AllControlledCreatures,

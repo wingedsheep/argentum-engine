@@ -30,8 +30,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *
  * Melded from Mishra, Claimed by Gix and Phyrexian Dragon Engine (Mishra's attack trigger). It
  * enters tapped and attacking but was never declared as an attacker, so only the enters half of
- * the trigger fires on the meld turn. "Creatures you don't control" uses the house
- * opponents-control group, the same as every other "you don't control" sweep.
+ * the trigger fires on the meld turn.
  */
 val MishraLostToPhyrexia = card("Mishra, Lost to Phyrexia") {
     manaCost = ""
@@ -91,7 +90,7 @@ private fun chooseThree(): Effect = Effects.Modal(
             "Creatures you control gain menace and trample until end of turn."
         ),
         Mode.noTarget(
-            Patterns.Group.modifyStatsForAll(-1, -1, GroupFilter.AllCreaturesOpponentsControl, Duration.EndOfTurn),
+            Patterns.Group.modifyStatsForAll(-1, -1, GroupFilter(GameObjectFilter.Creature.youDontControl()), Duration.EndOfTurn),
             "Creatures you don't control get -1/-1 until end of turn."
         ),
         Mode.noTarget(Effects.CreatePowerstone(count = 2, tapped = true), "Create two tapped Powerstone tokens."),

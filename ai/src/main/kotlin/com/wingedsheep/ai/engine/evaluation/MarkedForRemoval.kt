@@ -19,7 +19,6 @@ import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.GatherCardsEffect
-import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 
 /**
@@ -88,18 +87,12 @@ class MarkedForRemoval(private val intents: IntentCatalog) : BoardFeature {
     private fun sweptCounters(effect: Effect): Set<CounterType> {
         if (IntentTag.REMOVAL !in CardIntentAnalyzer.analyzeEffect(effect).tags) return emptySet()
         return EffectWalker.payoffLeaves(effect).flatMapTo(HashSet()) { leaf ->
+            // Only a sweep of their side: one that also kills ours would need our losses priced too.
             val filter = ((leaf as? GatherCardsEffect)?.source as? CardSource.BattlefieldMatching)?.filter
-                ?.takeIf { opponentsOnly(it.controllerPredicate) }
+                ?.takeIf { CardIntentAnalyzer.someoneElses(it.controllerPredicate) }
                 ?: return@flatMapTo emptySet()
             filter.statePredicates.filterIsInstance<StatePredicate.HasCounter>().map { it.counterType }
         }
-    }
-
-    /** Only a sweep of their side: one that also kills ours would need our losses priced too. */
-    private fun opponentsOnly(predicate: ControllerPredicate?): Boolean = when (predicate) {
-        ControllerPredicate.ControlledByOpponent -> true
-        is ControllerPredicate.Not -> predicate.predicate == ControllerPredicate.ControlledByYou
-        else -> false
     }
 
     companion object {

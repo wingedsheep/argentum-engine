@@ -30,7 +30,7 @@ private val StumpStompFront = card("Stump Stomp") {
 
     spell {
         val yours = target(TargetFilter.Creature.youControl())
-        val theirs = target(TargetFilter(GameObjectFilter.CreatureOrPlaneswalker.opponentControls()))
+        val theirs = target(TargetFilter(GameObjectFilter.CreatureOrPlaneswalker.youDontControl()))
         effect = Effects.DealDamage(DynamicAmounts.powerOf(yours), theirs, damageSource = yours)
     }
 

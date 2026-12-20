@@ -33,7 +33,7 @@ val Outmuscle = card("Outmuscle") {
 
     spell {
         val mine = target(TargetFilter.CreatureYouControl)
-        val theirs = target(TargetFilter.CreatureOpponentControls)
+        val theirs = target(TargetFilter.Creature.youDontControl())
         effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, mine) then
             Effects.Fight(mine, theirs) then
             Effects.If(

@@ -28,7 +28,7 @@ val InfectiousBite = card("Infectious Bite") {
 
     spell {
         val biter = target(TargetFilter.Creature.youControl())
-        val victim = target(TargetFilter.Creature.opponentControls())
+        val victim = target(TargetFilter.Creature.youDontControl())
         effect = Effects.DealDamage(DynamicAmounts.powerOf(biter), victim, damageSource = biter) then
             Effects.ForEachPlayer(
                 Player.EachOpponent,

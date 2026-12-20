@@ -2165,7 +2165,7 @@ object TargetPolarityAnalyzer {
         val filter = (((requirement as? TargetOther)?.baseRequirement ?: requirement) as? TargetObject)?.filter
             ?: return false
         return filter.alternatives.isEmpty() &&
-            filter.baseFilter.controllerPredicate == ControllerPredicate.ControlledByOpponent
+            CardIntentAnalyzer.someoneElses(filter.baseFilter.controllerPredicate)
     }
 
     /**

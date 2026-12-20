@@ -169,7 +169,15 @@
             {
                 "type": "TargetObject",
                 "filter": {
-                    "baseFilter": "permanent ctrl:opponent"
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsPermanent"
+                        ],
+                        "controllerPredicate": {
+                            "type": "ControllerNot",
+                            "predicate": "ControlledByYou"
+                        }
+                    }
                 },
                 "id": "t1"
             }

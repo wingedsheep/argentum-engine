@@ -63,8 +63,8 @@ val GimliMournfulAvenger = card("Gimli, Mournful Avenger") {
                     optional = false,
                     descriptionOverride = "Gimli fights up to one target creature you don't control"
                 ) {
-                    val creatureOpponentControls = target(TargetFilter.CreatureOpponentControls, optional = true)
-                    effect = Effects.Fight(EffectTarget.Self, creatureOpponentControls)
+                    val theirCreature = target(TargetFilter.Creature.youDontControl(), optional = true)
+                    effect = Effects.Fight(EffectTarget.Self, theirCreature)
                 }
             )
         description = "Whenever another creature you control dies, put a +1/+1 counter on Gimli. When this ability resolves for the third time this turn, Gimli fights up to one target creature you don't control."

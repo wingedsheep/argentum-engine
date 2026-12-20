@@ -18,8 +18,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * graveyard for a card named Liliana, Death Wielder, reveal it, and put it into your hand. If you
  * search your library this way, shuffle.
  *
- * "Each creature you don't control" is every creature an opponent controls (Archfiend of Ifnir's
- * group); the tutor is the planeswalker-deck search shape (Vraska's Scorn).
+ * The tutor is the planeswalker-deck search shape (Vraska's Scorn).
  */
 val LilianasInfluence = card("Liliana's Influence") {
     manaCost = "{4}{B}{B}"
@@ -31,7 +30,7 @@ val LilianasInfluence = card("Liliana's Influence") {
 
     spell {
         effect = Effects.ForEachInGroup(
-            GroupFilter(GameObjectFilter.Creature.opponentControls()),
+            GroupFilter(GameObjectFilter.Creature.youDontControl()),
             Effects.AddCounters(CounterType.MINUS_ONE_MINUS_ONE, 1, EffectTarget.IterationEntity)
         ) then
             Patterns.Library.searchLibraryAndOrGraveyard(

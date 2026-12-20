@@ -31,7 +31,7 @@ val SignatureSlam = card("Signature Slam") {
 
     spell {
         val yours = target(TargetFilter.Creature.youControl())
-        val victim = target(TargetFilter.Creature.opponentControls())
+        val victim = target(TargetFilter.Creature.youDontControl())
         effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, yours) then
             Effects.ForEachInGroup(
                 filter = GroupFilter(GameObjectFilter.Creature.youControl().withStatePredicate(StatePredicate.IsModified)),

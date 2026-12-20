@@ -103,7 +103,7 @@ val TorrentSculptor = card("Torrent Sculptor") {
                             descriptionOverride = "Flamethrower Sonata deals damage equal to the discarded " +
                                 "card's mana value to target creature or planeswalker you don't control",
                         ) {
-                            val victim = target(TargetFilter(GameObjectFilter.CreatureOrPlaneswalker.opponentControls()))
+                            val victim = target(TargetFilter(GameObjectFilter.CreatureOrPlaneswalker.youDontControl()))
                             effect = Effects.DealDamage(DynamicAmounts.manaValueOf(discarded), victim)
                         }
                     )

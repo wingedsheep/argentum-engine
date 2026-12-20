@@ -21,7 +21,7 @@ val RabidBite = card("Rabid Bite") {
 
     spell {
         val myCreature = target(TargetFilter.CreatureYouControl)
-        val theirCreature = target(TargetFilter.CreatureOpponentControls)
+        val theirCreature = target(TargetFilter.Creature.youDontControl())
         effect = Effects.DealDamage(
             amount = DynamicAmounts.powerOf(myCreature),
             target = theirCreature,

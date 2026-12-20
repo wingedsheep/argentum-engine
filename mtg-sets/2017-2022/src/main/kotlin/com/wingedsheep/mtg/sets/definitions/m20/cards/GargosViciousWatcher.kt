@@ -50,7 +50,7 @@ val GargosViciousWatcher = card("Gargos, Vicious Watcher") {
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Creature.youControl()).becomesTarget(spellsOnly = true)
-        val foe = target(TargetFilter.CreatureOpponentControls, optional = true)
+        val foe = target(TargetFilter.Creature.youDontControl(), optional = true)
         effect = Effects.Fight(EffectTarget.Self, foe)
         description = "Whenever a creature you control becomes the target of a spell, Gargos fights " +
             "up to one target creature you don't control."

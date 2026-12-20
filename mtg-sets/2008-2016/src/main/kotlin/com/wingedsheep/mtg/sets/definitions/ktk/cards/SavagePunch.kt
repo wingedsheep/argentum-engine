@@ -25,7 +25,7 @@ val SavagePunch = card("Savage Punch") {
 
     spell {
         val yourCreature = target(TargetFilter(GameObjectFilter.Creature.youControl()))
-        val theirCreature = target(TargetFilter(GameObjectFilter.Creature.opponentControls()))
+        val theirCreature = target(TargetFilter(GameObjectFilter.Creature.youDontControl()))
         // Ferocious: +2/+2 to your creature before fight if you control a creature with power 4+
         effect = Effects.If(
             condition = Exists(Player.You, Zone.BATTLEFIELD, GameObjectFilter.Creature.powerAtLeast(4)),

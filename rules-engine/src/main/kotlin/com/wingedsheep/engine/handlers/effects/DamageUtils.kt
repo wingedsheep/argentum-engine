@@ -2865,7 +2865,7 @@ object DamageUtils {
 
                         // Check target is an opponent or a permanent an opponent controls
                         val targetIsOpponent = targetId in state.turnOrder && state.areOpponents(targetId, sourceController)
-                        val targetController = state.getEntity(targetId)?.get<ControllerComponent>()?.playerId
+                        val targetController = projected.getController(targetId)
                         val targetIsOpponentPermanent = targetController != null && state.areOpponents(targetController, sourceController)
 
                         if (targetIsOpponent || targetIsOpponentPermanent) {

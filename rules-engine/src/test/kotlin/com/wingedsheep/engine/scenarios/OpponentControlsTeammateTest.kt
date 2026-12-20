@@ -1,11 +1,13 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ChooseTargetsDecision
+import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.state.components.player.LossReason
 import com.wingedsheep.engine.state.components.player.PlayerLostComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Format
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
@@ -15,24 +17,30 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.CostModification
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.ModifySpellCost
 import com.wingedsheep.sdk.scripting.ModifyStats
 import com.wingedsheep.sdk.scripting.NoncombatDamageBonus
 import com.wingedsheep.sdk.scripting.PlayersCantCastSpells
+import com.wingedsheep.sdk.scripting.SpellCostTarget
 import com.wingedsheep.sdk.scripting.effects.WardCost
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.AnyTarget
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 
 /**
  * "An opponent controls / owns" in a team game: a player's opponents are the players not on their
- * team (CR 102.3), so nothing a teammate controls, owns or casts counts.
+ * team (CR 102.3), so nothing a teammate controls, owns or casts counts. "You don't control" is the
+ * wider wording, and takes a teammate's permanents in.
  */
 class OpponentControlsTeammateTest : FunSpec({
 
@@ -137,6 +145,30 @@ class OpponentControlsTeammateTest : FunSpec({
     val extra = listOf(
         poke, ping, kill, exile, sensitive, warded, mourner, lawman, hunter, robber,
         enchantment("Rival Weakness", ModifyStats(-1, 0, GroupFilter(GameObjectFilter.Creature.opponentControls()))),
+        enchantment("Others' Weakness", ModifyStats(-1, 0, GroupFilter(GameObjectFilter.Creature.youDontControl()))),
+        enchantment(
+            "Rival Tax",
+            ModifySpellCost(SpellCostTarget.OpponentsCast(GameObjectFilter.Any), CostModification.IncreaseGeneric(2)),
+        ),
+        enchantment(
+            "Rival Aim Tax",
+            ModifySpellCost(
+                SpellCostTarget.OpponentsCastTargeting(GroupFilter.AllPermanentsYouControl),
+                CostModification.IncreaseGeneric(2),
+            ),
+        ),
+        enchantment(
+            "Rival Hand Tax",
+            ModifySpellCost(
+                SpellCostTarget.OpponentsCastFromZones(setOf(Zone.HAND)),
+                CostModification.IncreaseGeneric(2),
+            ),
+        ),
+        free("Bury Rival Graveyards", "Instant", Effects.ExileOpponentsGraveyards()),
+        free("Weaken Others", "Instant", Effects.ForEachInGroup(
+            GroupFilter(GameObjectFilter.Creature.youDontControl()),
+            Effects.ModifyStats(-1, 0, EffectTarget.IterationEntity),
+        )),
         enchantment("Rival Silence", PlayersCantCastSpells(Player.EachOpponent)),
         enchantment("Rival Scorch", NoncombatDamageBonus(2)),
         free("Gain Per Suffering Rival", "Instant", Effects.GainLife(DynamicAmounts.opponentsWhoLostLifeThisTurn())),
@@ -248,6 +280,43 @@ class OpponentControlsTeammateTest : FunSpec({
         }
         offers("Rival Hunter") shouldContainExactlyInAnyOrder listOf(bears[1], bears[3])
         offers("Rival Robber") shouldContainExactlyInAnyOrder listOf(dead[1], dead[3])
+    }
+
+    test("\"you don't control\" is wider than \"an opponent controls\": a teammate's counts") {
+        val (d, p) = teamGame()
+        val bears = p.map { d.putCreatureOnBattlefield(it, "Grizzly Bears") }
+        d.putPermanentOnBattlefield(p[0], "Others' Weakness")
+        d.castAndResolve(p[0], "Weaken Others")
+        bears.map { d.state.projectedState.getPower(it) } shouldBe listOf(2, 0, 0, 0)
+
+        // The printed cards: one target, and one sweep.
+        d.putCardInHand(p[0], "Rabid Bite")
+        d.giveMana(p[0], Color.GREEN, 2)
+        val bite = d.legalActions(p[0]).single { "Rabid Bite" in it.description }
+        bite.targetRequirements.orEmpty()[1].validTargets shouldContainExactlyInAnyOrder bears.drop(1)
+        d.giveMana(p[0], Color.RED, 3)
+        d.castAndResolve(p[0], "Barrage of Boulders")
+        bears.map { d.state.getEntity(it)?.get<DamageComponent>()?.amount ?: 0 } shouldBe listOf(0, 1, 1, 1)
+    }
+
+    for (tax in listOf("Rival Tax", "Rival Aim Tax", "Rival Hand Tax")) {
+        test("$tax: a cost increase on your opponents' spells doesn't reach a teammate's") {
+            val (d, p) = teamGame()
+            val bear = d.putCreatureOnBattlefield(p[0], "Grizzly Bears")
+            d.putPermanentOnBattlefield(p[0], tax)
+            d.passTo(p[1])
+            d.castSpellWithTargets(p[1], d.putCardInHand(p[1], "Poke Any Creature"), listOf(at(bear))).error.shouldNotBeNull()
+            d.passTo(p[2])
+            d.castAndResolve(p[2], "Poke Any Creature", at(bear))
+            d.state.projectedState.getToughness(bear) shouldBe 3
+        }
+    }
+
+    test("exiling each opponent's graveyard spares a teammate's") {
+        val (d, p) = teamGame()
+        p.forEach { d.putCardInGraveyard(it, "Grizzly Bears") }
+        d.castAndResolve(p[0], "Bury Rival Graveyards")
+        p.map { "Grizzly Bears" in d.getGraveyardCardNames(it) } shouldBe listOf(true, false, true, false)
     }
 
     test("targeting a teammate or their permanent is no crime (CR 700.13)") {

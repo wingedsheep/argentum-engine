@@ -30,10 +30,13 @@ val Counterflux = card("Counterflux") {
     keywordAbility(KeywordAbility.overload("{1}{U}{U}{R}"))
 
     spell {
-        target(TargetFilter.SpellOnStack.opponentControls())
+        target(TargetFilter.SpellOnStack.youDontControl())
         effect = Effects.CounterSpell()
 
-        overloadEffect = Effects.CounterAllOpponentStackObjects(spells = true, abilities = false)
+        overloadEffect = Effects.CounterAllStackObjects(
+            abilities = false,
+            filter = TargetFilter.SpellOnStack.youDontControl(),
+        )
     }
 
     metadata {

@@ -24,7 +24,7 @@ val EntsFury = card("Ent's Fury") {
 
     spell {
         val mine = target(TargetFilter.CreatureYouControl)
-        val theirs = target(TargetFilter.CreatureOpponentControls)
+        val theirs = target(TargetFilter.Creature.youDontControl())
         effect = Effects.If(
             condition = Conditions.TargetMatchesFilter(GameObjectFilter.Creature.powerAtLeast(4), mine),
             then = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, mine)

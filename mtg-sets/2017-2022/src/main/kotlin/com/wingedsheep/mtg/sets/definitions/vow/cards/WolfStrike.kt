@@ -34,7 +34,7 @@ val WolfStrike: CardDefinition = card("Wolf Strike") {
 
     spell {
         val t1 = target(TargetFilter.Creature.youControl())
-        val t2 = target(TargetFilter.Creature.opponentControls())
+        val t2 = target(TargetFilter.Creature.youDontControl())
         effect = Effects.If(
             condition = Conditions.IsNight,
             then = Effects.ModifyStats(2, 0, t1),

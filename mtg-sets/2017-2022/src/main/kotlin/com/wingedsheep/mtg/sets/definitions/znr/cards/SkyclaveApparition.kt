@@ -43,7 +43,7 @@ val SkyclaveApparition = card("Skyclave Apparition") {
         trigger = Triggers.self.enters()
         val exiled = target(
             TargetFilter(
-                GameObjectFilter.NonlandPermanent.nontoken().opponentControls().manaValueAtMost(4)
+                GameObjectFilter.NonlandPermanent.nontoken().youDontControl().manaValueAtMost(4)
             ),
             optional = true
         )

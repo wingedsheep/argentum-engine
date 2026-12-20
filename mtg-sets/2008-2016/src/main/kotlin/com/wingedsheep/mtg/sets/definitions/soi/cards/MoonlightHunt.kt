@@ -39,7 +39,7 @@ val MoonlightHunt = card("Moonlight Hunt") {
         "Wolf or a Werewolf deals damage equal to its power to that creature."
 
     spell {
-        val creatureYouDonTControl = target(TargetFilter.CreatureOpponentControls)
+        val creatureYouDonTControl = target(TargetFilter.Creature.youDontControl())
 
         effect = Effects.ForEachInGroup(
             filter = GroupFilter(

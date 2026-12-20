@@ -21,7 +21,7 @@ val HardHittingQuestion = card("Hard-Hitting Question") {
     spell {
         val myCreature = target(TargetFilter.CreatureYouControl)
         val theirTarget = target(
-            TargetFilter(com.wingedsheep.sdk.scripting.GameObjectFilter.CreatureOrPlaneswalker.opponentControls()),
+            TargetFilter(com.wingedsheep.sdk.scripting.GameObjectFilter.CreatureOrPlaneswalker.youDontControl()),
         )
         effect = Effects.DealDamage(
             amount = DynamicAmounts.powerOf(myCreature),

@@ -316,7 +316,15 @@
                 "trigger": {
                     "type": "CountersPlacedEvent",
                     "counterType": null,
-                    "filter": "creature ctrl:opponent",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "controllerPredicate": {
+                            "type": "ControllerNot",
+                            "predicate": "ControlledByYou"
+                        }
+                    },
                     "placedBy": "You"
                 },
                 "binding": "ANY",

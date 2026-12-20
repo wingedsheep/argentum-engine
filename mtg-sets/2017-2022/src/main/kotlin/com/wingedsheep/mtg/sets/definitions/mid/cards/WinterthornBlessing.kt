@@ -21,7 +21,6 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * effect aimed at an unchosen (or since-illegal) slot simply does nothing while the other still
  * resolves. The freeze is the Berg Strider / Entangling Trap shape — tap, then
  * [AbilityFlag.DOESNT_UNTAP] for [Duration.UntilAfterAffectedControllersNextUntap] on the same slot.
- * "You don't control" is the house [TargetFilter.Creature.opponentControls] reading (cf. Clear Shot).
  */
 val WinterthornBlessing = card("Winterthorn Blessing") {
     manaCost = "{G}{U}"
@@ -35,7 +34,7 @@ val WinterthornBlessing = card("Winterthorn Blessing") {
 
     spell {
         val yours = target(TargetFilter.Creature.youControl(), optional = true)
-        val theirs = target(TargetFilter.Creature.opponentControls(), optional = true)
+        val theirs = target(TargetFilter.Creature.youDontControl(), optional = true)
         effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, yours) then
             Effects.Tap(theirs) then
             Effects.GrantKeyword(

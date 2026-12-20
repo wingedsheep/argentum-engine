@@ -120,7 +120,7 @@ class GameObjectFilterCompositionTest : DescribeSpec({
                     ControllerPredicate.OwnedByYou,
                     ControllerPredicate.Not(ControllerPredicate.ControlledByYou),
                 )
-            ).description shouldBe "you own and not you control"
+            ).description shouldBe "you own and you don't control"
         }
     }
 })

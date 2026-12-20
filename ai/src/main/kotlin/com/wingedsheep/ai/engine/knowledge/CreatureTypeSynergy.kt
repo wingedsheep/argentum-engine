@@ -21,7 +21,6 @@ import com.wingedsheep.sdk.scripting.effects.BecomeCreatureEffect
 import com.wingedsheep.sdk.scripting.effects.CreateTokenEffect
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
-import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.serialization.CardSerialization
 import kotlinx.serialization.json.JsonArray
@@ -137,7 +136,7 @@ internal object CreatureTypeSynergy {
     }
 
     private fun opponents(filter: GameObjectFilter): Boolean =
-        filter.controllerPredicate == ControllerPredicate.ControlledByOpponent || filter.anyOf.any(::opponents)
+        CardIntentAnalyzer.someoneElses(filter.controllerPredicate) || filter.anyOf.any(::opponents)
 
     private fun unwrap(ability: StaticAbility): List<StaticAbility> = when (ability) {
         is ConditionalStaticAbility -> unwrap(ability.ability)
@@ -169,7 +168,12 @@ internal object CreatureTypeSynergy {
                 // "All Goblins get -1/-1" names Goblins to shrink them: it punishes the tribe
                 // ([SynergyStrength.punished]), it doesn't ask for it.
                 if (type == "ModifyStats" && (element.int("powerBonus") ?: 0) + (element.int("toughnessBonus") ?: 0) < 0) return
-                if ((element["controllerPredicate"] as? JsonObject)?.string("type") in OPPONENT_SCOPES) return
+                val scope = element["controllerPredicate"] as? JsonObject
+                if (scope?.string("type") in OPPONENT_SCOPES) return
+                // "Creatures you don't control": the same other side, a teammate's included.
+                if (scope?.string("type") == "ControllerNot" &&
+                    (scope["predicate"] as? JsonObject)?.string("type") in OWN_SCOPES
+                ) return
                 // "If defending player controls no Walls" (Siege Dragon): a count of an opponent's
                 // permanents names the tribe it fights, the way an opponent-scoped filter does.
                 if (type in PLAYER_SCOPED_COUNTS && (element["player"] as? JsonObject)?.string("type") in OPPONENT_PLAYERS) return
@@ -225,6 +229,8 @@ internal object CreatureTypeSynergy {
         "AnOpponent", "DefendingPlayer", "EachDefendingPlayer", "EachAttackedPlayer", "EachOpponent",
         "TargetOpponent", "ChosenOpponent",
     )
+
+    private val OWN_SCOPES = setOf("ControlledByYou", "OwnedByYou")
 
     private val OPPONENT_SCOPES = setOf(
         "ControlledByOpponent", "OwnedByOpponent", "ControlledByDefendingPlayer", "ControlledByTargetOpponent",

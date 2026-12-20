@@ -18,9 +18,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *
  * Target 0 is the creature you control (also the fight's first combatant); target 1 the creature
  * you don't control. The conditional counter is gated on target 0's entered-this-turn status via
- * [Conditions.TargetMatchesFilter], then [Effects.Fight] resolves the fight. "A creature you don't
- * control" is modeled as [GameObjectFilter.Creature.opponentControls] — equivalent, since every
- * creature not controlled by you is controlled by an opponent.
+ * [Conditions.TargetMatchesFilter], then [Effects.Fight] resolves the fight.
  */
 val MalametBattleGlyph = card("Malamet Battle Glyph") {
     manaCost = "{G}"
@@ -31,7 +29,7 @@ val MalametBattleGlyph = card("Malamet Battle Glyph") {
 
     spell {
         val mine = target(TargetFilter(GameObjectFilter.Creature.youControl()))
-        val theirs = target(TargetFilter(GameObjectFilter.Creature.opponentControls()))
+        val theirs = target(TargetFilter(GameObjectFilter.Creature.youDontControl()))
         effect = Effects.If(
             condition = Conditions.TargetMatchesFilter(GameObjectFilter.Any.enteredThisTurn(), mine),
             then = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, mine)

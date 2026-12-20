@@ -757,7 +757,7 @@ object SynergyAxes {
      * the AI aims at an opponent, so the deck's own creatures entering feed nothing.
      */
     private fun opponents(filter: GameObjectFilter): Boolean = when (val pred = filter.controllerPredicate) {
-        ControllerPredicate.ControlledByOpponent -> true
+        ControllerPredicate.ControlledByOpponent, ControllerPredicate.Not(ControllerPredicate.ControlledByYou) -> true
         is ControllerPredicate.ControlledByReferencedPlayer ->
             (pred.target as? EffectTarget.PlayerRef)?.player == Player.EnchantedPlayer
         else -> false

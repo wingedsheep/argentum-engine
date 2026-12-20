@@ -55,7 +55,7 @@ val DromokasCommand = card("Dromoka's Command") {
             }
             mode("Target creature you control fights target creature you don't control") {
                 val yourCreature = target(TargetFilter.CreatureYouControl)
-                val theirCreature = target(TargetFilter.CreatureOpponentControls)
+                val theirCreature = target(TargetFilter.Creature.youDontControl())
                 effect = Effects.Fight(yourCreature, theirCreature)
             }
         }

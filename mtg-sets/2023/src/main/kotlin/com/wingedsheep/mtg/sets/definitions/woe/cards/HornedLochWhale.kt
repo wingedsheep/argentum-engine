@@ -57,7 +57,7 @@ val HornedLochWhale = card("Horned Loch-Whale") {
             "(Then exile this card. You may cast the creature later from exile.)"
 
         spell {
-            val attacker = target(TargetFilter.AttackingCreature.opponentControls())
+            val attacker = target(TargetFilter.AttackingCreature.youDontControl())
             effect = Effects.PutOnTopOrBottomOfLibrary(attacker)
         }
     }

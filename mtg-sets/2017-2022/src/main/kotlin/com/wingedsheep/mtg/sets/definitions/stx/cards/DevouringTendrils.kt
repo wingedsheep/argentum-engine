@@ -31,7 +31,7 @@ val DevouringTendrils = card("Devouring Tendrils") {
 
     spell {
         val yourCreature = target(TargetFilter(GameObjectFilter.Creature.youControl()))
-        val theirPermanent = target(TargetFilter(GameObjectFilter.CreatureOrPlaneswalker.opponentControls()))
+        val theirPermanent = target(TargetFilter(GameObjectFilter.CreatureOrPlaneswalker.youDontControl()))
         effect = Effects.DealDamage(DynamicAmounts.powerOf(yourCreature), theirPermanent, damageSource = yourCreature) then
             Effects.CreateDelayedTrigger(
                 effect = Effects.GainLife(2),

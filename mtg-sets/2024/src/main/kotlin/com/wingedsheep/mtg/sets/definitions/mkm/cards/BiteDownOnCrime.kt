@@ -59,7 +59,7 @@ val BiteDownOnCrime = card("Bite Down on Crime") {
 
     spell {
         val yours = target(TargetFilter.Creature.youControl())
-        val theirs = target(TargetFilter.Creature.opponentControls())
+        val theirs = target(TargetFilter.Creature.youDontControl())
         effect = Effects.ModifyStats(power = 2, toughness = 0, target = yours) then
             Effects.DealDamage(
                 amount = DynamicAmounts.powerOf(yours),

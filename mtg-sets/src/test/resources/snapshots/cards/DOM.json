@@ -5217,7 +5217,10 @@
                                         "cardPredicates": [
                                             "IsNonenchantment"
                                         ],
-                                        "controllerPredicate": "ControlledByOpponent"
+                                        "controllerPredicate": {
+                                            "type": "ControllerNot",
+                                            "predicate": "ControlledByYou"
+                                        }
                                     }
                                 }
                             },
@@ -5267,7 +5270,10 @@
                                                 "counterType": "AIM"
                                             }
                                         ],
-                                        "controllerPredicate": "ControlledByOpponent"
+                                        "controllerPredicate": {
+                                            "type": "ControllerNot",
+                                            "predicate": "ControlledByYou"
+                                        }
                                     }
                                 }
                             },
@@ -5300,14 +5306,18 @@
                     "type": "Compare",
                     "left": {
                         "type": "AggregateBattlefield",
-                        "player": "EachOpponent",
+                        "player": "Each",
                         "filter": {
                             "statePredicates": [
                                 {
                                     "type": "HasCounter",
                                     "counterType": "AIM"
                                 }
-                            ]
+                            ],
+                            "controllerPredicate": {
+                                "type": "ControllerNot",
+                                "predicate": "ControlledByYou"
+                            }
                         }
                     },
                     "operator": "GTE",

@@ -205,14 +205,12 @@ internal object TargetPhrase {
         else -> "in ${zone.displayName}"
     }
 
-    private fun controllerSuffix(controller: ControllerPredicate?): String = when {
-        controller is ControllerPredicate.Not && controller.predicate == ControllerPredicate.ControlledByYou -> "you don't control"
-        else -> controller?.description.orEmpty()
-    }
+    private fun controllerSuffix(controller: ControllerPredicate?): String = controller?.description.orEmpty()
 
     private fun ownerSuffix(controller: ControllerPredicate?): String = when (controller) {
         ControllerPredicate.OwnedByYou -> "you own"
         ControllerPredicate.OwnedByOpponent -> "an opponent owns"
+        ControllerPredicate.Not(ControllerPredicate.OwnedByYou) -> controller?.description.orEmpty()
         else -> ""
     }
 

@@ -47,7 +47,7 @@ val AnimistsMight = card("Animist's Might") {
 
     spell {
         val myCreature = target(TargetFilter.CreatureYouControl)
-        val victim = target(TargetFilter(GameObjectFilter.CreatureOrPlaneswalker.opponentControls()))
+        val victim = target(TargetFilter(GameObjectFilter.CreatureOrPlaneswalker.youDontControl()))
         effect = Effects.DealDamage(
             amount = DynamicAmounts.powerOf(myCreature) * 2,
             target = victim,

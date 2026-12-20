@@ -8564,7 +8564,10 @@
                             "counterType": "STASH"
                         }
                     ],
-                    "controllerPredicate": "OwnedByOpponent"
+                    "controllerPredicate": {
+                        "type": "ControllerNot",
+                        "predicate": "OwnedByYou"
+                    }
                 },
                 "condition": "IsYourTurn",
                 "withAnyManaType": true

@@ -34,7 +34,7 @@ val SentinelOfLostLore = card("Sentinel of Lost Lore") {
                 },
                 mode("Put target card you don't own in exile that has an Adventure " +
                     "on the bottom of its owner's library.") {
-                    val targetedObject = target(TargetFilter(Filters.HasAdventure.ownedByOpponent(), zone = Zone.EXILE))
+                    val targetedObject = target(TargetFilter(Filters.HasAdventure.youDontOwn(), zone = Zone.EXILE))
                     effect = Effects.PutOnBottomOfLibrary(targetedObject)
                 },
                 mode("Exile target player's graveyard.") {

@@ -75,7 +75,7 @@ internal object DamageAmplifiers {
 
     private fun opponentsOnly(recipient: Recipient): Boolean = when (recipient) {
         is Recipient.Player -> recipient.player == Player.EachOpponent
-        is Recipient.Object -> recipient.filter.controllerPredicate == ControllerPredicate.ControlledByOpponent
+        is Recipient.Object -> CardIntentAnalyzer.someoneElses(recipient.filter.controllerPredicate)
         is Recipient.AnyOf -> recipient.options.all(::opponentsOnly)
         Recipient.AnotherPlayer -> false
     }

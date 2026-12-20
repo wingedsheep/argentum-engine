@@ -1373,8 +1373,14 @@ interface ObjectFilterBuilder<out Self> {
     /** Must be controlled by you */
     fun youControl() = withControllerPredicate(ControllerPredicate.ControlledByYou)
 
-    /** Must be controlled by an opponent */
+    /** Must be controlled by an opponent — never a teammate (CR 102.3). "You don't control" is [youDontControl]. */
     fun opponentControls() = withControllerPredicate(ControllerPredicate.ControlledByOpponent)
+
+    /**
+     * "… you don't control": anyone else's, a teammate's included — wider than [opponentControls] in a
+     * team game. Use whichever of the two the card prints.
+     */
+    fun youDontControl() = withControllerPredicate(ControllerPredicate.Not(ControllerPredicate.ControlledByYou))
 
     /** Controlled by any player (no controller scope) */
     fun anyController() = withControllerPredicate(ControllerPredicate.ControlledByAny)
@@ -1423,6 +1429,9 @@ interface ObjectFilterBuilder<out Self> {
 
     /** Must be owned by an opponent (for cards in graveyards/exile that don't have controllers) */
     fun ownedByOpponent() = withControllerPredicate(ControllerPredicate.OwnedByOpponent)
+
+    /** "… you don't own": anyone else's, a teammate's included (see [youDontControl]). */
+    fun youDontOwn() = withControllerPredicate(ControllerPredicate.Not(ControllerPredicate.OwnedByYou))
 
     /**
      * Must be owned by the player referenced by [target] — `ownedBy(PlayerRef(Player.OwnerOfSource))`

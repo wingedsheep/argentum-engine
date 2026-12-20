@@ -28,7 +28,7 @@ val Joust = card("Joust") {
 
     spell {
         val mine = target(TargetFilter.CreatureYouControl)
-        val theirs = target(TargetFilter.CreatureOpponentControls)
+        val theirs = target(TargetFilter.Creature.youDontControl())
         effect = Effects.If(
             condition = Conditions.TargetMatchesFilter(GameObjectFilter.Creature.withSubtype(Subtype.KNIGHT), mine),
             then = Effects.ModifyStats(2, 1, mine),

@@ -37,7 +37,7 @@ val HaphazardBombardment = card("Haphazard Bombardment") {
         effect = Effects.Pipeline {
             val candidates = gather(
                 CardSource.BattlefieldMatching(
-                    filter = GameObjectFilter.Nonenchantment.opponentControls()
+                    filter = GameObjectFilter.Nonenchantment.youDontControl()
                 )
             )
             val chosen = chooseExactly(
@@ -50,13 +50,13 @@ val HaphazardBombardment = card("Haphazard Bombardment") {
         }
     }
 
-    // End step: If 2+ opponent permanents have aim counters, destroy one at random
+    // End step: If 2+ permanents you don't control have aim counters, destroy one at random
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.END)
         interveningIf = Conditions.CompareAmounts(
             left = DynamicAmounts.battlefield(
-                Player.EachOpponent,
-                GameObjectFilter.Any.withCounter(CounterType.AIM)
+                Player.Each,
+                GameObjectFilter.Any.withCounter(CounterType.AIM).youDontControl()
             ).count(),
             operator = ComparisonOperator.GTE,
             right = 2
@@ -64,7 +64,7 @@ val HaphazardBombardment = card("Haphazard Bombardment") {
         effect = Effects.Pipeline {
             val aimPermanents = gather(
                 CardSource.BattlefieldMatching(
-                    filter = GameObjectFilter.Any.withCounter(CounterType.AIM).opponentControls()
+                    filter = GameObjectFilter.Any.withCounter(CounterType.AIM).youDontControl()
                 )
             )
             val toDestroy = chooseRandom(1, from = aimPermanents)

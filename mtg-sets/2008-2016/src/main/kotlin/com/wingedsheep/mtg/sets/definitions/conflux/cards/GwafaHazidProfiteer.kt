@@ -37,7 +37,7 @@ val GwafaHazidProfiteer = card("Gwafa Hazid, Profiteer") {
 
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{W}{U}"), Costs.Tap)
-        val t = target(TargetFilter.CreatureOpponentControls)
+        val t = target(TargetFilter.Creature.youDontControl())
         effect = Effects.AddCounters(CounterType.BRIBERY, 1, t) then
             Effects.DrawCards(1, EffectTarget.TargetController)
     }
