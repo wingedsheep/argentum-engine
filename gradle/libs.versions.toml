@@ -4,24 +4,16 @@
 
 [versions]
 kotlin = "2.5.0"
-kotlinxDatetime = "0.8.0"
+kotlinxDatetime = "0.9.0"
 kotlinxSerializationJSON = "1.13.0"
 kotlinxCoroutines = "1.11.0"
 kotest = "6.2.7"
 mockk = "1.14.13"
-springBoot = "4.2.0"
+springBoot = "4.2.1"
 springdocOpenapi = "3.3.0"
 kover = "0.9.11"
 classgraph = "6.0.3"
 testcontainers = "2.0.5"
-# Temporary security overrides of versions the Spring Boot BOM manages (applied as `extra[...]` in
-# game-server and gym-server). Remove each one, here and there, once the BOM manages that version
-# or a newer one; otherwise it holds the library back.
-postgresql = "42.7.15"
-tomcat = "11.0.30"
-netty = "4.2.22.Final"
-jackson3 = "3.1.9"
-jackson2 = "2.21.9"
 
 [libraries]
 kotlinGradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
