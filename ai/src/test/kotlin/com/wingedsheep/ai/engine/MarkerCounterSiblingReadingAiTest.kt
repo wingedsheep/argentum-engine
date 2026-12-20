@@ -11,10 +11,13 @@ import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.mtg.sets.definitions.dom.cards.HaphazardBombardment
 import com.wingedsheep.mtg.sets.definitions.ths.cards.TriadOfFates
+import com.wingedsheep.mtg.sets.definitions.vow.cards.ToxrillTheCorrosive
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 
 /**
@@ -30,6 +33,25 @@ class MarkerCounterSiblingReadingAiTest : ScenarioTestBase() {
             CardIntentAnalyzer.analyzeEffect(ability.effect, ability.targetRequirements, source = TriadOfFates)
                 .tags shouldContain IntentTag.REMOVAL
             AiReadingAudit.read(TriadOfFates).abilities.flatMap { it.findings }
+                .filter { !it.read } shouldBe emptyList()
+        }
+
+        test("slime counters that shrink their bearers read as a sweep of the other side") {
+            val trigger = ToxrillTheCorrosive.script.triggeredAbilities.first()
+            val tags = CardIntentAnalyzer.analyzeEffect(trigger.effect, emptyList(), source = ToxrillTheCorrosive).tags
+            tags shouldContain IntentTag.REMOVAL
+            tags shouldContain IntentTag.SWEEPER
+            CardIntentAnalyzer.sweepsOwnSide(ToxrillTheCorrosive) shouldBe false
+            AiReadingAudit.read(ToxrillTheCorrosive).abilities.flatMap { it.findings }
+                .filter { !it.read } shouldBe emptyList()
+        }
+
+        test("aim counters on permanents the end step destroys read as spot removal") {
+            val enters = HaphazardBombardment.script.triggeredAbilities.first()
+            val tags = CardIntentAnalyzer.analyzeEffect(enters.effect, emptyList(), source = HaphazardBombardment).tags
+            tags shouldContain IntentTag.REMOVAL
+            tags shouldNotContain IntentTag.SWEEPER
+            AiReadingAudit.read(HaphazardBombardment).abilities.flatMap { it.findings }
                 .filter { !it.read } shouldBe emptyList()
         }
 

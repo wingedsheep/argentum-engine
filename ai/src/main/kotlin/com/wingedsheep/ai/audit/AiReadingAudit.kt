@@ -1340,6 +1340,9 @@ object AiReadingAudit {
         // the designation unlocks — "as long as it's monstrous" statics, becomes-monstrous
         // triggers — is read on those abilities. Making another permanent monstrous stays flagged.
         if (leaf is com.wingedsheep.sdk.scripting.effects.BecomeMonstrousEffect && leaf.target == EffectTarget.Self) return true
+        // A Case solving itself (CR 719.3b) is the same kind of designation: what it unlocks is read on
+        // the "Solved" abilities.
+        if (leaf is com.wingedsheep.sdk.scripting.effects.BecomeSolvedEffect && leaf.target == EffectTarget.Self) return true
         if (leaf is ReturnSelfFromExileTransformedEffect) return true
         // "Exile this, then return it transformed" (the FIN eikons, Conqueror's Galleon's end-of-combat
         // flip into a land) is the same self-transform as a new object: no target, nothing to time.
