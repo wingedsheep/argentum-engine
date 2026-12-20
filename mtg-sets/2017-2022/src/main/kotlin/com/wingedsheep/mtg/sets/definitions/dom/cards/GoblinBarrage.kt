@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
@@ -37,7 +38,10 @@ val GoblinBarrage = card("Goblin Barrage") {
         // Kicked: 4 damage to target creature AND 4 damage to target player or planeswalker
         val kCreature = kickerTarget(TargetFilter.Creature)
         val kPlayerOrPw = kickerTarget(Targets.PlayerOrPlaneswalker)
-        kickerEffect = Effects.DealDamage(4, kCreature) then Effects.DealDamage(4, kPlayerOrPw)
+        // The second sentence deals its damage separately from the first's, so it isn't a bare damage
+        // step beside it: two adjacent ones are one damage event.
+        kickerEffect = Effects.DealDamage(4, kCreature) then
+            Effects.If(Conditions.WasKicked, Effects.DealDamage(4, kPlayerOrPw))
     }
 
     metadata {

@@ -35,27 +35,39 @@ class DealDamageExecutor(
         effect: DealDamageEffect,
         context: EffectContext
     ): EffectResult {
-        return executeSimultaneously(state, effect, listOf(context), effect, context)
+        return executeSimultaneously(state, listOf(Step(effect, listOf(context))), effect, context)
     }
 
-    /** Prepare every member against the same state, then replace and commit one damage event. */
+    /**
+     * One damage effect of an instruction, with the context each of its recipients is read from:
+     * a single one for a bare effect, one per member for a loop. [aggregateExcess] stores the
+     * excess over every recipient rather than the first's.
+     */
+    class Step(val effect: DealDamageEffect, val contexts: List<EffectContext>, val aggregateExcess: Boolean = false)
+
+    /**
+     * Prepare every member of every step against the same state, then replace and commit one
+     * damage event. A step that stores what it dealt, or that splits its excess, is dealt alone
+     * ([com.wingedsheep.engine.handlers.effects.composite.damageInstructionAt]), so the event is
+     * all its own.
+     */
     fun executeSimultaneously(
         state: GameState,
-        effect: DealDamageEffect,
-        contexts: List<EffectContext>,
+        steps: List<Step>,
         replayEffect: com.wingedsheep.sdk.scripting.effects.Effect,
         replayContext: EffectContext,
-        aggregateExcess: Boolean = false
     ): EffectResult {
-        val instances = contexts.flatMap { prepare(state, effect, it) }
+        val instances = steps.flatMap { step -> step.contexts.flatMap { prepare(state, step.effect, it) } }
+        val only = steps.singleOrNull()
         val result = if (instances.isEmpty()) EffectResult.success(state) else
-            DamageReplacementChain.deal(zones, state, instances, replayEffect, replayContext, effect.excessToController)
-        if (result.outcome is Outcome.Paused) return result
+            DamageReplacementChain.deal(zones, state, instances, replayEffect, replayContext, only?.effect?.excessToController == true)
+        if (result.outcome is Outcome.Paused || only == null) return result
+        val effect = only.effect
         val damage = result.events.filterIsInstance<DamageDealtEvent>()
         var numbers = result.updatedStoredNumbers
         effect.damageDealtVariable?.let { numbers = numbers + (it to damage.sumOf { event -> event.amount }) }
         effect.excessDamageVariable?.let { name ->
-            val recipients = (if (aggregateExcess) instances else instances.take(1)).map { it.targetId }.toSet()
+            val recipients = (if (only.aggregateExcess) instances else instances.take(1)).map { it.targetId }.toSet()
             numbers = numbers + (name to damage.filter { it.targetId in recipients }.sumOf { it.excessAmount })
         }
         // "Each player / creature dealt damage this way": every recipient of at least 1 damage from

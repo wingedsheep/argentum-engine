@@ -52,6 +52,15 @@ class SliverGrantReadingAiTest : ScenarioTestBase() {
             withClue("a draw each Sliver makes only as it enters is spent") { prior("Dormant Sliver") shouldBe body }
         }
 
+        test("a lord that gives our creatures repeatable removal is priced as the removal engine it is") {
+            fun prior(name: String) = CardIntentAnalyzer.analyzeInPlay(card(name)).staticPriorValue
+            val body = prior("Grizzly Bears")
+            withClue("the same ability printed on one creature") { prior("Psionic Entity") shouldBe body + 1.5 }
+            prior("Psionic Sliver") shouldBe body + 1.5
+            prior("Titan of Eternal Fire") shouldBe body + 1.5
+            withClue("an answer each Sliver makes once, by dying for it") { prior("Necrotic Sliver") shouldBe body }
+        }
+
         test("a card that only changes its own colors or one host's type rewrites nothing board-wide") {
             tags("Ghostfire") shouldNotContain IntentTag.RECOLOR
             tags("Angelic Armaments") shouldNotContain IntentTag.TRIBAL_ENABLER

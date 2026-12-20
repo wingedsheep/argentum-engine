@@ -1667,6 +1667,13 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
      *
      * Used for triggers on the SOURCE of damage (e.g., "whenever this creature deals combat damage to a player").
      * For triggers on the RECIPIENT ("whenever this creature is dealt damage"), use [DamageReceivedEvent].
+     *
+     * Fires once per damage event — one combat damage step, or one noncombat damage instruction
+     * ("deals 3 damage to target creature and 2 damage to target player"). With [Recipient.Any]
+     * that is once per source however many recipients it hits, the damage amount being the total:
+     * "whenever an instant or sorcery spell you control deals damage" triggers once per "deals" in
+     * the spell's text (Blaze Commando's 2013-04-15 ruling). A restricted [recipient] fires once
+     * for each matching one.
      */
     @SerialName("DealsDamageEvent")
     @Serializable
@@ -1697,26 +1704,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
          * matching recipients the source hit, where the unbatched form fires per recipient.
          */
         val batch: Boolean = false,
-        /**
-         * Per-instruction semantics: the trigger fires once each time a matching source *deals
-         * damage* as one instruction — however many recipients that instruction hits — and again
-         * for every separate damage instruction, even inside one resolution. Blaze Commando's
-         * "whenever an instant or sorcery spell you control deals damage" (2013-04-15 ruling: it
-         * triggers once per "deals" in the spell's text, so Punish the Enemy's "deals 3 damage to
-         * target player or planeswalker and 3 damage to target creature" triggers it once).
-         * Neither the per-recipient default (one firing per damaged object) nor [batch] (one
-         * firing per event batch, merging a spell's separate instructions) says that. The engine
-         * groups the damage events of one instruction (one damage effect, and adjacent damage
-         * effects with the same source in one sequence — the "and N damage to …" of one
-         * sentence); the trigger context is the instruction's first matching event. Battlefield
-         * observers (binding ANY) only; exclusive with [batch].
-         */
-        val perInstruction: Boolean = false
     ) : EventPattern {
-        init {
-            require(!(batch && perInstruction)) { "DealsDamageEvent: batch and perInstruction are exclusive" }
-        }
-
         override val description: String = buildString {
             if (batch) {
                 // Recipient-side batch wording: "one or more [recipients] are dealt … damage".
