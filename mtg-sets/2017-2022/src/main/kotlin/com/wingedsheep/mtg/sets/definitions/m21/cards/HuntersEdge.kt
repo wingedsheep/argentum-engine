@@ -21,7 +21,7 @@ val HuntersEdge = card("Hunter's Edge") {
     oracleText = "Put a +1/+1 counter on target creature you control. Then that creature deals damage equal to its power to target creature you don't control."
     spell {
         val yours = target(TargetFilter.Creature.youControl())
-        val theirs = target(TargetFilter.Creature.opponentControls())
+        val theirs = target(TargetFilter.Creature.youDontControl())
         effect = Effects.AddCounters(counterType = CounterType.PLUS_ONE_PLUS_ONE, count = 1, target = yours) then
             Effects.DealDamage(DynamicAmounts.powerOf(yours), theirs, damageSource = yours)
     }

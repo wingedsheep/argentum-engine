@@ -1141,7 +1141,15 @@
                     "source": {
                         "type": "BattlefieldMatching",
                         "group": {
-                            "baseFilter": "artifact ctrl:opponent"
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsArtifact"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControllerNot",
+                                    "predicate": "ControlledByYou"
+                                }
+                            }
                         }
                     },
                     "storeAs": "gathered0"
@@ -1428,7 +1436,15 @@
                         {
                             "type": "TargetObject",
                             "filter": {
-                                "baseFilter": "creature ctrl:opponent"
+                                "baseFilter": {
+                                    "cardPredicates": [
+                                        "IsCreature"
+                                    ],
+                                    "controllerPredicate": {
+                                        "type": "ControllerNot",
+                                        "predicate": "ControlledByYou"
+                                    }
+                                }
                             },
                             "id": "t1"
                         }
@@ -2314,7 +2330,15 @@
             {
                 "type": "TargetObject",
                 "filter": {
-                    "baseFilter": "creature ctrl:opponent"
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "controllerPredicate": {
+                            "type": "ControllerNot",
+                            "predicate": "ControlledByYou"
+                        }
+                    }
                 },
                 "id": "t1"
             }
@@ -2915,7 +2939,16 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "nonland permanent ctrl:opponent"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsNonland",
+                                "IsPermanent"
+                            ],
+                            "controllerPredicate": {
+                                "type": "ControllerNot",
+                                "predicate": "ControlledByYou"
+                            }
+                        }
                     },
                     "id": "t0"
                 },
@@ -3848,7 +3881,15 @@
                 "targetRequirement": {
                     "type": "TargetObject",
                     "filter": {
-                        "baseFilter": "creature ctrl:opponent"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "controllerPredicate": {
+                                "type": "ControllerNot",
+                                "predicate": "ControlledByYou"
+                            }
+                        }
                     },
                     "id": "t0"
                 }
@@ -9619,7 +9660,15 @@
                     {
                         "type": "TargetObject",
                         "filter": {
-                            "baseFilter": "creature ctrl:opponent"
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControllerNot",
+                                    "predicate": "ControlledByYou"
+                                }
+                            }
                         },
                         "id": "t1"
                     }
@@ -11005,7 +11054,21 @@
             {
                 "type": "TargetObject",
                 "filter": {
-                    "baseFilter": "creature|planeswalker ctrl:opponent"
+                    "baseFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    "IsCreature",
+                                    "IsPlaneswalker"
+                                ]
+                            }
+                        ],
+                        "controllerPredicate": {
+                            "type": "ControllerNot",
+                            "predicate": "ControlledByYou"
+                        }
+                    }
                 },
                 "id": "t1"
             }
@@ -14497,7 +14560,15 @@
                                             "type": "ContextTarget",
                                             "index": 0
                                         },
-                                        "filter": "creature ctrl:opponent"
+                                        "filter": {
+                                            "cardPredicates": [
+                                                "IsCreature"
+                                            ],
+                                            "controllerPredicate": {
+                                                "type": "ControllerNot",
+                                                "predicate": "ControlledByYou"
+                                            }
+                                        }
                                     }
                                 },
                                 "then": {

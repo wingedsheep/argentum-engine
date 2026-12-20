@@ -34,7 +34,7 @@ val CapturedByTheConsulate = card("Captured by the Consulate") {
         "Whenever an opponent casts a spell, if it has a single target, change the target to " +
         "enchanted creature if able."
 
-    auraTarget = TargetObject(filter = TargetFilter.Creature.opponentControls())
+    auraTarget = TargetObject(filter = TargetFilter.Creature.youDontControl())
 
     staticAbility {
         ability = CantAttack(filter = GroupFilter.attachedCreature())

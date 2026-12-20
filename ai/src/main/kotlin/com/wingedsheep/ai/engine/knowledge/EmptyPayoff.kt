@@ -203,7 +203,7 @@ object EmptyPayoff {
                 val controller = projected.getController(id)
                 val inScope = when (group.player) {
                     Player.You -> controller == playerId
-                    Player.EachOpponent, Player.AnOpponent -> controller != playerId
+                    Player.EachOpponent, Player.AnOpponent -> controller != null && state.areOpponents(controller, playerId)
                     // Anything else is read as the whole battlefield: wider can only decline.
                     else -> true
                 }

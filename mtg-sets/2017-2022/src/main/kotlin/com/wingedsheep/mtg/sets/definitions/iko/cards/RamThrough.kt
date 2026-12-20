@@ -31,7 +31,7 @@ val RamThrough = card("Ram Through") {
 
     spell {
         val myCreature = target(TargetFilter.CreatureYouControl)
-        val theirCreature = target(TargetFilter.CreatureOpponentControls)
+        val theirCreature = target(TargetFilter.Creature.youDontControl())
         effect = Effects.If(
             condition = Conditions.TargetMatchesFilter(
                 GameObjectFilter.Any.withKeyword(Keyword.TRAMPLE),

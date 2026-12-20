@@ -72,7 +72,7 @@ val SlinzaTheSpikedStampede = card("Slinza, the Spiked Stampede") {
             action = Effects.PayMana("{1}{R/G}"),
             optional = true,
         ) {
-            val theirCreature = target(TargetFilter.CreatureOpponentControls)
+            val theirCreature = target(TargetFilter.Creature.youDontControl())
             effect = Effects.Fight(EffectTarget.Self, theirCreature)
         }
         description = "Whenever Slinza or another creature with power 4 or greater enters, you may " +

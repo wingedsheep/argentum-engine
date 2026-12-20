@@ -23,7 +23,7 @@ val StewTheConeys = card("Stew the Coneys") {
 
     spell {
         val myCreature = target(TargetFilter.CreatureYouControl)
-        val theirCreature = target(TargetFilter.CreatureOpponentControls)
+        val theirCreature = target(TargetFilter.Creature.youDontControl())
         effect = Effects.DealDamage(
             amount = DynamicAmounts.powerOf(myCreature),
             target = theirCreature,

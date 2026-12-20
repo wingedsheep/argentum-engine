@@ -204,7 +204,7 @@ internal object SynergyStrength {
     }
 
     private fun opponents(filter: GameObjectFilter): Boolean =
-        filter.controllerPredicate in OPPONENT_SCOPES || filter.anyOf.any(::opponents)
+        filter.controllerPredicate in OPPONENT_SCOPES || CardIntentAnalyzer.someoneElsesOrOwned(filter.controllerPredicate) || filter.anyOf.any(::opponents)
 
     /** One point of power or toughness on one body — the rater's `ModifyStatsEffect` price. */
     private const val STAT_POINT = 0.15
@@ -224,8 +224,6 @@ internal object SynergyStrength {
     private val CREATURE_TYPES: Set<String> = Subtype.ALL_CREATURE_TYPES.toSet()
 
     private val OPPONENT_SCOPES: Set<ControllerPredicate> = setOf(
-        ControllerPredicate.ControlledByOpponent,
-        ControllerPredicate.OwnedByOpponent,
         ControllerPredicate.ControlledByDefendingPlayer,
         ControllerPredicate.ControlledByTargetOpponent,
     )

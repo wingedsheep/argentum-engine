@@ -10719,7 +10719,12 @@
                                 {
                                     "type": "TargetObject",
                                     "filter": {
-                                        "baseFilter": "ctrl:opponent",
+                                        "baseFilter": {
+                                            "controllerPredicate": {
+                                                "type": "ControllerNot",
+                                                "predicate": "ControlledByYou"
+                                            }
+                                        },
                                         "zone": "Stack"
                                     }
                                 }
@@ -19448,7 +19453,15 @@
                     "space": {
                         "type": "IterationSpace.Group",
                         "filter": {
-                            "baseFilter": "creature ctrl:opponent"
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControllerNot",
+                                    "predicate": "ControlledByYou"
+                                }
+                            }
                         }
                     },
                     "body": {
@@ -19474,7 +19487,10 @@
                                 "counterType": "SLIME"
                             }
                         ],
-                        "controllerPredicate": "ControlledByOpponent"
+                        "controllerPredicate": {
+                            "type": "ControllerNot",
+                            "predicate": "ControlledByYou"
+                        }
                     },
                     "from": "Battlefield",
                     "to": "Graveyard"
@@ -19531,7 +19547,15 @@
             {
                 "type": "GrantDynamicStats",
                 "filter": {
-                    "baseFilter": "creature ctrl:opponent"
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "controllerPredicate": {
+                            "type": "ControllerNot",
+                            "predicate": "ControlledByYou"
+                        }
+                    }
                 },
                 "powerBonus": {
                     "type": "Multiply",
@@ -22008,7 +22032,15 @@
             {
                 "type": "TargetObject",
                 "filter": {
-                    "baseFilter": "creature ctrl:opponent"
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "controllerPredicate": {
+                            "type": "ControllerNot",
+                            "predicate": "ControlledByYou"
+                        }
+                    }
                 },
                 "id": "t1"
             }

@@ -47,10 +47,10 @@ val CurseOfTheWerefox = card("Curse of the Werefox") {
                     descriptionOverride = "When you do, that creature fights up to one target " +
                         "creature you don't control."
                 ) {
-                    val creatureOpponentControls = target(TargetFilter.CreatureOpponentControls, optional = true)
+                    val theirCreature = target(TargetFilter.Creature.youDontControl(), optional = true)
                     effect = Effects.Fight(
                         enchanted.asTarget,
-                        creatureOpponentControls
+                        theirCreature
                     )
                 }
             )

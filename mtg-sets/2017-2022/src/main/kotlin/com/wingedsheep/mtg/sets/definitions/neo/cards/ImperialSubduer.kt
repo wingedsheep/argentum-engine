@@ -27,7 +27,7 @@ val ImperialSubduer = card("Imperial Subduer") {
         trigger = Triggers.a(
             GameObjectFilter.Creature.withAnyOfSubtypes(listOf(Subtype.SAMURAI, Subtype.WARRIOR)).youControl()
         ).attacks(setOf(AttackPredicate.Alone))
-        val victim = target(TargetFilter.CreatureOpponentControls)
+        val victim = target(TargetFilter.Creature.youDontControl())
         effect = Effects.Tap(victim)
         description = "Whenever a Samurai or Warrior you control attacks alone, tap target creature you don't control."
     }

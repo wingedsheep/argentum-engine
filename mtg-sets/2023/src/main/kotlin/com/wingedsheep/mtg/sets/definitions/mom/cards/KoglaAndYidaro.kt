@@ -41,7 +41,7 @@ val KoglaAndYidaro = card("Kogla and Yidaro") {
                     Effects.GrantKeyword(Keyword.HASTE, EffectTarget.Self)
             },
             mode("It fights target creature you don't control.") {
-                val theirs = target(TargetFilter.CreatureOpponentControls)
+                val theirs = target(TargetFilter.Creature.youDontControl())
                 effect = Effects.Fight(EffectTarget.Self, theirs)
             }
         )

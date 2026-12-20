@@ -31,7 +31,7 @@ val ThrashThreat = card("Thrash // Threat") {
 
         spell {
             val yours = target(TargetFilter.Creature.youControl())
-            val victim = target(TargetFilter(GameObjectFilter.CreatureOrPlaneswalker.opponentControls()))
+            val victim = target(TargetFilter(GameObjectFilter.CreatureOrPlaneswalker.youDontControl()))
             effect = Effects.DealDamage(DynamicAmounts.powerOf(yours), victim, damageSource = yours)
         }
     }

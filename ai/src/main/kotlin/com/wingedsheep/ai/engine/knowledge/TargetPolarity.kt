@@ -1348,6 +1348,11 @@ object TargetPolarityAnalyzer {
             // ability declared, so whichever is chosen, the slot reads as the modes agree — the
             // controller-chosen branch shape above.
             leaf is ModalEffect && sharesAbilityTargets(leaf) -> leaf.modes.flatMap { targetLeaves(it.effect) }
+            // "Return target creature card from your graveyard to the battlefield. When you do, it
+            // fights …" (Back for More, Curse of the Werefox): the action runs against the ability's
+            // own slots, so it is what the ability does to them. The reflexive half chooses its own
+            // targets later and is read against those.
+            leaf is ReflexiveTriggerEffect -> listOf(leaf) + targetLeaves(leaf.action)
             leaf !is com.wingedsheep.sdk.scripting.effects.GatedEffect || leaf.decisionMaker != null -> listOf(leaf)
             else -> gateCounterRemovals(leaf) + listOfNotNull(leaf.then, leaf.otherwise).flatMap(::targetLeaves)
         }
@@ -2165,7 +2170,7 @@ object TargetPolarityAnalyzer {
         val filter = (((requirement as? TargetOther)?.baseRequirement ?: requirement) as? TargetObject)?.filter
             ?: return false
         return filter.alternatives.isEmpty() &&
-            filter.baseFilter.controllerPredicate == ControllerPredicate.ControlledByOpponent
+            CardIntentAnalyzer.someoneElses(filter.baseFilter.controllerPredicate)
     }
 
     /**
@@ -2658,6 +2663,13 @@ object TargetPolarityAnalyzer {
         if (leaf is GiveControlToTargetPlayerEffect) return listOfNotNull(
             leaf.permanent.takeIf { it.isSlot() }?.let { it to TargetPolarity.FLEXIBLE },
             leaf.newController.takeIf { it.isSlot() }?.let { it to TargetPolarity.FLEXIBLE },
+        )
+        // "Exile target creature or enchantment you don't control until target enchantment you control
+        // leaves the battlefield" (Calix, Destiny's Hand): the exile holds only while the anchor
+        // stays, so the anchor goes on a permanent of ours.
+        if (leaf is MoveUntilSourceLeavesEffect && leaf.anchor.isSlot()) return listOfNotNull(
+            leaf.target.takeIf { it.isSlot() }?.let { it to TargetPolarity.HARMFUL },
+            leaf.anchor to TargetPolarity.BENEFICIAL,
         )
         punisherReading(leaf, definitions, source)?.let { return it }
         val polarity: Pair<EffectTarget, TargetPolarity?> = when (leaf) {
@@ -3209,7 +3221,8 @@ object TargetPolarityAnalyzer {
      * other fate ability) is a choice either side can use and doesn't overturn it; a card whose
      * keyed abilities only help or only disagree reads that way. Null when no ability of
      * [source] keys a target on the counter and no static of it does either
-     * ([counterCarrierPolarity]). The keyed abilities are read without [source], so
+     * ([counterCarrierPolarity]), nor does a trigger of it remove the permanents bearing one (Haphazard
+     * Bombardment's aim counter). The keyed abilities are read without [source], so
      * a marker reading never recurses into another.
      */
     internal fun markerCounterPolarity(source: CardDefinition?, type: CounterType, definitions: CardLookup): TargetPolarity? {
@@ -3225,7 +3238,9 @@ object TargetPolarityAnalyzer {
             keyed.mapNotNull { slots.getOrNull(it) }
         }.filter { it != TargetPolarity.UNKNOWN }.toSet()
         return when {
-            readings.isEmpty() -> counterCarrierPolarity(source, type)
+            readings.isEmpty() -> counterCarrierPolarity(source, type) ?: TargetPolarity.HARMFUL.takeIf {
+                source.script.triggeredAbilities.any { CardIntentAnalyzer.removesGatheredBearers(it.effect, type) }
+            }
             TargetPolarity.HARMFUL in readings && TargetPolarity.BENEFICIAL !in readings -> TargetPolarity.HARMFUL
             readings.size == 1 -> readings.single()
             else -> TargetPolarity.FLEXIBLE
@@ -3235,7 +3250,8 @@ object TargetPolarityAnalyzer {
     /**
      * What [source]'s static abilities do to a permanent that carries a [type] counter. "Each creature
      * with a gold counter on it … has defender" (Aurification) locks it down; a discount "for each land
-     * you control with a flood counter on it" (Eluge) wants the counter on our own side.
+     * you control with a flood counter on it" (Eluge) wants the counter on our own side. "-1/-1 for
+     * each slime counter on them" (Toxrill) makes the marker the -1/-1 counter it stands for.
      */
     internal fun counterCarrierPolarity(source: CardDefinition, type: CounterType): TargetPolarity? {
         fun reading(static: StaticAbility): List<TargetPolarity> = when (static) {
@@ -3256,9 +3272,32 @@ object TargetPolarityAnalyzer {
                     counted is CostReductionSource.PermanentsWithCounterYouControl && counted.counterType == type
                 })
             }
+            is GrantDynamicStats -> listOfNotNull(
+                when (carrierStatsSign(static, type)) {
+                    AmountSign.GAIN -> TargetPolarity.BENEFICIAL
+                    AmountSign.LOSS -> TargetPolarity.HARMFUL
+                    else -> null
+                }
+            )
             else -> emptyList()
         }
         return source.script.staticAbilities.flatMap(::reading).toSet().singleOrNull()
+    }
+
+    /** Whether a static of [source] shrinks each permanent by the [type] counters on it (Toxrill's slime). */
+    internal fun counterShrinksCarrier(source: CardDefinition, type: CounterType): Boolean =
+        source.script.staticAbilities.any { it is GrantDynamicStats && carrierStatsSign(it, type) == AmountSign.LOSS }
+
+    /** The sign of a bonus [static] sizes by the [type] counters on the creature it lands on; null when it counts something else. */
+    private fun carrierStatsSign(static: GrantDynamicStats, type: CounterType): AmountSign? {
+        fun countsCarrier(amount: DynamicAmount): Boolean = when (amount) {
+            is DynamicAmount.Multiply -> countsCarrier(amount.amount)
+            is DynamicAmount.EntityProperty ->
+                amount.entity == EffectTarget.AffectedEntity && amount.numericProperty == EntityNumericProperty.CounterCount(type)
+            else -> false
+        }
+        if (!countsCarrier(static.powerBonus) && !countsCarrier(static.toughnessBonus)) return null
+        return statsSign(static.powerBonus, static.toughnessBonus)
     }
 
     /**

@@ -387,7 +387,7 @@ class PredicateEvaluator(
             // "if a Giant, Wizard, or spell you controlled dealt damage to it this turn" read off a
             // permanent this very damage destroyed (Aegar, the Freezing Flame).
             is StatePredicate.WasDealtDamageThisTurnBy ->
-                snapshot.damageSources.any { it.matches(predicate.sourceFilter, context.controllerId) }
+                snapshot.damageSources.any { it.matches(predicate.sourceFilter, context.controllerId, state) }
             // A departed object is the effect's source only if it is that very object; with no
             // source context the question has no answer.
             StatePredicate.IsSource -> context.sourceId?.let {
@@ -667,7 +667,7 @@ class PredicateEvaluator(
             is ControllerPredicate.Not ->
                 !matchesSnapshotController(state, snapshot, predicate.predicate, context)
             ControllerPredicate.ControlledByYou -> controllerId == context.controllerId
-            ControllerPredicate.ControlledByOpponent -> controllerId != context.controllerId
+            ControllerPredicate.ControlledByOpponent -> state.areOpponents(controllerId, context.controllerId)
             ControllerPredicate.ControlledByAny -> true
             ControllerPredicate.ControlledByActivePlayer -> controllerId == state.activePlayerId
             ControllerPredicate.ControlledByDefendingPlayer -> isCombatDefender(state, controllerId)
@@ -695,7 +695,7 @@ class PredicateEvaluator(
             // Ownership never changes (CR 108.3), so a snapshot that captured its owner answers it
             // the way the live path does; one without an owner can't.
             ControllerPredicate.OwnedByYou -> snapshot.ownerId?.let { it == context.controllerId } ?: false
-            ControllerPredicate.OwnedByOpponent -> snapshot.ownerId?.let { it != context.controllerId } ?: false
+            ControllerPredicate.OwnedByOpponent -> snapshot.ownerId?.let { state.areOpponents(it, context.controllerId) } ?: false
             ControllerPredicate.OwnedByTargetPlayer ->
                 snapshot.ownerId != null && snapshot.ownerId == context.targetPlayerId
             ControllerPredicate.OwnedByTriggeringPlayer -> {
@@ -1603,8 +1603,8 @@ class PredicateEvaluator(
                 card?.ownerId == context.controllerId
             }
             ControllerPredicate.OwnedByOpponent -> {
-                val card = container.get<CardComponent>()
-                card?.ownerId != null && card.ownerId != context.controllerId
+                val ownerId = container.get<CardComponent>()?.ownerId
+                ownerId != null && state.areOpponents(ownerId, context.controllerId)
             }
             ControllerPredicate.OwnedByTargetPlayer -> {
                 val card = container.get<CardComponent>()
@@ -1675,7 +1675,7 @@ class PredicateEvaluator(
         is ControllerPredicate.Not ->
             !playerMatchesControlLeaf(state, projected, playerId, predicate.predicate, context)
         ControllerPredicate.ControlledByYou -> playerId == context.controllerId
-        ControllerPredicate.ControlledByOpponent -> playerId != context.controllerId
+        ControllerPredicate.ControlledByOpponent -> state.areOpponents(playerId, context.controllerId)
         ControllerPredicate.ControlledByAny -> true
         ControllerPredicate.ControlledByActivePlayer -> playerId == state.activePlayerId
         ControllerPredicate.ControlledByDefendingPlayer -> isCombatDefender(state, playerId)
@@ -2259,7 +2259,7 @@ class PredicateEvaluator(
             is StatePredicate.WasDealtDamageThisTurnBy -> {
                 val you = context?.controllerId
                 you != null && container.get<DamagedBySourcesThisTurnComponent>()
-                    ?.matchesAny(predicate.sourceFilter, you) == true
+                    ?.matchesAny(predicate.sourceFilter, you, state) == true
             }
 
             StatePredicate.StartedTurnUntapped ->
@@ -2533,7 +2533,7 @@ class PredicateEvaluator(
                     predicate.auraController.evaluateWith { leaf ->
                         when (leaf) {
                             ControllerPredicate.ControlledByYou -> auraController == you
-                            ControllerPredicate.ControlledByOpponent -> auraController != you
+                            ControllerPredicate.ControlledByOpponent -> state.areOpponents(auraController, you)
                             ControllerPredicate.ControlledByAny -> true
                             ControllerPredicate.ControlledByDefendingPlayer -> isCombatDefender(state, auraController)
                             ControllerPredicate.ControlledByActivePlayer ->

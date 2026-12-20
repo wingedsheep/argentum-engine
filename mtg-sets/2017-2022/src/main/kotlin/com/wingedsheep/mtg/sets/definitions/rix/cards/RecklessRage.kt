@@ -18,10 +18,6 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * one-mana 4-damage removal spell, and it falls out of the targeting rules for free: a required
  * `target(...)` with no legal object makes the spell illegal to cast (CR 601.2c).
  *
- * "Creature you don't control" is modelled as [Targets.CreatureOpponentControls]. Every permanent
- * on the battlefield is controlled by some player and this engine has no teams, so the two
- * readings pick out the same set of creatures.
- *
  * Both damage sub-effects run in one [Effects.Composite] so they resolve together, and each is
  * dealt by the spell itself (no `damageSource`) — matching "Reckless Rage deals".
  */
@@ -33,7 +29,7 @@ val RecklessRage = card("Reckless Rage") {
         "to target creature you control."
 
     spell {
-        val theirs = target(TargetFilter.CreatureOpponentControls)
+        val theirs = target(TargetFilter.Creature.youDontControl())
         val yours = target(TargetFilter.CreatureYouControl)
         effect = Effects.DealDamage(4, theirs) then Effects.DealDamage(2, yours)
     }

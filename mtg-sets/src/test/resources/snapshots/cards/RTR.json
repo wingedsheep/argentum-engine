@@ -2884,7 +2884,12 @@
             {
                 "type": "TargetObject",
                 "filter": {
-                    "baseFilter": "ctrl:opponent",
+                    "baseFilter": {
+                        "controllerPredicate": {
+                            "type": "ControllerNot",
+                            "predicate": "ControlledByYou"
+                        }
+                    },
                     "zone": "Stack"
                 },
                 "id": "t0"
@@ -2893,7 +2898,17 @@
         "cantBeCountered": true,
         "overloadSpellEffect": {
             "type": "CounterAllOnStack",
-            "abilities": false
+            "abilities": false,
+            "opponentsOnly": false,
+            "filter": {
+                "baseFilter": {
+                    "controllerPredicate": {
+                        "type": "ControllerNot",
+                        "predicate": "ControlledByYou"
+                    }
+                },
+                "zone": "Stack"
+            }
         }
     },
     "metadata": {

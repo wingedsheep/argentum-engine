@@ -1846,9 +1846,9 @@ class TriggerMatcher(
                 return pred.evaluateWith { leaf ->
                     when (leaf) {
                         is ControllerPredicate.ControlledByYou -> effectiveController == controllerId
-                        is ControllerPredicate.ControlledByOpponent -> effectiveController != controllerId
+                        is ControllerPredicate.ControlledByOpponent -> state.areOpponents(effectiveController, controllerId)
                         is ControllerPredicate.OwnedByYou -> event.ownerId == controllerId
-                        is ControllerPredicate.OwnedByOpponent -> event.ownerId != controllerId
+                        is ControllerPredicate.OwnedByOpponent -> state.areOpponents(event.ownerId, controllerId)
                         // "a creature enters under enchanted player's control" (Trespasser's Curse):
                         // the referenced player is resolved off the trigger's source (a Curse's
                         // enchanted player), then compared with the same effective controller.
@@ -2329,8 +2329,8 @@ class TriggerMatcher(
         // Valiant: check if the targeting spell/ability is controlled by "you" (the trigger's controller)
         if (trigger.byYou && event.controllerId != controllerId) return false
 
-        // Check if the targeting spell/ability is controlled by an opponent
-        if (trigger.byOpponent && event.controllerId == controllerId) return false
+        // "a spell or ability an opponent controls" (ward included): a teammate's doesn't count.
+        if (trigger.byOpponent && !state.areOpponents(event.controllerId, controllerId)) return false
 
         // "for the first time each turn". With a controller restriction (Valiant — "a spell or
         // ability you control") the window is that controller's: an opponent targeting it first

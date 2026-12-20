@@ -35,7 +35,7 @@ val VivienOfTheArkbow = card("Vivien of the Arkbow") {
 
     loyaltyAbility(-3) {
         val yours = target(TargetFilter.Creature.youControl())
-        val theirs = target(TargetFilter.Creature.opponentControls())
+        val theirs = target(TargetFilter.Creature.youDontControl())
         effect = Effects.DealDamage(DynamicAmounts.powerOf(yours), theirs, damageSource = yours)
     }
 

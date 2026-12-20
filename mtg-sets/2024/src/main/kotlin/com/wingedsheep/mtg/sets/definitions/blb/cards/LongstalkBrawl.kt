@@ -37,15 +37,15 @@ val LongstalkBrawl = card("Longstalk Brawl") {
             // Mode 1: No gift — just fight
             mode("Don't promise a gift — target creature you control fights target creature you don't control") {
                 val creatureYouControl = target(TargetFilter.CreatureYouControl)
-                val creatureOpponentControls = target(TargetFilter.CreatureOpponentControls)
-                effect = Effects.Fight(creatureYouControl, creatureOpponentControls)
+                val theirCreature = target(TargetFilter.Creature.youDontControl())
+                effect = Effects.Fight(creatureYouControl, theirCreature)
             },
             // Mode 2: Gift a tapped Fish — token + counter + fight
             mode("Promise a gift — opponent creates a tapped 1/1 blue Fish token, +1/+1 counter on your creature, then fight") {
                 val creatureYouControl = target(TargetFilter.CreatureYouControl)
-                val creatureOpponentControls = target(TargetFilter.CreatureOpponentControls)
+                val theirCreature = target(TargetFilter.Creature.youDontControl())
                 effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, creatureYouControl) then
-                    Effects.Fight(creatureYouControl, creatureOpponentControls)
+                    Effects.Fight(creatureYouControl, theirCreature)
             }
         )
     }

@@ -199,7 +199,11 @@ sealed interface ControllerPredicate {
     @SerialName("ControllerNot")
     @Serializable
     data class Not(val predicate: ControllerPredicate) : ControllerPredicate {
-        override val description: String = "not ${predicate.description}"
+        override val description: String = when (predicate) {
+            ControlledByYou -> "you don't control"
+            OwnedByYou -> "you don't own"
+            else -> "not ${predicate.description}"
+        }
     }
 }
 

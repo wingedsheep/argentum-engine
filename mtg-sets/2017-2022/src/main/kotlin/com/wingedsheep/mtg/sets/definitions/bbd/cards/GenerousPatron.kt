@@ -38,10 +38,10 @@ val GenerousPatron = card("Generous Patron") {
             "to two other target creatures."
     }
 
-    // Any counter kind, placed by you, on an opponent's creature — once per such creature (the
+    // Any counter kind, placed by you, on a creature you don't control — once per such creature (the
     // per-recipient template), so supporting two opposing creatures draws two cards.
     triggeredAbility {
-        trigger = Triggers.a(GameObjectFilter.Creature.opponentControls()).getsCounters(by = Player.You)
+        trigger = Triggers.a(GameObjectFilter.Creature.youDontControl()).getsCounters(by = Player.You)
         effect = Effects.DrawCards(1)
         description = "Whenever you put one or more counters on a creature you don't control, draw a card."
     }

@@ -2665,7 +2665,21 @@
                     {
                         "type": "TargetObject",
                         "filter": {
-                            "baseFilter": "creature|enchantment ctrl:opponent"
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    {
+                                        "type": "Or",
+                                        "predicates": [
+                                            "IsCreature",
+                                            "IsEnchantment"
+                                        ]
+                                    }
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControllerNot",
+                                    "predicate": "ControlledByYou"
+                                }
+                            }
                         },
                         "id": "t0"
                     },
@@ -12523,7 +12537,15 @@
                     "type": "TargetObject",
                     "optional": true,
                     "filter": {
-                        "baseFilter": "creature ctrl:opponent"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "controllerPredicate": {
+                                "type": "ControllerNot",
+                                "predicate": "ControlledByYou"
+                            }
+                        }
                     },
                     "id": "t0"
                 },

@@ -5022,6 +5022,68 @@
     ]
 }
 
+// Opaline Sliver
+{
+    "name": "Opaline Sliver",
+    "manaCost": "{1}{W}{U}",
+    "typeLine": "Creature — Sliver",
+    "oracleText": "All Slivers have \"Whenever this permanent becomes the target of a spell an opponent controls, you may draw a card.\"",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Opaline Sliver:1",
+                    "trigger": {
+                        "type": "BecomesTargetEvent",
+                        "byOpponent": true,
+                        "spellsOnly": true
+                    },
+                    "effect": {
+                        "type": "Gated",
+                        "gate": "Gate.MayDecide",
+                        "then": {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        }
+                    }
+                },
+                "filter": {
+                    "baseFilter": "permanent Sliver"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "244",
+        "rarity": "UNCOMMON",
+        "artist": "Dave Dorman",
+        "flavorText": "\"When struck, its hide shimmers through sequences of color—a signaling language I am eager to unravel.\"\n—Rukarumel, field journal",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/5/75af1cc6-cb40-48c8-818b-91e64bdbe691.jpg?1783943201",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "Abilities that Slivers grant, as well as power/toughness boosts, are cumulative. However, for some abilities, like flying, having more than one instance of the ability doesn't provide any additional benefit."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "If the creature type of a Sliver changes so it's no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
 // Ophidian Eye
 {
     "name": "Ophidian Eye",

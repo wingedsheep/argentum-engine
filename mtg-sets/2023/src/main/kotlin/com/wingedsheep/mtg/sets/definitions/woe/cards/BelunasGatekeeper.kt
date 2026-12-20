@@ -31,7 +31,7 @@ val BelunasGatekeeper = card("Beluna's Gatekeeper") {
         oracleText = "Return target creature you don't control with mana value 3 or less to its owner's hand. " +
             "(Then exile this card. You may cast the creature later from exile.)"
         spell {
-            val t = target(TargetFilter.Creature.opponentControls().manaValueAtMost(3))
+            val t = target(TargetFilter.Creature.youDontControl().manaValueAtMost(3))
             effect = Effects.ReturnToHand(t)
         }
     }

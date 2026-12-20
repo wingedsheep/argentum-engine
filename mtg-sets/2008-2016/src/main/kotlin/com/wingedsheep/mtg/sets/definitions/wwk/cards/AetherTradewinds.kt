@@ -19,7 +19,7 @@ val AetherTradewinds = card("Aether Tradewinds") {
 
     spell {
         val yours = target(TargetFilter.PermanentYouControl)
-        val theirs = target(TargetFilter.PermanentOpponentControls)
+        val theirs = target(TargetFilter.Permanent.youDontControl())
         effect = Effects.ReturnToHand(yours) then Effects.ReturnToHand(theirs)
     }
 

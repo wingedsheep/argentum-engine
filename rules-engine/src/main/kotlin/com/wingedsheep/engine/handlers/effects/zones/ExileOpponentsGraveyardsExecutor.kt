@@ -32,7 +32,7 @@ class ExileOpponentsGraveyardsExecutor : EffectExecutor<ExileOpponentsGraveyards
 
         // For each opponent, exile their entire graveyard
         for (playerId in state.turnOrder) {
-            if (playerId == controllerId) continue
+            if (!state.areOpponents(playerId, controllerId)) continue
 
             val graveyardZone = ZoneKey(playerId, Zone.GRAVEYARD)
             val exileZone = ZoneKey(playerId, Zone.EXILE)

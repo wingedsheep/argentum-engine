@@ -989,7 +989,15 @@
                         "space": {
                             "type": "IterationSpace.Group",
                             "filter": {
-                                "baseFilter": "creature ctrl:opponent"
+                                "baseFilter": {
+                                    "cardPredicates": [
+                                        "IsCreature"
+                                    ],
+                                    "controllerPredicate": {
+                                        "type": "ControllerNot",
+                                        "predicate": "ControlledByYou"
+                                    }
+                                }
                             }
                         },
                         "body": {

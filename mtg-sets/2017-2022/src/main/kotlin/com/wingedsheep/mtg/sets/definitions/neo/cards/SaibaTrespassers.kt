@@ -33,7 +33,7 @@ val SaibaTrespassers = card("Saiba Trespassers") {
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{3}{U}"), Costs.DiscardSelf)
         activateFromZone = Zone.HAND
-        targets(TargetFilter.CreatureOpponentControls, count = 2, optional = true)
+        targets(TargetFilter.Creature.youDontControl(), count = 2, optional = true)
         effect = Effects.ForEachTarget(
             Effects.Tap(EffectTarget.ContextTarget(0)),
             Effects.GrantKeyword(

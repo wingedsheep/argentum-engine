@@ -31,7 +31,7 @@ private val InvasionOfMuragandaFront = card("Invasion of Muraganda") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val mine = target(TargetFilter.CreatureYouControl)
-        val theirs = target(TargetFilter.CreatureOpponentControls, optional = true)
+        val theirs = target(TargetFilter.Creature.youDontControl(), optional = true)
         effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, mine) then
             Effects.Fight(mine, theirs)
     }

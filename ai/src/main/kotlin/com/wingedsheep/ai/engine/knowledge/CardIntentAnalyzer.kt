@@ -356,7 +356,9 @@ object CardIntentAnalyzer {
         val tags = pipelineTags(effect, turnAhead = turnAhead, ownPile = ownPile, pileCast = pileCast).toMutableSet()
         var removalReach: Reach? = null
         val refunds = refundsOf(effect)
-        for (leaf in readingLeaves(effect, requirements)) {
+        val leaves = readingLeaves(effect, requirements)
+        tags += markerCounterTags(source, leaves, requirements)
+        for (leaf in leaves) {
             tags += refundedTagsOf(leaf, refunds)
             if (opposingTriggeringEntity) tags += opposingTriggeringEntityTags(leaf)
             // "Target creature becomes a Coward" beside "Cowards can't block Warriors" is the
@@ -378,7 +380,6 @@ object CardIntentAnalyzer {
             // damage, it deals that much damage to the chosen player" (Stuffy Doll): the self-damage
             // is how the card fires its own trigger, so it is for whatever that trigger is for.
             if (leaf is DealDamageEffect && leaf.target == EffectTarget.Self) tags += ownDamageTriggerTags(source)
-            tags += markerCounterTags(source, leaf, requirements)
             removalReach = largest(removalReach, reachOf(leaf))
         }
         return CardIntent.UNKNOWN.copy(
@@ -524,7 +525,7 @@ object CardIntentAnalyzer {
             for (leaf in readingLeaves(slot.effect, slot.targets)) tags += opposingTriggeringEntityTags(leaf)
         }
         for (slot in slots.values.flatten()) {
-            for (leaf in readingLeaves(slot.effect, slot.targets)) tags += markerCounterTags(card, leaf, slot.targets)
+            tags += markerCounterTags(card, readingLeaves(slot.effect, slot.targets), slot.targets)
         }
         for (effect in leaves) {
             tags += if (rummageLeaves.any { it === effect }) asRummage(tagsOf(effect)) else refundedTagsOf(effect, refunds)
@@ -838,7 +839,7 @@ object CardIntentAnalyzer {
         if (event.to != Zone.BATTLEFIELD) return emptySet()
         return when (event.filter.controllerPredicate) {
             null -> setOf(IntentTag.SYMMETRIC_RULE)
-            ControllerPredicate.ControlledByOpponent ->
+            ControllerPredicate.ControlledByOpponent, ControllerPredicate.Not(ControllerPredicate.ControlledByYou) ->
                 if (CardPredicate.IsLand in event.filter.cardPredicates) setOf(IntentTag.MANA_DENIAL) else emptySet()
             else -> emptySet()
         }
@@ -3198,15 +3199,61 @@ object CardIntentAnalyzer {
      * creature" beside "exile target creature that has a fate counter on it" (Triad of Fates) is the
      * targeting half of that removal. A counter whose bearers [source]'s static gives defender
      * (Aurification's gold counter) locks the creature down and leaves it on the battlefield.
+     *
+     * No target is needed when the permanents marked can only be someone else's: "put a slime counter
+     * on each creature you don't control" beside "-1/-1 for each slime counter on them" (Toxrill) is
+     * the sweep a -1/-1 counter on each of them would be, and "choose four nonenchantment permanents
+     * you don't control and put an aim counter on each" (Haphazard Bombardment) picks what its end
+     * step destroys.
      */
-    private fun markerCounterTags(source: CardDefinition?, leaf: Effect, requirements: List<TargetRequirement>): Set<IntentTag> {
-        if (source == null || leaf !is AddCountersEffect || !hitsAnotherPermanent(leaf.target) ||
-            TargetPolarityAnalyzer.counterPolarity(leaf.counterType) != null ||
-            TargetPolarityAnalyzer.targetsOwnSide(leaf.target, requirements) ||
-            TargetPolarityAnalyzer.markerCounterPolarity(source, leaf.counterType, TargetPolarityAnalyzer.NO_DEFINITIONS) != TargetPolarity.HARMFUL
-        ) return emptySet()
-        val locks = TargetPolarityAnalyzer.counterCarrierPolarity(source, leaf.counterType) == TargetPolarity.HARMFUL
-        return setOf(if (locks) IntentTag.NEUTRALIZE else IntentTag.REMOVAL)
+    private fun markerCounterTags(source: CardDefinition?, leaves: List<Effect>, requirements: List<TargetRequirement>): Set<IntentTag> {
+        if (source == null) return emptySet()
+        val tags = HashSet<IntentTag>()
+        fun mark(type: CounterType, wholeGroup: Boolean) {
+            if (TargetPolarityAnalyzer.counterPolarity(type) != null ||
+                TargetPolarityAnalyzer.markerCounterPolarity(source, type, TargetPolarityAnalyzer.NO_DEFINITIONS) != TargetPolarity.HARMFUL
+            ) return
+            val locks = TargetPolarityAnalyzer.counterCarrierPolarity(source, type) == TargetPolarity.HARMFUL &&
+                !TargetPolarityAnalyzer.counterShrinksCarrier(source, type)
+            tags += if (locks) IntentTag.NEUTRALIZE else IntentTag.REMOVAL
+            if (wholeGroup && !locks) tags += IntentTag.SWEEPER
+        }
+        for (leaf in leaves) when (leaf) {
+            is AddCountersEffect ->
+                if (hitsAnotherPermanent(leaf.target) && !TargetPolarityAnalyzer.targetsOwnSide(leaf.target, requirements)) {
+                    mark(leaf.counterType, wholeGroup = false)
+                }
+            is ForEachEffect -> {
+                val group = (leaf.space as? IterationSpace.Group)?.filter ?: continue
+                if (!opponentsOnly(group.baseFilter.controllerPredicate)) continue
+                EffectWalker.payoffLeaves(leaf.body)
+                    .filterIsInstance<AddCountersEffect>()
+                    .filter { it.target == EffectTarget.IterationEntity }
+                    .forEach { mark(it.counterType, wholeGroup = true) }
+            }
+            is AddCountersToCollectionEffect -> {
+                val theirs = closedCollections(leaves) {
+                    it is CardSource.BattlefieldMatching && opponentsOnly(it.filter.controllerPredicate)
+                }
+                if (leaf.collectionName in theirs) mark(leaf.counterType, wholeGroup = false)
+            }
+            else -> {}
+        }
+        return tags
+    }
+
+    /**
+     * Whether [effect] removes permanents it gathers off the battlefield by their [type] counter —
+     * "if two or more permanents you don't control have an aim counter on them, destroy one of those
+     * permanents at random" (Haphazard Bombardment).
+     */
+    internal fun removesGatheredBearers(effect: Effect, type: CounterType): Boolean {
+        val leaves = readingLeaves(effect)
+        val bearers = closedCollections(leaves) { source ->
+            source is CardSource.BattlefieldMatching &&
+                source.filter.statePredicates.any { it is StatePredicate.HasCounter && it.counterType == type }
+        }
+        return leaves.any { it is MoveCollectionEffect && it.from in bearers } && IntentTag.REMOVAL in destroyAllTags(effect)
     }
 
     /** A harmful counter (see [TargetPolarityAnalyzer.counterPolarity]) put on a target only our side can fill. */
@@ -3283,10 +3330,26 @@ object CardIntentAnalyzer {
     private fun grantsOnlyToOwnGroup(group: GroupFilter): Boolean =
         group.scope == Scope.Battlefield && group.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou
 
+    /** The helpful triggers [script]'s statics hand to each of our own creatures — "Ninjas you control have", "All Slivers have". */
+    private fun triggersGivenToOurCreatures(script: CardScript): List<TriggeredAbility> =
+        script.staticAbilities.filterIsInstance<GrantTriggeredAbility>()
+            .filter { grantsOnlyToOwnGroup(it.filter) || sharedWithCreatureType(it.filter) }
+            .map { it.ability }
+            .filter { TargetPolarityAnalyzer.grantedTriggerPolarity(it) == TargetPolarity.BENEFICIAL }
+
     private fun groupHitsYou(group: GroupFilter): Boolean =
         !opponentsOnly(group.baseFilter.controllerPredicate) && SynergyAxes.couldBeCreature(group.baseFilter)
 
-    /** "Creatures your opponents control", "creatures you don't control" (Plague Wind), and the like. */
+    /** "… an opponent controls" or "… you don't control": from our seat, both name the other side's permanents. */
+    internal fun someoneElses(predicate: ControllerPredicate?): Boolean =
+        predicate == ControllerPredicate.ControlledByOpponent ||
+            predicate is ControllerPredicate.Not && predicate.predicate == ControllerPredicate.ControlledByYou
+
+    /** [someoneElses], or the same of ownership: "… an opponent owns", "cards you don't own". */
+    internal fun someoneElsesOrOwned(predicate: ControllerPredicate?): Boolean =
+        someoneElses(predicate) || predicate == ControllerPredicate.OwnedByOpponent ||
+            predicate is ControllerPredicate.Not && predicate.predicate == ControllerPredicate.OwnedByYou
+
     /** Whether a filter with [predicate] only matches permanents an opponent controls. */
     internal fun opponentsOnly(predicate: ControllerPredicate?): Boolean = when (predicate) {
         ControllerPredicate.ControlledByOpponent,
@@ -5662,7 +5725,7 @@ object CardIntentAnalyzer {
         // Resurgent, Mirari's Wake, Mana Flare): every tap of a matching source makes extra mana — a
         // mana engine, [IntentTag.RAMP]. One that pumps only an opponent's lands is theirs.
         is AdditionalManaOnSourceTap ->
-            if (static.sourceFilter.controllerPredicate == ControllerPredicate.ControlledByOpponent) emptySet()
+            if (someoneElses(static.sourceFilter.controllerPredicate)) emptySet()
             else setOf(IntentTag.RAMP)
         // "Whenever enchanted land is tapped for mana, its controller adds an additional one mana of
         // any color" (Fertile Ground, Verdant Haven, Wild Growth): the Aura's polarity names our own
@@ -5671,7 +5734,7 @@ object CardIntentAnalyzer {
         // "If you tap a permanent for mana, it produces twice as much of that mana instead" (Mana
         // Reflection, Nyxbloom Ancient): every tap of ours makes more — a mana engine, as above.
         is com.wingedsheep.sdk.scripting.MultiplyManaOnSourceTap ->
-            if (static.sourceFilter.controllerPredicate == ControllerPredicate.ControlledByOpponent) emptySet()
+            if (someoneElses(static.sourceFilter.controllerPredicate)) emptySet()
             else setOf(IntentTag.RAMP)
         // "Enchanted creature has 'Whenever this creature deals combat damage to a player, you may
         // draw a card'" (Sixth Sense): a trigger handed to the host for good that serves whoever
@@ -6132,7 +6195,7 @@ object CardIntentAnalyzer {
         // is still read as protection on purpose: its controller builds around it. One aimed at the
         // opponents' spells alone would only blank our own counterspells, and reads nothing.
         is com.wingedsheep.sdk.scripting.GrantCantBeCountered ->
-            if (static.filter.controllerPredicate == ControllerPredicate.ControlledByOpponent) emptySet()
+            if (someoneElses(static.filter.controllerPredicate)) emptySet()
             else setOf(IntentTag.PROTECTION)
         // Every player's spells and permanents read the same color word. Their own colors stay put.
         com.wingedsheep.sdk.scripting.ChangeAllColorWordsToChosenColor -> setOf(IntentTag.SYMMETRIC_RULE)
@@ -6563,8 +6626,10 @@ object CardIntentAnalyzer {
             // Only a trigger that works from the battlefield is a reason to keep this permanent
             // alive: a graveyard-only self-return (Bloodghast) streams from the graveyard instead.
             val ownPile = stashesOwnCards(scripts)
+            // A lord handing such a trigger to each of our creatures (Opaline Sliver, Ingenious
+            // Infiltrator) is the engine itself: kill it and every one of them stops drawing.
             val repeatableDraw = !repeatableRemoval && !sacrificesItselfAtEndStep(scripts) && scripts.any { script ->
-                script.triggeredAbilities.any { trigger ->
+                (script.triggeredAbilities + triggersGivenToOurCreatures(script)).any { trigger ->
                     Zone.BATTLEFIELD in trigger.activeZones && canFireMoreThanOnce(trigger) && analyzeEffect(
                         trigger.effect,
                         trigger.allTargetRequirements,

@@ -101,7 +101,7 @@ val ArchdruidsCharm = card("Archdruid's Charm") {
                     "power to target creature you don't control."
             ) {
                 val yours = target(TargetFilter.Creature.youControl())
-                val theirs = target(TargetFilter.Creature.opponentControls())
+                val theirs = target(TargetFilter.Creature.youDontControl())
                 effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, yours) then
                     Effects.DealDamage(
                         amount = DynamicAmounts.powerOf(yours),

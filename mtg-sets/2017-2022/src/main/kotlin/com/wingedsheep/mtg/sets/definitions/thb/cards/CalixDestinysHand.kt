@@ -49,7 +49,7 @@ val CalixDestinysHand = card("Calix, Destiny's Hand") {
     }
 
     loyaltyAbility(-3) {
-        val victim = target(TargetFilter(GameObjectFilter.CreatureOrEnchantment.opponentControls()))
+        val victim = target(TargetFilter(GameObjectFilter.CreatureOrEnchantment.youDontControl()))
         val anchor = target(TargetFilter(GameObjectFilter.Enchantment.youControl()))
         effect = Effects.MoveUntilLeaves(victim, Zone.EXILE, anchor = anchor)
         description = "Exile target creature or enchantment you don't control until target enchantment " +

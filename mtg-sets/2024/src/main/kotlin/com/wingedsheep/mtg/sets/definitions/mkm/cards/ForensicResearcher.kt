@@ -44,7 +44,7 @@ val ForensicResearcher = card("Forensic Researcher") {
 
     activatedAbility {
         cost = Costs.Composite(Costs.Tap, Costs.CollectEvidence(3))
-        val creature = target(TargetFilter.Creature.opponentControls())
+        val creature = target(TargetFilter.Creature.youDontControl())
         effect = Effects.Tap(creature)
         description = "Tap target creature you don't control."
     }

@@ -16,7 +16,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *
  * "Choose one or both" is the mode *count* (`chooseCount = 2, minChooseCount = 1`, CR 700.2), not a
  * third "both" mode — same shape as Winterflame. "You don't control" is
- * [TargetFilter.CreatureOpponentControls], whose controller predicate is "controller isn't you".
+ * [TargetFilter.Creature.youDontControl()], whose controller predicate is "controller isn't you".
  * The blink half is Flicker of Fate's `Exile then Move(BATTLEFIELD)`; the move returns the card under
  * its owner's control, and a token that left the battlefield ceases to exist rather than returning.
  */
@@ -30,7 +30,7 @@ val SettleBeyondReality = card("Settle Beyond Reality") {
     spell {
         modal(chooseCount = 2, minChooseCount = 1) {
             mode("Exile target creature you don't control") {
-                val theirs = target(TargetFilter.CreatureOpponentControls)
+                val theirs = target(TargetFilter.Creature.youDontControl())
                 effect = Effects.Exile(theirs)
             }
             mode("Exile target creature you control, then return it to the battlefield under its owner's control") {

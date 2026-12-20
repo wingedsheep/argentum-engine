@@ -38,7 +38,7 @@ val Shacklegeist = card("Shacklegeist") {
 
     activatedAbility {
         cost = Costs.TapPermanents(2, GameObjectFilter.Permanent.withSubtype("Spirit"))
-        val creature = target(TargetFilter.Creature.opponentControls())
+        val creature = target(TargetFilter.Creature.youDontControl())
         effect = Effects.Tap(creature)
         description = "Tap two untapped Spirits you control: Tap target creature you don't control."
     }

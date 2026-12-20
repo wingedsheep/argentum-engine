@@ -25,7 +25,7 @@ val BiteDown = card("Bite Down") {
     oracleText = "Target creature you control deals damage equal to its power to target creature or planeswalker you don't control."
     spell {
         val t1 = target(TargetFilter.Creature.youControl())
-        val t2 = target(TargetFilter(GameObjectFilter.CreatureOrPlaneswalker.opponentControls()))
+        val t2 = target(TargetFilter(GameObjectFilter.CreatureOrPlaneswalker.youDontControl()))
         effect = Effects.DealDamage(DynamicAmounts.powerOf(t1), t2, damageSource = t1)
     }
     metadata {

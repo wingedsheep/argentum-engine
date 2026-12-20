@@ -378,7 +378,7 @@ class DeathAndLeaveTriggerDetector(
                     // Observer shape (Shelob): any source that dealt damage to the dying creature this
                     // turn must match the filter, evaluated against its last-known state when it dealt
                     // the damage (CR 608.2h). "you control" resolves to the trigger's controller.
-                    (event.lastKnown?.damageSources ?: emptySet()).any { it.matches(sourceFilter, entry.controllerId) }
+                    (event.lastKnown?.damageSources ?: emptySet()).any { it.matches(sourceFilter, entry.controllerId, state) }
                 }
                 // "another creature": never fire for the source observing its own death.
                 if (fires && ability.binding == com.wingedsheep.sdk.scripting.TriggerBinding.ANY &&

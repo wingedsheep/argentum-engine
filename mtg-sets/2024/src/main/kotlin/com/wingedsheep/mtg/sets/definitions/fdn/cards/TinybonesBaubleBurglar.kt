@@ -67,7 +67,7 @@ val TinybonesBaubleBurglar = card("Tinybones, Bauble Burglar") {
 
     staticAbility {
         ability = MayPlayCardsFromExile(
-            filter = GameObjectFilter.Any.ownedByOpponent().withCounter(CounterType.STASH),
+            filter = GameObjectFilter.Any.youDontOwn().withCounter(CounterType.STASH),
             condition = Conditions.IsYourTurn,
             withAnyManaType = true,
         )

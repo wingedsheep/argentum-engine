@@ -27,8 +27,8 @@ import com.wingedsheep.sdk.core.Step
  * the number of outlaws you control. Until end of turn, you may cast spells from among those cards,
  * and mana of any type can be spent to cast those spells.
  *
- * The type-grant uses [GrantAdditionalTypesToGroup] over a "you control but an opponent owns"
- * filter (`ControlledByYou` AND `OwnedByOpponent`). The upkeep theft gathers the top X (X =
+ * The type-grant uses [GrantAdditionalTypesToGroup] over a "you control but don't own"
+ * filter (`ControlledByYou` AND `Not(OwnedByYou)`), so a teammate's creature counts too. The upkeep theft gathers the top X (X =
  * outlaws you control, [Filters.OutlawCreature]) from the targeted opponent's library, moves them
  * to exile, and grants a may-play-from-exile permission with `withAnyManaType = true` expiring at
  * end of turn — the same primitive Cruelclaw's Heist uses for "mana of any type can be spent".
@@ -52,7 +52,7 @@ val LaughingJasperFlint = card("Laughing Jasper Flint") {
                     ControllerPredicate.And(
                         listOf(
                             ControllerPredicate.ControlledByYou,
-                            ControllerPredicate.OwnedByOpponent,
+                            ControllerPredicate.Not(ControllerPredicate.OwnedByYou),
                         )
                     )
                 )

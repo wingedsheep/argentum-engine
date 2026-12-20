@@ -69,7 +69,7 @@ private val TheGrandEvolution = card("The Grand Evolution") {
         effect = Effects.GrantActivatedAbilityToGroup(
             ability = grantedActivatedAbility {
                 cost = Costs.Mana("{1}")
-                val victim = target(TargetFilter.CreatureOpponentControls)
+                val victim = target(TargetFilter.Creature.youDontControl())
                 effect = Effects.Fight(EffectTarget.Self, victim)
                 description = "This creature fights target creature you don't control."
             },

@@ -42,10 +42,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  *
  * The stun counters go on a *subset* of the chosen targets, not all of them — [ForEachTargetEffect]
  * walks the targets and a [Gate.WhenCondition] per iteration tests that target's controller, so your
- * own creatures get tapped but not stunned. Note this reads "creatures you **don't** control" while
- * the filter says `opponentControls()`: the two coincide in every format the engine currently plays,
- * and the SDK's [GameObjectFilter] controller axis has no "not you" predicate. The distinction would
- * only bite in Two-Headed Giant, where a teammate's creature is neither yours nor an opponent's.
+ * own creatures get tapped but not stunned.
  *
  * The stun counter itself carries its behavior (CR 122.1i / 701.22) — the counter is inherent, so
  * nothing here needs to model the skipped untap.
@@ -73,7 +70,7 @@ val LostInTheMaze = card("Lost in the Maze") {
             Effects.ForEachTarget(
                 Effects.If(
                     condition = Conditions.TargetMatchesFilter(
-                            GameObjectFilter.Creature.opponentControls()
+                            GameObjectFilter.Creature.youDontControl()
                         ),
                     then = Effects.AddCounters(
                         CounterType.STUN,

@@ -45,7 +45,7 @@ val BuriedInTheGarden = card("Buried in the Garden") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        val exiled = target(TargetFilter.NonlandPermanentOpponentControls)
+        val exiled = target(TargetFilter.NonlandPermanent.youDontControl())
         effect = Effects.ExileUntilLeaves(exiled)
         description = "When this Aura enters, exile target nonland permanent you don't control " +
             "until this Aura leaves the battlefield."

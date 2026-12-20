@@ -59,7 +59,7 @@ val AnzragsRampage = card("Anzrag's Rampage") {
         effect = Effects.Pipeline {
             // "Destroy all artifacts you don't control," — these land in graveyards before X is
             // read, so they count toward it.
-            val theirArtifacts = gather(GameObjectFilter.Artifact.opponentControls())
+            val theirArtifacts = gather(GameObjectFilter.Artifact.youDontControl())
             destroy(theirArtifacts)
 
             // "then exile the top X cards of your library, where X is …"

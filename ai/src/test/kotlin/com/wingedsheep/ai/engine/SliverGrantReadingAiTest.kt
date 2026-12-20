@@ -43,6 +43,15 @@ class SliverGrantReadingAiTest : ScenarioTestBase() {
             tags("Dionus, Elvish Archdruid") shouldContain IntentTag.COMBAT_ENHANCEMENT
         }
 
+        test("a lord that gives our creatures a repeatable draw is worth more in play than its body") {
+            fun prior(name: String) = CardIntentAnalyzer.analyzeInPlay(card(name)).staticPriorValue
+            val body = prior("Grizzly Bears")
+            prior("Opaline Sliver") shouldBe body + 1.0
+            prior("Ingenious Infiltrator") shouldBe body + 1.0
+            withClue("the same trigger printed on one creature") { prior("Warden of the Woods") shouldBe body + 1.0 }
+            withClue("a draw each Sliver makes only as it enters is spent") { prior("Dormant Sliver") shouldBe body }
+        }
+
         test("a card that only changes its own colors or one host's type rewrites nothing board-wide") {
             tags("Ghostfire") shouldNotContain IntentTag.RECOLOR
             tags("Angelic Armaments") shouldNotContain IntentTag.TRIBAL_ENABLER

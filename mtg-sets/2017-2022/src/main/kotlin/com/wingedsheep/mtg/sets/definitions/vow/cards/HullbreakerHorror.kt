@@ -43,7 +43,7 @@ val HullbreakerHorror = card("Hullbreaker Horror") {
             modes = listOf(
                 Mode.withTarget(
                     Effects.ReturnSpellToOwnersHand(),
-                    TargetObject(filter = TargetFilter.SpellOnStack.opponentControls()),
+                    TargetObject(filter = TargetFilter.SpellOnStack.youDontControl()),
                     "Return target spell you don't control to its owner's hand"
                 ),
                 mode("Return target nonland permanent to its owner's hand") {

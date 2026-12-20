@@ -10,12 +10,12 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 
 /**
- * Detects whether a spell or ability constitutes a crime per Outlaws of Thunder Junction.
+ * Detects whether a spell or ability constitutes a crime (CR 700.13).
  *
  * A player commits a crime as they cast a spell, activate an ability, or put a triggered
  * ability on the stack that targets at least one opponent, at least one permanent, spell,
  * or ability an opponent controls, and/or at least one card in an opponent's graveyard.
- * (Targeting your own stuff is not a crime.) A single spell or ability commits at most
+ * (Targeting your own stuff, or a teammate's, is not a crime.) A single spell or ability commits at most
  * one crime regardless of how many qualifying targets it has.
  */
 object CrimeDetector {
@@ -27,16 +27,16 @@ object CrimeDetector {
 
     private fun isCrimeTarget(state: GameState, controllerId: EntityId, target: ChosenTarget): Boolean =
         when (target) {
-            is ChosenTarget.Player -> target.playerId != controllerId
+            is ChosenTarget.Player -> state.areOpponents(target.playerId, controllerId)
             is ChosenTarget.Permanent -> {
                 val targetController = state.projectedState.getController(target.entityId)
-                targetController != null && targetController != controllerId
+                targetController != null && state.areOpponents(targetController, controllerId)
             }
             is ChosenTarget.Spell -> {
                 val stackController = stackEntityController(state, target.spellEntityId)
-                stackController != null && stackController != controllerId
+                stackController != null && state.areOpponents(stackController, controllerId)
             }
-            is ChosenTarget.Card -> target.zone == Zone.GRAVEYARD && target.ownerId != controllerId
+            is ChosenTarget.Card -> target.zone == Zone.GRAVEYARD && state.areOpponents(target.ownerId, controllerId)
         }
 
     private fun stackEntityController(state: GameState, entityId: EntityId): EntityId? {

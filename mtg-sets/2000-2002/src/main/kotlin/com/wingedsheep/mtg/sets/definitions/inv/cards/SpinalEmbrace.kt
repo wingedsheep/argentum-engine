@@ -36,7 +36,7 @@ val SpinalEmbrace = card("Spinal Embrace") {
 
     spell {
         castOnlyDuring(Phase.COMBAT)
-        val t = target(TargetFilter.CreatureOpponentControls)
+        val t = target(TargetFilter.Creature.youDontControl())
         effect = Effects.Untap(t) then
             Effects.GainControl(t, Duration.Permanent) then
             Effects.GrantKeyword(Keyword.HASTE, t, Duration.EndOfTurn) then

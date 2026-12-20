@@ -1624,7 +1624,7 @@ class TriggerDetector(
                 val damageSources = event.lastKnown?.damageSources ?: return false
                 val sourceFilter = specEvent.sourceFilter
                 damageSources.any {
-                    it.dealtBy(watched, watchedObject) && (sourceFilter == null || it.matches(sourceFilter, controllerId))
+                    it.dealtBy(watched, watchedObject) && (sourceFilter == null || it.matches(sourceFilter, controllerId, state))
                 } && matcher.matchesZoneChangeTrigger(
                     com.wingedsheep.sdk.scripting.EventPattern.ZoneChangeEvent(
                         filter = specEvent.dyingFilter ?: com.wingedsheep.sdk.scripting.GameObjectFilter.Creature,
@@ -3319,7 +3319,7 @@ class TriggerDetector(
                 // ignores it.
                 val matchingIds = exiled.filter { event ->
                     event.fromZone in trigger.fromZones &&
-                        exileBatchOwnershipMatches(event, trigger.filter, entry.controllerId) &&
+                        exileBatchOwnershipMatches(state, event, trigger.filter, entry.controllerId) &&
                         cardMatchesGraveyardBatchFilter(
                             state = state,
                             entityId = event.entityId,
@@ -3354,6 +3354,7 @@ class TriggerDetector(
      * the same way [cardMatchesGraveyardBatchFilter] treats card predicates it doesn't model.
      */
     private fun exileBatchOwnershipMatches(
+        state: GameState,
         event: ZoneChangeEvent,
         filter: GameObjectFilter,
         observerId: EntityId
@@ -3365,7 +3366,7 @@ class TriggerDetector(
         }
         return when (filter.controllerPredicate) {
             ControllerPredicate.ControlledByYou -> holderId == observerId
-            ControllerPredicate.ControlledByOpponent -> holderId != observerId
+            ControllerPredicate.ControlledByOpponent -> state.areOpponents(holderId, observerId)
             else -> true
         }
     }

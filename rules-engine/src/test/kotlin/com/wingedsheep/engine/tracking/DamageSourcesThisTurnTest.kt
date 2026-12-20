@@ -3,6 +3,7 @@ package com.wingedsheep.engine.tracking
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.DamageSourceLki
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.DamageReceivedSourcesThisTurnComponent
@@ -66,8 +67,8 @@ class DamageSourcesThisTurnTest : ScenarioTestBase() {
             val record = DamageReceivedSourcesThisTurnComponent().adding(asPirate, true).adding(asOther, true).adding(asPirate, true)
 
             record.combatSources.size shouldBe 2
-            record.countMatching(pirates, you, combatOnly = true) shouldBe 1
-            record.countMatching(GameObjectFilter.Creature, you, combatOnly = true) shouldBe 1
+            record.countMatching(pirates, you, combatOnly = true, GameState()) shouldBe 1
+            record.countMatching(GameObjectFilter.Creature, you, combatOnly = true, GameState()) shouldBe 1
         }
 
         test("each distinct Pirate that connects counts; a non-Pirate doesn't") {

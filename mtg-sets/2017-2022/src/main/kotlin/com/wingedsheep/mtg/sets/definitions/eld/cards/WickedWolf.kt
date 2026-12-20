@@ -37,7 +37,7 @@ val WickedWolf = card("Wicked Wolf") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        val foe = target(TargetFilter.CreatureOpponentControls, optional = true)
+        val foe = target(TargetFilter.Creature.youDontControl(), optional = true)
         effect = Effects.Fight(EffectTarget.Self, foe)
         description = "When this creature enters, it fights up to one target creature you don't control."
     }

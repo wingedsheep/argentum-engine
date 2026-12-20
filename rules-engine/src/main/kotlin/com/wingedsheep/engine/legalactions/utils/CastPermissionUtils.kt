@@ -464,7 +464,7 @@ class CastPermissionUtils(
     ): Boolean =
         when (affected) {
             is Player.You -> castingPlayerId == controllerId
-            is Player.EachOpponent -> castingPlayerId != controllerId
+            is Player.EachOpponent -> state.areOpponents(castingPlayerId, controllerId)
             is Player.EnchantedPlayer ->
                 TargetResolutionUtils.enchantedPlayer(sourcePermanentId, state) == castingPlayerId
             // The player the source creature is attacking (a planeswalker's controller, a battle's

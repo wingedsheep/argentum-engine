@@ -28,7 +28,7 @@ val HorrificAssault = card("Horrific Assault") {
 
     spell {
         val myCreature = target(TargetFilter.CreatureYouControl)
-        val theirTarget = target(TargetFilter(GameObjectFilter.CreatureOrPlaneswalker.opponentControls()))
+        val theirTarget = target(TargetFilter(GameObjectFilter.CreatureOrPlaneswalker.youDontControl()))
         effect = Effects.DealDamage(
             amount = DynamicAmounts.powerOf(myCreature),
             target = theirTarget,

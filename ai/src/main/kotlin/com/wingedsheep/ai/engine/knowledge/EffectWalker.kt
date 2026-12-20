@@ -50,7 +50,6 @@ import com.wingedsheep.sdk.scripting.effects.SelectFromCollectionEffect
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
-import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -318,7 +317,7 @@ object EffectWalker {
             is EventPattern.BlockEvent -> pattern.filter.takeUnless { pattern.batch }
             else -> null
         } ?: return false
-        return filter.controllerPredicate == ControllerPredicate.ControlledByOpponent ||
+        return CardIntentAnalyzer.someoneElses(filter.controllerPredicate) ||
             (trigger.trigger is EventPattern.AttackEvent &&
                 StatePredicate.IsAttackingYouOrYourPlaneswalkers in filter.statePredicates)
     }

@@ -522,7 +522,7 @@ class CostCalculator(
                 // from one of the named zones, and the card must match the filter.
                 if (fromZone == null || fromZone !in target.zones) return false
                 val sourceController = modifierController(state, sourceId) ?: return false
-                if (sourceController == casterId) return false
+                if (!state.areOpponents(sourceController, casterId)) return false
                 matchesCardDefinition(cardDef, target.filter, sourceId, state, state.projectedState, manaValue, spellColors)
             }
             is SpellCostTarget.YouCastFromZones -> {
@@ -572,7 +572,7 @@ class CostCalculator(
         spellColors: Set<Color> = cardDef.colors,
     ): Boolean {
         val sourceController = modifierController(state, sourceId) ?: return false
-        if (sourceController == casterId) return false
+        if (!state.areOpponents(sourceController, casterId)) return false
         return matchesCardDefinition(cardDef, target.filter, sourceId, state, state.projectedState, manaValue, spellColors)
     }
 
@@ -592,7 +592,7 @@ class CostCalculator(
     ): Boolean {
         if (chosenTargets.isEmpty()) return false
         val sourceController = modifierController(state, sourceId) ?: return false
-        if (sourceController == casterId) return false
+        if (!state.areOpponents(sourceController, casterId)) return false
         val protectedPlayer = when (val player = target.targetPlayer) {
             null -> null
             Player.You -> sourceController

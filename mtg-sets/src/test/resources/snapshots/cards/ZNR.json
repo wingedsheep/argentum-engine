@@ -15198,7 +15198,21 @@
                     "type": "TargetObject",
                     "optional": true,
                     "filter": {
-                        "baseFilter": "nonland permanent nontoken mv<=4 ctrl:opponent"
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsNonland",
+                                "IsPermanent",
+                                "IsNontoken",
+                                {
+                                    "type": "ManaValueAtMost",
+                                    "max": 4
+                                }
+                            ],
+                            "controllerPredicate": {
+                                "type": "ControllerNot",
+                                "predicate": "ControlledByYou"
+                            }
+                        }
                     },
                     "id": "t0"
                 }

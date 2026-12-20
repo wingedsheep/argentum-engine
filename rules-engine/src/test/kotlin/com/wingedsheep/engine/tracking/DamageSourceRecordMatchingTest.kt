@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.tracking
 
+import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.DamageSourceLki
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Subtype
@@ -19,6 +20,7 @@ class DamageSourceRecordMatchingTest : FunSpec({
 
     val you = EntityId("you")
     val opponent = EntityId("opponent")
+    val state = GameState()
 
     val bolt = DamageSourceLki(
         sourceControllerId = you,
@@ -44,30 +46,31 @@ class DamageSourceRecordMatchingTest : FunSpec({
         ).youControl()
 
     test("an instant or sorcery source matches a spell filter, read relative to you") {
-        bolt.matches(GameObjectFilter.InstantOrSorcery.youControl(), you) shouldBe true
-        bolt.matches(GameObjectFilter.InstantOrSorcery.youControl(), opponent) shouldBe false
-        bolt.matches(GameObjectFilter.Creature, you) shouldBe false
+        bolt.matches(GameObjectFilter.InstantOrSorcery.youControl(), you, state) shouldBe true
+        bolt.matches(GameObjectFilter.InstantOrSorcery.youControl(), opponent, state) shouldBe false
+        bolt.matches(GameObjectFilter.InstantOrSorcery.opponentControls(), opponent, state) shouldBe true
+        bolt.matches(GameObjectFilter.Creature, you, state) shouldBe false
     }
 
     test("a subtype-or-spell union matches each branch and nothing else") {
-        bolt.matches(giantWizardOrSpell, you) shouldBe true
-        giant.matches(giantWizardOrSpell, you) shouldBe true
-        bear.matches(giantWizardOrSpell, you) shouldBe false
+        bolt.matches(giantWizardOrSpell, you, state) shouldBe true
+        giant.matches(giantWizardOrSpell, you, state) shouldBe true
+        bear.matches(giantWizardOrSpell, you, state) shouldBe false
     }
 
     test("a multi-predicate branch of an or union is matched whole") {
         val giantCreatureOrSpell = GameObjectFilter.Creature.withSubtype("Giant") or GameObjectFilter.InstantOrSorcery
-        giant.matches(giantCreatureOrSpell, you) shouldBe true
-        bear.matches(giantCreatureOrSpell, you) shouldBe false
-        bolt.matches(giantCreatureOrSpell, you) shouldBe true
+        giant.matches(giantCreatureOrSpell, you, state) shouldBe true
+        bear.matches(giantCreatureOrSpell, you, state) shouldBe false
+        bolt.matches(giantCreatureOrSpell, you, state) shouldBe true
     }
 
     test("a record written before card types were kept never matches a spell filter") {
         DamageSourceLki(sourceControllerId = you, sourceWasCreature = false)
-            .matches(GameObjectFilter.InstantOrSorcery, you) shouldBe false
+            .matches(GameObjectFilter.InstantOrSorcery, you, state) shouldBe false
     }
 
     test("predicates the record can't answer fail closed") {
-        bolt.matches(GameObjectFilter.Any.tapped(), you) shouldBe false
+        bolt.matches(GameObjectFilter.Any.tapped(), you, state) shouldBe false
     }
 })

@@ -24,7 +24,7 @@ val PrimalMight = card("Primal Might") {
     oracleText = "Target creature you control gets +X/+X until end of turn. Then it fights up to one target creature you don't control. (Each deals damage equal to its power to the other.)"
     spell {
         val t1 = target(TargetFilter.Creature.youControl())
-        val t2 = target(TargetFilter.CreatureOpponentControls, optional = true)
+        val t2 = target(TargetFilter.Creature.youDontControl(), optional = true)
         effect = Effects.ModifyStats(DynamicAmounts.xValue(), DynamicAmounts.xValue(), t1) then
             Effects.Fight(t1, t2)
     }

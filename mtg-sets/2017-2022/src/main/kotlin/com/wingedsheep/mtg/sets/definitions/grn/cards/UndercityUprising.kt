@@ -23,7 +23,7 @@ val UndercityUprising = card("Undercity Uprising") {
 
     spell {
         val yourCreature = target(TargetFilter.CreatureYouControl)
-        val theirCreature = target(TargetFilter.CreatureOpponentControls)
+        val theirCreature = target(TargetFilter.Creature.youDontControl())
         // The deathtouch grant lands first, so the fighting creature you control has deathtouch
         // when it deals its fight damage.
         effect = Patterns.Group.grantKeywordToAll(Keyword.DEATHTOUCH, Filters.Group.creaturesYouControl) then

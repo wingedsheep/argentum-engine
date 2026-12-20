@@ -24,7 +24,7 @@ val PeelFromReality = card("Peel from Reality") {
 
     spell {
         val yours = target(TargetFilter.CreatureYouControl)
-        val theirs = target(TargetFilter.CreatureOpponentControls)
+        val theirs = target(TargetFilter.Creature.youDontControl())
         effect = Effects.ReturnToHand(yours) then Effects.ReturnToHand(theirs)
     }
 

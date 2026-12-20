@@ -7238,7 +7238,11 @@ non-object shapes are the `Targets.*` presets.
 each and keeps the receiver's type (`TargetFilter.Creature.tapped()` is still a `TargetFilter`). The
 builders only append a predicate, through the three primitives `withCardPredicate`,
 `withStatePredicate` and `withControllerPredicate`; wrapper-specific operations (`other()`, `inZone`,
-`or`/`anyOf`, scopes) stay on their own type. Common ones: `.youControl()`, `.opponentControls()`,
+`or`/`anyOf`, scopes) stay on their own type. "An opponent" (`.opponentControls()`,
+`.ownedByOpponent()`, a trigger's `byOpponent`, ward, crimes) is never a teammate (CR 102.3): the engine
+asks `GameState.areOpponents`, not `controller != you`. "… you don't control / own" is wider, a
+teammate's included: `.youDontControl()`, `.youDontOwn()`. Use the one the card prints.
+Common ones: `.youControl()`, `.opponentControls()`, `.youDontControl()`,
 `.withSubtype(...)`, `.notSubtype(...)` (the negation — "target non-Faerie spell", Faerie Trickery; `CardPredicate.NotSubtype`,
 so a changeling object *has* every creature type and is correctly excluded),
 `.withKeyword(...)`, `.withColor(...)`, `.tapped()`, `.untapped()`, `.power(n)`, `.powerAtLeast(n)`, `.powerAtMost(n)`,

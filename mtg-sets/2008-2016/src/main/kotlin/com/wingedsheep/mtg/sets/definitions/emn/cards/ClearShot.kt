@@ -24,7 +24,7 @@ val ClearShot = card("Clear Shot") {
     oracleText = "Target creature you control gets +1/+1 until end of turn. It deals damage equal to its power to target creature you don't control."
     spell {
         val t1 = target(TargetFilter.Creature.youControl())
-        val t2 = target(TargetFilter.Creature.opponentControls())
+        val t2 = target(TargetFilter.Creature.youDontControl())
         effect = Effects.ModifyStats(1, 1, t1) then
             Effects.DealDamage(DynamicAmounts.powerOf(t1), t2, damageSource = t1)
     }

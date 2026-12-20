@@ -48,7 +48,7 @@ val GracefulTakedown = card("Graceful Takedown") {
         "control."
 
     spell {
-        val victim = target(TargetFilter.CreatureOpponentControls)
+        val victim = target(TargetFilter.Creature.youDontControl())
         target(TargetOther(TargetObject(filter = TargetFilter.CreatureYouControl, optional = true)))
         target(TargetOther(
                 TargetObject(filter = TargetFilter.CreatureYouControl.enchanted(), unlimited = true)

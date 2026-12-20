@@ -39,7 +39,7 @@ val KraulHarpooner = card("Kraul Harpooner") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        val flier = target(TargetFilter.CreatureOpponentControls.withKeyword(Keyword.FLYING), optional = true)
+        val flier = target(TargetFilter.Creature.youDontControl().withKeyword(Keyword.FLYING), optional = true)
         effect = Effects.ModifyStats(
             DynamicAmounts.creatureCardsInYourGraveyard(),
             DynamicAmounts.fixed(0),

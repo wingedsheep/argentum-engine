@@ -26,7 +26,7 @@ val TemurCharm = card("Temur Charm") {
         modal(chooseCount = 1) {
             mode("Target creature you control gets +1/+1 until end of turn. It fights target creature you don't control") {
                 val yourCreature = target(TargetFilter(GameObjectFilter.Creature.youControl()))
-                val theirCreature = target(TargetFilter(GameObjectFilter.Creature.opponentControls()))
+                val theirCreature = target(TargetFilter(GameObjectFilter.Creature.youDontControl()))
                 effect = Effects.ModifyStats(1, 1, yourCreature) then
                     Effects.Fight(yourCreature, theirCreature)
             }

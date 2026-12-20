@@ -27,7 +27,7 @@ val DecisiveDenial = card("Decisive Denial") {
         modal(chooseCount = 1) {
             mode("Target creature you control fights target creature you don't control") {
                 val yourCreature = target(TargetFilter(GameObjectFilter.Creature.youControl()))
-                val theirCreature = target(TargetFilter(GameObjectFilter.Creature.opponentControls()))
+                val theirCreature = target(TargetFilter(GameObjectFilter.Creature.youDontControl()))
                 effect = Effects.Fight(yourCreature, theirCreature)
             }
             mode("Counter target noncreature spell unless its controller pays {3}") {

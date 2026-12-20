@@ -50,8 +50,6 @@ private const val SLUG_TOKEN_IMAGE =
  *    creature came from the battlefield, so the counter is still visible even though the entity is
  *    already gone. A slimed creature that dies *because* Toxrill shrank it to zero toughness is the
  *    common case, and it works for exactly this reason.
- *  - **"Creatures you don't control"** is the corpus's `opponentControls()` (Wolf Strike, and every
- *    other VOW card with that wording).
  *  - **`Costs.Sacrifice`, not `SacrificeAnother`**: Toxrill is himself a Slug, so he is a legal
  *    sacrifice for his own ability.
  */
@@ -72,7 +70,7 @@ val ToxrillTheCorrosive = card("Toxrill, the Corrosive") {
     triggeredAbility {
         trigger = Triggers.anyPlayer.beginningOf(Step.END)
         effect = Effects.ForEachInGroup(
-            GroupFilter.AllCreaturesOpponentsControl,
+            GroupFilter(GameObjectFilter.Creature.youDontControl()),
             Effects.AddCounters(CounterType.SLIME, 1, EffectTarget.IterationEntity)
         )
         description = "At the beginning of each end step, put a slime counter on each creature " +
@@ -84,7 +82,7 @@ val ToxrillTheCorrosive = card("Toxrill, the Corrosive") {
         // Re-evaluated per affected creature: AffectedEntity is *that* creature, not Toxrill.
         val slimeOnIt = -DynamicAmounts.countersOn(EffectTarget.AffectedEntity, CounterType.SLIME)
         ability = GrantDynamicStats(
-            filter = GroupFilter.AllCreaturesOpponentsControl,
+            filter = GroupFilter(GameObjectFilter.Creature.youDontControl()),
             powerBonus = slimeOnIt,
             toughnessBonus = slimeOnIt
         )
@@ -93,7 +91,7 @@ val ToxrillTheCorrosive = card("Toxrill, the Corrosive") {
     // Whenever a creature you don't control with a slime counter on it dies, create a 1/1 black
     // Slug creature token.
     triggeredAbility {
-        trigger = Triggers.a(GameObjectFilter.Creature.opponentControls().withCounter(CounterType.SLIME)).dies()
+        trigger = Triggers.a(GameObjectFilter.Creature.youDontControl().withCounter(CounterType.SLIME)).dies()
         effect = Effects.CreateToken(
             power = 1,
             toughness = 1,
