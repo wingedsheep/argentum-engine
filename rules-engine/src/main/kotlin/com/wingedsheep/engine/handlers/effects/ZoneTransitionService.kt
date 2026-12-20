@@ -767,10 +767,9 @@ class ZoneTransitionService(
                 newState = newState.updateEntity(entityId) { c -> c.without<FaceDownComponent>() }
             }
             // The "which zone was this exiled from" stamp is only meaningful while the object is
-            // actually in exile, so drop it on the way out. Two exits reuse the entity id and
-            // don't come through here — StackResolver's cast-from-exile and
-            // ReturnOneFromLinkedExileExecutor — and each clears it itself. An exile → exile move
-            // (CR 406.7) re-stamps it below.
+            // actually in exile, so drop it on the way out. One exit reuses the entity id and
+            // doesn't come through here — StackResolver's cast-from-exile — and clears it itself.
+            // An exile → exile move (CR 406.7) re-stamps it below.
             if (entityContainer != null &&
                 entityContainer.has<com.wingedsheep.engine.state.components.identity.ExiledFromZoneComponent>()
             ) {
@@ -781,8 +780,8 @@ class ZoneTransitionService(
             // A look grant ("you may look at that card for as long as it remains exiled", or a
             // latched "you may look at cards exiled with this") lasts only while the card stays
             // exiled; the entity id is reused, so a later face-down exile must not inherit it
-            // (CR 400.7). The non-ZoneTransition exits above (cast from exile, linked-exile
-            // return, meld) strip it themselves; an exile → exile move is a new object too.
+            // (CR 400.7). The non-ZoneTransition exits above (cast from exile, meld)
+            // strip it themselves; an exile → exile move is a new object too.
             if (entityContainer != null && entityContainer.has<com.wingedsheep.engine.state.components.identity.MayLookAtInExileComponent>()) {
                 newState = newState.updateEntity(entityId) { c -> c.without<com.wingedsheep.engine.state.components.identity.MayLookAtInExileComponent>() }
             }
@@ -1290,7 +1289,7 @@ class ZoneTransitionService(
                         // battlefield-to-battlefield redirect isn't an entry.
                         if (fromZone != Zone.BATTLEFIELD) {
                             newState = EntryRiderReplacements.queueOnEnterRun(
-                                newState, entityId, destControllerId, enteringDef, cardRegistry, predicateEvaluator)
+                                newState, entityId, cardRegistry, predicateEvaluator)
                         }
                     }
                 }

@@ -904,6 +904,13 @@ class ModalAndCloneContinuationResumer(
             }
         }
 
+        // Likewise the copied land's own "as this enters, …": a Vesuva copying a reveal land asks for
+        // the reveal.
+        if (copyApplied) {
+            newState = com.wingedsheep.engine.handlers.effects.EntryRiderReplacements
+                .queueOnEnterRun(newState, entityId, services.cardRegistry, services.predicateEvaluator)
+        }
+
         // Emit the entry event now that the final (copied) identity is in place — this is the
         // single ZoneChangeEvent the client sees for this land play (PlayLandHandler deliberately
         // does not carry one), so it carries the copied name and `copyOfOriginalName`. It also
@@ -1286,6 +1293,15 @@ class ModalAndCloneContinuationResumer(
         )?.let { chosen ->
             newState = com.wingedsheep.engine.handlers.effects.ChosenEntryController
                 .enterUnder(newState, entityId, chosen)
+        }
+
+        // Its own "as this enters, …" clause, which can read the choice (a token copy of Grifter's
+        // Blade attaches to the creature just chosen). Only for an entry this resumer finishes: a
+        // token, or a played land that became a copy. A land played as itself and a card the zone
+        // pipeline moved have dealt with theirs already.
+        if (continuation.fromZone == null || continuation.copyOfOriginalName != null) {
+            newState = com.wingedsheep.engine.handlers.effects.EntryRiderReplacements
+                .queueOnEnterRun(newState, entityId, services.cardRegistry, services.predicateEvaluator)
         }
 
         // Emit the entry event, so the permanent's enters triggers (landfall, "when ~ enters") fire
@@ -1731,7 +1747,8 @@ class ModalAndCloneContinuationResumer(
             state, services.zones, continuation.controllerId, response.selectedCards
         )
 
-        val minted = com.wingedsheep.engine.handlers.effects.token.TokenFromDefinition.mint(
+        val minted = com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.finishEntries(
+            com.wingedsheep.engine.handlers.effects.token.TokenFromDefinition.mint(
             state = devour.state,
             cardDef = cardDef,
             controllerId = continuation.controllerId,
@@ -1741,7 +1758,7 @@ class ModalAndCloneContinuationResumer(
             ),
             devoured = devour.devoured,
             predicateEvaluator = services.predicateEvaluator
-        ).toExecutionResult()
+        ), group = null, services.cardRegistry, services.predicateEvaluator).toExecutionResult()
 
         // The mint can pause again (a devour creature that also has an as-enters choice); carry the
         // sacrifice events across that pause so they are not lost.
@@ -1871,14 +1888,15 @@ class ModalAndCloneContinuationResumer(
             amountEvaluator = dynamicAmountEvaluator,
             targetFinder = services.targetFinder
         )
-        val created = com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.stamp(executor.createTokens(
+        val created = com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.finishEntries(executor.createTokens(
             state = state,
             effect = continuation.effect,
             context = continuation.context,
             controllerId = continuation.controllerId,
             count = 1,
             auraHostId = hostId,
-        ), com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.group(continuation.context))
+        ), com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.group(continuation.context),
+            services.cardRegistry, services.predicateEvaluator)
 
         val remaining = continuation.remaining - 1
         if (remaining <= 0) {

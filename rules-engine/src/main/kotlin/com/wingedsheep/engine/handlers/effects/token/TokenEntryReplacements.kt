@@ -25,7 +25,8 @@ import com.wingedsheep.sdk.scripting.EntersWithChoice
  * copied card's abilities, so a token copy must still run the copied card's "enters with counters"
  * (CR 614.1c) and "as this enters, choose …" (CR 614.12) replacements, plus any **granted** riot
  * (CR 702.136 / 702.136b — each granted instance is a separate choice) from a lord such as
- * Spider-Punk.
+ * Spider-Punk. The generic "as this enters, …" ([com.wingedsheep.sdk.scripting.OnEnterRun]) is not
+ * this object's: [TokenEntryGroups.finishEntries] queues it for the whole instruction at once.
  *
  * Counters are applied inline by the caller through
  * [com.wingedsheep.engine.handlers.effects.EntersWithReplacements.applyOnEntry] (non-pausing). The

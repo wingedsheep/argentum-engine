@@ -18180,8 +18180,7 @@ answer it and would silently return `false`.
   equal to the number of Forests sacrificed as it entered" is
   `replacementEffect(OnEnterRun(Effects.SacrificeAnyNumber(Land.withSubtype(FOREST).untapped()) then
   Effects.RecordValueAsEntered(DynamicAmounts.permanentsSacrificedThisWay())))` with the same
-  `dynamicStats(...)` read. Because it rides `OnEnterRun`, it runs on that replacement's entry paths:
-  every entry except a token's.
+  `dynamicStats(...)` read. Because it rides `OnEnterRun`, it runs on every entry path.
   **Why not a pipeline variable or a counter:** `VariableReference` dies with the resolution that set
   it, and a CDA is consulted during layer projection long afterwards; a counter is visible, removable
   game state, while this is a fixed fact about how the permanent entered. It is stored as its own
@@ -22154,17 +22153,17 @@ The priority groups are (CR 616.1a–f):
   executes via the normal effect-executor pipeline at entry time (so `EffectTarget.Self` resolves to
   the entering permanent) and may pause for player input. Compose with atomic pausable effects like
   `Effects.MayRevealCardFromHand` to build SOI shadow lands or other "as ~ enters" choices.
-  It runs on every entry except a token's: a land played, a permanent spell resolving, and any
+  It runs on every entry: a land played (as itself or as a copy), a permanent spell resolving, any
   permanent an effect moves onto the battlefield — one card or a batch (reanimation, blink, a library
-  search, Living End), Auras included. Effect-moved entries queue it as a replacement rider
+  search, Living End), Auras included — and every token created, so a token copy runs the copied
+  card's clause (CR 707.5) with X = 0. Effect-moved entries and tokens queue it as a replacement rider
   (`EntryRiderReplacements.queueOnEnterRun`), so in a batch every permanent enters first and then each
   one's clause runs, before the next instruction and before triggers are looked for. The clause never
   sees what entered alongside its permanent (CR 614.13a): no filter, count or "you control" condition
   matches a simultaneous entrant, so Ixidron returning with other creatures leaves them face up and
   Shimatsu can't sacrifice them. A permanent that enters with no abilities (Murmuring Bosk under
   Blood Moon) or face down has no clause to run, and another effect's "puts it onto the battlefield,
-  then …" (`PutOntoBattlefieldThen`) waits for the permanent's own clause. **Not covered:** tokens — one minted from a card, or a copy of one,
-  enters without running the clause.
+  then …" (`PutOntoBattlefieldThen`) waits for the permanent's own clause.
 
   **Entry order caveat.** CR 614.12a says an as-enters choice is made *before* the permanent enters;
   the engine places the permanent first and then runs the effect, so `EffectTarget.Self` resolves.

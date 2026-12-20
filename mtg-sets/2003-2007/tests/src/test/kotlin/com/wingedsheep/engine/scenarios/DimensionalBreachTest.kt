@@ -174,6 +174,39 @@ class DimensionalBreachTest : FunSpec({
         driver.state.globalGrantedTriggeredAbilities.size shouldBe 0
     }
 
+    test("a returned card that is exiled again is no longer one of those cards") {
+        val driver = createDriver()
+        driver.initMirrorMatch(deck = Deck.of("Plains" to 20), startingLife = 20)
+        val caster = driver.activePlayer!!
+        val opponent = driver.getOpponent(caster)
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        driver.putCreatureOnBattlefield(caster, "Glory Seeker")
+        driver.putCreatureOnBattlefield(opponent, "Glory Seeker")
+        val breach = driver.putCardInHand(caster, "Dimensional Breach")
+        driver.giveMana(caster, Color.WHITE, 7)
+        driver.castSpell(caster, breach)
+        driver.bothPass()
+
+        driver.passPriorityUntil(Step.UPKEEP)
+        driver.bothPass()
+        val returned = driver.findPermanent(opponent, "Glory Seeker")!!
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        val swords = driver.putCardInHand(opponent, "Swords to Plowshares")
+        driver.giveMana(opponent, Color.WHITE, 1)
+        driver.castSpell(opponent, swords, listOf(returned))
+        driver.bothPass()
+        driver.isInExile(opponent, "Glory Seeker") shouldBe true
+
+        // The caster's upkeep, then the opponent's next one.
+        repeat(2) {
+            driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+            driver.passPriorityUntil(Step.END)
+            driver.passPriorityUntil(Step.UPKEEP)
+            driver.bothPass()
+        }
+        driver.isInExile(opponent, "Glory Seeker") shouldBe true
+    }
+
     test("with no permanents on battlefield, nothing happens") {
         val driver = createDriver()
         driver.initMirrorMatch(

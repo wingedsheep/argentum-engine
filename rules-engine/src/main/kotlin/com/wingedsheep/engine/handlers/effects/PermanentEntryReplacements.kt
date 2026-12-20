@@ -65,6 +65,8 @@ import com.wingedsheep.sdk.scripting.references.Player
  *  - [com.wingedsheep.engine.handlers.effects.token.TokenFromDefinition] — a token minted from a
  *    card definition (e.g. the Momir Basic avatar's random-creature token).
  *    [pauseForEntersWithChoice] and [devourSacrificeCandidates].
+ *  - [com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups] — every token an instruction
+ *    creates, minted or a copy. [OnEnterRun], queued and run like an effect-moved permanent's below.
  *  - [com.wingedsheep.engine.handlers.effects.zones.MoveToZoneEffectExecutor] — a card put onto
  *    the battlefield by an effect (reanimation, a blink or earthbend return from exile).
  *    [EntersWithChoice] through [EffectEntryChoices], which asks *before* the move (so it shares
@@ -85,9 +87,6 @@ import com.wingedsheep.sdk.scripting.references.Player
  *    replacements (Grifter's Blade) otherwise made its choice and then lost the effect that reads
  *    it. `enterPermanentOnBattlefield` can't own the call — it returns a `(GameState, events)`
  *    pair, and this replacement may pause.
- *
- * Those omissions are real gaps, not deliberate exclusions — a token minted from or copying a card
- * still doesn't run its [OnEnterRun].
  *
  * The spell-resolution path keeps its own pre-battlefield variant
  * ([com.wingedsheep.engine.mechanics.stack.StackResolver.pauseForEntersWithChoice]) because there

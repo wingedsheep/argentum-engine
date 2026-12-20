@@ -1185,7 +1185,7 @@ class MiscContinuationResumer(
         }
 
         val result = com.wingedsheep.engine.handlers.effects.linkedexile.ReturnOneFromLinkedExileExecutor
-            .returnCardToBattlefield(state, selectedCard, continuation.sourceId, services.cardRegistry, services.predicateEvaluator)
+            .returnCardToBattlefield(state, selectedCard, continuation.sourceId, services.zones)
 
         return checkForMore(result.state, result.events)
     }

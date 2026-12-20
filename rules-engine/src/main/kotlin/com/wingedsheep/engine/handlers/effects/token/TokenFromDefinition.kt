@@ -61,6 +61,9 @@ import com.wingedsheep.sdk.scripting.EntersWithDevour
  *    for the controller to pick what to sacrifice — see [mint]'s `devourCounters` parameter for
  *    why that pause happens *before* the token is placed.
  *
+ * Its generic "as this enters, …" ([com.wingedsheep.sdk.scripting.OnEnterRun]) is run by the caller,
+ * like every other created token's ([TokenEntryGroups.finishEntries]).
+ *
  * "When ~ enters" *triggered* abilities fire off the emitted [ZoneChangeEvent] (when there is no
  * choice) or from the [EntersWithChoiceOnBattlefieldContinuation] resumer (when a choice paused —
  * we deliberately omit the [ZoneChangeEvent] in that case so the triggers aren't detected twice).

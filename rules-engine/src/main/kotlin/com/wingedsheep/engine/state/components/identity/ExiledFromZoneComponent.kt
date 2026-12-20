@@ -29,9 +29,9 @@ import kotlinx.serialization.Serializable
  * exactly what `ToZoneExiledFrom`'s `fallback` is for. Anyone adding a new direct-`addToZone` exile
  * should write the stamp alongside it.
  *
- * Likewise the clear is best-effort: `ZoneTransitionService`, `StackResolver`'s cast-from-exile path
- * and `ReturnOneFromLinkedExileExecutor` all drop it (the last two matter because they reuse the
- * entity id, so a leftover stamp would ride onto a battlefield permanent), but the component is only
+ * Likewise the clear is best-effort: `ZoneTransitionService` and `StackResolver`'s cast-from-exile
+ * path drop it (the latter matters because it reuses the entity id, so a leftover stamp would ride
+ * onto a battlefield permanent), but the component is only
  * *meaningful* in conjunction with the object actually sitting in an exile zone. Don't read it as a
  * proxy for "is in exile".
  *
