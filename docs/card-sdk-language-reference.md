@@ -22154,17 +22154,15 @@ The priority groups are (CR 616.1a–f):
   executes via the normal effect-executor pipeline at entry time (so `EffectTarget.Self` resolves to
   the entering permanent) and may pause for player input. Compose with atomic pausable effects like
   `Effects.MayRevealCardFromHand` to build SOI shadow lands or other "as ~ enters" choices.
-  **Scope today:** the land-play path (`PlayLandHandler`) and the single-card `MoveToZoneEffect`
-  path (`MoveToZoneEffectExecutor` → `PermanentEntryReplacements.runOnEnterRunEffect`), which covers
-  reanimation, blink, and an earthbend/"return it to the battlefield" trigger. Not yet wired into:
-  - `MoveCollectionExecutor` — the batch move. This is **not** only multi-card: a library search that
-    puts a *single* card onto the battlefield (`SearchDestination.BATTLEFIELD`, e.g. Wayfarer's
-    Bauble) routes here too, so tutoring up one of these lands still skips the clause. Closing it
-    needs a continuation, because the replacement can pause mid-loop.
-  - `StackResolver.enterPermanentOnBattlefield` — the spell-resolution path; needed when the first
-    non-land permanent uses this replacement.
-  - Auras, on any path — `MoveToZoneEffectExecutor` hands an entering Aura to its choose-a-host
-    continuation before reaching the replacement.
+  It runs on every entry except a token's: a land played, a permanent spell resolving, and any
+  permanent an effect moves onto the battlefield — one card or a batch (reanimation, blink, a library
+  search, Living End), Auras included. Effect-moved entries queue it as a replacement rider
+  (`EntryRiderReplacements.queueOnEnterRun`), so in a batch every permanent enters first and then each
+  one's clause runs, before the next instruction and before triggers are looked for. The clause never
+  sees what entered alongside its permanent (CR 614.13a): no filter, count or "you control" condition
+  matches a simultaneous entrant, so Ixidron returning with other creatures leaves them face up and
+  Shimatsu can't sacrifice them. **Not covered:** tokens — one minted from a card, or a copy of one,
+  enters without running the clause.
 
   **Entry order caveat.** CR 614.12a says an as-enters choice is made *before* the permanent enters;
   the engine places the permanent first and then runs the effect, so `EffectTarget.Self` resolves.

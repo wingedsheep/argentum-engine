@@ -3,6 +3,7 @@ package com.wingedsheep.engine.handlers.effects
 import com.wingedsheep.engine.mechanics.targeting.TargetValidator
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.Outcome
+import com.wingedsheep.engine.handlers.continuations.stateWithOutputsHandedOn
 import com.wingedsheep.engine.event.StateTriggerPoller
 import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.actions.land.PlayLandHandler
@@ -208,7 +209,14 @@ class EffectExecutorRegistry(
         val drained = com.wingedsheep.engine.replacement.ReplacementRiders.drain(result.state) { s, e, c ->
             execute(s, e, c.copy(resolutionDepth = context.resolutionDepth + 1))
         }
-        return result.copy(state = drained.state, events = result.events + drained.events, outcome = drained.outcome)
+        // A rider that asks a question pauses an instruction that is otherwise over, and a pause
+        // drops a result's outputs: leave them ("the cards put onto the battlefield this way") in
+        // the frame that was on top before the riders ran, for the instructions after this one.
+        val settled = if (drained.outcome !is Outcome.Paused) drained.state else {
+            val beneath = result.stateWithOutputsHandedOn().continuationStack
+            drained.state.copy(continuationStack = beneath + drained.state.continuationStack.drop(beneath.size))
+        }
+        return result.copy(state = settled, events = result.events + drained.events, outcome = drained.outcome)
     }
 
     /**

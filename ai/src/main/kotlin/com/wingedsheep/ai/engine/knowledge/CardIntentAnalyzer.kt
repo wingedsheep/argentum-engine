@@ -2660,6 +2660,37 @@ object CardIntentAnalyzer {
     }
 
     /**
+     * Whether what [exile] puts into exile goes back onto the battlefield under its owners' control
+     * later in the same [leaves] — "each player exiles all creature cards from their graveyard, …,
+     * then puts all cards they exiled this way onto the battlefield" (Living End, Living Death).
+     * Exile is only a stop on the way: nobody loses a card, and nothing stays there for a processor.
+     * Put onto **our** side instead (Ghastly Conscription), the cards are taken from their owner.
+     */
+    internal fun bringsBack(leaves: List<Effect>, exile: MoveCollectionEffect): Boolean {
+        if ((exile.destination as? CardDestination.ToZone)?.zone != Zone.EXILE) return false
+        val exiled = expandDerivedCollections(leaves, hashSetOf(exile.storeMovedAs ?: exile.from))
+        return leaves.any { leaf ->
+            leaf is MoveCollectionEffect && leaf !== exile && leaf.from in exiled && leaf.underOwnersControl &&
+                (leaf.destination as? CardDestination.ToZone)?.zone == Zone.BATTLEFIELD
+        }
+    }
+
+    /**
+     * Whether [leaves] put the cards gathered from **every** graveyard back onto the battlefield
+     * (Living End, Twilight's Call): our own graveyard pays off as much as anyone's, which is why
+     * such a card is cast off a stocked one. [GraveyardSynergy] reads it as a payoff.
+     */
+    internal fun returnsEveryGraveyard(leaves: List<Effect>): Boolean {
+        val gathered = closedCollections(leaves) {
+            it is CardSource.FromZone && it.zone == Zone.GRAVEYARD && it.player == Player.Each
+        }
+        return leaves.any { leaf ->
+            leaf is MoveCollectionEffect && leaf.from in gathered &&
+                (leaf.destination as? CardDestination.ToZone)?.zone == Zone.BATTLEFIELD
+        }
+    }
+
+    /**
      * "Exile target player's graveyard" (Tormod's Crypt, Bojuka Bog), "exile each opponent's
      * graveyard" — a gather from a graveyard that is not only ours whose cards, or the ones picked
      * from among them, go to exile — reads as [IntentTag.GRAVEYARD_HATE], as the single-card
@@ -2687,7 +2718,7 @@ object CardIntentAnalyzer {
             for (move in leaves.filterIsInstance<MoveCollectionEffect>()) {
                 if (move.from !in seed) continue
                 val zone = (move.destination as? CardDestination.ToZone)?.zone ?: continue
-                if (zone !in takenTo) continue
+                if (zone !in takenTo || bringsBack(leaves, move)) continue
                 // A later chapter can cast the cards put aside now (King Narfi's Betrayal).
                 val banked = zone == Zone.EXILE && move.linkToSource && pileCast.isNotEmpty()
                 add(if (banked) IntentTag.RECURSION else IntentTag.GRAVEYARD_HATE)

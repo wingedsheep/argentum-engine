@@ -6,7 +6,6 @@ import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.replacement.PendingReplacementRider
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
-import com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent
 import com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -63,6 +62,27 @@ object EntryRiderReplacements {
             }
         if (riders.isEmpty()) return state
         return state.copy(pendingReplacementRiders = state.pendingReplacementRiders + riders)
+    }
+
+    /**
+     * Queue the entering permanent's own [com.wingedsheep.sdk.scripting.OnEnterRun] — "as this
+     * enters, …" — when an effect moved it onto the battlefield. The clause can ask a question and
+     * may belong to one of several permanents entering at once, so it runs from the queue: after
+     * the whole batch has entered, before the next instruction, state-based actions and trigger
+     * detection. [definition] is the card the permanent entered as. Called by the zone transition
+     * only: a played land and a resolving permanent spell run theirs themselves
+     * ([PermanentEntryReplacements]).
+     */
+    fun queueOnEnterRun(
+        state: GameState,
+        enteringEntityId: EntityId,
+        controllerId: EntityId,
+        definition: com.wingedsheep.sdk.model.CardDefinition?,
+    ): GameState {
+        val onEnter = PermanentEntryReplacements.onEnterRunEffectFor(definition) ?: return state
+        return state.copy(pendingReplacementRiders = state.pendingReplacementRiders + PendingReplacementRider(
+            effect = onEnter.effect, hostId = enteringEntityId, controllerId = controllerId,
+            subjectId = enteringEntityId, asEnters = true))
     }
 
     /**
@@ -129,10 +149,7 @@ object EntryRiderReplacements {
      * fetched by one search arrive together, so neither is on the board when the other would enter).
      */
     private fun withoutEntering(state: GameState, entityId: EntityId): GameState {
-        val group = state.getEntity(entityId)?.get<BattlefieldEntryTimestampComponent>()?.simultaneousEntryGroup
-        val entering = if (group == null) setOf(entityId) else state.getBattlefield().filterTo(mutableSetOf(entityId)) {
-            state.getEntity(it)?.get<BattlefieldEntryTimestampComponent>()?.simultaneousEntryGroup == group
-        }
+        val entering = PermanentEntryReplacements.enteredTogether(state, entityId)
         return state.copy(zones = state.zones.mapValues { (key: ZoneKey, ids) ->
             if (key.zoneType == Zone.BATTLEFIELD && ids.any { it in entering }) ids - entering else ids
         })

@@ -47,13 +47,7 @@ class BeholdEffectExecutor(
         context: EffectContext,
     ): EffectResult {
         val beholder = context.controllerId
-        val predicateContext = PredicateContext(
-            controllerId = beholder,
-            sourceId = context.sourceId,
-            targetOpponentId = context.targets.firstNotNullOfOrNull {
-                (it as? com.wingedsheep.engine.state.components.stack.ChosenTarget.Player)?.playerId
-            },
-        )
+        val predicateContext = PredicateContext.fromEffectContext(context)
 
         val projected = state.projectedState
         val battlefieldMatches = projected.getBattlefieldControlledBy(beholder).filter { permId ->

@@ -51,6 +51,7 @@ import java.util.concurrent.ConcurrentHashMap
  *    `player = You` (`DynamicAmount.AggregateZone(You, GRAVEYARD)` for threshold-style counts, the
  *    distinct-type aggregation behind delirium, a gather from your graveyard). A "search your
  *    library and/or graveyard" choice is a tutor, not a payoff;
+ *  - puts the cards of **every** graveyard, yours included, onto the battlefield (Living End);
  *  - exiles cards from **your** graveyard as a cost (`CostAtom.ExileFrom(GRAVEYARD)`, or the
  *    variable-count `AbilityCost.ExileXFromGraveyard`);
  *  - targets a card only **your** graveyard holds (a `TargetFilter` in the graveyard owned or
@@ -156,6 +157,9 @@ object GraveyardSynergy {
             // trigger): a refill that staves off decking, not a graveyard put to use — whatever
             // else the same composite does is still read.
             if (node is com.wingedsheep.sdk.scripting.effects.CompositeEffect) {
+                // "Each player puts all creature cards from their graveyard onto the battlefield"
+                // (Living End, Twilight's Call): ours come back too, so a stocked graveyard pays.
+                if (CardIntentAnalyzer.returnsEveryGraveyard(node.effects)) return true
                 val refilled = CardIntentAnalyzer.refilledOwnGraveyards(node.effects)
                 if (refilled.isNotEmpty()) {
                     return visitFields(node.copy(effects = node.effects.filterNot {

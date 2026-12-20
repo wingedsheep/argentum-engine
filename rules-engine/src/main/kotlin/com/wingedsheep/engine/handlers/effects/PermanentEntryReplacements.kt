@@ -67,9 +67,13 @@ import com.wingedsheep.sdk.scripting.references.Player
  *    [pauseForEntersWithChoice] and [devourSacrificeCandidates].
  *  - [com.wingedsheep.engine.handlers.effects.zones.MoveToZoneEffectExecutor] — a card put onto
  *    the battlefield by an effect (reanimation, a blink or earthbend return from exile).
- *    [runOnEnterRunEffect], and [EntersWithChoice] through [EffectEntryChoices], which asks
- *    *before* the move (so it shares only [entersChoicePrompt] / [decodeEntersChoice]).
+ *    [EntersWithChoice] through [EffectEntryChoices], which asks *before* the move (so it shares
+ *    only [entersChoicePrompt] / [decodeEntersChoice]).
  *    [com.wingedsheep.engine.handlers.effects.library.MoveCollectionExecutor] asks the same way.
+ *  - [com.wingedsheep.engine.handlers.effects.ZoneTransitionService] — every permanent an effect
+ *    moves onto the battlefield, alone or in a batch, Auras included. [OnEnterRun], queued by
+ *    [EntryRiderReplacements.queueOnEnterRun] and run in [onEnterRunContext] once the whole batch
+ *    has entered.
  *  - [com.wingedsheep.engine.mechanics.stack.StackResolver] — a permanent *cast as a spell*, run
  *    just after `enterPermanentOnBattlefield`. [runOnEnterRunEffect] only. Added for Nameless
  *    Race; until then [OnEnterRun] was silently inert on every cast permanent, which went
@@ -82,8 +86,8 @@ import com.wingedsheep.sdk.scripting.references.Player
  *    it. `enterPermanentOnBattlefield` can't own the call — it returns a `(GameState, events)`
  *    pair, and this replacement may pause.
  *
- * Those omissions are real gaps, not deliberate exclusions — e.g. `MoveCollectionExecutor` still
- * doesn't run [OnEnterRun].
+ * Those omissions are real gaps, not deliberate exclusions — a token minted from or copying a card
+ * still doesn't run its [OnEnterRun].
  *
  * The spell-resolution path keeps its own pre-battlefield variant
  * ([com.wingedsheep.engine.mechanics.stack.StackResolver.pauseForEntersWithChoice]) because there
@@ -289,22 +293,15 @@ object PermanentEntryReplacements {
      * self-replacement — on an entity that has *already* been placed on the battlefield.
      *
      * [com.wingedsheep.engine.handlers.actions.land.PlayLandHandler] runs this inline for a land
-     * being played; this is the counterpart for every *other* direct battlefield entry (a return
-     * from exile or the graveyard, a reanimation). Without it, a permanent whose entry choice
-     * lives in this replacement — Multiversal Passage's "as this land enters, choose a basic land
-     * type" — comes back with the choice never made and no way to make it later.
-     *
-     * Not a library search that puts a card onto the battlefield: `SearchDestination.BATTLEFIELD`
-     * routes through `MoveCollectionExecutor` even for a single card, and that executor does not
-     * run this replacement yet.
+     * being played; this is the counterpart for a permanent cast as a spell. A permanent an effect
+     * moves onto the battlefield runs it from the rider queue instead
+     * ([EntryRiderReplacements.queueOnEnterRun]).
      *
      * The effect runs with a fresh [EffectContext] rooted at the entering permanent, so
      * `EffectTarget.Self` resolves to it rather than to whatever moved it. It may pause for player
      * input like any other effect; the caller forwards the pause (with the entry events it has
      * already collected) and the normal continuation machinery finishes the rest.
      *
-     * @param resolutionDepth the calling effect's depth, carried into the fresh context so the
-     *   registry's runaway-recursion backstop still counts a self-perpetuating entry loop.
      * @return the [EffectResult] of running the replacement, or `null` if the card has no
      *   [OnEnterRun] — the caller then completes entry normally.
      */
@@ -314,7 +311,6 @@ object PermanentEntryReplacements {
         controllerId: EntityId,
         cardRegistry: CardRegistry,
         effectExecutor: (GameState, Effect, EffectContext) -> EffectResult,
-        resolutionDepth: Int = 0,
         /**
          * The X chosen for the spell that is entering, when there was one. An as-enters clause on
          * an {X} permanent reads it (Frankenstein's Monster: "exile X creature cards"), and without
@@ -328,25 +324,44 @@ object PermanentEntryReplacements {
     ): EffectResult? {
         val cardDefinitionId = state.getEntity(entityId)?.get<CardComponent>()?.cardDefinitionId ?: return null
         val onEnter = onEnterRunEffectFor(cardRegistry.getCard(cardDefinitionId)) ?: return null
+        return effectExecutor(state, onEnter.effect, onEnterRunContext(state, entityId, controllerId, xValue, parentOrigin))
+    }
+
+    /**
+     * The fresh [EffectContext] an [OnEnterRun] runs in, rooted at the permanent that just entered
+     * and blind to whatever entered with it ([EffectContext.simultaneousEntrants]): Ixidron returning
+     * alongside other creatures leaves those face up, and Shimatsu can't sacrifice them.
+     */
+    fun onEnterRunContext(
+        state: GameState,
+        entityId: EntityId,
+        controllerId: EntityId,
+        xValue: Int? = null,
+        parentOrigin: com.wingedsheep.engine.core.ProgramOrigin? = null,
+    ): EffectContext {
         val enteredRef = state.objectRef(entityId)
-        return effectExecutor(
-            state,
-            onEnter.effect,
-            EffectContext(
-                sourceId = entityId,
-                controllerId = controllerId,
-                objectReferences = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(
-                    captured = true, origin = enteredRef, source = enteredRef,
-                    resolutionKey = "entry:$entityId:${enteredRef?.generation}"
-                ),
-                resolutionDepth = resolutionDepth,
-                withinReplacedEvent = true,
-                xValue = xValue,
-                // A permanent's entry is a step of its own, not the resolving object's effect.
-                programOrigin = com.wingedsheep.engine.core.ProgramOrigin.BuiltBy(
-                    com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter.stepName(OnEnterRun::class), parentOrigin),
+        return EffectContext(
+            sourceId = entityId,
+            controllerId = controllerId,
+            objectReferences = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(
+                captured = true, origin = enteredRef, source = enteredRef,
+                resolutionKey = "entry:$entityId:${enteredRef?.generation}"
             ),
+            withinReplacedEvent = true,
+            simultaneousEntrants = enteredTogether(state, entityId) - entityId,
+            xValue = xValue,
+            // A permanent's entry is a step of its own, not the resolving object's effect.
+            programOrigin = com.wingedsheep.engine.core.ProgramOrigin.BuiltBy(
+                com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter.stepName(OnEnterRun::class), parentOrigin),
         )
+    }
+
+    /** [entityId] and every permanent still on the battlefield that entered in the same event. */
+    fun enteredTogether(state: GameState, entityId: EntityId): Set<EntityId> {
+        fun groupOf(id: EntityId) = state.getEntity(id)
+            ?.get<com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent>()?.simultaneousEntryGroup
+        val group = groupOf(entityId) ?: return setOf(entityId)
+        return state.getBattlefield().filterTo(mutableSetOf(entityId)) { groupOf(it) == group }
     }
 
     /**
