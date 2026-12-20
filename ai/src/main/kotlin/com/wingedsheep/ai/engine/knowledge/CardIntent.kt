@@ -376,7 +376,7 @@ enum class IntentTag {
     /** A continuous P/T bonus to a group of creatures — a lord or an anthem. */
     ANTHEM,
 
-    /** Grants a chosen creature type, enabling tribal payoffs without making a body or a stat bonus. */
+    /** Grants our creatures a chosen or printed creature type, enabling tribal payoffs without making a body or a stat bonus. */
     TRIBAL_ENABLER,
 
     /** Mills a player who can be an opponent, advancing a library-depletion win condition. */

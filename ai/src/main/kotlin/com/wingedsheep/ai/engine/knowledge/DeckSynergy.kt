@@ -59,11 +59,12 @@ object DeckSynergy {
             return (best + everyTribe - if (payoff.everyTribe) 1 else 0).coerceAtLeast(0)
         }
 
-        /** One chosen type, scored by the new members it enables beside an actual payoff. */
-        fun chosenTribeShare(enabler: SynergyProfile): Double {
+        /** The one type [enabler] makes of our creatures — any, when it chooses — scored by the new members it enables beside an actual payoff. */
+        fun convertedTribeShare(enabler: SynergyProfile): Double {
             val ownIndex = cards.indexOfFirst { it === enabler }
             val others = cards.filterIndexed { index, _ -> index != ownIndex }
-            return others.flatMap { it.tribesRewarded }.distinct().maxOfOrNull { tribe ->
+            return others.flatMap { it.tribesRewarded }.distinct()
+                .filter { enabler.grantsChosenTribe || it in enabler.grantedTribes }.maxOfOrNull { tribe ->
                 val converts = others.count { it.card?.typeLine?.isCreature == true && !it.feedsTribe(tribe) }
                 min(1.0, converts / TRIBE_MEMBERS_WANTED)
             } ?: 0.0
@@ -105,7 +106,7 @@ object DeckSynergy {
             min(1.0, (counts.answersTo(ask) - own).coerceAtLeast(0) / ask.wanted)
         } ?: 0.0
         val chosenTribe = if (payoff.rewardsChosenTribe) min(1.0, counts.bestTribeMembers(payoff) / TRIBE_MEMBERS_WANTED) else 0.0
-        return maxOf(axes, tribes, asks, chosenTribe, if (payoff.grantsChosenTribe) counts.chosenTribeShare(payoff) else 0.0)
+        return maxOf(axes, tribes, asks, chosenTribe, if (payoff.convertsTribe) counts.convertedTribeShare(payoff) else 0.0)
     }
 
     /**

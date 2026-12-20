@@ -1079,6 +1079,19 @@ object LimitedCardRater {
             // Control effects — premium
             is GainControlEffect -> if (effect.duration == Duration.EndOfTurn) 0.6 else 1.5
 
+            // "Until end of turn, creatures target player controls lose all abilities and have base power
+            // and toughness 0/2" (Sudden Spoiling, Turn to Frog): a creature shut off for one fight,
+            // half of what the same loss for good (a Pacifism) is worth.
+            is RemoveAllAbilitiesEffect, is SetBaseStatsEffect -> {
+                val expires = when (effect) {
+                    is RemoveAllAbilitiesEffect -> effect.duration
+                    is SetBaseStatsEffect -> effect.duration
+                    else -> null
+                } == Duration.EndOfTurn
+                val tags = CardIntentAnalyzer.leafTags(effect)
+                if (expires && IntentTag.NEUTRALIZE in tags) EXPIRING_NEUTRALIZE_SCORE else tagValue(tags)
+            }
+
             // Counterspells. One that can only aim at the turn's Nth spell (Second Guess: "the
             // second spell cast this turn") answers a sliver of what an opponent casts.
             is CounterEffect -> if (targets.any(::aimsAtOneCastPosition)) NTH_SPELL_COUNTER else 0.8
@@ -1113,6 +1126,7 @@ object LimitedCardRater {
     private const val MODAL_FLEXIBILITY = 0.2
     private const val PUMP_PER_STAT = 0.15
     private const val SELF_UNTAP_SCORE = 0.1
+    private const val EXPIRING_NEUTRALIZE_SCORE = 0.5
     private const val ANTHEM_PER_STAT = 0.4
     private const val ANTHEM_CAP = 1.6
 
