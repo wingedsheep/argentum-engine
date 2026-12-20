@@ -449,7 +449,7 @@ Aladdin's Lamp
 Aladdin's Ring
 Alandra, Sky Dreamer
 Alania's Pathmaker
-Alania, Divergent Storm	polarity: ReflexiveTriggerEffect
+Alania, Divergent Storm
 Alarum
 Alchemist's Apprentice
 Alchemist's Assistant
@@ -1434,7 +1434,7 @@ Azure Mage
 Azusa's Many Journeys	intent: Pipeline(BattlefieldMatching→?); intent: TapUntapCollectionEffect
 Azusa, Lost but Seeking
 Ba Sing Se
-Back for More	polarity: ReflexiveTriggerEffect
+Back for More
 Back for Seconds
 Back from the Brink
 Back on Track
@@ -2925,7 +2925,7 @@ Caldaia Strongarm
 Caldera Hellion
 Caldera Lake
 Caligo Skin-Witch
-Calix, Destiny's Hand	polarity: MoveUntilSourceLeavesEffect
+Calix, Destiny's Hand
 Calix, Guided by Fate
 Call Damage Control
 Call In a Professional
@@ -3116,18 +3116,18 @@ Cascade Bluffs
 Cascade Seer
 Cascading Cataracts
 Case File Auditor
-Case of the Burning Masks	intent: BecomeSolvedEffect
-Case of the Crimson Pulse	intent: BecomeSolvedEffect
-Case of the Filched Falcon	intent: BecomeSolvedEffect
-Case of the Gateway Express	intent: BecomeSolvedEffect
-Case of the Gorgon's Kiss	intent: BecomeSolvedEffect
-Case of the Locked Hothouse	intent: BecomeSolvedEffect
-Case of the Pilfered Proof	intent: BecomeSolvedEffect
-Case of the Ransacked Lab	intent: BecomeSolvedEffect
-Case of the Shattered Pact	intent: BecomeSolvedEffect
-Case of the Stashed Skeleton	intent: BecomeSolvedEffect
-Case of the Trampled Garden	intent: BecomeSolvedEffect
-Case of the Uneaten Feast	intent: BecomeSolvedEffect; intent: ForEach>GrantStaticAbilityEffect; intent: Pipeline(graveyard→?); timing: ForEach>GrantStaticAbilityEffect
+Case of the Burning Masks
+Case of the Crimson Pulse
+Case of the Filched Falcon
+Case of the Gateway Express
+Case of the Gorgon's Kiss
+Case of the Locked Hothouse
+Case of the Pilfered Proof
+Case of the Ransacked Lab
+Case of the Shattered Pact
+Case of the Stashed Skeleton
+Case of the Trampled Garden
+Case of the Uneaten Feast	intent: ForEach>GrantStaticAbilityEffect; intent: Pipeline(graveyard→?); timing: ForEach>GrantStaticAbilityEffect
 Case the Joint
 Casey Jones, Jury-Rig Justiciar
 Casey Jones, Vigilante
@@ -4545,7 +4545,7 @@ Curse of the Bloody Tome
 Curse of the Nightly Hunt
 Curse of the Pierced Heart
 Curse of the Swine
-Curse of the Werefox	polarity: ReflexiveTriggerEffect
+Curse of the Werefox
 Curse-Marred Demon
 Cursebreak
 Cursecatcher
@@ -6084,7 +6084,7 @@ Earth Kingdom Jailer
 Earth Kingdom Protectors
 Earth Kingdom Soldier
 Earth Rift
-Earth Rumble	polarity: ReflexiveTriggerEffect
+Earth Rumble
 Earth Rumble Wrestlers
 Earth Servant
 Earth Tremor
@@ -9518,7 +9518,7 @@ Hapatra's Mark
 Hapatra, Vizier of Poisons
 Hapatra, the Desert Fang
 Hapatra, the Desert Frost
-Haphazard Bombardment	intent: AddCountersToCollectionEffect; intent: Pipeline(BattlefieldMatching→?)
+Haphazard Bombardment
 Hapless Researcher
 Happily Ever After
 Happy Hogan, Dauntless Driver
@@ -14939,6 +14939,7 @@ Ooze Garden
 Ooze Patrol
 Ooze Spill
 Opal Lake Gatekeepers
+Opaline Sliver
 Opaline Unicorn
 Open Communications
 Open Fire
@@ -21356,7 +21357,7 @@ Tea, Earl Grey, Hot
 Teach by Example
 Teacher's Pest
 Teachings of the Archaics
-Teachings of the Kirin	polarity: ReflexiveTriggerEffect
+Teachings of the Kirin
 Team Avatar
 Team Pennant
 Team Tactics
@@ -22444,7 +22445,7 @@ Toxic Nim
 Toxic Scorpion
 Toxin Analysis	timing: GrantKeywordEffect
 Toxin Sliver
-Toxrill, the Corrosive	intent: ForEach>AddCountersEffect
+Toxrill, the Corrosive
 Trace of Abundance
 Track Down
 Tracker
