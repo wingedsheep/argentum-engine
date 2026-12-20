@@ -310,18 +310,30 @@ class StateProjector {
         // Those holder effects were generated at collection, from the group as it stood before
         // either layer, so the Layer 5-7 ones of a grant whose holders moved are re-derived here.
         // Its Layer 1-4 parts stay as collected: those layers have already applied.
+        // Only boards where a grant's holders actually moved pay for the re-sort below.
         val regrant = regrantMovedHolders(state, projectedValues, typeResolvedEffects, sortedEffects)
-        val postTypeEffects = if (regrant == null) typeResolvedEffects else effectSorter.sortByLayerAndDependency(
-            typeResolvedEffects.filterNot(regrant::drops) + regrant.added
-                .filter { it.layer != Layer.POWER_TOUGHNESS }
-                .map { it.copy(affectedEntities = lockAffected(it, it.affectedEntities)) },
-            state
-        )
-        val layer7Effects = if (regrant == null) sortedEffects else effectSorter.sortByLayerAndDependency(
-            sortedEffects.filter { it.layer == Layer.POWER_TOUGHNESS && !regrant.drops(it) } +
-                regrant.added.filter { it.layer == Layer.POWER_TOUGHNESS },
-            state
-        )
+        val postTypeEffects: List<ContinuousEffect>
+        val layer7Effects: List<ContinuousEffect>
+        if (regrant == null) {
+            postTypeEffects = typeResolvedEffects
+            layer7Effects = sortedEffects
+        } else {
+            // Re-sort the collected forms, so unrelated effects keep the order they were first
+            // given, then swap each back for its control- and type-resolved form.
+            fun isPostType(it: ContinuousEffect) = it.layer != Layer.CONTROL && it.layer != Layer.POWER_TOUGHNESS &&
+                it.layer != Layer.TEXT && it.layer != Layer.TYPE
+            val resolvedForm = java.util.IdentityHashMap<ContinuousEffect, ContinuousEffect>()
+            sortedEffects.filter(::isPostType).zip(typeResolvedEffects).forEach { (raw, resolved) -> resolvedForm[raw] = resolved }
+            for (added in regrant.added) {
+                val groupId = added.groupId ?: continue
+                groupFirstLayer.merge(added.sourceId to groupId, added.layer) { a, b -> if (a.ordinal <= b.ordinal) a else b }
+            }
+            val resorted = effectSorter.sortByLayerAndDependency(sortedEffects.filterNot(regrant::drops) + regrant.added, state)
+            postTypeEffects = resorted.filter(::isPostType).map { effect ->
+                resolvedForm[effect] ?: effect.copy(affectedEntities = lockAffected(effect, effect.affectedEntities))
+            }
+            layer7Effects = resorted
+        }
 
         // Collect sources that generate RemoveAllAbilities effects. These sources (e.g., Humility)
         // should not have their own effects suppressed even when they themselves lose abilities,
@@ -580,7 +592,7 @@ class StateProjector {
         // Attack-as-though permissions modify the rules after characteristics are established.
         // Removing the recipient's abilities cannot remove an external permission; removing the
         // source's ability does. Re-resolve filters against final characteristics (including P/T).
-        for (rawEffect in sortedEffects) {
+        for (rawEffect in layer7Effects) {
             if (rawEffect.modification !is Modification.CanAttackAsThoughHasty) continue
             if (rawEffect.fromStaticAbility && projectedValues[rawEffect.sourceId]?.let {
                     it.lostAllAbilities || it.isFaceDown
@@ -1344,7 +1356,11 @@ class StateProjector {
         private val retired: List<Triple<EntityId, Modification.GrantStaticAbility, Set<EntityId>>>,
         val added: List<ContinuousEffect>
     ) {
-        /** A Layer 5-7 holder effect of a grant whose holder has left its group. */
+        /**
+         * A Layer 5-7 holder effect of a grant whose holder has left its group. A granted multi-layer
+         * effect that began in Layer 4 or earlier loses its later parts too: no printed group grant
+         * lowers to a type-or-earlier holder effect plus a later one.
+         */
         fun drops(effect: ContinuousEffect): Boolean {
             val through = effect.grantedThrough ?: return false
             if (effect.layer.ordinal < Layer.COLOR.ordinal) return false
@@ -1367,15 +1383,20 @@ class StateProjector {
         collected: List<ContinuousEffect>
     ): HolderRegrant? {
         var retired: MutableList<Triple<EntityId, Modification.GrantStaticAbility, Set<EntityId>>>? = null
-        var added: MutableList<ContinuousEffect>? = null
+        val added = mutableListOf<ContinuousEffect>()
+        var holderEffectsByGranter: Map<EntityId, List<ContinuousEffect>>? = null
         for (grant in grants) {
             val mod = grant.modification as? Modification.GrantStaticAbility ?: continue
-            // Holder effects are generated only for a battlefield permanent's printed grant.
-            if (mod.holderEffects.isEmpty() || !grant.fromStaticAbility || grant.sourceId !in projectedValues) continue
+            // Holder effects are generated only for a battlefield permanent's printed grant, and
+            // only those from Layer 5 on are re-derived.
+            if (!grant.fromStaticAbility || grant.sourceId !in projectedValues ||
+                mod.holderEffects.none { it.modification.layer.ordinal >= Layer.COLOR.ordinal }) continue
             val filter = grant.affectsFilter ?: continue
             if (!filterResolver.isTypeDependentFilter(filter) && !filterResolver.isControllerDependentFilter(filter)) continue
-            val before = collected.mapNotNullTo(HashSet()) {
-                if (it.grantedThrough === mod && it.grantedBy == grant.sourceId) it.sourceId else null
+            val byGranter = holderEffectsByGranter
+                ?: collected.filter { it.grantedThrough != null }.groupBy { it.grantedBy!! }.also { holderEffectsByGranter = it }
+            val before = byGranter[grant.sourceId].orEmpty().mapNotNullTo(HashSet()) {
+                if (it.grantedThrough === mod) it.sourceId else null
             }
             val after = grant.affectedEntities.filterTo(HashSet()) { it in projectedValues }
             if (before == after) continue
@@ -1386,13 +1407,12 @@ class StateProjector {
                     .also { retired = it }) += Triple(grant.sourceId, mod, left)
             }
             if (joined.isNotEmpty()) {
-                addGrantedHolderEffects(state, projectedValues, grant, mod.holderEffects,
-                    added ?: mutableListOf<ContinuousEffect>().also { added = it },
+                addGrantedHolderEffects(state, projectedValues, grant, mod.holderEffects, added,
                     holders = joined, fromLayer = Layer.COLOR)
             }
         }
-        if (retired == null && added == null) return null
-        return HolderRegrant(retired.orEmpty(), added.orEmpty())
+        if (retired == null && added.isEmpty()) return null
+        return HolderRegrant(retired.orEmpty(), added)
     }
 
     /**
