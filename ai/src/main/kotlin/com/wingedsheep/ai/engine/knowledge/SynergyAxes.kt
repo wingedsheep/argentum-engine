@@ -1151,7 +1151,8 @@ object SynergyAxes {
         }
         return leaves.any { leaf ->
             leaf is MoveCollectionEffect && leaf.from in theirs &&
-                (leaf.destination as? CardDestination.ToZone)?.zone == Zone.EXILE
+                (leaf.destination as? CardDestination.ToZone)?.zone == Zone.EXILE &&
+                !CardIntentAnalyzer.bringsBack(leaves, leaf)
         }
     }
 

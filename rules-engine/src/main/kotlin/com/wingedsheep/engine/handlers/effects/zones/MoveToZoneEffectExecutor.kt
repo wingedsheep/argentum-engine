@@ -13,7 +13,6 @@ import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.EntersWithReplacements
 import com.wingedsheep.engine.handlers.effects.LibraryPlacement
-import com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
 import com.wingedsheep.engine.handlers.effects.ZoneEntryOptions
 import com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
 import com.wingedsheep.engine.handlers.effects.ZoneMovementUtils.destroyPermanent
@@ -32,7 +31,6 @@ import com.wingedsheep.sdk.scripting.effects.FaceDownMode
 import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import kotlin.reflect.KClass
-import com.wingedsheep.engine.core.Outcome
 
 /**
  * Executor for MoveToZoneEffect.
@@ -41,11 +39,8 @@ import com.wingedsheep.engine.core.Outcome
  *
  * Delegates all zone movement to [ZoneTransitionService] for consistent cleanup.
  *
- * @param effectExecutor the registry's recursive executor, used to run an entering permanent's
- *   [com.wingedsheep.sdk.scripting.OnEnterRun] replacement. Required rather than nullable:
- *   a caller that provably never reaches the battlefield passes a throwing stub (the
- *   bounce-to-hand reuse in `ReturnSpellOrPermanentToOwnersHandExecutor`), so if that destination
- *   ever changes it fails loudly instead of silently skipping a rules-required replacement.
+ * @param effectExecutor the registry's recursive executor, used to move both cards of a departed
+ *   meld as a sequence of this effect, so an entry choice can pause between them.
  */
 class MoveToZoneEffectExecutor(
     private val zones: ZoneTransitionService,
@@ -333,48 +328,6 @@ class MoveToZoneEffectExecutor(
                 state = resultState
             )
         )
-
-        // "As this permanent enters, run [effect]" (OnEnterRun) — the self-replacement
-        // PlayLandHandler runs inline for a played land, applied here for every *other* way a card
-        // reaches the battlefield: reanimation, a blink or earthbend return from exile. Without it
-        // a permanent whose entry choice lives in this replacement — Multiversal Passage's "as
-        // this land enters, choose a basic land type" — comes back with the choice never made and
-        // no way to make it afterwards. (A library search that puts a card onto the battlefield
-        // does NOT land here even for a single card: it routes through MoveCollectionExecutor,
-        // which doesn't run this replacement yet.)
-        //
-        // Runs last so the entry's own events are already collected: the effect may pause for the
-        // choice, and the paused result carries them (including the entry ZoneChangeEvent) so the
-        // entry's ETB triggers are deferred by the resume path rather than lost. Skipped for
-        // face-down entries (CR 708.2 — no abilities) and for a battlefield→battlefield redirect,
-        // which is not a new entry. An Aura never reaches here either — attachAuraOnEnter above
-        // returns first — so an Aura carrying this replacement would still skip it; no card does
-        // today, and wiring it belongs with the choose-a-host continuation, not here.
-        if (actualDestZone == Zone.BATTLEFIELD &&
-            effect.faceDown == null &&
-            currentZone.zoneType != Zone.BATTLEFIELD
-        ) {
-            val onEnterResult = PermanentEntryReplacements.runOnEnterRunEffect(
-                resultState, targetId, controllerId, cardRegistry, effectExecutor,
-                resolutionDepth = context.resolutionDepth,
-                parentOrigin = context.programOrigin,
-            )
-            if (onEnterResult != null) {
-                resultState = onEnterResult.state
-                extraEvents.addAll(onEnterResult.events)
-                // One return covers both the paused and the completed case.
-                //
-                // A rejection is deliberately NOT propagated. The permanent did enter —
-                // only the as-enters clause failed — and surfacing an error here would make the
-                // enclosing composite treat the whole move as the failed step (CR 609.3: an
-                // effect that attempts something impossible does only as much as possible).
-                return EffectResult(
-                    state = resultState,
-                    events = transitionResult.events + extraEvents,
-                    outcome = onEnterResult.outcome.takeIf { it is Outcome.Paused } ?: Outcome.Done,
-                )
-            }
-        }
 
         return EffectResult.success(resultState, transitionResult.events + extraEvents)
     }

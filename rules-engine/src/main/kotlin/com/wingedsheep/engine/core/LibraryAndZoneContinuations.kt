@@ -225,6 +225,8 @@ data class MoveCollectionAuraTargetContinuation(
     val excludedHosts: List<EntityId> = emptyList(),
     /** The move puts its cards onto the battlefield tapped ("return them to the battlefield tapped"). */
     val tapped: Boolean = false,
+    /** The batch's simultaneous entry group, which these Auras enter with too; null for a lone card. */
+    val entryGroup: String? = null,
 ) : AnswerContinuation
 
 /**

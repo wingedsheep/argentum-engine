@@ -204,6 +204,8 @@ class PredicateEvaluator(
         context: PredicateContext
     ): Boolean {
         if (state.getEntity(entityId) == null) return false
+        // Not there yet for the "as this enters" effect asking (CR 614.12a, 614.13a).
+        if (context.resolution != null && entityId in context.resolution.simultaneousEntrants) return false
         // Thread the caller's projection through every branch, including mid-layer reads.
         return filter.matchesFilterTree { node ->
             val controller = node.controllerPredicate

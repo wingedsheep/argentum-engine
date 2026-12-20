@@ -38,15 +38,13 @@ class ReturnSpellOrPermanentToOwnersHandExecutor(
     override val effectType: KClass<ReturnSpellOrPermanentToOwnersHandEffect> =
         ReturnSpellOrPermanentToOwnersHandEffect::class
 
-    // Bounce is always to hand, so the entering-permanent recursion can never fire. A throwing
-    // stub rather than a real executor keeps that assumption honest: if this delegation ever
-    // grows a battlefield destination, it fails here instead of silently skipping the entering
-    // permanent's OnEnterRun replacement.
+    // The recursion only serves "both cards of a departed meld", and a bounce names a live spell or
+    // permanent. A throwing stub keeps that assumption honest.
     private val permanentBounce = MoveToZoneEffectExecutor(
         zones,
         cardRegistry,
         effectExecutor = { _, _, _ ->
-            error("ReturnSpellOrPermanentToOwnersHandExecutor bounces to hand; nothing enters the battlefield")
+            error("ReturnSpellOrPermanentToOwnersHandExecutor bounces one live object, never a departed meld")
         },
         targetFinder = targetFinder
     )

@@ -496,6 +496,14 @@ data class EffectContext(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val withinReplacedEvent: Boolean = false,
     /**
+     * While a permanent's "as this enters" effect runs, the other permanents that entered in the
+     * same event. They are already in place for the engine but not for that effect, which happens
+     * before any of them is on the battlefield (CR 614.12a) and can't choose them (CR 614.13a), so
+     * no filter matches them ([PredicateEvaluator.matches]).
+     */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val simultaneousEntrants: Set<EntityId> = emptySet(),
+    /**
      * Where the effect tree now running came from — the label an
      * [com.wingedsheep.engine.core.EffectProgram] started under this context records as its
      * `origin`. A stack resolver sets [com.wingedsheep.engine.core.ProgramOrigin.Resolving] for
