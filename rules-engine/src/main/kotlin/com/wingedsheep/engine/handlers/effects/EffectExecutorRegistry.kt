@@ -91,7 +91,7 @@ class EffectExecutorRegistry(
         registerModule(InformationExecutors(cardRegistry))
         registerModule(CombatExecutors(amountEvaluator, cardRegistry))
         registerModule(ZonesExecutors(::recurse, zones, cardRegistry, targetFinder = targetFinder))
-        registerModule(LinkedExileExecutors(zones))
+        registerModule(LinkedExileExecutors(zones, ::recurse))
         registerModule(RegenerationExecutors())
         registerModule(BendExecutors())
         registerModule(CompositeExecutors(::recurse, zones, cardRegistry, targetFinder, decisionHandler, amountEvaluator = amountEvaluator, targetValidator = targetValidator, programs = programs))

@@ -1849,12 +1849,15 @@ class ModalAndCloneContinuationResumer(
 
         val chosenId = response.selectedCards.first()
         val staticAbilityHandler = com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler(services.cardRegistry)
-        val result = com.wingedsheep.engine.handlers.effects.token.CreateTokenCopyOfChosenPermanentExecutor.createTokenCopy(
+        val created = com.wingedsheep.engine.handlers.effects.token.CreateTokenCopyOfChosenPermanentExecutor.createTokenCopy(
             state, chosenId, continuation.controllerId,
             staticAbilityHandler, services.cardRegistry,
             predicateEvaluator = services.predicateEvaluator,
             effect = continuation.effect, context = continuation.effectContext,
-        ).toExecutionResult()
+        )
+        val result = com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.finishEntries(
+            created, com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.group(continuation.effectContext),
+            services.cardRegistry, services.predicateEvaluator).toExecutionResult()
         if (result.outcome is Outcome.Paused) return result
         return checkForMore(result.state, result.events.toList())
     }

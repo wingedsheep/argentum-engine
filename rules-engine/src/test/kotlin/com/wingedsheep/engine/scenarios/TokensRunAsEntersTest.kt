@@ -87,6 +87,11 @@ class TokensRunAsEntersTest : ScenarioTestBase() {
         }
     }
 
+    private val chosenCopier = card("Token Populate") {
+        manaCost = "{G}"; typeLine = "Sorcery"
+        spell { effect = Effects.CreateTokenCopyOfChosenPermanent(GameObjectFilter.Creature) }
+    }
+
     private fun minter(name: String, manaValue: Int) = card(name) {
         manaCost = "{G}"; typeLine = "Sorcery"
         spell { effect = Effects.CreateRandomCreatureTokenWithManaValue(DynamicAmount.Fixed(manaValue)) }
@@ -112,7 +117,7 @@ class TokensRunAsEntersTest : ScenarioTestBase() {
         state.getEntity(id)!!.get<CountersComponent>()?.getCount(CounterType.PLUS_ONE_PLUS_ONE) ?: 0
 
     init {
-        listOf(blesser, eater, silence, worldEnchantment, colossus, devourer, copier("Token Copier", 1),
+        listOf(chosenCopier, blesser, eater, silence, worldEnchantment, colossus, devourer, copier("Token Copier", 1),
             copier("Token Double Copier", 2), minter("Token Minter", 97), minter("Token Devour Minter", 96))
             .forEach(cardRegistry::register)
 
@@ -148,6 +153,17 @@ class TokensRunAsEntersTest : ScenarioTestBase() {
             game.counters(first) shouldBe 1
             game.counters(second) shouldBe 1
             game.hasPendingDecision() shouldBe false
+        }
+
+        test("a token copying a permanent its controller chose among several runs it") {
+            val game = board("Token Populate").withCardOnBattlefield(1, "Token Blesser")
+                .withCardOnBattlefield(1, "Grizzly Bears").build()
+            game.castSpell(1, "Token Populate").error shouldBe null
+            game.resolveStack()
+            game.selectCards(listOf(game.findPermanent("Token Blesser")!!)).error shouldBe null
+            game.resolveStack()
+            game.tokens() shouldHaveSize 1
+            game.getLifeTotal(1) shouldBe 33
         }
 
         test("a token with no abilities has no clause to run") {
