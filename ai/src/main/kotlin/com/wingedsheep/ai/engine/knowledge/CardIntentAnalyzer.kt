@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine.knowledge
 
+import com.wingedsheep.sdk.scripting.OnEnterRun
 import com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect
 import com.wingedsheep.sdk.scripting.conditions.IsYourTurn
 import com.wingedsheep.sdk.scripting.conditions.PlayerAttackedWithCreaturesThisTurn
@@ -266,7 +267,11 @@ object CardIntentAnalyzer {
         val offBoard = card.script.activatedAbilities.filter { it.activateFromZone != Zone.BATTLEFIELD }
         // A Saga's chapter I triggers as it enters, like an ETB; the later ones are still to come.
         val spent = card.script.sagaChapters.filter { it.chapter <= spentChapters }
-        if (spentTriggers.isEmpty() && offBoard.isEmpty() && spent.isEmpty()) return analyzeSelf(card)
+        // What it did as it entered ([OnEnterRun]: Ixidron turning the other creatures face down) is
+        // done too — except an emblem opening the card's own exile pile (Tibalt, Cosmic Impostor),
+        // which keeps making cards of everything its later abilities exile.
+        val spentEntries = card.script.replacementEffects.filter { it is OnEnterRun && pilePermissionTags(emblemStatics(it.effect)).isEmpty() }
+        if (spentTriggers.isEmpty() && offBoard.isEmpty() && spent.isEmpty() && spentEntries.isEmpty()) return analyzeSelf(card)
         return compute(
             card,
             listOf(
@@ -274,6 +279,7 @@ object CardIntentAnalyzer {
                     triggeredAbilities = card.script.triggeredAbilities - spentTriggers.toSet(),
                     activatedAbilities = card.script.activatedAbilities - offBoard.toSet(),
                     sagaChapters = card.script.sagaChapters - spent.toSet(),
+                    replacementEffects = card.script.replacementEffects - spentEntries.toSet(),
                 ),
             ),
         )
@@ -726,6 +732,7 @@ object CardIntentAnalyzer {
         for (script in scripts) {
             script.spellEffect?.let { immediate += it to script.targetRequirements }
             immediate += script.stateTriggeredAbilities.map { it.effect to emptyList() }
+            immediate += script.replacementEffects.filterIsInstance<OnEnterRun>().map { it.effect to emptyList() }
             for (trigger in script.triggeredAbilities) {
                 val slot = trigger.effect to trigger.allTargetRequirements
                 if (waitsForALaterEventOfItsOwn(trigger)) deferred += slot else immediate += slot
@@ -1768,23 +1775,10 @@ object CardIntentAnalyzer {
      * one is [IntentTag.FREE_SPELL].
      */
     fun pileCastTags(scripts: List<CardScript>): Set<IntentTag> = buildSet {
-        // "During your turn, if an opponent lost life this turn, you may … cast spells from among
-        // cards exiled with this" (Theater of Horrors): a condition on the grant is still the grant.
-        val grants = scripts.flatMap { it.staticAbilities }
-            .map { (it as? ConditionalStaticAbility)?.ability ?: it }
-            .filterIsInstance<GrantMayCastFromLinkedExile>()
-        for (grant in grants) {
-            if (!grant.exiledThisTurnOnly) add(IntentTag.DRAW)
-            if (grant.withoutPayingManaCost) add(IntentTag.FREE_SPELL)
-        }
-        // "You may play cards exiled with this creature" (Evendo Brushrazer): the play-permission
-        // spelling of the same grant, its pile named by `exiledWithSource()` in the filter. A
-        // condition on it ("during your turn, as long as …") is still the grant, as above.
-        val playsThePile = scripts.flatMap { it.staticAbilities }
-            .map { (it as? ConditionalStaticAbility)?.ability ?: it }
-            .filterIsInstance<MayPlayCardsFromExile>()
-            .any { Zone.EXILE in it.zones && namesLinkedPile(it.filter) }
-        if (playsThePile) add(IntentTag.DRAW)
+        addAll(pilePermissionTags(scripts.flatMap { it.staticAbilities }))
+        // The same permission on an emblem the card gives us ("you may play cards exiled with
+        // Tibalt, Cosmic Impostor") opens the pile its other abilities fill.
+        for (script in scripts) for (slot in EffectWalker.slots(script)) addAll(pilePermissionTags(emblemStatics(slot.effect)))
         if (banksOwnLibraryForHand(scripts)) add(IntentTag.DRAW)
         if (banksLibrariesForBattlefield(scripts)) add(IntentTag.FREE_SPELL)
         // "{X}, {T}: Copy the exiled card. You may cast the copy without paying its mana cost"
@@ -1795,6 +1789,27 @@ object CardIntentAnalyzer {
             addAll(linkedCastTags(leaves))
         }
     }
+
+    /** What the pile permissions among [statics] make of the source's exile pile — see [pileCastTags]. */
+    private fun pilePermissionTags(statics: List<StaticAbility>): Set<IntentTag> = buildSet {
+        // "During your turn, if an opponent lost life this turn, you may … cast spells from among
+        // cards exiled with this" (Theater of Horrors): a condition on the grant is still the grant.
+        val grants = statics.map { (it as? ConditionalStaticAbility)?.ability ?: it }
+        for (grant in grants.filterIsInstance<GrantMayCastFromLinkedExile>()) {
+            if (!grant.exiledThisTurnOnly) add(IntentTag.DRAW)
+            if (grant.withoutPayingManaCost) add(IntentTag.FREE_SPELL)
+        }
+        // "You may play cards exiled with this creature" (Evendo Brushrazer): the play-permission
+        // spelling of the same grant, its pile named by `exiledWithSource()` in the filter. A
+        // condition on it ("during your turn, as long as …") is still the grant, as above.
+        val playsThePile = grants.filterIsInstance<MayPlayCardsFromExile>()
+            .any { Zone.EXILE in it.zones && namesLinkedPile(it.filter) }
+        if (playsThePile) add(IntentTag.DRAW)
+    }
+
+    /** The statics of every emblem [effect] gives its controller. */
+    private fun emblemStatics(effect: Effect): List<StaticAbility> =
+        EffectWalker.payoffLeaves(effect).filterIsInstance<CreatePermanentEmblemEffect>().flatMap { it.ownedStaticAbilities }
 
     /**
      * [leaves] with every loop over players opened onto its body's [walk]: "each player exiles the
@@ -4337,6 +4352,8 @@ object CardIntentAnalyzer {
             if (bonus) add(IntentTag.ANTHEM)
             effect.grantedKeywords.forEach { addAll(keywordTags(it)) }
             effect.ownedStaticAbilities.forEach { addAll(tagsOf(it)) }
+            // "You may play cards exiled with Tibalt": cards banked in its pile, read as [pileCastTags] does.
+            addAll(pilePermissionTags(effect.ownedStaticAbilities))
             effect.ownedReplacementEffects.forEach { addAll(standingReplacementTags(it)) }
             (effect.ownedActivatedAbilities + effect.grantedActivatedAbilities).forEach { ability ->
                 if (ability.isManaAbility) add(IntentTag.RAMP)
@@ -5576,6 +5593,9 @@ object CardIntentAnalyzer {
         is GrantKeyword -> keywordTags(static.keyword).ifEmpty {
             if (static.keyword == Keyword.REACH.name && static.filter.scope != Scope.Self) setOf(IntentTag.EXTRA_BLOCKING) else emptySet()
         }
+        // "Dragons you control have ward {1}" (Dragon's Disciple), "enchanted creature has ward {2}":
+        // the keyword grant above, in the form that carries its cost — a shield like granted hexproof.
+        is com.wingedsheep.sdk.scripting.GrantWard -> keywordTags(Keyword.WARD.name)
         // "Creatures your opponents control lose first strike and can't have or gain first strike"
         // (the Born of the Gods Archetypes), "… lose flying": strips a keyword from the opposing
         // board, which tilts every combat our way.

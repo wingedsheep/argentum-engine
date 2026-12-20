@@ -32,11 +32,19 @@ import com.wingedsheep.sdk.scripting.LegendRuleDoesNotApplyTo
 import com.wingedsheep.sdk.scripting.ModifySpellCost
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.ModifyStats
+import com.wingedsheep.sdk.scripting.OnEnterRun
 import com.wingedsheep.sdk.scripting.SpellCostTarget
 import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.TimingRule
+import com.wingedsheep.sdk.scripting.effects.ChooseColorForTargetEffect
+import com.wingedsheep.sdk.scripting.effects.EnterTappedEffect
+import com.wingedsheep.sdk.scripting.effects.MoveType
+import com.wingedsheep.sdk.scripting.effects.NoteNumberForSourceEffect
+import com.wingedsheep.sdk.scripting.effects.PayAnyAmountOfLifeAsEntersEffect
+import com.wingedsheep.sdk.scripting.effects.RecordValueAsEnteredEffect
+import com.wingedsheep.sdk.scripting.effects.SetDayNightEffect
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.effects.MarkMustBlockEffect
@@ -237,6 +245,7 @@ object AiReadingAudit {
     /** Where on a card an ability lives. */
     enum class AbilityKind(val label: String) {
         SPELL("Spell"),
+        AS_ENTERS("As it enters"),
         ACTIVATED("Activated ability"),
         TRIGGERED("Triggered ability"),
         CHAPTER("Chapter"),
@@ -321,6 +330,7 @@ object AiReadingAudit {
      */
     private fun isBodyStatic(static: StaticAbility): Boolean = when (static) {
         is GrantKeyword -> static.filter.scope == Scope.Self
+        is com.wingedsheep.sdk.scripting.GrantWard -> static.filter.scope == Scope.Self
         // A creature's own printed penalty ("this creature gets -2/-2 as long as …") is part of its
         // body, read by the evaluator through projected P/T — not an ability a reader missed.
         is ModifyStats -> static.filter.scope == Scope.Self && static.powerBonus <= 0 && static.toughnessBonus <= 0
@@ -582,6 +592,16 @@ object AiReadingAudit {
             out += AbilityReading(AbilityRef(AbilityKind.SPELL, 1, faceName, text), sink.findings)
         }
 
+        // ── "As this enters" replacements ────────────────────────────────────
+        // Never targets (CR 601.2c's targets are a spell's or ability's, and a replacement is
+        // neither) and never timed, so what it is for is the only question besides a modal choice.
+        script.replacementEffects.filterIsInstance<OnEnterRun>().forEachIndexed { i, entry ->
+            val sink = Sink()
+            intent(entry.effect, sink, emptyList(), ownPile, pileCast = pileCast, source = card)
+            modal(entry.effect, sink)
+            out += AbilityReading(AbilityRef(AbilityKind.AS_ENTERS, i + 1, faceName, describe { entry.description }), sink.findings)
+        }
+
         // ── Activated abilities ─────────────────────────────────────────────
         script.activatedAbilities.forEachIndexed { i, ability ->
             if (ability.isManaAbility) return@forEachIndexed
@@ -678,7 +698,7 @@ object AiReadingAudit {
     }
 
     private val DISPLAY_ORDER = listOf(
-        AbilityKind.SPELL, AbilityKind.CHAPTER, AbilityKind.TRIGGERED, AbilityKind.STATE_TRIGGER, AbilityKind.ACTIVATED, AbilityKind.STATIC,
+        AbilityKind.SPELL, AbilityKind.AS_ENTERS, AbilityKind.CHAPTER, AbilityKind.TRIGGERED, AbilityKind.STATE_TRIGGER, AbilityKind.ACTIVATED, AbilityKind.STATIC,
     )
 
     /** Polarity of an ability's slots, descending into a modal body's modes the way the AI does. */
@@ -1226,6 +1246,24 @@ object AiReadingAudit {
         // Inside a pipeline it is plumbing, and the gather and move around it still name the pipeline.
         // A shuffle aimed at another player (undoing their stacked top) stays flagged.
         if (leaf is ShuffleLibraryEffect && (leaf.target == EffectTarget.Controller || leaf.target == EffectTarget.PlayerRef(Player.You))) return true
+        // "This land enters tapped" — the price of an unrevealed card, unpaid life or an unbeheld
+        // Jace (Auntie's Hovel, Multiversal Passage, Theorist's Sanctum): a turn's delay on the
+        // permanent itself, which the board shows. No target, and it happens as the permanent enters.
+        if (leaf is EnterTappedEffect) return true
+        // "Pay any amount of life" as it enters (Nameless Race): the price of the body it buys, like
+        // the life loss below; how much is the number asked for then, weighed against the board.
+        if (leaf is PayAnyAmountOfLifeAsEntersEffect) return true
+        // Values written down for another ability of the same permanent to read: the Forests
+        // sacrificed to Wood Elemental, the life total Sigarda's Splendor compares at upkeep, the
+        // colour Temple of the Dragon Queen taps for. What they are for is the ability reading them.
+        if (leaf is RecordValueAsEnteredEffect || leaf is NoteNumberForSourceEffect || leaf is ChooseColorForTargetEffect) return true
+        // "It becomes day" (Firmament Sage as it enters, The Celestus's "it becomes night"): a
+        // designation on the game, not on anyone. Its payoff is the daybound faces that turn and the
+        // day/night triggers that fire, which the simulation sees on the board; nothing to aim.
+        if (leaf is SetDayNightEffect) return true
+        // A land taking on a basic land type itself (Multiversal Passage): its payoff is the mana
+        // ability it then has. Retyping a target or our other lands is exempted in [intent].
+        if (leaf is SetLandTypeEffect && leaf.target == EffectTarget.Self) return true
         // "Choose a basic land type" (Grixis Illusionist, Dream Thrush) only records a value the
         // next step reads: it does nothing of its own, and what the ability is for is that step's reading.
         if (leaf is ChooseOptionEffect) return true
@@ -1889,6 +1927,15 @@ object AiReadingAudit {
             return sources.isNotEmpty() &&
                 sources.all { it is CardSource.FromZone && it.zone == Zone.HAND && it.player == Player.You } &&
                 stages.filterIsInstance<MoveCollectionEffect>().let { moves -> moves.isNotEmpty() && moves.all { it.linkToSource } }
+        }
+        // "Sacrifice any number of permanents" (Shimatsu the Bloodcloaked) is [SacrificeEffect]'s price
+        // with the count left open: every permanent it takes is our own pick among our own.
+        if (label == "Pipeline(BattlefieldMatching→graveyard)") {
+            val moves = stages.filterIsInstance<MoveCollectionEffect>()
+            val sources = stages.filterIsInstance<GatherCardsEffect>().map { it.source }
+            return moves.isNotEmpty() && moves.all { it.moveType == MoveType.Sacrifice } &&
+                sources.all { it is CardSource.BattlefieldMatching && it.player == Player.You } &&
+                stages.filterIsInstance<SelectFromCollectionEffect>().all { it.chooser == Chooser.Controller }
         }
         if (label != "Pipeline(BattlefieldMatching→hand)" && label != "Pipeline(BattlefieldMatching→exile)" &&
             label != "Pipeline(BattlefieldMatching→library)"
