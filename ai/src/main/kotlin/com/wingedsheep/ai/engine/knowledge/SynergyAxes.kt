@@ -1275,6 +1275,7 @@ object SynergyAxes {
         is ConditionalStaticAbility -> helpsOwnPlusCounterCarriers(ability.ability)
         is CompositeStaticAbility -> ability.abilities.any(::helpsOwnPlusCounterCarriers)
         is GrantKeyword -> ownPlusCounterCarrier(ability.filter.baseFilter)
+        is com.wingedsheep.sdk.scripting.GrantWard -> ownPlusCounterCarrier(ability.filter.baseFilter)
         else -> false
     }
 

@@ -5593,6 +5593,9 @@ object CardIntentAnalyzer {
         is GrantKeyword -> keywordTags(static.keyword).ifEmpty {
             if (static.keyword == Keyword.REACH.name && static.filter.scope != Scope.Self) setOf(IntentTag.EXTRA_BLOCKING) else emptySet()
         }
+        // "Dragons you control have ward {1}" (Dragon's Disciple), "enchanted creature has ward {2}":
+        // the keyword grant above, in the form that carries its cost — a shield like granted hexproof.
+        is com.wingedsheep.sdk.scripting.GrantWard -> keywordTags(Keyword.WARD.name)
         // "Creatures your opponents control lose first strike and can't have or gain first strike"
         // (the Born of the Gods Archetypes), "… lose flying": strips a keyword from the opposing
         // board, which tilts every combat our way.

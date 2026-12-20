@@ -330,6 +330,7 @@ object AiReadingAudit {
      */
     private fun isBodyStatic(static: StaticAbility): Boolean = when (static) {
         is GrantKeyword -> static.filter.scope == Scope.Self
+        is com.wingedsheep.sdk.scripting.GrantWard -> static.filter.scope == Scope.Self
         // A creature's own printed penalty ("this creature gets -2/-2 as long as …") is part of its
         // body, read by the evaluator through projected P/T — not an ability a reader missed.
         is ModifyStats -> static.filter.scope == Scope.Self && static.powerBonus <= 0 && static.toughnessBonus <= 0

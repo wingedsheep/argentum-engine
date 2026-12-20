@@ -7,6 +7,7 @@ import com.wingedsheep.ai.engine.knowledge.SynergyAxis
 import com.wingedsheep.engine.core.CardsSelectedResponse
 import com.wingedsheep.engine.core.ChooseNumberDecision
 import com.wingedsheep.engine.core.NumberChosenResponse
+import com.wingedsheep.engine.core.PlayLand
 import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.mtg.sets.definitions.tsp.cards.Ixidron
@@ -71,6 +72,10 @@ class AsEntersEffectReadingAiTest : ScenarioTestBase() {
             }
         }
 
+        test("ward granted to a group is a shield over it, as a granted keyword is") {
+            CardIntentAnalyzer.analyze(card("Dragon's Disciple")).tags shouldContain IntentTag.PROTECTION
+        }
+
         test("a behold's payoff is priced and fed, discounted for needing the card to show") {
             val sarkhan = card("Sarkhan, Dragon Ascendant")
             SynergyAxes.of(sarkhan).feeds shouldContain SynergyAxis.TOKENS
@@ -85,7 +90,7 @@ class AsEntersEffectReadingAiTest : ScenarioTestBase() {
                 .withActivePlayer(1)
                 .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                 .build()
-            game.playLand(1, "Auntie's Hovel").error shouldBe null
+            game.execute(PlayLand(game.player1Id, game.findCardsInHand(1, "Auntie's Hovel").single())).error shouldBe null
             game.state.pendingDecision.shouldBeInstanceOf<SelectCardsDecision>()
             game.aiAnswer().shouldBeInstanceOf<CardsSelectedResponse>().selectedCards shouldHaveSize 1
         }

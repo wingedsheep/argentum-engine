@@ -717,8 +717,14 @@ class DecisionResponder(
         // "Sacrifice it unless you [cost]" / "you may [cost]" answered with cards: all of the cost or none
         // of it. The prompt-word routing below offered one card for "sacrifice two lands" (Cosmic
         // Larva), which the engine reads as declining.
+        // Showing a card is the same question at no price: "you may reveal a Goblin card from your hand.
+        // If you don't, this land enters tapped" (Auntie's Hovel), "you may behold a Dragon. If you do, …"
+        // (Dragon's Disciple). The prompt names no word the routing below knows, and a lone card to
+        // show was declined under profiles that don't count selections by value.
         val payment = (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
-        if (min == 0 && (payment is CostPaymentContinuation || payment is PayOrSufferContinuation)) {
+        if (min == 0 && (payment is CostPaymentContinuation || payment is PayOrSufferContinuation ||
+                payment is MayRevealCardFromHandContinuation || payment is BeholdContinuation)
+        ) {
             return payOrDecline(state, decision, playerId)
         }
 
@@ -793,7 +799,8 @@ class DecisionResponder(
     }
 
     /**
-     * A resolution-time cost paid with cards ([CostPaymentContinuation], [PayOrSufferContinuation]): the full count of the ones
+     * A resolution-time cost paid with cards ([CostPaymentContinuation], [PayOrSufferContinuation]), or a
+     * card to show ([MayRevealCardFromHandContinuation], [BeholdContinuation]): the full count of the ones
      * we can best spare, or nothing, whichever leaves the better board.
      */
     private fun payOrDecline(state: GameState, decision: SelectCardsDecision, playerId: EntityId): DecisionResponse {
