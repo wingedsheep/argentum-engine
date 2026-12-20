@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
  * Deals the adjacent damage steps of one sentence as one damage event: "deals 2 damage to any
@@ -48,8 +49,8 @@ class DamageInstructionExecutor(
  * is no such step or it isn't damage. "Deals 4 damage to target creature and 2 damage to that creature's controller"
  * is one instruction authored as two adjacent damage steps: a damage step directly after a damage
  * step with the same source in the same sequence continues it. Any other step in between — a
- * condition included, "If this spell was kicked, it also deals …" — or a different source opens a
- * new one.
+ * condition or a nested sequence included, so `Effects.Sentences` keeps a second sentence ("If this
+ * spell was kicked, it also deals …") apart — or a different source opens a new one.
  *
  * A step that stores what it dealt for a later step to read, or that sends its excess elsewhere,
  * is an instruction of its own: the rest of the sequence depends on its outcome.
@@ -60,7 +61,7 @@ internal fun damageInstructionAt(steps: List<Effect>, index: Int): List<Effect> 
     var end = index + 1
     while (end < steps.size) {
         val next = simultaneousDamageOf(steps[end]) ?: break
-        if (next.standsAlone || next.damageSource != first.damageSource) break
+        if (next.standsAlone || (next.damageSource ?: EffectTarget.Self) != (first.damageSource ?: EffectTarget.Self)) break
         end++
     }
     return steps.subList(index, end)

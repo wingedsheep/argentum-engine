@@ -7,6 +7,12 @@ import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.SynergyAxes
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.dsl.Costs
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.grantedActivatedAbility
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GrantActivatedAbility
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
@@ -59,6 +65,23 @@ class SliverGrantReadingAiTest : ScenarioTestBase() {
             prior("Psionic Sliver") shouldBe body + 1.5
             prior("Titan of Eternal Fire") shouldBe body + 1.5
             withClue("an answer each Sliver makes once, by dying for it") { prior("Necrotic Sliver") shouldBe body }
+        }
+
+        test("a lord that gives our creatures a repeatable draw activation is the draw engine") {
+            cardRegistry.register(com.wingedsheep.sdk.dsl.card("Test Scholar Sliver") {
+                manaCost = "{2}{U}"; typeLine = "Creature — Sliver"; power = 2; toughness = 2
+                staticAbility {
+                    ability = GrantActivatedAbility(
+                        ability = grantedActivatedAbility {
+                            cost = Costs.Tap
+                            effect = Effects.DrawCards(1)
+                        },
+                        filter = GroupFilter(GameObjectFilter.Creature.withSubtype(Subtype.SLIVER)),
+                    )
+                }
+            })
+            fun prior(name: String) = CardIntentAnalyzer.analyzeInPlay(card(name)).staticPriorValue
+            prior("Test Scholar Sliver") shouldBe prior("Grizzly Bears") + 1.0
         }
 
         test("a card that only changes its own colors or one host's type rewrites nothing board-wide") {

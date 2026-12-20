@@ -1,1 +1,1 @@
-- #PRNUM A creature that gives your other creatures a repeatable damage or removal ability (Psionic Sliver, Titan of Eternal Fire) is now worth protecting, and worth killing, as a removal engine rather than just its body.
+- #PRNUM A creature that gives your other creatures a repeatable removal or card-draw ability to activate (Psionic Sliver, Titan of Eternal Fire) is now worth protecting, and worth killing, as the engine it is rather than just its body.

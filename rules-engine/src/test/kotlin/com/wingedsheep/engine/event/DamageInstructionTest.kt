@@ -31,6 +31,7 @@ import com.wingedsheep.sdk.scripting.TriggerSpec
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.assertions.withClue
@@ -122,16 +123,37 @@ class DamageInstructionTest : ScenarioTestBase() {
         pulser("Dealt Pulser", Triggers.self.isDealtDamage())
         pulser("Source Pulser", Triggers.self.isDealtDamage(GameObjectFilter.Any))
         pulser("Dealing Pulser", Triggers.self.dealsDamage())
+        cardRegistry.register(card("Busy Pulser") {
+            manaCost = "{0}"; typeLine = "Creature — Illusion"; power = 1; toughness = 9
+            activatedAbility {
+                cost = Costs.Tap
+                val victim = target(Targets.Any)
+                effect = Effects.DealDamage(2, victim) then Effects.DealDamage(3, EffectTarget.Self) then Effects.GainLife(1)
+            }
+        })
 
         watcher("Spell Watcher", Triggers.a(GameObjectFilter.InstantOrSorcery.youControl()).dealsDamage())
         watcher("Gain Watcher", Triggers.you.gainsLife(), Effects.LoseLife(1, opponents))
         watcher("Hurt Watcher", Triggers.a(GameObjectFilter.Creature).isDealtDamage())
         watcher("Creature Watcher", Triggers.a(GameObjectFilter.InstantOrSorcery).dealsDamage(Recipient.AnyCreature))
+        watcher("Source Watcher", Triggers.a(GameObjectFilter.Any).dealsDamage())
 
         sorcery("Adjacent Singe", Effects.DealDamage(1, opponents) then Effects.DealDamage(2, opponents))
         sorcery("Interrupted Singe", Effects.DealDamage(1, opponents) then Effects.GainLife(10) then Effects.DealDamage(2, opponents))
         sorcery("Conditional Singe", Effects.DealDamage(1, opponents) then
             Effects.If(Conditions.IsYourTurn, Effects.DealDamage(2, opponents)))
+        sorcery("Two Sentence Singe", Effects.Sentences(Effects.DealDamage(1, opponents), Effects.DealDamage(2, opponents)))
+        sorcery("Trailing Singe", Effects.DealDamage(1, opponents) then Effects.DealDamage(2, opponents) then Effects.GainLife(3))
+        sorcery("Leading Singe", Effects.GainLife(3) then Effects.DealDamage(1, opponents) then Effects.DealDamage(2, opponents))
+        sorcery("Self Source Singe", Effects.DealDamage(1, opponents) then
+            Effects.DealDamage(2, opponents, damageSource = EffectTarget.Self))
+        cardRegistry.register(card("Borrowed Singe") {
+            manaCost = "{0}"; typeLine = "Sorcery"
+            spell {
+                val lender = target(TargetFilter.CreatureYouControl)
+                effect = Effects.DealDamage(1, opponents) then Effects.DealDamage(2, opponents, damageSource = lender)
+            }
+        })
         sorcery("Each Player Singe", Effects.DealDamage(1, EffectTarget.PlayerRef(Player.Each)))
         sorcery("Two Loop Sweep", Effects.ForEachInGroup(GroupFilter(GameObjectFilter.Creature), Effects.DealDamage(1, EffectTarget.IterationEntity)) then
             Effects.ForEachPlayer(Player.Each, Effects.DealDamage(1, EffectTarget.Controller)))
@@ -163,6 +185,38 @@ class DamageInstructionTest : ScenarioTestBase() {
                 val game = board("Spell Watcher", spell = "Conditional Singe").cast("Conditional Singe")
                 game.getLifeTotal(2) shouldBe 17
                 withClue("two firings") { game.getLifeTotal(1) shouldBe 22 }
+            }
+
+            test("two printed sentences are two events") {
+                val game = board("Spell Watcher", spell = "Two Sentence Singe").cast("Two Sentence Singe")
+                game.getLifeTotal(2) shouldBe 17
+                withClue("two firings") { game.getLifeTotal(1) shouldBe 22 }
+            }
+
+            test("an instruction followed by another step is one event, and the step runs once") {
+                val game = board("Spell Watcher", spell = "Trailing Singe").cast("Trailing Singe")
+                game.getLifeTotal(2) shouldBe 17
+                withClue("3 from the spell, one firing") { game.getLifeTotal(1) shouldBe 24 }
+            }
+
+            test("an instruction after another step is one event") {
+                val game = board("Spell Watcher", spell = "Leading Singe").cast("Leading Singe")
+                game.getLifeTotal(2) shouldBe 17
+                withClue("3 from the spell, one firing") { game.getLifeTotal(1) shouldBe 24 }
+            }
+
+            test("naming the spell itself as the source is the same source") {
+                val game = board("Spell Watcher", spell = "Self Source Singe").cast("Self Source Singe")
+                game.getLifeTotal(2) shouldBe 17
+                withClue("one firing") { game.getLifeTotal(1) shouldBe 21 }
+            }
+
+            test("damage from a different source is a different event") {
+                val game = board("Source Watcher", "Hill Giant", spell = "Borrowed Singe")
+                game.castSpell(1, "Borrowed Singe", game.findPermanent("Hill Giant")!!).error shouldBe null
+                game.resolveStack()
+                game.getLifeTotal(2) shouldBe 17
+                withClue("one firing per source") { game.getLifeTotal(1) shouldBe 22 }
             }
 
             test("one damage effect hitting several players is one event") {
@@ -267,6 +321,25 @@ class DamageInstructionTest : ScenarioTestBase() {
                 val onPulser = game.state.getEntity(pulser)?.get<DamageComponent>().shouldNotBeNull().amount
                 val onGiant = game.state.getEntity(giant)?.get<DamageComponent>()?.amount ?: 0
                 withClue("5 damage less the 2 prevented, once") { onPulser + onGiant shouldBe 3 }
+            }
+
+            test("a step after the instruction runs once when the instruction pauses for a choice") {
+                val game = board("Busy Pulser", foes = listOf("Hill Giant"))
+                val pulser = game.findPermanent("Busy Pulser")!!
+                val giant = game.findPermanent("Hill Giant")!!
+                game.state = game.state.addFloatingEffect(Layer.ABILITY, SerializableModification.PreventNextDamage(2),
+                    setOf(pulser, giant), Duration.EndOfTurn, EffectContext(pulser, game.player1Id))
+                game.pulse("Busy Pulser", giant)
+                game.getLifeTotal(1) shouldBe 20
+                while (game.getPendingDecision() != null) {
+                    val choice = game.getPendingDecision().shouldBeInstanceOf<ChooseNumberDecision>()
+                    game.submitDecision(NumberChosenResponse(choice.id, choice.minValue)).error shouldBe null
+                }
+                game.resolveStack()
+                val onPulser = game.state.getEntity(pulser)?.get<DamageComponent>()?.amount ?: 0
+                val onGiant = game.state.getEntity(giant)?.get<DamageComponent>()?.amount ?: 0
+                withClue("5 damage less the 2 prevented, once") { onPulser + onGiant shouldBe 3 }
+                withClue("the gain after the instruction, once") { game.getLifeTotal(1) shouldBe 21 }
             }
         }
     }

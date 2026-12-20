@@ -5003,6 +5003,19 @@ object Effects {
     val Nothing: Effect = CompositeEffect(emptyList())
 
     /**
+     * Two or more printed sentences, each its own instruction. Adjacent damage steps from one source
+     * are one sentence ("deals 2 damage to target creature and 3 damage to its controller") and are
+     * dealt as one damage event; a second sentence that deals damage again ("Blooming Blast also
+     * deals 3 damage to that creature's controller", Goblin Barrage's kicked half) is a separate
+     * event — its own replacement choices, lifelink gain and damage triggers. Each sentence runs as
+     * its own sequence, so a damage step never continues into the next sentence.
+     */
+    fun Sentences(vararg sentences: Effect): Effect {
+        require(sentences.size >= 2) { "Sentences takes two or more sentences" }
+        return CompositeEffect(sentences.map { if (it is CompositeEffect) it else CompositeEffect(listOf(it)) })
+    }
+
+    /**
      * Combine a *computed* list of effects — one built by mapping over data, or one that needs a
      * [descriptionOverride]. A written-out sequence is `a then b then c` ([Effect.then]).
      *
