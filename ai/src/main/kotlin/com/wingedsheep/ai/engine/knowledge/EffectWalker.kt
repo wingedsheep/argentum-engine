@@ -13,6 +13,8 @@ import com.wingedsheep.sdk.scripting.SagaChapterAbility
 import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.conditions.EntityMatches
+import com.wingedsheep.sdk.scripting.effects.BeholdEffect
+import com.wingedsheep.sdk.scripting.effects.MayRevealCardFromHandEffect
 import com.wingedsheep.sdk.scripting.effects.MoveType
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CantAttackEffect
@@ -455,6 +457,11 @@ object EffectWalker {
      * choice read in its own context ([SecretChoice.Number]'s matched and unmatched branches,
      * Expert-Level Safe).
      *
+     * Showing a card is free, so a reveal is for what it decides: "behold a Dragon. If you do, …"
+     * ([BeholdEffect], Sarkhan, Dragon Ascendant's Treasure) opens onto its beheld and unbeheld
+     * branches, and "you may reveal a Goblin card from your hand. If you don't, this land enters
+     * tapped" ([MayRevealCardFromHandEffect], Auntie's Hovel) onto what declining costs.
+     *
      * The static readers that ask what a card is *for* ([CardIntentAnalyzer], [TargetPolarityAnalyzer])
      * read this walk. [leaves] keeps stopping at the gate, because widening it would move the rater's
      * numbers — the same reason it stops at modes and `ForEach` bodies. One rater input reads this
@@ -471,6 +478,8 @@ object EffectWalker {
             leaf is PayOrSufferEffect -> listOf(leaf) + leaf.onPaid?.let { payoffLeaves(it) }.orEmpty()
             leaf is RepeatDynamicTimesEffect -> payoffLeaves(leaf.body)
             leaf is RepeatWhileEffect -> payoffLeaves(leaf.body) + unionSteps(leaf)
+            leaf is BeholdEffect -> listOfNotNull(leaf.ifBeheld, leaf.otherwise).flatMap { payoffLeaves(it) }
+            leaf is MayRevealCardFromHandEffect -> leaf.otherwise?.let { payoffLeaves(it) }.orEmpty()
             leaf is FlipCoinEffect -> listOfNotNull(leaf.wonEffect, leaf.lostEffect).flatMap { payoffLeaves(it) }
             leaf is SecretChoiceEffect && secretBranches(leaf).isNotEmpty() ->
                 secretBranches(leaf).flatMap { payoffLeaves(it) }

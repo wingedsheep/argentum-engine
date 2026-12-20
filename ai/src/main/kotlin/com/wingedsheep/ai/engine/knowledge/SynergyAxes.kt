@@ -20,9 +20,11 @@ import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.ModifyStats
 import com.wingedsheep.sdk.scripting.ModifySpellCost
+import com.wingedsheep.sdk.scripting.OnEnterRun
 import com.wingedsheep.sdk.scripting.SpellCostTarget
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
+import com.wingedsheep.sdk.scripting.effects.BeholdEffect
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
@@ -787,6 +789,9 @@ object SynergyAxes {
     private fun feedsOf(script: CardScript, creatureSource: Boolean): Set<SynergyAxis> = buildSet {
         script.spellEffect?.let { addAll(effectFeeds(it, creatureSource, script.targetRequirements)) }
         script.triggeredAbilities.forEach { addAll(effectFeeds(it.effect, creatureSource, it.allTargetRequirements)) }
+        // "As this enters, …" ([OnEnterRun]: Dragon's Disciple's counter, Monstrous War-Leech's mill)
+        // does once what an enters trigger would.
+        script.replacementEffects.filterIsInstance<OnEnterRun>().forEach { addAll(effectFeeds(it.effect, creatureSource)) }
         script.sagaChapters.forEach { addAll(effectFeeds(it.effect, creatureSource, EffectWalker.chapterTargets(it))) }
         for (ability in script.activatedAbilities.filterNot { it.isManaAbility }) {
             addAll(effectFeeds(ability.effect, creatureSource, ability.targetRequirements))
@@ -934,6 +939,12 @@ object SynergyAxes {
                 }
                 continue
             }
+            // "Behold a Dragon. If you do, put a +1/+1 counter on it" (Dragon's Disciple): showing the
+            // card is ours to do, so the beheld branch produces what it does, as a gate we decide.
+            if (leaf is BeholdEffect) {
+                listOfNotNull(leaf.ifBeheld, leaf.otherwise).forEach { addAll(effectFeeds(it, creatureSource, requirements)) }
+                continue
+            }
             // A delayed trigger produces what its body does when it fires — and "sacrifice it at the
             // beginning of the next end step" (Hazoret's Favor, Junkyo Bell, Through the Breach) is a
             // creature of ours dying, whatever the scheduling ability got for it.
@@ -951,6 +962,11 @@ object SynergyAxes {
             // "Sacrifice another creature" (Disciple of Bolas): the resolving player — us, outside an
             // opponent-run ForEach (skipped above) — sacrifices a creature of their own.
             if (leaf is SacrificeEffect && couldBeCreature(leaf.filter)) add(SynergyAxis.DEATH)
+            // "Sacrifice any number of permanents" (Shimatsu the Bloodcloaked): the same sacrifice,
+            // spelled as a gather of what we control, our pick among it, and a sacrifice of the pick.
+            if (leaf is MoveCollectionEffect && leaf.moveType == com.wingedsheep.sdk.scripting.effects.MoveType.Sacrifice &&
+                picksOwnCreatures(leaf.from, leaves)
+            ) add(SynergyAxis.DEATH)
             // The reaction a prevention shield carries ("for each 1 damage prevented this way,
             // create a 2/1 Inkling", Inkshield) produces what it does when the shield fires.
             if (leaf is PreventDamageEffect) leaf.onPrevented?.let { addAll(effectFeeds(it, creatureSource)) }
@@ -961,6 +977,17 @@ object SynergyAxes {
             val tags = CardIntentAnalyzer.analyzeEffect(leaf).tags
             if (IntentTag.LIFEGAIN in tags) add(SynergyAxis.LIFEGAIN)
             if (IntentTag.TOKEN_MAKER in tags) add(SynergyAxis.TOKENS)
+        }
+    }
+
+    /** Whether the collection [from] is our pick among permanents we control that could be creatures. */
+    private fun picksOwnCreatures(from: String, leaves: List<Effect>): Boolean {
+        val pick = leaves.filterIsInstance<SelectFromCollectionEffect>().firstOrNull { it.storeSelected == from }
+        if (pick != null && (pick.chooser != Chooser.Controller || !couldBeCreature(pick.filter))) return false
+        return when (val source = leaves.filterIsInstance<GatherCardsEffect>().firstOrNull { it.storeAs == (pick?.from ?: from) }?.source) {
+            is CardSource.BattlefieldMatching -> source.player == Player.You && couldBeCreature(source.filter)
+            is CardSource.ControlledPermanents -> source.player == Player.You && couldBeCreature(source.filter)
+            else -> false
         }
     }
 

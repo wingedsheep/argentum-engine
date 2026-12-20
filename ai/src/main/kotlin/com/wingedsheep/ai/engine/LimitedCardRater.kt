@@ -2,6 +2,8 @@ package com.wingedsheep.ai.engine
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.scripting.EntersWithCounters
+import com.wingedsheep.sdk.scripting.OnEnterRun
+import com.wingedsheep.sdk.scripting.effects.BeholdEffect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.ai.draftsim.DraftsimData
@@ -290,6 +292,7 @@ object LimitedCardRater {
         val slots = EffectWalker.slots(script).iterator()
         script.spellEffect?.let { slot("Spell", slots.next()) }
         script.triggeredAbilities.indices.forEach { i -> slot("Triggered ability ${i + 1}", slots.next()) }
+        script.replacementEffects.filterIsInstance<OnEnterRun>().indices.forEach { i -> slot("As it enters ${i + 1}", slots.next()) }
         script.sagaChapters.sortedBy { it.chapter }.forEach { slot("Chapter ${it.chapter}", slots.next()) }
         script.activatedAbilities.forEachIndexed { i, a ->
             if (!a.isManaAbility) slot("Activated ability ${i + 1}", slots.next())
@@ -814,6 +817,13 @@ object LimitedCardRater {
                 conditional(
                     EffectWalker.fold(effect.ifNotEmpty, this),
                     effect.ifEmpty?.let { EffectWalker.fold(it, this) },
+                )
+            } else if (effect is BeholdEffect) {
+                // "Behold a Dragon. If you do, …" (Sarkhan, Dragon Ascendant): the payoff waits on a
+                // card to show, so it scores as the conditional it is.
+                conditional(
+                    effect.ifBeheld?.let { EffectWalker.fold(it, this) } ?: 0.0,
+                    effect.otherwise?.let { EffectWalker.fold(it, this) },
                 )
             } else if (effect is DealDamageEffect && TargetPolarityAnalyzer.targetsOwnSide(effect.target, targets)) {
                 // A toughness cost is not removal. Keep a modest penalty: survivors can pay it,
