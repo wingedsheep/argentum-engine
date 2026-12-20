@@ -308,8 +308,9 @@ class CoreAutoResumerModule(
                     )
                 else -> com.wingedsheep.engine.core.EffectResult.success(state)
             }
-            val grouped = com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.stamp(
-                result, com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.group(continuation.context))
+            val grouped = com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.finishEntries(
+                result, com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.group(continuation.context),
+                services.cardRegistry, services.predicateEvaluator)
             mergeAndContinue(grouped.toExecutionResult(), events, checkForMore)
         },
 

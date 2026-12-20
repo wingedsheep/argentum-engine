@@ -55,7 +55,7 @@ class TokenExecutors(
             val existingGroup = TokenEntryGroups.group(context)
             val (group, scopedState) = if (existingGroup != null) existingGroup to state else state.newRoutingId()
             val scopedContext = TokenEntryGroups.withGroup(context, group)
-            return TokenEntryGroups.stamp(delegate.execute(scopedState, effect, scopedContext), group)
+            return TokenEntryGroups.finishEntries(delegate.execute(scopedState, effect, scopedContext), group, cardRegistry, zones.predicateEvaluator)
         }
     }
 }

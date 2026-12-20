@@ -9,7 +9,10 @@ import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
  * bookkeeping so a later trigger (e.g. Oblivion Ring's leaves-the-battlefield return)
  * can find the exiled object.
  */
-class LinkedExileExecutors(private val zones: ZoneTransitionService) : ExecutorModule {
+class LinkedExileExecutors(
+    private val zones: ZoneTransitionService,
+    private val executeEffect: (com.wingedsheep.engine.state.GameState, com.wingedsheep.sdk.scripting.effects.Effect, com.wingedsheep.engine.handlers.EffectContext) -> com.wingedsheep.engine.core.EffectResult,
+) : ExecutorModule {
     override fun executors(): List<EffectExecutor<*>> = listOf(
         EmitChampionedEventExecutor(),
         ExileUntilLeavesExecutor(zones),
@@ -17,7 +20,7 @@ class LinkedExileExecutors(private val zones: ZoneTransitionService) : ExecutorM
         ExileWithAurasNotingCountersExecutor(zones),
         MarkExileOnDeathExecutor(),
         MarkExileControllerGraveyardOnDeathExecutor(),
-        ReturnOneFromLinkedExileExecutor(zones),
+        ReturnOneFromLinkedExileExecutor(executeEffect),
         ReturnNotedExileTappedWithAurasExecutor(zones),
         RecordChosenLinkedExileExecutor(),
         LinkCollectionToPermanentExecutor()

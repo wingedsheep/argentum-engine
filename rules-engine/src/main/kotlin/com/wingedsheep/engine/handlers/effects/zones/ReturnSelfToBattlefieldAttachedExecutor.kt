@@ -144,6 +144,8 @@ class ReturnSelfToBattlefieldAttachedExecutor(
 
             updated
         }
+        newState = com.wingedsheep.engine.handlers.effects.EntryRiderReplacements
+            .queueOnEnterRun(newState, sourceId, cardRegistry, predicateEvaluator)
 
         val events = listOf(
             ZoneChangeEvent(

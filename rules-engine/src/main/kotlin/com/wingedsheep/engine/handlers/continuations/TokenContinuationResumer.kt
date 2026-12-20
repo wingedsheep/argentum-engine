@@ -73,8 +73,9 @@ class TokenContinuationResumer(
                 rootEffect = continuation.originalEffect,
                 context = context
             )
-            val result = com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.stamp(created,
-                com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.group(context))
+            val result = com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.finishEntries(created,
+                com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.group(context),
+                services.cardRegistry, services.predicateEvaluator)
             if (result.outcome is Outcome.Paused) return result.toExecutionResult()
             return checkForMore(result.state, result.events)
         } else {

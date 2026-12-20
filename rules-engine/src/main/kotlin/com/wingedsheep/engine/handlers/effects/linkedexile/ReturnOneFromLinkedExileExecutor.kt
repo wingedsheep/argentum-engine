@@ -9,7 +9,10 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.effects.ReturnOneFromLinkedExileEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.reflect.KClass
 
 /**
@@ -23,7 +26,7 @@ import kotlin.reflect.KClass
  * If no cards remain in the linked exile at all, removes the global triggered ability.
  */
 class ReturnOneFromLinkedExileExecutor(
-    private val zones: com.wingedsheep.engine.handlers.effects.ZoneTransitionService,
+    private val executeEffect: (GameState, Effect, EffectContext) -> EffectResult,
 ) : EffectExecutor<ReturnOneFromLinkedExileEffect> {
 
     override val effectType: KClass<ReturnOneFromLinkedExileEffect> = ReturnOneFromLinkedExileEffect::class
@@ -70,7 +73,7 @@ class ReturnOneFromLinkedExileExecutor(
         }
 
         if (playerCards.size == 1) {
-            return returnCardToBattlefield(state, playerCards.first(), sourceId, zones.cardRegistry, zones.predicateEvaluator)
+            return returnCardToBattlefield(state, playerCards.first(), sourceId, executeEffect)
         }
 
         // Multiple eligible cards — create a decision
@@ -114,96 +117,38 @@ class ReturnOneFromLinkedExileExecutor(
     }
 
     companion object {
+        /**
+         * Put [cardId] onto the battlefield under its owner's control, as the ordinary move of one
+         * card: it enters with its counters, tapped or attached as it should, asks its own as-enters
+         * questions, and a replacement can send it elsewhere (Containment Priest).
+         *
+         * It is then no longer one of "those cards", even if it is exiled again (CR 400.7) or a
+         * replacement exiled it from exile. One that couldn't enter at all — an Aura with nothing to
+         * enchant (CR 303.4g) — is still the same exiled card, and stays in the pile.
+         */
         fun returnCardToBattlefield(
             state: GameState,
             cardId: EntityId,
             sourceId: EntityId,
-            registry: com.wingedsheep.engine.registry.CardRegistry,
-            evaluator: com.wingedsheep.engine.handlers.PredicateEvaluator,
+            executeEffect: (GameState, Effect, EffectContext) -> EffectResult,
         ): EffectResult {
-            val container = state.getEntity(cardId)
-                ?: return EffectResult.success(state)
-            val cardComponent = container.get<CardComponent>()
-                ?: return EffectResult.success(state)
-
+            val container = state.getEntity(cardId) ?: return EffectResult.success(state)
             val ownerId = container.get<OwnerComponent>()?.playerId
-                ?: cardComponent.ownerId
+                ?: container.get<CardComponent>()?.ownerId
                 ?: return EffectResult.success(state)
-
-            val currentZone = state.zones.entries.find { (_, cards) -> cardId in cards }?.key
-                ?: return EffectResult.success(state)
-
-            // A replacement that sends the card elsewhere instead of onto the battlefield
-            // (Containment Priest's exile). Exiled from exile it doesn't change zones but becomes a
-            // new object (CR 406.7), so it stays put and leaves the pile; any other zone it goes to.
-            val redirect = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils.checkZoneChangeRedirect(
-                state, cardId, currentZone.zoneType, Zone.BATTLEFIELD, predicateEvaluator = evaluator,
-                entersAsCreature = {
-                    com.wingedsheep.engine.handlers.effects.EntryCharacteristics.wouldBeCreature(
-                        state, cardId, ownerId, entryCopy = null, faceDown = false, registry, evaluator
-                    )
-                }
-            ).destinationZone
-            if (redirect == currentZone.zoneType) {
-                val unlinked = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
-                    .unlinkFromAllLinkedExiles(state, cardId)
-                return EffectResult.success(dropAbilityIfPileEmpty(unlinked, sourceId))
-            }
-            if (redirect != Zone.BATTLEFIELD) {
-                val moved = state.removeFromZone(currentZone, cardId)
-                    .updateEntity(cardId) {
-                        it.without<com.wingedsheep.engine.state.components.identity.ExiledFromZoneComponent>()
-                            .without<com.wingedsheep.engine.state.components.identity.MayLookAtInExileComponent>()
-                    }
-                    .addToZone(com.wingedsheep.engine.state.ZoneKey(ownerId, redirect), cardId)
-                return EffectResult.success(moved, listOf(
-                    ZoneChangeEvent(
-                        entityId = cardId,
-                        entityName = cardComponent.name,
-                        fromZone = currentZone.zoneType,
-                        toZone = redirect,
-                        ownerId = ownerId,
-                        oldObject = state.objectRef(cardId),
-                        newObject = moved.objectRef(cardId)
-                    )
-                ))
-            }
-
-            // "If a creature would enter under an opponent's control, it enters under your control
-            // instead" (Gather Specimens) — judged before it leaves exile, like every entry seam.
-            val entryControllerId = com.wingedsheep.engine.handlers.effects.EntryControllerRedirects.resolveCard(
-                state, cardId, ownerId, registry, evaluator,
+            val exiled = state.objectRef(cardId)
+            val returned = executeEffect(
+                state,
+                MoveToZoneEffect(target = EffectTarget.SpecificEntity(cardId), destination = Zone.BATTLEFIELD, fromZone = Zone.EXILE),
+                EffectContext(sourceId = sourceId, controllerId = ownerId),
             )
-            var newState = state.removeFromZone(currentZone, cardId)
-            // The origin-zone stamp is only meaningful while the object sits in exile, and this
-            // path reuses the entity id — drop it so the resulting permanent doesn't carry one.
-            newState = newState.updateEntity(cardId) {
-                it.without<com.wingedsheep.engine.state.components.identity.ExiledFromZoneComponent>()
-                    .without<com.wingedsheep.engine.state.components.identity.MayLookAtInExileComponent>()
+            // A pause is a question asked as it enters, so it is on its way out of the pile.
+            if (returned.outcome !is Outcome.Paused && exiled != null && returned.state.isCurrentObject(exiled)) return returned
+            val unlinked = returned.state.updateEntity(sourceId) { source ->
+                val pile = source.get<LinkedExileComponent>()
+                if (pile == null) source else source.with(LinkedExileComponent(pile.exiledIds - cardId))
             }
-            newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy
-                .applyBeforeEntry(newState, cardId, registry, evaluator)
-            if (entryControllerId != ownerId) {
-                newState = newState.updateEntity(cardId) {
-                    it.with(com.wingedsheep.engine.state.components.identity.ControllerComponent(entryControllerId))
-                }
-            }
-            newState = com.wingedsheep.engine.handlers.effects.BattlefieldEntry
-                .place(newState, entryControllerId, cardId)
-
-            val events = listOf(
-                ZoneChangeEvent(
-                    entityId = cardId,
-                    entityName = cardComponent.name,
-                    fromZone = Zone.EXILE,
-                    toZone = Zone.BATTLEFIELD,
-                    ownerId = ownerId,
-                    oldObject = state.objectRef(cardId),
-                    newObject = newState.objectRef(cardId)
-                )
-            )
-
-            return EffectResult.success(dropAbilityIfPileEmpty(newState, sourceId), events)
+            return returned.copy(state = dropAbilityIfPileEmpty(unlinked, sourceId))
         }
 
         /** Once no linked card remains in exile, the source's returning ability goes too. */
