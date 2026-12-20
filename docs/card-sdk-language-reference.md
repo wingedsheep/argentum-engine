@@ -13891,7 +13891,13 @@ staticAbility {
   two exiled creature cards still shave only {1} off a creature spell. Fill the pile with a
   `linkToSource = true` exile and read it back elsewhere with
   `EffectTarget.LinkedExiledCard`. A face-down (morph) spell has no visible card types and
-  correctly reduces by 0), `FixedIfAnyTargetMatches` ("costs {N} less if it targets …"; priced
+  correctly reduces by 0), `CardsInGraveyardSharingNameWithSpell(amountPerCard = 1)` (the number of
+  cards in the caster's graveyard with the same name as the spell being cast — Locket of Yesterdays'
+  "Spells you cast cost {1} less to cast for each card with the same name as that spell in your
+  graveyard". The other spell-relative source: names compare per CR 201.2a, one name in common, so a
+  split card in the graveyard counts toward a spell cast as either half; a face-down spell has no
+  name and reduces by 0; and the card being priced never counts itself — a flashback card is on the
+  stack as its cost is determined, per the Locket's ruling), `FixedIfAnyTargetMatches` ("costs {N} less if it targets …"; priced
   from the chosen targets at cast time. Affordability enumeration offers the discount when any of
   the spell's legal targets matches, in whatever zone it targets — No One Left Behind's discounted
   creature card is found in the caster's graveyard. On a permanent's modifier the filter is evaluated
