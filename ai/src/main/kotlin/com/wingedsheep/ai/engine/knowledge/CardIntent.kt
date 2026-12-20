@@ -816,7 +816,8 @@ enum class IntentTag {
      * non-creature [com.wingedsheep.sdk.scripting.GrantCardType] — Enchanted Evening's "All
      * permanents are enchantments in addition to their other types", Mycosynth Lattice's "… are
      * artifacts", March of the Machines's "each noncreature artifact is an artifact creature" —
-     * switches type checks on the same way. A type grant on the source or its host (a man-land, an
+     * switches type checks on the same way — or a battlefield group's colors ("All Slivers are colorless",
+     * Ghostflame Sliver). A type grant on the source or its host (a man-land, an
      * animation Aura) is read elsewhere.
      */
     RECOLOR,

@@ -2837,62 +2837,6 @@
     ]
 }
 
-// Fungus Sliver
-{
-    "name": "Fungus Sliver",
-    "manaCost": "{3}{G}",
-    "typeLine": "Creature — Fungus Sliver",
-    "oracleText": "All Sliver creatures have \"Whenever this creature is dealt damage, put a +1/+1 counter on it.\" (It must survive the damage to get the counter.)",
-    "creatureStats": {
-        "power": 2,
-        "toughness": 2
-    },
-    "script": {
-        "staticAbilities": [
-            {
-                "type": "GrantTriggeredAbility",
-                "ability": {
-                    "id": "Fungus Sliver:1",
-                    "trigger": "DamageReceivedEvent",
-                    "effect": {
-                        "type": "AddCounters",
-                        "counterType": "PLUS_ONE_PLUS_ONE",
-                        "count": 1,
-                        "target": "Self"
-                    }
-                },
-                "filter": {
-                    "baseFilter": "creature Sliver"
-                }
-            }
-        ]
-    },
-    "metadata": {
-        "collectorNumber": "195",
-        "rarity": "RARE",
-        "artist": "Daniel Gelon",
-        "flavorText": "\"When a sliver of this breed enters the hive, the others claw each other in frenzied fits, thereby ensuring their rapid growth.\"\n—Rukarumel, field journal",
-        "imageUri": "https://cards.scryfall.io/normal/front/c/4/c4c0486a-288d-443a-bb07-62dc1dddaed7.jpg?1783943212",
-        "rulings": [
-            {
-                "date": "2021-03-19",
-                "text": "If multiple sources deal damage to a Sliver at the same time and that Sliver survives the damage, it gets only one +1/+1 counter despite its impressive efforts."
-            },
-            {
-                "date": "2013-07-01",
-                "text": "Abilities that Slivers grant, as well as power/toughness boosts, are cumulative. However, for some abilities, like flying, having more than one instance of the ability doesn't provide any additional benefit."
-            },
-            {
-                "date": "2013-07-01",
-                "text": "If the creature type of a Sliver changes so it's no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
-            }
-        ]
-    },
-    "colorIdentityOverride": [
-        "GREEN"
-    ]
-}
-
 // Fury Sliver
 {
     "name": "Fury Sliver",

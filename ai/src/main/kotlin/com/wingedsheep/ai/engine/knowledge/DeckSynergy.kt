@@ -64,10 +64,11 @@ object DeckSynergy {
             val ownIndex = cards.indexOfFirst { it === enabler }
             val others = cards.filterIndexed { index, _ -> index != ownIndex }
             return others.flatMap { it.tribesRewarded }.distinct()
-                .filter { enabler.grantsChosenTribe || it in enabler.grantedTribes }.maxOfOrNull { tribe ->
-                val converts = others.count { it.card?.typeLine?.isCreature == true && !it.feedsTribe(tribe) }
-                min(1.0, converts / TRIBE_MEMBERS_WANTED)
-            } ?: 0.0
+                .filter { enabler.grantsChosenTribe || it in enabler.grantedTribes }
+                .maxOfOrNull { tribe ->
+                    val converts = others.count { it.card?.typeLine?.isCreature == true && !it.feedsTribe(tribe) }
+                    min(1.0, converts / TRIBE_MEMBERS_WANTED)
+                } ?: 0.0
         }
     }
 

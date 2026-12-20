@@ -5726,13 +5726,9 @@ object CardIntentAnalyzer {
                 opponentsOnly(static.filter.baseFilter.controllerPredicate) &&
                 sacrificesItsHolder(static.ability.effect)
             ) setOf(IntentTag.REMOVAL)
-            // "All Sliver creatures have 'Whenever this creature is dealt damage, put a +1/+1 counter
-            // on it'" (Fungus Sliver): a creature type's bodies that outgrow the fights they are in.
             else if (sharedWithCreatureType(static.filter) &&
                 TargetPolarityAnalyzer.grantedTriggerPolarity(static.ability) == TargetPolarity.BENEFICIAL
-            ) analyzeEffect(static.ability.effect, static.ability.allTargetRequirements).tags.let { tags ->
-                if (growsItsHolder(static.ability.effect)) tags + IntentTag.COMBAT_ENHANCEMENT else tags
-            }
+            ) analyzeEffect(static.ability.effect, static.ability.allTargetRequirements).tags
             else if (static.filter.scope == Scope.Battlefield && static.filter.baseFilter.controllerPredicate == null &&
                 taxesItsHolder(static.ability)
             ) setOf(IntentTag.SYMMETRIC_RULE)

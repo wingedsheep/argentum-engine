@@ -29,7 +29,6 @@ class SliverGrantReadingAiTest : ScenarioTestBase() {
                 "Dementia Sliver" to IntentTag.DISCARD,
                 "Mindlash Sliver" to IntentTag.DISCARD,
                 "Mindwhip Sliver" to IntentTag.DISCARD,
-                "Fungus Sliver" to IntentTag.COMBAT_ENHANCEMENT,
                 "Ghostflame Sliver" to IntentTag.RECOLOR,
                 "Hivestone" to IntentTag.TRIBAL_ENABLER,
             ).forEach { (name, tag) ->
@@ -38,6 +37,10 @@ class SliverGrantReadingAiTest : ScenarioTestBase() {
                     AiCardRating.of(card(name), listOf("TSP")).intent.unrecognised shouldBe false
                 }
             }
+        }
+
+        test("a trigger that grows each creature of ours holding it is a combat enhancement") {
+            tags("Dionus, Elvish Archdruid") shouldContain IntentTag.COMBAT_ENHANCEMENT
         }
 
         test("a card that only changes its own colors or one host's type rewrites nothing board-wide") {
@@ -51,10 +54,10 @@ class SliverGrantReadingAiTest : ScenarioTestBase() {
             hivestone.grantedTribes shouldBe setOf(Subtype.SLIVER)
             fun fed(vararg names: String) = DeckSynergy.fedShare(hivestone, DeckSynergy.counts(names.map(::read) + hivestone))
 
-            fed("Fungus Sliver", "Grizzly Bears", "Grizzly Bears") shouldBe 0.4
+            fed("Dementia Sliver", "Grizzly Bears", "Grizzly Bears") shouldBe 0.4
             fed("Goblin King", "Grizzly Bears", "Grizzly Bears") shouldBe 0.0
             fed("Grizzly Bears", "Grizzly Bears") shouldBe 0.0
-            fed("Fungus Sliver", "Plague Sliver") shouldBe 0.0
+            fed("Dementia Sliver", "Plague Sliver") shouldBe 0.0
         }
 
         test("Plague Sliver burdens the Slivers beside it rather than asking for them") {
@@ -64,7 +67,7 @@ class SliverGrantReadingAiTest : ScenarioTestBase() {
             fun punishment(vararg names: String) =
                 DeckSynergy.punishment(plague, DeckSynergy.counts(names.map(::read) + plague))
             punishment("Grizzly Bears") shouldBe 0.0
-            punishment("Fungus Sliver") shouldBeGreaterThan 0.0
+            punishment("Dementia Sliver") shouldBeGreaterThan 0.0
         }
 
         test("shutting creatures off for one turn rates below removal") {
