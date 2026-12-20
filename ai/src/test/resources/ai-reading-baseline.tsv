@@ -5094,6 +5094,7 @@ Demand Answers
 Demanding Dragon
 Dematerialize
 Dementia Bat
+Dementia Sliver
 Demigod of Revenge
 Demilich
 Demogorgon's Clutches
@@ -8354,6 +8355,7 @@ Ghostblade Eidolon
 Ghostfire
 Ghostfire Blade
 Ghostfire Slice
+Ghostflame Sliver
 Ghostform
 Ghosthelm Courier
 Ghostly Changeling
@@ -9547,6 +9549,7 @@ Harmattan Efreet
 Harmless Assault
 Harmless Offering
 Harmonic Prodigy
+Harmonic Sliver
 Harmonious Archon
 Harmonious Emergence	polarity: Aura>AnimateLandGroup; polarity: Aura>GrantKeyword
 Harmonious Grovestrider
@@ -9981,6 +9984,7 @@ Hive Stirrings
 Hive of the Eye Tyrant
 Hiveheart Shaman
 Hivespine Wolverine
+Hivestone
 Hixus, Prison Warden
 Hoar Shade
 Hoard Hauler
@@ -11848,6 +11852,7 @@ Krosan Colossus
 Krosan Constrictor
 Krosan Drover
 Krosan Druid
+Krosan Grip
 Krosan Groundshaker
 Krosan Tusker
 Krosan Verge
@@ -13472,6 +13477,7 @@ Mindcrank
 Mindculling
 Mindeye Drake
 Mindful Biomancer
+Mindlash Sliver
 Mindleech Ghoul
 Mindleech Mass
 Mindless Conscription
@@ -15702,6 +15708,7 @@ Plague Mare
 Plague Myr
 Plague Nurse	intent: ForEach>GrantKeywordEffect
 Plague Rats
+Plague Sliver
 Plague Spitter
 Plague Spores
 Plague Stinger
@@ -20519,6 +20526,7 @@ Stoneshock Giant
 Stoneskin
 Stonesplitter Bolt
 Stonewise Fortifier
+Stonewood Invocation
 Stonewood Invoker
 Stonework Packbeast
 Stonework Puma
@@ -20718,12 +20726,15 @@ Subway Train
 Succumb to Temptation
 Succumb to the Cold
 Sudden Breakthrough
+Sudden Death
 Sudden Disappearance
 Sudden Impact
 Sudden Insight
 Sudden Reclamation
 Sudden Setback
+Sudden Shock
 Sudden Spinnerets
+Sudden Spoiling
 Sudden Storm
 Sudden Strength
 Sudden Strike
@@ -20740,6 +20751,7 @@ Sulfur Elemental
 Sulfur Falls
 Sulfur Vent
 Sulfuric Vortex
+Sulfurous Blast
 Sulfurous Mire
 Sulfurous Springs
 Sultai Ascendancy
@@ -24524,6 +24536,7 @@ Wintermoon Mesa
 Wintermoor Commander
 Winternight Stories
 Winterthorn Blessing
+Wipe Away
 Wipe Clean
 Wiretapping	intent: Pipeline(TopOfLibrary→exile|library)
 Wirewood Channeler
@@ -24670,6 +24683,7 @@ Woolly Loxodon
 Woolly Thoctar
 Word of Binding
 Word of Command	intent: ControlPlayerDuringResolutionEffect; intent: LookAtTargetHandEffect; intent: Pipeline(hand→?); intent: WithManaSpendingObligationsEffect
+Word of Seizing
 Words of War	polarity: ReplaceNextDrawWithEffect
 Words of Waste
 Words of Wilding
