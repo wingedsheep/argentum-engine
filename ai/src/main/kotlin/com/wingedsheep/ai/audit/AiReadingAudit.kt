@@ -1149,7 +1149,7 @@ object AiReadingAudit {
         IntentTag.OWN_SPELL_TAX -> "makes its controller's own spells cost more, or forbids them (a drawback)"
         IntentTag.FORCED_ATTACK -> "makes an opponent's creatures attack"
         IntentTag.MILL -> "mills opponents toward running out of cards"
-        IntentTag.TRIBAL_ENABLER -> "grants a chosen creature type to enable tribal payoffs"
+        IntentTag.TRIBAL_ENABLER -> "grants your creatures another creature type to enable tribal payoffs"
         IntentTag.DAMAGE_AMPLIFIER -> "amplifies damage from our sources"
         IntentTag.DAMAGE_TO_PLAYERS -> "damages or drains players"
         IntentTag.TRIGGER_LOCK -> "stops permanents entering or dying from triggering abilities"

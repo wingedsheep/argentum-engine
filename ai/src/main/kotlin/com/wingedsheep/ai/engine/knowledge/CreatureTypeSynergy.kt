@@ -1,6 +1,8 @@
 package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.sdk.scripting.GrantChosenSubtype
+import com.wingedsheep.sdk.scripting.GrantSubtype
+import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
@@ -39,7 +41,7 @@ import kotlinx.serialization.json.contentOrNull
  * sacrifice cost or a tutor wants, the Pirate an Aura's "as long as enchanted creature is a Pirate"
  * gates its bonus on. A creature-type predicate under a `Not` ("non-Goblin") doesn't
  * count, nor does a check on the card's own types ("if this creature is a Spirit"), nor does one in a filter scoped to an opponent's objects ("Merfolk an opponent controls"),
- * nor a static that shrinks the type ("all Goblins get -1/-1"), which [SynergyStrength.punished] reads.
+ * nor a static that shrinks the type ("all Goblins get -1/-1") or burdens it (Plague Sliver), which [SynergyStrength.punished] reads.
  *
  * The filters live anywhere in the ability tree (statics, triggers, costs, effects, targets), so
  * this walks the card's serialized script — the same canonical form `CardValidator` and the card
@@ -52,7 +54,11 @@ internal object CreatureTypeSynergy {
     /** Creature types [card] asks for, read from the filters in its abilities. */
     fun rewarded(card: CardDefinition): Set<Subtype> {
         val names = mutableSetOf<String>()
-        for (script in scripts(card)) collect(CardSerialization.json.encodeToJsonElement(CardScript.serializer(), script), names)
+        for (script in scripts(card)) {
+            // A grant that only hurts the type's controllers (Plague Sliver) names it to burden it.
+            val asking = script.copy(staticAbilities = script.staticAbilities.filterNot { it is GrantTriggeredAbility && SynergyStrength.burdens(it) })
+            collect(CardSerialization.json.encodeToJsonElement(CardScript.serializer(), asking), names)
+        }
         return names.filter { it in CREATURE_TYPES }.mapTo(mutableSetOf(), ::Subtype)
     }
 
@@ -75,6 +81,23 @@ internal object CreatureTypeSynergy {
     fun grantsChosenTribe(card: CardDefinition): Boolean = scripts(card).any { script ->
         script.staticAbilities.any { it is GrantChosenSubtype && it.filter == GroupFilter.AllCreaturesYouControl }
     }
+
+    /**
+     * The printed type a card gives our creatures ("creatures you control are Slivers in addition to
+     * their other creature types", Hivestone): [grantsChosenTribe]'s conversion, to one tribe only.
+     */
+    fun grantedTribes(card: CardDefinition): Set<Subtype> = scripts(card).flatMapTo(HashSet()) { script ->
+        script.staticAbilities.flatMap(::unwrap).mapNotNull { (it as? GrantSubtype)?.let(::grantedToOurCreatures) }
+    }
+
+    /** The creature type [static] gives every creature of ours (bar itself, perhaps), or null. */
+    internal fun grantedToOurCreatures(static: GrantSubtype): Subtype? =
+        Subtype(static.subtype).takeIf { static.subtype in CREATURE_TYPES && static.filter in OUR_CREATURES }
+
+    private val OUR_CREATURES = setOf(
+        GroupFilter.AllCreaturesYouControl, GroupFilter.OtherCreaturesYouControl,
+        GroupFilter.AllCreatures, GroupFilter.AllOtherCreatures,
+    )
 
     /**
      * A payoff for "the chosen creature type": a static that helps your creatures of the type named

@@ -93,6 +93,7 @@ import com.wingedsheep.sdk.scripting.UntapFilteredDuringOtherUntapSteps
 import com.wingedsheep.sdk.scripting.GrantStaticAbility
 import com.wingedsheep.sdk.scripting.UntapSelfDuringOtherUntapSteps
 import com.wingedsheep.sdk.scripting.GrantChosenSubtype
+import com.wingedsheep.sdk.scripting.GrantSubtype
 import com.wingedsheep.sdk.scripting.GrantCyclingToCardsInHand
 import com.wingedsheep.sdk.scripting.SuppressZoneChangeTriggers
 import com.wingedsheep.sdk.scripting.LookAtFaceDownCreatures
@@ -5704,8 +5705,8 @@ object CardIntentAnalyzer {
             else if ((static.filter.scope == Scope.AttachedTo || grantsOnlyToOwnGroup(static.filter)) &&
                 TargetPolarityAnalyzer.grantedTriggerPolarity(static.ability) == TargetPolarity.BENEFICIAL
             ) analyzeEffect(static.ability.effect, static.ability.allTargetRequirements).tags.let { tags ->
-                if (static.filter.scope == Scope.AttachedTo && growsItsHolder(static.ability.effect)) tags + IntentTag.PUMP
-                else tags
+                if (!growsItsHolder(static.ability.effect)) tags
+                else tags + if (static.filter.scope == Scope.AttachedTo) IntentTag.PUMP else IntentTag.COMBAT_ENHANCEMENT
             }
             // "Whenever enchanted creature attacks or blocks, its controller loses 2 life" (Sinister
             // Possession, Contaminated Bond): a harmful trigger handed to the host — the Aura's
@@ -5760,12 +5761,15 @@ object CardIntentAnalyzer {
                     .let { if (isRummage(static.ability)) asRummage(it) else it }
             // "All Slivers have '{3}, Sacrifice this permanent: Destroy target permanent'" (Necrotic
             // Sliver, Frenetic Sliver): a grant to a whole creature type is played in a deck of that
-            // type, so our own creatures carry the ability, read as if printed on each of them. An
+            // type, so our own creatures carry the ability, read as if printed on each of them. Only
+            // one that plainly hurts its user tags nothing: an activation is its controller's choice,
+            // so one the polarity reader can't call ("each player discards a card", Mindlash Sliver;
+            // Dementia Sliver's random reveal) still does for us what the printed ability would. An
             // ability that blinks its holder is a save whatever the rest of it does: the holder only
             // uses it when it is about to be lost anyway.
             sharedWithCreatureType(static.filter) -> when {
                 static.ability.isManaAbility -> setOf(IntentTag.RAMP)
-                TargetPolarityAnalyzer.grantedActivatedPolarity(static.ability) == TargetPolarity.BENEFICIAL ||
+                TargetPolarityAnalyzer.grantedActivatedPolarity(static.ability) != TargetPolarity.HARMFUL ||
                     blinksItsHolder(static.ability.effect) ->
                     analyzeEffect(static.ability.effect, static.ability.targetRequirements).tags
                         .let { if (isRummage(static.ability)) asRummage(it) else it }
@@ -5929,6 +5933,9 @@ object CardIntentAnalyzer {
             grantsOurLands(static.filter) -> setOf(IntentTag.RAMP)
             else -> emptySet()
         }
+        // "Creatures you control are Slivers in addition to their other creature types" (Hivestone):
+        // Xenograft with the type printed rather than chosen.
+        is GrantSubtype -> if (CreatureTypeSynergy.grantedToOurCreatures(static) != null) setOf(IntentTag.TRIBAL_ENABLER) else emptySet()
         // "Lands you control are every basic land type in addition to their other types" (Prismatic
         // Omen): Realmwright's fixing with the types printed rather than chosen — each added basic
         // type brings its intrinsic mana ability, so every land of ours taps for those colours: [IntentTag.RAMP].
@@ -5995,12 +6002,13 @@ object CardIntentAnalyzer {
         is com.wingedsheep.sdk.scripting.HasAllActivatedAbilitiesOfCards -> setOf(IntentTag.BORROWED_ABILITIES)
         // "All cards that aren't on the battlefield, spells, and permanents are [the chosen color /
         // colorless]" (Painter's Servant, Mycosynth Lattice): a recolor reaching past the
-        // battlefield. The battlefield-only forms (an aura's "enchanted land is the chosen color")
-        // are read elsewhere.
+        // battlefield. The battlefield-only attached form (an aura's "enchanted land is the chosen
+        // color") is read elsewhere; a whole group recolored there ("All Slivers are colorless",
+        // Ghostflame Sliver) switches the same color checks, for the permanents it names.
         is com.wingedsheep.sdk.scripting.GrantChosenColor ->
             if (static.offBattlefield != null) setOf(IntentTag.RECOLOR) else emptySet()
         is com.wingedsheep.sdk.scripting.SetColors ->
-            if (static.offBattlefield != null) setOf(IntentTag.RECOLOR) else emptySet()
+            if (static.offBattlefield != null || static.filter.scope == Scope.Battlefield) setOf(IntentTag.RECOLOR) else emptySet()
         // "All permanents are enchantments in addition to their other types" (Enchanted Evening),
         // "… are artifacts" (Encroaching Mycosynth): a board-wide type rewrite —
         // the same kind of rule change as a recolor, its payoff the type checks it switches on

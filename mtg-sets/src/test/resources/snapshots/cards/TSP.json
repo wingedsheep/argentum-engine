@@ -1708,6 +1708,127 @@
     ]
 }
 
+// Dementia Sliver
+{
+    "name": "Dementia Sliver",
+    "manaCost": "{3}{U}{B}",
+    "typeLine": "Creature — Sliver",
+    "oracleText": "All Slivers have \"{T}: Choose a card name. Target opponent reveals a card at random from their hand. If that card has the chosen name, that player discards it. Activate only during your turn.\"",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "Dementia Sliver:1",
+                    "cost": "CostTap",
+                    "effect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ChooseOption",
+                                "optionType": "CARD_NAME",
+                                "storeAs": "cardName0"
+                            },
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Hand",
+                                    "player": {
+                                        "type": "BoundVariable",
+                                        "name": "target"
+                                    }
+                                },
+                                "storeAs": "gathered1"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered1",
+                                "selection": {
+                                    "type": "Random",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "selected2"
+                            },
+                            {
+                                "type": "RevealCollection",
+                                "from": "selected2"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "selected2",
+                                "selection": "SelectAll",
+                                "filter": {
+                                    "cardPredicates": [
+                                        {
+                                            "type": "NameEqualsChosen",
+                                            "variableName": "cardName0"
+                                        }
+                                    ]
+                                },
+                                "storeSelected": "selected4"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "selected4",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard",
+                                    "player": {
+                                        "type": "BoundVariable",
+                                        "name": "target"
+                                    }
+                                },
+                                "moveType": "Discard"
+                            }
+                        ]
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "TargetOpponent",
+                            "id": "target"
+                        }
+                    ],
+                    "restrictions": [
+                        "OnlyDuringYourTurn"
+                    ],
+                    "descriptionOverride": "{T}: Choose a card name. Target opponent reveals a card at random from their hand. If that card has the chosen name, that player discards it. Activate only during your turn."
+                },
+                "filter": {
+                    "baseFilter": "permanent Sliver"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "236",
+        "rarity": "UNCOMMON",
+        "artist": "Una Fricker",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/5/955028d2-33df-4295-8ee3-572e5979b04c.jpg?1783943203",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "Abilities that Slivers grant, as well as power/toughness boosts, are cumulative. However, for some abilities, like flying, having more than one instance of the ability doesn't provide any additional benefit."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "If the creature type of a Sliver changes so it's no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
+    ]
+}
+
 // Dralnu, Lich Lord
 {
     "name": "Dralnu, Lich Lord",
@@ -3001,6 +3122,46 @@
     ]
 }
 
+// Ghostflame Sliver
+{
+    "name": "Ghostflame Sliver",
+    "manaCost": "{B}{R}",
+    "typeLine": "Creature — Sliver",
+    "oracleText": "All Slivers are colorless.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "SetColors",
+                "colors": [],
+                "filter": {
+                    "baseFilter": "permanent Sliver"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "239",
+        "rarity": "UNCOMMON",
+        "artist": "Luca Zontini",
+        "flavorText": "\"This breed is on the cusp of evolution. It burns away the markings that connect it to a queen that no longer heeds its call. It seeks a new master. Perhaps I can give it one.\"\n—Freyalise",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/4/64eb10d1-22c6-4848-a7f4-c6ccd2c66dae.jpg?1783943202",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "If the creature type of a Sliver changes so it's no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
 // Goblin Skycutter
 {
     "name": "Goblin Skycutter",
@@ -3234,6 +3395,80 @@
     ]
 }
 
+// Harmonic Sliver
+{
+    "name": "Harmonic Sliver",
+    "manaCost": "{1}{G}{W}",
+    "typeLine": "Creature — Sliver",
+    "oracleText": "All Slivers have \"When this permanent enters, destroy target artifact or enchantment.\"",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Harmonic Sliver:1",
+                    "trigger": {
+                        "type": "ZoneChangeEvent",
+                        "to": "Battlefield"
+                    },
+                    "effect": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Graveyard",
+                        "byDestruction": true
+                    },
+                    "targetRequirement": {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "artifact|enchantment"
+                        },
+                        "id": "t0"
+                    }
+                },
+                "filter": {
+                    "baseFilter": "permanent Sliver"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "240",
+        "rarity": "UNCOMMON",
+        "artist": "Luca Zontini",
+        "flavorText": "\"Since the last sliver arrived, even our mightiest relics splinter into shards as soon as we bring them against the hive.\"\n—Llanach, Skyshroud ranger",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/7/f7904997-a857-44f0-91d8-b78651bb4e83.jpg?1783943201",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "The ability Harmonic Sliver grants itself triggers when it enters the battlefield."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "The controller of the Sliver that enters the battlefield controls the triggered ability for that Sliver and chooses what to destroy, not necessarily the controller of Harmonic Sliver."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "Abilities that Slivers grant, as well as power/toughness boosts, are cumulative. However, for some abilities, like flying, having more than one instance of the ability doesn't provide any additional benefit."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "If the creature type of a Sliver changes so it's no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN",
+        "WHITE"
+    ]
+}
+
 // Havenwood Wurm
 {
     "name": "Havenwood Wurm",
@@ -3303,6 +3538,43 @@
     "colorIdentityOverride": [
         "GREEN"
     ]
+}
+
+// Hivestone
+{
+    "name": "Hivestone",
+    "manaCost": "{2}",
+    "typeLine": "Artifact",
+    "oracleText": "Creatures you control are Slivers in addition to their other creature types.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantSubtype",
+                "subtype": "Sliver",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "256",
+        "rarity": "RARE",
+        "artist": "Dave Allsop",
+        "flavorText": "Rath's evincars used hivestones to control the slivers, but the overlay put their power into unwitting hands. Now the stones make not masters, but slaves.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/8/685fc2f8-4cad-46a1-b9d7-d94c13990994.jpg?1783943198",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Hivestone doesn't affect creature spells or creature cards anywhere other than the battlefield."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Slivers are unaffected by Hivestone; a creature can't have the same creature type twice."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
 }
 
 // Ib Halfheart, Goblin Tactician
@@ -3815,6 +4087,61 @@
     ]
 }
 
+// Krosan Grip
+{
+    "name": "Krosan Grip",
+    "manaCost": "{2}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Split second (As long as this spell is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)\nDestroy target artifact or enchantment.",
+    "keywords": [
+        "SPLIT_SECOND"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Graveyard",
+            "byDestruction": true
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "artifact|enchantment"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "202",
+        "rarity": "UNCOMMON",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "\"Give up these unnatural weapons, these scrolls. Heart and mind and fist are enough.\"\n—Zyd, Kamahlite druid",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/9/59b524bb-5a18-4dda-9c45-26ce9ff0f0c1.jpg?1783943211",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Players still get priority while a card with split second is on the stack; their options are just limited to mana abilities and certain special actions."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Split second doesn't stop triggered abilities from triggering, such as that of Chalice of the Void. If one does, its controller puts it on the stack and chooses targets for it, if any. Those abilities will resolve as normal."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "After a spell with split second resolves (or otherwise leaves the stack), players may again cast spells and activate abilities before the next object on the stack resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Lightning Axe
 {
     "name": "Lightning Axe",
@@ -4119,6 +4446,113 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Mindlash Sliver
+{
+    "name": "Mindlash Sliver",
+    "manaCost": "{B}",
+    "typeLine": "Creature — Sliver",
+    "oracleText": "All Slivers have \"{1}, Sacrifice this permanent: Each player discards a card.\"",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantActivatedAbility",
+                "ability": {
+                    "id": "Mindlash Sliver:1",
+                    "cost": {
+                        "type": "CostComposite",
+                        "costs": [
+                            {
+                                "type": "CostAtomWrapper",
+                                "atom": {
+                                    "type": "AtomMana",
+                                    "cost": "{1}"
+                                }
+                            },
+                            "CostSacrificeSelf"
+                        ]
+                    },
+                    "effect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Players",
+                                    "players": "ActivePlayerFirst"
+                                },
+                                "body": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "GatherCards",
+                                            "source": {
+                                                "type": "FromZone",
+                                                "zone": "Hand"
+                                            },
+                                            "storeAs": "hand"
+                                        },
+                                        {
+                                            "type": "SelectFromCollection",
+                                            "from": "hand",
+                                            "selection": {
+                                                "type": "ChooseExactly",
+                                                "count": {
+                                                    "type": "Fixed",
+                                                    "amount": 1
+                                                }
+                                            },
+                                            "storeSelected": "chosenToDiscard",
+                                            "prompt": "Choose a card to discard"
+                                        }
+                                    ]
+                                },
+                                "collectCollections": {
+                                    "chosenToDiscard": "discarded_by_each_player"
+                                }
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "discarded_by_each_player",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard"
+                                },
+                                "moveType": "Discard"
+                            }
+                        ]
+                    }
+                },
+                "filter": {
+                    "baseFilter": "permanent Sliver"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "118",
+        "artist": "Jeff Miracola",
+        "flavorText": "Though Dominaria's queenless slivers lack a single purpose, in some the instinct for self-sacrifice remains extremely strong.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/8/f8c54575-dc1d-491c-a4f6-41f76eba2a2d.jpg?1783943231",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "Abilities that Slivers grant, as well as power/toughness boosts, are cumulative. However, for some abilities, like flying, having more than one instance of the ability doesn't provide any additional benefit."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "If the creature type of a Sliver changes so it's no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
     ]
 }
 
@@ -4791,6 +5225,69 @@
         "artist": "Anthony S. Waters",
         "flavorText": "\"The undead are not 'awakened.' They are evicted when there is no room left in the pit for more bodies.\"",
         "imageUri": "https://cards.scryfall.io/normal/front/8/9/8936e767-0e48-4adb-93e9-790fe0cc19f2.jpg?1783943230"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Plague Sliver
+{
+    "name": "Plague Sliver",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Creature — Sliver",
+    "oracleText": "All Slivers have \"At the beginning of your upkeep, this permanent deals 1 damage to you.\"",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Plague Sliver:1",
+                    "trigger": {
+                        "type": "StepEvent",
+                        "step": "UPKEEP"
+                    },
+                    "binding": "ANY",
+                    "effect": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": "Controller",
+                        "damageSource": "Self"
+                    }
+                },
+                "filter": {
+                    "baseFilter": "permanent Sliver"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "124",
+        "rarity": "RARE",
+        "artist": "Dave Allsop",
+        "flavorText": "A sliver shares everything with its hive—even its afflictions.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/0/703d491e-b25f-44fa-8b76-b955a4e75ba5.jpg?1783943230",
+        "rulings": [
+            {
+                "date": "2006-09-25",
+                "text": "Each Sliver deals damage to its controller (not to Plague Sliver's controller)."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "Abilities that Slivers grant, as well as power/toughness boosts, are cumulative. However, for some abilities, like flying, having more than one instance of the ability doesn't provide any additional benefit."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "If the creature type of a Sliver changes so it's no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "BLACK"
@@ -6299,6 +6796,84 @@
     ]
 }
 
+// Stonewood Invocation
+{
+    "name": "Stonewood Invocation",
+    "manaCost": "{3}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Split second (As long as this spell is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)\nTarget creature gets +5/+5 and gains shroud until end of turn. (It can't be the target of spells or abilities.)",
+    "keywords": [
+        "SPLIT_SECOND"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 5
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 5
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "GrantKeyword",
+                    "keyword": "SHROUD",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "223",
+        "rarity": "RARE",
+        "artist": "Pete Venters",
+        "flavorText": "\"Might of ancient wood and stone, Into spirit, flesh, and bone.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/b/1b300e67-04d2-4c69-b516-c5cc0a6ff2e7.jpg?1783943205",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Casting a spell with split second won't affect spells and abilities that are already on the stack."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Players still get priority while a card with split second is on the stack; their options are just limited to mana abilities and certain special actions."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Split second doesn't stop triggered abilities from triggering, such as that of Chalice of the Void. If one does, its controller puts it on the stack and chooses targets for it, if any. Those abilities will resolve as normal."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "After a spell with split second resolves (or otherwise leaves the stack), players may again cast spells and activate abilities before the next object on the stack resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Strangling Soot
 {
     "name": "Strangling Soot",
@@ -6511,6 +7086,329 @@
         ]
     },
     "colorIdentityOverride": []
+}
+
+// Sudden Death
+{
+    "name": "Sudden Death",
+    "manaCost": "{1}{B}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Split second (As long as this spell is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)\nTarget creature gets -4/-4 until end of turn.",
+    "keywords": [
+        "SPLIT_SECOND"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "ModifyStats",
+            "powerModifier": {
+                "type": "Fixed",
+                "amount": -4
+            },
+            "toughnessModifier": {
+                "type": "Fixed",
+                "amount": -4
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "134",
+        "rarity": "UNCOMMON",
+        "artist": "Dave Allsop",
+        "flavorText": "Some mages tapped into the time rifts, forcing upon others alternate timelines in which unimaginable horrors befall them.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/6/16e889c4-105b-4f4e-8a3d-ace753a24a4e.jpg?1783943227",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Players still get priority while a card with split second is on the stack; their options are just limited to mana abilities and certain special actions."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Split second doesn't stop triggered abilities from triggering, such as that of Chalice of the Void. If one does, its controller puts it on the stack and chooses targets for it, if any. Those abilities will resolve as normal."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "After a spell with split second resolves (or otherwise leaves the stack), players may again cast spells and activate abilities before the next object on the stack resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Sudden Shock
+{
+    "name": "Sudden Shock",
+    "manaCost": "{1}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Split second (As long as this spell is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)\nSudden Shock deals 2 damage to any target.",
+    "keywords": [
+        "SPLIT_SECOND"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "DealDamage",
+            "amount": {
+                "type": "Fixed",
+                "amount": 2
+            },
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "179",
+        "rarity": "UNCOMMON",
+        "artist": "Vance Kovacs",
+        "flavorText": "Arc mages aren't known for their patience.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/d/7d2691ee-8eec-437d-9bc1-113264525fb8.jpg?1783943216",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Players still get priority while a card with split second is on the stack; their options are just limited to mana abilities and certain special actions."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Split second doesn't stop triggered abilities from triggering, such as that of Chalice of the Void. If one does, its controller puts it on the stack and chooses targets for it, if any. Those abilities will resolve as normal."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "After a spell with split second resolves (or otherwise leaves the stack), players may again cast spells and activate abilities before the next object on the stack resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Sudden Spoiling
+{
+    "name": "Sudden Spoiling",
+    "manaCost": "{1}{B}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Split second (As long as this spell is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)\nUntil end of turn, creatures target player controls lose all abilities and have base power and toughness 0/2.",
+    "keywords": [
+        "SPLIT_SECOND"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Group",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "controllerPredicate": {
+                            "type": "ControlledByReferencedPlayer",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    }
+                }
+            },
+            "body": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "RemoveAllAbilities",
+                        "target": "IterationEntity"
+                    },
+                    {
+                        "type": "SetBaseStats",
+                        "target": "IterationEntity",
+                        "power": {
+                            "type": "Fixed",
+                            "amount": 0
+                        },
+                        "toughness": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "duration": "EndOfTurn"
+                    }
+                ]
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "135",
+        "rarity": "RARE",
+        "artist": "Alan Pollack",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/f/9f89f1e4-4d55-48b8-bf81-54cfd34f4aa0.jpg?1783943227",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Sudden Spoiling overwrites any effects that set a creature's power and toughness. Any existing effects or counters that raise, lower, or switch a creature's power and/or toughness continue to apply to the creature's newly-set power and toughness."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Sudden Spoiling affects only creatures the target player controls at the time it resolves. Creatures they begin to control later in the turn won't change power and toughness or lose abilities."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Players still get priority while a card with split second is on the stack; their options are just limited to mana abilities and certain special actions."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Players may turn face-down creatures face up while a spell with split second is on the stack."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Split second doesn't stop triggered abilities from triggering, such as that of Chalice of the Void. If one does, its controller puts it on the stack and chooses targets for it, if any. Those abilities will resolve as normal."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Sulfurous Blast
+{
+    "name": "Sulfurous Blast",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Sulfurous Blast deals 2 damage to each creature and each player. If you cast this spell during your main phase, Sulfurous Blast deals 3 damage to each creature and each player instead.",
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "WasCast",
+                            "caster": "You"
+                        },
+                        {
+                            "type": "IsInPhase",
+                            "phases": [
+                                "PRECOMBAT_MAIN",
+                                "POSTCOMBAT_MAIN"
+                            ]
+                        }
+                    ]
+                }
+            },
+            "then": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.Group",
+                            "filter": {
+                                "baseFilter": "creature"
+                            }
+                        },
+                        "body": {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "target": "IterationEntity"
+                        }
+                    },
+                    {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.Players",
+                            "players": "Each"
+                        },
+                        "body": {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "target": "Controller"
+                        }
+                    }
+                ]
+            },
+            "otherwise": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.Group",
+                            "filter": {
+                                "baseFilter": "creature"
+                            }
+                        },
+                        "body": {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "target": "IterationEntity"
+                        }
+                    },
+                    {
+                        "type": "ForEach",
+                        "space": {
+                            "type": "IterationSpace.Players",
+                            "players": "Each"
+                        },
+                        "body": {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 2
+                            },
+                            "target": "Controller"
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "180",
+        "rarity": "UNCOMMON",
+        "artist": "Jeff Miracola",
+        "flavorText": "The Keldons used the toxic vents in the cracked earth to bolster their home's defenses.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/7/67511e0e-be09-4f4e-9949-b9ecbdc7f536.jpg?1783943215"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
 }
 
 // Swarmyard
@@ -7941,5 +8839,134 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Wipe Away
+{
+    "name": "Wipe Away",
+    "manaCost": "{1}{U}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Split second (As long as this spell is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)\nReturn target permanent to its owner's hand.",
+    "keywords": [
+        "SPLIT_SECOND"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Hand"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "permanent"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "94",
+        "rarity": "UNCOMMON",
+        "artist": "Jeff Miracola",
+        "flavorText": "An eyeblink later, all that remained of the tree-beast was the breeze of its momentum.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/7/37eb43af-367c-4778-a7cc-7ee3b3103379.jpg?1783943237",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Players still get priority while a card with split second is on the stack; their options are just limited to mana abilities and certain special actions."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Split second doesn't stop triggered abilities from triggering, such as that of Chalice of the Void. If one does, its controller puts it on the stack and chooses targets for it, if any. Those abilities will resolve as normal."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "After a spell with split second resolves (or otherwise leaves the stack), players may again cast spells and activate abilities before the next object on the stack resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Word of Seizing
+{
+    "name": "Word of Seizing",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Split second (As long as this spell is on the stack, players can't cast spells or activate abilities that aren't mana abilities.)\nUntap target permanent and gain control of it until end of turn. It gains haste until end of turn.",
+    "keywords": [
+        "SPLIT_SECOND"
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "TapUntap",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "tap": false
+                },
+                {
+                    "type": "GainControl",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "duration": "EndOfTurn"
+                },
+                {
+                    "type": "GrantKeyword",
+                    "keyword": "HASTE",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "permanent"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "188",
+        "rarity": "RARE",
+        "artist": "Vance Kovacs",
+        "flavorText": "\"Obey!\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/6/d6db3c98-ec84-4686-bc21-c8572a736e62.jpg?1783943214",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Players still get priority while a card with split second is on the stack; their options are just limited to mana abilities and certain special actions."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Split second doesn't stop triggered abilities from triggering, such as that of Chalice of the Void. If one does, its controller puts it on the stack and chooses targets for it, if any. Those abilities will resolve as normal."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "After a spell with split second resolves (or otherwise leaves the stack), players may again cast spells and activate abilities before the next object on the stack resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }

@@ -172,7 +172,7 @@ enum class SynergyAxis {
  *
  * [strength] is how much the payoff gives back per feeder, 1.0 for a typical one ([SynergyStrength]):
  * [DeckSynergy] weighs a fed payoff by it, so a feeder beside a +2/+2 lord gains more than one
- * beside a +1/+1 lord. [punishes] holds the creature types the card *shrinks*, each with how hard —
+ * beside a +1/+1 lord. [punishes] holds the creature types the card *shrinks* or burdens, each with how hard —
  * every creature of that type beside it is a loss.
  */
 data class SynergyProfile(
@@ -183,6 +183,8 @@ data class SynergyProfile(
     val everyTribe: Boolean = false,
     /** Converts our creatures to one chosen tribe; it is not itself a member of every tribe. */
     val grantsChosenTribe: Boolean = false,
+    /** Converts our creatures to these printed tribes (Hivestone), without being a member of them. */
+    val grantedTribes: Set<Subtype> = emptySet(),
     /**
      * Pays off "the chosen creature type" (Door of Destinies, Banner of Kinship): its controller
      * names a type as it enters, so it rewards whichever tribe the deck has the most of.
@@ -197,10 +199,13 @@ data class SynergyProfile(
     /** No synergy reading at all — though [card] may still match another card's [asks]. */
     val isEmpty: Boolean
         get() = feeds.isEmpty() && rewards.isEmpty() && tribes.isEmpty() && tribesRewarded.isEmpty() &&
-            !everyTribe && !grantsChosenTribe && !rewardsChosenTribe && asks.isEmpty() && punishes.isEmpty()
+            !everyTribe && !convertsTribe && !rewardsChosenTribe && asks.isEmpty() && punishes.isEmpty()
+
+    /** Turns our creatures into another tribe, chosen or printed: worth a payoff beside off-tribe bodies. */
+    val convertsTribe: Boolean get() = grantsChosenTribe || grantedTribes.isNotEmpty()
 
     /** Rewards an axis or asks for a kind of card: a card whose value hangs on the rest of the deck. */
-    val isPayoff: Boolean get() = grantsChosenTribe || rewardsChosenTribe || rewards.isNotEmpty() || tribesRewarded.isNotEmpty() || asks.isNotEmpty()
+    val isPayoff: Boolean get() = convertsTribe || rewardsChosenTribe || rewards.isNotEmpty() || tribesRewarded.isNotEmpty() || asks.isNotEmpty()
 
     /** Feeds an axis, is (or makes) some creature type, or is a printed card some ask can match. */
     val isFeeder: Boolean get() = feeds.isNotEmpty() || tribes.isNotEmpty() || everyTribe || card != null
@@ -449,6 +454,7 @@ object SynergyAxes {
             tribesRewarded = CreatureTypeSynergy.rewarded(card),
             everyTribe = CreatureTypeSynergy.everyType(card),
             grantsChosenTribe = CreatureTypeSynergy.grantsChosenTribe(card),
+            grantedTribes = CreatureTypeSynergy.grantedTribes(card),
             rewardsChosenTribe = CreatureTypeSynergy.rewardsChosenTribe(card),
             asks = CardAsks.of(card),
             card = card,

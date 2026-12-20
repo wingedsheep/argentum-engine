@@ -376,7 +376,7 @@ enum class IntentTag {
     /** A continuous P/T bonus to a group of creatures — a lord or an anthem. */
     ANTHEM,
 
-    /** Grants a chosen creature type, enabling tribal payoffs without making a body or a stat bonus. */
+    /** Grants our creatures a chosen or printed creature type, enabling tribal payoffs without making a body or a stat bonus. */
     TRIBAL_ENABLER,
 
     /** Mills a player who can be an opponent, advancing a library-depletion win condition. */
@@ -816,7 +816,8 @@ enum class IntentTag {
      * non-creature [com.wingedsheep.sdk.scripting.GrantCardType] — Enchanted Evening's "All
      * permanents are enchantments in addition to their other types", Mycosynth Lattice's "… are
      * artifacts", March of the Machines's "each noncreature artifact is an artifact creature" —
-     * switches type checks on the same way. A type grant on the source or its host (a man-land, an
+     * switches type checks on the same way — or a battlefield group's colors ("All Slivers are colorless",
+     * Ghostflame Sliver). A type grant on the source or its host (a man-land, an
      * animation Aura) is read elsewhere.
      */
     RECOLOR,

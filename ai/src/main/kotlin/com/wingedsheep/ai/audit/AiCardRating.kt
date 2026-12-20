@@ -373,7 +373,7 @@ object AiCardRating {
         IntentTag.CAST_BAN to "Stops opponents casting spells",
         IntentTag.FORCED_ATTACK to "Forces opponents' creatures to attack",
         IntentTag.MILL to "Mills opponents toward running out of cards",
-        IntentTag.TRIBAL_ENABLER to "Enables a chosen creature type",
+        IntentTag.TRIBAL_ENABLER to "Gives your creatures another creature type",
         IntentTag.DAMAGE_AMPLIFIER to "Amplifies damage from our sources",
         IntentTag.DAMAGE_TO_PLAYERS to "Damages or drains players",
         IntentTag.TRIGGER_LOCK to "Locks out enter/dies triggers",
