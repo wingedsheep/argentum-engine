@@ -12323,7 +12323,14 @@ staticAbility {
   `ConditionalStaticAbility(GrantStaticAbility(CompositeStaticAbility(listOf(ModifyStats(1, 1), GrantKeyword(TRAMPLE)))),
   Conditions.EnchantedPermanentMatches(GameObjectFilter.Artifact.withSubtype(Subtype.EQUIPMENT)))` — the default
   attached scope makes the Equipment the holder, and the inner statics' default attached scope is then read from
-  the Equipment, reaching whichever creature it equips. Granting a kind that neither projects nor lowers fails
+  the Equipment, reaching whichever creature it equips. A lord group's holders are the objects in the group
+  once control (Layer 2) and types (Layer 4) have applied — Sedge Sliver's "All Sliver creatures have 'This
+  creature gets +1/+1 as long as you control a Swamp'" =
+  `GrantStaticAbility(ConditionalStaticAbility(ModifyStats(1, 1, Filters.Self), Exists(Player.You, BATTLEFIELD,
+  Land.withSubtype("Swamp"))), GroupFilter(Creature.withSubtype("Sliver")))` pumps a creature Hivestone made a
+  Sliver, and not a Sliver that stopped being one; a stolen holder's "you" is its new controller. Only the granted
+  effect's Layer 5–7 parts follow a holder that joined or left the group in those layers (the earlier layers have
+  already applied). Granting a kind that neither projects nor lowers fails
   loudly when the granter's statics are lowered. This holder-generation is the *static* grant's; a resolved
   `Effects.GrantStaticAbility` lowers its ability on the holder by its own route (its step 3 in `StateProjector`)
   and does not nest a further `GrantStaticAbility` inside it.
