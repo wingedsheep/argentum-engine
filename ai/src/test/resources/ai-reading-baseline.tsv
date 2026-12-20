@@ -17228,7 +17228,7 @@ Rhonas the Indomitable
 Rhonas's Last Stand
 Rhonas's Monument
 Rhonas's Stalwart
-Rhovanion Rampager	intent: Pipeline(BattlefieldMatching→graveyard)
+Rhovanion Rampager
 Rhox
 Rhox Bodyguard
 Rhox Brute
@@ -18022,7 +18022,7 @@ Sarkhan's Resolve
 Sarkhan's Triumph
 Sarkhan's Unsealing
 Sarkhan's Whelp
-Sarkhan, Dragon Ascendant	intent: BeholdEffect
+Sarkhan, Dragon Ascendant
 Sarkhan, Dragonsoul
 Sarkhan, Fireblood
 Sarkhan, Soul Aflame
@@ -21659,7 +21659,7 @@ The Cabbage Merchant
 The Caretaker
 The Cauldron of Eternity
 The Cave of Two Lovers
-The Celestus	intent: SetDayNightEffect
+The Celestus
 The Chain Veil	intent: GrantLoyaltyActivationPermissionEffect; timing: GrantLoyaltyActivationPermissionEffect
 The Chase Is On
 The Chief Warg
@@ -22401,7 +22401,7 @@ Tourach's Chant
 Tourach's Gate
 Tournament Grounds
 Tovolar's Huntmaster
-Tovolar, Dire Overlord	intent: ForEach>TransformEffect; intent: Pipeline(ControlledPermanents→?); intent: SetDayNightEffect
+Tovolar, Dire Overlord	intent: ForEach>TransformEffect; intent: Pipeline(ControlledPermanents→?)
 Towashi Guide-Bot
 Towashi Songshaper
 Tower Above
@@ -23215,7 +23215,7 @@ Valiant Guard
 Valiant Knight
 Valiant Rescuer
 Valiant Veteran
-Valki, God of Lies	intent: Pipeline(TopOfLibrary→exile)
+Valki, God of Lies
 Valkyrie Aerial Unit
 Valkyrie Harbinger
 Valkyrie's Call
