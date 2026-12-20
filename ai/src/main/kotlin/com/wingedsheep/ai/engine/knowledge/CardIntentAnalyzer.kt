@@ -3283,6 +3283,13 @@ object CardIntentAnalyzer {
     private fun grantsOnlyToOwnGroup(group: GroupFilter): Boolean =
         group.scope == Scope.Battlefield && group.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou
 
+    /** The helpful triggers [script]'s statics hand to each of our own creatures — "Ninjas you control have", "All Slivers have". */
+    private fun triggersGivenToOurCreatures(script: CardScript): List<TriggeredAbility> =
+        script.staticAbilities.filterIsInstance<GrantTriggeredAbility>()
+            .filter { grantsOnlyToOwnGroup(it.filter) || sharedWithCreatureType(it.filter) }
+            .map { it.ability }
+            .filter { TargetPolarityAnalyzer.grantedTriggerPolarity(it) == TargetPolarity.BENEFICIAL }
+
     private fun groupHitsYou(group: GroupFilter): Boolean =
         !opponentsOnly(group.baseFilter.controllerPredicate) && SynergyAxes.couldBeCreature(group.baseFilter)
 
@@ -6563,8 +6570,10 @@ object CardIntentAnalyzer {
             // Only a trigger that works from the battlefield is a reason to keep this permanent
             // alive: a graveyard-only self-return (Bloodghast) streams from the graveyard instead.
             val ownPile = stashesOwnCards(scripts)
+            // A lord handing such a trigger to each of our creatures (Opaline Sliver, Ingenious
+            // Infiltrator) is the engine itself: kill it and every one of them stops drawing.
             val repeatableDraw = !repeatableRemoval && !sacrificesItselfAtEndStep(scripts) && scripts.any { script ->
-                script.triggeredAbilities.any { trigger ->
+                (script.triggeredAbilities + triggersGivenToOurCreatures(script)).any { trigger ->
                     Zone.BATTLEFIELD in trigger.activeZones && canFireMoreThanOnce(trigger) && analyzeEffect(
                         trigger.effect,
                         trigger.allTargetRequirements,

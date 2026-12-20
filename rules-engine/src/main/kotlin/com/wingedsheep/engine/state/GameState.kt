@@ -1225,6 +1225,22 @@ data class GameState(
     fun isOpponentOf(playerId: EntityId, ofPlayerId: EntityId): Boolean =
         playerId in getOpponents(ofPlayerId)
 
+    /**
+     * Whether the two players are opponents (CR 102.2-102.3: different players, not teammates),
+     * whether or not either has left the game — "an opponent controls / controlled / owns", asked of
+     * an object or event by the controller or owner it is recorded with. An opponent whose creature
+     * died as they lost still controlled it, so this is the test for a controller or owner leaf;
+     * [isOpponentOf] is the one for "which players may act or be affected now".
+     */
+    fun areOpponents(playerId: EntityId, otherPlayerId: EntityId): Boolean {
+        if (playerId == otherPlayerId) return false
+        val team = getEntity(playerId)
+            ?.get<com.wingedsheep.engine.state.components.identity.TeamComponent>()?.teamIndex
+            ?: return true
+        return team != getEntity(otherPlayerId)
+            ?.get<com.wingedsheep.engine.state.components.identity.TeamComponent>()?.teamIndex
+    }
+
     // =========================================================================
     // Teams (Two-Headed Giant and other team variants — CR 810)
     //

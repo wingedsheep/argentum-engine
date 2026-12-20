@@ -2707,9 +2707,9 @@ data class DamageReceivedSourcesThisTurnComponent(
      * snapshots (it changed between first-strike and regular damage) is one source, matching if
      * either snapshot does.
      */
-    fun countMatching(filter: GameObjectFilter, youId: EntityId, combatOnly: Boolean): Int =
+    fun countMatching(filter: GameObjectFilter, youId: EntityId, combatOnly: Boolean, state: com.wingedsheep.engine.state.GameState): Int =
         (if (combatOnly) combatSources else combatSources + noncombatSources)
-            .filter { it.matches(filter, youId) }.distinctBy { it.sourceId ?: it }.size
+            .filter { it.matches(filter, youId, state) }.distinctBy { it.sourceId ?: it }.size
 }
 
 

@@ -134,7 +134,8 @@ internal class AffectsFilterResolver(
                 state.getBattlefield().filter { entityId ->
                     state.getEntity(entityId)?.get<CardComponent>() ?: return@filter false
                     val entityController = projectedController(state, entityId, projectedValues)
-                    isCreatureInProjection(state, entityId, projectedValues) && entityController != controller
+                    isCreatureInProjection(state, entityId, projectedValues) &&
+                        entityController != null && state.areOpponents(entityController, controller)
                 }.toSet()
             }
             is AffectsFilter.SpecificEntities -> filter.entityIds
@@ -318,7 +319,8 @@ internal class AffectsFilterResolver(
                 return pred.evaluateWith { leaf ->
                     when (leaf) {
                         ControllerPredicate.ControlledByYou -> entityController == controller
-                        ControllerPredicate.ControlledByOpponent -> entityController != controller
+                        ControllerPredicate.ControlledByOpponent ->
+                            entityController != null && controller != null && state.areOpponents(entityController, controller)
                         ControllerPredicate.ControlledByAny -> true
                         // Turn-scoped floating restrictions (Sandswirl Wanderglyph's "they can't
                         // attack ... this turn" via a CantAttackGroup over the active player's
@@ -330,7 +332,8 @@ internal class AffectsFilterResolver(
                         // Owner-axis leaves read the card's owner relative to the source's
                         // controller (Laughing Jasper Flint: "creatures you control but don't own").
                         ControllerPredicate.OwnedByYou -> card.ownerId != null && card.ownerId == controller
-                        ControllerPredicate.OwnedByOpponent -> card.ownerId != null && card.ownerId != controller
+                        ControllerPredicate.OwnedByOpponent ->
+                            card.ownerId != null && controller != null && state.areOpponents(card.ownerId, controller)
                         // "creatures that player controls" — a player pinned when a floating group
                         // restriction resolved (ResolutionFilterBaker), or a state-relative reference.
                         // Answered by the evaluator's shared player leaf; it must never fail open, or
@@ -763,7 +766,7 @@ internal class AffectsFilterResolver(
                 predicate.auraController.evaluateWith { leaf ->
                     when (leaf) {
                         ControllerPredicate.ControlledByYou -> auraController == sourceController
-                        ControllerPredicate.ControlledByOpponent -> auraController != sourceController
+                        ControllerPredicate.ControlledByOpponent -> state.areOpponents(auraController, sourceController)
                         ControllerPredicate.ControlledByAny -> true
                         ControllerPredicate.ControlledByActivePlayer -> auraController == state.activePlayerId
                         ControllerPredicate.ControlledByDefendingPlayer ->
@@ -781,7 +784,7 @@ internal class AffectsFilterResolver(
             protector != null && sourceController != null && predicate.protector.evaluateWith { leaf ->
                 when (leaf) {
                     ControllerPredicate.ControlledByYou -> protector == sourceController
-                    ControllerPredicate.ControlledByOpponent -> protector != sourceController
+                    ControllerPredicate.ControlledByOpponent -> state.areOpponents(protector, sourceController)
                     ControllerPredicate.ControlledByAny -> true
                     ControllerPredicate.ControlledByActivePlayer -> protector == state.activePlayerId
                         ControllerPredicate.ControlledByDefendingPlayer ->

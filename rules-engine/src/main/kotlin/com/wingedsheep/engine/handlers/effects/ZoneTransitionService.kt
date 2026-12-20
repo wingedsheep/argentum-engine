@@ -1619,7 +1619,7 @@ class ZoneTransitionService(
             // For each opponent of the creature's controller, increment their exile count
             val allPlayers = newState.turnOrder
             for (opponentId in allPlayers) {
-                if (opponentId != controllerId) {
+                if (newState.areOpponents(opponentId, controllerId)) {
                     newState = newState.updateEntity(opponentId) { playerContainer ->
                         val existing = playerContainer.get<OpponentCreaturesExiledThisTurnComponent>()
                             ?: OpponentCreaturesExiledThisTurnComponent()

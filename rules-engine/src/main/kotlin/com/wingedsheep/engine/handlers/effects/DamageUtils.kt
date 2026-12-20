@@ -2864,9 +2864,9 @@ object DamageUtils {
                         if (ability !is NoncombatDamageBonus) continue
 
                         // Check target is an opponent or a permanent an opponent controls
-                        val targetIsOpponent = targetId in state.turnOrder && targetId != sourceController
+                        val targetIsOpponent = targetId in state.turnOrder && state.areOpponents(targetId, sourceController)
                         val targetController = state.getEntity(targetId)?.get<ControllerComponent>()?.playerId
-                        val targetIsOpponentPermanent = targetController != null && targetController != sourceController
+                        val targetIsOpponentPermanent = targetController != null && state.areOpponents(targetController, sourceController)
 
                         if (targetIsOpponent || targetIsOpponentPermanent) {
                             amplifiedAmount += ability.bonusAmount

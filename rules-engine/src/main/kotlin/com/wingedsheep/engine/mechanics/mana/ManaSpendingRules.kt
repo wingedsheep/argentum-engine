@@ -42,19 +42,19 @@ object ManaSpendingRules {
             val grants = entity.get<CardComponent>()?.manaSpendingGrants.orEmpty()
             if (grants.isEmpty()) continue
             val controllerId = projected.getController(id) ?: continue
-            if (grants.none { it.permission.players.reaches(payerId, controllerId) }) continue
+            if (grants.none { it.permission.players.reaches(state, payerId, controllerId) }) continue
             if (entity.has<FaceDownComponent>() || projected.hasLostAllAbilities(id)) continue
             val context = EffectContext(sourceId = id, controllerId = controllerId)
             val text = TextChanges.of(state, id)
             for (grant in grants) {
-                if (!grant.permission.players.reaches(payerId, controllerId)) continue
+                if (!grant.permission.players.reaches(state, payerId, controllerId)) continue
                 if (grant.conditions.any { !conditions.evaluate(state, if (text == null) it else it.applyTextReplacement(text), context) }) continue
                 add(if (text == null) grant.permission else grant.permission.applyTextReplacement(text) as SpendManaAsColor)
             }
         }
         fun collectGranted(ability: StaticAbility, holder: EntityId, controllerId: EntityId) {
             when (ability) {
-                is SpendManaAsColor -> if (ability.players.reaches(payerId, controllerId)) add(ability)
+                is SpendManaAsColor -> if (ability.players.reaches(state, payerId, controllerId)) add(ability)
                 is ConditionalStaticAbility -> {
                     if (conditions.evaluate(state, ability.condition, EffectContext(sourceId = holder, controllerId = controllerId)))
                         collectGranted(ability.ability, holder, controllerId)
@@ -85,9 +85,9 @@ object ManaSpendingRules {
     private val ANY_MANA: List<Color?> = Color.entries + null
 
     /** Whether a permission scoped to [this] reaches [payerId] when [controllerId] controls its source. */
-    private fun Player.reaches(payerId: EntityId, controllerId: EntityId): Boolean = when (this) {
+    private fun Player.reaches(state: GameState, payerId: EntityId, controllerId: EntityId): Boolean = when (this) {
         Player.Each -> true
-        Player.EachOpponent -> payerId != controllerId
+        Player.EachOpponent -> state.areOpponents(payerId, controllerId)
         Player.You -> payerId == controllerId
         // SpendManaAsColor's init admits only the three above; anything else reaches nobody.
         else -> false

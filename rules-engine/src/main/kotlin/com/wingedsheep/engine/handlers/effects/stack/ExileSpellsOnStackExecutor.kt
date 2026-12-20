@@ -24,7 +24,7 @@ class ExileSpellsOnStackExecutor(
         val spellIds = state.stack.filter { entityId ->
             if (effect.excludeSource && entityId == context.sourceId) return@filter false
             val spell = state.getEntity(entityId)?.get<SpellOnStackComponent>() ?: return@filter false
-            !effect.opponentsOnly || spell.casterId != context.controllerId
+            !effect.opponentsOnly || state.areOpponents(spell.casterId, context.controllerId)
         }
 
         var currentState = state

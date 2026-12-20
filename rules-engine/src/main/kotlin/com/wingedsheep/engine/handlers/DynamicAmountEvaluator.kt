@@ -305,7 +305,7 @@ class DynamicAmountEvaluator(
                 val sourceFilter = amount.sourceFilter
                 context.triggerContext?.lastKnownDamageSources.orEmpty().sumOf { source ->
                     val counted = !(amount.excludeSelf && source.sourceId == context.sourceId) &&
-                        (sourceFilter == null || source.matches(sourceFilter, context.controllerId))
+                        (sourceFilter == null || source.matches(sourceFilter, context.controllerId, state))
                     if (counted) source.amount else 0
                 }
             }
@@ -925,7 +925,7 @@ class DynamicAmountEvaluator(
                     TurnTracker.OPPONENTS_WHO_LOST_LIFE -> {
                         val controllerId = context.controllerId
                         state.turnOrder
-                            .filter { it != controllerId }
+                            .filter { state.areOpponents(it, controllerId) }
                             .count { opponentId ->
                                 state.getEntity(opponentId)
                                     ?.get<com.wingedsheep.engine.state.components.player.LifeLostThisTurnComponent>() != null
@@ -1176,7 +1176,7 @@ class DynamicAmountEvaluator(
                 resolveUnifiedPlayerIds(state, amount.player, context, projectedState).sumOf { playerId ->
                     state.getEntity(playerId)
                         ?.get<com.wingedsheep.engine.state.components.player.DamageReceivedSourcesThisTurnComponent>()
-                        ?.countMatching(amount.sourceFilter, you, amount.combatOnly) ?: 0
+                        ?.countMatching(amount.sourceFilter, you, amount.combatOnly, state) ?: 0
                 }
             }
             is DynamicAmount.PermanentsSacrificedThisTurn -> {
@@ -1715,8 +1715,7 @@ class DynamicAmountEvaluator(
         playerIds: List<EntityId>
     ): List<EntityId> {
         if (player !is Player.EachOpponent) return playerIds
-        val ownTeam = state.teamOf(context.controllerId).toHashSet()
-        return state.turnOrder.filter { it !in ownTeam }
+        return state.turnOrder.filter { state.areOpponents(it, context.controllerId) }
     }
 
     /**

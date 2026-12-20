@@ -1144,14 +1144,14 @@ data class DamageSourceLki(
      * snapshot holds only controller, creature-ness, instant/sorcery-ness, legendary-ness, subtypes and name, so a
      * filter asking for anything else fails closed rather than matching every source.
      */
-    fun matches(filter: com.wingedsheep.sdk.scripting.GameObjectFilter, youId: EntityId): Boolean {
+    fun matches(filter: com.wingedsheep.sdk.scripting.GameObjectFilter, youId: EntityId, state: com.wingedsheep.engine.state.GameState): Boolean {
         if (filter.statePredicates.isNotEmpty()) return false
-        if (filter.anyOf.isNotEmpty() && filter.anyOf.none { matches(it, youId) }) return false
+        if (filter.anyOf.isNotEmpty() && filter.anyOf.none { matches(it, youId, state) }) return false
         if (!filter.cardPredicates.all(::matchesCard)) return false
         return when (filter.controllerPredicate) {
             null -> true
             com.wingedsheep.sdk.scripting.predicates.ControllerPredicate.ControlledByYou -> sourceControllerId == youId
-            com.wingedsheep.sdk.scripting.predicates.ControllerPredicate.ControlledByOpponent -> sourceControllerId != youId
+            com.wingedsheep.sdk.scripting.predicates.ControllerPredicate.ControlledByOpponent -> state.areOpponents(sourceControllerId, youId)
             else -> false
         }
     }
@@ -1196,8 +1196,8 @@ data class DamagedBySourcesThisTurnComponent(
     }
 
     /** Whether any recorded source matches [filter], "you" being [youId]. See [DamageSourceLki.matches]. */
-    fun matchesAny(filter: com.wingedsheep.sdk.scripting.GameObjectFilter, youId: EntityId): Boolean =
-        sources.any { it.matches(filter, youId) }
+    fun matchesAny(filter: com.wingedsheep.sdk.scripting.GameObjectFilter, youId: EntityId, state: com.wingedsheep.engine.state.GameState): Boolean =
+        sources.any { it.matches(filter, youId, state) }
 }
 
 /**

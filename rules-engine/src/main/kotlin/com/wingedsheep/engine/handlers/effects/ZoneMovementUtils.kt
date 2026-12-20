@@ -1388,7 +1388,7 @@ object ZoneMovementUtils {
         // the source needn't still be around.
         for (predicate in filter.statePredicates.filterIsInstance<StatePredicate.WasDealtDamageThisTurnBy>()) {
             val record = container.get<DamagedBySourcesThisTurnComponent>()
-            if (record == null || !record.matchesAny(predicate.sourceFilter, sourceControllerId)) return false
+            if (record == null || !record.matchesAny(predicate.sourceFilter, sourceControllerId, sourceState)) return false
         }
 
         // Check card predicates
@@ -1427,13 +1427,13 @@ object ZoneMovementUtils {
             when (leaf) {
                 ControllerPredicate.OwnedByOpponent -> {
                     val ownerId = cardComponent.ownerId
-                    ownerId != null && ownerId != sourceControllerId
+                    ownerId != null && sourceState.areOpponents(ownerId, sourceControllerId)
                 }
                 ControllerPredicate.OwnedByYou -> {
                     cardComponent.ownerId == sourceControllerId
                 }
                 ControllerPredicate.ControlledByYou -> controllerId == sourceControllerId
-                ControllerPredicate.ControlledByOpponent -> controllerId.let { it != null && it != sourceControllerId }
+                ControllerPredicate.ControlledByOpponent -> controllerId?.let { sourceState.areOpponents(it, sourceControllerId) } == true
                 // "a card would be put into enchanted player's graveyard" (Wheel of Sun and Moon) —
                 // owned by a player the replacement's host names. Fails closed when the reference
                 // can't be resolved here (an unattached Aura, a sourceless grant).

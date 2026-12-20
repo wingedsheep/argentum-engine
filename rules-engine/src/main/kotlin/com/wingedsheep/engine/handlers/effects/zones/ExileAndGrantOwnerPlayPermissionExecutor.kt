@@ -48,7 +48,7 @@ class ExileAndGrantOwnerPlayPermissionExecutor(private val zones: ZoneTransition
             )
         )
 
-        if (effect.opponentCostIncrease > 0 && ownerId != context.controllerId) {
+        if (effect.opponentCostIncrease > 0 && state.areOpponents(ownerId, context.controllerId)) {
             newState = newState.updateEntity(targetId) { container ->
                 container.with(
                     PlayWithCostIncreaseComponent(
