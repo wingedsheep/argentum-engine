@@ -280,6 +280,8 @@ class TriggerDetector(
         // Slot in [triggers] of each trigger a later simultaneous event of this batch folds into,
         // keyed by ability instance — see [foldSimultaneousEvents].
         val foldedSlots = mutableMapOf<List<Any?>, Int>()
+        // Which simultaneous damage event of this batch the current event belongs to.
+        var damageInstruction = 0
         // Permanents this batch took off the battlefield, by entity: a damage source killed by the
         // same combat damage it dealt (the turn manager applies that step's state-based actions
         // before triggers are detected) is read as it last existed there (CR 603.10, 608.2h).
@@ -310,10 +312,11 @@ class TriggerDetector(
                     .filter { it.playerId == event.playerId }
                     .sumOf { it.count }
             } else 0
+            if (event is DamageDealtEvent && !event.continuesInstruction) damageInstruction++
             val departure = event is ZoneChangeEvent && event.isBattlefieldDeparture
             val eventIndexed = if (event is PermanentsSacrificedEvent || (eventIndex < removalLeftAt && !departure)) indexBefore else index
             val detected = detectTriggersForEvent(state, event, eventIndexed, samePlayerDrawsLaterInBatch, battlefieldDepartures, indexBefore)
-                .let { foldSimultaneousEvents(it, event, triggers, foldedSlots) }
+                .let { foldSimultaneousEvents(it, event, triggers, foldedSlots, damageInstruction) }
             triggers.addAll(detected.mapNotNull { pending ->
                 val selfZoneEvent = event is ZoneChangeEvent && event.entityId == pending.sourceId
                 val attachedDeparture = selfZoneEvent && pending.ability.binding == TriggerBinding.ATTACHED &&
@@ -1230,10 +1233,12 @@ class TriggerDetector(
         // once even if several events in this batch match it — track which ids have already
         // produced a pending trigger this pass.
         val firedOnceIds = mutableSetOf<String>()
-        // Simultaneous combat damage folds here as on the battlefield path ("whenever either of
-        // those creatures deals combat damage" — Tamiyo, Field Researcher — triggers once on trample).
+        // Simultaneous damage folds here as on the battlefield path ("whenever either of those
+        // creatures deals combat damage" — Tamiyo, Field Researcher — triggers once on trample).
         val foldedSlots = mutableMapOf<List<Any?>, Int>()
+        var damageInstruction = 0
         for ((eventIndex, event) in events.withIndex()) {
+            if (event is DamageDealtEvent && !event.continuesInstruction) damageInstruction++
             for (delayed in eventBased) {
                 fun referencesFor(id: EntityId?): com.wingedsheep.engine.handlers.ObjectReferenceEnvironment {
                     fun asOfEvent(entity: EntityId) = events.drop(eventIndex + 1).filterIsInstance<ZoneChangeEvent>()
@@ -1431,7 +1436,7 @@ class TriggerDetector(
                     consumesDelayedTriggerId = if (delayed.fireOnce) delayed.id else null,
                     carriedPipeline = delayed.carriedPipelineFor(state)
                 )
-                triggers.addAll(foldSimultaneousEvents(listOf(pending), event, triggers, foldedSlots))
+                triggers.addAll(foldSimultaneousEvents(listOf(pending), event, triggers, foldedSlots, damageInstruction))
             }
         }
     }
@@ -4052,23 +4057,28 @@ class TriggerDetector(
     }
 
     /**
-     * "Whenever this is dealt damage" triggers once per damage *event* (CR 603.2c), and combat
-     * damage is dealt simultaneously (CR 510.2): two blockers hitting Fungusaur are one event,
-     * one +1/+1 counter, and Boros Reckoner's "that much damage" is the total. The engine emits
-     * one [DamageDealtEvent] per source, so the recipient form ([EventPattern.DamageReceivedEvent]
-     * with no `source` filter) folds a combat event's triggers into the one this batch already
-     * raised for the same ability and recipient, summing the damage. Returns the triggers still
-     * to add. The per-source form ("a source deals damage to this") is untouched — it triggers
-     * once per source by its own wording (Nested Ghoul's ruling).
+     * Damage triggers fire once per damage *event* (CR 603.2c). A combat damage step deals all of
+     * its damage simultaneously (CR 510.2), and so does one noncombat damage instruction ("2
+     * damage to any target and 3 damage to itself"); the engine emits one [DamageDealtEvent] per
+     * source and recipient, all but the first marked [DamageDealtEvent.continuesInstruction], so
+     * [damageInstruction] — the running count of events that don't continue one — names the event.
+     * A trigger this batch already raised for the same ability and damage event takes the new
+     * damage into its total instead of firing again. Returns the triggers still to add.
      *
-     * The source side folds the same way: "whenever this deals [combat] damage" with no recipient
-     * restriction ([EventPattern.DealsDamageEvent] with [Recipient.Any]) triggers once when its
-     * creature deals combat damage to several recipients at once — trample, or several blockers
-     * (Vessel of the All-Consuming's and Umezawa's Jitte's rulings) — with "that much" the total.
-     * A recipient-restricted form ("deals damage to a player / to a creature") stays per recipient,
-     * since its effect may name the damaged one — unless it is the batch spelling
-     * ([EventPattern.DealsDamageEvent.batch], "deals damage to one or more creatures"), which folds
-     * every matching damage event of the batch, combat or noncombat, into one trigger.
+     * What one ability counts as "the same" follows its wording:
+     * - "whenever this is dealt damage" ([EventPattern.DamageReceivedEvent] with no `source`): once
+     *   per recipient. Two blockers hitting Fungusaur are one +1/+1 counter, and Boros Reckoner's
+     *   "that much damage" is the total.
+     * - "whenever a source deals damage to this" (`source` set): once per source and recipient
+     *   (Nested Ghoul's ruling).
+     * - "whenever this deals [combat] damage" with no recipient restriction
+     *   ([EventPattern.DealsDamageEvent] with [Recipient.Any]): once per source, however many
+     *   recipients it hits — trample, several blockers (Vessel of the All-Consuming's and Umezawa's
+     *   Jitte's rulings), or both halves of one sentence (Blaze Commando's ruling: once per "deals").
+     * - "whenever this deals damage to a player / to a creature": once per source and recipient,
+     *   since its effect may name the damaged one.
+     * - the source-side batch spelling ([EventPattern.DealsDamageEvent.batch], "deals damage to one
+     *   or more creatures"): once for every matching damage event of the batch.
      *
      * Counter placements fold per *recipient*: "whenever one or more counters are put on a
      * permanent/player" triggers once for each, with `counterCount` ("that many") the sum. The
@@ -4086,13 +4096,14 @@ class TriggerDetector(
         detected: List<PendingTrigger>,
         event: EngineGameEvent,
         triggers: MutableList<PendingTrigger>,
-        slots: MutableMap<List<Any?>, Int>
+        slots: MutableMap<List<Any?>, Int>,
+        damageInstruction: Int
     ): List<PendingTrigger> {
         if (detected.isEmpty() || (event !is DamageDealtEvent && event !is CountersAddedEvent)) return detected
         val kept = mutableListOf<PendingTrigger>()
         val instancesSeen = mutableMapOf<List<Any?>, Int>()
         for (pending in detected) {
-            val foldsBy = simultaneousFoldKey(pending, event)
+            val foldsBy = simultaneousFoldKey(pending, event, damageInstruction)
             if (foldsBy == null) {
                 kept.add(pending)
                 continue
@@ -4119,7 +4130,7 @@ class TriggerDetector(
     }
 
     /** What [foldSimultaneousEvents] folds [pending] by, or null when each [event] is its own trigger. */
-    private fun simultaneousFoldKey(pending: PendingTrigger, event: EngineGameEvent): List<Any?>? {
+    private fun simultaneousFoldKey(pending: PendingTrigger, event: EngineGameEvent, damageInstruction: Int): List<Any?>? {
         val trigger = pending.ability.trigger
         return when {
             event is CountersAddedEvent ->
@@ -4128,9 +4139,8 @@ class TriggerDetector(
                 else null
             event !is DamageDealtEvent -> null
             trigger is EventPattern.DamageReceivedEvent ->
-                if (event.isCombatDamage && trigger.source == null)
-                    listOf(pending.sourceId, pending.ability.id, pending.granterId, event.targetId)
-                else null
+                listOf(pending.sourceId, pending.ability.id, pending.granterId, damageInstruction, event.targetId,
+                    event.sourceId.takeIf { trigger.source != null })
             trigger is EventPattern.DealsDamageEvent -> when {
                 // "Whenever this deals damage to one or more creatures" (Briarbridge Patrol): the
                 // source-side batch fires once for the whole batch, combat or not, however many
@@ -4138,11 +4148,11 @@ class TriggerDetector(
                 // through here — the per-event path skips it for detectDamageObserverBatchTriggers.
                 trigger.batch ->
                     listOf(pending.sourceId, pending.ability.id, pending.granterId, "batch-dealt-by", event.sourceId)
-                // Only the unrestricted spelling folds; "a permanent or player" (Recipient.PermanentOrPlayer)
-                // reaches the same recipients but stays one trigger per recipient (Ghyrson Starn).
-                event.isCombatDamage && trigger.recipient == Recipient.Any ->
-                    listOf(pending.sourceId, pending.ability.id, pending.granterId, "dealt-by", event.sourceId)
-                else -> null
+                // Only the unrestricted spelling folds across recipients; "a permanent or player"
+                // (Recipient.PermanentOrPlayer) reaches the same ones but stays per recipient (Ghyrson Starn).
+                else ->
+                    listOf(pending.sourceId, pending.ability.id, pending.granterId, damageInstruction, "dealt-by", event.sourceId,
+                        event.targetId.takeIf { trigger.recipient != Recipient.Any })
             }
             else -> null
         }

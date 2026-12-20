@@ -108,13 +108,14 @@ class BrightflameScenarioTest : FunSpec({
         d.resolve()
         d.cast(target, 2)
         d.bothPass()
+        // One damage event over both creatures: the active player's Courser is asked about first.
         (d.pendingDecision is YesNoDecision) shouldBe true
         d.submitYesNo(d.player1, false).error shouldBe null
         (d.pendingDecision is YesNoDecision) shouldBe true
         d.submitYesNo(d.player1, true).error shouldBe null
         if (d.stackSize > 0) d.resolve()
-        d.damage(target) shouldBe 2
-        d.damage(other) shouldBe 0
+        d.damage(target) shouldBe 0
+        d.damage(other) shouldBe 2
         // Two damage is redirected to the caster; all four damage was still dealt by Brightflame.
         d.getLifeTotal(d.player1) shouldBe 22
     }

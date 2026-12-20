@@ -91,6 +91,11 @@ object DamageReplacementChain {
                 val damagedAsThoughInfect = working.turnOrder.filterTo(HashSet()) {
                     DamageUtils.playerDealtDamageAsThoughInfect(working, it, zones.predicateEvaluator)
                 }
+                val lifeBefore = SimultaneousDamage.lifeTotals(working)
+                val ridersBefore = working.pendingReplacementRiders.size
+                val dealtFrom = events.size
+                // Read before any of the damage, like the rest of its sources' characteristics.
+                val lifelinkGains = DamageUtils.lifelinkGains(zones.cardRegistry, working, result.instances)
                 for (damage in result.instances) {
                     val dealt = DamageUtils.applyReplacedDamage(zones, working, damage.targetId, damage.amount, damage.sourceId,
                         damage.cantBePrevented, damage.isCombatDamage, false, damage.sourceRef, sourceSnapshot = damage.sourceSnapshot,
@@ -98,25 +103,15 @@ object DamageReplacementChain {
                     working = dealt.state
                     events += dealt.events
                 }
-                for ((controller, amount) in result.lifeGains) {
+                working = SimultaneousDamage.undoReplacedLifeReductions(working, lifeBefore, ridersBefore, events, dealtFrom)
+                SimultaneousDamage.markOneInstruction(events, dealtFrom)
+                SimultaneousDamage.coalesceCounterRemovals(events)
+                for ((controller, amount) in lifelinkGains + result.lifeGains.toList()) {
                     val (gained, event) = DamageUtils.gainLife(working, controller, amount, predicateEvaluator = zones.predicateEvaluator)
                     working = gained; event?.let(events::add)
                 }
-                EffectResult.success(working, markInstruction(events, context?.continuesDamageInstruction == true))
+                EffectResult.success(working, events)
             }
-        }
-    }
-
-    /**
-     * One call is one damage instruction: every damage event after the first continues it, and
-     * the first continues the previous instruction when the caller says so (an adjacent damage
-     * effect of the same sentence — see `EffectContext.continuesDamageInstruction`).
-     */
-    private fun markInstruction(events: List<GameEvent>, continuesPrevious: Boolean): List<GameEvent> {
-        var first = true
-        return events.map { event ->
-            if (event !is DamageDealtEvent) event
-            else event.copy(continuesInstruction = !first || continuesPrevious).also { first = false }
         }
     }
 

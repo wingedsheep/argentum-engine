@@ -29,10 +29,11 @@ class CompositeExecutors(
     /** The registry's one effect-program interpreter. */
     private val programs: EffectProgramInterpreter,
 ) : ExecutorModule {
-    private val compositeEffectExecutor = CompositeEffectExecutor(programs)
     private val createDelayedTriggerExecutor = CreateDelayedTriggerExecutor(dynamicAmountEvaluator = amountEvaluator)
+    private val damageExecutor = com.wingedsheep.engine.handlers.effects.damage.DealDamageExecutor(zones, amountEvaluator)
     private val forEachExecutor = ForEachExecutor(effectExecutor, predicateEvaluator = amountEvaluator.predicates, cardRegistry = cardRegistry,
-        damageExecutor = com.wingedsheep.engine.handlers.effects.damage.DealDamageExecutor(zones, amountEvaluator))
+        damageExecutor = damageExecutor)
+    private val compositeEffectExecutor = CompositeEffectExecutor(programs, DamageInstructionExecutor(forEachExecutor, damageExecutor))
     private val forEachCapturedControllerExecutor = ForEachCapturedControllerExecutor(programs)
     private val mayRevealCardFromHandEffectExecutor = MayRevealCardFromHandEffectExecutor(effectExecutor, predicateEvaluator = amountEvaluator.predicates)
     private val beholdEffectExecutor = BeholdEffectExecutor(effectExecutor, predicateEvaluator = amountEvaluator.predicates)

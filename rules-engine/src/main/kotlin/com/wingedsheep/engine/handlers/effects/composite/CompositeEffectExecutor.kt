@@ -12,12 +12,16 @@ import kotlin.reflect.KClass
  * is the composite and runs it with [EffectProgramInterpreter]. Nested composites are positions in
  * that one program; if a step pauses for a decision, the program's frame waits beneath it.
  *
+ * A composite that is nothing but the steps of one damage instruction ([damageInstructionAt]) has
+ * no sequence to run: [damageInstructions] deals all of it at once.
+ *
  * @param interpreter The registry's one interpreter. Each child runs one resolution depth
  *   below the composite, as it did when the composite executor called the registry's recursion for
  *   each child; the program's context carries that depth, so a resumed run keeps it.
  */
 class CompositeEffectExecutor(
-    private val interpreter: EffectProgramInterpreter
+    private val interpreter: EffectProgramInterpreter,
+    private val damageInstructions: DamageInstructionExecutor,
 ) : EffectExecutor<CompositeEffect> {
 
     override val effectType: KClass<CompositeEffect> = CompositeEffect::class
@@ -26,5 +30,11 @@ class CompositeEffectExecutor(
         state: GameState,
         effect: CompositeEffect,
         context: EffectContext
-    ): EffectResult = interpreter.run(state, effect, context.copy(resolutionDepth = context.resolutionDepth + 1))
+    ): EffectResult {
+        val steps = damageInstructionAt(effect.effects, 0)
+        if (steps.size > 1 && steps.size == effect.effects.size) {
+            return damageInstructions.execute(state, effect, context)
+        }
+        return interpreter.run(state, effect, context.copy(resolutionDepth = context.resolutionDepth + 1))
+    }
 }

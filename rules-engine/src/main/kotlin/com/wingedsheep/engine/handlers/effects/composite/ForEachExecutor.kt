@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.composite
 
+import com.wingedsheep.engine.handlers.effects.damage.DealDamageExecutor
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.ForEachContinuation
@@ -60,7 +61,7 @@ class ForEachExecutor(
     private val predicateEvaluator: PredicateEvaluator,
     /** For the group look-back freeze in [execute]; the continuation resumer needs none. */
     private val cardRegistry: com.wingedsheep.engine.registry.CardRegistry? = null,
-    private val damageExecutor: com.wingedsheep.engine.handlers.effects.damage.DealDamageExecutor? = null
+    private val damageExecutor: DealDamageExecutor? = null
 ) : EffectExecutor<ForEachEffect> {
 
     override val effectType: KClass<ForEachEffect> = ForEachEffect::class
@@ -70,6 +71,11 @@ class ForEachExecutor(
         effect: ForEachEffect,
         context: EffectContext
     ): EffectResult {
+        if (damageExecutor != null && simultaneousDamageOf(effect) != null) {
+            val loop = prepareDamageLoop(state, effect, context)
+            return damageExecutor.executeSimultaneously(loop.state, listOf(loop.step), loop.replayEffect, context)
+        }
+
         val items = enumerateItems(state, effect.space, context)
         if (items.isEmpty()) {
             val empty = effect.collectCollections.values.associateWith { emptyList<EntityId>() }
@@ -78,28 +84,8 @@ class ForEachExecutor(
 
         // Group with noRegenerate: mark every matched entity before any iteration
         // applies, so the first iteration's destruction can't be regenerated either.
-        var currentState = state
         val space = effect.space
-        if (space is IterationSpace.Group && space.noRegenerate) {
-            for (item in items) {
-                if (item is ForEachItem.OfEntity) {
-                    currentState = addCantBeRegenerated(currentState, item.entityId, context)
-                }
-            }
-        }
-
-        val damage = simultaneousDamageOf(effect)
-        if (damage != null && damageExecutor != null) {
-            // Atomic damage is one instruction across all recipients. A composite body remains
-            // a per-item sequence; it can contain intervening choices or state-changing effects.
-            // Preparation is already in the paused state. Replaying the damage instruction
-            // must not install another copy of each no-regeneration floating effect.
-            val replayEffect = if (space is IterationSpace.Group && space.noRegenerate) {
-                effect.copy(space = space.copy(noRegenerate = false))
-            } else effect
-            return damageExecutor.executeSimultaneously(currentState, damage,
-                items.map { bindIterationContext(currentState, context, it) }, replayEffect, context, aggregateExcess = true)
-        }
+        var currentState = markCantBeRegenerated(state, space, items, context)
 
         // A group loop is one simultaneous event: freeze each member's look-back grants
         // before the first iteration moves anything, for its leaves-the-battlefield look-back
@@ -140,6 +126,39 @@ class ForEachExecutor(
         return processItems(currentState, effect, items,
             if (simultaneousMove) fresh.copy(deferGraveyardOrdering = true) else fresh)
     }
+
+    /** A damage loop ready to be dealt: its step, the state it is dealt from, and what a pause replays. */
+    internal class DamageLoop(val state: GameState, val step: DealDamageExecutor.Step, val replayEffect: ForEachEffect)
+
+    /**
+     * Atomic damage is one instruction across all recipients, so a loop over it ([simultaneousDamageOf])
+     * isn't iterated: every member is bound against the same state and dealt its damage at once. A
+     * composite body remains a per-item sequence; it can contain intervening choices or
+     * state-changing effects.
+     */
+    internal fun prepareDamageLoop(state: GameState, effect: ForEachEffect, context: EffectContext): DamageLoop {
+        val damage = requireNotNull(simultaneousDamageOf(effect)) { "Not a damage loop: ${effect.description}" }
+        val items = enumerateItems(state, effect.space, context)
+        val space = effect.space
+        val prepared = markCantBeRegenerated(state, space, items, context)
+        // Preparation is already in the paused state. Replaying the damage instruction
+        // must not install another copy of each no-regeneration floating effect.
+        val replayEffect = if (space is IterationSpace.Group && space.noRegenerate) {
+            effect.copy(space = space.copy(noRegenerate = false))
+        } else effect
+        return DamageLoop(
+            prepared,
+            DealDamageExecutor.Step(damage, items.map { bindIterationContext(prepared, context, it) }, aggregateExcess = true),
+            replayEffect
+        )
+    }
+
+    private fun markCantBeRegenerated(
+        state: GameState, space: IterationSpace, items: List<ForEachItem>, context: EffectContext
+    ): GameState =
+        if (space !is IterationSpace.Group || !space.noRegenerate) state
+        else items.filterIsInstance<ForEachItem.OfEntity>()
+            .fold(state) { marked, item -> addCantBeRegenerated(marked, item.entityId, context) }
 
     /**
      * Run the body for each item, pre-pushing a [ForEachContinuation] with the items
@@ -422,20 +441,4 @@ class ForEachExecutor(
             context = context
         )
     }
-}
-
-/**
- * The damage effect [effect] deals as one simultaneous instruction: a bare damage effect, or a
- * loop whose body is one damage effect over a space dealt all at once ("deals 2 damage to each
- * creature and each player" is one instruction per loop). Null for anything else.
- */
-internal fun simultaneousDamageOf(effect: com.wingedsheep.sdk.scripting.effects.Effect): com.wingedsheep.sdk.scripting.effects.DealDamageEffect? = when (effect) {
-    is com.wingedsheep.sdk.scripting.effects.DealDamageEffect -> effect
-    is ForEachEffect -> when (effect.space) {
-        IterationSpace.Targets, is IterationSpace.TargetsOf,
-        is IterationSpace.Group, is IterationSpace.Collection, is IterationSpace.Players ->
-            effect.body as? com.wingedsheep.sdk.scripting.effects.DealDamageEffect
-        else -> null
-    }
-    else -> null
 }

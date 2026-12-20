@@ -6,6 +6,7 @@ import com.wingedsheep.engine.handlers.effects.DamageUtils
 import com.wingedsheep.engine.handlers.effects.ReplacementEffectUtils
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.damage.DamageReplacementChain
+import com.wingedsheep.engine.handlers.effects.damage.SimultaneousDamage
 import com.wingedsheep.engine.mechanics.battle.Battles
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.registry.CardRegistry
@@ -362,7 +363,7 @@ internal class CombatDamageManager(
         // this way" shields (Candles' Glow), summed over the step and gained once per controller
         // afterwards — the step is one simultaneous damage event (CR 510.2).
         val preventionLifeGains = replacement.lifeGains
-        val lifeBeforeStep = newState.turnOrder.associate { newState.teamLifeOwnerOf(it) to newState.lifeTotal(it) }
+        val lifeBeforeStep = SimultaneousDamage.lifeTotals(newState)
         val ridersBeforeStep = newState.pendingReplacementRiders.size
         val eventsBeforeStep = events.size
         // Phyrexian Unlife's "as long as you have 0 or less life" gate is read once, before the
@@ -379,8 +380,9 @@ internal class CombatDamageManager(
         for (assignment in finalAssignments) {
             newState = dealFinalDamage(newState, assignment.sourceId, assignment.targetId, assignment.amount, events, damagedAsThoughInfect, modifierProjected)
         }
-        newState = replaceWholeStepLifeReduction(newState, lifeBeforeStep, ridersBeforeStep, events, eventsBeforeStep)
-        coalesceCounterRemovals(events, 0)
+        newState = SimultaneousDamage.undoReplacedLifeReductions(newState, lifeBeforeStep, ridersBeforeStep, events, eventsBeforeStep)
+        SimultaneousDamage.markOneInstruction(events, eventsBeforeStep)
+        SimultaneousDamage.coalesceCounterRemovals(events)
         for ((controllerId, gained) in preventionLifeGains) {
             val (gainedState, gainEvent) = DamageUtils.gainLife(newState, controllerId, gained, predicateEvaluator = predicateEvaluator)
             newState = gainedState
@@ -423,59 +425,6 @@ internal class CombatDamageManager(
 )
 
     /** Stable wire id for a damage edge. The resumer reads source/target off the edge, never parses this. */
-    /**
-     * The step's combat damage is one simultaneous event (CR 510.2), but it is applied one assignment
-     * at a time. When a life-reduction replacement ([com.wingedsheep.sdk.scripting.ReplaceLifeReductionToZero])
-     * applied to a player during the step, the *whole* reduction was replaced — including the
-     * non-lethal hits applied before the lethal one. Restore that player's life total to its value
-     * before the step and drop the step's life-change events for them; the damage itself stays dealt.
-     */
-    private fun replaceWholeStepLifeReduction(
-        state: GameState,
-        lifeBeforeStep: Map<EntityId, Int>,
-        ridersBeforeStep: Int,
-        events: MutableList<GameEvent>,
-        eventsBeforeStep: Int
-    ): GameState {
-        val replaced = state.pendingReplacementRiders.drop(ridersBeforeStep)
-            .filter { it.replacesLifeReduction }.map { it.subjectId }.toSet()
-        if (replaced.isEmpty()) return state
-        var newState = state
-        for (owner in replaced) {
-            lifeBeforeStep[owner]?.let { newState = newState.withLifeTotal(owner, it) }
-        }
-        events.subList(eventsBeforeStep, events.size)
-            .removeAll { it is LifeChangedEvent && newState.teamLifeOwnerOf(it.playerId) in replaced }
-        return newState
-    }
-
-    /**
-     * All combat damage in a step is dealt at once (CR 510.2), so the counters several sources' damage
-     * removes from one planeswalker or battle come off in one simultaneous removal — "if multiple
-     * creatures deal combat damage to Chandra at the same time, those counters are all removed at once,
-     * and her first ability triggers only once" (Chandra, Fire Artisan ruling). Merges the per-assignment
-     * [CountersRemovedEvent]s emitted from [fromIndex] on into one per recipient and removal kind, kept
-     * at the position of the last one, summing the amount and keeping the final remaining count (so a
-     * "last counter removed" trigger still sees zero exactly once).
-     */
-    private fun coalesceCounterRemovals(events: MutableList<GameEvent>, fromIndex: Int) {
-        data class Key(val entity: EntityId, val type: com.wingedsheep.sdk.core.CounterType, val byPrevention: Boolean, val by: EntityId?)
-        val tail = events.subList(fromIndex, events.size)
-        val removals = tail.filterIsInstance<com.wingedsheep.engine.core.CountersRemovedEvent>()
-            .groupBy { Key(it.entityId, it.counterType, it.byDamagePrevention, it.removedBy) }
-            .filterValues { it.size > 1 }
-        if (removals.isEmpty()) return
-        val lastOf = removals.mapValues { (_, group) -> group.last() }
-        val merged = tail.mapNotNull { event ->
-            if (event !is com.wingedsheep.engine.core.CountersRemovedEvent) return@mapNotNull event
-            val key = Key(event.entityId, event.counterType, event.byDamagePrevention, event.removedBy)
-            val group = removals[key] ?: return@mapNotNull event
-            if (event !== lastOf[key]) null else event.copy(amount = group.sumOf { it.amount })
-        }
-        tail.clear()
-        events.addAll(merged)
-    }
-
     private fun edgeId(sourceId: EntityId, targetId: EntityId): String = "$sourceId->$targetId"
 
     /**
@@ -1163,7 +1112,7 @@ internal class CombatDamageManager(
             sourceLastKnown = captureLastKnown(state, sourceId)))
         // Loyalty and defense alike: damage *removes* counters (CR 120.3c / 120.3h), so the ordinary
         // counters-removed event is emitted and "whenever one or more loyalty counters are removed"
-        // (Chandra, Fire Artisan) sees it. [coalesceCounterRemovals] merges one recipient's removals
+        // (Chandra, Fire Artisan) sees it. [SimultaneousDamage.coalesceCounterRemovals] merges one recipient's removals
         // across the step into one event.
         if (removed > 0) {
             events.add(

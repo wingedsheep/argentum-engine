@@ -543,24 +543,29 @@ object DamageUtils {
             }
         }
 
-        // Lifelink: if the source has lifelink, its controller gains life equal to the damage dealt
-        // (CR 120.3f / 702.15b). The lifelink damage causes a life-gain event, so ModifyLifeGain
-        // (Alhammarret's Archive, Leyline of Hope) replaces the actual amount gained.
-        if (sourceId != null) {
-            val projected = newState.projectedState
-            if (sourceHasKeyword(newState, projected, sourceId, Keyword.LIFELINK, sourceSnapshot) ||
-                (sourceSnapshot == null && sourceHasGrantedDamageKeyword(zones.cardRegistry, newState, sourceId, Keyword.LIFELINK))
-            ) {
-                val controllerId = damageSourceController(newState, projected, sourceId, sourceSnapshot)
-                if (controllerId != null) {
-                    val (gainedState, gainEvent) = gainLife(newState, controllerId, effectiveAmount, predicateEvaluator = zones.predicateEvaluator)
-                    newState = gainedState
-                    if (gainEvent != null) events.add(gainEvent)
-                }
-            }
-        }
-
         return EffectResult.success(newState, events)
+    }
+
+    /**
+     * The life each lifelink source's controller gains from one damage event (CR 120.3f / 702.15b),
+     * as controller to amount. One source makes one life-gain event however many recipients it
+     * damages; several sources make separate ones (CR 702.15e).
+     */
+    internal fun lifelinkGains(
+        cardRegistry: CardRegistry,
+        state: GameState,
+        instances: List<com.wingedsheep.engine.handlers.effects.damage.DamageReplacementChain.Instance>,
+    ): List<Pair<EntityId, Int>> {
+        val projected = state.projectedState
+        return instances.filter { it.sourceId != null && it.amount > 0 }
+            .groupBy { it.sourceId!! to it.sourceSnapshot }
+            .mapNotNull { (source, dealt) ->
+                val (sourceId, snapshot) = source
+                val hasLifelink = sourceHasKeyword(state, projected, sourceId, Keyword.LIFELINK, snapshot) ||
+                    (snapshot == null && sourceHasGrantedDamageKeyword(cardRegistry, state, sourceId, Keyword.LIFELINK))
+                if (!hasLifelink) return@mapNotNull null
+                damageSourceController(state, projected, sourceId, snapshot)?.let { it to dealt.sumOf { damage -> damage.amount } }
+            }
     }
 
     /**

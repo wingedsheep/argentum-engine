@@ -3337,6 +3337,13 @@ object CardIntentAnalyzer {
             .map { it.ability }
             .filter { TargetPolarityAnalyzer.grantedTriggerPolarity(it) == TargetPolarity.BENEFICIAL }
 
+    /** The activated twin of [triggersGivenToOurCreatures]: "All Sliver creatures have '{T}: …'" (Psionic Sliver). */
+    private fun activationsGivenToOurCreatures(script: CardScript): List<ActivatedAbility> =
+        script.staticAbilities.filterIsInstance<GrantActivatedAbility>()
+            .filter { it.recipientZone == Zone.BATTLEFIELD && (grantsOnlyToOwnGroup(it.filter) || sharedWithCreatureType(it.filter)) }
+            .map { it.ability }
+            .filter { TargetPolarityAnalyzer.grantedActivatedPolarity(it) != TargetPolarity.HARMFUL }
+
     private fun groupHitsYou(group: GroupFilter): Boolean =
         !opponentsOnly(group.baseFilter.controllerPredicate) && SynergyAxes.couldBeCreature(group.baseFilter)
 
@@ -6579,8 +6586,9 @@ object CardIntentAnalyzer {
         if (card.typeLine.isCreature) {
             // Price targeted removal activations that remain available on the battlefield.
             // Off-zone abilities and self-consuming costs cannot keep answering opposing threats.
+            // A lord handing the activation to each of our creatures (Psionic Sliver) has it too.
             val repeatableRemoval = scripts.any { script ->
-                script.activatedAbilities.any { ability ->
+                (script.activatedAbilities + activationsGivenToOurCreatures(script)).any { ability ->
                     activatesRepeatedly(ability) &&
                         IntentTag.REMOVAL in analyzeEffect(ability.effect, ability.targetRequirements).tags &&
                         TargetPolarityAnalyzer.forRequirements(ability.effect, ability.targetRequirements)
@@ -6639,7 +6647,7 @@ object CardIntentAnalyzer {
                         IntentTag.DRAW in it || IntentTag.FREE_SPELL in it || IntentTag.IMPULSE in it ||
                             IntentTag.RECURSION in it
                     }
-                } || script.activatedAbilities.any { ability ->
+                } || (script.activatedAbilities + activationsGivenToOurCreatures(script)).any { ability ->
                     ability.activateFromZone == Zone.BATTLEFIELD && !ability.isManaAbility &&
                         !consumesSource(ability.cost) && !isRummage(ability) &&
                         (analyzeEffect(ability.effect, ability.targetRequirements).tags

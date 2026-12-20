@@ -238,11 +238,12 @@ data class DamageDealtEvent(
      */
     val sourceLastKnown: com.wingedsheep.engine.state.components.stack.EntitySnapshot? = null,
     /**
-     * True when this event belongs to the same damage *instruction* as the [DamageDealtEvent]
-     * before it in the event stream — another recipient of one simultaneous damage effect, or the
-     * "and N damage to …" half of one sentence authored as adjacent damage effects. False opens a
-     * new instruction. Read by per-instruction damage triggers
-     * (`DealsDamageEvent(perInstruction = true)`, Blaze Commando); everything else ignores it.
+     * True when this event is part of the same simultaneous damage event as the [DamageDealtEvent]
+     * before it in the event stream: another recipient (or source) of one combat damage step, of
+     * one damage effect, or of one sentence authored as adjacent damage effects ("2 damage to any
+     * target and 3 damage to itself"). False opens a new one. Read by
+     * [com.wingedsheep.engine.event.TriggerDetector], which folds an ability's triggers on one
+     * damage event into one.
      */
     val continuesInstruction: Boolean = false,
 ) : GameEvent
