@@ -39,6 +39,51 @@
     ]
 }
 
+// Aether Flash
+{
+    "name": "Aether Flash",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a creature enters, this enchantment deals 2 damage to it.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Aether Flash:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": "TriggeringEntity"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "88",
+        "rarity": "UNCOMMON",
+        "artist": "Ron Spencer",
+        "flavorText": "\"You can't get there from here. Well, you *can*—it just won't be fun.\"\n—Ertai, wizard adept",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/8/28f6642d-393d-49a5-8c49-c1f62524ea20.jpg?1783946731",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "This is not a targeted ability, so it deals damage to creatures that can’t be targeted by spells and abilities."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Agonizing Memories
 {
     "name": "Agonizing Memories",
