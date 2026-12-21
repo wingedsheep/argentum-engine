@@ -1237,6 +1237,16 @@ object TargetPolarityAnalyzer {
                 // longer need cashed in for life or bodies on ourselves — which side it serves is the
                 // board's to say.
                 sacrificeRepaid(slot, readings, leaves, requirements, definitions, source) -> TargetPolarity.FLEXIBLE
+                // "You gain control of target opponent during that player's next turn. After that
+                // turn, that player takes an extra turn" (Emrakul, the Promised End): the extra turn
+                // only gives back the turn the hijack took, so the slot is the hijack's victim.
+                readings.toSet() == setOf(TargetPolarity.HARMFUL, TargetPolarity.BENEFICIAL) &&
+                    leaves.filter { leaf -> classify(leaf, definitions, source).any { (target, _) -> slotOf(target, requirements) == slot } }
+                        .let { acting ->
+                            acting.any { it is HijackNextTurnEffect } &&
+                                acting.all { it is HijackNextTurnEffect || it is TakeExtraTurnEffect }
+                        } ->
+                    TargetPolarity.HARMFUL
                 // "Prevent all damage that would be dealt to and dealt by target permanent an opponent
                 // controls" (Kiora, the Crashing Wave; Dovin's −1): shielding a permanent and silencing
                 // it takes it out of combat altogether. Which side that helps is the board's to say —
