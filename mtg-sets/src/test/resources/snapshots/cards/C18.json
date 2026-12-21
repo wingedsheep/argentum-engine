@@ -362,6 +362,110 @@
     ]
 }
 
+// Nesting Dragon
+{
+    "name": "Nesting Dragon",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Creature — Dragon",
+    "oracleText": "Flying\nLandfall — Whenever a land you control enters, create a 0/2 red Dragon Egg creature token with defender and \"When this token dies, create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.'\"",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Nesting Dragon:3",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "land ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 0,
+                    "toughness": 2,
+                    "colors": [
+                        "RED"
+                    ],
+                    "creatureTypes": [
+                        "Dragon",
+                        "Egg"
+                    ],
+                    "keywords": [
+                        "DEFENDER"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/0/e/0e80f154-9409-40fa-a564-6fc296498d80.jpg?1783934357",
+                    "triggeredAbilities": [
+                        {
+                            "id": "Nesting Dragon:2",
+                            "trigger": {
+                                "type": "ZoneChangeEvent",
+                                "from": "Battlefield",
+                                "to": "Graveyard"
+                            },
+                            "effect": {
+                                "type": "CreateToken",
+                                "power": 2,
+                                "toughness": 2,
+                                "colors": [
+                                    "RED"
+                                ],
+                                "creatureTypes": [
+                                    "Dragon"
+                                ],
+                                "keywords": [
+                                    "FLYING"
+                                ],
+                                "imageUri": "https://cards.scryfall.io/normal/front/5/a/5afb55d9-0852-4fe5-8e3b-330714d4c245.jpg?1783934355",
+                                "activatedAbilities": [
+                                    {
+                                        "id": "Nesting Dragon:1",
+                                        "cost": {
+                                            "type": "CostAtomWrapper",
+                                            "atom": {
+                                                "type": "AtomMana",
+                                                "cost": "{R}"
+                                            }
+                                        },
+                                        "effect": {
+                                            "type": "ModifyStats",
+                                            "powerModifier": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            },
+                                            "toughnessModifier": {
+                                                "type": "Fixed",
+                                                "amount": 0
+                                            },
+                                            "target": "Self"
+                                        },
+                                        "descriptionOverride": "{R}: This token gets +1/+0 until end of turn."
+                                    }
+                                ]
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Landfall — Whenever a land you control enters, create a 0/2 red Dragon Egg creature token with defender and \"When this token dies, create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.'\""
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "24",
+        "rarity": "RARE",
+        "artist": "Jehan Choo",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/b/8b027eb1-9010-4700-a941-fa024a688d3e.jpg?1783934336"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Treasure Nabber
 {
     "name": "Treasure Nabber",
