@@ -1040,6 +1040,8 @@ object BoardPresence : BoardFeature {
         if (Keyword.LIFELINK.name in keywords) value += 0.5 + power * 0.3
         if (Keyword.VIGILANCE.name in keywords) value += 0.8  // attacks without cost
         if (Keyword.PROVOKE.name in keywords) value += 0.5
+        // Flanking: every blocker without it gets -1/-1 (CR 702.25a), so blocks on it trade down.
+        if (Keyword.FLANKING.name in keywords) value += 0.5
         // Exalted: one instance's +1/+1 to a lone attacker each turn ([permanentValue] adds the rest).
         if (Keyword.EXALTED.name in keywords) value += EXALTED_INSTANCE_VALUE
         // Afflict: every block costs the defender life (CR 702.130a), a tax on blocking it.

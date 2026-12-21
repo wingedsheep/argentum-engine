@@ -59,6 +59,7 @@ import com.wingedsheep.sdk.scripting.CantBlock
 import com.wingedsheep.sdk.scripting.CanOnlyBlockCreaturesWith
 import com.wingedsheep.sdk.scripting.CanBlockAdditionalForCreatureGroup
 import com.wingedsheep.sdk.scripting.CanBlockAnyNumber
+import com.wingedsheep.sdk.scripting.RegenerateInsteadOfDestruction
 import com.wingedsheep.sdk.scripting.CanBlockAsThough
 import com.wingedsheep.sdk.scripting.CantAttackUnless
 import com.wingedsheep.sdk.scripting.CantAttackUnlessPermanentCost
@@ -6620,12 +6621,16 @@ object CardIntentAnalyzer {
             // removal spell aimed at it, a soft hexproof the keyword-only body value can't see.
             // Below hexproof's 1.5: it guards once a turn and turns away its controller's own
             // pump spells too.
+            // So does one that regenerates whenever it would be destroyed (Mossbridge Troll, Knight
+            // of the Holy Nimbus — CR 701.19b's static regeneration, never spent): it walks away
+            // from destroy removal and lethal combat damage alike, tapped and out of combat.
             val shieldsItself = scripts.any { script ->
-                script.triggeredAbilities.any { trigger ->
-                    EffectWalker.leaves(trigger.effect).any {
-                        it is CounterEffect && it.targetSource == CounterTargetSource.TargetingSource
+                script.replacementEffects.any(::regeneratesItself) ||
+                    script.triggeredAbilities.any { trigger ->
+                        EffectWalker.leaves(trigger.effect).any {
+                            it is CounterEffect && it.targetSource == CounterTargetSource.TargetingSource
+                        }
                     }
-                }
             }
             // A body that hands its controller a card again and again (Dark Confidant's upkeep,
             // a combat-damage draw, Fireglass Mentor's second-main impulse) is a card-advantage
@@ -6688,6 +6693,14 @@ object CardIntentAnalyzer {
         }
         return priorLadder(intent).maxOfOrNull { it.value } ?: CardIntent.UNKNOWN.staticPriorValue
     }
+
+    /**
+     * "If this creature would be destroyed, regenerate it" — static regeneration over the permanent
+     * itself (CR 701.19b), never a lord's over other creatures.
+     */
+    fun regeneratesItself(replacement: ReplacementEffect): Boolean =
+        replacement is RegenerateInsteadOfDestruction &&
+            replacement.appliesTo.filter == GameObjectFilter.Any.sourceItself()
 
     /** One rung of [priorLadder]: the claim in words, and what it prices the permanent at. */
     data class PriorRung(val claim: String, val value: Double)

@@ -194,6 +194,7 @@ object AiCardRating {
                 if (abilityValue > 0.0) {
                     val label = when {
                         card.script.replacementEffects.any(LossShields::reads) -> "Second life"
+                        card.script.replacementEffects.any(CardIntentAnalyzer::regeneratesItself) -> "Regenerates itself"
                         IntentTag.DAMAGE_AMPLIFIER in inPlayIntent.tags -> "Damage amplification"
                         IntentTag.REMOVAL in inPlayIntent.tags || IntentTag.EXILE_REMOVAL in inPlayIntent.tags -> "Repeatable removal"
                         IntentTag.GRAVEYARD_HATE in inPlayIntent.tags -> "Repeatable graveyard hate"
