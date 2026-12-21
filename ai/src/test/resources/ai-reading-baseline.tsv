@@ -1563,6 +1563,7 @@ Barbed Batterfist
 Barbed Battlegear
 Barbed Bloodletter
 Barbed Servitor	intent: SuspectEffect
+Barbed Shocker
 Barbed Sliver
 Barbtooth Wurm
 Bard Class
@@ -1619,6 +1620,7 @@ Bartz and Boko
 Baru, Fist of Krosa
 Basal Sliver
 Basal Thrull
+Basalt Gargoyle
 Basalt Monolith
 Basalt Ravager
 Base Camp
@@ -2023,6 +2025,7 @@ Blaze of Glory	polarity: GrantStaticAbilityEffect; timing: GrantStaticAbilityEff
 Blazemire Verge
 Blazethorn Scarecrow
 Blazing Archon
+Blazing Blade Askari
 Blazing Bomb
 Blazing Crescendo
 Blazing Effigy
@@ -3788,6 +3791,7 @@ Clutch of Currents
 Clutch of Undeath
 Clutch of the Undercity
 Coal Golem
+Coal Stoker
 Coalborn Entity
 Coalhauler Swine
 Coalition Relic
@@ -3988,6 +3992,7 @@ Cone of Flame
 Confirm Suspicions
 Confiscate
 Confiscation Coup
+Conflagrate
 Conflux
 Confounding Conundrum
 Confounding Riddle
@@ -7474,6 +7479,7 @@ Firemane Angel
 Firemane Avenger
 Firemane Commando
 Firemantle Mage
+Firemaw Kavu
 Firemind Vessel
 Firemind's Foresight
 Firemind's Research
@@ -7540,6 +7546,7 @@ Flameborn Viron
 Flamebraider
 Flamecache Gecko
 Flamecast Wheel
+Flamecore Elemental
 Flamehold Grappler
 Flamekin Bladewhirl
 Flamekin Brawler
@@ -7806,6 +7813,7 @@ Forgotten Creation
 Forgotten Lore
 Forgotten Monument
 Forgotten Sentinel
+Foriysian Totem
 Fork
 Fork in the Road
 Forked Bolt
@@ -7838,6 +7846,7 @@ Fortress Cyclops
 Fortress Kin-Guard
 Fortuitous Find
 Fortune Teller's Talent
+Fortune Thief
 Fortune's Favor
 Fortune, Loyal Steed	intent: Pipeline(CreaturesThatCrewedOrSaddledSource|Entity|FromLinkedExile→battlefield|exile)
 Forum Familiar
@@ -10920,6 +10929,7 @@ Iron-Shield Elf
 Ironclad Krovod
 Ironclad Revolutionary
 Ironclad Slayer
+Ironclaw Buzzardiers
 Ironclaw Orcs
 Ironfist Crusher
 Ironheart, Clever Champion
@@ -11540,6 +11550,7 @@ Khenra Charioteer
 Khenra Eternal
 Khenra Scrapper
 Khenra Spellspear
+Kher Keep
 Kheru Bloodsucker
 Kheru Dreadmaw
 Kheru Goldkeeper
@@ -12916,7 +12927,7 @@ Maned Serval
 Mangara, the Diplomat
 Manglehorn
 Manhole Missile
-Maniacal Rage	polarity: Aura>CantBlock; polarity: Aura>ModifyStats
+Maniacal Rage
 Manic Scribe
 Manic Vandal
 Manifest Dread
@@ -15007,6 +15018,7 @@ Orchard Strider
 Orchard Warden
 Orcish Artillery
 Orcish Bowmasters
+Orcish Cannonade
 Orcish Captain	polarity: mixed(ModifyStatsEffect)
 Orcish Lumberjack
 Orcish Mechanics
@@ -20738,6 +20750,7 @@ Subspace Anomaly
 Subterranean Cavern
 Subterranean Schooner
 Subterranean Scout
+Subterranean Shambler
 Subterranean Spirit
 Subtle Strike
 Suburban Sanctuary
@@ -21384,6 +21397,7 @@ Tear Asunder
 Tears of Valakut
 Technodrome
 Tectonic Edge
+Tectonic Fiend
 Tectonic Giant
 Tectonic Hazard
 Tectonic Instability
@@ -23016,6 +23030,7 @@ Undulating Witness
 Undying Beast
 Undying Evil
 Undying Malice
+Undying Rage
 Unearth
 Unearthly Blizzard
 Uneasy Alliance
