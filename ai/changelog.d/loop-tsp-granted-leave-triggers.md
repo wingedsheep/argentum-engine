@@ -1,0 +1,1 @@
+- #TBD The AI reads a lord's "All Slivers have 'whenever …, put a +1/+1 counter on this creature'" (Fungus Sliver, Vampiric Sliver) as a combat enhancement that feeds +1/+1 counters, instead of an unrecognised ability, so it drafts and builds around those Slivers

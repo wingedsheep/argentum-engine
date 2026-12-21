@@ -5,6 +5,7 @@ import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.DeckSynergy
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.SynergyAxes
+import com.wingedsheep.ai.engine.knowledge.SynergyAxis
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.Costs
@@ -47,6 +48,16 @@ class SliverGrantReadingAiTest : ScenarioTestBase() {
 
         test("a trigger that grows each creature of ours holding it is a combat enhancement") {
             tags("Dionus, Elvish Archdruid") shouldContain IntentTag.COMBAT_ENHANCEMENT
+        }
+
+        test("a self-growing trigger given to every Sliver reads as a combat enhancement that feeds +1/+1 counters") {
+            listOf("Fungus Sliver", "Vampiric Sliver").forEach { name ->
+                withClue(name) {
+                    tags(name) shouldContain IntentTag.COMBAT_ENHANCEMENT
+                    AiCardRating.of(card(name), listOf("TSP")).intent.unrecognised shouldBe false
+                    read(name).feeds shouldContain SynergyAxis.PLUS_COUNTERS
+                }
+            }
         }
 
         test("a lord that gives our creatures a repeatable draw is worth more in play than its body") {

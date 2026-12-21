@@ -16,6 +16,7 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
 import com.wingedsheep.sdk.scripting.GrantWard
+import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 
 /**
@@ -78,6 +79,15 @@ class BattlefieldStaticsIndex private constructor(
     fun attachmentsOn(entityId: EntityId): List<EntityId> =
         attachmentsByTarget[entityId] ?: emptyList()
 
+    /**
+     * This index with [extra] trigger grants beside the battlefield's own — those of granters that
+     * have since left but were on the battlefield when the event being checked happened (CR 603.10,
+     * or 603.10a for a departure alongside them; see `TriggerDetector.detectTriggers`).
+     */
+    fun withTriggerGrantProviders(extra: List<TriggerIndex.GrantProviderEntry>): BattlefieldStaticsIndex =
+        if (extra.isEmpty()) this
+        else BattlefieldStaticsIndex(triggerGrantProviders + extra, wardGrantProviders, wardSuppressors, attachmentsByTarget)
+
     companion object {
         val EMPTY = BattlefieldStaticsIndex(emptyList(), emptyList(), emptyList(), emptyMap())
 
@@ -110,24 +120,7 @@ class BattlefieldStaticsIndex private constructor(
                     }
                 }
 
-                // Face-down permanents have no abilities (CR 708.2).
-                if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) continue
-                val card = container.get<CardComponent>() ?: continue
-                val sourceControllerId = projected.getController(permanentId) ?: continue
-                val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
-                val classLevel = container.get<ClassLevelComponent>()?.currentLevel
-                for (printed in cardDef.script.effectiveStaticAbilities(classLevel)) {
-                    val grant = if (printed is ConditionalStaticAbility) printed.ability else printed
-                    // Self and attachment grants have dedicated readers in TriggerAbilityResolver.
-                    val scope = when (grant) {
-                        is GrantTriggeredAbility -> grant.filter.scope
-                        is GrantWard -> grant.filter.scope
-                        else -> continue
-                    }
-                    if (!scope.usesProviderIndex()) continue
-                    if (printed is ConditionalStaticAbility && !conditionEvaluator.evaluate(
-                            state, printed.condition, EffectContext(sourceId = permanentId, controllerId = sourceControllerId)
-                        )) continue
+                forEachActiveGroupGrant(state, permanentId, cardRegistry, conditionEvaluator) { grant, sourceControllerId ->
                     when (grant) {
                         is GrantTriggeredAbility ->
                             (triggerGrants ?: mutableListOf<TriggerIndex.GrantProviderEntry>().also { triggerGrants = it })
@@ -177,6 +170,63 @@ class BattlefieldStaticsIndex private constructor(
                 wardSuppressors = suppressors ?: emptyList(),
                 attachmentsByTarget = attachments ?: emptyMap(),
             )
+        }
+
+        /**
+         * The battlefield-scope [GrantTriggeredAbility] statics [permanentId] itself provides right
+         * now ("All Slivers have '…'") — what it stops granting as it leaves. Frozen onto its exit
+         * snapshot ([LookBackGrants.providedTriggerGrants]) so a trigger checked for an event before
+         * it left (CR 603.10), or one that looks back to a departure alongside it (CR 603.10a), still
+         * sees the grant.
+         */
+        fun providedTriggerGrants(
+            state: GameState,
+            permanentId: EntityId,
+            cardRegistry: CardRegistry,
+            conditionEvaluator: ConditionEvaluator,
+        ): List<GrantTriggeredAbility> {
+            var result: MutableList<GrantTriggeredAbility>? = null
+            forEachActiveGroupGrant(state, permanentId, cardRegistry, conditionEvaluator) { grant, _ ->
+                if (grant is GrantTriggeredAbility) {
+                    (result ?: mutableListOf<GrantTriggeredAbility>().also { result = it }).add(grant)
+                }
+            }
+            return result ?: emptyList()
+        }
+
+        /**
+         * Each battlefield-scope [GrantTriggeredAbility] / [GrantWard] static [permanentId] has in
+         * effect — not face down (CR 708.2), not stripped of its abilities, its condition holding —
+         * with its projected controller. Self and attachment grants have dedicated readers in
+         * [TriggerAbilityResolver].
+         */
+        private inline fun forEachActiveGroupGrant(
+            state: GameState,
+            permanentId: EntityId,
+            cardRegistry: CardRegistry,
+            conditionEvaluator: ConditionEvaluator,
+            action: (grant: StaticAbility, sourceControllerId: EntityId) -> Unit,
+        ) {
+            val container = state.getEntity(permanentId) ?: return
+            val projected = state.projectedState
+            if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) return
+            val card = container.get<CardComponent>() ?: return
+            val sourceControllerId = projected.getController(permanentId) ?: return
+            val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: return
+            val classLevel = container.get<ClassLevelComponent>()?.currentLevel
+            for (printed in cardDef.script.effectiveStaticAbilities(classLevel)) {
+                val grant = if (printed is ConditionalStaticAbility) printed.ability else printed
+                val scope = when (grant) {
+                    is GrantTriggeredAbility -> grant.filter.scope
+                    is GrantWard -> grant.filter.scope
+                    else -> continue
+                }
+                if (!scope.usesProviderIndex()) continue
+                if (printed is ConditionalStaticAbility && !conditionEvaluator.evaluate(
+                        state, printed.condition, EffectContext(sourceId = permanentId, controllerId = sourceControllerId)
+                    )) continue
+                action(grant, sourceControllerId)
+            }
         }
     }
 }

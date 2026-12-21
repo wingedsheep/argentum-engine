@@ -5174,7 +5174,7 @@ object CardIntentAnalyzer {
     private fun targetsAGroup(target: EffectTarget): Boolean = target is EffectTarget.GroupRef
 
     /** Whether a granted ability's payoff puts a growing stat counter (+1/+1, +1/+0 …) on its holder. */
-    private fun growsItsHolder(effect: Effect): Boolean = EffectWalker.payoffLeaves(effect).any { leaf ->
+    internal fun growsItsHolder(effect: Effect): Boolean = EffectWalker.payoffLeaves(effect).any { leaf ->
         val (type, target) = when (leaf) {
             is AddCountersEffect -> leaf.counterType to leaf.target
             is AddDynamicCountersEffect -> leaf.counterType to leaf.target
@@ -5796,9 +5796,16 @@ object CardIntentAnalyzer {
                 opponentsOnly(static.filter.baseFilter.controllerPredicate) &&
                 sacrificesItsHolder(static.ability.effect)
             ) setOf(IntentTag.REMOVAL)
-            else if (sharedWithCreatureType(static.filter) &&
-                TargetPolarityAnalyzer.grantedTriggerPolarity(static.ability) == TargetPolarity.BENEFICIAL
-            ) analyzeEffect(static.ability.effect, static.ability.allTargetRequirements).tags
+            // "All Sliver creatures have 'Whenever this creature is dealt damage, put a +1/+1 counter
+            // on it'" (Fungus Sliver, Vampiric Sliver): a trigger handed to a whole creature type is
+            // played in a deck of that type, so it reads as if printed on each of our creatures — and
+            // one that grows its holder makes every creature of the type a better attacker and
+            // blocker, the [IntentTag.COMBAT_ENHANCEMENT] the same grant to our own group reads as.
+            else if (sharedWithCreatureType(static.filter) && (growsItsHolder(static.ability.effect) ||
+                    TargetPolarityAnalyzer.grantedTriggerPolarity(static.ability) == TargetPolarity.BENEFICIAL)
+            ) analyzeEffect(static.ability.effect, static.ability.allTargetRequirements).tags.let { tags ->
+                if (growsItsHolder(static.ability.effect)) tags + IntentTag.COMBAT_ENHANCEMENT else tags
+            }
             else if (static.filter.scope == Scope.Battlefield && static.filter.baseFilter.controllerPredicate == null &&
                 taxesItsHolder(static.ability)
             ) setOf(IntentTag.SYMMETRIC_RULE)

@@ -823,10 +823,20 @@ object SynergyAxes {
         // (Invocation of Saint Traft): a helpful trigger handed to our host makes what the same
         // trigger printed on it would. A harmful one (Consuming Fervor's upkeep -1/-1 counter) is
         // the gift's price and feeds nothing.
+        // "All Sliver creatures have 'Whenever this creature is dealt damage, put a +1/+1 counter on
+        // it'" (Fungus Sliver): a trigger handed to a whole creature type lands on the creatures of a
+        // deck built around that type, so it feeds what it would printed on each of them; a stat
+        // counter that grows its holder is one we put down, whatever polarity the reader gives it.
         for (static in script.staticAbilities) {
             val grant = static as? GrantTriggeredAbility ?: continue
-            if (curse || grant.filter.scope != Scope.AttachedTo) continue
-            if (TargetPolarityAnalyzer.grantedTriggerPolarity(grant.ability) != TargetPolarity.BENEFICIAL) continue
+            if (curse) continue
+            val typeWide = grant.filter.scope == Scope.Battlefield &&
+                grant.filter.baseFilter.controllerPredicate == null &&
+                grant.filter.baseFilter.cardPredicates.any { it is CardPredicate.HasSubtype }
+            if (grant.filter.scope != Scope.AttachedTo && !typeWide) continue
+            if (TargetPolarityAnalyzer.grantedTriggerPolarity(grant.ability) != TargetPolarity.BENEFICIAL &&
+                !(typeWide && CardIntentAnalyzer.growsItsHolder(grant.ability.effect))
+            ) continue
             addAll(effectFeeds(grant.ability.effect, couldBeCreature(grant.filter.baseFilter), grant.ability.allTargetRequirements))
         }
         // "This creature enters with a +1/+1 counter on it for each color of mana spent to cast it"

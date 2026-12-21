@@ -126,7 +126,8 @@ class DeathAndLeaveTriggerDetector(
      * leaving. The main battlefield loop misses these because the sources are already gone.
      *
      * Checks departed permanents' non-self triggers (OTHER/ANY binding) against the batch's other
-     * battlefield departures. Only abilities that are themselves leaves-the-battlefield abilities
+     * battlefield departures — those that left before it or in the same event, not those a later
+     * instruction of the batch removed after it was gone. Only abilities that are themselves leaves-the-battlefield abilities
      * ([TriggerMatcher.battlefieldExitAtoms]) look back — the class CR 603.10a names — whichever
      * zone either side went to: Slagstone Refinery exiled alongside another artifact still sees it.
      * A "put into a graveyard from anywhere" ability is never a leaves-the-battlefield ability
@@ -143,7 +144,7 @@ class DeathAndLeaveTriggerDetector(
         val departures = events.filterIsInstance<ZoneChangeEvent>().filter { it.isBattlefieldDeparture }
         if (departures.size < 2) return // Need at least 2 simultaneous departures
 
-        for (departedEvent in departures) {
+        for ((departedIndex, departedEvent) in departures.withIndex()) {
             val departedId = departedEvent.entityId
 
             // Skip if this permanent is still on the battlefield (already handled by main loop)
@@ -156,8 +157,11 @@ class DeathAndLeaveTriggerDetector(
 
             for (ability in abilities) {
                 if (matcher.battlefieldExitAtoms(ability.trigger).isEmpty()) continue
-                for (otherEvent in departures) {
+                for ((otherIndex, otherEvent) in departures.withIndex()) {
                     if (otherEvent.entityId == departedId) continue // Skip self
+                    // The source saw the other leave only if it was still there: the other left
+                    // first, or in the same event. One a later instruction removed left after it.
+                    if (otherIndex > departedIndex && !sameEvent(departedEvent, otherEvent)) continue
 
                     if (matcher.matchesTrigger(ability.trigger, ability.binding, otherEvent, departedId, controllerId, state)) {
                         triggers.add(
@@ -173,6 +177,16 @@ class DeathAndLeaveTriggerDetector(
                 }
             }
         }
+    }
+
+    /**
+     * Whether two battlefield departures were one simultaneous event ([LookBackGrants.event]). A
+     * departure that doesn't say which event it was part of is taken as simultaneous with the batch.
+     */
+    private fun sameEvent(a: ZoneChangeEvent, b: ZoneChangeEvent): Boolean {
+        val event = a.lastKnown?.lookBackGrants?.event ?: return true
+        val other = b.lastKnown?.lookBackGrants?.event ?: return true
+        return event == other
     }
 
     /**
