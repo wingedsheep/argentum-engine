@@ -3617,6 +3617,15 @@ object TargetPolarityAnalyzer {
                 prices += TargetPolarity.HARMFUL
                 continue
             }
+            // "Enchanted creature gets +2/+2 and can't block" (Maniacal Rage, Undying Rage): the
+            // host keeps its body and its attacks and loses only its blocks, which a power boost
+            // says it was never meant for — the aggressive pump put on our own attacker, priced like
+            // the "attacks each combat" above. Beside anything but a power boost ([pumpsHostPower])
+            // it stays the curse it reads as alone.
+            if (static is CantBlock && static.filter.scope == Scope.AttachedTo && pumpsHostPower(card.script.staticAbilities)) {
+                prices += TargetPolarity.HARMFUL
+                continue
+            }
             if (hostIs != null && static is ConditionalStaticAbility) {
                 val holds = when (static.condition) {
                     is NotCondition -> !hostIs
@@ -3881,6 +3890,16 @@ object TargetPolarityAnalyzer {
         return harmful.isNotEmpty() && harmful.all { leaf ->
             leaf is DealDamageEffect || (leaf is AddCountersEffect && (leaf.counterType.ptDelta?.second ?: 0) < 0)
         }
+    }
+
+    /**
+     * Whether [statics] hold a plain, unconditional "enchanted/equipped creature gets +N/+M" with
+     * N > 0 and M ≥ 0 — a power boost to the host that costs it no toughness, the gift a
+     * combat-only drawback ("can't block") is the price of. [CardIntentAnalyzer] asks it too, so
+     * the price never reads as the Aura's plan.
+     */
+    internal fun pumpsHostPower(statics: List<StaticAbility>): Boolean = statics.any {
+        it is ModifyStats && it.filter.scope == Scope.AttachedTo && it.powerBonus > 0 && it.toughnessBonus >= 0
     }
 
     private fun choosesOwnBranchSomewhere(effect: Effect): Boolean =
