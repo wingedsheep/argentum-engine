@@ -4778,6 +4778,11 @@ object TargetPolarityAnalyzer {
         }
         is CantAttack -> if (static.filter.scope != Scope.AttachedTo) null else TargetPolarity.HARMFUL
         is CantBlock -> if (static.filter.scope != Scope.AttachedTo) null else TargetPolarity.HARMFUL
+        // "Enchanted creature's activated abilities can't be activated" (Detainment Spell, Arrest's
+        // ability half): the host's controller loses every ability it has — the activation lock
+        // [CardIntentAnalyzer] reads as neutralizing it, and a curse on whatever wears it.
+        is PreventActivatedAbilities ->
+            if (StatePredicate.IsAttachedToBySource in static.filter.statePredicates) TargetPolarity.HARMFUL else null
         // "Enchanted creature can't attack unless its controller pays {3}" (Brainwash): a price on
         // the host's every attack. No filter: on an Aura it only ever reads the host. On a creature's
         // own script (Qal Sisma Behemoth) it reads HARMFUL too, which only matters to [cursesHost],
