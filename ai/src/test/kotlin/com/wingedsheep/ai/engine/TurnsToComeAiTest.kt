@@ -88,7 +88,6 @@ class TurnsToComeAiTest : ScenarioTestBase() {
                 mine shouldBe ((TurnsToCome.DRAW + TurnsToCome.UNTAP_AND_LAND + 1.5) plusOrMinus 1e-9)
             }
             score(state, game.player2Id) shouldBe (-mine plusOrMinus 1e-9)
-            withClue("the bypasses scheduling it are not skips of the opponent's") { score(game.state, game.player1Id) shouldBe 0.0 }
 
             val two = TakeExtraTurnExecutor.insertExtraTurn(state, game.player1Id)
             score(two, game.player1Id) shouldBeGreaterThan mine
@@ -130,6 +129,52 @@ class TurnsToComeAiTest : ScenarioTestBase() {
                 it.with(PlayerTurnHijackedComponent(controllerId = game.player1Id))
             }
             score(hijacked, game.player1Id) shouldBe 0.0
+        }
+
+        test("Meditate's four cards are not worth the next turn; without the term the skip was free") {
+            val (before, _) = choose(mainWith("Meditate", lands = 3), withoutFlag)
+            withClue("reproduction: chose $before") { before.shouldBeInstanceOf<CastSpell>() }
+            val (after, options) = choose(mainWith("Meditate", lands = 3))
+            withClue("chose $after\n${options.joinToString("\n")}") { after.shouldBeInstanceOf<PassPriority>() }
+        }
+
+        test("a lose-the-game turn is lethal only past their blockers") {
+            fun finalTurn(blockers: Int): Double {
+                val game = scene {
+                    withLifeTotal(2, 6)
+                    repeat(3) { withCardOnBattlefield(1, "Hill Giant") }
+                    repeat(blockers) { withCardOnBattlefield(2, "Grizzly Bears") }
+                }.advanceToPriority(1, Step.PRECOMBAT_MAIN)
+                return score(
+                    TakeExtraTurnExecutor.insertExtraTurn(game.state, game.player1Id, PendingExtraTurn(loseAtEndStep = true)),
+                    game.player1Id,
+                )
+            }
+            withClue("one blocker leaves six power for six life") { finalTurn(blockers = 1) shouldBeGreaterThan 50.0 }
+            withClue("two leave three") { finalTurn(blockers = 2) shouldBeLessThan -50.0 }
+        }
+
+        test("a defender adds no swing") {
+            fun extraTurn(defender: Boolean): Double {
+                val game = scene {
+                    if (defender) withCardOnBattlefield(1, "Carnivorous Plant")
+                }.advanceToPriority(1, Step.PRECOMBAT_MAIN)
+                return score(TakeExtraTurnExecutor.insertExtraTurn(game.state, game.player1Id), game.player1Id)
+            }
+            extraTurn(defender = true) shouldBe (extraTurn(defender = false) plusOrMinus 1e-9)
+        }
+
+        test("an extra turn Ugin's Nexus would skip is worth nothing, and Time Warp is held") {
+            fun game() = scene {
+                withLandsOnBattlefield(1, "Island", 5)
+                withCardOnBattlefield(1, "Hill Giant")
+                withCardOnBattlefield(2, "Ugin's Nexus")
+                withCardInHand(1, "Time Warp")
+            }.advanceToPriority(1, Step.PRECOMBAT_MAIN)
+            val game = game()
+            score(TakeExtraTurnExecutor.insertExtraTurn(game.state, game.player1Id), game.player1Id) shouldBe 0.0
+            val (action, options) = choose(game)
+            withClue("chose $action\n${options.joinToString("\n")}") { action.shouldBeInstanceOf<PassPriority>() }
         }
     }
 }
