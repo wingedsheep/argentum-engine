@@ -1,1 +1,1 @@
-- #PR The AI reads "target player takes an extra turn" (Time Warp, Walk the Aeons) as a gift to that player, and the extra turn Emrakul, the Promised End gives back after its hijack as part of the harm.
+- #5333 The AI reads "target player takes an extra turn" (Time Warp, Walk the Aeons) as a gift to that player, and the extra turn Emrakul, the Promised End gives back after its hijack as part of the harm.
