@@ -18,8 +18,8 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * {1}, Remove X storage counters from this land: Add X mana in any combination of {U} and/or {B}.
  *
  * Time Spiral's storage-land cycle: unlike the Fallen Empires vaults, the cash-out ability costs
- * {1} instead of {T}, so it works while the land is tapped (and the {1} may come from the land's
- * own {C}). Its X, chosen by the counter-removal cost, is the amount split between the two colors.
+ * {1} instead of {T}, so it works while the land is tapped. Its X, chosen by the counter-removal cost,
+ * is the amount split between the two colors.
  */
 val DreadshipReef = card("Dreadship Reef") {
     typeLine = "Land"
