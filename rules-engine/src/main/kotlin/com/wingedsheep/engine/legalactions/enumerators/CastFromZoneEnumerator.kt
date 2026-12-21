@@ -3508,7 +3508,10 @@ class CastFromZoneEnumerator(
                         declaredSlot == ChoiceSlot.ENTWINED ->
                             additionalCostKicker?.additionalCost?.description
                                 ?.let { "Entwined — ${it.replaceFirstChar { c -> c.uppercase() }}" } ?: "Entwined"
-                        declaredSlot == ChoiceSlot.BOUGHT_BACK -> "Buyback"
+                        // Likewise a non-mana buyback cost: "Buyback — Sacrifice three Islands" (Walk the Aeons).
+                        declaredSlot == ChoiceSlot.BOUGHT_BACK ->
+                            additionalCostKicker?.additionalCost?.description
+                                ?.let { "Buyback — ${it.replaceFirstChar { c -> c.uppercase() }}" } ?: "Buyback"
                         // An unnamed optional additional cost names what it pays ("Sacrifice an artifact").
                         declaredSlot == ChoiceSlot.ADDITIONAL_COST_PAID ->
                             additionalCostKicker?.additionalCost?.description?.replaceFirstChar { it.uppercase() }
