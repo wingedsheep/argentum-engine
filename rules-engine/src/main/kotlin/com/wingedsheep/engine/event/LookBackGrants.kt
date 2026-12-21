@@ -2,6 +2,8 @@ package com.wingedsheep.engine.event
 
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.mechanics.layers.LayerTimestamps
 import com.wingedsheep.engine.registry.CardRegistry
@@ -36,11 +38,21 @@ import kotlinx.serialization.Serializable
  *   trigger, but the same look-back: replacements apply as the event would happen, so a Sliver
  *   destroyed in the same wipe as its granter still has the ability (the zone-change redirect
  *   reads it from here).
+ * - [groupGrantedTriggers] — the triggered abilities other permanents' battlefield-wide statics
+ *   gave it ("All Sliver creatures have 'Whenever a creature dealt damage by this creature this turn
+ *   dies, …'", [GroupGrantedTriggers]). By trigger time the granter may have left in the same event
+ *   — a Vampiric Sliver dying alongside the Sliver it granted the ability to.
+ * - [providedTriggerGrants] — the other way round: the battlefield-wide trigger grants this
+ *   permanent itself was handing out, with its layer timestamp ([providedAt]). A permanent that
+ *   stays on the battlefield still had the ability when an event this one left during (or after)
+ *   happened, so `TriggerDetector` lends the departed granter's grants back to the battlefield for
+ *   that event (Vampiric Sliver's 2006-09-25 ruling; Fungus Sliver dying to the combat damage that
+ *   also hit another Sliver).
  * - [event] — which simultaneous event the move belongs to: `GameState.nextObjectGeneration` as
  *   the look-back state stood. Every member of one event shares it, and a later event starts after
  *   an earlier one moved something, so its counter is higher. Optional replacements group the cards
- *   an owner may order on top of their library by it (`OptionalReplacements`). Not a grant, so it
- *   doesn't count toward [isEmpty].
+ *   an owner may order on top of their library by it (`OptionalReplacements`), and
+ *   `TriggerDetector` tells a granter that left in the same event from one that left before.
  * - [observerSelfGrantIds] — not the departing permanent's own: the conditional self-granted
  *   leaves-the-battlefield abilities of every permanent on the battlefield at the time
  *   ([ConditionalSelfGrants.observers]). A source that stays put is judged by the state before the
@@ -58,12 +70,11 @@ data class LookBackGrants(
     val attachmentGrantedTriggers: List<TriggeredAbility> = emptyList(),
     val observerSelfGrantIds: Map<EntityId, List<AbilityId>> = emptyMap(),
     val ownGrantedReplacements: List<ReplacementEffect> = emptyList(),
+    val groupGrantedTriggers: List<TriggeredAbility> = emptyList(),
+    val providedTriggerGrants: List<GrantTriggeredAbility> = emptyList(),
+    val providedAt: Long? = null,
     val event: Long? = null,
 ) {
-    val isEmpty: Boolean
-        get() = conditionalSelfGrantIds.isEmpty() && attachmentGrantedTriggers.isEmpty() &&
-            observerSelfGrantIds.isEmpty() && ownGrantedReplacements.isEmpty()
-
     companion object {
         /** The look-back grants of [entityId] as it stands in [state]. */
         fun of(
@@ -72,20 +83,30 @@ data class LookBackGrants(
             cardRegistry: CardRegistry,
             conditionEvaluator: ConditionEvaluator,
             observers: Map<EntityId, List<AbilityId>> = ConditionalSelfGrants.observers(state, cardRegistry, conditionEvaluator),
-        ): LookBackGrants = LookBackGrants(
-            conditionalSelfGrantIds = ConditionalSelfGrants.activeIds(state, entityId, cardRegistry, conditionEvaluator),
-            attachmentGrantedTriggers = AttachmentGrantedTriggers.of(
-                state,
-                entityId,
-                state.getEntity(entityId)?.get<AttachmentsComponent>()?.attachedIds.orEmpty(),
-                cardRegistry,
-                conditionEvaluator,
-            ),
-            observerSelfGrantIds = observers,
-            ownGrantedReplacements = if (state.hasReplacementEffectGrants)
-                state.projectedState.getGrantedReplacementEffects(entityId) else emptyList(),
-            event = state.nextObjectGeneration,
-        )
+            statics: BattlefieldStaticsIndex = BattlefieldStaticsIndex.build(state, cardRegistry, conditionEvaluator.predicates),
+        ): LookBackGrants {
+            val provided = BattlefieldStaticsIndex.providedTriggerGrants(state, entityId, cardRegistry, conditionEvaluator)
+            return LookBackGrants(
+                conditionalSelfGrantIds = ConditionalSelfGrants.activeIds(state, entityId, cardRegistry, conditionEvaluator),
+                attachmentGrantedTriggers = AttachmentGrantedTriggers.of(
+                    state,
+                    entityId,
+                    state.getEntity(entityId)?.get<AttachmentsComponent>()?.attachedIds.orEmpty(),
+                    cardRegistry,
+                    conditionEvaluator,
+                ),
+                observerSelfGrantIds = observers,
+                ownGrantedReplacements = if (state.hasReplacementEffectGrants)
+                    state.projectedState.getGrantedReplacementEffects(entityId) else emptyList(),
+                groupGrantedTriggers = GroupGrantedTriggers.of(
+                    state, entityId, statics.triggerGrantProviders, conditionEvaluator.predicates,
+                    state.projectedState.abilitiesStrippedAt(entityId),
+                ),
+                providedTriggerGrants = provided,
+                providedAt = if (provided.isEmpty()) null else LayerTimestamps.of(state, entityId),
+                event = state.nextObjectGeneration,
+            )
+        }
 
         /**
          * [of] for each of [entityIds], taken from one [state] before any of them moves — the
@@ -99,8 +120,9 @@ data class LookBackGrants(
             conditionEvaluator: ConditionEvaluator,
         ): Map<EntityId, LookBackGrants> = buildMap {
             val observers = ConditionalSelfGrants.observers(state, cardRegistry, conditionEvaluator)
+            val statics = BattlefieldStaticsIndex.build(state, cardRegistry, conditionEvaluator.predicates)
             for (id in entityIds) {
-                put(id, of(state, id, cardRegistry, conditionEvaluator, observers))
+                put(id, of(state, id, cardRegistry, conditionEvaluator, observers, statics))
             }
         }
     }
@@ -153,5 +175,64 @@ internal object AttachmentGrantedTriggers {
             }
         }
         return result
+    }
+}
+
+/**
+ * The triggered abilities other permanents' battlefield-wide [GrantTriggeredAbility] statics give a
+ * permanent ("All Slivers have '…'", Hunter Sliver's provoke), from a provider list built in one
+ * walk ([BattlefieldStaticsIndex.triggerGrantProviders]).
+ *
+ * The grant's filter is evaluated in full by [PredicateEvaluator.matchesStaticGroup] against the
+ * projected state, with the granting permanent as "you" and the source — so a colour, card-type or
+ * any other predicate constrains the grant exactly as the layer system's projection of the same
+ * filter does. [strippedAt] is when the permanent last lost all abilities: a provider older than
+ * that grants it nothing (CR 613.7).
+ */
+internal object GroupGrantedTriggers {
+
+    fun of(
+        state: GameState,
+        entityId: EntityId,
+        providers: List<TriggerIndex.GrantProviderEntry>,
+        predicateEvaluator: PredicateEvaluator,
+        strippedAt: Long?,
+    ): List<TriggeredAbility> {
+        if (providers.isEmpty()) return emptyList()
+        if (state.getEntity(entityId)?.has<CardComponent>() != true) return emptyList()
+        val projected = state.projectedState
+        return buildList {
+            for (entry in providers) {
+                val gainedAt = entry.departed?.layerTimestamp ?: LayerTimestamps.of(state, entry.sourceEntityId)
+                if (!GrantDurationGate.survivesAbilityLoss(gainedAt, strippedAt)) continue
+                if (predicateEvaluator.matchesStaticGroup(
+                        state, projected, entry.sourceEntityId, entityId, entry.grant.filter, entry.sourceControllerId
+                    )) {
+                    add(perGranter(state, entry))
+                }
+            }
+        }
+    }
+
+    /**
+     * Give a firing-capped granted ability ("This ability triggers only twice each turn") an id of
+     * its own per granting permanent. The cap trackers are keyed by `(source, AbilityId)`, and every
+     * copy of the granting card prints the same id — so without this, two Nadus' grants on one
+     * creature would share one allowance. Per the Nadu, Winged Wisdom rulings each grant is a
+     * separate ability with its own count.
+     *
+     * The id also names the granter's object *generation*: an [EntityId] survives zone changes, but
+     * a permanent that leaves and returns is a new object (CR 400.7), and the ability the new object
+     * grants is a different ability from the old one's. So a Tyvar the Bellicose or Nadu that leaves
+     * and comes back the same turn grants a fresh "only once/twice each turn" allowance, even to a
+     * creature whose ability from the old object already triggered (the Tyvar rulings). Uncapped
+     * grants keep the printed id: nothing counts them.
+     */
+    private fun perGranter(state: GameState, entry: TriggerIndex.GrantProviderEntry): TriggeredAbility {
+        val ability = entry.grant.ability
+        if (ability.perTurnTriggerCap == null && !ability.triggersOnce) return ability
+        val granterId = entry.sourceEntityId
+        val generation = entry.departed?.generation ?: state.objectRef(granterId)?.generation ?: 0
+        return ability.copy(id = AbilityId("granted_${granterId.value}_g${generation}_${ability.id.value}"))
     }
 }

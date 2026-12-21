@@ -24,7 +24,6 @@ import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.BattlefieldFilterUtils
-import com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.library.KeywordActionAmountModifier
 import com.wingedsheep.engine.handlers.effects.life.LifePaymentService
@@ -726,24 +725,19 @@ class CostPaymentService(private val services: EngineServices) {
             events.add(PermanentsSacrificedEvent(payerId, selected, names))
             newState = ZoneTransitionService.trackPermanentSacrifice(newState, selected, payerId)
         }
-        for (permanentId in selected) {
-            val transition = services.zones.moveToZone(newState, permanentId, Zone.GRAVEYARD)
-            newState = transition.state
-            events.addAll(transition.events)
-        }
+        val transition = services.zones.moveToZoneBatch(newState, selected, Zone.GRAVEYARD)
+        newState = transition.state
+        events.addAll(transition.events)
         return CostPaymentExecution(newState, events, success = true)
     }
 
     private fun returnSelected(state: GameState, selected: List<EntityId>): CostPaymentExecution {
-        var newState = state
-        val events = mutableListOf<GameEvent>()
-        for (permanentId in selected) {
-            val result = ZoneMovementUtils.movePermanentToZone(services.zones, newState, permanentId, Zone.HAND)
-            if (result.error != null) return CostPaymentExecution(state, emptyList(), success = false)
-            newState = result.state
-            events.addAll(result.events)
+        if (selected.any { state.getEntity(it)?.get<CardComponent>() == null }) {
+            return CostPaymentExecution(state, emptyList(), success = false)
         }
-        return CostPaymentExecution(newState, events, success = true)
+        // One event: every returned permanent leaves together ([ZoneTransitionService.moveToZoneBatch]).
+        val result = services.zones.moveToZoneBatch(state, selected, Zone.HAND)
+        return CostPaymentExecution(result.state, result.events, success = true)
     }
 
     /**

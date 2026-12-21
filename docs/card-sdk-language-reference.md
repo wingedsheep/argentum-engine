@@ -12343,6 +12343,18 @@ staticAbility {
   colour, type, counter or state predicate gates the grant, and a creature turned blue mid-turn gains it. Battlefield
   grants (this and `GrantWard`) share that one evaluation; `Scope.AttachedTo` and `Scope.SoulbondPair` are their
   own membership tests (see Tandem Lookout below).
+  A lord's grant is judged by the battlefield **when the event happened**, not by the battlefield after it. A lord
+  that leaves in the same simultaneous event as a creature its holders watch die still granted the ability (leaves
+  abilities look back in time, CR 603.10a); one that dies to the same combat damage it granted a "whenever this is
+  dealt damage" trigger for was still on the battlefield just after the damage, when that trigger is checked (CR
+  603.10) — the engine only learns of the trigger after state-based actions have removed the lord. Every
+  exit snapshot freezes both the lord grants the leaving permanent held (`LookBackGrants.groupGrantedTriggers`, read
+  by the dies / leaves detectors) and the ones it was handing out (`providedTriggerGrants`), which `TriggerDetector`
+  lends back to the battlefield for the events before the lord left and for the departures that left with it.
+  Vampiric Sliver ("All Sliver creatures have 'Whenever a creature dealt damage by this creature this turn dies, put
+  a +1/+1 counter on this creature'") dying alongside another Sliver's victim still gives that Sliver its counter;
+  Fungus Sliver dying in combat still grows the Sliver its blocker damaged. A lord removed by an *earlier*
+  instruction of the same resolution grants nothing for a later one. Two lords give two instances, each firing once.
   On the default attached scope it is the Aura/Equipment shape — Infernal Scarring's "Enchanted creature … has 'When
   this creature dies, draw a card'", Indebted Spirit's granted afterlife. A granted **dies / leaves-the-battlefield**
   trigger looks back in time (CR 603.10a), and by trigger time the attachment is often gone — put into the graveyard

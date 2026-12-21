@@ -1594,8 +1594,12 @@ class ModalAndCloneContinuationResumer(
         var newState = state
         val events = mutableListOf<GameEvent>()
         val moved = mutableListOf<EntityId>()
+        val lookBack = services.zones.freezeLookBack(newState, selected)
         for (cardId in selected) {
-            val transition = services.zones.moveToZone(newState, cardId, continuation.destination)
+            val transition = services.zones.moveToZone(
+                newState, cardId, continuation.destination,
+                com.wingedsheep.engine.handlers.effects.ZoneEntryOptions(lookBackGrants = lookBack[cardId])
+            )
             newState = transition.state
             events.addAll(transition.events)
             val owner = newState.getEntity(cardId)?.get<CardComponent>()?.ownerId ?: continuation.controllerId

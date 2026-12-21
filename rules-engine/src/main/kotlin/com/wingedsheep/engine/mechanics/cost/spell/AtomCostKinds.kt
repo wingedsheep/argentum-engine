@@ -176,10 +176,7 @@ internal object SacrificeCostKind : SpellCostKind<CostAtom.Sacrifice> {
         // (Rule 113.7a / 608.2h — "as it last existed on the battlefield")
         val sacrificed = ledger.payment.sacrificedPermanents
         ledger.sacrificedSnapshots.addAll(captureEntitySnapshots(sacrificed, ledger.state))
-        for (permId in sacrificed) {
-            if (ledger.state.getEntity(permId) == null) continue
-            ledger.sacrifice(permId)
-        }
+        ledger.sacrificeEach(sacrificed)
         return null
     }
 }
@@ -207,7 +204,7 @@ internal object SacrificeAllCostKind : SpellCostKind<CostAtom.SacrificeAll> {
         val all = ledger.costHandler.sacrificeAllCandidates(ledger.state, cost, ledger.playerId)
         // Snapshot before any of them leaves (CR 608.2h) — "the sacrificed creatures' total power".
         ledger.sacrificedSnapshots.addAll(captureEntitySnapshots(all, ledger.state))
-        for (permId in all) ledger.sacrifice(permId)
+        ledger.sacrificeEach(all)
         return null
     }
 }
@@ -735,11 +732,9 @@ internal object ReturnToHandCostKind : SpellCostKind<CostAtom.ReturnToHand> {
 
     // ZoneTransitionService.moveToZone handles attached auras/equipment and tokens ceasing to exist.
     override fun pay(ledger: SpellCostLedger, cost: CostAtom.ReturnToHand): String? {
-        for (permId in ledger.payment.bouncedPermanents) {
-            val tr = ledger.zones.moveToZone(ledger.state, permId, Zone.HAND)
-            ledger.state = tr.state
-            ledger.events.addAll(tr.events)
-        }
+        val tr = ledger.zones.moveToZoneBatch(ledger.state, ledger.payment.bouncedPermanents, Zone.HAND)
+        ledger.state = tr.state
+        ledger.events.addAll(tr.events)
         return null
     }
 }
@@ -927,13 +922,10 @@ internal object VariablePermanentsCostKind : SpellCostKind<CostAtom.VariablePerm
             }
             PermanentCostAction.SACRIFICE -> {
                 ledger.sacrificedSnapshots.addAll(captureEntitySnapshots(chosen, ledger.state))
-                for (permId in chosen) {
-                    if (ledger.state.getEntity(permId) == null) continue
-                    ledger.sacrifice(permId)
-                }
+                ledger.sacrificeEach(chosen)
             }
-            PermanentCostAction.EXILE -> for (permId in chosen) {
-                val tr = ledger.zones.moveToZone(ledger.state, permId, Zone.EXILE)
+            PermanentCostAction.EXILE -> {
+                val tr = ledger.zones.moveToZoneBatch(ledger.state, chosen, Zone.EXILE)
                 ledger.state = tr.state
                 ledger.events.addAll(tr.events)
             }

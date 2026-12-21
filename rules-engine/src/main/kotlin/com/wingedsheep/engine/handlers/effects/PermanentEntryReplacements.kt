@@ -267,11 +267,9 @@ object PermanentEntryReplacements {
         events.add(com.wingedsheep.engine.core.PermanentsSacrificedEvent(controllerId, sacrificed, names))
         var newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
             .trackPermanentSacrifice(state, sacrificed, controllerId)
-        for (permanentId in sacrificed) {
-            val result = zones.moveToZone(newState, permanentId, Zone.GRAVEYARD)
-            newState = result.state
-            events.addAll(result.events)
-        }
+        val result = zones.moveToZoneBatch(newState, sacrificed, Zone.GRAVEYARD)
+        newState = result.state
+        events.addAll(result.events)
         return DevourSacrifice(newState, events, devoured)
     }
 

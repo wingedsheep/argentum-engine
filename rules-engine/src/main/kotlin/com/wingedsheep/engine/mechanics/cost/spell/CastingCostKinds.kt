@@ -450,10 +450,7 @@ internal object AnyNumberForCostReductionCostKind : SpellCostKind<AdditionalCost
         when (cost.action) {
             PermanentCostAction.SACRIFICE -> {
                 ledger.sacrificedSnapshots.addAll(captureEntitySnapshots(picks, ledger.state))
-                for (permId in picks) {
-                    if (ledger.state.getEntity(permId) == null) continue
-                    ledger.sacrifice(permId)
-                }
+                ledger.sacrificeEach(picks)
             }
             PermanentCostAction.TAP -> for (permId in picks) {
                 val (tappedState, tapEvents) = tap(ledger.state, permId)

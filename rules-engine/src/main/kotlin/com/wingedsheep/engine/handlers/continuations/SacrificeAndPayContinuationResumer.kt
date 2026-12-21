@@ -109,13 +109,9 @@ class SacrificeAndPayContinuationResumer(
             newState = ZoneTransitionService.trackPermanentSacrifice(newState, selectedPermanents, playerId)
         }
 
-        for (permanentId in selectedPermanents) {
-            val transitionResult = services.zones.moveToZone(
-                newState, permanentId, Zone.GRAVEYARD
-            )
-            newState = transitionResult.state
-            events.addAll(transitionResult.events)
-        }
+        val transitionResult = services.zones.moveToZoneBatch(newState, selectedPermanents, Zone.GRAVEYARD)
+        newState = transitionResult.state
+        events.addAll(transitionResult.events)
 
         newState = withSacrificeSnapshots(newState, snapshots)
 
@@ -415,13 +411,9 @@ class SacrificeAndPayContinuationResumer(
         events.add(PermanentsSacrificedEvent(playerId, selectedPermanents, permanentNames))
         newState = ZoneTransitionService.trackPermanentSacrifice(newState, selectedPermanents, playerId)
 
-        for (permanentId in selectedPermanents) {
-            val transitionResult = services.zones.moveToZone(
-                newState, permanentId, Zone.GRAVEYARD
-            )
-            newState = transitionResult.state
-            events.addAll(transitionResult.events)
-        }
+        val transitionResult = services.zones.moveToZoneBatch(newState, selectedPermanents, Zone.GRAVEYARD)
+        newState = transitionResult.state
+        events.addAll(transitionResult.events)
 
         return checkForMore(newState, events)
     }
@@ -454,11 +446,9 @@ class SacrificeAndPayContinuationResumer(
         var newState = state
         val events = mutableListOf<GameEvent>()
 
-        for (permanentId in selectedPermanents) {
-            val transitionResult = services.zones.moveToZone(newState, permanentId, Zone.HAND)
-            newState = transitionResult.state
-            events.addAll(transitionResult.events)
-        }
+        val transitionResult = services.zones.moveToZoneBatch(newState, selectedPermanents, Zone.HAND)
+        newState = transitionResult.state
+        events.addAll(transitionResult.events)
 
         return checkForMore(newState, events)
     }
@@ -942,11 +932,9 @@ class SacrificeAndPayContinuationResumer(
                 val events = mutableListOf<GameEvent>()
                 events.add(PermanentsSacrificedEvent(playerId, selectedPermanents))
                 newState = ZoneTransitionService.trackPermanentSacrifice(newState, selectedPermanents, playerId)
-                for (permanentId in selectedPermanents) {
-                    val transitionResult = services.zones.moveToZone(newState, permanentId, Zone.GRAVEYARD)
-                    newState = transitionResult.state
-                    events.addAll(transitionResult.events)
-                }
+                val transitionResult = services.zones.moveToZoneBatch(newState, selectedPermanents, Zone.GRAVEYARD)
+                newState = transitionResult.state
+                events.addAll(transitionResult.events)
                 return runAnyPlayerMayPayConsequence(newState, continuation, continuation.consequence, events, checkForMore, payer = playerId)
             }
 
