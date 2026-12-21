@@ -83,8 +83,10 @@ import com.wingedsheep.sdk.scripting.ConvokePayment
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.TimingRule
+import com.wingedsheep.sdk.scripting.effects.CantBeRegeneratedEffect
 import com.wingedsheep.sdk.scripting.effects.DrawCardsEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.RemoveAllAbilitiesEffect
 import com.wingedsheep.sdk.scripting.effects.ScryEffect
 import com.wingedsheep.sdk.scripting.effects.SurveilEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -619,7 +621,7 @@ class Strategist(
             ) {
                 // Worth only the play it lets through, which [handleFollowUps] prices; a playout
                 // that makes that play for us is no promise the next decision will.
-                AdjustedScore(passScore - HANDLE_FLOOR, "an opponent's ability: worth only the play it lets through")
+                AdjustedScore(minOf(leafScores[i], passScore - HANDLE_FLOOR), "an opponent's switch: worth only the play it lets through")
             }
             else if (flipped[i].isEmpty()) adjustScore(evaluationState, leaves[i], playerId, leafScores[i], passScore, leafStates[i])
             else {
@@ -1676,16 +1678,36 @@ class Strategist(
     /**
      * Whether [action] activates an ability of a permanent an opponent controls at [root] — a
      * handle its card leaves its opponents ("Only your opponents may activate this ability", or
-     * "any player may"). Knight of the Holy Nimbus' "{2}: This creature can't be regenerated this
-     * turn" is the shape: by itself it changes nothing anyone can see, and what it buys is the
-     * removal spell that then kills the Knight. A handle on a creature in a fight still ahead is
-     * left to its leaf: combat damage is the play it lets through.
+     * "any player may") — whose whole effect switches off one of its source's protections for the
+     * turn: "can't be regenerated" or "loses all abilities" on the source itself. Knight of the Holy
+     * Nimbus' "{2}: This creature can't be regenerated this turn" is the shape: by itself it
+     * changes nothing anyone can see, and what it buys is the removal spell that then kills the
+     * Knight. A handle that pays off on its own (Armageddon Clock's doom counter off, Merseine's
+     * net counter) is not one, and stays priced by its leaf; so is a switch on a creature in a
+     * fight still ahead, whose play is the combat damage. Needs card knowledge to read the ability.
      */
     private fun pullsAnOpponentsHandle(root: GameState, action: GameAction, playerId: EntityId): Boolean {
         val activation = action as? ActivateAbility ?: return false
         val controller = root.projectedState.getController(activation.sourceId) ?: return false
-        return controller != playerId && root.areOpponents(playerId, controller) &&
-            !ExpiringGrantWindow.inFightNow(root, activation.sourceId)
+        if (controller == playerId || !root.areOpponents(playerId, controller)) return false
+        if (ExpiringGrantWindow.inFightNow(root, activation.sourceId)) return false
+        val name = root.getEntity(activation.sourceId)?.get<CardComponent>()?.name ?: return false
+        val ability = intents.activatedAbility(name, activation.abilityId) ?: return false
+        val leaves = EffectWalker.leaves(ability.effect)
+        return leaves.isNotEmpty() && leaves.all {
+            (it is CantBeRegeneratedEffect && it.target == EffectTarget.Self) ||
+                (it is RemoveAllAbilitiesEffect && it.target == EffectTarget.Self)
+        }
+    }
+
+    /**
+     * What tells two lines' battlefields apart: the non-token permanents by identity, the tokens by
+     * name — a token's id is minted fresh on every simulation, so two lines making the same token
+     * would never compare equal.
+     */
+    private fun battlefieldShape(state: GameState): Pair<Set<EntityId>, List<String>> {
+        val (tokens, cards) = state.getBattlefield().partition { state.getEntity(it)?.has<TokenComponent>() == true }
+        return cards.toHashSet() to tokens.map { state.getEntity(it)?.get<CardComponent>()?.name.orEmpty() }.sorted()
     }
 
     /**
@@ -1697,10 +1719,12 @@ class Strategist(
      * the playouts that do find the pair are no promise the next decision makes the second half —
      * the AI paid Clergy of the Holy Nimbus' {1} and then held Doom Blade as too good for a 1/1. A
      * handle whose leaf shows no gain is floored just below passing, and this is the only way it
-     * beats it: the pair, the follow-up adjusted as its own decision would adjust it. Kept only
-     * when the handle changed what the play did — a permanent the unpaid play left on the
-     * battlefield is gone, or the reverse — so a creature cast after the {2} is never credited to
-     * it by playout noise. Our priority again with an empty stack only; stops when the budget does.
+     * beats it: the pair, the follow-up adjusted as its own decision would adjust it. A play also
+     * open without the handle is kept only when the handle changed what it did — a permanent the
+     * unpaid play left on the battlefield is gone, or the reverse ([battlefieldShape]) — and must
+     * beat it, so a creature cast after the {2} is never credited to it by playout noise. A play
+     * only the handle opens (none from the root to price it against) is the pair's own score. Our
+     * priority again with an empty stack only; stops when the budget does.
      */
     private fun handleFollowUps(
         root: GameState,
@@ -1727,8 +1751,8 @@ class Strategist(
                 val unpaid = leaves.indices.filter { j -> j != i && sameOptOutPlay(leaves[j].action, play.action) }
                 val (materialized, simulation) = materialize(after, play, playerId, budget, here)
                 if (simulation !is SimulationResult.Terminal) continue
-                val field = simulation.state.getBattlefield().toHashSet()
-                if (unpaid.any { j -> leafStates[j].getBattlefield().toHashSet() == field }) continue
+                val field = battlefieldShape(simulation.state)
+                if (unpaid.any { j -> battlefieldShape(leafStates[j]) == field }) continue
                 followUps += LandFollowUp(
                     i, play.copy(action = materialized), simulation.state,
                     note = "pulls their handle first:", mustBeat = unpaid.ifEmpty { null },

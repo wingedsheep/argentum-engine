@@ -92,9 +92,10 @@ class OpponentHandleFollowUpTest : ScenarioTestBase() {
             game.isOnBattlefield("Hill Giant") shouldBe true
         }
 
-        test("a switch the AI won't follow up is never paid: Clergy is not worth Doom Blade, so neither is cast") {
-            // Off this test's first draft: the AI paid the Clergy's {1}, then held Doom Blade as too
-            // good for a 1/1 — the playouts had made the pair, the next decision would not.
+        test("Clergy of the Holy Nimbus: its {1} is paid only with the Doom Blade that then kills it") {
+            // Off this test's first draft: the AI paid the Clergy's {1} on a playout's promise, then
+            // held Doom Blade as too good for a 1/1. The switch is now priced as the pair, judged
+            // as the Doom Blade's own decision judges it, so the next decision makes the second half.
             val game = scenario().withPlayers()
                 .withTurnNumber(6)
                 .withLandsOnBattlefield(1, "Swamp", 3)
@@ -105,10 +106,10 @@ class OpponentHandleFollowUpTest : ScenarioTestBase() {
                 .apply { repeat(10) { withCardInLibrary(2, "Plains") } }
                 .build()
                 .advanceToPriority(1, Step.PRECOMBAT_MAIN)
+            game.choice().shouldBeInstanceOf<ActivateAbility>().sourceId shouldBe game.findPermanent("Clergy of the Holy Nimbus")
             game.letAiPlayOutMain()
-            val clergyAlive = game.isOnBattlefield("Clergy of the Holy Nimbus")
-            val switchPulled = game.state.floatingEffects.isNotEmpty()
-            (clergyAlive && switchPulled) shouldBe false
+            game.isOnBattlefield("Clergy of the Holy Nimbus") shouldBe false
+            game.isInHand(1, "Doom Blade") shouldBe false
         }
 
         test("without the mana for both, the {2} is never spent") {

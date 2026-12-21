@@ -6625,12 +6625,12 @@ object CardIntentAnalyzer {
             // of the Holy Nimbus — CR 701.19b's static regeneration, never spent): it walks away
             // from destroy removal and lethal combat damage alike, tapped and out of combat.
             val shieldsItself = scripts.any { script ->
-                script.replacementEffects.any { it is RegenerateInsteadOfDestruction } ||
-                script.triggeredAbilities.any { trigger ->
-                    EffectWalker.leaves(trigger.effect).any {
-                        it is CounterEffect && it.targetSource == CounterTargetSource.TargetingSource
+                script.replacementEffects.any(::regeneratesItself) ||
+                    script.triggeredAbilities.any { trigger ->
+                        EffectWalker.leaves(trigger.effect).any {
+                            it is CounterEffect && it.targetSource == CounterTargetSource.TargetingSource
+                        }
                     }
-                }
             }
             // A body that hands its controller a card again and again (Dark Confidant's upkeep,
             // a combat-damage draw, Fireglass Mentor's second-main impulse) is a card-advantage
@@ -6693,6 +6693,14 @@ object CardIntentAnalyzer {
         }
         return priorLadder(intent).maxOfOrNull { it.value } ?: CardIntent.UNKNOWN.staticPriorValue
     }
+
+    /**
+     * "If this creature would be destroyed, regenerate it" — static regeneration over the permanent
+     * itself (CR 701.19b), never a lord's over other creatures.
+     */
+    fun regeneratesItself(replacement: ReplacementEffect): Boolean =
+        replacement is RegenerateInsteadOfDestruction &&
+            replacement.appliesTo.filter == GameObjectFilter.Any.sourceItself()
 
     /** One rung of [priorLadder]: the claim in words, and what it prices the permanent at. */
     data class PriorRung(val claim: String, val value: Double)

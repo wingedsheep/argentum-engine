@@ -1,16 +1,16 @@
 package com.wingedsheep.ai.engine
 
 import com.wingedsheep.ai.audit.AiReadingAudit
+import com.wingedsheep.ai.engine.evaluation.BoardPresence
+import com.wingedsheep.ai.engine.knowledge.CardIntent
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.sdk.core.Keyword
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.shouldBe
-import com.wingedsheep.ai.engine.evaluation.BoardPresence
-import com.wingedsheep.ai.engine.knowledge.CardIntent
-import com.wingedsheep.sdk.core.Keyword
 
 /**
  * "{2}: This creature can't be regenerated this turn. Only your opponents may activate this
