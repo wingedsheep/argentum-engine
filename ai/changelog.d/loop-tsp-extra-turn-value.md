@@ -1,0 +1,1 @@
+- #PR The AI counts a turn it has coming as a turn: it casts Time Warp and Walk the Aeons for the draw, the untap and the swing they buy, and weighs the turn Meditate skips against the cards it draws.

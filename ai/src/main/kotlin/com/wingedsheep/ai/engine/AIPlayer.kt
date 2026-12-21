@@ -323,6 +323,7 @@ class AIPlayer(
                 marksBeforeTheSweep = profile.marksBeforeTheSweep,
                 suspendedCardsAreComing = profile.suspendedCardsAreComing,
                 exiledPermanentsComeBack = profile.exiledPermanentsComeBack,
+                extraTurnsAreTurns = profile.extraTurnsAreTurns,
             )
             val combatAdvisor = CombatAdvisor(
                 simulator, evaluator, cardRegistry, advisorRegistry,
