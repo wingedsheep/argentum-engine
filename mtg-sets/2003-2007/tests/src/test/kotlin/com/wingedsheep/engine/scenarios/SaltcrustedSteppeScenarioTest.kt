@@ -67,9 +67,9 @@ class SaltcrustedSteppeScenarioTest : ScenarioTestBase() {
                 }
                 game.chooseNumber(2)
 
-                withClue("two {G} and one {W}, with the {1} paid by the Forest") {
-                    pool(game).green shouldBe 2
-                    pool(game).white shouldBe 1
+                withClue("two {W} and one {G} (the split is asked in WUBRG order), with the {1} paid by the Forest") {
+                    pool(game).white shouldBe 2
+                    pool(game).green shouldBe 1
                     pool(game).colorless shouldBe 0
                 }
                 storageCounters(game, land) shouldBe 0
@@ -87,8 +87,8 @@ class SaltcrustedSteppeScenarioTest : ScenarioTestBase() {
                 ).error shouldBe null
                 game.chooseNumber(0)
 
-                pool(game).green shouldBe 0
-                pool(game).white shouldBe 1
+                pool(game).white shouldBe 0
+                pool(game).green shouldBe 1
                 storageCounters(game, land) shouldBe 2
             }
 
