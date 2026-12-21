@@ -578,6 +578,10 @@ class Strategist(
             if (!forcedPlay) {
                 addAll(optOutFollowUps(leaves, leafStates, playerId, budget))
             }
+            // ── Pass 1h: what pulling an opponent's handle lets through — see [handleFollowUps] ──
+            if (!forcedPlay) {
+                addAll(handleFollowUps(evaluationState, leaves, leafStates, playerId, budget))
+            }
         }
 
         // ── Pass 2: score every leaf at once ──
@@ -609,6 +613,13 @@ class Strategist(
                 abs(staticScore(i) - staticScore(0)) <= SCORE_EPSILON
             ) {
                 AdjustedScore(passScore, "the same ability is already on the stack, and a second adds nothing")
+            }
+            else if (pass != null && pullsAnOpponentsHandle(evaluationState, leaves[i].action, playerId) &&
+                staticScore(i) <= staticScore(0) + SCORE_EPSILON
+            ) {
+                // Worth only the play it lets through, which [handleFollowUps] prices; a playout
+                // that makes that play for us is no promise the next decision will.
+                AdjustedScore(passScore - HANDLE_FLOOR, "an opponent's ability: worth only the play it lets through")
             }
             else if (flipped[i].isEmpty()) adjustScore(evaluationState, leaves[i], playerId, leafScores[i], passScore, leafStates[i])
             else {
@@ -1656,6 +1667,71 @@ class Strategist(
                 followUps += LandFollowUp(
                     i, action.copy(action = materialized), simulation.state,
                     note = "pay to ignore first:", mustBeat = unpaid,
+                )
+            }
+        }
+        return followUps
+    }
+
+    /**
+     * Whether [action] activates an ability of a permanent an opponent controls at [root] — a
+     * handle its card leaves its opponents ("Only your opponents may activate this ability", or
+     * "any player may"). Knight of the Holy Nimbus' "{2}: This creature can't be regenerated this
+     * turn" is the shape: by itself it changes nothing anyone can see, and what it buys is the
+     * removal spell that then kills the Knight. A handle on a creature in a fight still ahead is
+     * left to its leaf: combat damage is the play it lets through.
+     */
+    private fun pullsAnOpponentsHandle(root: GameState, action: GameAction, playerId: EntityId): Boolean {
+        val activation = action as? ActivateAbility ?: return false
+        val controller = root.projectedState.getController(activation.sourceId) ?: return false
+        return controller != playerId && root.areOpponents(playerId, controller) &&
+            !ExpiringGrantWindow.inFightNow(root, activation.sourceId)
+    }
+
+    /**
+     * For each leaf that pulled an opponent's handle ([pullsAnOpponentsHandle]), the plays from
+     * the position right after it, each priced against the same play made without pulling it.
+     *
+     * The search is one action deep, so "{2}: This creature can't be regenerated this turn" reads
+     * as {2} spent for nothing, and Murder aimed at the Knight as a Murder the regeneration wastes;
+     * the playouts that do find the pair are no promise the next decision makes the second half —
+     * the AI paid Clergy of the Holy Nimbus' {1} and then held Doom Blade as too good for a 1/1. A
+     * handle whose leaf shows no gain is floored just below passing, and this is the only way it
+     * beats it: the pair, the follow-up adjusted as its own decision would adjust it. Kept only
+     * when the handle changed what the play did — a permanent the unpaid play left on the
+     * battlefield is gone, or the reverse — so a creature cast after the {2} is never credited to
+     * it by playout noise. Our priority again with an empty stack only; stops when the budget does.
+     */
+    private fun handleFollowUps(
+        root: GameState,
+        leaves: List<LegalAction>,
+        leafStates: List<GameState>,
+        playerId: EntityId,
+        budget: DecisionBudget,
+    ): List<LandFollowUp> {
+        val followUps = mutableListOf<LandFollowUp>()
+        for (i in leaves.indices) {
+            if (budget.expired()) return followUps
+            if (!pullsAnOpponentsHandle(root, leaves[i].action, playerId)) continue
+            val after = leafStates[i]
+            if (after.gameOver || after.pendingDecision != null || after.stack.isNotEmpty() ||
+                after.priorityPlayerId != playerId
+            ) continue
+            val here = StateProgress.digest(after)
+            val plays = candidatesFrom(simulator.getLegalActions(after, playerId)).filter { play ->
+                (play.action is CastSpell || play.action is ActivateAbility) && !play.hasUnfillableTargetRequirement &&
+                    !pullsAnOpponentsHandle(after, play.action, playerId)
+            }
+            for (play in plays) {
+                if (budget.expired()) return followUps
+                val unpaid = leaves.indices.filter { j -> j != i && sameOptOutPlay(leaves[j].action, play.action) }
+                val (materialized, simulation) = materialize(after, play, playerId, budget, here)
+                if (simulation !is SimulationResult.Terminal) continue
+                val field = simulation.state.getBattlefield().toHashSet()
+                if (unpaid.any { j -> leafStates[j].getBattlefield().toHashSet() == field }) continue
+                followUps += LandFollowUp(
+                    i, play.copy(action = materialized), simulation.state,
+                    note = "pulls their handle first:", mustBeat = unpaid.ifEmpty { null },
                 )
             }
         }
@@ -3407,6 +3483,9 @@ class Strategist(
          * magnitude above this and floating-point summation-order noise orders of magnitude below.
          */
         const val SCORE_EPSILON = 1e-9
+
+        /** How far below passing an opponent's handle sits until the play it lets through lifts it ([handleFollowUps]). */
+        const val HANDLE_FLOOR = 0.01
 
         /** Replays [otherFlips] tries for a single coin's other side; each lands on it half the time. */
         const val MAX_REFLIPS = 8

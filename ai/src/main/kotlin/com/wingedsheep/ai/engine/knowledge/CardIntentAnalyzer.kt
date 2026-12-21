@@ -59,6 +59,7 @@ import com.wingedsheep.sdk.scripting.CantBlock
 import com.wingedsheep.sdk.scripting.CanOnlyBlockCreaturesWith
 import com.wingedsheep.sdk.scripting.CanBlockAdditionalForCreatureGroup
 import com.wingedsheep.sdk.scripting.CanBlockAnyNumber
+import com.wingedsheep.sdk.scripting.RegenerateInsteadOfDestruction
 import com.wingedsheep.sdk.scripting.CanBlockAsThough
 import com.wingedsheep.sdk.scripting.CantAttackUnless
 import com.wingedsheep.sdk.scripting.CantAttackUnlessPermanentCost
@@ -6620,7 +6621,11 @@ object CardIntentAnalyzer {
             // removal spell aimed at it, a soft hexproof the keyword-only body value can't see.
             // Below hexproof's 1.5: it guards once a turn and turns away its controller's own
             // pump spells too.
+            // So does one that regenerates whenever it would be destroyed (Mossbridge Troll, Knight
+            // of the Holy Nimbus — CR 701.19b's static regeneration, never spent): it walks away
+            // from destroy removal and lethal combat damage alike, tapped and out of combat.
             val shieldsItself = scripts.any { script ->
+                script.replacementEffects.any { it is RegenerateInsteadOfDestruction } ||
                 script.triggeredAbilities.any { trigger ->
                     EffectWalker.leaves(trigger.effect).any {
                         it is CounterEffect && it.targetSource == CounterTargetSource.TargetingSource

@@ -1,0 +1,1 @@
+- #<pr> The AI pays an opponent's "only your opponents may activate" handle (Knight / Clergy of the Holy Nimbus switching their regeneration off) only as part of the play it lets through — then kills the creature — instead of paying it on a playout's promise and holding the removal; it also values static self-regeneration and flanking on a body in play
