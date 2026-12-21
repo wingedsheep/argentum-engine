@@ -1031,6 +1031,16 @@ data class AiProfile(
      */
     val exiledPermanentsComeBack: Boolean = false,
     /**
+     * Price turns the turn order doesn't show — extra turns waiting to begin and real turn skips —
+     * the evaluator's [com.wingedsheep.ai.engine.evaluation.TurnsToCome] term: each is a draw, an
+     * untap and land drop, and a swing with the taker's board.
+     *
+     * Without it "target player takes an extra turn" changed no evaluated number, so the AI held
+     * Time Warp and Walk the Aeons with the mana up on all but its best boards, and a skipped turn (Meditate) cost nothing.
+     * `TurnsToComeAiTest` pins it.
+     */
+    val extraTurnsAreTurns: Boolean = false,
+    /**
      * Score a play that **flips a coin** as the average of its outcomes rather than as the one the
      * simulated state's own generator happens to give — which is also the one the real flip will
      * give, so the AI was reading the coin before flipping it. See `Strategist.otherFlips`. With it,
@@ -2683,6 +2693,7 @@ data class AiProfile(
             marksBeforeTheSweep = true,
             suspendedCardsAreComing = true,
             exiledPermanentsComeBack = true,
+            extraTurnsAreTurns = true,
             coinFlipsWeighBothSides = true,
             rollouts = PRODUCTION_CANDIDATE_EXPIRING.rollouts?.copy(staticPriorPlayouts = 1.0),
         )
