@@ -1,0 +1,34 @@
+// Life Finds a Way
+{
+    "name": "Life Finds a Way",
+    "manaCost": "{2}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a nontoken creature you control with power 4 or greater enters, populate. (Create a token that's a copy of a creature token you control.)",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Life Finds a Way:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature nontoken pow>=4 ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateTokenCopyOfChosenPermanent",
+                    "filter": "creature token"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "5",
+        "rarity": "RARE",
+        "artist": "Inkognit",
+        "flavorText": "\"Life breaks free. It expands to new territories and crashes through barriers. Painfully, maybe even dangerously. But, uh, well there it is.\"\n—Ian Malcolm",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/2/72137cda-ab1b-4bb7-9190-66a954c36e1e.jpg?1783913639"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
