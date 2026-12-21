@@ -134,6 +134,38 @@ class ConflagrateScenarioTest : ScenarioTestBase() {
                 game.handSize(1) shouldBe 2
                 game.getLifeTotal(2) shouldBe 20
             }
+
+            test("the X the discards set also caps the targets: one discard can't split among two") {
+                val game = scenario()
+                    .withPlayers("Player", "Opponent")
+                    .withCardInGraveyard(1, "Conflagrate")
+                    .withCardsInHand(1, "Grizzly Bears", 1)
+                    .withCardOnBattlefield(2, "Llanowar Elves")
+                    .withLandsOnBattlefield(1, "Mountain", 2)
+                    .withActivePlayer(1)
+                    .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                    .build()
+
+                val conflagrate = game.findCardsInGraveyard(1, "Conflagrate").single()
+                val discard = game.findCardsInHand(1, "Grizzly Bears")
+                val opponent = game.player2Id
+                val elves = game.findPermanent("Llanowar Elves")!!
+
+                val cast = game.execute(
+                    CastSpell(
+                        game.player1Id, conflagrate,
+                        targets = listOf(ChosenTarget.Player(opponent), ChosenTarget.Permanent(elves)),
+                        xValue = 1,
+                        damageDistribution = mapOf(opponent to 1, elves to 0),
+                        additionalCostPayment = AdditionalCostPayment(discardedCards = discard),
+                        useAlternativeCost = true,
+                        alternativeCostType = AlternativeCostType.FLASHBACK,
+                    )
+                )
+                cast.error shouldNotBe null
+                game.isInGraveyard(1, "Conflagrate") shouldBe true
+                game.handSize(1) shouldBe 1
+            }
         }
     }
 }

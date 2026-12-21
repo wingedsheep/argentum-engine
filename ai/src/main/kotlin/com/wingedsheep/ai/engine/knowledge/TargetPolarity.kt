@@ -3426,8 +3426,8 @@ object TargetPolarityAnalyzer {
             // FLEXIBLE and the simulation, which sees who survives, picks the host. A -1/-1 counter
             // its own ability puts there ("enchanted creature has infect" and "at the beginning of
             // your upkeep, put a -1/-1 counter on enchanted creature", Glistening Oil) wears the
-            // host down as the damage does. Any other harm (a static -N/-N, a "can't block" beside
-            // no power boost) still makes the gift a contradiction and stays unread.
+            // host down as the damage does. Any other harm (a static -N/-N, a "can't block") still
+            // makes the gift a contradiction and stays unread.
             if (readings.toSet() == setOf(TargetPolarity.HARMFUL, TargetPolarity.BENEFICIAL) && hostHarmIsOnlyWear(card, definitions)) {
                 return TargetPolarity.FLEXIBLE
             }

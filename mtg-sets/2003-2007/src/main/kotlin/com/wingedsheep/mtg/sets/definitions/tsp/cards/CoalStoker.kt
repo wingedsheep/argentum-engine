@@ -41,6 +41,12 @@ val CoalStoker = card("Coal Stoker") {
         imageUri = "https://cards.scryfall.io/normal/front/3/a/3a6bdc34-1ef6-4de3-a9a9-b5dd503e02c0.jpg?1783943223"
         ruling(
             "2022-12-08",
+            "If a nontoken creature enters the battlefield as a copy of this creature, the copy's " +
+                "enters-the-battlefield ability will still trigger as long as you cast the spell that became " +
+                "that nontoken creature from your hand."
+        )
+        ruling(
+            "2022-12-08",
             "If a token is created that's a copy of Coal Stoker, the token wasn't cast, and Coal Stoker's " +
                 "ability won't trigger. Similarly, if an effect copies Coal Stoker while it's on the stack, the " +
                 "copy becomes a token, but the copy was created on the stack and not cast from your hand, so the " +

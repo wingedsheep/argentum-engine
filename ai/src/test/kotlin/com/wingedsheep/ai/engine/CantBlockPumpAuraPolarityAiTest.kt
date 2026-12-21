@@ -24,7 +24,7 @@ import io.kotest.matchers.shouldBe
  *
  * Unread, the +2/+2 and the "can't block" combined to UNKNOWN and the card was valued as removal.
  */
-class AttackDrawbackAuraPolarityAiTest : ScenarioTestBase() {
+class CantBlockPumpAuraPolarityAiTest : ScenarioTestBase() {
     private val runner by lazy { PuzzleRunner(cardRegistry) { scenario() } }
 
     init {
@@ -38,6 +38,9 @@ class AttackDrawbackAuraPolarityAiTest : ScenarioTestBase() {
                     tags shouldContain IntentTag.PUMP
                     tags shouldNotContain IntentTag.NEUTRALIZE
                 }
+            }
+            withClue("Copper Carapace: the same price on an Equipment") {
+                CardIntentAnalyzer.analyze(cardRegistry.getCard("Copper Carapace")!!).tags shouldNotContain IntentTag.NEUTRALIZE
             }
             TargetPolarityAnalyzer.forSpell(cardRegistry.getCard("Cast into Darkness")!!) shouldBe listOf(TargetPolarity.HARMFUL)
         }
