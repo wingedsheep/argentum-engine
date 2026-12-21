@@ -1865,6 +1865,7 @@ Betor, Kin to All
 Betrayal at the Vault
 Betrayal of Flesh
 Betrayer's Bargain
+Bewilder
 Bewildering Blizzard
 Bewitching Leechcraft
 Beyeen Veil
@@ -2676,6 +2677,7 @@ Brimstone Volley
 Brindle Boar
 Brindle Shoat
 Brine Comber
+Brine Elemental
 Brine Giant
 Brine Hag
 Brine Shaman
@@ -3071,6 +3073,7 @@ Caravan Vigil
 Carbonize
 Cardassia Prime
 Careening Mine Cart
+Careful Consideration
 Careful Cultivation
 Careful Study
 Caregiver
@@ -4347,6 +4350,7 @@ Crocanura
 Crocodile of the Crossing
 Crook of Condemnation
 Crookclaw Elder
+Crookclaw Transmuter
 Crooked Custodian
 Crookshank Kobolds
 Crop Rotation
@@ -5011,6 +5015,7 @@ Deep Spawn
 Deep Water	intent: GrantStaticAbilityEffect; timing: GrantStaticAbilityEffect
 Deep Wood
 Deep-Cavern Bat
+Deep-Sea Kraken
 Deep-Sea Serpent
 Deep-Sea Terror
 Deep-Slumber Titan
@@ -5739,6 +5744,7 @@ Dragoon's Wyvern
 Drain Life
 Drain Power	intent: ForEach>ActivateManaAbilityEffect; intent: LoseUnspentManaEffect; intent: Pipeline(ControlledPermanents→?); polarity: LoseUnspentManaEffect
 Drain the Well
+Draining Whelk
 Drainpipe Vermin
 Drake Familiar
 Drake Hatcher
@@ -7160,6 +7166,7 @@ Fathom Fleet Captain
 Fathom Fleet Cutthroat
 Fathom Fleet Firebrand
 Fathom Mage
+Fathom Seer
 Fathom Trawl
 Faultgrinder
 Fauna Shaman
@@ -11379,7 +11386,7 @@ Karma
 Karn Liberated	intent: RestartGameEffect
 Karn's Bastion
 Karn's Sylex
-Karn's Temporal Sundering	polarity: TakeExtraTurnEffect
+Karn's Temporal Sundering
 Karn, Argent Defender
 Karn, Gilded Guardian
 Karn, Legacy Reforged
@@ -12507,6 +12514,7 @@ Loot, the Anomaly
 Loot, the Key to Everything
 Loot, the Nexus
 Loot, the Pathfinder
+Looter il-Kor
 Loporrit Scout
 Loran of the Third Path
 Loran's Escape
@@ -12811,6 +12819,7 @@ Magus of the Arena
 Magus of the Bazaar
 Magus of the Coffers
 Magus of the Future
+Magus of the Jar
 Magus of the Library
 Magus of the Moat
 Magus of the Moon
@@ -13852,6 +13861,7 @@ Moonglove Extract
 Moonglove Extractor
 Moonglove Winnower
 Moonhold
+Moonlace
 Moonlight Bargain
 Moonlight Geist	timing: PreventDamageEffect
 Moonlight Hunt
@@ -19626,6 +19636,7 @@ Snake of the Golden Grove
 Snakeform
 Snakeskin Veil
 Snap
+Snapback
 Snapcaster Mage
 Snapdax, Apex of the Hunt
 Snapping Creeper
@@ -19948,6 +19959,7 @@ Speed, Young Avenger
 Speedball, New Warrior
 Speedway Fanatic
 Spell Blast
+Spell Burst
 Spell Contortion
 Spell Pierce
 Spell Queller	intent: ExileTargetSpellEffect
@@ -20611,6 +20623,7 @@ Stormchaser Drake
 Stormchaser Mage
 Stormchaser's Talent
 Stormclaw Rager
+Stormcloud Djinn
 Stormcrag Elemental
 Stormfist Crusader
 Stormfront Pegasus
@@ -22245,10 +22258,10 @@ Time Elemental
 Time Reversal
 Time Sieve
 Time Stop
-Time Stretch	polarity: TakeExtraTurnEffect
+Time Stretch
 Time Vault
 Time Walk
-Time Warp	polarity: TakeExtraTurnEffect
+Time Warp
 Time Wipe
 Time of Heroes
 Time of Ice
@@ -23779,6 +23792,7 @@ Void Stalker
 Void Winnower
 Voidforged Titan
 Voidmage Apprentice
+Voidmage Husher
 Voidmage Prodigy
 Voidpouncer
 Voidstone Gargoyle
@@ -23926,6 +23940,7 @@ Waker of the Wilds
 Wakeroot Elemental
 Waking Nightmare
 Waking the Trolls	polarity: CreateTokenEffect
+Walk the Aeons
 Walk the Plank
 Walk with the Ancestors
 Walk-In Closet // Forgotten Cellar
