@@ -577,10 +577,11 @@ Amplifire	intent: GatherUntilMatchEffect; intent: Pipeline(?→library)
 Ampryn Tactician
 Amrou Kithkin
 Amrou Scout
+Amrou Seekers
 Amugaba
 Amulet of Kroog
 Amulet of Safekeeping
-Amulet of Vigor	intent: TapUntapEffect
+Amulet of Vigor
 An Offer You Can't Refuse
 An Unexpected Party
 Ana Battlemage
@@ -2919,6 +2920,7 @@ Calamity of Cinders
 Calamity's Wake	timing: CantCastSpellsEffect
 Calamity, Galloping Inferno
 Calciderm
+Calciform Pools
 Calcite Snapper
 Calculated Dismissal
 Caldaia Strongarm
@@ -3145,6 +3147,7 @@ Castle Doom
 Castle Embereth
 Castle Garenbrig
 Castle Locthwain
+Castle Raptors
 Castle Vantress
 Casualties of War
 Cat Collector
@@ -3233,6 +3236,7 @@ Celebrity Fencer
 Celestial Archon
 Celestial Armor
 Celestial Colonnade
+Celestial Crusader
 Celestial Enforcer
 Celestial Flare
 Celestial Gatekeeper
@@ -3686,7 +3690,7 @@ Cleaving Sliver
 Clement, the Worrywort
 Cleon, Merry Champion
 Clergy en-Vec
-Clergy of the Holy Nimbus	intent: CantBeRegeneratedEffect
+Clergy of the Holy Nimbus
 Cleric Class
 Cleric of Chill Depths
 Cleric of Life's Bond
@@ -3757,6 +3761,7 @@ Cloud, Planet's Champion
 Cloudblazer
 Cloudbound Moogle
 Cloudchaser Eagle
+Cloudchaser Kestrel
 Cloudcrest Lake
 Cloudcrown Oak
 Cloudfin Raptor
@@ -5229,6 +5234,7 @@ Destructive Revelry
 Destructive Tampering
 Destructor Dragon
 Desynchronize
+Detainment Spell
 Detection Tower	intent: GrantStaticAbilityEffect; timing: GrantStaticAbilityEffect
 Detective's Phoenix
 Detective's Satchel
@@ -5486,6 +5492,7 @@ Divest
 Divide by Zero
 Divination
 Divine Arrow
+Divine Congregation
 Divine Deflection
 Divine Favor
 Divine Gambit
@@ -5791,6 +5798,7 @@ Dreadlight Monstrosity
 Dreadmalkin
 Dreadmaw's Ire
 Dreadmobile
+Dreadship Reef
 Dreadwaters
 Dreadwing
 Dreadwing Scavenger
@@ -7612,6 +7620,7 @@ Flick a Coin
 Flicker of Fate
 Flickerform	polarity: Aura>CreateDelayedTriggerEffect; polarity: Aura>GatherCardsEffect; polarity: Aura>MoveCollectionEffect
 Flickering Hound
+Flickering Spirit
 Flickering Ward
 Flickerwisp
 Flight
@@ -8006,6 +8015,7 @@ Fungal Colossus
 Fungal Fortitude
 Fungal Infection
 Fungal Plots
+Fungal Reaches
 Fungal Rebirth
 Fungal Sprouting
 Fungus Sliver
@@ -9376,11 +9386,12 @@ Gush
 Gust Walker
 Gust of Wind
 Gust-Skimmer
-Gustcloak Harrier	intent: RemoveFromCombatEffect
-Gustcloak Runner	intent: RemoveFromCombatEffect
-Gustcloak Savior	intent: RemoveFromCombatEffect; intent: TapUntapEffect
-Gustcloak Sentinel	intent: RemoveFromCombatEffect
-Gustcloak Skirmisher	intent: RemoveFromCombatEffect
+Gustcloak Cavalier
+Gustcloak Harrier
+Gustcloak Runner
+Gustcloak Savior
+Gustcloak Sentinel
+Gustcloak Skirmisher
 Gustrider Exuberant
 Gut Shot
 Gutless Plunderer
@@ -11687,6 +11698,7 @@ Knight of Stromgald
 Knight of Sursi
 Knight of Wundagore
 Knight of the Ebon Legion
+Knight of the Holy Nimbus
 Knight of the Keep
 Knight of the Last Breath
 Knight of the New Coalition
@@ -13755,6 +13767,7 @@ Molten Rain
 Molten Ravager
 Molten Rebuke
 Molten Sentry
+Molten Slagheap
 Molten Tributary
 Molten Vortex
 Molten-Core Maestro
@@ -15754,6 +15767,7 @@ Plateau
 Plated Crusher
 Plated Geopede
 Plated Onslaught
+Plated Pegasus
 Plated Seastrider
 Plated Slagwurm
 Plated Sliver
@@ -16855,7 +16869,7 @@ Recoil
 Recollect
 Recommission
 Recon Craft Theta
-Reconnaissance	intent: RemoveFromCombatEffect
+Reconnaissance
 Reconnaissance Mission
 Reconstruct History
 Reconstructed Thopter
@@ -17896,6 +17910,7 @@ Salt Road Quartermasters
 Salt Road Skirmish
 Salt Vampire	polarity: Pipeline(hand→exile)
 Saltblast
+Saltcrusted Steppe
 Saltfield Recluse
 Saltskitter
 Saltwater Stalwart
@@ -24841,7 +24856,7 @@ Yawgmoth's Agenda
 Yawgmoth's Vile Offering
 Yawgmoth, Thran Physician
 Yawning Fissure
-Ydwen Efreet	intent: CantBlockEffect; intent: RemoveFromCombatEffect
+Ydwen Efreet	intent: CantBlockEffect
 Year of Hell
 Yellow Scarves Cavalry
 Yellow Scarves General
