@@ -3010,6 +3010,9 @@ object TargetPolarityAnalyzer {
             // `PlayerRef(ContextPlayer(i))` inside its loop: the same gift (or curse) as a slot.
             is GainLifeEffect -> leaf.target.asPlayerSlot()?.let { it to TargetPolarity.BENEFICIAL } ?: return emptyList()
             is LoseLifeEffect -> leaf.target.asPlayerSlot()?.let { it to TargetPolarity.HARMFUL } ?: return emptyList()
+            // "Target player takes an extra turn after this one" (Time Warp, Walk the Aeons): a whole
+            // extra turn is the biggest gift a slot can get, so it goes to the caster's side.
+            is TakeExtraTurnEffect -> leaf.target.asPlayerSlot()?.let { it to TargetPolarity.BENEFICIAL } ?: return emptyList()
             // "Target player loses the game" (Door to Nothingness): only ever aimed at an opponent.
             is LoseGameEffect -> if (leaf.target.isSlot()) leaf.target to TargetPolarity.HARMFUL else return emptyList()
             // "Target player can't cast spells this turn" (Orim's Chant, Xanathar): a ban is only ever

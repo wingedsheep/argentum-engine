@@ -1,0 +1,1 @@
+- #PR The AI reads "target player takes an extra turn" (Time Warp, Walk the Aeons) as a gift and aims it at itself.
