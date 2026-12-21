@@ -596,6 +596,12 @@ object CardIntentAnalyzer {
                 }
                 continue
             }
+            // "Enchanted creature gets +2/+2 and can't block" (Maniacal Rage, Undying Rage): beside a
+            // power boost the lost blocks are the pump's price, as the polarity reader prices them
+            // ([TargetPolarityAnalyzer.pumpsHostPower]) — never a Pacifism the Aura is for.
+            if (static is CantBlock && static.filter.scope == Scope.AttachedTo && script.isAura &&
+                TargetPolarityAnalyzer.pumpsHostPower(script.staticAbilities)
+            ) continue
             tags += tagsOf(static)
             val bonus = anthemBonusOf(static)
             if (bonus > anthemBonus) {

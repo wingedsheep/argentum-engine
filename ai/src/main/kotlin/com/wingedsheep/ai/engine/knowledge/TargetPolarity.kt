@@ -3426,8 +3426,8 @@ object TargetPolarityAnalyzer {
             // FLEXIBLE and the simulation, which sees who survives, picks the host. A -1/-1 counter
             // its own ability puts there ("enchanted creature has infect" and "at the beginning of
             // your upkeep, put a -1/-1 counter on enchanted creature", Glistening Oil) wears the
-            // host down as the damage does. Any other harm (a static -N/-N, a "can't block") still
-            // makes the gift a contradiction and stays unread.
+            // host down as the damage does. Any other harm (a static -N/-N, a "can't block" beside
+            // no power boost) still makes the gift a contradiction and stays unread.
             if (readings.toSet() == setOf(TargetPolarity.HARMFUL, TargetPolarity.BENEFICIAL) && hostHarmIsOnlyWear(card, definitions)) {
                 return TargetPolarity.FLEXIBLE
             }
@@ -3614,6 +3614,15 @@ object TargetPolarityAnalyzer {
             // on its own. Beside a gift ("gets +2/+2 and attacks each combat if able", Furor of the
             // Bitten) it is the gift's price, as a harmful granted trigger is, not a veto on it.
             if (static is MustAttack && static.filter.scope == Scope.AttachedTo) {
+                prices += TargetPolarity.HARMFUL
+                continue
+            }
+            // "Enchanted creature gets +2/+2 and can't block" (Maniacal Rage, Undying Rage): the
+            // host keeps its body and its attacks and loses only its blocks, which a power boost
+            // says it was never meant for — the aggressive pump put on our own attacker, priced like
+            // the "attacks each combat" above. Beside anything but a power boost ([pumpsHostPower])
+            // it stays the curse it reads as alone.
+            if (static is CantBlock && static.filter.scope == Scope.AttachedTo && pumpsHostPower(card.script.staticAbilities)) {
                 prices += TargetPolarity.HARMFUL
                 continue
             }
@@ -3881,6 +3890,16 @@ object TargetPolarityAnalyzer {
         return harmful.isNotEmpty() && harmful.all { leaf ->
             leaf is DealDamageEffect || (leaf is AddCountersEffect && (leaf.counterType.ptDelta?.second ?: 0) < 0)
         }
+    }
+
+    /**
+     * Whether [statics] hold a plain, unconditional "enchanted/equipped creature gets +N/+M" with
+     * N > 0 and M ≥ 0 — a power boost to the host that costs it no toughness, the gift a
+     * combat-only drawback ("can't block") is the price of. [CardIntentAnalyzer] asks it too, so
+     * the price never reads as the Aura's plan.
+     */
+    internal fun pumpsHostPower(statics: List<StaticAbility>): Boolean = statics.any {
+        it is ModifyStats && it.filter.scope == Scope.AttachedTo && it.powerBonus > 0 && it.toughnessBonus >= 0
     }
 
     private fun choosesOwnBranchSomewhere(effect: Effect): Boolean =

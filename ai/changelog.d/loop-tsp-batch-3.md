@@ -1,0 +1,1 @@
+- #<pr> The AI puts a power-boosting Aura whose only drawback is "can't block" (Maniacal Rage, Undying Rage) on its own attacker as a pump instead of treating it as removal, and values a standing "damage can't reduce your life below 1" floor (Ali from Cairo, Fortune Thief) as a protective second life in play and in the draft.

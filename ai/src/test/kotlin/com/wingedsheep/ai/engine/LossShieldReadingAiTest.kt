@@ -10,22 +10,23 @@ import io.kotest.matchers.doubles.shouldBeGreaterThan
 /**
  * A second life for its controller — Exquisite Archangel's "if you would lose the game, instead
  * exile this creature and your life total becomes equal to your starting life total", Enduring
- * Angel's "if your life total would be reduced to 0 or less, instead …". Unread, both were priced
- * and drafted as their bodies alone.
+ * Angel's "if your life total would be reduced to 0 or less, instead …", and the standing life floor
+ * of Ali from Cairo and Fortune Thief ("damage that would reduce your life total to less than 1
+ * reduces it to 1 instead"). Unread, all were priced and drafted as their bodies alone.
  */
 class LossShieldReadingAiTest : ScenarioTestBase() {
 
     private fun card(name: String) = cardRegistry.getCard(name)!!
 
     init {
-        test("a loss or lethal-life replacement over you reads as protection") {
-            listOf("Exquisite Archangel", "Enduring Angel").forEach { name ->
+        test("a loss, lethal-life or life-floor replacement over you reads as protection") {
+            listOf("Exquisite Archangel", "Enduring Angel", "Fortune Thief", "Ali from Cairo").forEach { name ->
                 CardIntentAnalyzer.analyze(card(name)).tags shouldContain IntentTag.PROTECTION
             }
         }
 
         test("the shield is worth more in play than the body that carries it") {
-            listOf("Exquisite Archangel", "Enduring Angel").forEach { name ->
+            listOf("Exquisite Archangel", "Enduring Angel", "Fortune Thief", "Ali from Cairo").forEach { name ->
                 CardIntentAnalyzer.analyze(card(name)).staticPriorValue shouldBeGreaterThan
                     CardIntent.UNKNOWN.staticPriorValue
             }
