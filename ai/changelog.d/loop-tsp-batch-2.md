@@ -1,0 +1,1 @@
+- #TBD The AI reads an Aura that only stops its host's activated abilities (Detainment Spell) as a curse, so it enchants an opponent's creature with it and moves it with its attach ability onto another of theirs.

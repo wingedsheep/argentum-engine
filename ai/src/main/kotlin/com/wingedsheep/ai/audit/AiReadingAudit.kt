@@ -85,6 +85,8 @@ import com.wingedsheep.sdk.scripting.effects.DealDamagePerEntityInZoneEffect
 import com.wingedsheep.sdk.scripting.effects.CantAttackEffect
 import com.wingedsheep.sdk.scripting.effects.CantAttackGroupEffect
 import com.wingedsheep.sdk.scripting.effects.CantBlockEffect
+import com.wingedsheep.sdk.scripting.effects.CantBeRegeneratedEffect
+import com.wingedsheep.sdk.scripting.effects.RemoveFromCombatEffect
 import com.wingedsheep.sdk.scripting.effects.EachPermanentBecomesCopyOfTargetEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.EmitChampionedEventEffect
@@ -798,6 +800,14 @@ object AiReadingAudit {
                 // flipping one of our own permanents is the self-transform below spelled through the
                 // trigger — no target, nothing to time, its payoff the face the simulation then sees.
                 (ownTriggeringEntity && leaf is TransformEffect && leaf.target == EffectTarget.TriggeringEntity) ||
+                // "Whenever a creature you control becomes blocked, you may untap that creature and
+                // remove it from combat" (Gustcloak Savior): the self-save below spelled through the
+                // trigger — our own creature pulled out of a fight, and untapped to block again.
+                (ownTriggeringEntity && ((leaf is RemoveFromCombatEffect && leaf.target == EffectTarget.TriggeringEntity) ||
+                    (leaf is TapUntapEffect && !leaf.tap && leaf.target == EffectTarget.TriggeringEntity))) ||
+                // "Remove target attacking creature you control from combat" (Reconnaissance): the same
+                // save aimed at a slot only our side fills.
+                (leaf is RemoveFromCombatEffect && TargetPolarityAnalyzer.targetsOwnSide(leaf.target, reqs)) ||
                 // Damage confined to our creatures is a drawback, not offensive removal.
                 // Polarity still reads the harm; simulation prices the damaged board.
                 (leaf is DealDamageEffect && TargetPolarityAnalyzer.targetsOwnSide(leaf.target, reqs)) ||
@@ -1237,8 +1247,14 @@ object AiReadingAudit {
     }
 
     /** The trigger's event object is one of our own permanents ("whenever a creature you control enters"). */
-    private fun triggeringEntityIsOurs(trigger: TriggeredAbility): Boolean =
-        (trigger.trigger as? EventPattern.ZoneChangeEvent)?.filter?.controllerPredicate == ControllerPredicate.ControlledByYou
+    private fun triggeringEntityIsOurs(trigger: TriggeredAbility): Boolean = when (val event = trigger.trigger) {
+        is EventPattern.ZoneChangeEvent -> event.filter?.controllerPredicate == ControllerPredicate.ControlledByYou
+        // "Whenever a creature you control becomes blocked" (Gustcloak Savior): off a self or attached
+        // binding the filter names the blockers instead, so only an any/other binding reads the blocked creature.
+        is EventPattern.BecomesBlockedEvent -> trigger.binding != TriggerBinding.SELF && trigger.binding != TriggerBinding.ATTACHED &&
+            event.filter?.controllerPredicate == ControllerPredicate.ControlledByYou
+        else -> false
+    }
 
     private fun needsNoIntent(leaf: Effect): Boolean {
         // "Shuffle your library" on its own (Madblind Mountain, the Shadowmoor "-blind" lands) only
@@ -1331,6 +1347,17 @@ object AiReadingAudit {
         // ability, or a blocker after it attacked), which the simulation already sees on the board.
         // Untapping a *chosen* target stays flagged unless our side can fill it ([untapsOwnTarget]) or it is a land (ramp).
         if (leaf is TapUntapEffect && !leaf.tap && leaf.target == EffectTarget.Self) return true
+        // A creature removing itself from combat — "whenever this creature becomes blocked, you may
+        // untap it and remove it from combat" (Gustcloak Runner, Gustcloak Cavalier) — saves it from
+        // the blockers it drew, with no target and nothing to hold: whether to take the out is the
+        // simulation's call on the fight it sees. [CardIntentAnalyzer] reads it as no answer to
+        // anything; removing another creature from combat stays read as neutralizing it.
+        if (leaf is RemoveFromCombatEffect && leaf.target == EffectTarget.Self) return true
+        // A creature switching off its own regeneration — "{2}: this creature can't be regenerated
+        // this turn. Only your opponents may activate this ability" (Clergy and Knight of the Holy
+        // Nimbus) — is the handle the card leaves its opponents, never a payoff for its controller:
+        // no target, and nothing of ours to time. Aimed at another creature it stays flagged.
+        if (leaf is CantBeRegeneratedEffect && leaf.target == EffectTarget.Self) return true
         // A permanent transforming itself (a werewolf, a DFC's "transform this") has no target and is
         // no spell to time: its payoff is the face it becomes, which the simulation sees on the board.
         // Transforming another permanent stays flagged.
