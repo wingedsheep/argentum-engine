@@ -367,8 +367,11 @@ class ZoneTransitionService(
                 // A wipe moved one object at a time froze each member's granted abilities first.
                 frozenOwnGrants = options.lookBackGrants?.ownGrantedReplacements,
                 entersAsCreature = {
+                    // Judged on the same board as the entry itself: without the others entering with it.
                     EntryCharacteristics.wouldBeCreature(
-                        state, entityId, options.controllerId, options.entryCopy, options.faceDown,
+                        EntersWithReplacements.prospectiveEntryView(
+                            state, entityId, options.entryCounterReplacementState),
+                        entityId, options.controllerId, options.entryCopy, options.faceDown,
                         cardRegistry, predicateEvaluator, options.entersWith
                     )
                 }
@@ -442,7 +445,8 @@ class ZoneTransitionService(
         } else null) ?: (options.controllerId ?: ownerId).let { wouldBe ->
             if (actualDestZone != Zone.BATTLEFIELD || fromZone == Zone.BATTLEFIELD) wouldBe
             else EntryControllerRedirects.resolveCard(
-                state, entityId, wouldBe, cardRegistry, predicateEvaluator,
+                EntersWithReplacements.prospectiveEntryView(state, entityId, options.entryCounterReplacementState),
+                entityId, wouldBe, cardRegistry, predicateEvaluator,
                 faceDown = options.faceDown, faceDownMode = options.faceDownMode, entersWith = options.entersWith,
             )
         }

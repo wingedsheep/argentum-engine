@@ -359,4 +359,18 @@ class EntersWithCharacteristicsTest : FunSpec({
         (idolId in d.state.getBattlefield()) shouldBe true
         d.state.projectedState.isCreature(idolId) shouldBe false
     }
+
+    test("a redirect doesn't judge an entrant by a permanent entering at the same time") {
+        val d = driver()
+        val p = d.activePlayer!!
+        d.putCreatureOnBattlefield(p, priest.name)
+        d.putCardInGraveyard(p, march.name)
+        val relicId = d.putCardInGraveyard(p, relic.name)
+
+        // The March makes the relic a creature only once both are there (CR 614.12).
+        d.cast(gatedMassReturn.name)
+
+        d.isZombie(relicId) shouldBe false
+        d.state.projectedState.isCreature(relicId) shouldBe true
+    }
 })
