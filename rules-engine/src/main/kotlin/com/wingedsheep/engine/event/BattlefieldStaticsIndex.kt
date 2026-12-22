@@ -101,7 +101,9 @@ class BattlefieldStaticsIndex private constructor(
 
             val projected = state.projectedState
 
-            for (permanentId in state.getBattlefield()) {
+            val attachmentsOrSuppressors = state.anyEntityHas<AttachedToComponent>() ||
+                state.anyEntityHas<SuppressesWardForGroupComponent>()
+            if (attachmentsOrSuppressors) for (permanentId in state.getBattlefield()) {
                 val container = state.getEntity(permanentId) ?: continue
 
                 val attachedTo = container.get<AttachedToComponent>()?.targetId
@@ -119,7 +121,9 @@ class BattlefieldStaticsIndex private constructor(
                             .add(WardSuppressor(permanentId, suppressComponent, controller))
                     }
                 }
+            }
 
+            for (permanentId in projected.staticAbilityHolders(state, cardRegistry)) {
                 forEachActiveGroupGrant(state, permanentId, cardRegistry, conditionEvaluator) { grant, sourceControllerId ->
                     when (grant) {
                         is GrantTriggeredAbility ->

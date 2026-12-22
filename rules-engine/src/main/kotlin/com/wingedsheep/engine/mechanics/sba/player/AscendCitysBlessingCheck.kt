@@ -48,6 +48,7 @@ class AscendCitysBlessingCheck : StateBasedActionCheck {
     override val order = SbaOrder.ASCEND_CITYS_BLESSING
 
     override fun check(state: GameState): ExecutionResult {
+        if (!state.projectedState.anyHasKeyword(Keyword.ASCEND)) return ExecutionResult.success(state)
         var newState = state
         val events = mutableListOf<GameEvent>()
 

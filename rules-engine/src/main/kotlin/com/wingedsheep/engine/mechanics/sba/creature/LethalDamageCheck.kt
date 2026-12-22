@@ -28,6 +28,7 @@ class LethalDamageCheck(private val zones: ZoneTransitionService) : StateBasedAc
     override fun check(state: GameState): ExecutionResult = check(state, state)
 
     override fun check(state: GameState, passStartState: GameState): ExecutionResult {
+        if (!state.anyEntityHas<DamageComponent>()) return ExecutionResult.success(state)
         var newState = state
         val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
         // CR 704.3: state-based actions are checked, then all applicable ones are performed

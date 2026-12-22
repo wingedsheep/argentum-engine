@@ -63,9 +63,13 @@ enum class SourceKind(val phrase: String) {
  */
 object SourceKindProtection {
 
-    fun protectionKeyword(kind: SourceKind): String = "PROTECTION_FROM_SOURCEKIND_${kind.name}"
+    // Asked of every candidate target and blocker, so the names are built once.
+    private val PROTECTION_KEYWORDS = SourceKind.entries.map { "PROTECTION_FROM_SOURCEKIND_${it.name}" }
+    private val HEXPROOF_KEYWORDS = SourceKind.entries.map { "HEXPROOF_FROM_SOURCEKIND_${it.name}" }
 
-    fun hexproofKeyword(kind: SourceKind): String = "HEXPROOF_FROM_SOURCEKIND_${kind.name}"
+    fun protectionKeyword(kind: SourceKind): String = PROTECTION_KEYWORDS[kind.ordinal]
+
+    fun hexproofKeyword(kind: SourceKind): String = HEXPROOF_KEYWORDS[kind.ordinal]
 
     private const val MANA_VALUE_PREFIX = "PROTECTION_FROM_MANAVALUE_"
 

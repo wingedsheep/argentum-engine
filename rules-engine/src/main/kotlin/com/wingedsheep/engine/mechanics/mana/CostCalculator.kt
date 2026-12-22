@@ -423,8 +423,10 @@ class CostCalculator(
      */
     private fun scanModifySpellCost(state: GameState, castCardId: EntityId? = null): List<Pair<EntityId, ModifySpellCost>> {
         val results = mutableListOf<Pair<EntityId, ModifySpellCost>>()
-        for (playerId in state.turnOrder) {
+        val holders = state.projectedState.staticAbilityHolders(state, cardRegistry)
+        if (holders.isNotEmpty()) for (playerId in state.turnOrder) {
             for (entityId in state.getBattlefield(playerId)) {
+                if (entityId !in holders) continue
                 val container = state.getEntity(entityId) ?: continue
                 val permanentDef = container.faceUpCardDefinition(cardRegistry) ?: continue
                 val classLevel = container.get<ClassLevelComponent>()?.currentLevel
@@ -440,7 +442,7 @@ class CostCalculator(
         // instance projects only when it carries an optional life payment, which is read through
         // [optionalPayments] instead, so skipping those here never double-counts a printed one.
         val projected = state.projectedState
-        for (entityId in state.getBattlefield()) {
+        for (entityId in holders) {
             for (ability in projected.getStaticAbilities(entityId)) {
                 if (ability is ModifySpellCost && ability.optionalLifePayment == null) results += entityId to ability
             }

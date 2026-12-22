@@ -5,6 +5,13 @@ plugins {
     `java-test-fixtures`
 }
 
+// Every caller is Kotlin, so the compiler already checks nulls; the generated entry checks cost CPU on each call.
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.addAll("-Xno-param-assertions", "-Xno-call-assertions", "-Xno-receiver-assertions")
+    }
+}
+
 dependencies {
     // SDK dependency - the shared contract
     implementation(project(":mtg-sdk"))

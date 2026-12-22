@@ -28,6 +28,7 @@ class AttackedPermanentRemovedFromCombatCheck : StateBasedActionCheck {
     override val order = SbaOrder.ATTACKED_PERMANENT_COMBAT
 
     override fun check(state: GameState): ExecutionResult {
+        if (!state.anyEntityHas<BeingAttackedComponent>()) return ExecutionResult.success(state)
         val projected = state.projectedState
         val removed = mutableListOf<EntityId>()
         for (entityId in state.getBattlefield()) {

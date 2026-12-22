@@ -43,6 +43,7 @@ class StartYourEnginesCheck : StateBasedActionCheck {
     override val order = SbaOrder.START_YOUR_ENGINES
 
     override fun check(state: GameState): ExecutionResult {
+        if (!state.projectedState.anyHasKeyword(Keyword.START_YOUR_ENGINES)) return ExecutionResult.success(state)
         var newState = state
         val events = mutableListOf<GameEvent>()
 

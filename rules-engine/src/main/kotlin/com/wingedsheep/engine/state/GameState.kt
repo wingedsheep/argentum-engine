@@ -930,7 +930,8 @@ data class GameState(
         if (getEntity(entityId) != null) objectIdentities[entityId]?.let { ObjectRef(entityId, it.generation) }
         else null
 
-    fun isCurrentObject(ref: ObjectRef): Boolean = objectRef(ref.entityId) == ref
+    fun isCurrentObject(ref: ObjectRef): Boolean =
+        getEntity(ref.entityId) != null && objectIdentities[ref.entityId]?.generation == ref.generation
 
     /**
      * The zone holding the object [ref]'s card became by its very next zone change, or null when
@@ -1234,7 +1235,7 @@ data class GameState(
         // on their team, so exclude the player's whole team
         // (themselves and any teammates), not just themselves. In a non-team game a player is its
         // own team, so this is identical to "everyone but me".
-        val ownTeam = teamOf(playerId).toHashSet()
+        val ownTeam = teamOf(playerId)
         return activePlayers.filter { it !in ownTeam }
     }
 
@@ -1832,6 +1833,15 @@ data class GameState(
     /** Every token, in whatever zone or none, found once for as long as no token is made or ceases to exist. */
     val tokens: List<EntityId>
         get() = EntityMap.of(entities).tokens
+
+    /**
+     * Whether any entity, in whatever zone or none, has a [T]. Ask this before looking for a
+     * component few games have on anything: it is answered once for as long as no entity gains or
+     * loses one (see [EntityMap.anyHas]).
+     */
+    internal inline fun <reified T : Component> anyEntityHas(): Boolean = anyEntityHas(T::class.java)
+
+    internal fun anyEntityHas(type: Class<*>): Boolean = EntityMap.of(entities).anyHas(type)
 
     @kotlinx.serialization.Transient
     @Volatile

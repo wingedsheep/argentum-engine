@@ -31,6 +31,7 @@ class PlayerLeavesGameCheck(
     override val order = SbaOrder.LEAVE_GAME
 
     override fun check(state: GameState): ExecutionResult {
+        if (!state.anyEntityHas<PlayerLostComponent>()) return ExecutionResult.success(state)
         if (state.gameOver) return ExecutionResult.success(state)
 
         // When a loss leaves one or zero *teams* standing, the game is ending — the game-end SBA

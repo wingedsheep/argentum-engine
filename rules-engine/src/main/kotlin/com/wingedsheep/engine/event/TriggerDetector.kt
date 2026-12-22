@@ -5206,7 +5206,7 @@ class TriggerDetector(
         )
         val doublers = mutableListOf<Doubler>()
 
-        for (permanentId in state.getBattlefield()) {
+        for (permanentId in projected.staticAbilityHolders(state, registry)) {
             val container = state.getEntity(permanentId) ?: continue
             val card = container.get<CardComponent>() ?: continue
             if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(permanentId)) continue

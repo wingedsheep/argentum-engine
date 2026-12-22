@@ -39,6 +39,7 @@ class StoriedEnduringStoryCheck : StateBasedActionCheck {
     override val order = SbaOrder.STORIED_ENDURING_STORY
 
     override fun check(state: GameState): ExecutionResult {
+        if (!state.projectedState.anyHasKeyword(Keyword.STORIED)) return ExecutionResult.success(state)
         var newState = state
         val events = mutableListOf<GameEvent>()
 

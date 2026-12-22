@@ -30,6 +30,7 @@ class WorldRuleCheck(private val zones: ZoneTransitionService) : StateBasedActio
     override val order = SbaOrder.WORLD_RULE
 
     override fun check(state: GameState): ExecutionResult {
+        if (!state.projectedState.anyHasType("WORLD")) return ExecutionResult.success(state)
         val projected = state.projectedState
         val worlds = state.getBattlefield().filter { projected.isWorld(it) }
         if (worlds.size < 2) return ExecutionResult.success(state)

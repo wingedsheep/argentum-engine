@@ -77,6 +77,15 @@ class TriggerAbilityResolver(
          */
         ownAbilities: Boolean = hasOwnAbilities(state, entityId),
     ): List<TriggeredAbility> {
+        // This runs for every permanent each time triggers are detected, and most permanents have
+        // none of what the helpers below look for. So the object is read once here, and a helper is
+        // only called when the object has what it is about.
+        val container = state.getEntity(entityId)
+        val card = container?.get<CardComponent>()
+        val cardDef = cardRegistry.getCard(cardDefinitionId)
+        val hasPrintedStatics = cardDef == null || card?.cardDefinitionId != cardDefinitionId ||
+            cardDef.script.staticAbilities.isNotEmpty() || cardDef.script.classLevels.isNotEmpty()
+
         // First check the AbilityRegistry (for manually registered abilities)
         val registryAbilities = abilityRegistry.getTriggeredAbilities(entityId, cardDefinitionId)
         val base = if (!ownAbilities) {
@@ -85,8 +94,7 @@ class TriggerAbilityResolver(
             registryAbilities
         } else {
             // Fall back to looking up from CardRegistry, including class-level-gated abilities
-            val cardDef = cardRegistry.getCard(cardDefinitionId)
-            val classLevel = state.getEntity(entityId)?.get<ClassLevelComponent>()?.currentLevel
+            val classLevel = container?.get<ClassLevelComponent>()?.currentLevel
             val topLevel = cardDef?.script?.effectiveTriggeredAbilities(classLevel) ?: emptyList()
             val roomAbilities = getRoomFaceTriggeredAbilities(entityId, cardDef, state)
             if (roomAbilities.isEmpty()) topLevel else topLevel + roomAbilities
@@ -111,16 +119,26 @@ class TriggerAbilityResolver(
         // "This creature has '<triggered ability>' [as long as …]" — a Scope.Self GrantTriggeredAbility
         // on the permanent's own definition, optionally gated by a ConditionalStaticAbility.
         val selfGrantedAbilities =
-            if (ownAbilities) getSelfGrantedTriggeredAbilities(entityId, state) else emptyList()
+            if (ownAbilities && hasPrintedStatics) getSelfGrantedTriggeredAbilities(entityId, state) else emptyList()
 
         // Generate ward triggered abilities from intrinsic keyword abilities and GrantWard
-        val wardAbilities = getWardTriggeredAbilities(entityId, cardDefinitionId, state, statics)
+        val mayHaveWard = hasPrintedStatics || cardDef?.keywordAbilities?.any { it is KeywordAbility.Ward } == true ||
+            card?.copyWardCosts?.isNotEmpty() == true || container?.has<FaceDownComponent>() == true ||
+            statics.wardGrantProviders.isNotEmpty() || statics.attachmentsOn(entityId).isNotEmpty() ||
+            state.projectedState.liveStaticGrants.isNotEmpty()
+        val wardAbilities =
+            if (mayHaveWard) getWardTriggeredAbilities(entityId, cardDefinitionId, state, statics) else emptyList()
 
         // Flanking (CR 702.25) is a keyword-derived triggered ability, synthesized for any
         // creature that has the keyword (intrinsic or granted).
-        val flankingAbilities = getFlankingTriggeredAbilities(entityId, state)
+        val hasTriggeredKeyword = state.projectedState.getKeywords(entityId).any { keyword ->
+            TRIGGERED_KEYWORDS.any { keyword.startsWith(it) }
+        }
+        val flankingAbilities =
+            if (hasTriggeredKeyword) getFlankingTriggeredAbilities(entityId, state) else emptyList()
 
-        val ringBearerAbilities = getRingBearerAbilities(entityId, state)
+        val ringBearerAbilities =
+            if (container?.has<RingBearerComponent>() == true) getRingBearerAbilities(entityId, state) else emptyList()
 
         // A suspended card (CR 702.62) gains the owner's-upkeep countdown and the last-counter
         // cast ability while it carries the marker. Component-driven, so it works for an arbitrary card
@@ -136,35 +154,44 @@ class TriggerAbilityResolver(
         // Vanishing N (CR 702.63) — the upkeep countdown and the last-counter sacrifice are
         // intrinsic to the keyword, printed on no card as separate lines. Derived from the
         // projected keywords, so granted vanishing works and "loses all abilities" strips it.
-        val vanishingAbilities = getVanishingTriggeredAbilities(entityId, cardDefinitionId, state, ownAbilities)
+        val vanishingAbilities =
+            if (hasTriggeredKeyword) getVanishingTriggeredAbilities(entityId, cardDefinitionId, state, ownAbilities) else emptyList()
 
         // Fabricate N (CR 702.123) — the enters-the-battlefield choice is intrinsic to the keyword,
         // printed on no card as a separate line. Same derivation shape as vanishing.
-        val fabricateAbilities = getFabricateTriggeredAbilities(entityId, cardDefinitionId, state)
+        val fabricateAbilities =
+            if (hasTriggeredKeyword) getFabricateTriggeredAbilities(entityId, cardDefinitionId, state) else emptyList()
 
         // Renown N (CR 702.112) — the combat-damage trigger is intrinsic to the keyword, printed
         // on no card as a separate line. One trigger per printed instance (gated on the projected
         // keyword) plus one per granted `RENOWN_<n>` instance (Aragorn, Hornburg Hero).
-        val renownAbilities = getRenownTriggeredAbilities(entityId, cardDefinitionId, state)
+        val renownAbilities =
+            if (hasTriggeredKeyword) getRenownTriggeredAbilities(entityId, cardDefinitionId, state) else emptyList()
 
         // Bushido N (CR 702.45), rampage N (CR 702.23) and afflict N (CR 702.130) — the combat
         // trigger is intrinsic to the keyword, printed on no card as a separate line. Printed
         // instances as renown; a granted `BUSHIDO_<n>` (Sensei Golden-Tail) / `RAMPAGE_<n>` (Rapid
         // Fire) adds one more trigger.
-        val bushidoAbilities = getBushidoTriggeredAbilities(entityId, cardDefinitionId, state)
-        val rampageAbilities = getRampageTriggeredAbilities(entityId, cardDefinitionId, state)
-        val afflictAbilities = getAfflictTriggeredAbilities(entityId, cardDefinitionId, state)
+        val bushidoAbilities =
+            if (hasTriggeredKeyword) getBushidoTriggeredAbilities(entityId, cardDefinitionId, state) else emptyList()
+        val rampageAbilities =
+            if (hasTriggeredKeyword) getRampageTriggeredAbilities(entityId, cardDefinitionId, state) else emptyList()
+        val afflictAbilities =
+            if (hasTriggeredKeyword) getAfflictTriggeredAbilities(entityId, cardDefinitionId, state) else emptyList()
 
         // Exalted (CR 702.83) — one "attacks alone" pump per instance: the printed keyword plus
         // one per exalted counter (CR 122.1b).
-        val exaltedAbilities = getExaltedTriggeredAbilities(entityId, cardDefinitionId, state, ownAbilities)
+        val exaltedAbilities =
+            if (hasTriggeredKeyword) getExaltedTriggeredAbilities(entityId, cardDefinitionId, state, ownAbilities) else emptyList()
 
         // Myriad (CR 702.116) — one "copy attacking each other opponent" trigger per instance.
-        val myriadAbilities = getMyriadTriggeredAbilities(entityId, cardDefinitionId, state, ownAbilities)
+        val myriadAbilities =
+            if (hasTriggeredKeyword) getMyriadTriggeredAbilities(entityId, cardDefinitionId, state, ownAbilities) else emptyList()
 
         // Ingest (CR 702.115) — one "that player exiles the top card of their library" combat
         // damage trigger per instance.
-        val ingestAbilities = getIngestTriggeredAbilities(entityId, cardDefinitionId, state, ownAbilities)
+        val ingestAbilities =
+            if (hasTriggeredKeyword) getIngestTriggeredAbilities(entityId, cardDefinitionId, state, ownAbilities) else emptyList()
 
         // Granted offspring (CR 702.175a) — a spell that gained offspring as it was cast and had the
         // cost paid becomes a permanent with the token-copy trigger no card prints.
@@ -949,5 +976,16 @@ class TriggerAbilityResolver(
                 predicateEvaluator.matchesStaticGroup(state, projected, suppressorId, entityId, group, suppressor.sourceControllerId)
             }
         }
+    }
+
+    private companion object {
+        /**
+         * The keywords whose triggered ability is synthesized here. A projected keyword string is one
+         * of these names, or one followed by a number for a granted `BUSHIDO_<n>` kind.
+         */
+        val TRIGGERED_KEYWORDS = listOf(
+            Keyword.FLANKING, Keyword.VANISHING, Keyword.FABRICATE, Keyword.RENOWN, Keyword.BUSHIDO,
+            Keyword.RAMPAGE, Keyword.AFFLICT, Keyword.EXALTED, Keyword.MYRIAD, Keyword.INGEST,
+        ).map { it.name }
     }
 }

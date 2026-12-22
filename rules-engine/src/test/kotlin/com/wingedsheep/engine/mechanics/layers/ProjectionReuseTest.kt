@@ -13,6 +13,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.core.Zone
@@ -69,6 +70,15 @@ class ProjectionReuseTest : FunSpec({
         projectedState.getAllProjectedValues() === other.projectedState.getAllProjectedValues()
 
     fun GameState.bearPower(): Int? = projectedState.getPower(bear)
+
+    test("a projection answers whether any permanent has a type or keyword") {
+        val projected = board().projectedState
+        projected.anyHasType("CREATURE") shouldBe true
+        projected.anyHasType("PLANESWALKER") shouldBe false
+        projected.anyHasKeyword(Keyword.FLYING) shouldBe false
+        val flier = creature("Bear").copy(baseKeywords = setOf(Keyword.FLYING))
+        board().updateEntity(bear) { it.with(flier) }.projectedState.anyHasKeyword(Keyword.FLYING) shouldBe true
+    }
 
     test("bookkeeping on permanents and players, priority and the stack keep the projection") {
         val before = board()

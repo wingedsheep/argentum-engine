@@ -140,7 +140,7 @@ class CastPermissionUtils(
      */
     private fun spellCastCapsBinding(state: GameState, playerId: EntityId): List<RestrictSpellsCastPerTurn> {
         val projected = state.projectedState
-        return state.getBattlefield().flatMap { entityId ->
+        return projected.staticAbilityHolders(state, cardRegistry).flatMap { entityId ->
             val container = state.getEntity(entityId) ?: return@flatMap emptyList()
             val cardDef = container.faceUpCardDefinition(cardRegistry) ?: return@flatMap emptyList()
             val caps = cardDef.liveStaticAbilities(state, entityId).filterIsInstance<RestrictSpellsCastPerTurn>()
@@ -422,7 +422,7 @@ class CastPermissionUtils(
             (applicable ?: mutableListOf<Pair<EntityId, PlayersCantCastSpells>>().also { applicable = it })
                 .add(sourceId to sa)
         }
-        for (permanentId in state.getBattlefield()) {
+        for (permanentId in projected.staticAbilityHolders(state, cardRegistry)) {
             val container = state.getEntity(permanentId) ?: continue
             if (container.has<FaceDownComponent>()) continue
             val cardDef = container.get<CardComponent>()
@@ -1668,7 +1668,7 @@ class CastPermissionUtils(
             return ability is GrantActivatedAbility && ability.recipientZone == zone
         }
         if (state.projectedState.liveStaticGrants.any { grantsInZone(it.ability) }) return true
-        return state.getBattlefield().any { id ->
+        return state.projectedState.staticAbilityHolders(state, cardRegistry).any { id ->
             val container = state.getEntity(id) ?: return@any false
             val card = container.get<CardComponent>() ?: return@any false
             val definition = cardRegistry.getCard(card.cardDefinitionId) ?: return@any false

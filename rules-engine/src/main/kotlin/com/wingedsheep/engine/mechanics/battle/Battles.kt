@@ -87,6 +87,7 @@ object Battles {
      * trigger (CR 704.5v), so the marker that bridged the gap before detection is no longer needed.
      */
     fun disarmDefeatTriggers(state: GameState): GameState {
+        if (!state.anyEntityHas<DefeatTriggerArmedComponent>()) return state
         var newState = state
         for (entityId in state.getBattlefield()) {
             if (state.getEntity(entityId)?.has<DefeatTriggerArmedComponent>() == true) {

@@ -56,6 +56,9 @@ internal class ComponentMap private constructor(
     fun sameExcept(other: ComponentMap, ignored: Set<Class<*>>): Boolean =
         holdsAllOf(other, ignored) && (types === other.types || other.holdsAllOf(this, ignored))
 
+    /** Whether this is known to have the same keys as [other]: true after replacing a component, never wrongly true. */
+    fun sameTypes(other: ComponentMap): Boolean = types === other.types
+
     private fun holdsAllOf(other: ComponentMap, ignored: Set<Class<*>>): Boolean {
         for (at in other.types.indices) {
             val type = other.types[at]

@@ -51,6 +51,7 @@ object TransformCopy {
         predicateEvaluator: PredicateEvaluator,
         events: List<GameEvent> = emptyList()
     ): ExecutionResult? {
+        if (!state.anyEntityHas<PendingTransformCopyComponent>()) return null
         val pending = state.getBattlefield().filter { state.getEntity(it)?.has<PendingTransformCopyComponent>() == true }
         if (pending.isEmpty()) return null
 

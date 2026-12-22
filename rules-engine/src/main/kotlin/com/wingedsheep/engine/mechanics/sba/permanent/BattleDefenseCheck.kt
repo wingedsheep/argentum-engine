@@ -42,6 +42,7 @@ class BattleDefenseCheck(private val zones: ZoneTransitionService) : StateBasedA
         passStartState: GameState,
         pendingTriggerSources: Set<com.wingedsheep.engine.state.ObjectRef>
     ): ExecutionResult {
+        if (!state.projectedState.anyHasType("BATTLE")) return ExecutionResult.success(state)
         var newState = state
         val events = mutableListOf<GameEvent>()
 
