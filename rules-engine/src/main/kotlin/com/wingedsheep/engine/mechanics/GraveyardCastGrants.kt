@@ -46,7 +46,7 @@ object GraveyardCastGrants {
         val judged by lazy(LazyThreadSafetyMode.NONE) {
             if (castAs == null) state else FlashTypeGrants.proposedFace(state, cardId, printed = null, castAs)
         }
-        return state.controlledActiveStaticAbilities(controllerId, cardRegistry, predicateEvaluator.conditions)
+        return state.controlledActiveStaticAbilities(controllerId, cardRegistry, predicateEvaluator.conditions) { it is T }
             .mapNotNull { (sourceId, ability) -> (ability as? T)?.let { sourceId to it } }
             .filter { (_, grant) -> yourTurn || !yourTurnOnly(grant) }
             .filterNot { (sourceId, _) -> state.projectedState.graveyardGrantFromLost(cardId, sourceId) }

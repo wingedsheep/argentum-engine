@@ -99,20 +99,16 @@ class ClientStateTransformer(
             // can name the card outright. A library also says where each known card sits, since a
             // partial list no longer carries positions.
             val isLibrary = zoneKey.zoneType == Zone.LIBRARY
-            val knownIndices = if (isZoneVisible) {
-                entityIds.indices.toList()
-            } else {
-                entityIds.indices.filter { index ->
-                    visibility.isCardIdentityVisibleTo(
-                        state,
-                        zoneKey,
-                        entityIds[index],
-                        viewingPlayerId,
-                        isSpectator,
-                    )
+            val knownIndices = if (isLibrary) mutableListOf<Int>() else null
+            val cardsWithDetails = if (isZoneVisible) entityIds else buildList {
+                for (index in entityIds.indices) {
+                    val entityId = entityIds[index]
+                    if (visibility.isCardIdentityVisibleTo(state, zoneKey, entityId, viewingPlayerId, isSpectator)) {
+                        add(entityId)
+                        knownIndices?.add(index)
+                    }
                 }
             }
-            val cardsWithDetails = knownIndices.map { entityIds[it] }
 
             zones.add(
                 ClientZone(
@@ -120,7 +116,7 @@ class ClientStateTransformer(
                     cardIds = cardsWithDetails,
                     size = entityIds.size,
                     isVisible = isZoneVisible || cardsWithDetails.isNotEmpty() || isLibrary,
-                    positions = if (isLibrary) knownIndices else null
+                    positions = knownIndices
                 )
             )
 

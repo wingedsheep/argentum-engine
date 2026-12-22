@@ -43,15 +43,19 @@ fun GameState.controlledLiveStaticAbilities(
  * permanent: the wrapped ability while the condition holds, nothing while it doesn't. For grant scans
  * that match on a static's type, where a still-wrapped grant (`staticAbility { condition = … }`)
  * would otherwise never match and be silently inert.
+ *
+ * [wanted] names the statics the scan is after, so that only their conditions are evaluated.
  */
 fun GameState.controlledActiveStaticAbilities(
     playerId: EntityId,
     cardRegistry: com.wingedsheep.engine.registry.CardRegistry,
     conditionEvaluator: ConditionEvaluator,
+    wanted: (StaticAbility) -> Boolean,
 ): Sequence<Pair<EntityId, StaticAbility>> =
     controlledLiveStaticAbilities(playerId, cardRegistry).mapNotNull { (sourceId, ability) ->
         when {
-            ability !is ConditionalStaticAbility -> sourceId to ability
+            ability !is ConditionalStaticAbility -> if (wanted(ability)) sourceId to ability else null
+            !wanted(ability.ability) -> null
             conditionEvaluator.evaluate(this, ability.condition, EffectContext(sourceId = sourceId, controllerId = playerId)) ->
                 sourceId to ability.ability
             else -> null

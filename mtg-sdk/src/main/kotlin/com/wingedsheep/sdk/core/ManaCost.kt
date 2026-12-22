@@ -483,7 +483,10 @@ data class ManaCost(val symbols: List<ManaSymbol>) {
         return (1 until n).fold(this) { acc, _ -> acc + this }
     }
 
-    override fun toString(): String = symbols.joinToString("")
+    /** The rendered cost, kept because every view and mana-ability offer prints the same few costs again. */
+    private var text: String? = null
+
+    override fun toString(): String = text ?: symbols.joinToString("").also { text = it }
 
     companion object {
         val ZERO = ManaCost(emptyList())

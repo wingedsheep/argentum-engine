@@ -3096,7 +3096,7 @@ class CastFromZoneEnumerator(
         val permissions = mutableListOf<GraveyardCastPermission>()
         // A grant behind a condition (Exploration Broodship's station 8+ threshold) counts only while
         // it holds. Kept in step with `CastZoneResolver.mayCastFromGraveyardGrantsWithSources`.
-        for ((permId, sa) in state.controlledActiveStaticAbilities(playerId, context.cardRegistry, context.conditionEvaluator)) {
+        for ((permId, sa) in state.controlledActiveStaticAbilities(playerId, context.cardRegistry, context.conditionEvaluator) { it is MayCastFromGraveyard }) {
             if (sa is MayCastFromGraveyard && !grantIsSpent(permId, sa)) {
                 permissions.add(GraveyardCastPermission(sa, permId, scopedCardId = null))
             }

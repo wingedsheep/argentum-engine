@@ -69,11 +69,13 @@ internal class CardActiveEffectsProjector(
         effects += graveyardAbilityLossBadges(state, entityId)
         effects += textReplacementBadges(state, entityId)
         effects += outgoingDamageDoublerBadges(state, entityId)
-        effects += floatingEffectBadges(state, entityId, projectedState)
-        effects += temporaryEffectBadges(state, entityId)
-        effects += damageShieldBadges(state, entityId)
-        effects += sourceShieldBadges(state, entityId)
-        effects += redirectRecipientBadges(state, entityId)
+        if (state.floatingEffects.isNotEmpty()) {
+            effects += floatingEffectBadges(state, entityId, projectedState)
+            effects += temporaryEffectBadges(state, entityId)
+            effects += damageShieldBadges(state, entityId)
+            effects += sourceShieldBadges(state, entityId)
+            effects += redirectRecipientBadges(state, entityId)
+        }
         effects += combatRequirementBadges(state, entityId)
         // Check for triggered ability condition indicators (intervening-if progress)
         if (!state.projectedState.hasLostAbilitiesInGraveyard(entityId)) {
@@ -1305,6 +1307,8 @@ internal class CardActiveEffectsProjector(
     }
 }
 
+private val CREATURE_TYPE_COUNT = Subtype.ALL_CREATURE_TYPES.toSet().size
+
 /**
  * Whether [subtypes] covers every creature type — printed changeling, granted changeling, or an
  * "is all creature types" static (Undercover Skrull, Stalactite Dagger). Two places need the
@@ -1312,7 +1316,7 @@ internal class CardActiveEffectsProjector(
  * than rendering ~150 entries, and the badge builder substitutes a single "All types" badge.
  */
 internal fun hasEveryCreatureType(subtypes: Collection<String>): Boolean {
-    if (subtypes.isEmpty()) return false
+    if (subtypes.size < CREATURE_TYPE_COUNT) return false
     // Hash once: one caller hands us a List, and a linear `in` per creature type would make
     // this ~150 scans of it on every card of every state transform.
     val lookup = if (subtypes is Set<String>) subtypes else subtypes.toSet()

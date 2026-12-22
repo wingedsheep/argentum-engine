@@ -51,7 +51,7 @@ object CyclingGrants {
         // Live statics only: a granter that lost its abilities or is face down grants nothing, a Class
         // level's grant counts once reached, and a `staticAbility { condition = … }` grant only while
         // its condition holds.
-        state.controlledActiveStaticAbilities(controllerId, cardRegistry, predicateEvaluator.conditions)
+        state.controlledActiveStaticAbilities(controllerId, cardRegistry, predicateEvaluator.conditions) { it is GrantCyclingToCardsInHand }
             .mapNotNull { (sourceId, ability) ->
                 (ability as? GrantCyclingToCardsInHand)?.let { HandGrant(sourceId, controllerId, it) }
             }
