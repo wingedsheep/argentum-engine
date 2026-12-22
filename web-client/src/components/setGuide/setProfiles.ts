@@ -202,6 +202,24 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Enemy-colour pairs', inPlay: 'Gold commons like Marsh Goblins and Scarwood Goblins reward unusual pairs such as black-red and red-green.' },
     ],
   },
+  VIS: {
+    tagline: 'Flanking punishes small blockers. Phasing opens a gap in the air every other turn.',
+    setting: 'As the war against Kaervek spreads across Jamuraa, a vision from Teferi brings old rivals together.',
+    gameplay: "A single Man-o'-War can tip a race by returning the only good blocker. Flanking lets even small Knights attack into larger creatures, and a phasing flier like Breezekeeper leaves the skies open every other turn. If both players dig in, combine Chimeras to build a threat that can break the stall.",
+    tips: [
+      'Block a flanker with another flanker to avoid the penalty. First strike alone will not save a one-toughness blocker.',
+      'When a big flier phases out, use that turn to attack. Phasing it back in will not trigger abilities that care about entering.',
+      'Leave a Plains untapped to return when you play Karoo. Other lands in this cycle need different land types.',
+    ],
+    tryIf: 'combat tricks, evasive attackers and timing your plays around phasing',
+    power: 2, speed: 3, complexity: 4,
+    themes: ['aggro', 'flyers', 'artifacts'],
+    mechanics: [
+      { name: 'Flanking', inPlay: 'Each blocker without flanking gets -1/-1 for the turn when it blocks a creature with flanking.' },
+      { name: 'Phasing', inPlay: 'A creature with phasing alternates between being in play and being treated as absent, keeping its counters and Auras.' },
+      { name: 'Chimeras', inPlay: 'Sacrifice one Chimera to put a +2/+2 counter on another and pass along flying, vigilance, trample or first strike.' },
+    ],
+  },
   FEM: {
     tagline: 'Every colour has its own small tribe, from Thallids to Thrulls. Low-powered, grindy games of weenies, slow token engines and sacrifice tricks, won by whoever gets more out of their tribe.',
     setting: 'Fallen Empires follows the collapse of Sarpadia, where each colour\'s civilisation is torn apart by the creatures it bred or ruled.',

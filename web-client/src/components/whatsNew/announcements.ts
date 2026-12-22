@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-vis',
+    date: '2026-12-22',
+    kind: 'set',
+    setCode: 'VIS',
+    title: 'Visions is complete',
+    body:
+      "Draft the second chapter of the Mirage block. Send flanking Knights into combat, wait for a flier to phase out, or combine your Chimeras into one enormous attacker.",
+    tryIf: 'old-school combat tricks and planning around phasing',
+  },
+  {
     id: 'set-fut',
     date: '2026-12-16',
     kind: 'set',
