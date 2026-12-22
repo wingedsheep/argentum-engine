@@ -223,6 +223,7 @@ Aether Channeler
 Aether Charge
 Aether Chaser
 Aether Figment
+Aether Flash
 Aether Gust
 Aether Helix
 Aether Herder
@@ -1205,6 +1206,7 @@ Atarka, World Render
 Atemsis, All-Seeing
 Athreos, God of Passage	polarity: PayOrSufferEffect
 Athreos, Shroud-Veiled	intent: AddCountersEffect; intent: MoveToZoneEffect; polarity: AddCountersEffect
+Atla Palani, Nest Tender
 Atlantean Cavalry
 Atlantis Attacks
 Atmosphere Surgeon
@@ -5357,6 +5359,7 @@ Din of the Fireherd
 Dina's Guidance
 Dina, Soul Steeper
 Dingus Egg
+Dinosaur Egg
 Dinosaur Hunter
 Dinosaur Stampede
 Dinotomaton
@@ -12241,6 +12244,7 @@ Liesa, Forgotten Archangel
 Lieutenant Commander Data
 Lieutenant Kirtar
 Life Chisel
+Life Finds a Way
 Life Goes On
 Life Insurance
 Life Matrix	polarity: AddCountersEffect
@@ -14367,6 +14371,7 @@ Nest of Scarabs
 Nested Ghoul
 Nested Shambler
 Nesting Bot
+Nesting Dragon
 Nesting Grounds
 Nesting Wurm
 Netcaster Spider
@@ -15770,6 +15775,7 @@ Planar Guide	intent: Pipeline(BattlefieldMatching→battlefield|exile)
 Planar Incision
 Planar Outburst
 Planar Portal
+Planet Killer
 Planetarium of Wan Shi Tong
 Planetary Annihilation
 Planetary Bombardment
