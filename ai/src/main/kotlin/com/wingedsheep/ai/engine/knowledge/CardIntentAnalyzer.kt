@@ -5038,6 +5038,10 @@ object CardIntentAnalyzer {
     fun damagesAPlayer(target: EffectTarget, requirements: List<TargetRequirement>): Boolean =
         namesAPlayer(target) || slotOf(target, requirements).let { it is TargetPlayer || it is TargetOpponent }
 
+    /** Whether [target] is "you", the ability's own controller: damage there is a price to rate, not a clock. */
+    fun hurtsItsController(target: EffectTarget): Boolean =
+        target == EffectTarget.Controller || target == EffectTarget.PlayerRef(Player.You)
+
     private fun namesAPlayer(target: EffectTarget): Boolean = when (target) {
         is EffectTarget.PlayerRef, is EffectTarget.ControllerOfPipelineTarget, EffectTarget.Controller, EffectTarget.TargetController,
         EffectTarget.ControllerOfTriggeringEntity, EffectTarget.ControllerOfDamageSource -> true

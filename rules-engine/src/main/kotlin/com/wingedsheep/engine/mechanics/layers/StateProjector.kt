@@ -547,8 +547,10 @@ class StateProjector {
         // after all other continuous effects (CR 613.11) — once every characteristic is settled, P/T
         // included — and a group that reads keywords or P/T is re-resolved here: Temur Charm's
         // "creatures with power 3 or less can't block this turn" and Rumbling Ruin's frozen count
-        // keep tracking power as counters and pumps change it. A locked CR 613.6 group keeps its
-        // frozen set.
+        // keep tracking power as counters and pumps change it. So does one that reads subtypes: a
+        // creature granted changeling gains the types with that keyword, after the group was first
+        // resolved, and is an Eye for Evil Eye of Urborg's "non-Eye creatures you control can't
+        // attack". A locked CR 613.6 group keeps its frozen set.
         //
         // A static ability's effect exists only while its source has the ability (CR 604.2): a
         // Craven Giant that lost all abilities can block, and so can a creature whose "can't
@@ -559,6 +561,7 @@ class StateProjector {
         fun withFinalSetResolved(effect: ContinuousEffect): ContinuousEffect {
             val filter = effect.affectsFilter ?: return effect
             if (!filterResolver.isAbilityDependentFilter(filter) &&
+                !filterResolver.isSubtypeDependentFilter(filter) &&
                 !filterResolver.isPowerToughnessDependentFilter(filter)) return effect
             return effect.copy(affectedEntities = lockAffected(effect,
                 filterResolver.resolveAffectedEntities(state, effect.sourceId, filter, projectedValues, effect.controllerId)))

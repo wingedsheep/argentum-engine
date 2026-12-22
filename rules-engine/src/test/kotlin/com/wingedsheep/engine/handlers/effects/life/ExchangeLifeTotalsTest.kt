@@ -101,6 +101,18 @@ class ExchangeLifeTotalsTest : FunSpec({
         result.state.lifeTotal(p[0]) shouldBe 20
         result.state.lifeTotal(p[1]) shouldBe 20
     }
+    test("a 'gains no life instead' replacement leaves the other player's loss standing") {
+        for (gainerIsController in listOf(true, false)) {
+            val (base, p) = boot()
+            val low = p[if (gainerIsController) 0 else 1]
+            val high = p[if (gainerIsController) 1 else 0]
+            val state = base.withLifeTotal(low, 5).withLifeTotal(high, 20)
+                .replacement(p[0], PreventLifeGain(EventPattern.LifeGainEvent(Player.Each), replacesOnly = true))
+            val result = exchange(state, p)
+            result.state.lifeTotal(low) shouldBe 5
+            result.state.lifeTotal(high) shouldBe 5
+        }
+    }
     test("equal totals and self exchange emit no events or draws") {
         val (state, p) = boot()
         exchange(state, p, draw = true).state shouldBe state

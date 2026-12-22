@@ -829,6 +829,9 @@ object LimitedCardRater {
                 // A toughness cost is not removal. Keep a modest penalty: survivors can pay it,
                 // but it makes the cantrip less broadly usable than a free draw.
                 -0.2
+            } else if (effect is DealDamageEffect && CardIntentAnalyzer.hurtsItsController(effect.target)) {
+                // "It deals 7 damage to you" (Liege of the Pit): a price, as "you lose 7 life" is.
+                -LIFE_LOSS_SCORE
             } else if (effect is DealDamageEffect && CardIntentAnalyzer.damagesAPlayer(effect.target, targets)) {
                 // "Deals 4 damage to target opponent" (Risk Factor), "3 damage to each opponent":
                 // life off a player, a clock like "target player loses 4 life", not an answer to a
@@ -896,6 +899,8 @@ object LimitedCardRater {
                 CardIntentAnalyzer.GraveyardMove.HATE -> TAG_VALUE.getValue(IntentTag.GRAVEYARD_HATE)
                 CardIntentAnalyzer.GraveyardMove.OWN_EXILE -> 0.0
                 null -> when {
+                // "When this creature dies, … Exile this card" (Cyclopean Giant): our own card, gone for good.
+                effect.destination == Zone.EXILE && effect.fromZone == Zone.GRAVEYARD && effect.target == EffectTarget.Self -> 0.0
                 // "Exile target creature you control" into a linked pile: a stash, worth a blink.
                 CardIntentAnalyzer.isOwnStash(effect, targets) -> 0.3
                 // "Return target permanent you control to its owner's hand": a save, not a bounce of theirs.
@@ -923,6 +928,18 @@ object LimitedCardRater {
                 ) 0.1 else tagValue(CardIntentAnalyzer.leafTags(effect))
             is ForceSacrificeEffect -> 1.2                  // edict
             is PutOnLibraryPositionOfChoiceEffect -> 1.0    // tuck
+
+            // "Destroy that creature at end of combat" (Gorgon Recluse, Thicket Basilisk): the creature it
+            // fought, answered. Discounted like a conditional: the opponent chooses whether to meet it.
+            is CreateDelayedTriggerEffect ->
+                if (EffectWalker.firedLeaves(effect).any {
+                        it is MoveToZoneEffect && it.byDestruction && it.target == EffectTarget.TriggeringEntity
+                    }
+                ) DESTROY_SCORE * 0.6 else tagValue(CardIntentAnalyzer.leafTags(effect))
+
+            // "Exchange life totals with target opponent" (Magus of the Mirror): from behind, a clock
+            // and a stabilizer in one swing — far more than the few points of life its tag stands for.
+            is ExchangeLifeTotalsEffect -> LIFE_EXCHANGE_SCORE
 
             // Damage — removal or reach
             is DealDamageEffect ->
@@ -1122,6 +1139,7 @@ object LimitedCardRater {
     /** A reveal-until mill: past a fixed mill's 0.4 cap only in depth, which Limited rarely cashes in. */
     private const val REVEAL_UNTIL_MILL_SCORE = 0.4
     private const val LIFE_LOSS_SCORE = 0.2
+    private const val LIFE_EXCHANGE_SCORE = 0.8
     private const val COMPOSITE_CAP = 2.5
     private const val MODAL_FLEXIBILITY = 0.2
     private const val PUMP_PER_STAT = 0.15
