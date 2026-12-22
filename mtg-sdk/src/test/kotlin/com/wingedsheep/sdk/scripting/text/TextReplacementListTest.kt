@@ -94,6 +94,7 @@ class TextReplacementListTest : FunSpec({
         group.applyTextReplacement(rewrite) shouldBe group.copy(entersWith = changed)
         replacement.applyTextReplacement(rewrite) shouldBe replacement.copy(characteristics = changed)
         changed.applyTextReplacement(rewrite) shouldBeSameInstanceAs changed
+        printed.copy(onlyIf = red).applyTextReplacement(rewrite) shouldBe changed.copy(onlyIf = blue)
         val assimilated = EntersWithCharacteristics.assimilated()
         val allTypes = object : TextReplacer by rewrite {
             override fun replaceSubtype(subtype: Subtype) = Subtype.ELF

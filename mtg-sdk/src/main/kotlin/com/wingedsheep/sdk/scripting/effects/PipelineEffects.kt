@@ -1610,6 +1610,9 @@ data class MoveCollectionEffect(
         require(auraHostFilter == null || attachTo == null) {
             "auraHostFilter narrows a chosen host; attachTo names the host outright — set one, not both"
         }
+        require(faceDown == null || entersWith?.onlyIf == null) {
+            "a face-down entry's characteristics are what the effect specifies (CR 708.2a); they take no onlyIf"
+        }
     }
 
     override val description: String = buildString {

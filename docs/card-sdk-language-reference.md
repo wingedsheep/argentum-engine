@@ -2410,7 +2410,7 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   Voyage**: `EntryCounter(PLUS_ONE_PLUS_ONE, count = voyage.amount)` after
   `storeNumber(countersOnSelf(VOYAGE))`; the exiled card's counters are gone once it leaves exile). A
   count of zero or less places none.
-- `EntersWithCharacteristics(addedCardTypes, addedSubtypes, addedColors, power?, toughness?, creatureSubtypes?)` — characteristics
+- `EntersWithCharacteristics(addedCardTypes, addedSubtypes, addedColors, power?, toughness?, creatureSubtypes?, onlyIf?)` — characteristics
   a card an effect puts onto the battlefield has **as it enters**, carried as `entersWith` on `MoveToZoneEffect`
   (also `Effects.PutOntoBattlefieldFromGraveyard(…, entersWith = …)`) and `MoveCollectionEffect` (pipeline
   `move` / `moveTracked`). Everything *adds* — "in addition to their other types" — and `power`/`toughness`
@@ -2436,6 +2436,11 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   (`move(gather(ChosenTargets), BATTLEFIELD, entersWith = creature(5, 5, "Elemental"))`).
   `creatureSubtypes` is the one axis that *replaces*: the card's creature types become exactly that set (non-creature
   subtypes stay; a changeling loses the rest too), applied before `addedSubtypes`.
+  `onlyIf` gates the whole rider on the card as it enters — "if it's a creature, it's a Zombie in addition to its other
+  creature types": `adding(Subtype.ZOMBIE, onlyIf = GameObjectFilter.Creature)` (**Lim-Dûl the Necromancer**; an animated
+  land that died returns as a plain land). Asked once, of the card as it would exist on the battlefield (CR 614.12) without
+  the rider and without the other cards entering at the same time — the same gate as `EntryCounter.onlyIf`. Not for a
+  face-down entry or `EntersAs`, which has its own `appliesTo` / `condition`.
 - `Effects.Assimilate(target, fromZone?)` — Star Trek's **assimilate**: "put it onto the battlefield under your control with a
   +1/+1 counter. It's a Borg artifact creature and loses all other creature types." A move to the battlefield under the
   effect's controller with a +1/+1 entry counter and `EntersWithCharacteristics.assimilated()` (adds artifact + creature,
