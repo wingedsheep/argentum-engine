@@ -53,6 +53,7 @@ services:
       - ACCOUNTS_DB_PASSWORD=${ACCOUNTS_DB_PASSWORD:-argentum}
       - ACCOUNTS_AUTH_SECRET=${ACCOUNTS_AUTH_SECRET:-}
       - APP_BASE_URL=${APP_BASE_URL:-https://${APP_DOMAIN}}
+      - ACCOUNTS_LINK_ORIGINS=${ACCOUNTS_LINK_ORIGINS:-}
       - ACCOUNTS_FROM_EMAIL=${ACCOUNTS_FROM_EMAIL:-no-reply@wingedsheep.com}
       - MAIL_HOST=${MAIL_HOST:-smtp.mailgun.org}
       # 2525 by default — many hosts block outbound 25/465/587; Mailgun also listens on 2525.
