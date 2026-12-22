@@ -26,10 +26,9 @@ import com.wingedsheep.sdk.scripting.CardNamePool
  */
 class CardRegistry(private val parent: CardRegistry? = null) {
     private val cardsByName = mutableMapOf<String, CardDefinition>()
-    // Secondary index: "CardName#CollectorNumber" -> CardDefinition (for variants like basic lands)
-    private val cardsByNameAndNumber = mutableMapOf<String, CardDefinition>()
-    // Both of the above in one map, a variant key winning over an equal name: [getCard] is asked for
-    // every permanent by every battlefield scan, so it gets by with a single lookup.
+    // Every name plus every "CardName#CollectorNumber" variant key (basic lands and the like), a
+    // variant key winning over an equal name: [getCard] is asked for every permanent by every
+    // battlefield scan, so it gets by with a single lookup.
     private val lookup = HashMap<String, CardDefinition>()
     // The same variants grouped by plain name, in registration order, so [getCardsByName] is a
     // lookup rather than a scan of every variant key — called once per name while the server
@@ -62,7 +61,6 @@ class CardRegistry(private val parent: CardRegistry? = null) {
             } else {
                 "${card.name}#$collectorNumber"
             }
-            cardsByNameAndNumber[key] = card
             lookup[key] = card
             variantsByName.getOrPut(card.name) { mutableMapOf() }[key] = card
         }
@@ -88,8 +86,11 @@ class CardRegistry(private val parent: CardRegistry? = null) {
 
     private fun registerName(name: String, card: CardDefinition) {
         cardsByName[name] = card
-        if (name !in cardsByNameAndNumber) lookup[name] = card
+        if (!isVariantKey(name)) lookup[name] = card
     }
+
+    private fun isVariantKey(name: String): Boolean =
+        '#' in name && variantsByName[name.substringBeforeLast('#')]?.containsKey(name) == true
 
     /**
      * Register multiple card definitions.
@@ -235,7 +236,6 @@ class CardRegistry(private val parent: CardRegistry? = null) {
      */
     fun clear() {
         cardsByName.clear()
-        cardsByNameAndNumber.clear()
         lookup.clear()
         variantsByName.clear()
         backFaceToFrontFace.clear()
