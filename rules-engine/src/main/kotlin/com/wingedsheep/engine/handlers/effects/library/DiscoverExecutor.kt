@@ -65,7 +65,8 @@ class DiscoverExecutor(
         context: EffectContext
     ): EffectResult {
         val controllerId = context.controllerId
-        val threshold = amountEvaluator.evaluate(state, effect.amount, context)
+        // A negative N (the toughness of a creature that died to -X/-X) counts as 0 (CR 107.1b).
+        val threshold = amountEvaluator.evaluate(state, effect.amount, context).coerceAtLeast(0)
 
         var currentState = state
         val allEvents = mutableListOf<EngineGameEvent>()
