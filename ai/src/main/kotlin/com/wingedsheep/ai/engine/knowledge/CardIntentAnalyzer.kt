@@ -1150,7 +1150,14 @@ object CardIntentAnalyzer {
                     val slot = slots.singleOrNull()
                         ?: slots.filterNot { TargetPolarityAnalyzer.isOwnSide(requirements[it]) }.singleOrNull()
                     val zone = (leaf.destination as? CardDestination.ToZone)?.zone
-                    if (slot != null && zone != null && TargetPolarityAnalyzer.removesChosenTargets(leaf, effect)) {
+                    // A destroy pipeline may gather a single target to retain its controller or
+                    // power for a later payoff (Kaervek's Purge). It still removes that target.
+                    val destroysTrackedTarget = slot != null && leaf.moveType == MoveType.Destroy &&
+                        TargetPolarityAnalyzer.pipelineRemovals(effect, requirements)
+                            .any { (index, move) -> index == slot && move == leaf }
+                    if (slot != null && zone != null &&
+                        (destroysTrackedTarget || TargetPolarityAnalyzer.removesChosenTargets(leaf, effect))
+                    ) {
                         readingLeaves(
                             MoveToZoneEffect(
                                 target = EffectTarget.ContextTarget(slot),
@@ -2833,6 +2840,31 @@ object CardIntentAnalyzer {
         }
     }
 
+    /** In the body of a player loop, “you” is the visited player, including a chosen target. */
+    internal fun visitedPlayerDiscardsIndividually(root: Effect): Boolean {
+        val leaves = gateInteriorLeaves(root)
+        val theirHand = leaves.filterIsInstance<GatherCardsEffect>().mapNotNullTo(HashSet()) { gather ->
+            val source = gather.source as? CardSource.FromZone
+            gather.storeAs.takeIf { source?.zone == Zone.HAND && source.player == Player.You }
+        }
+        if (theirHand.isEmpty()) return false
+        expandDerivedCollections(leaves, theirHand)
+        // Sirocco offers a separate life payment for every matching card. The discard
+        // branch gathers that iteration's card rather than moving the entire hand at once.
+        for (loop in leaves.filterIsInstance<ForEachEffect>()) {
+            val collection = (loop.space as? IterationSpace.Collection)?.collection ?: continue
+            if (collection !in theirHand) continue
+            val body = gateInteriorLeaves(loop.body)
+            val individual = body.filterIsInstance<GatherCardsEffect>()
+                .filter { (it.source as? CardSource.Entity)?.entity == EffectTarget.IterationEntity }
+                .map { it.storeAs }
+            if (body.any { it is MoveCollectionEffect && it.from in individual && it.moveType == MoveType.Discard }) {
+                return true
+            }
+        }
+        return false
+    }
+
     /**
      * "Target player discards two cards" (Mind Rot), "each opponent discards a card" (Rank Rat),
      * "target opponent reveals their hand; you choose a nonland card from it; exile that card"
@@ -4425,6 +4457,8 @@ object CardIntentAnalyzer {
                 space is IterationSpace.Players -> (if (runsForYou(space.players)) inner else otherPlayersIterationTags(effect.body, space.players, inner)) +
                     destroyAll(effect.body, eachPlayer = space.players).tags +
                     handDisruptionTags(effect.body, eachPlayer = space.players) +
+                    (if ((space.players == Player.TargetPlayer || space.players == Player.TargetOpponent) &&
+                        visitedPlayerDiscardsIndividually(effect.body)) setOf(IntentTag.DISCARD) else emptySet()) +
                     discardPunisherTags(effect.body, eachPlayer = space.players) +
                     graveyardExileTags(effect.body, eachPlayer = space.players) +
                     revealUntilMillTags(effect.body, eachPlayer = space.players) +

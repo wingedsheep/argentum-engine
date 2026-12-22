@@ -174,6 +174,7 @@ import com.wingedsheep.sdk.scripting.effects.GrantFlashbackEffect
 import com.wingedsheep.sdk.scripting.effects.GrantActivatedAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.GrantTriggeredAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.MarkExileOnDeathEffect
+import com.wingedsheep.sdk.scripting.effects.BecomeBlockedEffect
 import com.wingedsheep.sdk.scripting.effects.MustBeBlockedEffect
 import com.wingedsheep.sdk.scripting.effects.MarkMustAttackEffect
 import com.wingedsheep.sdk.scripting.effects.MustAttackGroupEffect
@@ -1053,6 +1054,7 @@ object TargetPolarityAnalyzer {
             if (players != Player.TargetPlayer && players != Player.TargetOpponent) continue
             val slot = requirements.indices.filter { requirements[it] is TargetPlayer || requirements[it] is TargetOpponent }.singleOrNull() ?: continue
             if (perSlot[slot].isEmpty() && (CardIntentAnalyzer.visitedPlayerLosesLife(each.body) ||
+                    CardIntentAnalyzer.visitedPlayerDiscardsIndividually(each.body) ||
                     CardIntentAnalyzer.visitedPlayerArmsTheirAttackers(each.body))
             ) perSlot[slot] += TargetPolarity.HARMFUL
         }
@@ -2785,6 +2787,8 @@ object TargetPolarityAnalyzer {
             // teammates. Neither the one-blocker nor the all-blockers form fixes a target side;
             // keep both sides available to simulation, including beside a pump (Emergent Growth).
             is MustBeBlockedEffect -> leaf.target to TargetPolarity.FLEXIBLE
+            // Making an unblocked attacker blocked stops it hitting the defender (Dazzling Beauty).
+            is BecomeBlockedEffect -> leaf.attacker to TargetPolarity.HARMFUL
             // "Remove target attacking or blocking creature from combat" (Hollowhenge Spirit,
             // Reconnaissance, Gustcloak Sentinel's kin): an opposing attacker that deals no damage,
             // or a blocker pulled off our attacker — but also our own blocked attacker or doomed
@@ -3961,6 +3965,14 @@ object TargetPolarityAnalyzer {
             .filter { leaf ->
                 classify(leaf, definitions).any { (target, polarity) -> target in HOST_TARGETS && polarity == TargetPolarity.HARMFUL }
             }
+        // Consuming Ferocity grows the host before a counter threshold destroys it.
+        // Both hosts are plausible: rush with ours or put a clock on an opposing creature.
+        val growsThenDestroys = card.script.triggeredAbilities.any { trigger ->
+            val effects = CardIntentAnalyzer.gateInteriorLeaves(trigger.effect)
+            effects.any { it is AddCountersEffect && it.target in HOST_TARGETS && (it.counterType.ptDelta?.first ?: 0) > 0 } &&
+                effects.any { it is MoveToZoneEffect && it.target in HOST_TARGETS && it.byDestruction }
+        }
+        if (growsThenDestroys && harmful.all { it is MoveToZoneEffect || it is CantBeRegeneratedEffect }) return true
         return harmful.isNotEmpty() && harmful.all { leaf ->
             leaf is DealDamageEffect || (leaf is AddCountersEffect && (leaf.counterType.ptDelta?.second ?: 0) < 0)
         }
