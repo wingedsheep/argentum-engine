@@ -1822,6 +1822,638 @@ class TriggerDetector(
         return result
     }
 
+    // Per-ability halves of [detectTriggersForEvent], kept out of its body so it stays below HotSpot's
+    // 8000-byte limit for JIT compilation (see MethodSizeTest).
+
+    /** Adds the pending trigger(s) of an [ability] that [event] is already known to have matched. */
+    private fun addMatchedTriggers(
+        state: GameState,
+        projected: ProjectedState,
+        event: EngineGameEvent,
+        entry: TriggerIndex.IndexedEntity,
+        ability: TriggeredAbility,
+        samePlayerDrawsLaterInBatch: Int,
+        triggers: MutableList<PendingTrigger>,
+    ) {
+        val entityId = entry.entityId
+        val cardComponent = entry.cardComponent
+        val controllerId = entry.controllerId
+        // A disjunctive trigger (`Triggers.or`) expands like the atom this event matched: "whenever a
+        // creature you control attacks or enters attacking" (Arni Metalbrow) fires once per attacker,
+        // with that attacker as the triggering entity, exactly as its bare `attacks()` atom would.
+        val trigger = matcher.matchedAtom(ability.trigger, ability.binding, event, entityId, controllerId, state)
+        if (!addCombatFanOutTriggers(state, projected, event, entry, ability, trigger, triggers)) {
+            addNonCombatTriggers(state, projected, event, entry, ability, trigger, samePlayerDrawsLaterInBatch, triggers)
+        }
+    }
+
+    /**
+     * The attack / block shapes that fan out per creature in the declaration. Returns whether
+     * [trigger] was one of them, even if it added nothing.
+     */
+    private fun addCombatFanOutTriggers(
+        state: GameState,
+        projected: ProjectedState,
+        event: EngineGameEvent,
+        entry: TriggerIndex.IndexedEntity,
+        ability: TriggeredAbility,
+        trigger: EventPattern,
+        triggers: MutableList<PendingTrigger>,
+    ): Boolean {
+        val entityId = entry.entityId
+        val cardComponent = entry.cardComponent
+        val controllerId = entry.controllerId
+        // For "whenever a creature attacks" (AttackEvent with ANY binding),
+        // create one trigger per attacking creature (Rule 603.2c)
+        // "Whenever another creature attacks" (OTHER) expands the same way, minus the source.
+        if (trigger is EventPattern.AttackEvent &&
+            (ability.binding == TriggerBinding.ANY || ability.binding == TriggerBinding.OTHER) &&
+            event is AttackersDeclaredEvent) {
+            for (attackerId in matcher.matchingAttackers(
+                trigger, ability.binding, event, entityId, controllerId, state
+            )) {
+                triggers.add(
+                    PendingTrigger(
+                        ability = ability,
+                        sourceId = entityId,
+                        sourceName = cardComponent.name,
+                        controllerId = controllerId,
+                        triggerContext = TriggerContext(triggeringEntityId = attackerId)
+                    )
+                )
+            }
+        }
+        // For "whenever a creature you control becomes blocked" (BecomesBlockedEvent with ANY binding),
+        // create one trigger per blocked creature controlled by the ability's controller.
+        // If a filter is set (e.g., "whenever a Beast becomes blocked"), match any blocked
+        // creature matching the filter regardless of controller.
+        // "Whenever another Goblin you control becomes blocked" (OTHER, Ib Halfheart) expands
+        // the same way, minus the source.
+        else if (trigger is EventPattern.BecomesBlockedEvent &&
+            (ability.binding == TriggerBinding.ANY || ability.binding == TriggerBinding.OTHER) &&
+            event is com.wingedsheep.engine.core.BlockingRelationshipsEvent) {
+            val creatureFilter = trigger.filter
+            val blockedAttackers = event.newlyBlockedAttackers
+            for (attackerId in blockedAttackers) {
+                if (ability.binding == TriggerBinding.OTHER && attackerId == entityId) continue
+                if (creatureFilter != null) {
+                    // Filtered trigger: match any creature matching the filter (any controller)
+                    if (predicateEvaluator.matches(state, projected, attackerId, creatureFilter, PredicateContext(controllerId = controllerId, sourceId = entityId))) {
+                        triggers.add(
+                            PendingTrigger(
+                                ability = ability,
+                                sourceId = entityId,
+                                sourceName = cardComponent.name,
+                                controllerId = controllerId,
+                                triggerContext = TriggerContext(triggeringEntityId = attackerId)
+                            )
+                        )
+                    }
+                } else {
+                    // Unfiltered trigger: only creatures controlled by the ability's controller
+                    val attackerController = projected.getController(attackerId)
+                    if (attackerController == controllerId) {
+                        triggers.add(
+                            PendingTrigger(
+                                ability = ability,
+                                sourceId = entityId,
+                                sourceName = cardComponent.name,
+                                controllerId = controllerId,
+                                triggerContext = TriggerContext(triggeringEntityId = attackerId)
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        // For "whenever a creature [you control] blocks" (BlockEvent with ANY binding),
+        // create one trigger per matching blocker.
+        else if (trigger is EventPattern.BlockEvent && ability.binding == TriggerBinding.ANY &&
+            event is com.wingedsheep.engine.core.BlockingRelationshipsEvent) {
+            val blockTrigger = trigger
+            val blockFilter = blockTrigger.filter
+            // "one or more … block" (batch): a block declaration is one simultaneous
+            // event, so fire once if any declared blocker matches, and never on a
+            // declaration with no matching blocker (CR 603.2c). No single blocker is
+            // "the" triggering creature. With several defending players each declares
+            // in turn (CR 802.4), but the step's blocks are still one "creatures block"
+            // — so a matching creature already blocking from an earlier declaration
+            // means this ability has already triggered this step.
+            val blockerIds = if (!blockTrigger.batch) event.newBlockers else {
+                val blockerMatches = { blockerId: EntityId ->
+                    blockFilter == null || predicateEvaluator.matches(
+                        state, projected, blockerId, blockFilter,
+                        PredicateContext(controllerId = controllerId, sourceId = entityId)
+                    )
+                }
+                val alreadyTriggered = state.getBattlefield().any { id ->
+                    id !in event.blockers &&
+                        state.getEntity(id)?.has<BlockingComponent>() == true &&
+                        blockerMatches(id)
+                }
+                if ((event is com.wingedsheep.engine.core.BlocksCreatedEvent || !alreadyTriggered) && event.newBlockers.any(blockerMatches)) {
+                    triggers.add(
+                        PendingTrigger(
+                            ability = ability,
+                            sourceId = entityId,
+                            sourceName = cardComponent.name,
+                            controllerId = controllerId,
+                            triggerContext = TriggerContext()
+                        )
+                    )
+                }
+                emptySet()
+            }
+            for (blockerId in blockerIds) {
+                if (blockFilter != null) {
+                    if (predicateEvaluator.matches(
+                            state, projected, blockerId, blockFilter,
+                            PredicateContext(controllerId = controllerId, sourceId = entityId)
+                        )) {
+                        triggers.add(
+                            PendingTrigger(
+                                ability = ability,
+                                sourceId = entityId,
+                                sourceName = cardComponent.name,
+                                controllerId = controllerId,
+                                triggerContext = TriggerContext(triggeringEntityId = blockerId)
+                            )
+                        )
+                    }
+                } else {
+                    triggers.add(
+                        PendingTrigger(
+                            ability = ability,
+                            sourceId = entityId,
+                            sourceName = cardComponent.name,
+                            controllerId = controllerId,
+                            triggerContext = TriggerContext(triggeringEntityId = blockerId)
+                        )
+                    )
+                }
+            }
+        }
+        // For "whenever this creature blocks a [filter]" (BlockEvent with SELF binding +
+        // attackerFilter), create one trigger per blocked attacker matching the filter.
+        // triggeringEntityId = the blocked attacker. Skystinger pattern. Under ATTACHED
+        // ("whenever equipped creature blocks a creature", Shield of the Righteous) the
+        // blocker is the host, but the trigger's source stays the attachment.
+        else if (trigger is EventPattern.BlockEvent &&
+            (ability.binding == TriggerBinding.SELF || ability.binding == TriggerBinding.ATTACHED) &&
+            trigger.attackerFilter != null &&
+            event is com.wingedsheep.engine.core.BlockingRelationshipsEvent) {
+            val attackerFilter = trigger.attackerFilter!!
+            val blockerId = if (ability.binding == TriggerBinding.ATTACHED) {
+                state.getEntity(entityId)
+                    ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
+                    ?.targetId ?: return true
+            } else entityId
+            // CR 509.3b: a creature put onto the battlefield blocking never "blocks a creature".
+            val blockedAttackerIds = if (blockerId in event.enteredBlockers) emptyList()
+                else event.blockers[blockerId] ?: emptyList()
+            for (attackerId in blockedAttackerIds) {
+                if (predicateEvaluator.matches(
+                        state, projected, attackerId, attackerFilter,
+                        PredicateContext(controllerId = controllerId, sourceId = entityId)
+                    )) {
+                    triggers.add(
+                        PendingTrigger(
+                            ability = ability,
+                            sourceId = entityId,
+                            sourceName = cardComponent.name,
+                            controllerId = controllerId,
+                            triggerContext = TriggerContext(triggeringEntityId = attackerId)
+                        )
+                    )
+                }
+            }
+        }
+        // "Whenever this creature becomes blocked[ by ...]" (BecomesBlockedEvent, SELF/ATTACHED).
+        // Two shapes that differ in firing count:
+        //   - Unfiltered ("becomes blocked"): becoming blocked is a single event no
+        //     matter how many creatures block, so fire exactly ONCE with the combat creature as
+        //     the triggering entity. This keeps blocker-count payoffs correct (Rampage:
+        //     +N/+N for each creature blocking it beyond the first) and avoids prompting
+        //     "may" abilities once per blocker (Gustcloak).
+        //   - Filtered ("becomes blocked by a creature matching [filter]"): fire once per
+        //     matching blocker, with triggeringEntityId = the blocker, so effects targeting
+        //     the triggering entity resolve to that blocker (Flanking gives each -1/-1).
+        else if (trigger is EventPattern.BecomesBlockedEvent &&
+            (ability.binding == TriggerBinding.SELF || ability.binding == TriggerBinding.ATTACHED) &&
+            event is com.wingedsheep.engine.core.BlockingRelationshipsEvent) {
+            val combatCreatureId = if (ability.binding == TriggerBinding.ATTACHED) {
+                state.getEntity(entityId)
+                    ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
+                    ?.targetId ?: return true
+            } else entityId
+            val blockerFilter = trigger.filter
+            if (blockerFilter == null) {
+                val isBlocked = combatCreatureId in event.newlyBlockedAttackers
+                if (isBlocked) {
+                    triggers.add(
+                        PendingTrigger(
+                            ability = ability,
+                            sourceId = entityId,
+                            sourceName = cardComponent.name,
+                            controllerId = controllerId,
+                            triggerContext = TriggerContext(triggeringEntityId = combatCreatureId)
+                        )
+                    )
+                }
+            } else {
+                // CR 509.3f: the blocker's characteristics are read as it becomes a
+                // blocking creature, i.e. now.
+                val matchingBlockers = event.blockers.entries
+                    .filter { (blockerId, attackerIds) ->
+                        attackerIds.contains(combatCreatureId) && predicateEvaluator.matches(
+                            state, projected, blockerId, blockerFilter,
+                            PredicateContext(controllerId = controllerId, sourceId = entityId)
+                        )
+                    }
+                    .map { it.key }
+                // "by one or more [filter] creatures" (CR 509.3e): one trigger for the
+                // whole event, about the blocked creature, capturing every matching blocker.
+                val firingBlockers = if (trigger.oncePerCombat) matchingBlockers.take(1) else matchingBlockers
+                val capturedBlockers = matchingBlockers.takeIf { trigger.oncePerCombat }
+                for (blockerId in firingBlockers) {
+                    triggers.add(
+                        PendingTrigger(
+                            ability = ability,
+                            sourceId = entityId,
+                            sourceName = cardComponent.name,
+                            controllerId = controllerId,
+                            triggerContext = TriggerContext(
+                                triggeringEntityId = if (trigger.oncePerCombat) combatCreatureId else blockerId,
+                                capturedEntityIds = capturedBlockers,
+                                capturedObjects = capturedBlockers?.mapNotNull { state.objectRef(it) }
+                            )
+                        )
+                    )
+                }
+            }
+        }
+        // For "blocks or becomes blocked by [filter]" (BlocksOrBecomesBlockedByEvent),
+        // check both blocking and being-blocked relationships and create one trigger per
+        // matching partner. Supports SELF binding (the creature itself) and ATTACHED
+        // binding (an Equipment/Aura whose equipped/enchanted creature is in combat —
+        // Barrow-Blade); for ATTACHED the combat relationships are read against the
+        // attached creature, but the trigger's source stays the equipment.
+        else if (trigger is EventPattern.BlocksOrBecomesBlockedByEvent &&
+            (ability.binding == TriggerBinding.SELF || ability.binding == TriggerBinding.ATTACHED) &&
+            event is com.wingedsheep.engine.core.BlockingRelationshipsEvent) {
+            val combatCreatureId: EntityId? = if (ability.binding == TriggerBinding.ATTACHED) {
+                state.getEntity(entityId)
+                    ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
+                    ?.targetId
+            } else entityId
+            val partners = mutableListOf<EntityId>()
+
+            if (combatCreatureId != null) {
+                // Case 1: combat creature is a blocker — partners are the attackers it blocks
+                // (none if it was put onto the battlefield blocking — CR 509.4)
+                val blockedAttackerIds = event.blockers[combatCreatureId]
+                    .takeIf { combatCreatureId !in event.enteredBlockers }
+                if (blockedAttackerIds != null) {
+                    partners.addAll(blockedAttackerIds)
+                }
+
+                // Case 2: combat creature is an attacker — partners are blockers blocking it
+                for ((blockerId, attackerIds) in event.blockers) {
+                    if (attackerIds.contains(combatCreatureId)) {
+                        partners.add(blockerId)
+                    }
+                }
+            }
+
+            val matchingPartners = partners.distinct().filter { partnerId ->
+                val partnerFilter = trigger.partnerFilter
+                partnerFilter == null || predicateEvaluator.matches(
+                    state, projected, partnerId, partnerFilter,
+                    PredicateContext(controllerId = controllerId, sourceId = entityId)
+                )
+            }
+            // "…blocks or becomes blocked *by* [filter]" is once per matching partner
+            // (Corrosive Ooze). The partner-less wording "…blocks or becomes blocked"
+            // is a single trigger however many creatures it is paired with (Spitting
+            // Slug), so collapse to the first matching partner — it still binds an "it".
+            // The single trigger also captures every matching partner under the
+            // trigger's captured collection — "you may exile one of those creatures"
+            // (Godsend) chooses among them at resolution, untargeted. A per-partner
+            // trigger captures its pair — "destroy both creatures" (Dead-Iron Sledge)
+            // names the creature equipped as it triggered, wherever the Equipment is now.
+            val firingPartners =
+                if (trigger.oncePerCombat) matchingPartners.take(1) else matchingPartners
+            for (partnerId in firingPartners) {
+                val captured = if (trigger.oncePerCombat) matchingPartners
+                    else listOfNotNull(combatCreatureId, partnerId)
+                triggers.add(
+                    PendingTrigger(
+                        ability = ability,
+                        sourceId = entityId,
+                        sourceName = cardComponent.name,
+                        controllerId = controllerId,
+                        triggerContext = TriggerContext(
+                            triggeringEntityId = partnerId,
+                            capturedEntityIds = captured,
+                            capturedObjects = captured.mapNotNull { state.objectRef(it) }
+                        )
+                    )
+                )
+            }
+        }
+        // "Whenever a Rogue you control attacks and isn't blocked, it gets +2/+1" (Stinkdrinker
+        // Bandit): ANY / OTHER fan out one trigger per matching unblocked attacker (CR 603.2c),
+        // that attacker being the triggering entity.
+        else if (trigger is EventPattern.BecomesUnblockedEvent &&
+            (ability.binding == TriggerBinding.ANY || ability.binding == TriggerBinding.OTHER) &&
+            event is com.wingedsheep.engine.core.BlockersDeclaredEvent) {
+            for (attackerId in matcher.unblockedAttackersMatching(
+                trigger, ability.binding, event, entityId, controllerId, state
+            )) {
+                triggers.add(
+                    PendingTrigger(
+                        ability = ability,
+                        sourceId = entityId,
+                        sourceName = cardComponent.name,
+                        controllerId = controllerId,
+                        triggerContext = TriggerContext(triggeringEntityId = attackerId)
+                    )
+                )
+            }
+        }
+        // "Whenever enchanted/equipped creature attacks and isn't blocked"
+        // (Farrel's Mantle). BecomesUnblockedEvent piggybacks on BlockersDeclaredEvent
+        // and its condition is a *negative* over the whole block map — "no blocker
+        // lists this attacker" — which the per-entity AttachmentTriggerDetector path
+        // cannot express, so ATTACHED is resolved here alongside the sibling
+        // BlocksOrBecomesBlockedBy case. The combat relationships are read against the
+        // enchanted creature; the trigger's source stays the Aura/Equipment, and the
+        // triggering entity is the attacker so "it"/"its controller" bind to it.
+        else if (trigger is EventPattern.BecomesUnblockedEvent &&
+            ability.binding == TriggerBinding.ATTACHED &&
+            event is com.wingedsheep.engine.core.BlockersDeclaredEvent) {
+            val attachedCreatureId = state.getEntity(entityId)
+                ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
+                ?.targetId
+            if (attachedCreatureId != null && matcher.isUnblockedBy(event, attachedCreatureId, state)) {
+                triggers.add(
+                    PendingTrigger(
+                        ability = ability,
+                        sourceId = entityId,
+                        sourceName = cardComponent.name,
+                        controllerId = controllerId,
+                        triggerContext = TriggerContext(triggeringEntityId = attachedCreatureId)
+                    )
+                )
+            }
+        }
+        else return false
+        return true
+    }
+
+    private fun addNonCombatTriggers(
+        state: GameState,
+        projected: ProjectedState,
+        event: EngineGameEvent,
+        entry: TriggerIndex.IndexedEntity,
+        ability: TriggeredAbility,
+        trigger: EventPattern,
+        samePlayerDrawsLaterInBatch: Int,
+        triggers: MutableList<PendingTrigger>,
+    ) {
+        val entityId = entry.entityId
+        val cardComponent = entry.cardComponent
+        val controllerId = entry.controllerId
+        // "Whenever one or more creatures an opponent controls attack you and aren't
+        // blocked, that player …" (Coveted Jewel). The block event names no attacking
+        // player, so bind the unblocked attackers' controller as the triggering player —
+        // once per such player when several attack together (2HG; the card's ruling).
+        if (trigger is EventPattern.CreaturesAttackYouEvent &&
+            trigger.unblocked) {
+            val attackers = matcher.unblockedAttackersAgainstYou(
+                trigger, event, controllerId, state
+            )
+            for ((attackingPlayer, theirs) in attackers.groupBy { projected.getController(it) }) {
+                if (attackingPlayer == null) continue
+                triggers.add(
+                    PendingTrigger(
+                        ability = ability,
+                        sourceId = entityId,
+                        sourceName = cardComponent.name,
+                        controllerId = controllerId,
+                        triggerContext = TriggerContext(
+                            triggeringPlayerId = attackingPlayer,
+                            capturedEntityIds = theirs
+                        )
+                    )
+                )
+            }
+        }
+        // "Whenever an opponent attacks a planeswalker you control with one or more
+        // creatures, … that player" (Oath of Kaya): once per attacked planeswalker (the
+        // card's ruling), the attacking player bound by fromEvent as "that player", the
+        // planeswalker as the triggering entity, its attackers as the captured collection.
+        else if (trigger is EventPattern.CreaturesAttackYouEvent &&
+            trigger.defenders ==
+            AttackedDefenders.EACH_PLANESWALKER_YOU_CONTROL &&
+            event is AttackersDeclaredEvent) {
+            val attacked = matcher.attackedPlaneswalkersYouControl(
+                trigger, event, controllerId, state
+            )
+            for ((planeswalkerId, attackers) in attacked) {
+                triggers.add(
+                    PendingTrigger(
+                        ability = ability,
+                        sourceId = entityId,
+                        sourceName = cardComponent.name,
+                        controllerId = controllerId,
+                        triggerContext = TriggerContext.fromEvent(event).copy(
+                            triggeringEntityId = planeswalkerId,
+                            capturedEntityIds = attackers
+                        )
+                    )
+                )
+            }
+        }
+        // "Whenever a player attacks you with one or more creatures, that player gets
+        // twice that many rad counters" (Struggle for Project Purity): capture the
+        // attackers declared at you, so "that many" is fixed at declaration (CR 508.1)
+        // rather than re-counted at resolution after removals from combat.
+        else if (trigger is EventPattern.CreaturesAttackYouEvent &&
+            event is AttackersDeclaredEvent) {
+            triggers.add(
+                PendingTrigger(
+                    ability = ability,
+                    sourceId = entityId,
+                    sourceName = cardComponent.name,
+                    controllerId = controllerId,
+                    triggerContext = TriggerContext.fromEvent(event).copy(
+                        capturedEntityIds = matcher.attackersAgainstYou(
+                            trigger, event, entityId, controllerId, state
+                        )
+                    )
+                )
+            )
+        }
+        // "Whenever you attack a player" (CR 508.3e) fires once for each player
+        // attacked, binding that player as "that player" (Echoing Assault, Meriadoc
+        // Brandybuck — the cards' rulings).
+        else if (trigger is EventPattern.YouAttackEvent &&
+            trigger.attackedPlayer != null &&
+            event is AttackersDeclaredEvent) {
+            val attacked = matcher.attackedPlayersFor(
+                trigger, event, entityId, controllerId, state
+            )
+            for (attackedPlayer in attacked) {
+                triggers.add(
+                    PendingTrigger(
+                        ability = ability,
+                        sourceId = entityId,
+                        sourceName = cardComponent.name,
+                        controllerId = controllerId,
+                        triggerContext = TriggerContext.fromEvent(event).copy(triggeringPlayerId = attackedPlayer)
+                    )
+                )
+            }
+        }
+        // For "whenever [a player] draws a card" (DrawEvent), drawing N cards via a
+        // single effect creates N separate trigger firings — one per card drawn
+        // (CR 121.2 + 603.2). The engine emits a single aggregate CardsDrawnEvent, so
+        // expand it here. `firstInDrawStep` singles out the first card of the drawer's
+        // draw step (CR 504.1) to skip (Orcish Bowmasters) or keep alone (Wiretapping)
+        // — the matcher computes the final firing count.
+        else if (trigger is EventPattern.DrawEvent && event is CardsDrawnEvent) {
+            val firings = matcher.drawTriggerFiringCount(
+                trigger, event, controllerId, state,
+                samePlayerDrawsLaterInBatch
+            )
+            repeat(firings) {
+                triggers.add(
+                    PendingTrigger(
+                        ability = ability,
+                        sourceId = entityId,
+                        sourceName = cardComponent.name,
+                        controllerId = controllerId,
+                        triggerContext = TriggerContext.fromEvent(event)
+                    )
+                )
+            }
+        }
+        // Same shape for "whenever an opponent discards a card" — discarding N cards
+        // through one effect creates N separate trigger firings, one per matching card,
+        // and each firing binds *its* card as the triggering entity so "exile it from
+        // their graveyard" (Tinybones, Bauble Burglar) acts on the right card (CR 400.7e
+        // — the trigger can find the object the discarded card became in the graveyard).
+        // Batch wording ("whenever you discard one or more cards", CR 603.2c) collapses
+        // the whole event to a single firing — CardsDiscardedEvent is already one event
+        // per discard action, so the cap is exactly the printed once-per-event — and has
+        // no single "it" to bind; it carries the matching cards as its captured collection.
+        // A mill trigger fires once per matching milled card, or once per mill
+        // instruction for "one or more" (batch) — see TriggerMatcher.millTriggerContexts.
+        else if (trigger is EventPattern.MillEvent &&
+            event is com.wingedsheep.engine.core.CardsMilledEvent) {
+            for (millContext in matcher.millTriggerContexts(
+                trigger as EventPattern.MillEvent, event, entityId, controllerId, state
+            )) {
+                triggers.add(
+                    PendingTrigger(
+                        ability = ability,
+                        sourceId = entityId,
+                        sourceName = cardComponent.name,
+                        controllerId = controllerId,
+                        triggerContext = millContext
+                    )
+                )
+            }
+        }
+        else if (trigger is EventPattern.DiscardEvent &&
+            event is CardsDiscardedEvent) {
+            val discardTrigger = trigger as EventPattern.DiscardEvent
+            val matchingCards = matcher.matchingDiscardedCards(
+                discardTrigger,
+                event,
+                entityId,
+                controllerId,
+                state
+            )
+            val boundCards: List<EntityId?> = if (discardTrigger.batch) {
+                if (matchingCards.isEmpty()) emptyList() else listOf(null)
+            } else {
+                matchingCards
+            }
+            for (discardedCardId in boundCards) {
+                // A batch firing carries the matching discarded cards as its captured
+                // collection — the "them" of "exile them from your graveyard" (Toluz,
+                // Clever Conductor).
+                val context = TriggerContext.fromEvent(event).let {
+                    if (discardTrigger.batch) it.copy(capturedEntityIds = matchingCards)
+                    else it.copy(triggeringEntityId = discardedCardId)
+                }
+                triggers.add(
+                    PendingTrigger(
+                        ability = ability,
+                        sourceId = entityId,
+                        sourceName = cardComponent.name,
+                        controllerId = controllerId,
+                        triggerContext = context
+                    )
+                )
+            }
+        } else {
+            // For abilities like Death Match where the triggered ability should be
+            // controlled by the triggering entity's controller, not the source's controller
+            val effectiveControllerId = if (ability.controlledByTriggeringEntityController) {
+                val triggeringEntityId = TriggerContext.fromEvent(event).triggeringEntityId
+                if (triggeringEntityId != null) {
+                    projected.getController(triggeringEntityId) ?: controllerId
+                } else {
+                    controllerId
+                }
+            } else {
+                controllerId
+            }
+
+            // Lock in the attached creature's power for Aura/Equipment abilities that
+            // read "enchanted/equipped creature ... its power" (e.g. Pain for All). The
+            // creature — and the aura — may leave before the ability resolves (removed in
+            // response to the aura's ETB trigger), in which case the resolver falls back to
+            // this last-known value (CR 608.2h).
+            val enchantedPower = state.getEntity(entityId)
+                ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
+                ?.targetId
+                ?.let { projected.getPower(it) }
+
+            // "Whenever you cast a spell that targets one or more [filter], **those**
+            // …" — capture the matching targets now, at trigger time. The triggered
+            // ability exists on the stack independently of the spell that caused it
+            // (CR 113.7a), and the spell sits *under* it, so an opponent can counter or
+            // retarget it in response: a payoff that re-read the spell's live
+            // TargetsComponent at resolution would silently act on nothing, or on the
+            // wrong creature. Seeded into the resolving ability's pipeline as
+            // TRIGGER_CAPTURED_COLLECTION, the same channel batch ETB triggers use.
+            val capturedTargets = (event as? SpellCastEvent)?.let {
+                matcher.capturedCastTargets(trigger, it, state, entityId, controllerId)
+            }
+            triggers.add(
+                PendingTrigger(
+                    ability = ability,
+                    sourceId = entityId,
+                    sourceName = cardComponent.name,
+                    controllerId = effectiveControllerId,
+                    triggerContext = TriggerContext.fromEvent(event).let { ctx ->
+                        ctx.copy(
+                            enchantedCreatureLastKnownPower = enchantedPower,
+                            // Never clobber a capture the event itself carries
+                            // (manifest dread's graveyard cards).
+                            capturedEntityIds = capturedTargets ?: ctx.capturedEntityIds,
+                            capturedEntitySnapshots = capturedTargets?.let { copiableSnapshots(state, it) }
+                        ).withYouAttackAttackers(trigger, event, entityId, controllerId, state)
+                    }
+                )
+            )
+        }
+    }
+
     private fun detectTriggersForEvent(
         state: GameState,
         event: EngineGameEvent,
@@ -1854,582 +2486,7 @@ class TriggerDetector(
                 if (Zone.BATTLEFIELD !in ability.activeZones) continue
                 if (isGraveyardToHandSelfTrigger(ability, event, entityId)) continue
                 if (matcher.matchesTrigger(ability.trigger, ability.binding, event, entityId, controllerId, state)) {
-                    // A disjunctive trigger (`Triggers.or`) expands like the atom this event matched: "whenever a
-                    // creature you control attacks or enters attacking" (Arni Metalbrow) fires once per attacker,
-                    // with that attacker as the triggering entity, exactly as its bare `attacks()` atom would.
-                    val trigger = matcher.matchedAtom(ability.trigger, ability.binding, event, entityId, controllerId, state)
-                    // For "whenever a creature attacks" (AttackEvent with ANY binding),
-                    // create one trigger per attacking creature (Rule 603.2c)
-                    // "Whenever another creature attacks" (OTHER) expands the same way, minus the source.
-                    if (trigger is EventPattern.AttackEvent &&
-                        (ability.binding == TriggerBinding.ANY || ability.binding == TriggerBinding.OTHER) &&
-                        event is AttackersDeclaredEvent) {
-                        for (attackerId in matcher.matchingAttackers(
-                            trigger, ability.binding, event, entityId, controllerId, state
-                        )) {
-                            triggers.add(
-                                PendingTrigger(
-                                    ability = ability,
-                                    sourceId = entityId,
-                                    sourceName = cardComponent.name,
-                                    controllerId = controllerId,
-                                    triggerContext = TriggerContext(triggeringEntityId = attackerId)
-                                )
-                            )
-                        }
-                    }
-                    // For "whenever a creature you control becomes blocked" (BecomesBlockedEvent with ANY binding),
-                    // create one trigger per blocked creature controlled by the ability's controller.
-                    // If a filter is set (e.g., "whenever a Beast becomes blocked"), match any blocked
-                    // creature matching the filter regardless of controller.
-                    // "Whenever another Goblin you control becomes blocked" (OTHER, Ib Halfheart) expands
-                    // the same way, minus the source.
-                    else if (trigger is EventPattern.BecomesBlockedEvent &&
-                        (ability.binding == TriggerBinding.ANY || ability.binding == TriggerBinding.OTHER) &&
-                        event is com.wingedsheep.engine.core.BlockingRelationshipsEvent) {
-                        val creatureFilter = trigger.filter
-                        val blockedAttackers = event.newlyBlockedAttackers
-                        for (attackerId in blockedAttackers) {
-                            if (ability.binding == TriggerBinding.OTHER && attackerId == entityId) continue
-                            if (creatureFilter != null) {
-                                // Filtered trigger: match any creature matching the filter (any controller)
-                                if (predicateEvaluator.matches(state, projected, attackerId, creatureFilter, PredicateContext(controllerId = controllerId, sourceId = entityId))) {
-                                    triggers.add(
-                                        PendingTrigger(
-                                            ability = ability,
-                                            sourceId = entityId,
-                                            sourceName = cardComponent.name,
-                                            controllerId = controllerId,
-                                            triggerContext = TriggerContext(triggeringEntityId = attackerId)
-                                        )
-                                    )
-                                }
-                            } else {
-                                // Unfiltered trigger: only creatures controlled by the ability's controller
-                                val attackerController = projected.getController(attackerId)
-                                if (attackerController == controllerId) {
-                                    triggers.add(
-                                        PendingTrigger(
-                                            ability = ability,
-                                            sourceId = entityId,
-                                            sourceName = cardComponent.name,
-                                            controllerId = controllerId,
-                                            triggerContext = TriggerContext(triggeringEntityId = attackerId)
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    // For "whenever a creature [you control] blocks" (BlockEvent with ANY binding),
-                    // create one trigger per matching blocker.
-                    else if (trigger is EventPattern.BlockEvent && ability.binding == TriggerBinding.ANY &&
-                        event is com.wingedsheep.engine.core.BlockingRelationshipsEvent) {
-                        val blockTrigger = trigger
-                        val blockFilter = blockTrigger.filter
-                        // "one or more … block" (batch): a block declaration is one simultaneous
-                        // event, so fire once if any declared blocker matches, and never on a
-                        // declaration with no matching blocker (CR 603.2c). No single blocker is
-                        // "the" triggering creature. With several defending players each declares
-                        // in turn (CR 802.4), but the step's blocks are still one "creatures block"
-                        // — so a matching creature already blocking from an earlier declaration
-                        // means this ability has already triggered this step.
-                        val blockerIds = if (!blockTrigger.batch) event.newBlockers else {
-                            val blockerMatches = { blockerId: EntityId ->
-                                blockFilter == null || predicateEvaluator.matches(
-                                    state, projected, blockerId, blockFilter,
-                                    PredicateContext(controllerId = controllerId, sourceId = entityId)
-                                )
-                            }
-                            val alreadyTriggered = state.getBattlefield().any { id ->
-                                id !in event.blockers &&
-                                    state.getEntity(id)?.has<BlockingComponent>() == true &&
-                                    blockerMatches(id)
-                            }
-                            if ((event is com.wingedsheep.engine.core.BlocksCreatedEvent || !alreadyTriggered) && event.newBlockers.any(blockerMatches)) {
-                                triggers.add(
-                                    PendingTrigger(
-                                        ability = ability,
-                                        sourceId = entityId,
-                                        sourceName = cardComponent.name,
-                                        controllerId = controllerId,
-                                        triggerContext = TriggerContext()
-                                    )
-                                )
-                            }
-                            emptySet()
-                        }
-                        for (blockerId in blockerIds) {
-                            if (blockFilter != null) {
-                                if (predicateEvaluator.matches(
-                                        state, projected, blockerId, blockFilter,
-                                        PredicateContext(controllerId = controllerId, sourceId = entityId)
-                                    )) {
-                                    triggers.add(
-                                        PendingTrigger(
-                                            ability = ability,
-                                            sourceId = entityId,
-                                            sourceName = cardComponent.name,
-                                            controllerId = controllerId,
-                                            triggerContext = TriggerContext(triggeringEntityId = blockerId)
-                                        )
-                                    )
-                                }
-                            } else {
-                                triggers.add(
-                                    PendingTrigger(
-                                        ability = ability,
-                                        sourceId = entityId,
-                                        sourceName = cardComponent.name,
-                                        controllerId = controllerId,
-                                        triggerContext = TriggerContext(triggeringEntityId = blockerId)
-                                    )
-                                )
-                            }
-                        }
-                    }
-                    // For "whenever this creature blocks a [filter]" (BlockEvent with SELF binding +
-                    // attackerFilter), create one trigger per blocked attacker matching the filter.
-                    // triggeringEntityId = the blocked attacker. Skystinger pattern. Under ATTACHED
-                    // ("whenever equipped creature blocks a creature", Shield of the Righteous) the
-                    // blocker is the host, but the trigger's source stays the attachment.
-                    else if (trigger is EventPattern.BlockEvent &&
-                        (ability.binding == TriggerBinding.SELF || ability.binding == TriggerBinding.ATTACHED) &&
-                        trigger.attackerFilter != null &&
-                        event is com.wingedsheep.engine.core.BlockingRelationshipsEvent) {
-                        val attackerFilter = trigger.attackerFilter!!
-                        val blockerId = if (ability.binding == TriggerBinding.ATTACHED) {
-                            state.getEntity(entityId)
-                                ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
-                                ?.targetId ?: continue
-                        } else entityId
-                        // CR 509.3b: a creature put onto the battlefield blocking never "blocks a creature".
-                        val blockedAttackerIds = if (blockerId in event.enteredBlockers) emptyList()
-                            else event.blockers[blockerId] ?: emptyList()
-                        for (attackerId in blockedAttackerIds) {
-                            if (predicateEvaluator.matches(
-                                    state, projected, attackerId, attackerFilter,
-                                    PredicateContext(controllerId = controllerId, sourceId = entityId)
-                                )) {
-                                triggers.add(
-                                    PendingTrigger(
-                                        ability = ability,
-                                        sourceId = entityId,
-                                        sourceName = cardComponent.name,
-                                        controllerId = controllerId,
-                                        triggerContext = TriggerContext(triggeringEntityId = attackerId)
-                                    )
-                                )
-                            }
-                        }
-                    }
-                    // "Whenever this creature becomes blocked[ by ...]" (BecomesBlockedEvent, SELF/ATTACHED).
-                    // Two shapes that differ in firing count:
-                    //   - Unfiltered ("becomes blocked"): becoming blocked is a single event no
-                    //     matter how many creatures block, so fire exactly ONCE with the combat creature as
-                    //     the triggering entity. This keeps blocker-count payoffs correct (Rampage:
-                    //     +N/+N for each creature blocking it beyond the first) and avoids prompting
-                    //     "may" abilities once per blocker (Gustcloak).
-                    //   - Filtered ("becomes blocked by a creature matching [filter]"): fire once per
-                    //     matching blocker, with triggeringEntityId = the blocker, so effects targeting
-                    //     the triggering entity resolve to that blocker (Flanking gives each -1/-1).
-                    else if (trigger is EventPattern.BecomesBlockedEvent &&
-                        (ability.binding == TriggerBinding.SELF || ability.binding == TriggerBinding.ATTACHED) &&
-                        event is com.wingedsheep.engine.core.BlockingRelationshipsEvent) {
-                        val combatCreatureId = if (ability.binding == TriggerBinding.ATTACHED) {
-                            state.getEntity(entityId)
-                                ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
-                                ?.targetId ?: continue
-                        } else entityId
-                        val blockerFilter = trigger.filter
-                        if (blockerFilter == null) {
-                            val isBlocked = combatCreatureId in event.newlyBlockedAttackers
-                            if (isBlocked) {
-                                triggers.add(
-                                    PendingTrigger(
-                                        ability = ability,
-                                        sourceId = entityId,
-                                        sourceName = cardComponent.name,
-                                        controllerId = controllerId,
-                                        triggerContext = TriggerContext(triggeringEntityId = combatCreatureId)
-                                    )
-                                )
-                            }
-                        } else {
-                            // CR 509.3f: the blocker's characteristics are read as it becomes a
-                            // blocking creature, i.e. now.
-                            val matchingBlockers = event.blockers.entries
-                                .filter { (blockerId, attackerIds) ->
-                                    attackerIds.contains(combatCreatureId) && predicateEvaluator.matches(
-                                        state, projected, blockerId, blockerFilter,
-                                        PredicateContext(controllerId = controllerId, sourceId = entityId)
-                                    )
-                                }
-                                .map { it.key }
-                            // "by one or more [filter] creatures" (CR 509.3e): one trigger for the
-                            // whole event, about the blocked creature, capturing every matching blocker.
-                            val firingBlockers = if (trigger.oncePerCombat) matchingBlockers.take(1) else matchingBlockers
-                            val capturedBlockers = matchingBlockers.takeIf { trigger.oncePerCombat }
-                            for (blockerId in firingBlockers) {
-                                triggers.add(
-                                    PendingTrigger(
-                                        ability = ability,
-                                        sourceId = entityId,
-                                        sourceName = cardComponent.name,
-                                        controllerId = controllerId,
-                                        triggerContext = TriggerContext(
-                                            triggeringEntityId = if (trigger.oncePerCombat) combatCreatureId else blockerId,
-                                            capturedEntityIds = capturedBlockers,
-                                            capturedObjects = capturedBlockers?.mapNotNull { state.objectRef(it) }
-                                        )
-                                    )
-                                )
-                            }
-                        }
-                    }
-                    // For "blocks or becomes blocked by [filter]" (BlocksOrBecomesBlockedByEvent),
-                    // check both blocking and being-blocked relationships and create one trigger per
-                    // matching partner. Supports SELF binding (the creature itself) and ATTACHED
-                    // binding (an Equipment/Aura whose equipped/enchanted creature is in combat —
-                    // Barrow-Blade); for ATTACHED the combat relationships are read against the
-                    // attached creature, but the trigger's source stays the equipment.
-                    else if (trigger is EventPattern.BlocksOrBecomesBlockedByEvent &&
-                        (ability.binding == TriggerBinding.SELF || ability.binding == TriggerBinding.ATTACHED) &&
-                        event is com.wingedsheep.engine.core.BlockingRelationshipsEvent) {
-                        val combatCreatureId: EntityId? = if (ability.binding == TriggerBinding.ATTACHED) {
-                            state.getEntity(entityId)
-                                ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
-                                ?.targetId
-                        } else entityId
-                        val partners = mutableListOf<EntityId>()
-
-                        if (combatCreatureId != null) {
-                            // Case 1: combat creature is a blocker — partners are the attackers it blocks
-                            // (none if it was put onto the battlefield blocking — CR 509.4)
-                            val blockedAttackerIds = event.blockers[combatCreatureId]
-                                .takeIf { combatCreatureId !in event.enteredBlockers }
-                            if (blockedAttackerIds != null) {
-                                partners.addAll(blockedAttackerIds)
-                            }
-
-                            // Case 2: combat creature is an attacker — partners are blockers blocking it
-                            for ((blockerId, attackerIds) in event.blockers) {
-                                if (attackerIds.contains(combatCreatureId)) {
-                                    partners.add(blockerId)
-                                }
-                            }
-                        }
-
-                        val matchingPartners = partners.distinct().filter { partnerId ->
-                            val partnerFilter = trigger.partnerFilter
-                            partnerFilter == null || predicateEvaluator.matches(
-                                state, projected, partnerId, partnerFilter,
-                                PredicateContext(controllerId = controllerId, sourceId = entityId)
-                            )
-                        }
-                        // "…blocks or becomes blocked *by* [filter]" is once per matching partner
-                        // (Corrosive Ooze). The partner-less wording "…blocks or becomes blocked"
-                        // is a single trigger however many creatures it is paired with (Spitting
-                        // Slug), so collapse to the first matching partner — it still binds an "it".
-                        // The single trigger also captures every matching partner under the
-                        // trigger's captured collection — "you may exile one of those creatures"
-                        // (Godsend) chooses among them at resolution, untargeted. A per-partner
-                        // trigger captures its pair — "destroy both creatures" (Dead-Iron Sledge)
-                        // names the creature equipped as it triggered, wherever the Equipment is now.
-                        val firingPartners =
-                            if (trigger.oncePerCombat) matchingPartners.take(1) else matchingPartners
-                        for (partnerId in firingPartners) {
-                            val captured = if (trigger.oncePerCombat) matchingPartners
-                                else listOfNotNull(combatCreatureId, partnerId)
-                            triggers.add(
-                                PendingTrigger(
-                                    ability = ability,
-                                    sourceId = entityId,
-                                    sourceName = cardComponent.name,
-                                    controllerId = controllerId,
-                                    triggerContext = TriggerContext(
-                                        triggeringEntityId = partnerId,
-                                        capturedEntityIds = captured,
-                                        capturedObjects = captured.mapNotNull { state.objectRef(it) }
-                                    )
-                                )
-                            )
-                        }
-                    }
-                    // "Whenever a Rogue you control attacks and isn't blocked, it gets +2/+1" (Stinkdrinker
-                    // Bandit): ANY / OTHER fan out one trigger per matching unblocked attacker (CR 603.2c),
-                    // that attacker being the triggering entity.
-                    else if (trigger is EventPattern.BecomesUnblockedEvent &&
-                        (ability.binding == TriggerBinding.ANY || ability.binding == TriggerBinding.OTHER) &&
-                        event is com.wingedsheep.engine.core.BlockersDeclaredEvent) {
-                        for (attackerId in matcher.unblockedAttackersMatching(
-                            trigger, ability.binding, event, entityId, controllerId, state
-                        )) {
-                            triggers.add(
-                                PendingTrigger(
-                                    ability = ability,
-                                    sourceId = entityId,
-                                    sourceName = cardComponent.name,
-                                    controllerId = controllerId,
-                                    triggerContext = TriggerContext(triggeringEntityId = attackerId)
-                                )
-                            )
-                        }
-                    }
-                    // "Whenever enchanted/equipped creature attacks and isn't blocked"
-                    // (Farrel's Mantle). BecomesUnblockedEvent piggybacks on BlockersDeclaredEvent
-                    // and its condition is a *negative* over the whole block map — "no blocker
-                    // lists this attacker" — which the per-entity AttachmentTriggerDetector path
-                    // cannot express, so ATTACHED is resolved here alongside the sibling
-                    // BlocksOrBecomesBlockedBy case. The combat relationships are read against the
-                    // enchanted creature; the trigger's source stays the Aura/Equipment, and the
-                    // triggering entity is the attacker so "it"/"its controller" bind to it.
-                    else if (trigger is EventPattern.BecomesUnblockedEvent &&
-                        ability.binding == TriggerBinding.ATTACHED &&
-                        event is com.wingedsheep.engine.core.BlockersDeclaredEvent) {
-                        val attachedCreatureId = state.getEntity(entityId)
-                            ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
-                            ?.targetId
-                        if (attachedCreatureId != null && matcher.isUnblockedBy(event, attachedCreatureId, state)) {
-                            triggers.add(
-                                PendingTrigger(
-                                    ability = ability,
-                                    sourceId = entityId,
-                                    sourceName = cardComponent.name,
-                                    controllerId = controllerId,
-                                    triggerContext = TriggerContext(triggeringEntityId = attachedCreatureId)
-                                )
-                            )
-                        }
-                    }
-                    // "Whenever one or more creatures an opponent controls attack you and aren't
-                    // blocked, that player …" (Coveted Jewel). The block event names no attacking
-                    // player, so bind the unblocked attackers' controller as the triggering player —
-                    // once per such player when several attack together (2HG; the card's ruling).
-                    else if (trigger is EventPattern.CreaturesAttackYouEvent &&
-                        trigger.unblocked) {
-                        val attackers = matcher.unblockedAttackersAgainstYou(
-                            trigger, event, controllerId, state
-                        )
-                        for ((attackingPlayer, theirs) in attackers.groupBy { projected.getController(it) }) {
-                            if (attackingPlayer == null) continue
-                            triggers.add(
-                                PendingTrigger(
-                                    ability = ability,
-                                    sourceId = entityId,
-                                    sourceName = cardComponent.name,
-                                    controllerId = controllerId,
-                                    triggerContext = TriggerContext(
-                                        triggeringPlayerId = attackingPlayer,
-                                        capturedEntityIds = theirs
-                                    )
-                                )
-                            )
-                        }
-                    }
-                    // "Whenever an opponent attacks a planeswalker you control with one or more
-                    // creatures, … that player" (Oath of Kaya): once per attacked planeswalker (the
-                    // card's ruling), the attacking player bound by fromEvent as "that player", the
-                    // planeswalker as the triggering entity, its attackers as the captured collection.
-                    else if (trigger is EventPattern.CreaturesAttackYouEvent &&
-                        trigger.defenders ==
-                        AttackedDefenders.EACH_PLANESWALKER_YOU_CONTROL &&
-                        event is AttackersDeclaredEvent) {
-                        val attacked = matcher.attackedPlaneswalkersYouControl(
-                            trigger, event, controllerId, state
-                        )
-                        for ((planeswalkerId, attackers) in attacked) {
-                            triggers.add(
-                                PendingTrigger(
-                                    ability = ability,
-                                    sourceId = entityId,
-                                    sourceName = cardComponent.name,
-                                    controllerId = controllerId,
-                                    triggerContext = TriggerContext.fromEvent(event).copy(
-                                        triggeringEntityId = planeswalkerId,
-                                        capturedEntityIds = attackers
-                                    )
-                                )
-                            )
-                        }
-                    }
-                    // "Whenever a player attacks you with one or more creatures, that player gets
-                    // twice that many rad counters" (Struggle for Project Purity): capture the
-                    // attackers declared at you, so "that many" is fixed at declaration (CR 508.1)
-                    // rather than re-counted at resolution after removals from combat.
-                    else if (trigger is EventPattern.CreaturesAttackYouEvent &&
-                        event is AttackersDeclaredEvent) {
-                        triggers.add(
-                            PendingTrigger(
-                                ability = ability,
-                                sourceId = entityId,
-                                sourceName = cardComponent.name,
-                                controllerId = controllerId,
-                                triggerContext = TriggerContext.fromEvent(event).copy(
-                                    capturedEntityIds = matcher.attackersAgainstYou(
-                                        trigger, event, entityId, controllerId, state
-                                    )
-                                )
-                            )
-                        )
-                    }
-                    // "Whenever you attack a player" (CR 508.3e) fires once for each player
-                    // attacked, binding that player as "that player" (Echoing Assault, Meriadoc
-                    // Brandybuck — the cards' rulings).
-                    else if (trigger is EventPattern.YouAttackEvent &&
-                        trigger.attackedPlayer != null &&
-                        event is AttackersDeclaredEvent) {
-                        val attacked = matcher.attackedPlayersFor(
-                            trigger, event, entityId, controllerId, state
-                        )
-                        for (attackedPlayer in attacked) {
-                            triggers.add(
-                                PendingTrigger(
-                                    ability = ability,
-                                    sourceId = entityId,
-                                    sourceName = cardComponent.name,
-                                    controllerId = controllerId,
-                                    triggerContext = TriggerContext.fromEvent(event).copy(triggeringPlayerId = attackedPlayer)
-                                )
-                            )
-                        }
-                    }
-                    // For "whenever [a player] draws a card" (DrawEvent), drawing N cards via a
-                    // single effect creates N separate trigger firings — one per card drawn
-                    // (CR 121.2 + 603.2). The engine emits a single aggregate CardsDrawnEvent, so
-                    // expand it here. `firstInDrawStep` singles out the first card of the drawer's
-                    // draw step (CR 504.1) to skip (Orcish Bowmasters) or keep alone (Wiretapping)
-                    // — the matcher computes the final firing count.
-                    else if (trigger is EventPattern.DrawEvent && event is CardsDrawnEvent) {
-                        val firings = matcher.drawTriggerFiringCount(
-                            trigger, event, controllerId, state,
-                            samePlayerDrawsLaterInBatch
-                        )
-                        repeat(firings) {
-                            triggers.add(
-                                PendingTrigger(
-                                    ability = ability,
-                                    sourceId = entityId,
-                                    sourceName = cardComponent.name,
-                                    controllerId = controllerId,
-                                    triggerContext = TriggerContext.fromEvent(event)
-                                )
-                            )
-                        }
-                    }
-                    // Same shape for "whenever an opponent discards a card" — discarding N cards
-                    // through one effect creates N separate trigger firings, one per matching card,
-                    // and each firing binds *its* card as the triggering entity so "exile it from
-                    // their graveyard" (Tinybones, Bauble Burglar) acts on the right card (CR 400.7e
-                    // — the trigger can find the object the discarded card became in the graveyard).
-                    // Batch wording ("whenever you discard one or more cards", CR 603.2c) collapses
-                    // the whole event to a single firing — CardsDiscardedEvent is already one event
-                    // per discard action, so the cap is exactly the printed once-per-event — and has
-                    // no single "it" to bind; it carries the matching cards as its captured collection.
-                    // A mill trigger fires once per matching milled card, or once per mill
-                    // instruction for "one or more" (batch) — see TriggerMatcher.millTriggerContexts.
-                    else if (trigger is EventPattern.MillEvent &&
-                        event is com.wingedsheep.engine.core.CardsMilledEvent) {
-                        for (millContext in matcher.millTriggerContexts(
-                            trigger as EventPattern.MillEvent, event, entityId, controllerId, state
-                        )) {
-                            triggers.add(
-                                PendingTrigger(
-                                    ability = ability,
-                                    sourceId = entityId,
-                                    sourceName = cardComponent.name,
-                                    controllerId = controllerId,
-                                    triggerContext = millContext
-                                )
-                            )
-                        }
-                    }
-                    else if (trigger is EventPattern.DiscardEvent &&
-                        event is CardsDiscardedEvent) {
-                        val discardTrigger = trigger as EventPattern.DiscardEvent
-                        val matchingCards = matcher.matchingDiscardedCards(
-                            discardTrigger,
-                            event,
-                            entityId,
-                            controllerId,
-                            state
-                        )
-                        val boundCards: List<EntityId?> = if (discardTrigger.batch) {
-                            if (matchingCards.isEmpty()) emptyList() else listOf(null)
-                        } else {
-                            matchingCards
-                        }
-                        for (discardedCardId in boundCards) {
-                            // A batch firing carries the matching discarded cards as its captured
-                            // collection — the "them" of "exile them from your graveyard" (Toluz,
-                            // Clever Conductor).
-                            val context = TriggerContext.fromEvent(event).let {
-                                if (discardTrigger.batch) it.copy(capturedEntityIds = matchingCards)
-                                else it.copy(triggeringEntityId = discardedCardId)
-                            }
-                            triggers.add(
-                                PendingTrigger(
-                                    ability = ability,
-                                    sourceId = entityId,
-                                    sourceName = cardComponent.name,
-                                    controllerId = controllerId,
-                                    triggerContext = context
-                                )
-                            )
-                        }
-                    } else {
-                        // For abilities like Death Match where the triggered ability should be
-                        // controlled by the triggering entity's controller, not the source's controller
-                        val effectiveControllerId = if (ability.controlledByTriggeringEntityController) {
-                            val triggeringEntityId = TriggerContext.fromEvent(event).triggeringEntityId
-                            if (triggeringEntityId != null) {
-                                projected.getController(triggeringEntityId) ?: controllerId
-                            } else {
-                                controllerId
-                            }
-                        } else {
-                            controllerId
-                        }
-
-                        // Lock in the attached creature's power for Aura/Equipment abilities that
-                        // read "enchanted/equipped creature ... its power" (e.g. Pain for All). The
-                        // creature — and the aura — may leave before the ability resolves (removed in
-                        // response to the aura's ETB trigger), in which case the resolver falls back to
-                        // this last-known value (CR 608.2h).
-                        val enchantedPower = state.getEntity(entityId)
-                            ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
-                            ?.targetId
-                            ?.let { projected.getPower(it) }
-
-                        // "Whenever you cast a spell that targets one or more [filter], **those**
-                        // …" — capture the matching targets now, at trigger time. The triggered
-                        // ability exists on the stack independently of the spell that caused it
-                        // (CR 113.7a), and the spell sits *under* it, so an opponent can counter or
-                        // retarget it in response: a payoff that re-read the spell's live
-                        // TargetsComponent at resolution would silently act on nothing, or on the
-                        // wrong creature. Seeded into the resolving ability's pipeline as
-                        // TRIGGER_CAPTURED_COLLECTION, the same channel batch ETB triggers use.
-                        val capturedTargets = (event as? SpellCastEvent)?.let {
-                            matcher.capturedCastTargets(trigger, it, state, entityId, controllerId)
-                        }
-                        triggers.add(
-                            PendingTrigger(
-                                ability = ability,
-                                sourceId = entityId,
-                                sourceName = cardComponent.name,
-                                controllerId = effectiveControllerId,
-                                triggerContext = TriggerContext.fromEvent(event).let { ctx ->
-                                    ctx.copy(
-                                        enchantedCreatureLastKnownPower = enchantedPower,
-                                        // Never clobber a capture the event itself carries
-                                        // (manifest dread's graveyard cards).
-                                        capturedEntityIds = capturedTargets ?: ctx.capturedEntityIds,
-                                        capturedEntitySnapshots = capturedTargets?.let { copiableSnapshots(state, it) }
-                                    ).withYouAttackAttackers(trigger, event, entityId, controllerId, state)
-                                }
-                            )
-                        )
-                    }
+                    addMatchedTriggers(state, projected, event, entry, ability, samePlayerDrawsLaterInBatch, triggers)
                 }
             }
         }

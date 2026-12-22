@@ -588,20 +588,7 @@ class ConditionEvaluator(
             // currently has a Ring-bearer AND that bearer isn't the source. Reads the same
             // controller/projected-controller pair as SourceIsRingBearer so a designation that's
             // been suspended by a control change correctly fails to count as "a bearer".
-            is YouChoseOtherCreatureAsRingBearer -> {
-                val sourceId = ctx.sourceId
-                val controllerId = ctx.controllerId
-                if (sourceId == null || controllerId == null) {
-                    false
-                } else {
-                    val bearerId = state.getBattlefield().firstOrNull { id ->
-                        val bearer = state.getEntity(id)?.get<RingBearerComponent>() ?: return@firstOrNull false
-                        bearer.ownerId == controllerId &&
-                            ctx.projectedStateFor(state).getController(id) == controllerId
-                    }
-                    bearerId != null && bearerId != sourceId
-                }
-            }
+            is YouChoseOtherCreatureAsRingBearer -> evaluateYouChoseOtherCreatureAsRingBearer(state, ctx)
 
             // Aura-controller-aware modified check (CR 700.4) — distinct enough from the
             // generic StatePredicate.IsModified to warrant its own branch.
@@ -672,19 +659,7 @@ class ConditionEvaluator(
                 val playerId = resolvePlayer(state, condition.player, ctx)
                 playerId != null && playerId in state.playersWhoCommittedCrimeThisTurn
             }
-            is com.wingedsheep.sdk.scripting.conditions.PlayerPlayedLandThisTurn -> {
-                val playerId = resolvePlayer(state, condition.player, ctx)
-                val zones = playerId?.let {
-                    state.getEntity(it)
-                        ?.get<com.wingedsheep.engine.state.components.player.LandsPlayedThisTurnComponent>()
-                        ?.fromZones
-                } ?: emptyList()
-                when {
-                    condition.fromZone != null -> zones.any { it == condition.fromZone }
-                    condition.fromZoneOtherThan != null -> zones.any { it != condition.fromZoneOtherThan }
-                    else -> zones.isNotEmpty()
-                }
-            }
+            is com.wingedsheep.sdk.scripting.conditions.PlayerPlayedLandThisTurn -> evaluatePlayerPlayedLandThisTurn(state, condition, ctx)
             // "you've put one or more <kind> counters on a creature this turn" — turn history off
             // the placing player, never a board scan: the counters, the creature, and even its
             // creature-ness may all be gone by now and the answer is still yes.
@@ -832,22 +807,7 @@ class ConditionEvaluator(
                 evaluatePermanentDestroyedThisTurnCtx(state, condition, ctx)
             is com.wingedsheep.sdk.scripting.conditions.SpellCounteredThisTurn ->
                 evaluateSpellCounteredThisTurnCtx(state, condition, ctx)
-            is CreatureDiedThisTurnMatching -> {
-                val players = when (condition.player) {
-                    Player.Each, Player.Any -> state.turnOrder
-                    else -> listOfNotNull(resolvePlayer(state, condition.player, ctx))
-                }
-                val deaths = players.flatMap { playerId ->
-                    state.getEntity(playerId)?.get<CreatureDeathsThisTurnComponent>()?.deaths.orEmpty()
-                }
-                if (deaths.isEmpty()) false else {
-                    val predicateContext = when (ctx) {
-                        is Resolution -> PredicateContext.fromEffectContext(ctx.effectContext)
-                        is Projection -> PredicateContext(controllerId = ctx.controllerId ?: ctx.sourceId, sourceId = ctx.sourceId)
-                    }
-                    deaths.any { predicates.matchesSnapshot(state, it, condition.filter, predicateContext) }
-                }
-            }
+            is CreatureDiedThisTurnMatching -> evaluateCreatureDiedThisTurnMatching(state, condition, ctx)
 
             // Board-derived only — no targets/triggering/kicker — so it works identically in
             // resolution and projection (required for the djinn `ConditionalStaticAbility` gate).
@@ -895,56 +855,8 @@ class ConditionEvaluator(
                 sourceId != null &&
                     state.getEntity(sourceId)?.chosenModeId() == condition.modeId
             }
-            is CastChoiceMade -> {
-                // Generic "was this choice made" guard over the durable cast-choices bag; works at
-                // both resolution and projection. An optional-additional-cost declaration
-                // (kicker/bargain) also answers from the context, so a still-on-the-stack spell's
-                // own rider ("If this spell was bargained, …") and a cost gate priced before the
-                // spell exists both read true — the bag only exists once it resolves.
-                val sourceId = ctx.sourceId
-                val declaredThisCast = (ctx as? Resolution)?.effectContext?.declaredCostSlot
-                val selfCastChoice = (ctx as? Resolution)?.effectContext
-                    ?.let(::selfCastCostChoices)?.get(condition.slot)
-                val branchSnapshot = (ctx as? Resolution)?.effectContext?.triggerContext
-                    ?.takeIf { it.triggeringEntityId == sourceId }?.selfCastAdditionalCostChoices
-                if (branchSnapshot != null && (condition.slot == ChoiceSlot.ADDITIONAL_COST_BRANCH || condition.slot in branchSnapshot)) {
-                    condition.slot in branchSnapshot
-                } else if (sourceId?.let { state.getEntity(it) }?.get<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>()
-                    ?.additionalCostChoices?.containsKey(condition.slot) == true) {
-                    true
-                } else if (ALTERNATIVE_COST_SLOTS[condition.slot]?.let { paid ->
-                        sourceId?.let { state.getEntity(it) }?.get<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>()
-                            ?.alternativeCost == paid
-                    } == true) {
-                    // A spell still on the stack (its own resolving rider) answers from the
-                    // alternative cost it was cast for; a copy inherited it (CR 707.10).
-                    true
-                } else if (selfCastChoice != null) {
-                    selfCastChoice
-                } else if (declaredThisCast == condition.slot) {
-                    true
-                } else if (condition.slot == ChoiceSlot.MADNESS_CAST && sourceId != null &&
-                    com.wingedsheep.engine.mechanics.MadnessGrants.castPaysMadnessCost(state, sourceId)) {
-                    // Still being cast: X, the target count and a division are announced before
-                    // the spell's choice rail exists (CR 601.2b–d) — Avacyn's Judgment's madness
-                    // total and target cap are read here.
-                    true
-                } else {
-                    sourceId != null &&
-                        state.getEntity(sourceId)?.get<CastChoicesComponent>()
-                            ?.chosen?.containsKey(condition.slot) == true
-                }
-            }
-            is CastChoiceIs -> {
-                val sourceId = ctx.sourceId
-                val snapshot = (ctx as? Resolution)?.effectContext?.triggerContext
-                    ?.takeIf { it.triggeringEntityId == sourceId }?.selfCastAdditionalCostChoices
-                if (snapshot != null && (condition.slot == ChoiceSlot.ADDITIONAL_COST_BRANCH || condition.slot in snapshot)) {
-                    snapshot[condition.slot]?.toString() == condition.value
-                } else {
-                    sourceId != null && castChoiceMatches(state.getEntity(sourceId), condition.slot, condition.value)
-                }
-            }
+            is CastChoiceMade -> evaluateCastChoiceMade(state, condition, ctx)
+            is CastChoiceIs -> evaluateCastChoiceIs(state, condition, ctx)
             is SacrificedPermanentHadSubtype -> ifResolution { evaluateSacrificedPermanentHadSubtype(condition, it) }
             is ExiledAsCostHadSubtype -> ifResolution { evaluateExiledAsCostHadSubtype(state, condition, it) }
             is ThisAbilityActivatedThisTurnAtLeast ->
@@ -1010,6 +922,126 @@ class ConditionEvaluator(
                 ifResolution { CreatureDiedThisTurnConditionEvaluator().evaluate(state, condition, it) }
             is ControlledCreatureDiedThisTurnCondition ->
                 ifResolution { CreatureDiedThisTurnConditionEvaluator().evaluateControlled(state, it) }
+        }
+    }
+
+    // Branches of [evaluate], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT
+    // compilation (see MethodSizeTest).
+
+    private fun evaluateYouChoseOtherCreatureAsRingBearer(
+        state: GameState,
+        ctx: ConditionEvaluationContext,
+    ): Boolean {
+        val sourceId = ctx.sourceId
+        val controllerId = ctx.controllerId
+        return if (sourceId == null || controllerId == null) {
+            false
+        } else {
+            val bearerId = state.getBattlefield().firstOrNull { id ->
+                val bearer = state.getEntity(id)?.get<RingBearerComponent>() ?: return@firstOrNull false
+                bearer.ownerId == controllerId &&
+                    ctx.projectedStateFor(state).getController(id) == controllerId
+            }
+            bearerId != null && bearerId != sourceId
+        }
+    }
+
+    private fun evaluatePlayerPlayedLandThisTurn(
+        state: GameState,
+        condition: com.wingedsheep.sdk.scripting.conditions.PlayerPlayedLandThisTurn,
+        ctx: ConditionEvaluationContext,
+    ): Boolean {
+        val playerId = resolvePlayer(state, condition.player, ctx)
+        val zones = playerId?.let {
+            state.getEntity(it)
+                ?.get<com.wingedsheep.engine.state.components.player.LandsPlayedThisTurnComponent>()
+                ?.fromZones
+        } ?: emptyList()
+        return when {
+            condition.fromZone != null -> zones.any { it == condition.fromZone }
+            condition.fromZoneOtherThan != null -> zones.any { it != condition.fromZoneOtherThan }
+            else -> zones.isNotEmpty()
+        }
+    }
+
+    private fun evaluateCreatureDiedThisTurnMatching(
+        state: GameState,
+        condition: CreatureDiedThisTurnMatching,
+        ctx: ConditionEvaluationContext,
+    ): Boolean {
+        val players = when (condition.player) {
+            Player.Each, Player.Any -> state.turnOrder
+            else -> listOfNotNull(resolvePlayer(state, condition.player, ctx))
+        }
+        val deaths = players.flatMap { playerId ->
+            state.getEntity(playerId)?.get<CreatureDeathsThisTurnComponent>()?.deaths.orEmpty()
+        }
+        return if (deaths.isEmpty()) false else {
+            val predicateContext = when (ctx) {
+                is Resolution -> PredicateContext.fromEffectContext(ctx.effectContext)
+                is Projection -> PredicateContext(controllerId = ctx.controllerId ?: ctx.sourceId, sourceId = ctx.sourceId)
+            }
+            deaths.any { predicates.matchesSnapshot(state, it, condition.filter, predicateContext) }
+        }
+    }
+
+    private fun evaluateCastChoiceMade(
+        state: GameState,
+        condition: CastChoiceMade,
+        ctx: ConditionEvaluationContext,
+    ): Boolean {
+        // Generic "was this choice made" guard over the durable cast-choices bag; works at
+        // both resolution and projection. An optional-additional-cost declaration
+        // (kicker/bargain) also answers from the context, so a still-on-the-stack spell's
+        // own rider ("If this spell was bargained, …") and a cost gate priced before the
+        // spell exists both read true — the bag only exists once it resolves.
+        val sourceId = ctx.sourceId
+        val declaredThisCast = (ctx as? Resolution)?.effectContext?.declaredCostSlot
+        val selfCastChoice = (ctx as? Resolution)?.effectContext
+            ?.let(::selfCastCostChoices)?.get(condition.slot)
+        val branchSnapshot = (ctx as? Resolution)?.effectContext?.triggerContext
+            ?.takeIf { it.triggeringEntityId == sourceId }?.selfCastAdditionalCostChoices
+        return if (branchSnapshot != null && (condition.slot == ChoiceSlot.ADDITIONAL_COST_BRANCH || condition.slot in branchSnapshot)) {
+            condition.slot in branchSnapshot
+        } else if (sourceId?.let { state.getEntity(it) }?.get<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>()
+            ?.additionalCostChoices?.containsKey(condition.slot) == true) {
+            true
+        } else if (ALTERNATIVE_COST_SLOTS[condition.slot]?.let { paid ->
+                sourceId?.let { state.getEntity(it) }?.get<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>()
+                    ?.alternativeCost == paid
+            } == true) {
+            // A spell still on the stack (its own resolving rider) answers from the
+            // alternative cost it was cast for; a copy inherited it (CR 707.10).
+            true
+        } else if (selfCastChoice != null) {
+            selfCastChoice
+        } else if (declaredThisCast == condition.slot) {
+            true
+        } else if (condition.slot == ChoiceSlot.MADNESS_CAST && sourceId != null &&
+            com.wingedsheep.engine.mechanics.MadnessGrants.castPaysMadnessCost(state, sourceId)) {
+            // Still being cast: X, the target count and a division are announced before
+            // the spell's choice rail exists (CR 601.2b–d) — Avacyn's Judgment's madness
+            // total and target cap are read here.
+            true
+        } else {
+            sourceId != null &&
+                state.getEntity(sourceId)?.get<CastChoicesComponent>()
+                    ?.chosen?.containsKey(condition.slot) == true
+        }
+    }
+
+    private fun evaluateCastChoiceIs(
+        state: GameState,
+        condition: CastChoiceIs,
+        ctx: ConditionEvaluationContext,
+    ): Boolean {
+        val sourceId = ctx.sourceId
+        val snapshot = (ctx as? Resolution)?.effectContext?.triggerContext
+            ?.takeIf { it.triggeringEntityId == sourceId }?.selfCastAdditionalCostChoices
+        return if (snapshot != null && (condition.slot == ChoiceSlot.ADDITIONAL_COST_BRANCH || condition.slot in snapshot)) {
+            snapshot[condition.slot]?.toString() == condition.value
+        } else {
+            sourceId != null && castChoiceMatches(state.getEntity(sourceId), condition.slot, condition.value)
         }
     }
 

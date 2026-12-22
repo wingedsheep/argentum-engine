@@ -187,23 +187,7 @@ class GatherCardsExecutor(
             // zone it went to — its owner's graveyard, or exile when a replacement sent it
             // there instead. A card that has moved on again is yet another new
             // object (CR 400.7), a card put into a hidden zone can't be followed, and a token is gone.
-            is CardSource.SacrificedThisWay -> {
-                context.sacrificedPermanents.mapNotNull { snapshot ->
-                    val cardId = snapshot.entityId
-                    val ref = snapshot.objectRef
-                    if (ref == null) {
-                        // Legacy snapshot without a recorded visit: the graveyard read.
-                        val ownerId = state.getEntity(cardId)?.get<OwnerComponent>()?.playerId
-                            ?: return@mapNotNull null
-                        return@mapNotNull cardId.takeIf { it in state.getZone(ZoneKey(ownerId, Zone.GRAVEYARD)) }
-                    }
-                    val zone = state.successorZone(ref) ?: return@mapNotNull null
-                    cardId.takeIf {
-                        zone.zoneType.isPublic && zone.zoneType != Zone.BATTLEFIELD &&
-                            zone.zoneType != Zone.STACK && it in state.getZone(zone)
-                    }
-                }.distinct()
-            }
+            is CardSource.SacrificedThisWay -> gatherSacrificedThisWay(state, context)
 
             is CardSource.ControlledPermanents -> {
                 val playerId = resolvePlayer(source.player, context, state)
@@ -223,54 +207,7 @@ class GatherCardsExecutor(
             is CardSource.BattlefieldMatching ->
                 BattlefieldFilterUtils.gatherBattlefield(state, source, context, predicateEvaluator)
 
-            is CardSource.AttachedTo -> {
-                // Permanents attached to the resolved host — a permanent or a player — that match the
-                // filter (projected).
-                // Intersect the host's live attachments with the projected filter matches so
-                // type/control-changing effects are respected (e.g. "Equipment attached to that
-                // creature"). Empty when the host left play or has no matching attachments.
-                //
-                // State-aware resolution: the host is often a *relational* reference — "enchanted
-                // creature" (Mark of Eviction's "all Auras attached to that creature") is read off
-                // the source's own attachment link, which only the `state` overload knows how to
-                // follow. The stateless overload returns null for those and the gather silently
-                // yields nothing; it is a strict subset of this one, so every other host shape
-                // resolves exactly as before.
-                //
-                // Last-known leg (CR 608.2h): once the triggering permanent has left the battlefield
-                // — "whenever an equipped creature dies, attach all Equipment attached to that
-                // creature" (Rhuk, Hexgold Nabber) — its links are gone, so the attachments frozen on
-                // the trigger's zone change identify them. They still have to be on the battlefield
-                // and match the filter now; last-known info names them, it doesn't resurrect them.
-                //
-                // Off-battlefield leg ([CardSource.AttachedTo.zone] ≠ battlefield): the same frozen
-                // attachments, kept where they followed the host out of play — see
-                // [lastKnownAttachmentsInZone].
-                if (source.zone != Zone.BATTLEFIELD) {
-                    lastKnownAttachmentsInZone(state, source, context)
-                } else {
-                    val hostId = context.resolveTarget(source.host, state)
-                    // A player host ("all Curses attached to you", Witchbane Orb) carries its Auras on
-                    // the same AttachmentsComponent a permanent does (players are entities too).
-                    val attachedIds = if (hostId != null &&
-                        (hostId in state.getBattlefield() || hostId in state.turnOrder)
-                    ) {
-                        state.getEntity(hostId)?.get<AttachmentsComponent>()?.attachedIds ?: emptyList()
-                    } else if (source.host == com.wingedsheep.sdk.scripting.targets.EffectTarget.TriggeringEntity) {
-                        context.triggerContext?.lastKnownAttachmentIds ?: emptyList()
-                    } else {
-                        emptyList()
-                    }
-                    if (attachedIds.isEmpty()) {
-                        emptyList()
-                    } else {
-                        val matching = BattlefieldFilterUtils
-                            .findMatchingOnBattlefield(state, source.filter, context, predicateEvaluator = predicateEvaluator)
-                            .toSet()
-                        attachedIds.filter { it in matching }
-                    }
-                }
-            }
+            is CardSource.AttachedTo -> gatherAttachedTo(state, source, context)
 
             is CardSource.ChosenTargets -> {
                 context.targets.mapNotNull { chosen ->
@@ -330,29 +267,7 @@ class GatherCardsExecutor(
                 if (id != null && state.getEntity(id) != null) listOf(id) else emptyList()
             }
 
-            is CardSource.LastKnownCombatPairedWithSource -> {
-                // CR 509 combat pairing, read as last-known information (CR 608.2h). A dies /
-                // leaves trigger carries the snapshot on its trigger context. Otherwise — an
-                // activated ability resolving (Vortex Elemental) — the pairing is read live while
-                // the source is still on the battlefield, and off the snapshot the source carries
-                // in its new zone once it has left. Restrict to creatures still on the battlefield
-                // — LKI identifies them, it doesn't resurrect them.
-                val battlefield = state.getBattlefield().toSet()
-                val sourceId = context.sourceId
-                val paired = context.triggerContext?.lastKnownBlockingOrBlockedByIds
-                    ?: sourceId?.let { id ->
-                        val source = state.getEntity(id)
-                        if (id in battlefield) {
-                            ((source?.get<BlockedComponent>()?.blockerIds ?: emptyList()) +
-                                (source?.get<BlockingComponent>()?.blockedAttackerIds ?: emptyList())).distinct()
-                        } else {
-                            source?.get<LastKnownPermanentComponent>()?.snapshot
-                                ?.takeIf { it.entityId == id }?.blockingOrBlockedByIds
-                        }
-                    }
-                    ?: emptyList()
-                paired.filter { it in battlefield }
-            }
+            is CardSource.LastKnownCombatPairedWithSource -> gatherLastKnownCombatPairedWithSource(state, source, context)
 
             is CardSource.CreaturesThatCrewedOrSaddledSource -> {
                 // CR 702.122 / 702.171c — the creatures tapped to crew or saddle the source this turn, recorded on
@@ -381,19 +296,7 @@ class GatherCardsExecutor(
                     ?: emptyList()
             }
 
-            is CardSource.LastKnownEquipmentAttachedToSource -> {
-                // CR 113.7a — the Equipment attached to the source captured before a self-sacrifice /
-                // self-exile cost moved it off the battlefield. Restrict to permanents still on the
-                // battlefield that are still Equipment: one that has since left (or stopped being an
-                // Equipment) can't be attached. Last-known info identifies them, it doesn't resurrect
-                // them or change what they currently are.
-                val battlefield = state.getBattlefield().toSet()
-                context.lastKnownSourceAttachments.filter { id ->
-                    id in battlefield &&
-                        state.projectedState.getSubtypes(id)
-                            .any { it.equals("Equipment", ignoreCase = true) }
-                }
-            }
+            is CardSource.LastKnownEquipmentAttachedToSource -> gatherLastKnownEquipmentAttachedToSource(state, source, context)
 
             is CardSource.EnteredViaThisResolution -> {
                 // Permanents this resolving spell/ability put onto the battlefield, identified by the
@@ -566,6 +469,129 @@ class GatherCardsExecutor(
         }
         val hiddenMarks = HiddenPools.marks(listOf(effect.storeAs), poolDeciders, context.pipeline.storedCollections)
         return EffectResult.success(newState, events).copy(updatedCollections = updatedCollections + hiddenMarks + searcherCollection + searchControlCollections + lookedAtCollections)
+    }
+
+    // Branches of [execute], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT
+    // compilation (see MethodSizeTest).
+
+    private fun gatherSacrificedThisWay(
+        state: GameState,
+        context: EffectContext,
+    ): List<EntityId> {
+        return context.sacrificedPermanents.mapNotNull { snapshot ->
+            val cardId = snapshot.entityId
+            val ref = snapshot.objectRef
+            if (ref == null) {
+                // Legacy snapshot without a recorded visit: the graveyard read.
+                val ownerId = state.getEntity(cardId)?.get<OwnerComponent>()?.playerId
+                    ?: return@mapNotNull null
+                return@mapNotNull cardId.takeIf { it in state.getZone(ZoneKey(ownerId, Zone.GRAVEYARD)) }
+            }
+            val zone = state.successorZone(ref) ?: return@mapNotNull null
+            cardId.takeIf {
+                zone.zoneType.isPublic && zone.zoneType != Zone.BATTLEFIELD &&
+                    zone.zoneType != Zone.STACK && it in state.getZone(zone)
+            }
+        }.distinct()
+    }
+
+    private fun gatherAttachedTo(
+        state: GameState,
+        source: CardSource.AttachedTo,
+        context: EffectContext,
+    ): List<EntityId> {
+        // Permanents attached to the resolved host — a permanent or a player — that match the
+        // filter (projected).
+        // Intersect the host's live attachments with the projected filter matches so
+        // type/control-changing effects are respected (e.g. "Equipment attached to that
+        // creature"). Empty when the host left play or has no matching attachments.
+        //
+        // State-aware resolution: the host is often a *relational* reference — "enchanted
+        // creature" (Mark of Eviction's "all Auras attached to that creature") is read off
+        // the source's own attachment link, which only the `state` overload knows how to
+        // follow. The stateless overload returns null for those and the gather silently
+        // yields nothing; it is a strict subset of this one, so every other host shape
+        // resolves exactly as before.
+        //
+        // Last-known leg (CR 608.2h): once the triggering permanent has left the battlefield
+        // — "whenever an equipped creature dies, attach all Equipment attached to that
+        // creature" (Rhuk, Hexgold Nabber) — its links are gone, so the attachments frozen on
+        // the trigger's zone change identify them. They still have to be on the battlefield
+        // and match the filter now; last-known info names them, it doesn't resurrect them.
+        //
+        // Off-battlefield leg ([CardSource.AttachedTo.zone] ≠ battlefield): the same frozen
+        // attachments, kept where they followed the host out of play — see
+        // [lastKnownAttachmentsInZone].
+        return if (source.zone != Zone.BATTLEFIELD) {
+            lastKnownAttachmentsInZone(state, source, context)
+        } else {
+            val hostId = context.resolveTarget(source.host, state)
+            // A player host ("all Curses attached to you", Witchbane Orb) carries its Auras on
+            // the same AttachmentsComponent a permanent does (players are entities too).
+            val attachedIds = if (hostId != null &&
+                (hostId in state.getBattlefield() || hostId in state.turnOrder)
+            ) {
+                state.getEntity(hostId)?.get<AttachmentsComponent>()?.attachedIds ?: emptyList()
+            } else if (source.host == com.wingedsheep.sdk.scripting.targets.EffectTarget.TriggeringEntity) {
+                context.triggerContext?.lastKnownAttachmentIds ?: emptyList()
+            } else {
+                emptyList()
+            }
+            if (attachedIds.isEmpty()) {
+                emptyList()
+            } else {
+                val matching = BattlefieldFilterUtils
+                    .findMatchingOnBattlefield(state, source.filter, context, predicateEvaluator = predicateEvaluator)
+                    .toSet()
+                attachedIds.filter { it in matching }
+            }
+        }
+    }
+
+    private fun gatherLastKnownCombatPairedWithSource(
+        state: GameState,
+        source: CardSource.LastKnownCombatPairedWithSource,
+        context: EffectContext,
+    ): List<EntityId> {
+        // CR 509 combat pairing, read as last-known information (CR 608.2h). A dies /
+        // leaves trigger carries the snapshot on its trigger context. Otherwise — an
+        // activated ability resolving (Vortex Elemental) — the pairing is read live while
+        // the source is still on the battlefield, and off the snapshot the source carries
+        // in its new zone once it has left. Restrict to creatures still on the battlefield
+        // — LKI identifies them, it doesn't resurrect them.
+        val battlefield = state.getBattlefield().toSet()
+        val sourceId = context.sourceId
+        val paired = context.triggerContext?.lastKnownBlockingOrBlockedByIds
+            ?: sourceId?.let { id ->
+                val source = state.getEntity(id)
+                if (id in battlefield) {
+                    ((source?.get<BlockedComponent>()?.blockerIds ?: emptyList()) +
+                        (source?.get<BlockingComponent>()?.blockedAttackerIds ?: emptyList())).distinct()
+                } else {
+                    source?.get<LastKnownPermanentComponent>()?.snapshot
+                        ?.takeIf { it.entityId == id }?.blockingOrBlockedByIds
+                }
+            }
+            ?: emptyList()
+        return paired.filter { it in battlefield }
+    }
+
+    private fun gatherLastKnownEquipmentAttachedToSource(
+        state: GameState,
+        source: CardSource.LastKnownEquipmentAttachedToSource,
+        context: EffectContext,
+    ): List<EntityId> {
+        // CR 113.7a — the Equipment attached to the source captured before a self-sacrifice /
+        // self-exile cost moved it off the battlefield. Restrict to permanents still on the
+        // battlefield that are still Equipment: one that has since left (or stopped being an
+        // Equipment) can't be attached. Last-known info identifies them, it doesn't resurrect
+        // them or change what they currently are.
+        val battlefield = state.getBattlefield().toSet()
+        return context.lastKnownSourceAttachments.filter { id ->
+            id in battlefield &&
+                state.projectedState.getSubtypes(id)
+                    .any { it.equals("Equipment", ignoreCase = true) }
+        }
     }
 
 

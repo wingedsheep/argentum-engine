@@ -245,27 +245,7 @@ class CastSpellEnumerator(
             }
 
             if (cardDef.layout == com.wingedsheep.sdk.model.CardLayout.SPLIT && cardDef.cardFaces.isNotEmpty()) {
-                cardDef.cardFaces.forEachIndexed { faceIndex, face ->
-                    // An aftermath half can't be cast from hand (CR 702.127a) — it is offered from
-                    // the graveyard by CastFromZoneEnumerator instead.
-                    if (!AftermathCasts.isAftermath(face)) {
-                        SplitFaceCastOffers.offer(context, cardId, cardDef, faceIndex, face, result)
-                    }
-                }
-                if (com.wingedsheep.engine.mechanics.SplitSpellCasts.hasFuse(cardDef)) {
-                    val fused = com.wingedsheep.engine.mechanics.SplitSpellCasts.fusedDefinition(cardDef)
-                    val face = cardDef.cardFaces.first().copy(name = cardDef.name,
-                        manaCost = fused.manaCost, typeLine = fused.typeLine, script = fused.script,
-                        keywords = fused.keywords, oracleText = fused.oracleText)
-                    SplitFaceCastOffers.offer(context, cardId, fused, null, face, result,
-                        descriptionSuffix = " (fused)", castFused = true)
-                    // Judge the free-cast source's filter against the fused spell, as the validator does.
-                    if (context.costCalculator.hasFreeCastPermission(context.state, context.playerId, fused, com.wingedsheep.sdk.core.Zone.HAND)) {
-                        SplitFaceCastOffers.offer(context, cardId, fused, null, face, result,
-                            descriptionSuffix = " (fused) without paying its mana cost", castFused = true,
-                            useWithoutPayingManaCost = true)
-                    }
-                }
+                offerSplitFaces(context, cardId, cardDef, result)
                 continue
             }
 
@@ -424,49 +404,13 @@ class CastSpellEnumerator(
             // (Arc Reactor) is worth more as a mana source than as an improvise tap, so the
             // no-taps configuration has to stay reachable on its own.
             val improviseHelp = improviseArtifacts.takeIf { hasImprovise && it.isNotEmpty() }.orEmpty()
-            val canAfford = if (cardDef.hasNoManaCost) {
-                false
-            } else if (hasConvoke && convokeCreatures != null && convokeCreatures.isNotEmpty()) {
-                context.manaSolver.canPay(state, playerId, payableCost, spellContext = spellContext, precomputedSources = cachedSources) ||
-                    context.costUtils.canAffordWithConvoke(
-                        state, playerId, payableCost, convokeCreatures,
-                        precomputedSources = cachedSources, spellContext = spellContext
-                    ) ||
-                    (improviseHelp.isNotEmpty() && context.costUtils.canAffordWithConvoke(
-                        state, playerId, payableCost, convokeCreatures,
-                        precomputedSources = cachedSources, spellContext = spellContext,
-                        tapForGenericPermanents = improviseHelp
-                    ))
-            } else if (hasDelve && delveCards != null && delveCards.isNotEmpty()) {
-                context.manaSolver.canPay(state, playerId, payableCost, spellContext = spellContext, precomputedSources = cachedSources) ||
-                    context.costUtils.canAffordWithDelve(
-                        state, playerId, payableCost, delveCards,
-                        precomputedSources = cachedSources, spellContext = spellContext
-                    ) ||
-                    (improviseHelp.isNotEmpty() && context.costUtils.canAffordWithDelve(
-                        state, playerId, payableCost, delveCards,
-                        precomputedSources = cachedSources, spellContext = spellContext,
-                        tapForGenericPermanents = improviseHelp
-                    ))
-            } else if (mandatoryWaterbend) {
-                // payableCost already includes the mandatory waterbend {N}; taps can cover up to {N}.
-                context.manaSolver.canPay(state, playerId, payableCost, spellContext = spellContext, precomputedSources = cachedSources) ||
-                    context.costUtils.canAffordWithTapForGeneric(
-                        state, playerId, payableCost,
-                        waterbendPermanents.take(spellWaterbend.amount),
-                        precomputedSources = cachedSources, spellContext = spellContext
-                    )
-            } else if (improviseHelp.isNotEmpty()) {
-                // CR 702.126a: each tapped artifact pays {1} of the *generic* in the total cost,
-                // so the colored pips still have to come from mana.
-                context.manaSolver.canPay(state, playerId, payableCost, spellContext = spellContext, precomputedSources = cachedSources) ||
-                    context.costUtils.canAffordWithTapForGeneric(
-                        state, playerId, payableCost, improviseHelp,
-                        precomputedSources = cachedSources, spellContext = spellContext
-                    )
-            } else {
-                context.manaSolver.canPay(state, playerId, payableCost, spellContext = spellContext, precomputedSources = cachedSources)
-            }
+            val canAfford = !cardDef.hasNoManaCost && canPayWithHelp(
+                context, state, payableCost, spellContext,
+                convokeCreatures = if (hasConvoke) convokeCreatures.orEmpty() else emptyList(),
+                delveCards = if (hasDelve) delveCards.orEmpty() else emptyList(),
+                waterbendTaps = if (mandatoryWaterbend) waterbendPermanents.take(spellWaterbend.amount) else null,
+                improviseHelp = improviseHelp,
+            )
 
             // Check alternative casting cost affordability (e.g., Jodah's {W}{U}{B}{R}{G}, or
             // Conspiracy Unraveler's "collect evidence 10" in the grant's non-mana half). Both
@@ -708,44 +652,13 @@ class CastSpellEnumerator(
             val counterMaxX = SpellCosts.additionalCostMaxX(state, playerId, additionalCosts, context.predicateEvaluator, castCardId = cardId)
             val hasXCost = effectiveCost.hasX || counterMaxX != null
             val manaMaxX: Int? = if (effectiveCost.hasX) {
-                // Pass the spell context so floating restricted mana this spell may spend
-                // (e.g. "only to cast instant and sorcery spells") raises the X ceiling.
-                val availableSources = context.manaSolver.getAvailableManaCount(state, playerId, precomputedSources = cachedSources, spellContext = spellContext)
-                // Each delve card pays for one generic mana, so it raises the
-                // X ceiling exactly like an additional mana source would.
-                val delveAvailable = if (hasDelve && delveCards != null) delveCards.size else 0
-                // For waterbend {X}, each tappable artifact/creature pays {1} of the X generic, so
-                // it raises the X ceiling like an extra mana source.
-                val waterbendAvailable = if (spellWaterbend?.isX == true) waterbendPermanents.size else 0
-                // Convoke (CR 702.51a) pays generic mana of the *total* cost, which includes the
-                // announced X (CR 601.2f), so each convoke creature raises the ceiling by one — the
-                // payer charges the leftover against the X mana (`CastCostTotaller.paymentXValue`).
-                // Kept an upper bound that never over-offers: a creature that is itself a counted
-                // mana source (a mana dork) is already in `availableSources` and is skipped —
-                // it taps once, for mana or for convoke, not both — and each Springleaf Drum-style
-                // source, counted there as +1 by tapping *some* creature, costs one convoke
-                // creature back.
-                val convokeAvailable = if (hasConvoke && convokeCreatures != null) {
-                    val manaSourceIds = cachedSources.mapTo(HashSet()) { it.entityId }
-                    val drumSources = cachedSources.count { it.tapPermanentsSubCost != null }
-                    (convokeCreatures.count { it.entityId !in manaSourceIds } - drumSources).coerceAtLeast(0)
-                } else 0
-                // Improvise (CR 702.126a) pays generic mana of the *total* cost too, X included —
-                // the Whir of Invention ruling: "if you ... choose X to be 3, the total cost is
-                // {3}{U}{U}{U}. If you tap two artifacts, you'll have to pay {1}{U}{U}{U}." The payer
-                // credits taps past the printed generic against the X mana, so each artifact raises
-                // the ceiling by one; an artifact that is itself a counted mana source is skipped.
-                val improviseAvailable = if (improviseArtifacts.isNotEmpty()) {
-                    val manaSourceIds = cachedSources.mapTo(HashSet()) { it.entityId }
-                    improviseArtifacts.count { it.entityId !in manaSourceIds }
-                } else 0
-                val fixedCost = context.manaSolver.leastManaOwed(state, playerId, effectiveCost)
-                val xSymbolCount = effectiveCost.xCount.coerceAtLeast(1)
-                // A modifier keyed to mana value starts or stops matching as the X grows (CR
-                // 202.3e) — Spectacle Mage's discount reaches an X the X-blind price can't.
-                context.costCalculator.maxAffordableX(
-                    state, cardDef, playerId, cardId, xCount = xSymbolCount,
-                    payable = availableSources + delveAvailable + waterbendAvailable + convokeAvailable + improviseAvailable + xCredit + reducingXCredit - fixedCost,
+                maxManaX(
+                    context, state, cardDef, cardId, effectiveCost, spellContext,
+                    delveCards = delveCards.orEmpty(),
+                    waterbendPermanents = if (spellWaterbend?.isX == true) waterbendPermanents else emptyList(),
+                    convokeCreatures = convokeCreatures.orEmpty(),
+                    improviseArtifacts = improviseArtifacts,
+                    xCredit = xCredit + reducingXCredit,
                 )
             } else null
 
@@ -825,25 +738,7 @@ class CastSpellEnumerator(
             // The grant picked above is the affordable one, so its non-mana half is payable too and
             // rides along as the client's picker payload — the same [SelfAltCostResult] shape the
             // card's own alternative cost uses, so the two paths emit one kind of cast action.
-            val altCostInfo = if (grantedAltCost != null) {
-                val altEffectivePricing = context.costCalculator.priceByTargets(
-                    state, cardDef, playerId, cardId, baseCost = grantedAltCost.manaCost, withTable = !context.skipAutoTapPreview,
-                )
-                val altEffective = altEffectivePricing.min
-                val altPreview = if (context.skipAutoTapPreview) null else {
-                    context.manaSolver.solve(state, playerId, altEffective, precomputedSources = cachedSources)
-                        ?.sources?.map { it.entityId }
-                }
-                val altAddlCostInfo = grantedAltCost.additionalCosts.firstNotNullOfOrNull { cost ->
-                    additionalCostInfoForAlternative(context, state, playerId, cardId, cost)
-                }
-                SelfAltCostResult(
-                    manaCostString = altEffective.toString(),
-                    manaCostByTargetCount = altEffectivePricing.byCountStrings(),
-                    autoTapPreview = altPreview,
-                    additionalCostInfo = altAddlCostInfo
-                )
-            } else null
+            val altCostInfo = grantedAltCost?.let { priceGrantedAlternative(context, state, cardDef, cardId, it) }
 
             // What the cast button reads. `manaCostString` stays a *parseable* mana cost — the
             // client substitutes X into it, counts generic pips and drives the mana-source phase off
@@ -858,77 +753,17 @@ class CastSpellEnumerator(
 
             // Compute self-alternative cost info (e.g., Zahid)
             val selfAltCostResult = if (canAffordSelfAlternative && selfAltCost != null) {
-                val selfAltMana = selfAltCost.manaCost
-                val selfAltEffectivePricing = context.costCalculator.priceByTargets(
-                    state, cardDef, playerId, cardId, baseCost = selfAltMana, withTable = !context.skipAutoTapPreview,
-                )
-                val selfAltEffective = selfAltEffectivePricing.min
-                val selfAltPreview = if (context.skipAutoTapPreview) null else {
-                    context.manaSolver.solve(selfAltPayState, playerId, selfAltEffective, precomputedSources = cachedSources)
-                        ?.sources?.map { it.entityId }
-                }
-                val addlCostInfo = selfAltCost.additionalCosts.firstNotNullOfOrNull { cost ->
-                    additionalCostInfoForAlternative(context, state, playerId, cardId, cost)
-                }
-                SelfAltCostResult(
-                    manaCostString = selfAltEffective.toString(),
-                    manaCostByTargetCount = selfAltEffectivePricing.byCountStrings(),
-                    autoTapPreview = selfAltPreview,
-                    additionalCostInfo = addlCostInfo,
-                    // A free alternative whose non-mana half has no picker to show it ("pay 4 life",
-                    // "have an opponent gain 3 life") names that half instead of reading "{0}".
-                    label = selfAltCost.manaSources?.let { "$selfAltEffective, ${it.description} mana only" }
-                        ?: selfAltCost.additionalCosts
-                            .takeIf { it.isNotEmpty() && addlCostInfo == null && selfAltEffective.cmc == 0 && !selfAltEffective.hasX }
-                            ?.joinToString(", ") { it.description.replaceFirstChar { c -> c.lowercaseChar() } }
-                        // "…without paying its mana cost" (Qasali Ambusher, Once Upon a Time):
-                        // `ManaCost.ZERO` prints as nothing, so name it like any other free cast.
-                        ?: selfAltEffective.toString().ifEmpty { "Free" },
-                )
+                priceSelfAlternative(context, state, selfAltPayState, cardDef, cardId, selfAltCost)
             } else null
 
             // Compute evoke cost info
             val evokeCostResult = if (canAffordEvoke && evokeAbility != null) {
-                val evokeManaPricing = context.costCalculator.priceByTargets(
-                    state, cardDef, playerId, cardId, baseCost = evokeAbility.cost, withTable = !context.skipAutoTapPreview,
-                )
-                val evokeMana = evokeManaPricing.min
-                val evokePreview = if (context.skipAutoTapPreview) null else {
-                    context.manaSolver.solve(state, playerId, evokeMana, precomputedSources = cachedSources)
-                        ?.sources?.map { it.entityId }
-                }
-                val evokeExtra = evokeAbility.additionalCost
-                SelfAltCostResult(
-                    manaCostString = evokeMana.toString(),
-                    manaCostByTargetCount = evokeManaPricing.byCountStrings(),
-                    autoTapPreview = evokePreview,
-                    additionalCostInfo = evokeExtra?.let { additionalCostInfoForAlternative(context, state, playerId, cardId, it) },
-                    // A purely non-mana evoke cost names the cost ("exile a green card from your
-                    // hand") rather than a meaningless "{0}".
-                    label = when {
-                        evokeExtra == null -> evokeMana.toString()
-                        evokeMana.cmc == 0 && !evokeMana.hasX -> evokeExtra.description.replaceFirstChar { it.lowercaseChar() }
-                        else -> "$evokeMana, ${evokeExtra.description.replaceFirstChar { it.lowercaseChar() }}"
-                    },
-                )
+                priceEvoke(context, state, cardDef, cardId, evokeAbility)
             } else null
 
             // Compute impending cost info
             val impendingCostResult = if (canAffordImpending && impendingAbility != null) {
-                val impendingManaPricing = context.costCalculator.priceByTargets(
-                    state, cardDef, playerId, cardId, baseCost = impendingAbility.cost, withTable = !context.skipAutoTapPreview,
-                )
-                val impendingMana = impendingManaPricing.min
-                val impendingPreview = if (context.skipAutoTapPreview) null else {
-                    context.manaSolver.solve(state, playerId, impendingMana, precomputedSources = cachedSources)
-                        ?.sources?.map { it.entityId }
-                }
-                SelfAltCostResult(
-                    manaCostString = impendingMana.toString(),
-                    manaCostByTargetCount = impendingManaPricing.byCountStrings(),
-                    autoTapPreview = impendingPreview,
-                    additionalCostInfo = null
-                )
+                priceImpending(context, state, cardDef, cardId, impendingAbility)
             } else null
 
             // Free cast via `MayCastWithoutPayingManaCost` (e.g. Weftwalking) — its own variant,
@@ -950,685 +785,50 @@ class CastSpellEnumerator(
                 )
             } else null
 
-            // Modal spells: choose-1 emits one LegalAction per mode so the opponent
-            // sees which mode was picked on the stack. Choose-N emits a single
-            // CastSpellModal action with a [ModalLegalEnumeration] payload and lets
-            // the client drive the cast-time mode/target decision loop (rules 601.2b–c,
-            // 700.2a). Choose-N cartesian enumeration would blow up for allowRepeat
-            // (Escalate/Spree) and for wide target pools.
+            // Everything the emission below reads, once every way of paying for this face is priced.
+            val primaryFace = PrimaryFaceOffer(
+                state = state,
+                cardId = cardId,
+                cardComponent = cardComponent,
+                canAfford = canAfford,
+                targetReqs = targetReqs,
+                effectiveCost = effectiveCost,
+                spellContext = spellContext,
+                hasXCost = hasXCost,
+                maxAffordableX = maxAffordableX,
+                costInfo = costInfo,
+                hasConvoke = hasConvoke,
+                convokeCreatures = convokeCreatures,
+                hasDelve = hasDelve,
+                delveCards = delveCards,
+                minDelveNeeded = minDelveNeeded,
+                manaCostString = manaCostString,
+                manaCostByTargetCount = manaCostByTargetCount,
+                autoTapPreview = autoTapPreview,
+                requiresDamageDistribution = requiresDamageDistribution,
+                totalDamageToDistribute = totalDamageToDistribute,
+                minDamagePerTarget = minDamagePerTarget,
+                distributionUnit = distributionUnit,
+                distributionTargetGroup = distributionTargetGroup,
+                altCostInfo = altCostInfo,
+                altCostLabel = altCostLabel,
+                selfAltCostResult = selfAltCostResult,
+                evokeCostResult = evokeCostResult,
+                impendingCostResult = impendingCostResult,
+                freeCastResult = freeCastResult,
+                freeCastCost = freeCastCost,
+                orPayPaths = orPayPaths,
+                blightOrPayCost = blightOrPayCost,
+                blightCreatures = offer.blightCreatures,
+                blightBaseCost = blightBaseCost,
+                blightPathInfo = blightPathInfo,
+                freeBlightCost = freeBlightCost,
+            )
             val modalEffect = spellEffect as? ModalEffect
-            // Build the cast variants we'll emit. For modal spells with
-            // `chooseAllIfBlightPaid` + `BlightOrPay`, the pay path locks in the
-            // printed `minChooseCount` (typically "choose one") while the blight
-            // path forces choosing every mode — so the two paths surface as
-            // separate legal actions with different mana cost / cost info.
-            val modalVariants = if (modalEffect != null) {
-                buildList {
-                    if (canAfford) {
-                        val payChooseCount = if (modalEffect.chooseAllIfBlightPaid) {
-                            modalEffect.minChooseCount
-                        } else {
-                            modalEffect.chooseCount
-                        }
-                        add(
-                            ModalCastVariant(
-                                effect = modalEffect.copy(
-                                    chooseCount = payChooseCount,
-                                    minChooseCount = modalEffect.minChooseCount
-                                ),
-                                baseEffectiveCost = effectiveCost,
-                                additionalCostInfo = costInfo,
-                                manaCostString = manaCostString,
-                                autoTapPreview = autoTapPreview,
-                                descriptionSuffix = ""
-                            )
-                        )
-                    }
-                    if (modalEffect.chooseAllIfBlightPaid &&
-                        blightOrPayCost != null &&
-                        blightPathInfo != null
-                    ) {
-                        val all = modalEffect.modes.size
-                        add(
-                            ModalCastVariant(
-                                effect = modalEffect.copy(
-                                    chooseCount = all,
-                                    minChooseCount = all
-                                ),
-                                baseEffectiveCost = blightBaseCost,
-                                additionalCostInfo = blightPathInfo.costInfo,
-                                manaCostString = blightPathInfo.manaCostString,
-                                autoTapPreview = blightPathInfo.autoTapPreview,
-                                descriptionSuffix = " (Blight ${blightOrPayCost.blightAmount})"
-                            )
-                        )
-                    }
-                    // Free cast (Omniscience, Weftwalking, …) of a modal spell: the same mode
-                    // choice as the paid cast (CR 700.2a — modes are still chosen), with only the
-                    // mana cost waived. Per-mode and escalate mana are additional costs and still
-                    // owed, which [computeModeEnumeration] adds on top of [freeCastCost].
-                    if (freeCastResult != null && freeCastCost != null) {
-                        val payChooseCount = if (modalEffect.chooseAllIfBlightPaid) {
-                            modalEffect.minChooseCount
-                        } else {
-                            modalEffect.chooseCount
-                        }
-                        add(
-                            ModalCastVariant(
-                                effect = modalEffect.copy(
-                                    chooseCount = payChooseCount,
-                                    minChooseCount = modalEffect.minChooseCount
-                                ),
-                                baseEffectiveCost = freeCastCost,
-                                additionalCostInfo = freeCastResult.additionalCostInfo,
-                                manaCostString = freeCastResult.manaCostString,
-                                autoTapPreview = freeCastResult.autoTapPreview,
-                                descriptionSuffix = " (Free)",
-                                free = true
-                            )
-                        )
-                    }
-                    // Blight is an additional cost, so it stays payable on a free cast and still
-                    // unlocks every mode (Pyrrhic Strike under Omniscience): priced at the blight
-                    // leg's own free cost.
-                    if (freeBlightCost != null && modalEffect.chooseAllIfBlightPaid && blightOrPayCost != null) {
-                        val all = modalEffect.modes.size
-                        add(
-                            ModalCastVariant(
-                                effect = modalEffect.copy(chooseCount = all, minChooseCount = all),
-                                baseEffectiveCost = freeBlightCost,
-                                additionalCostInfo = AdditionalCostData(
-                                    description = "creature to blight",
-                                    costType = "Blight",
-                                    validBlightTargets = offer.blightCreatures,
-                                    blightAmount = blightOrPayCost.blightAmount
-                                ),
-                                manaCostString = freeBlightCost.toString().ifEmpty { "{0}" },
-                                autoTapPreview = if (context.skipAutoTapPreview) null else if (freeBlightCost.isEmpty()) emptyList() else
-                                    context.manaSolver.solve(state, playerId, freeBlightCost, spellContext = spellContext, precomputedSources = cachedSources)
-                                        ?.sources?.map { it.entityId },
-                                descriptionSuffix = " (Free, Blight ${blightOrPayCost.blightAmount})",
-                                free = true
-                            )
-                        )
-                    }
-                }
-            } else emptyList()
-
-            if (modalEffect != null) {
-                for (variant in modalVariants) {
-                val variantEffect = variant.effect
-                val modeEnumerations = variantEffect.modes.mapIndexed { modeIndex, mode ->
-                    computeModeEnumeration(
-                        context = context,
-                        cardId = cardId,
-                        playerId = playerId,
-                        modeIndex = modeIndex,
-                        mode = mode,
-                        baseEffectiveCost = variant.baseEffectiveCost,
-                        cardLevelAdditionalCostInfo = variant.additionalCostInfo,
-                        baseAutoTapPreview = variant.autoTapPreview,
-                        spellContext = spellContext,
-                        cachedSources = cachedSources,
-                        priceModeByTargets = variantEffect.chooseCount == 1,
-                    )
-                }
-
-                if (variantEffect.chooseCount == 1) {
-                    for (modeEnum in modeEnumerations) {
-                        if (!modeEnum.available) continue
-
-                        val modeIndex = modeEnum.modeIndex
-                        val mode = modeEnum.mode
-                        val modeTargetReqs = mode.targetRequirements
-                        val modeTargetInfos = modeEnum.targetInfos
-
-                        if (modeTargetReqs.isNotEmpty()) {
-                            val firstReq = modeTargetReqs.first()
-                            val firstInfo = modeTargetInfos.first()
-
-                            // Check for auto-select (single player target, single valid choice)
-                            val canAutoSelect = modeTargetReqs.size == 1 &&
-                                TargetEnumerationUtils.shouldAutoSelectPlayerTarget(firstReq, firstInfo.validTargets)
-
-                            if (canAutoSelect) {
-                                val autoTarget = ChosenTarget.Player(firstInfo.validTargets.first())
-                                result.add(LegalAction(
-                                    actionType = "CastSpellMode",
-                                    description = mode.description + variant.descriptionSuffix,
-                                    action = CastSpell(
-                                        playerId,
-                                        cardId,
-                                        targets = listOf(autoTarget),
-                                        chosenModes = listOf(modeIndex),
-                                        modeTargetsOrdered = listOf(listOf(autoTarget)),
-                                        useWithoutPayingManaCost = variant.free
-                                    ),
-                                    hasXCost = hasXCost && !variant.free,
-                                    maxAffordableX = if (variant.free) null else maxAffordableX,
-                                    additionalCostInfo = modeEnum.additionalCostInfo,
-                                    hasConvoke = hasConvoke && !variant.free,
-                                    convokeCreatures = if (variant.free) null else convokeCreatures,
-                                    hasDelve = hasDelve && !variant.free,
-                                    delveCards = if (variant.free) null else delveCards,
-                                    minDelveNeeded = if (variant.free) null else minDelveNeeded,
-                                    manaCostString = modeEnum.manaCostString,
-                                    manaCostByTargetCount = modeEnum.manaCostByTargetCount,
-                                    autoTapPreview = modeEnum.autoTapPreview
-                                ))
-                            } else {
-                                result.add(LegalAction(
-                                    actionType = "CastSpellMode",
-                                    description = mode.description + variant.descriptionSuffix,
-                                    action = CastSpell(playerId, cardId, chosenModes = listOf(modeIndex), useWithoutPayingManaCost = variant.free),
-                                    validTargets = firstInfo.validTargets,
-                                    requiresTargets = true,
-                                    targetCount = firstInfo.maxTargets,
-                                    minTargets = firstInfo.minTargets,
-                                    targetDescription = firstInfo.description,
-                                    targetRequirements = modeTargetInfos.surfacedRequirements(),
-                                    xConstrainsTargetManaValue = firstInfo.xConstrainsManaValue,
-                                    xConstrainsTargetManaValueExactly = firstInfo.xConstrainsManaValueExactly,
-                                    xConstrainsTargetPower = firstInfo.xConstrainsPower,
-                                    xConstrainsTargetCount = firstInfo.xConstrainsCount,
-                                    xConstrainsTargetCountExactly = firstInfo.xConstrainsCountExactly,
-                                    hasXCost = hasXCost && !variant.free,
-                                    maxAffordableX = if (variant.free) null else maxAffordableX,
-                                    additionalCostInfo = modeEnum.additionalCostInfo,
-                                    hasConvoke = hasConvoke && !variant.free,
-                                    convokeCreatures = if (variant.free) null else convokeCreatures,
-                                    hasDelve = hasDelve && !variant.free,
-                                    delveCards = if (variant.free) null else delveCards,
-                                    minDelveNeeded = if (variant.free) null else minDelveNeeded,
-                                    manaCostString = modeEnum.manaCostString,
-                                    manaCostByTargetCount = modeEnum.manaCostByTargetCount,
-                                    autoTapPreview = modeEnum.autoTapPreview
-                                ))
-                            }
-                        } else {
-                            // Mode has no targets
-                            result.add(LegalAction(
-                                actionType = "CastSpellMode",
-                                description = mode.description + variant.descriptionSuffix,
-                                action = CastSpell(playerId, cardId, chosenModes = listOf(modeIndex), useWithoutPayingManaCost = variant.free),
-                                hasXCost = hasXCost && !variant.free,
-                                maxAffordableX = if (variant.free) null else maxAffordableX,
-                                additionalCostInfo = modeEnum.additionalCostInfo,
-                                hasConvoke = hasConvoke && !variant.free,
-                                convokeCreatures = if (variant.free) null else convokeCreatures,
-                                hasDelve = hasDelve && !variant.free,
-                                delveCards = if (variant.free) null else delveCards,
-                                minDelveNeeded = if (variant.free) null else minDelveNeeded,
-                                manaCostString = modeEnum.manaCostString,
-                                autoTapPreview = modeEnum.autoTapPreview
-                            ))
-                        }
-                    }
-                } else {
-                    // Choose-N (> 1): emit a single LegalAction carrying the per-mode
-                    // enumeration. The client drives cast-time mode + target selection.
-                    val enumerationModes = modeEnumerations.map { modeEnum ->
-                        ModalEnumerationMode(
-                            index = modeEnum.modeIndex,
-                            description = modeEnum.mode.description,
-                            available = modeEnum.available,
-                            additionalManaCost = modeEnum.mode.additionalManaCost,
-                            additionalCostInfo = modeEnum.additionalCostInfo,
-                            targetRequirements = modeEnum.targetInfos
-                        )
-                    }
-                    val unavailableIndices = enumerationModes
-                        .filterNot { it.available }
-                        .map { it.index }
-
-                    // Escalate with a non-mana cost (CR 702.120a): the caster can only reach as
-                    // many modes as they can pay for — three modes on Collective Brutality wants
-                    // two cards in hand to discard. Cap the offered maximum the same way the mana
-                    // escalate is capped by [canPayModeSelection], and hand the client the cost
-                    // data so it can prompt for one extra mode's payment per mode chosen.
-                    val escalatePayability = EscalateCosts.payability(
-                        state, playerId, cardId, variantEffect, context.costUtils, context.predicateEvaluator
-                    )
-                    // What the *undeclared* cast can actually reach: a cast-time count gated on a
-                    // declaration that wasn't made ("...choose both instead" with no teamwork)
-                    // yields 1..1 here, which is what the handler will enforce on the submit.
-                    val plainCounts = effectiveModalChooseCounts(
-                        context, variantEffect, cardId, playerId, declaredCostSlot = null
-                    )
-                    val effectiveChooseCount = if (escalatePayability == null) plainCounts.last
-                        else minOf(plainCounts.last, 1 + escalatePayability.maxExtraModes)
-                    val effectiveMinChooseCount = minOf(plainCounts.first, effectiveChooseCount)
-
-                    // A mode with no legal target can't be chosen (CR 700.2a), so the cast is only
-                    // offerable when enough modes are available to satisfy the floor. `allowRepeat`
-                    // is exempt: one available mode can legally fill every pick (CR 700.2d).
-                    val availableModeCount = enumerationModes.count { it.available }
-                    val requiredModeCount = if (variantEffect.allowRepeat) 1 else effectiveMinChooseCount
-                    if (availableModeCount >= requiredModeCount && availableModeCount > 0) {
-                        result.add(LegalAction(
-                            actionType = "CastSpellModal",
-                            description = "Cast ${cardComponent.name}${variant.descriptionSuffix}",
-                            action = CastSpell(playerId, cardId, useWithoutPayingManaCost = variant.free),
-                            hasXCost = hasXCost && !variant.free,
-                            maxAffordableX = if (variant.free) null else maxAffordableX,
-                            additionalCostInfo = variant.additionalCostInfo,
-                            hasConvoke = hasConvoke && !variant.free,
-                            convokeCreatures = if (variant.free) null else convokeCreatures,
-                            hasDelve = hasDelve && !variant.free,
-                            delveCards = if (variant.free) null else delveCards,
-                            minDelveNeeded = if (variant.free) null else minDelveNeeded,
-                            manaCostString = variant.manaCostString,
-                            autoTapPreview = variant.autoTapPreview,
-                            modalEnumeration = ModalLegalEnumeration(
-                                chooseCount = effectiveChooseCount,
-                                minChooseCount = effectiveMinChooseCount,
-                                allowRepeat = variantEffect.allowRepeat,
-                                additionalManaCostPerExtraMode = variantEffect.additionalManaCostPerExtraMode,
-                                additionalCostPerExtraMode = escalatePayability?.costData,
-                                modes = enumerationModes,
-                                unavailableIndices = unavailableIndices
-                            )
-                        ))
-                    }
-                }
-                }
-                // Skip the normal targeting logic for modal spells
-            } else if (targetReqs.isNotEmpty()) {
-                // Spell requires targets - find valid targets for all requirements
-                val targetReqInfos = context.targetUtils.buildSpellTargetInfos(state, playerId, targetReqs, cardId)
-
-                // Check if all requirements can be satisfied
-                val allRequirementsSatisfied = context.targetUtils.allRequirementsSatisfied(targetReqInfos)
-
-                val firstReq = targetReqs.first()
-                val firstReqInfo = targetReqInfos.first()
-
-                // Only add the action if all requirements can be satisfied
-                if (allRequirementsSatisfied) {
-                    // Check if we can auto-select player targets (single target, single valid choice)
-                    val canAutoSelect = targetReqs.size == 1 &&
-                        TargetEnumerationUtils.shouldAutoSelectPlayerTarget(firstReq, firstReqInfo.validTargets)
-
-                    if (canAutoSelect) {
-                        // Auto-select the single valid player target
-                        val autoSelectedTarget = ChosenTarget.Player(firstReqInfo.validTargets.first())
-                        if (canAfford) {
-                            result.add(LegalAction(
-                                actionType = "CastSpell",
-                                description = "Cast ${cardComponent.name}",
-                                action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget)),
-                                hasXCost = hasXCost,
-                                maxAffordableX = maxAffordableX,
-                                additionalCostInfo = costInfo,
-                                hasConvoke = hasConvoke,
-                                convokeCreatures = convokeCreatures,
-                                hasDelve = hasDelve,
-                                delveCards = delveCards,
-                                minDelveNeeded = minDelveNeeded,
-                                manaCostString = manaCostString,
-                                manaCostByTargetCount = manaCostByTargetCount,
-                                requiresDamageDistribution = requiresDamageDistribution,
-                                totalDamageToDistribute = totalDamageToDistribute,
-                                minDamagePerTarget = minDamagePerTarget,
-                                distributionUnit = distributionUnit,
-                                distributionTargetGroup = distributionTargetGroup,
-                                autoTapPreview = autoTapPreview
-                            ))
-                        }
-                        if (altCostInfo != null) {
-                            result.add(LegalAction(
-                                actionType = "CastWithAlternativeCost",
-                                description = "Cast ${cardComponent.name} ($altCostLabel)",
-                                action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), useAlternativeCost = true, alternativeCostType = AlternativeCostType.GRANTED),
-                                manaCostString = altCostInfo.manaCostString,
-                                manaCostByTargetCount = altCostInfo.manaCostByTargetCount,
-                                additionalCostInfo = altCostInfo.additionalCostInfo,
-                                requiresDamageDistribution = requiresDamageDistribution,
-                                totalDamageToDistribute = totalDamageToDistribute,
-                                minDamagePerTarget = minDamagePerTarget,
-                                distributionUnit = distributionUnit,
-                                distributionTargetGroup = distributionTargetGroup,
-                                autoTapPreview = altCostInfo.autoTapPreview
-                            ))
-                        }
-                        if (selfAltCostResult != null) {
-                            result.add(LegalAction(
-                                actionType = "CastWithAlternativeCost",
-                                description = "Cast ${cardComponent.name} (${selfAltCostResult.label})",
-                                action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), useAlternativeCost = true, alternativeCostType = AlternativeCostType.SELF_ALTERNATIVE),
-                                manaCostString = selfAltCostResult.manaCostString,
-                                manaCostByTargetCount = selfAltCostResult.manaCostByTargetCount,
-                                additionalCostInfo = selfAltCostResult.additionalCostInfo,
-                                requiresDamageDistribution = requiresDamageDistribution,
-                                totalDamageToDistribute = totalDamageToDistribute,
-                                minDamagePerTarget = minDamagePerTarget,
-                                distributionUnit = distributionUnit,
-                                distributionTargetGroup = distributionTargetGroup,
-                                autoTapPreview = selfAltCostResult.autoTapPreview
-                            ))
-                        }
-                        if (evokeCostResult != null) {
-                            result.add(LegalAction(
-                                actionType = "CastWithAlternativeCost",
-                                description = "Evoke ${cardComponent.name} (${evokeCostResult.label})",
-                                action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), useAlternativeCost = true, alternativeCostType = AlternativeCostType.EVOKE),
-                                manaCostString = evokeCostResult.manaCostString,
-                                manaCostByTargetCount = evokeCostResult.manaCostByTargetCount,
-                                additionalCostInfo = evokeCostResult.additionalCostInfo,
-                                autoTapPreview = evokeCostResult.autoTapPreview
-                            ))
-                        }
-                        if (impendingCostResult != null) {
-                            result.add(LegalAction(
-                                actionType = "CastWithAlternativeCost",
-                                description = "Impending ${cardComponent.name} (${impendingCostResult.manaCostString})",
-                                action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), useAlternativeCost = true, alternativeCostType = AlternativeCostType.IMPENDING),
-                                manaCostString = impendingCostResult.manaCostString,
-                                manaCostByTargetCount = impendingCostResult.manaCostByTargetCount,
-                                autoTapPreview = impendingCostResult.autoTapPreview
-                            ))
-                        }
-                        if (freeCastResult != null) {
-                            result.add(LegalAction(
-                                actionType = "CastWithoutPayingManaCost",
-                                description = "Cast ${cardComponent.name} (Free)",
-                                action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), useWithoutPayingManaCost = true),
-                                manaCostString = freeCastResult.manaCostString,
-                                additionalCostInfo = freeCastResult.additionalCostInfo,
-                                requiresDamageDistribution = requiresDamageDistribution,
-                                totalDamageToDistribute = totalDamageToDistribute,
-                                minDamagePerTarget = minDamagePerTarget,
-                                distributionUnit = distributionUnit,
-                                distributionTargetGroup = distributionTargetGroup,
-                                autoTapPreview = freeCastResult.autoTapPreview
-                            ))
-                        }
-                        for (path in orPayPaths) {
-                            result.add(LegalAction(
-                                actionType = if (path.free) "CastWithoutPayingManaCost" else "CastSpell",
-                                description = "Cast ${cardComponent.name} (${path.label})",
-                                action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), useWithoutPayingManaCost = path.free),
-                                additionalCostInfo = path.costInfo,
-                                manaCostString = path.manaCostString,
-                                manaCostByTargetCount = path.manaCostByTargetCount,
-                                requiresDamageDistribution = requiresDamageDistribution,
-                                totalDamageToDistribute = totalDamageToDistribute,
-                                minDamagePerTarget = minDamagePerTarget,
-                                distributionUnit = distributionUnit,
-                                distributionTargetGroup = distributionTargetGroup,
-                                autoTapPreview = path.autoTapPreview
-                            ))
-                        }
-                    } else {
-                        if (canAfford) {
-                            result.add(LegalAction(
-                                actionType = "CastSpell",
-                                description = "Cast ${cardComponent.name}",
-                                action = CastSpell(playerId, cardId),
-                                validTargets = firstReqInfo.validTargets,
-                                requiresTargets = true,
-                                targetCount = firstReqInfo.maxTargets,
-                                minTargets = firstReqInfo.minTargets,
-                                targetDescription = firstReqInfo.description,
-                                targetRequirements = targetReqInfos.surfacedRequirements(),
-                                xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
-                                xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
-                                xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
-                                xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
-                                xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
-                                hasXCost = hasXCost,
-                                maxAffordableX = maxAffordableX,
-                                additionalCostInfo = costInfo,
-                                hasConvoke = hasConvoke,
-                                convokeCreatures = convokeCreatures,
-                                hasDelve = hasDelve,
-                                delveCards = delveCards,
-                                minDelveNeeded = minDelveNeeded,
-                                manaCostString = manaCostString,
-                                manaCostByTargetCount = manaCostByTargetCount,
-                                requiresDamageDistribution = requiresDamageDistribution,
-                                totalDamageToDistribute = totalDamageToDistribute,
-                                minDamagePerTarget = minDamagePerTarget,
-                                distributionUnit = distributionUnit,
-                                distributionTargetGroup = distributionTargetGroup,
-                                autoTapPreview = autoTapPreview
-                            ))
-                        }
-                        if (altCostInfo != null) {
-                            result.add(LegalAction(
-                                actionType = "CastWithAlternativeCost",
-                                description = "Cast ${cardComponent.name} ($altCostLabel)",
-                                action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.GRANTED),
-                                validTargets = firstReqInfo.validTargets,
-                                requiresTargets = true,
-                                targetCount = firstReqInfo.maxTargets,
-                                minTargets = firstReqInfo.minTargets,
-                                targetDescription = firstReqInfo.description,
-                                targetRequirements = targetReqInfos.surfacedRequirements(),
-                                xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
-                                xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
-                                xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
-                                xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
-                                xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
-                                manaCostString = altCostInfo.manaCostString,
-                                manaCostByTargetCount = altCostInfo.manaCostByTargetCount,
-                                additionalCostInfo = altCostInfo.additionalCostInfo,
-                                requiresDamageDistribution = requiresDamageDistribution,
-                                totalDamageToDistribute = totalDamageToDistribute,
-                                minDamagePerTarget = minDamagePerTarget,
-                                distributionUnit = distributionUnit,
-                                distributionTargetGroup = distributionTargetGroup,
-                                autoTapPreview = altCostInfo.autoTapPreview
-                            ))
-                        }
-                        if (selfAltCostResult != null) {
-                            result.add(LegalAction(
-                                actionType = "CastWithAlternativeCost",
-                                description = "Cast ${cardComponent.name} (${selfAltCostResult.label})",
-                                action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.SELF_ALTERNATIVE),
-                                validTargets = firstReqInfo.validTargets,
-                                requiresTargets = true,
-                                targetCount = firstReqInfo.maxTargets,
-                                minTargets = firstReqInfo.minTargets,
-                                targetDescription = firstReqInfo.description,
-                                targetRequirements = targetReqInfos.surfacedRequirements(),
-                                xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
-                                xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
-                                xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
-                                xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
-                                xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
-                                manaCostString = selfAltCostResult.manaCostString,
-                                manaCostByTargetCount = selfAltCostResult.manaCostByTargetCount,
-                                additionalCostInfo = selfAltCostResult.additionalCostInfo,
-                                requiresDamageDistribution = requiresDamageDistribution,
-                                totalDamageToDistribute = totalDamageToDistribute,
-                                minDamagePerTarget = minDamagePerTarget,
-                                distributionUnit = distributionUnit,
-                                distributionTargetGroup = distributionTargetGroup,
-                                autoTapPreview = selfAltCostResult.autoTapPreview
-                            ))
-                        }
-                        if (evokeCostResult != null) {
-                            result.add(LegalAction(
-                                actionType = "CastWithAlternativeCost",
-                                description = "Evoke ${cardComponent.name} (${evokeCostResult.label})",
-                                action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.EVOKE),
-                                validTargets = firstReqInfo.validTargets,
-                                requiresTargets = true,
-                                targetCount = firstReqInfo.maxTargets,
-                                minTargets = firstReqInfo.minTargets,
-                                targetDescription = firstReqInfo.description,
-                                targetRequirements = targetReqInfos.surfacedRequirements(),
-                                xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
-                                xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
-                                xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
-                                xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
-                                xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
-                                manaCostString = evokeCostResult.manaCostString,
-                                manaCostByTargetCount = evokeCostResult.manaCostByTargetCount,
-                                additionalCostInfo = evokeCostResult.additionalCostInfo,
-                                autoTapPreview = evokeCostResult.autoTapPreview
-                            ))
-                        }
-                        if (impendingCostResult != null) {
-                            result.add(LegalAction(
-                                actionType = "CastWithAlternativeCost",
-                                description = "Impending ${cardComponent.name} (${impendingCostResult.manaCostString})",
-                                action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.IMPENDING),
-                                validTargets = firstReqInfo.validTargets,
-                                requiresTargets = true,
-                                targetCount = firstReqInfo.maxTargets,
-                                minTargets = firstReqInfo.minTargets,
-                                targetDescription = firstReqInfo.description,
-                                targetRequirements = targetReqInfos.surfacedRequirements(),
-                                xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
-                                xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
-                                xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
-                                xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
-                                xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
-                                manaCostString = impendingCostResult.manaCostString,
-                                manaCostByTargetCount = impendingCostResult.manaCostByTargetCount,
-                                autoTapPreview = impendingCostResult.autoTapPreview
-                            ))
-                        }
-                        if (freeCastResult != null) {
-                            result.add(LegalAction(
-                                actionType = "CastWithoutPayingManaCost",
-                                description = "Cast ${cardComponent.name} (Free)",
-                                action = CastSpell(playerId, cardId, useWithoutPayingManaCost = true),
-                                validTargets = firstReqInfo.validTargets,
-                                requiresTargets = true,
-                                targetCount = firstReqInfo.maxTargets,
-                                minTargets = firstReqInfo.minTargets,
-                                targetDescription = firstReqInfo.description,
-                                targetRequirements = targetReqInfos.surfacedRequirements(),
-                                xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
-                                xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
-                                xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
-                                xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
-                                xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
-                                manaCostString = freeCastResult.manaCostString,
-                                additionalCostInfo = freeCastResult.additionalCostInfo,
-                                requiresDamageDistribution = requiresDamageDistribution,
-                                totalDamageToDistribute = totalDamageToDistribute,
-                                minDamagePerTarget = minDamagePerTarget,
-                                distributionUnit = distributionUnit,
-                                distributionTargetGroup = distributionTargetGroup,
-                                autoTapPreview = freeCastResult.autoTapPreview
-                            ))
-                        }
-                        for (path in orPayPaths) {
-                            result.add(LegalAction(
-                                actionType = if (path.free) "CastWithoutPayingManaCost" else "CastSpell",
-                                description = "Cast ${cardComponent.name} (${path.label})",
-                                action = CastSpell(playerId, cardId, useWithoutPayingManaCost = path.free),
-                                validTargets = firstReqInfo.validTargets,
-                                requiresTargets = true,
-                                targetCount = firstReqInfo.maxTargets,
-                                minTargets = firstReqInfo.minTargets,
-                                targetDescription = firstReqInfo.description,
-                                targetRequirements = targetReqInfos.surfacedRequirements(),
-                                xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
-                                xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
-                                xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
-                                xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
-                                xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
-                                additionalCostInfo = path.costInfo,
-                                manaCostString = path.manaCostString,
-                                manaCostByTargetCount = path.manaCostByTargetCount,
-                                requiresDamageDistribution = requiresDamageDistribution,
-                                totalDamageToDistribute = totalDamageToDistribute,
-                                minDamagePerTarget = minDamagePerTarget,
-                                distributionUnit = distributionUnit,
-                                distributionTargetGroup = distributionTargetGroup,
-                                autoTapPreview = path.autoTapPreview
-                            ))
-                        }
-                    }
-                }
-            } else {
-                // No targets required
-                if (canAfford) {
-                    result.add(LegalAction(
-                        actionType = "CastSpell",
-                        description = "Cast ${cardComponent.name}",
-                        action = CastSpell(playerId, cardId),
-                        hasXCost = hasXCost,
-                        maxAffordableX = maxAffordableX,
-                        additionalCostInfo = costInfo,
-                        hasConvoke = hasConvoke,
-                        convokeCreatures = convokeCreatures,
-                        hasDelve = hasDelve,
-                        delveCards = delveCards,
-                        minDelveNeeded = minDelveNeeded,
-                        manaCostString = manaCostString,
-                        autoTapPreview = autoTapPreview
-                    ))
-                }
-                if (altCostInfo != null) {
-                    result.add(LegalAction(
-                        actionType = "CastWithAlternativeCost",
-                        description = "Cast ${cardComponent.name} ($altCostLabel)",
-                        action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.GRANTED),
-                        manaCostString = altCostInfo.manaCostString,
-                        manaCostByTargetCount = altCostInfo.manaCostByTargetCount,
-                        additionalCostInfo = altCostInfo.additionalCostInfo,
-                        autoTapPreview = altCostInfo.autoTapPreview
-                    ))
-                }
-                if (selfAltCostResult != null) {
-                    result.add(LegalAction(
-                        actionType = "CastWithAlternativeCost",
-                        description = "Cast ${cardComponent.name} (${selfAltCostResult.label})",
-                        action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.SELF_ALTERNATIVE),
-                        manaCostString = selfAltCostResult.manaCostString,
-                        manaCostByTargetCount = selfAltCostResult.manaCostByTargetCount,
-                        additionalCostInfo = selfAltCostResult.additionalCostInfo,
-                        autoTapPreview = selfAltCostResult.autoTapPreview
-                    ))
-                }
-                if (evokeCostResult != null) {
-                    result.add(LegalAction(
-                        actionType = "CastWithAlternativeCost",
-                        description = "Evoke ${cardComponent.name} (${evokeCostResult.label})",
-                        action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.EVOKE),
-                        manaCostString = evokeCostResult.manaCostString,
-                        manaCostByTargetCount = evokeCostResult.manaCostByTargetCount,
-                        additionalCostInfo = evokeCostResult.additionalCostInfo,
-                        autoTapPreview = evokeCostResult.autoTapPreview
-                    ))
-                }
-                if (impendingCostResult != null) {
-                    result.add(LegalAction(
-                        actionType = "CastWithAlternativeCost",
-                        description = "Impending ${cardComponent.name} (${impendingCostResult.manaCostString})",
-                        action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.IMPENDING),
-                        manaCostString = impendingCostResult.manaCostString,
-                        manaCostByTargetCount = impendingCostResult.manaCostByTargetCount,
-                        autoTapPreview = impendingCostResult.autoTapPreview
-                    ))
-                }
-                if (freeCastResult != null) {
-                    result.add(LegalAction(
-                        actionType = "CastWithoutPayingManaCost",
-                        description = "Cast ${cardComponent.name} (Free)",
-                        action = CastSpell(playerId, cardId, useWithoutPayingManaCost = true),
-                        manaCostString = freeCastResult.manaCostString,
-                        additionalCostInfo = freeCastResult.additionalCostInfo,
-                        autoTapPreview = freeCastResult.autoTapPreview
-                    ))
-                }
-                for (path in orPayPaths) {
-                    result.add(LegalAction(
-                        actionType = if (path.free) "CastWithoutPayingManaCost" else "CastSpell",
-                        description = "Cast ${cardComponent.name} (${path.label})",
-                        action = CastSpell(playerId, cardId, useWithoutPayingManaCost = path.free),
-                        additionalCostInfo = path.costInfo,
-                        manaCostString = path.manaCostString,
-                        manaCostByTargetCount = path.manaCostByTargetCount,
-                        autoTapPreview = path.autoTapPreview
-                    ))
-                }
+            when {
+                modalEffect != null -> emitModalCasts(context, primaryFace, modalEffect, result)
+                targetReqs.isNotEmpty() -> emitTargetedCasts(context, primaryFace, result)
+                else -> emitUntargetedCasts(context, primaryFace, result)
             }
         }
         pruneAltFlashOnly()
@@ -1664,6 +864,1092 @@ class CastSpellEnumerator(
                 )
             )
         ))
+    }
+
+    // Stages of [enumerate], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT
+    // compilation (see MethodSizeTest).
+
+    /** A hand spell's primary face with each way of paying for it already priced. */
+    private class PrimaryFaceOffer(
+        val state: GameState,
+        val cardId: EntityId,
+        val cardComponent: CardComponent,
+        val canAfford: Boolean,
+        val targetReqs: List<com.wingedsheep.sdk.scripting.targets.TargetRequirement>,
+        val effectiveCost: ManaCost,
+        val spellContext: SpellPaymentContext,
+        val hasXCost: Boolean,
+        val maxAffordableX: Int?,
+        val costInfo: AdditionalCostData?,
+        val hasConvoke: Boolean,
+        val convokeCreatures: List<com.wingedsheep.engine.legalactions.ConvokeCreatureData>?,
+        val hasDelve: Boolean,
+        val delveCards: List<com.wingedsheep.engine.legalactions.DelveCardData>?,
+        val minDelveNeeded: Int?,
+        val manaCostString: String,
+        val manaCostByTargetCount: Map<Int, String>?,
+        val autoTapPreview: List<EntityId>?,
+        val requiresDamageDistribution: Boolean,
+        val totalDamageToDistribute: Int?,
+        val minDamagePerTarget: Int?,
+        val distributionUnit: String?,
+        val distributionTargetGroup: Int?,
+        val altCostInfo: SelfAltCostResult?,
+        val altCostLabel: String?,
+        val selfAltCostResult: SelfAltCostResult?,
+        val evokeCostResult: SelfAltCostResult?,
+        val impendingCostResult: SelfAltCostResult?,
+        val freeCastResult: SelfAltCostResult?,
+        val freeCastCost: ManaCost?,
+        val orPayPaths: List<OrPayPath>,
+        val blightOrPayCost: AdditionalCost.BlightOrPay?,
+        val blightCreatures: List<EntityId>,
+        val blightBaseCost: ManaCost,
+        val blightPathInfo: OrPayPath?,
+        val freeBlightCost: ManaCost?,
+    )
+
+    /** One action per mode for choose-one spells, or a single modal action for the client to drive. */
+    private fun emitModalCasts(
+        context: EnumerationContext,
+        face: PrimaryFaceOffer,
+        modalEffect: ModalEffect,
+        result: MutableList<LegalAction>,
+    ) {
+        val playerId = context.playerId
+        val state = face.state
+        val cardId = face.cardId
+        val cardComponent = face.cardComponent
+        val canAfford = face.canAfford
+        val effectiveCost = face.effectiveCost
+        val spellContext = face.spellContext
+        val hasXCost = face.hasXCost
+        val maxAffordableX = face.maxAffordableX
+        val costInfo = face.costInfo
+        val hasConvoke = face.hasConvoke
+        val convokeCreatures = face.convokeCreatures
+        val hasDelve = face.hasDelve
+        val delveCards = face.delveCards
+        val minDelveNeeded = face.minDelveNeeded
+        val manaCostString = face.manaCostString
+        val autoTapPreview = face.autoTapPreview
+        val freeCastResult = face.freeCastResult
+        val freeCastCost = face.freeCastCost
+        val blightOrPayCost = face.blightOrPayCost
+        val blightCreatures = face.blightCreatures
+        val blightBaseCost = face.blightBaseCost
+        val blightPathInfo = face.blightPathInfo
+        val freeBlightCost = face.freeBlightCost
+        val cachedSources = context.availableManaSources
+
+        // Modal spells: choose-1 emits one LegalAction per mode so the opponent
+        // sees which mode was picked on the stack. Choose-N emits a single
+        // CastSpellModal action with a [ModalLegalEnumeration] payload and lets
+        // the client drive the cast-time mode/target decision loop (rules 601.2b–c,
+        // 700.2a). Choose-N cartesian enumeration would blow up for allowRepeat
+        // (Escalate/Spree) and for wide target pools.
+        // Build the cast variants we'll emit. For modal spells with
+        // `chooseAllIfBlightPaid` + `BlightOrPay`, the pay path locks in the
+        // printed `minChooseCount` (typically "choose one") while the blight
+        // path forces choosing every mode — so the two paths surface as
+        // separate legal actions with different mana cost / cost info.
+        val modalVariants = buildList {
+            if (canAfford) {
+                val payChooseCount = if (modalEffect.chooseAllIfBlightPaid) {
+                    modalEffect.minChooseCount
+                } else {
+                    modalEffect.chooseCount
+                }
+                add(
+                    ModalCastVariant(
+                        effect = modalEffect.copy(
+                            chooseCount = payChooseCount,
+                            minChooseCount = modalEffect.minChooseCount
+                        ),
+                        baseEffectiveCost = effectiveCost,
+                        additionalCostInfo = costInfo,
+                        manaCostString = manaCostString,
+                        autoTapPreview = autoTapPreview,
+                        descriptionSuffix = ""
+                    )
+                )
+            }
+            if (modalEffect.chooseAllIfBlightPaid &&
+                blightOrPayCost != null &&
+                blightPathInfo != null
+            ) {
+                val all = modalEffect.modes.size
+                add(
+                    ModalCastVariant(
+                        effect = modalEffect.copy(
+                            chooseCount = all,
+                            minChooseCount = all
+                        ),
+                        baseEffectiveCost = blightBaseCost,
+                        additionalCostInfo = blightPathInfo.costInfo,
+                        manaCostString = blightPathInfo.manaCostString,
+                        autoTapPreview = blightPathInfo.autoTapPreview,
+                        descriptionSuffix = " (Blight ${blightOrPayCost.blightAmount})"
+                    )
+                )
+            }
+            // Free cast (Omniscience, Weftwalking, …) of a modal spell: the same mode
+            // choice as the paid cast (CR 700.2a — modes are still chosen), with only the
+            // mana cost waived. Per-mode and escalate mana are additional costs and still
+            // owed, which [computeModeEnumeration] adds on top of [freeCastCost].
+            if (freeCastResult != null && freeCastCost != null) {
+                val payChooseCount = if (modalEffect.chooseAllIfBlightPaid) {
+                    modalEffect.minChooseCount
+                } else {
+                    modalEffect.chooseCount
+                }
+                add(
+                    ModalCastVariant(
+                        effect = modalEffect.copy(
+                            chooseCount = payChooseCount,
+                            minChooseCount = modalEffect.minChooseCount
+                        ),
+                        baseEffectiveCost = freeCastCost,
+                        additionalCostInfo = freeCastResult.additionalCostInfo,
+                        manaCostString = freeCastResult.manaCostString,
+                        autoTapPreview = freeCastResult.autoTapPreview,
+                        descriptionSuffix = " (Free)",
+                        free = true
+                    )
+                )
+            }
+            // Blight is an additional cost, so it stays payable on a free cast and still
+            // unlocks every mode (Pyrrhic Strike under Omniscience): priced at the blight
+            // leg's own free cost.
+            if (freeBlightCost != null && modalEffect.chooseAllIfBlightPaid && blightOrPayCost != null) {
+                val all = modalEffect.modes.size
+                add(
+                    ModalCastVariant(
+                        effect = modalEffect.copy(chooseCount = all, minChooseCount = all),
+                        baseEffectiveCost = freeBlightCost,
+                        additionalCostInfo = AdditionalCostData(
+                            description = "creature to blight",
+                            costType = "Blight",
+                            validBlightTargets = blightCreatures,
+                            blightAmount = blightOrPayCost.blightAmount
+                        ),
+                        manaCostString = freeBlightCost.toString().ifEmpty { "{0}" },
+                        autoTapPreview = if (context.skipAutoTapPreview) null else if (freeBlightCost.isEmpty()) emptyList() else
+                            context.manaSolver.solve(state, playerId, freeBlightCost, spellContext = spellContext, precomputedSources = cachedSources)
+                                ?.sources?.map { it.entityId },
+                        descriptionSuffix = " (Free, Blight ${blightOrPayCost.blightAmount})",
+                        free = true
+                    )
+                )
+            }
+        }
+
+        for (variant in modalVariants) {
+        val variantEffect = variant.effect
+        val modeEnumerations = variantEffect.modes.mapIndexed { modeIndex, mode ->
+            computeModeEnumeration(
+                context = context,
+                cardId = cardId,
+                playerId = playerId,
+                modeIndex = modeIndex,
+                mode = mode,
+                baseEffectiveCost = variant.baseEffectiveCost,
+                cardLevelAdditionalCostInfo = variant.additionalCostInfo,
+                baseAutoTapPreview = variant.autoTapPreview,
+                spellContext = spellContext,
+                cachedSources = cachedSources,
+                priceModeByTargets = variantEffect.chooseCount == 1,
+            )
+        }
+
+        if (variantEffect.chooseCount == 1) {
+            for (modeEnum in modeEnumerations) {
+                if (!modeEnum.available) continue
+
+                val modeIndex = modeEnum.modeIndex
+                val mode = modeEnum.mode
+                val modeTargetReqs = mode.targetRequirements
+                val modeTargetInfos = modeEnum.targetInfos
+
+                if (modeTargetReqs.isNotEmpty()) {
+                    val firstReq = modeTargetReqs.first()
+                    val firstInfo = modeTargetInfos.first()
+
+                    // Check for auto-select (single player target, single valid choice)
+                    val canAutoSelect = modeTargetReqs.size == 1 &&
+                        TargetEnumerationUtils.shouldAutoSelectPlayerTarget(firstReq, firstInfo.validTargets)
+
+                    if (canAutoSelect) {
+                        val autoTarget = ChosenTarget.Player(firstInfo.validTargets.first())
+                        result.add(LegalAction(
+                            actionType = "CastSpellMode",
+                            description = mode.description + variant.descriptionSuffix,
+                            action = CastSpell(
+                                playerId,
+                                cardId,
+                                targets = listOf(autoTarget),
+                                chosenModes = listOf(modeIndex),
+                                modeTargetsOrdered = listOf(listOf(autoTarget)),
+                                useWithoutPayingManaCost = variant.free
+                            ),
+                            hasXCost = hasXCost && !variant.free,
+                            maxAffordableX = if (variant.free) null else maxAffordableX,
+                            additionalCostInfo = modeEnum.additionalCostInfo,
+                            hasConvoke = hasConvoke && !variant.free,
+                            convokeCreatures = if (variant.free) null else convokeCreatures,
+                            hasDelve = hasDelve && !variant.free,
+                            delveCards = if (variant.free) null else delveCards,
+                            minDelveNeeded = if (variant.free) null else minDelveNeeded,
+                            manaCostString = modeEnum.manaCostString,
+                            manaCostByTargetCount = modeEnum.manaCostByTargetCount,
+                            autoTapPreview = modeEnum.autoTapPreview
+                        ))
+                    } else {
+                        result.add(LegalAction(
+                            actionType = "CastSpellMode",
+                            description = mode.description + variant.descriptionSuffix,
+                            action = CastSpell(playerId, cardId, chosenModes = listOf(modeIndex), useWithoutPayingManaCost = variant.free),
+                            validTargets = firstInfo.validTargets,
+                            requiresTargets = true,
+                            targetCount = firstInfo.maxTargets,
+                            minTargets = firstInfo.minTargets,
+                            targetDescription = firstInfo.description,
+                            targetRequirements = modeTargetInfos.surfacedRequirements(),
+                            xConstrainsTargetManaValue = firstInfo.xConstrainsManaValue,
+                            xConstrainsTargetManaValueExactly = firstInfo.xConstrainsManaValueExactly,
+                            xConstrainsTargetPower = firstInfo.xConstrainsPower,
+                            xConstrainsTargetCount = firstInfo.xConstrainsCount,
+                            xConstrainsTargetCountExactly = firstInfo.xConstrainsCountExactly,
+                            hasXCost = hasXCost && !variant.free,
+                            maxAffordableX = if (variant.free) null else maxAffordableX,
+                            additionalCostInfo = modeEnum.additionalCostInfo,
+                            hasConvoke = hasConvoke && !variant.free,
+                            convokeCreatures = if (variant.free) null else convokeCreatures,
+                            hasDelve = hasDelve && !variant.free,
+                            delveCards = if (variant.free) null else delveCards,
+                            minDelveNeeded = if (variant.free) null else minDelveNeeded,
+                            manaCostString = modeEnum.manaCostString,
+                            manaCostByTargetCount = modeEnum.manaCostByTargetCount,
+                            autoTapPreview = modeEnum.autoTapPreview
+                        ))
+                    }
+                } else {
+                    // Mode has no targets
+                    result.add(LegalAction(
+                        actionType = "CastSpellMode",
+                        description = mode.description + variant.descriptionSuffix,
+                        action = CastSpell(playerId, cardId, chosenModes = listOf(modeIndex), useWithoutPayingManaCost = variant.free),
+                        hasXCost = hasXCost && !variant.free,
+                        maxAffordableX = if (variant.free) null else maxAffordableX,
+                        additionalCostInfo = modeEnum.additionalCostInfo,
+                        hasConvoke = hasConvoke && !variant.free,
+                        convokeCreatures = if (variant.free) null else convokeCreatures,
+                        hasDelve = hasDelve && !variant.free,
+                        delveCards = if (variant.free) null else delveCards,
+                        minDelveNeeded = if (variant.free) null else minDelveNeeded,
+                        manaCostString = modeEnum.manaCostString,
+                        autoTapPreview = modeEnum.autoTapPreview
+                    ))
+                }
+            }
+        } else {
+            // Choose-N (> 1): emit a single LegalAction carrying the per-mode
+            // enumeration. The client drives cast-time mode + target selection.
+            val enumerationModes = modeEnumerations.map { modeEnum ->
+                ModalEnumerationMode(
+                    index = modeEnum.modeIndex,
+                    description = modeEnum.mode.description,
+                    available = modeEnum.available,
+                    additionalManaCost = modeEnum.mode.additionalManaCost,
+                    additionalCostInfo = modeEnum.additionalCostInfo,
+                    targetRequirements = modeEnum.targetInfos
+                )
+            }
+            val unavailableIndices = enumerationModes
+                .filterNot { it.available }
+                .map { it.index }
+
+            // Escalate with a non-mana cost (CR 702.120a): the caster can only reach as
+            // many modes as they can pay for — three modes on Collective Brutality wants
+            // two cards in hand to discard. Cap the offered maximum the same way the mana
+            // escalate is capped by [canPayModeSelection], and hand the client the cost
+            // data so it can prompt for one extra mode's payment per mode chosen.
+            val escalatePayability = EscalateCosts.payability(
+                state, playerId, cardId, variantEffect, context.costUtils, context.predicateEvaluator
+            )
+            // What the *undeclared* cast can actually reach: a cast-time count gated on a
+            // declaration that wasn't made ("...choose both instead" with no teamwork)
+            // yields 1..1 here, which is what the handler will enforce on the submit.
+            val plainCounts = effectiveModalChooseCounts(
+                context, variantEffect, cardId, playerId, declaredCostSlot = null
+            )
+            val effectiveChooseCount = if (escalatePayability == null) plainCounts.last
+                else minOf(plainCounts.last, 1 + escalatePayability.maxExtraModes)
+            val effectiveMinChooseCount = minOf(plainCounts.first, effectiveChooseCount)
+
+            // A mode with no legal target can't be chosen (CR 700.2a), so the cast is only
+            // offerable when enough modes are available to satisfy the floor. `allowRepeat`
+            // is exempt: one available mode can legally fill every pick (CR 700.2d).
+            val availableModeCount = enumerationModes.count { it.available }
+            val requiredModeCount = if (variantEffect.allowRepeat) 1 else effectiveMinChooseCount
+            if (availableModeCount >= requiredModeCount && availableModeCount > 0) {
+                result.add(LegalAction(
+                    actionType = "CastSpellModal",
+                    description = "Cast ${cardComponent.name}${variant.descriptionSuffix}",
+                    action = CastSpell(playerId, cardId, useWithoutPayingManaCost = variant.free),
+                    hasXCost = hasXCost && !variant.free,
+                    maxAffordableX = if (variant.free) null else maxAffordableX,
+                    additionalCostInfo = variant.additionalCostInfo,
+                    hasConvoke = hasConvoke && !variant.free,
+                    convokeCreatures = if (variant.free) null else convokeCreatures,
+                    hasDelve = hasDelve && !variant.free,
+                    delveCards = if (variant.free) null else delveCards,
+                    minDelveNeeded = if (variant.free) null else minDelveNeeded,
+                    manaCostString = variant.manaCostString,
+                    autoTapPreview = variant.autoTapPreview,
+                    modalEnumeration = ModalLegalEnumeration(
+                        chooseCount = effectiveChooseCount,
+                        minChooseCount = effectiveMinChooseCount,
+                        allowRepeat = variantEffect.allowRepeat,
+                        additionalManaCostPerExtraMode = variantEffect.additionalManaCostPerExtraMode,
+                        additionalCostPerExtraMode = escalatePayability?.costData,
+                        modes = enumerationModes,
+                        unavailableIndices = unavailableIndices
+                    )
+                ))
+            }
+        }
+        }
+    }
+
+    /** One action per way of paying for a spell with targets, when all of them can be met. */
+    private fun emitTargetedCasts(
+        context: EnumerationContext,
+        face: PrimaryFaceOffer,
+        result: MutableList<LegalAction>,
+    ) {
+        val playerId = context.playerId
+        val state = face.state
+        val cardId = face.cardId
+        val cardComponent = face.cardComponent
+        val canAfford = face.canAfford
+        val targetReqs = face.targetReqs
+        val hasXCost = face.hasXCost
+        val maxAffordableX = face.maxAffordableX
+        val costInfo = face.costInfo
+        val hasConvoke = face.hasConvoke
+        val convokeCreatures = face.convokeCreatures
+        val hasDelve = face.hasDelve
+        val delveCards = face.delveCards
+        val minDelveNeeded = face.minDelveNeeded
+        val manaCostString = face.manaCostString
+        val manaCostByTargetCount = face.manaCostByTargetCount
+        val autoTapPreview = face.autoTapPreview
+        val requiresDamageDistribution = face.requiresDamageDistribution
+        val totalDamageToDistribute = face.totalDamageToDistribute
+        val minDamagePerTarget = face.minDamagePerTarget
+        val distributionUnit = face.distributionUnit
+        val distributionTargetGroup = face.distributionTargetGroup
+        val altCostInfo = face.altCostInfo
+        val altCostLabel = face.altCostLabel
+        val selfAltCostResult = face.selfAltCostResult
+        val evokeCostResult = face.evokeCostResult
+        val impendingCostResult = face.impendingCostResult
+        val freeCastResult = face.freeCastResult
+        val orPayPaths = face.orPayPaths
+
+        // Spell requires targets - find valid targets for all requirements
+        val targetReqInfos = context.targetUtils.buildSpellTargetInfos(state, playerId, targetReqs, cardId)
+
+        // Check if all requirements can be satisfied
+        val allRequirementsSatisfied = context.targetUtils.allRequirementsSatisfied(targetReqInfos)
+
+        val firstReq = targetReqs.first()
+        val firstReqInfo = targetReqInfos.first()
+
+        // Only add the action if all requirements can be satisfied
+        if (allRequirementsSatisfied) {
+            // Check if we can auto-select player targets (single target, single valid choice)
+            val canAutoSelect = targetReqs.size == 1 &&
+                TargetEnumerationUtils.shouldAutoSelectPlayerTarget(firstReq, firstReqInfo.validTargets)
+
+            if (canAutoSelect) {
+                // Auto-select the single valid player target
+                val autoSelectedTarget = ChosenTarget.Player(firstReqInfo.validTargets.first())
+                if (canAfford) {
+                    result.add(LegalAction(
+                        actionType = "CastSpell",
+                        description = "Cast ${cardComponent.name}",
+                        action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget)),
+                        hasXCost = hasXCost,
+                        maxAffordableX = maxAffordableX,
+                        additionalCostInfo = costInfo,
+                        hasConvoke = hasConvoke,
+                        convokeCreatures = convokeCreatures,
+                        hasDelve = hasDelve,
+                        delveCards = delveCards,
+                        minDelveNeeded = minDelveNeeded,
+                        manaCostString = manaCostString,
+                        manaCostByTargetCount = manaCostByTargetCount,
+                        requiresDamageDistribution = requiresDamageDistribution,
+                        totalDamageToDistribute = totalDamageToDistribute,
+                        minDamagePerTarget = minDamagePerTarget,
+                        distributionUnit = distributionUnit,
+                        distributionTargetGroup = distributionTargetGroup,
+                        autoTapPreview = autoTapPreview
+                    ))
+                }
+                if (altCostInfo != null) {
+                    result.add(LegalAction(
+                        actionType = "CastWithAlternativeCost",
+                        description = "Cast ${cardComponent.name} ($altCostLabel)",
+                        action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), useAlternativeCost = true, alternativeCostType = AlternativeCostType.GRANTED),
+                        manaCostString = altCostInfo.manaCostString,
+                        manaCostByTargetCount = altCostInfo.manaCostByTargetCount,
+                        additionalCostInfo = altCostInfo.additionalCostInfo,
+                        requiresDamageDistribution = requiresDamageDistribution,
+                        totalDamageToDistribute = totalDamageToDistribute,
+                        minDamagePerTarget = minDamagePerTarget,
+                        distributionUnit = distributionUnit,
+                        distributionTargetGroup = distributionTargetGroup,
+                        autoTapPreview = altCostInfo.autoTapPreview
+                    ))
+                }
+                if (selfAltCostResult != null) {
+                    result.add(LegalAction(
+                        actionType = "CastWithAlternativeCost",
+                        description = "Cast ${cardComponent.name} (${selfAltCostResult.label})",
+                        action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), useAlternativeCost = true, alternativeCostType = AlternativeCostType.SELF_ALTERNATIVE),
+                        manaCostString = selfAltCostResult.manaCostString,
+                        manaCostByTargetCount = selfAltCostResult.manaCostByTargetCount,
+                        additionalCostInfo = selfAltCostResult.additionalCostInfo,
+                        requiresDamageDistribution = requiresDamageDistribution,
+                        totalDamageToDistribute = totalDamageToDistribute,
+                        minDamagePerTarget = minDamagePerTarget,
+                        distributionUnit = distributionUnit,
+                        distributionTargetGroup = distributionTargetGroup,
+                        autoTapPreview = selfAltCostResult.autoTapPreview
+                    ))
+                }
+                if (evokeCostResult != null) {
+                    result.add(LegalAction(
+                        actionType = "CastWithAlternativeCost",
+                        description = "Evoke ${cardComponent.name} (${evokeCostResult.label})",
+                        action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), useAlternativeCost = true, alternativeCostType = AlternativeCostType.EVOKE),
+                        manaCostString = evokeCostResult.manaCostString,
+                        manaCostByTargetCount = evokeCostResult.manaCostByTargetCount,
+                        additionalCostInfo = evokeCostResult.additionalCostInfo,
+                        autoTapPreview = evokeCostResult.autoTapPreview
+                    ))
+                }
+                if (impendingCostResult != null) {
+                    result.add(LegalAction(
+                        actionType = "CastWithAlternativeCost",
+                        description = "Impending ${cardComponent.name} (${impendingCostResult.manaCostString})",
+                        action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), useAlternativeCost = true, alternativeCostType = AlternativeCostType.IMPENDING),
+                        manaCostString = impendingCostResult.manaCostString,
+                        manaCostByTargetCount = impendingCostResult.manaCostByTargetCount,
+                        autoTapPreview = impendingCostResult.autoTapPreview
+                    ))
+                }
+                if (freeCastResult != null) {
+                    result.add(LegalAction(
+                        actionType = "CastWithoutPayingManaCost",
+                        description = "Cast ${cardComponent.name} (Free)",
+                        action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), useWithoutPayingManaCost = true),
+                        manaCostString = freeCastResult.manaCostString,
+                        additionalCostInfo = freeCastResult.additionalCostInfo,
+                        requiresDamageDistribution = requiresDamageDistribution,
+                        totalDamageToDistribute = totalDamageToDistribute,
+                        minDamagePerTarget = minDamagePerTarget,
+                        distributionUnit = distributionUnit,
+                        distributionTargetGroup = distributionTargetGroup,
+                        autoTapPreview = freeCastResult.autoTapPreview
+                    ))
+                }
+                for (path in orPayPaths) {
+                    result.add(LegalAction(
+                        actionType = if (path.free) "CastWithoutPayingManaCost" else "CastSpell",
+                        description = "Cast ${cardComponent.name} (${path.label})",
+                        action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), useWithoutPayingManaCost = path.free),
+                        additionalCostInfo = path.costInfo,
+                        manaCostString = path.manaCostString,
+                        manaCostByTargetCount = path.manaCostByTargetCount,
+                        requiresDamageDistribution = requiresDamageDistribution,
+                        totalDamageToDistribute = totalDamageToDistribute,
+                        minDamagePerTarget = minDamagePerTarget,
+                        distributionUnit = distributionUnit,
+                        distributionTargetGroup = distributionTargetGroup,
+                        autoTapPreview = path.autoTapPreview
+                    ))
+                }
+            } else {
+                if (canAfford) {
+                    result.add(LegalAction(
+                        actionType = "CastSpell",
+                        description = "Cast ${cardComponent.name}",
+                        action = CastSpell(playerId, cardId),
+                        validTargets = firstReqInfo.validTargets,
+                        requiresTargets = true,
+                        targetCount = firstReqInfo.maxTargets,
+                        minTargets = firstReqInfo.minTargets,
+                        targetDescription = firstReqInfo.description,
+                        targetRequirements = targetReqInfos.surfacedRequirements(),
+                        xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
+                        xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
+                        xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
+                        xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
+                        xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
+                        hasXCost = hasXCost,
+                        maxAffordableX = maxAffordableX,
+                        additionalCostInfo = costInfo,
+                        hasConvoke = hasConvoke,
+                        convokeCreatures = convokeCreatures,
+                        hasDelve = hasDelve,
+                        delveCards = delveCards,
+                        minDelveNeeded = minDelveNeeded,
+                        manaCostString = manaCostString,
+                        manaCostByTargetCount = manaCostByTargetCount,
+                        requiresDamageDistribution = requiresDamageDistribution,
+                        totalDamageToDistribute = totalDamageToDistribute,
+                        minDamagePerTarget = minDamagePerTarget,
+                        distributionUnit = distributionUnit,
+                        distributionTargetGroup = distributionTargetGroup,
+                        autoTapPreview = autoTapPreview
+                    ))
+                }
+                if (altCostInfo != null) {
+                    result.add(LegalAction(
+                        actionType = "CastWithAlternativeCost",
+                        description = "Cast ${cardComponent.name} ($altCostLabel)",
+                        action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.GRANTED),
+                        validTargets = firstReqInfo.validTargets,
+                        requiresTargets = true,
+                        targetCount = firstReqInfo.maxTargets,
+                        minTargets = firstReqInfo.minTargets,
+                        targetDescription = firstReqInfo.description,
+                        targetRequirements = targetReqInfos.surfacedRequirements(),
+                        xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
+                        xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
+                        xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
+                        xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
+                        xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
+                        manaCostString = altCostInfo.manaCostString,
+                        manaCostByTargetCount = altCostInfo.manaCostByTargetCount,
+                        additionalCostInfo = altCostInfo.additionalCostInfo,
+                        requiresDamageDistribution = requiresDamageDistribution,
+                        totalDamageToDistribute = totalDamageToDistribute,
+                        minDamagePerTarget = minDamagePerTarget,
+                        distributionUnit = distributionUnit,
+                        distributionTargetGroup = distributionTargetGroup,
+                        autoTapPreview = altCostInfo.autoTapPreview
+                    ))
+                }
+                if (selfAltCostResult != null) {
+                    result.add(LegalAction(
+                        actionType = "CastWithAlternativeCost",
+                        description = "Cast ${cardComponent.name} (${selfAltCostResult.label})",
+                        action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.SELF_ALTERNATIVE),
+                        validTargets = firstReqInfo.validTargets,
+                        requiresTargets = true,
+                        targetCount = firstReqInfo.maxTargets,
+                        minTargets = firstReqInfo.minTargets,
+                        targetDescription = firstReqInfo.description,
+                        targetRequirements = targetReqInfos.surfacedRequirements(),
+                        xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
+                        xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
+                        xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
+                        xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
+                        xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
+                        manaCostString = selfAltCostResult.manaCostString,
+                        manaCostByTargetCount = selfAltCostResult.manaCostByTargetCount,
+                        additionalCostInfo = selfAltCostResult.additionalCostInfo,
+                        requiresDamageDistribution = requiresDamageDistribution,
+                        totalDamageToDistribute = totalDamageToDistribute,
+                        minDamagePerTarget = minDamagePerTarget,
+                        distributionUnit = distributionUnit,
+                        distributionTargetGroup = distributionTargetGroup,
+                        autoTapPreview = selfAltCostResult.autoTapPreview
+                    ))
+                }
+                if (evokeCostResult != null) {
+                    result.add(LegalAction(
+                        actionType = "CastWithAlternativeCost",
+                        description = "Evoke ${cardComponent.name} (${evokeCostResult.label})",
+                        action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.EVOKE),
+                        validTargets = firstReqInfo.validTargets,
+                        requiresTargets = true,
+                        targetCount = firstReqInfo.maxTargets,
+                        minTargets = firstReqInfo.minTargets,
+                        targetDescription = firstReqInfo.description,
+                        targetRequirements = targetReqInfos.surfacedRequirements(),
+                        xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
+                        xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
+                        xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
+                        xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
+                        xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
+                        manaCostString = evokeCostResult.manaCostString,
+                        manaCostByTargetCount = evokeCostResult.manaCostByTargetCount,
+                        additionalCostInfo = evokeCostResult.additionalCostInfo,
+                        autoTapPreview = evokeCostResult.autoTapPreview
+                    ))
+                }
+                if (impendingCostResult != null) {
+                    result.add(LegalAction(
+                        actionType = "CastWithAlternativeCost",
+                        description = "Impending ${cardComponent.name} (${impendingCostResult.manaCostString})",
+                        action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.IMPENDING),
+                        validTargets = firstReqInfo.validTargets,
+                        requiresTargets = true,
+                        targetCount = firstReqInfo.maxTargets,
+                        minTargets = firstReqInfo.minTargets,
+                        targetDescription = firstReqInfo.description,
+                        targetRequirements = targetReqInfos.surfacedRequirements(),
+                        xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
+                        xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
+                        xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
+                        xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
+                        xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
+                        manaCostString = impendingCostResult.manaCostString,
+                        manaCostByTargetCount = impendingCostResult.manaCostByTargetCount,
+                        autoTapPreview = impendingCostResult.autoTapPreview
+                    ))
+                }
+                if (freeCastResult != null) {
+                    result.add(LegalAction(
+                        actionType = "CastWithoutPayingManaCost",
+                        description = "Cast ${cardComponent.name} (Free)",
+                        action = CastSpell(playerId, cardId, useWithoutPayingManaCost = true),
+                        validTargets = firstReqInfo.validTargets,
+                        requiresTargets = true,
+                        targetCount = firstReqInfo.maxTargets,
+                        minTargets = firstReqInfo.minTargets,
+                        targetDescription = firstReqInfo.description,
+                        targetRequirements = targetReqInfos.surfacedRequirements(),
+                        xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
+                        xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
+                        xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
+                        xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
+                        xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
+                        manaCostString = freeCastResult.manaCostString,
+                        additionalCostInfo = freeCastResult.additionalCostInfo,
+                        requiresDamageDistribution = requiresDamageDistribution,
+                        totalDamageToDistribute = totalDamageToDistribute,
+                        minDamagePerTarget = minDamagePerTarget,
+                        distributionUnit = distributionUnit,
+                        distributionTargetGroup = distributionTargetGroup,
+                        autoTapPreview = freeCastResult.autoTapPreview
+                    ))
+                }
+                for (path in orPayPaths) {
+                    result.add(LegalAction(
+                        actionType = if (path.free) "CastWithoutPayingManaCost" else "CastSpell",
+                        description = "Cast ${cardComponent.name} (${path.label})",
+                        action = CastSpell(playerId, cardId, useWithoutPayingManaCost = path.free),
+                        validTargets = firstReqInfo.validTargets,
+                        requiresTargets = true,
+                        targetCount = firstReqInfo.maxTargets,
+                        minTargets = firstReqInfo.minTargets,
+                        targetDescription = firstReqInfo.description,
+                        targetRequirements = targetReqInfos.surfacedRequirements(),
+                        xConstrainsTargetManaValue = firstReqInfo.xConstrainsManaValue,
+                        xConstrainsTargetManaValueExactly = firstReqInfo.xConstrainsManaValueExactly,
+                        xConstrainsTargetPower = firstReqInfo.xConstrainsPower,
+                        xConstrainsTargetCount = firstReqInfo.xConstrainsCount,
+                        xConstrainsTargetCountExactly = firstReqInfo.xConstrainsCountExactly,
+                        additionalCostInfo = path.costInfo,
+                        manaCostString = path.manaCostString,
+                        manaCostByTargetCount = path.manaCostByTargetCount,
+                        requiresDamageDistribution = requiresDamageDistribution,
+                        totalDamageToDistribute = totalDamageToDistribute,
+                        minDamagePerTarget = minDamagePerTarget,
+                        distributionUnit = distributionUnit,
+                        distributionTargetGroup = distributionTargetGroup,
+                        autoTapPreview = path.autoTapPreview
+                    ))
+                }
+            }
+        }
+    }
+
+    /** One action per way of paying for a spell without targets. */
+    private fun emitUntargetedCasts(
+        context: EnumerationContext,
+        face: PrimaryFaceOffer,
+        result: MutableList<LegalAction>,
+    ) {
+        val playerId = context.playerId
+        val cardId = face.cardId
+        val cardComponent = face.cardComponent
+        val canAfford = face.canAfford
+        val hasXCost = face.hasXCost
+        val maxAffordableX = face.maxAffordableX
+        val costInfo = face.costInfo
+        val hasConvoke = face.hasConvoke
+        val convokeCreatures = face.convokeCreatures
+        val hasDelve = face.hasDelve
+        val delveCards = face.delveCards
+        val minDelveNeeded = face.minDelveNeeded
+        val manaCostString = face.manaCostString
+        val autoTapPreview = face.autoTapPreview
+        val altCostInfo = face.altCostInfo
+        val altCostLabel = face.altCostLabel
+        val selfAltCostResult = face.selfAltCostResult
+        val evokeCostResult = face.evokeCostResult
+        val impendingCostResult = face.impendingCostResult
+        val freeCastResult = face.freeCastResult
+        val orPayPaths = face.orPayPaths
+
+        // No targets required
+        if (canAfford) {
+            result.add(LegalAction(
+                actionType = "CastSpell",
+                description = "Cast ${cardComponent.name}",
+                action = CastSpell(playerId, cardId),
+                hasXCost = hasXCost,
+                maxAffordableX = maxAffordableX,
+                additionalCostInfo = costInfo,
+                hasConvoke = hasConvoke,
+                convokeCreatures = convokeCreatures,
+                hasDelve = hasDelve,
+                delveCards = delveCards,
+                minDelveNeeded = minDelveNeeded,
+                manaCostString = manaCostString,
+                autoTapPreview = autoTapPreview
+            ))
+        }
+        if (altCostInfo != null) {
+            result.add(LegalAction(
+                actionType = "CastWithAlternativeCost",
+                description = "Cast ${cardComponent.name} ($altCostLabel)",
+                action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.GRANTED),
+                manaCostString = altCostInfo.manaCostString,
+                manaCostByTargetCount = altCostInfo.manaCostByTargetCount,
+                additionalCostInfo = altCostInfo.additionalCostInfo,
+                autoTapPreview = altCostInfo.autoTapPreview
+            ))
+        }
+        if (selfAltCostResult != null) {
+            result.add(LegalAction(
+                actionType = "CastWithAlternativeCost",
+                description = "Cast ${cardComponent.name} (${selfAltCostResult.label})",
+                action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.SELF_ALTERNATIVE),
+                manaCostString = selfAltCostResult.manaCostString,
+                manaCostByTargetCount = selfAltCostResult.manaCostByTargetCount,
+                additionalCostInfo = selfAltCostResult.additionalCostInfo,
+                autoTapPreview = selfAltCostResult.autoTapPreview
+            ))
+        }
+        if (evokeCostResult != null) {
+            result.add(LegalAction(
+                actionType = "CastWithAlternativeCost",
+                description = "Evoke ${cardComponent.name} (${evokeCostResult.label})",
+                action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.EVOKE),
+                manaCostString = evokeCostResult.manaCostString,
+                manaCostByTargetCount = evokeCostResult.manaCostByTargetCount,
+                additionalCostInfo = evokeCostResult.additionalCostInfo,
+                autoTapPreview = evokeCostResult.autoTapPreview
+            ))
+        }
+        if (impendingCostResult != null) {
+            result.add(LegalAction(
+                actionType = "CastWithAlternativeCost",
+                description = "Impending ${cardComponent.name} (${impendingCostResult.manaCostString})",
+                action = CastSpell(playerId, cardId, useAlternativeCost = true, alternativeCostType = AlternativeCostType.IMPENDING),
+                manaCostString = impendingCostResult.manaCostString,
+                manaCostByTargetCount = impendingCostResult.manaCostByTargetCount,
+                autoTapPreview = impendingCostResult.autoTapPreview
+            ))
+        }
+        if (freeCastResult != null) {
+            result.add(LegalAction(
+                actionType = "CastWithoutPayingManaCost",
+                description = "Cast ${cardComponent.name} (Free)",
+                action = CastSpell(playerId, cardId, useWithoutPayingManaCost = true),
+                manaCostString = freeCastResult.manaCostString,
+                additionalCostInfo = freeCastResult.additionalCostInfo,
+                autoTapPreview = freeCastResult.autoTapPreview
+            ))
+        }
+        for (path in orPayPaths) {
+            result.add(LegalAction(
+                actionType = if (path.free) "CastWithoutPayingManaCost" else "CastSpell",
+                description = "Cast ${cardComponent.name} (${path.label})",
+                action = CastSpell(playerId, cardId, useWithoutPayingManaCost = path.free),
+                additionalCostInfo = path.costInfo,
+                manaCostString = path.manaCostString,
+                manaCostByTargetCount = path.manaCostByTargetCount,
+                autoTapPreview = path.autoTapPreview
+            ))
+        }
+    }
+
+    /** Each castable half of a split card, plus the fused cast when it has fuse. */
+    private fun offerSplitFaces(
+        context: EnumerationContext,
+        cardId: EntityId,
+        cardDef: CardDefinition,
+        result: MutableList<LegalAction>,
+    ) {
+        cardDef.cardFaces.forEachIndexed { faceIndex, face ->
+            // An aftermath half can't be cast from hand (CR 702.127a) — it is offered from
+            // the graveyard by CastFromZoneEnumerator instead.
+            if (!AftermathCasts.isAftermath(face)) {
+                SplitFaceCastOffers.offer(context, cardId, cardDef, faceIndex, face, result)
+            }
+        }
+        if (com.wingedsheep.engine.mechanics.SplitSpellCasts.hasFuse(cardDef)) {
+            val fused = com.wingedsheep.engine.mechanics.SplitSpellCasts.fusedDefinition(cardDef)
+            val face = cardDef.cardFaces.first().copy(name = cardDef.name,
+                manaCost = fused.manaCost, typeLine = fused.typeLine, script = fused.script,
+                keywords = fused.keywords, oracleText = fused.oracleText)
+            SplitFaceCastOffers.offer(context, cardId, fused, null, face, result,
+                descriptionSuffix = " (fused)", castFused = true)
+            // Judge the free-cast source's filter against the fused spell, as the validator does.
+            if (context.costCalculator.hasFreeCastPermission(context.state, context.playerId, fused, com.wingedsheep.sdk.core.Zone.HAND)) {
+                SplitFaceCastOffers.offer(context, cardId, fused, null, face, result,
+                    descriptionSuffix = " (fused) without paying its mana cost", castFused = true,
+                    useWithoutPayingManaCost = true)
+            }
+        }
+    }
+
+    /** Whether mana, plus whichever of these ways of helping to pay the spell has, covers [payableCost]. */
+    private fun canPayWithHelp(
+        context: EnumerationContext,
+        state: GameState,
+        payableCost: ManaCost,
+        spellContext: SpellPaymentContext,
+        convokeCreatures: List<com.wingedsheep.engine.legalactions.ConvokeCreatureData>,
+        delveCards: List<com.wingedsheep.engine.legalactions.DelveCardData>,
+        waterbendTaps: List<TapForGenericPermanentData>?,
+        improviseHelp: List<TapForGenericPermanentData>,
+    ): Boolean {
+        val playerId = context.playerId
+        val cachedSources = context.availableManaSources
+        return if (convokeCreatures.isNotEmpty()) {
+            context.manaSolver.canPay(state, playerId, payableCost, spellContext = spellContext, precomputedSources = cachedSources) ||
+                context.costUtils.canAffordWithConvoke(
+                    state, playerId, payableCost, convokeCreatures,
+                    precomputedSources = cachedSources, spellContext = spellContext
+                ) ||
+                (improviseHelp.isNotEmpty() && context.costUtils.canAffordWithConvoke(
+                    state, playerId, payableCost, convokeCreatures,
+                    precomputedSources = cachedSources, spellContext = spellContext,
+                    tapForGenericPermanents = improviseHelp
+                ))
+        } else if (delveCards.isNotEmpty()) {
+            context.manaSolver.canPay(state, playerId, payableCost, spellContext = spellContext, precomputedSources = cachedSources) ||
+                context.costUtils.canAffordWithDelve(
+                    state, playerId, payableCost, delveCards,
+                    precomputedSources = cachedSources, spellContext = spellContext
+                ) ||
+                (improviseHelp.isNotEmpty() && context.costUtils.canAffordWithDelve(
+                    state, playerId, payableCost, delveCards,
+                    precomputedSources = cachedSources, spellContext = spellContext,
+                    tapForGenericPermanents = improviseHelp
+                ))
+        } else if (waterbendTaps != null) {
+            // payableCost already includes the mandatory waterbend {N}; taps can cover up to {N}.
+            context.manaSolver.canPay(state, playerId, payableCost, spellContext = spellContext, precomputedSources = cachedSources) ||
+                context.costUtils.canAffordWithTapForGeneric(
+                    state, playerId, payableCost,
+                    waterbendTaps,
+                    precomputedSources = cachedSources, spellContext = spellContext
+                )
+        } else if (improviseHelp.isNotEmpty()) {
+            // CR 702.126a: each tapped artifact pays {1} of the *generic* in the total cost,
+            // so the colored pips still have to come from mana.
+            context.manaSolver.canPay(state, playerId, payableCost, spellContext = spellContext, precomputedSources = cachedSources) ||
+                context.costUtils.canAffordWithTapForGeneric(
+                    state, playerId, payableCost, improviseHelp,
+                    precomputedSources = cachedSources, spellContext = spellContext
+                )
+        } else {
+            context.manaSolver.canPay(state, playerId, payableCost, spellContext = spellContext, precomputedSources = cachedSources)
+        }
+    }
+
+    /** The largest X the player's mana, plus every way of helping to pay, can cover for this spell. */
+    private fun maxManaX(
+        context: EnumerationContext,
+        state: GameState,
+        cardDef: CardDefinition,
+        cardId: EntityId,
+        effectiveCost: ManaCost,
+        spellContext: SpellPaymentContext,
+        delveCards: List<com.wingedsheep.engine.legalactions.DelveCardData>,
+        waterbendPermanents: List<TapForGenericPermanentData>,
+        convokeCreatures: List<com.wingedsheep.engine.legalactions.ConvokeCreatureData>,
+        improviseArtifacts: List<TapForGenericPermanentData>,
+        xCredit: Int,
+    ): Int? {
+        val playerId = context.playerId
+        val cachedSources = context.availableManaSources
+        // Pass the spell context so floating restricted mana this spell may spend
+        // (e.g. "only to cast instant and sorcery spells") raises the X ceiling.
+        val availableSources = context.manaSolver.getAvailableManaCount(state, playerId, precomputedSources = cachedSources, spellContext = spellContext)
+        // Each delve card pays for one generic mana, so it raises the
+        // X ceiling exactly like an additional mana source would.
+        val delveAvailable = delveCards.size
+        // For waterbend {X}, each tappable artifact/creature pays {1} of the X generic, so
+        // it raises the X ceiling like an extra mana source.
+        val waterbendAvailable = waterbendPermanents.size
+        // Convoke (CR 702.51a) pays generic mana of the *total* cost, which includes the
+        // announced X (CR 601.2f), so each convoke creature raises the ceiling by one — the
+        // payer charges the leftover against the X mana (`CastCostTotaller.paymentXValue`).
+        // Kept an upper bound that never over-offers: a creature that is itself a counted
+        // mana source (a mana dork) is already in `availableSources` and is skipped —
+        // it taps once, for mana or for convoke, not both — and each Springleaf Drum-style
+        // source, counted there as +1 by tapping *some* creature, costs one convoke
+        // creature back.
+        val convokeAvailable = if (convokeCreatures.isNotEmpty()) {
+            val manaSourceIds = cachedSources.mapTo(HashSet()) { it.entityId }
+            val drumSources = cachedSources.count { it.tapPermanentsSubCost != null }
+            (convokeCreatures.count { it.entityId !in manaSourceIds } - drumSources).coerceAtLeast(0)
+        } else 0
+        // Improvise (CR 702.126a) pays generic mana of the *total* cost too, X included —
+        // the Whir of Invention ruling: "if you ... choose X to be 3, the total cost is
+        // {3}{U}{U}{U}. If you tap two artifacts, you'll have to pay {1}{U}{U}{U}." The payer
+        // credits taps past the printed generic against the X mana, so each artifact raises
+        // the ceiling by one; an artifact that is itself a counted mana source is skipped.
+        val improviseAvailable = if (improviseArtifacts.isNotEmpty()) {
+            val manaSourceIds = cachedSources.mapTo(HashSet()) { it.entityId }
+            improviseArtifacts.count { it.entityId !in manaSourceIds }
+        } else 0
+        val fixedCost = context.manaSolver.leastManaOwed(state, playerId, effectiveCost)
+        val xSymbolCount = effectiveCost.xCount.coerceAtLeast(1)
+        // A modifier keyed to mana value starts or stops matching as the X grows (CR
+        // 202.3e) — Spectacle Mage's discount reaches an X the X-blind price can't.
+        return context.costCalculator.maxAffordableX(
+            state, cardDef, playerId, cardId, xCount = xSymbolCount,
+            payable = availableSources + delveAvailable + waterbendAvailable + convokeAvailable + improviseAvailable + xCredit - fixedCost,
+        )
+    }
+
+    private fun priceGrantedAlternative(
+        context: EnumerationContext,
+        state: GameState,
+        cardDef: CardDefinition,
+        cardId: EntityId,
+        grantedAltCost: CostCalculator.AlternativeCastingCostGrant,
+    ): SelfAltCostResult {
+        val playerId = context.playerId
+        val cachedSources = context.availableManaSources
+        val altEffectivePricing = context.costCalculator.priceByTargets(
+            state, cardDef, playerId, cardId, baseCost = grantedAltCost.manaCost, withTable = !context.skipAutoTapPreview,
+        )
+        val altEffective = altEffectivePricing.min
+        val altPreview = if (context.skipAutoTapPreview) null else {
+            context.manaSolver.solve(state, playerId, altEffective, precomputedSources = cachedSources)
+                ?.sources?.map { it.entityId }
+        }
+        val altAddlCostInfo = grantedAltCost.additionalCosts.firstNotNullOfOrNull { cost ->
+            additionalCostInfoForAlternative(context, state, playerId, cardId, cost)
+        }
+        return SelfAltCostResult(
+            manaCostString = altEffective.toString(),
+            manaCostByTargetCount = altEffectivePricing.byCountStrings(),
+            autoTapPreview = altPreview,
+            additionalCostInfo = altAddlCostInfo
+        )
+    }
+
+    private fun priceSelfAlternative(
+        context: EnumerationContext,
+        state: GameState,
+        selfAltPayState: GameState,
+        cardDef: CardDefinition,
+        cardId: EntityId,
+        selfAltCost: com.wingedsheep.sdk.scripting.SelfAlternativeCost,
+    ): SelfAltCostResult {
+        val playerId = context.playerId
+        val cachedSources = context.availableManaSources
+        val selfAltMana = selfAltCost.manaCost
+        val selfAltEffectivePricing = context.costCalculator.priceByTargets(
+            state, cardDef, playerId, cardId, baseCost = selfAltMana, withTable = !context.skipAutoTapPreview,
+        )
+        val selfAltEffective = selfAltEffectivePricing.min
+        val selfAltPreview = if (context.skipAutoTapPreview) null else {
+            context.manaSolver.solve(selfAltPayState, playerId, selfAltEffective, precomputedSources = cachedSources)
+                ?.sources?.map { it.entityId }
+        }
+        val addlCostInfo = selfAltCost.additionalCosts.firstNotNullOfOrNull { cost ->
+            additionalCostInfoForAlternative(context, state, playerId, cardId, cost)
+        }
+        return SelfAltCostResult(
+            manaCostString = selfAltEffective.toString(),
+            manaCostByTargetCount = selfAltEffectivePricing.byCountStrings(),
+            autoTapPreview = selfAltPreview,
+            additionalCostInfo = addlCostInfo,
+            // A free alternative whose non-mana half has no picker to show it ("pay 4 life",
+            // "have an opponent gain 3 life") names that half instead of reading "{0}".
+            label = selfAltCost.manaSources?.let { "$selfAltEffective, ${it.description} mana only" }
+                ?: selfAltCost.additionalCosts
+                    .takeIf { it.isNotEmpty() && addlCostInfo == null && selfAltEffective.cmc == 0 && !selfAltEffective.hasX }
+                    ?.joinToString(", ") { it.description.replaceFirstChar { c -> c.lowercaseChar() } }
+                // "…without paying its mana cost" (Qasali Ambusher, Once Upon a Time):
+                // `ManaCost.ZERO` prints as nothing, so name it like any other free cast.
+                ?: selfAltEffective.toString().ifEmpty { "Free" },
+        )
+    }
+
+    private fun priceEvoke(
+        context: EnumerationContext,
+        state: GameState,
+        cardDef: CardDefinition,
+        cardId: EntityId,
+        evokeAbility: KeywordAbility.Evoke,
+    ): SelfAltCostResult {
+        val playerId = context.playerId
+        val cachedSources = context.availableManaSources
+        val evokeManaPricing = context.costCalculator.priceByTargets(
+            state, cardDef, playerId, cardId, baseCost = evokeAbility.cost, withTable = !context.skipAutoTapPreview,
+        )
+        val evokeMana = evokeManaPricing.min
+        val evokePreview = if (context.skipAutoTapPreview) null else {
+            context.manaSolver.solve(state, playerId, evokeMana, precomputedSources = cachedSources)
+                ?.sources?.map { it.entityId }
+        }
+        val evokeExtra = evokeAbility.additionalCost
+        return SelfAltCostResult(
+            manaCostString = evokeMana.toString(),
+            manaCostByTargetCount = evokeManaPricing.byCountStrings(),
+            autoTapPreview = evokePreview,
+            additionalCostInfo = evokeExtra?.let { additionalCostInfoForAlternative(context, state, playerId, cardId, it) },
+            // A purely non-mana evoke cost names the cost ("exile a green card from your
+            // hand") rather than a meaningless "{0}".
+            label = when {
+                evokeExtra == null -> evokeMana.toString()
+                evokeMana.cmc == 0 && !evokeMana.hasX -> evokeExtra.description.replaceFirstChar { it.lowercaseChar() }
+                else -> "$evokeMana, ${evokeExtra.description.replaceFirstChar { it.lowercaseChar() }}"
+            },
+        )
+    }
+
+    private fun priceImpending(
+        context: EnumerationContext,
+        state: GameState,
+        cardDef: CardDefinition,
+        cardId: EntityId,
+        impendingAbility: KeywordAbility.Impending,
+    ): SelfAltCostResult {
+        val playerId = context.playerId
+        val cachedSources = context.availableManaSources
+        val impendingManaPricing = context.costCalculator.priceByTargets(
+            state, cardDef, playerId, cardId, baseCost = impendingAbility.cost, withTable = !context.skipAutoTapPreview,
+        )
+        val impendingMana = impendingManaPricing.min
+        val impendingPreview = if (context.skipAutoTapPreview) null else {
+            context.manaSolver.solve(state, playerId, impendingMana, precomputedSources = cachedSources)
+                ?.sources?.map { it.entityId }
+        }
+        return SelfAltCostResult(
+            manaCostString = impendingMana.toString(),
+            manaCostByTargetCount = impendingManaPricing.byCountStrings(),
+            autoTapPreview = impendingPreview,
+            additionalCostInfo = null
+        )
     }
 
     /**

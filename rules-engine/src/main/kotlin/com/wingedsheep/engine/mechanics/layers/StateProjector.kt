@@ -103,84 +103,7 @@ class StateProjector {
         val projectedValues = mutableMapOf<EntityId, MutableProjectedValues>()
         val dynamicStatEntities = mutableListOf<Pair<EntityId, CardComponent>>()
 
-        // Initialize all permanents with their base values
-        for (entityId in state.getBattlefield()) {
-            val container = state.getEntity(entityId) ?: continue
-            val cardComponent = container.get<CardComponent>() ?: continue
-
-            if (container.has<FaceDownComponent>()) {
-                // CR 708.2 / 708.2a: a face-down permanent has no characteristics beyond those the
-                // rules that made it face down list — 2/2 creature, no name, subtypes or mana cost.
-                // Disguise (CR 702.168a) and cloak (CR 701.58a) list one more: ward {2}. It is part
-                // of this characteristic-defining effect, not an ability of the card underneath,
-                // so it lives on the mode and ends the moment the permanent is turned face up.
-                // The effect that put it onto the battlefield face down may specify others instead
-                // (CR 708.2a) — Tezzeret, Cruel Machinist's "They're 5/5 artifact creatures".
-                // copiableCardComponent() is the one mapping of those face-down values; the copy
-                // effects, the client view and this base all read it.
-                val faceDownCard = container.copiableCardComponent()
-                val faceDownWard = container.get<FaceDownModeComponent>()?.mode?.faceDownWard
-                projectedValues[entityId] = MutableProjectedValues(
-                    power = faceDownCard?.baseStats?.basePower ?: 2,
-                    toughness = faceDownCard?.baseStats?.baseToughness ?: 2,
-                    keywords = if (faceDownWard != null) {
-                        mutableSetOf(Keyword.WARD.name)
-                    } else {
-                        mutableSetOf()
-                    },
-                    colors = faceDownCard?.colors?.mapTo(linkedSetOf()) { it.name } ?: mutableSetOf(),
-                    types = faceDownCard?.let { extractTypes(it) } ?: mutableSetOf("CREATURE"),
-                    subtypes = faceDownCard?.typeLine?.subtypes?.mapTo(linkedSetOf()) { it.value } ?: mutableSetOf(),
-                    controllerId = container.get<ControllerComponent>()?.playerId,
-                    isFaceDown = true
-                )
-            } else {
-                val baseStats = cardComponent.baseStats
-                projectedValues[entityId] = MutableProjectedValues(
-                    power = baseStats?.basePower,
-                    toughness = baseStats?.baseToughness,
-                    keywords = linkedSetOf<String>().apply {
-                        cardComponent.baseKeywords.forEach { add(it.name) }
-                        cardComponent.baseFlags.forEach { add(it.name) }
-                        PrintedKeywordQualities.protections(container, this)
-                        PrintedKeywordQualities.hexproofFroms(container, this)
-                        container.get<ToxicComponent>()?.let { add("TOXIC_${it.amount}") }
-                        // Dash supplies haste from the live marker on every projection.
-                        if (container.has<DashedComponent>()) add(Keyword.HASTE.name)
-                        // Blitz (CR 702.152a) likewise: haste for as long as its blitz cost was paid.
-                        if (container.has<BlitzedComponent>()) add(Keyword.HASTE.name)
-                    },
-                    colors = cardComponent.colors.mapTo(linkedSetOf()) { it.name },
-                    types = extractTypes(cardComponent),
-                    subtypes = cardComponent.typeLine.subtypes.mapTo(linkedSetOf()) { it.value },
-                    controllerId = container.get<ControllerComponent>()?.playerId,
-                    isFaceDown = false
-                )
-
-                // Rule 122.1b: Keyword counters grant their keyword
-                val countersComponent = container.get<CountersComponent>()
-                if (countersComponent != null) {
-                    KEYWORD_COUNTER_MAP.forEach { (counterType, keywordName) ->
-                        if (countersComponent.getCount(counterType) > 0) {
-                            projectedValues[entityId]?.keywords?.add(keywordName)
-                        }
-                    }
-                    // CR 702.147a: a decayed counter grants the Decayed keyword ability, which is
-                    // realized off the projected keyword after Layer 6 like any other source of it.
-                    if (countersComponent.getCount(CounterType.DECAYED) > 0) {
-                        projectedValues[entityId]?.keywords?.add(Keyword.DECAYED.name)
-                    }
-                }
-
-                if (Keyword.CHANGELING in cardComponent.baseKeywords) {
-                    projectedValues[entityId]?.subtypes?.addAll(Subtype.ALL_CREATURE_TYPES)
-                }
-
-                if (baseStats?.isDynamic == true) {
-                    dynamicStatEntities.add(entityId to cardComponent)
-                }
-            }
-        }
+        initializeBaseValues(state, projectedValues, dynamicStatEntities)
 
         // Apply Layer 3 text-changing effects (TextReplacementComponent)
         applyTextReplacements(state, projectedValues)
@@ -645,52 +568,7 @@ class StateProjector {
 
         // Transfer the locally owned sets into the final projection. No later step mutates them;
         // intermediate projections still copy their sets because subsequent layers can change them.
-        val finalValues = projectedValues.mapValues { (_, v) ->
-            ProjectedValues(
-                power = v.power,
-                toughness = v.toughness,
-                basePower = v.basePower,
-                baseToughness = v.baseToughness,
-                name = v.name,
-                keywords = v.keywords,
-                grantedKeywordInstances = v.grantedKeywordInstances,
-                staticAbilities = v.staticAbilities.toList(),
-                staticAbilitySourceIds = v.staticAbilitySourceIds.toList(),
-                replacementEffects = if (v.replacementEffects.isEmpty()) emptyList() else v.replacementEffects.toList(),
-                enchantmentRestrictions = v.enchantmentRestrictions.toList(),
-                protectionSpares = if (v.protectionSpares.isEmpty()) emptyMap() else v.protectionSpares.mapValues { it.value.toList() },
-                prohibitedKeywords = v.prohibitedKeywords,
-                colors = v.colors,
-                types = v.types,
-                subtypes = v.subtypes,
-                controllerId = v.controllerId,
-                isFaceDown = v.isFaceDown,
-                isSuspected = v.isSuspected,
-                cantAttack = v.cantAttack,
-                attacksWithoutTapping = v.attacksWithoutTapping,
-                lethalDamageByPower = v.lethalDamageByPower,
-                canAttackAsThoughHasty = v.canAttackAsThoughHasty,
-                cantBlock = v.cantBlock,
-                cantBeTurnedFaceUp = v.cantBeTurnedFaceUp,
-                mustAttack = v.mustAttack,
-                mustAttackPlayer = v.mustAttackPlayer,
-                mustAttackOtherThan = v.mustAttackOtherThan.toList(),
-                mustAttackDefenders = v.mustAttackDefenders.toList(),
-                mustBlock = v.mustBlock,
-                cantBeBlockedExceptByFilters = v.cantBeBlockedExceptByFilters.toList(),
-                canOnlyBlockCreaturesWithFilters = v.canOnlyBlockCreaturesWithFilters.toList(),
-                additionalBlockCount = v.additionalBlockCount,
-                manaAbilityLifeTax = v.manaAbilityLifeTax,
-                lostAllAbilities = v.lostAllAbilities,
-                lostAllAbilitiesTimestamp = v.lostAllAbilitiesTimestamp,
-                lostManaAbilitiesTimestamp = v.lostManaAbilitiesTimestamp,
-                removesGraveyardAbilitiesAt = v.removesGraveyardAbilitiesAt,
-                keepsManaAbilities = v.keepsManaAbilities,
-                hasExileOnDeathAbility = v.hasExileOnDeathAbility,
-                hasUnprojectedAbility = v.hasUnprojectedAbility,
-                basicLandTypesSetByEffect = v.basicLandTypesSetByEffect
-            )
-        }
+        val finalValues = projectedValues.mapValues { (_, v) -> v.toProjectedValues() }
 
         // Collect cross-zone creature-type grants: "is the chosen type" (Conspiracy / Leyline of
         // Transformation, Modification.AddChosenSubtype) and "is every creature type" (Maskwood
@@ -699,7 +577,158 @@ class StateProjector {
         // non-battlefield subtype read-sites (spells on the stack, cards in hand/library/graveyard/
         // exile) can honor it. Reads the source's *projected* controller (so it follows control
         // changes) and, for the chosen-type form, the creature type it was made with.
-        val crossZoneGrants = sortedEffects.mapNotNull { effect ->
+        val crossZoneGrants = collectCrossZoneSubtypes(state, sortedEffects, projectedValues)
+
+        return ProjectedState(
+            state,
+            finalValues,
+            crossZoneGrants,
+            collectCrossZoneCardTypes(state, sortedEffects, projectedValues, finalValues),
+            collectOffBattlefieldColors(state, sortedEffects, projectedValues, finalValues)
+        )
+    }
+
+    // Stages of [project], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT
+    // compilation (see MethodSizeTest).
+
+    /** Seeds [projectedValues] with every permanent's printed (or face-down) characteristics. */
+    private fun initializeBaseValues(
+        state: GameState,
+        projectedValues: MutableMap<EntityId, MutableProjectedValues>,
+        dynamicStatEntities: MutableList<Pair<EntityId, CardComponent>>,
+    ) {
+        for (entityId in state.getBattlefield()) {
+            val container = state.getEntity(entityId) ?: continue
+            val cardComponent = container.get<CardComponent>() ?: continue
+
+            if (container.has<FaceDownComponent>()) {
+                // CR 708.2 / 708.2a: a face-down permanent has no characteristics beyond those the
+                // rules that made it face down list — 2/2 creature, no name, subtypes or mana cost.
+                // Disguise (CR 702.168a) and cloak (CR 701.58a) list one more: ward {2}. It is part
+                // of this characteristic-defining effect, not an ability of the card underneath,
+                // so it lives on the mode and ends the moment the permanent is turned face up.
+                // The effect that put it onto the battlefield face down may specify others instead
+                // (CR 708.2a) — Tezzeret, Cruel Machinist's "They're 5/5 artifact creatures".
+                // copiableCardComponent() is the one mapping of those face-down values; the copy
+                // effects, the client view and this base all read it.
+                val faceDownCard = container.copiableCardComponent()
+                val faceDownWard = container.get<FaceDownModeComponent>()?.mode?.faceDownWard
+                projectedValues[entityId] = MutableProjectedValues(
+                    power = faceDownCard?.baseStats?.basePower ?: 2,
+                    toughness = faceDownCard?.baseStats?.baseToughness ?: 2,
+                    keywords = if (faceDownWard != null) {
+                        mutableSetOf(Keyword.WARD.name)
+                    } else {
+                        mutableSetOf()
+                    },
+                    colors = faceDownCard?.colors?.mapTo(linkedSetOf()) { it.name } ?: mutableSetOf(),
+                    types = faceDownCard?.let { extractTypes(it) } ?: mutableSetOf("CREATURE"),
+                    subtypes = faceDownCard?.typeLine?.subtypes?.mapTo(linkedSetOf()) { it.value } ?: mutableSetOf(),
+                    controllerId = container.get<ControllerComponent>()?.playerId,
+                    isFaceDown = true
+                )
+            } else {
+                val baseStats = cardComponent.baseStats
+                projectedValues[entityId] = MutableProjectedValues(
+                    power = baseStats?.basePower,
+                    toughness = baseStats?.baseToughness,
+                    keywords = linkedSetOf<String>().apply {
+                        cardComponent.baseKeywords.forEach { add(it.name) }
+                        cardComponent.baseFlags.forEach { add(it.name) }
+                        PrintedKeywordQualities.protections(container, this)
+                        PrintedKeywordQualities.hexproofFroms(container, this)
+                        container.get<ToxicComponent>()?.let { add("TOXIC_${it.amount}") }
+                        // Dash supplies haste from the live marker on every projection.
+                        if (container.has<DashedComponent>()) add(Keyword.HASTE.name)
+                        // Blitz (CR 702.152a) likewise: haste for as long as its blitz cost was paid.
+                        if (container.has<BlitzedComponent>()) add(Keyword.HASTE.name)
+                    },
+                    colors = cardComponent.colors.mapTo(linkedSetOf()) { it.name },
+                    types = extractTypes(cardComponent),
+                    subtypes = cardComponent.typeLine.subtypes.mapTo(linkedSetOf()) { it.value },
+                    controllerId = container.get<ControllerComponent>()?.playerId,
+                    isFaceDown = false
+                )
+
+                // Rule 122.1b: Keyword counters grant their keyword
+                val countersComponent = container.get<CountersComponent>()
+                if (countersComponent != null) {
+                    KEYWORD_COUNTER_MAP.forEach { (counterType, keywordName) ->
+                        if (countersComponent.getCount(counterType) > 0) {
+                            projectedValues[entityId]?.keywords?.add(keywordName)
+                        }
+                    }
+                    // CR 702.147a: a decayed counter grants the Decayed keyword ability, which is
+                    // realized off the projected keyword after Layer 6 like any other source of it.
+                    if (countersComponent.getCount(CounterType.DECAYED) > 0) {
+                        projectedValues[entityId]?.keywords?.add(Keyword.DECAYED.name)
+                    }
+                }
+
+                if (Keyword.CHANGELING in cardComponent.baseKeywords) {
+                    projectedValues[entityId]?.subtypes?.addAll(Subtype.ALL_CREATURE_TYPES)
+                }
+
+                if (baseStats?.isDynamic == true) {
+                    dynamicStatEntities.add(entityId to cardComponent)
+                }
+            }
+        }
+    }
+
+    private fun MutableProjectedValues.toProjectedValues(): ProjectedValues {
+        return ProjectedValues(
+            power = power,
+            toughness = toughness,
+            basePower = basePower,
+            baseToughness = baseToughness,
+            name = name,
+            keywords = keywords,
+            grantedKeywordInstances = grantedKeywordInstances,
+            staticAbilities = staticAbilities.toList(),
+            staticAbilitySourceIds = staticAbilitySourceIds.toList(),
+            replacementEffects = if (replacementEffects.isEmpty()) emptyList() else replacementEffects.toList(),
+            enchantmentRestrictions = enchantmentRestrictions.toList(),
+            protectionSpares = if (protectionSpares.isEmpty()) emptyMap() else protectionSpares.mapValues { it.value.toList() },
+            prohibitedKeywords = prohibitedKeywords,
+            colors = colors,
+            types = types,
+            subtypes = subtypes,
+            controllerId = controllerId,
+            isFaceDown = isFaceDown,
+            isSuspected = isSuspected,
+            cantAttack = cantAttack,
+            attacksWithoutTapping = attacksWithoutTapping,
+            lethalDamageByPower = lethalDamageByPower,
+            canAttackAsThoughHasty = canAttackAsThoughHasty,
+            cantBlock = cantBlock,
+            cantBeTurnedFaceUp = cantBeTurnedFaceUp,
+            mustAttack = mustAttack,
+            mustAttackPlayer = mustAttackPlayer,
+            mustAttackOtherThan = mustAttackOtherThan.toList(),
+            mustAttackDefenders = mustAttackDefenders.toList(),
+            mustBlock = mustBlock,
+            cantBeBlockedExceptByFilters = cantBeBlockedExceptByFilters.toList(),
+            canOnlyBlockCreaturesWithFilters = canOnlyBlockCreaturesWithFilters.toList(),
+            additionalBlockCount = additionalBlockCount,
+            manaAbilityLifeTax = manaAbilityLifeTax,
+            lostAllAbilities = lostAllAbilities,
+            lostAllAbilitiesTimestamp = lostAllAbilitiesTimestamp,
+            lostManaAbilitiesTimestamp = lostManaAbilitiesTimestamp,
+            removesGraveyardAbilitiesAt = removesGraveyardAbilitiesAt,
+            keepsManaAbilities = keepsManaAbilities,
+            hasExileOnDeathAbility = hasExileOnDeathAbility,
+            hasUnprojectedAbility = hasUnprojectedAbility,
+            basicLandTypesSetByEffect = basicLandTypesSetByEffect
+        )
+    }
+
+    private fun collectCrossZoneSubtypes(
+        state: GameState,
+        sortedEffects: List<ContinuousEffect>,
+        projectedValues: Map<EntityId, MutableProjectedValues>,
+    ): List<CrossZoneSubtypeGrant> {
+        return sortedEffects.mapNotNull { effect ->
             val (spells, ownedCards, subtypes) = when (val mod = effect.modification) {
                 is Modification.AddChosenSubtype -> {
                     if (!mod.includeControlledSpells && !mod.includeOwnedCardsOutsideBattlefield) return@mapNotNull null
@@ -720,14 +749,6 @@ class StateProjector {
                 includeOwnedCardsOutsideBattlefield = ownedCards
             )
         }
-
-        return ProjectedState(
-            state,
-            finalValues,
-            crossZoneGrants,
-            collectCrossZoneCardTypes(state, sortedEffects, projectedValues, finalValues),
-            collectOffBattlefieldColors(state, sortedEffects, projectedValues, finalValues)
-        )
     }
 
     /**
