@@ -22,7 +22,7 @@ class ZeroToughnessCheck(private val zones: ZoneTransitionService) : StateBasedA
         val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
         val projected = state.projectedState
 
-        for (entityId in state.getBattlefield().toList()) {
+        for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
 

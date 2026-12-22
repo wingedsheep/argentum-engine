@@ -69,7 +69,7 @@ class UnattachedAurasCheck(
         val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
         val projected = state.projectedState
 
-        for (entityId in state.getBattlefield().toList()) {
+        for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
 
@@ -79,6 +79,10 @@ class UnattachedAurasCheck(
                     (projected.hasSubtype(entityId, "Equipment") || projected.hasSubtype(entityId, "Fortification")))
 
             // Bestow ends instead of sending an unattached/illegal Aura to the graveyard.
+            // Neither attached nor something that has to be: most of the battlefield.
+            if (!remainsAttachment && !container.has<AttachedToComponent>() &&
+                !container.has<com.wingedsheep.engine.mechanics.BestowedComponent>()) continue
+
             if (container.has<com.wingedsheep.engine.mechanics.BestowedComponent>()) {
                 val host = container.get<AttachedToComponent>()?.targetId
                 val hostLeft = container.get<AttachmentHostLeftComponent>()

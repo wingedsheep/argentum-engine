@@ -240,7 +240,12 @@ class ProjectedState(
 
     /** This projection as that of [state], for which [ProjectionReuse] has found it still holds. */
     internal fun carriedTo(state: GameState): ProjectedState =
-        ProjectedState(state, projectedValues, readsOnlyPermanents = true).also { it.battlefieldByController = battlefieldByController }
+        ProjectedState(state, projectedValues, readsOnlyPermanents = true).also {
+            it.battlefieldByController = battlefieldByController
+            // The permanents' definitions, faces and granted statics are the same too.
+            it.knownStaticHolders = knownStaticHolders?.takeIf { known -> known.state === baseState }
+                ?.let { known -> StaticHolders(state, known.cardRegistry, known.holders) }
+        }
 
     /**
      * The colors of any object, in any zone: its projected colors on the battlefield, else the

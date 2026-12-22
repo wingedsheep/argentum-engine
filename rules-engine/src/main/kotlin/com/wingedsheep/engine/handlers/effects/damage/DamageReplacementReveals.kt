@@ -13,8 +13,9 @@ import com.wingedsheep.engine.state.GameState
 object DamageReplacementReveals {
     fun begin(state: GameState): GameState {
         if (state.damageReplacementRevealOriginals.isEmpty()) return state
-        return state.copy(
-            entities = state.entities + state.damageReplacementRevealOriginals,
+        return state.damageReplacementRevealOriginals.entries.fold(state) { restored, (id, original) ->
+            restored.withEntity(id, original)
+        }.copy(
             timestamp = state.damageReplacementRevealTimestamp ?: state.timestamp
         )
     }

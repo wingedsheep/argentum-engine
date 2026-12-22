@@ -32,7 +32,7 @@ class SagaSacrificeCheck(
         var newState = state
         val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
 
-        for (entityId in state.getBattlefield().toList()) {
+        for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
             container.get<SagaComponent>() ?: continue

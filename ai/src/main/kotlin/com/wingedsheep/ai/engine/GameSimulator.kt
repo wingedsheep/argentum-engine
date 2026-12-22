@@ -83,6 +83,17 @@ class GameSimulator(
      * heuristic answer and abandoning the resolution entirely.
      */
     private val fallbackResponder = FastDecisionResponder()
+
+    /** The engine's answers so far in the decision being made — see [SimulationMemo]. */
+    private val memo = SimulationMemo()
+
+    /** Every engine step of this simulator goes through here, so a repeated one costs nothing. */
+    private fun process(state: GameState, action: GameAction): ExecutionResult =
+        memo.getOrPut(state, action) { processor.process(state, action).result }
+
+    /** Drop what this simulator remembers of the decision just made, so its states can be collected. */
+    internal fun forgetSimulations() = memo.clear()
+
     /**
      * Simulate an action and resolve the stack to completion.
      *
@@ -109,7 +120,7 @@ class GameSimulator(
         val submission = if (play != null && (action is CastSpell || action is PlayLand)) {
             SubmitDecision(play.playerId, PlayCardResponse(play.id, action))
         } else action
-        val result = processor.process(state, submission).result
+        val result = process(state, submission)
         return resolveToQuietState(result, throughCombatDamage = resolveThroughCombatDamage && !stopBeforeCombatDamage)
     }
 
@@ -120,7 +131,7 @@ class GameSimulator(
         val pending = state.pendingDecision
             ?: return SimulationResult.Illegal(state, emptyList(), "No pending decision")
         val action = SubmitDecision(pending.playerId, response)
-        val result = processor.process(state, action).result
+        val result = process(state, action)
         return resolveToQuietState(result, throughCombatDamage = resolveThroughCombatDamage)
     }
 
@@ -132,7 +143,7 @@ class GameSimulator(
      */
     fun nextDecisionAfter(state: GameState, response: DecisionResponse): PendingDecision? {
         val pending = state.pendingDecision ?: return null
-        val result = processor.process(state, SubmitDecision(pending.playerId, response)).result
+        val result = process(state, SubmitDecision(pending.playerId, response))
         return if (result.error == null && result.outcome is Outcome.Paused) result.pendingDecision else null
     }
 
@@ -141,7 +152,7 @@ class GameSimulator(
      * (an "isn't blocked" trigger that needs a target) counts, unlike [step].
      */
     fun accepts(state: GameState, action: GameAction): Boolean =
-        state.pendingDecision == null && processor.process(state, action).result.error == null
+        state.pendingDecision == null && process(state, action).error == null
 
     /**
      * [action] applied as one engine step, with nothing resolved after it: a cast leaves its spell
@@ -151,7 +162,7 @@ class GameSimulator(
      */
     fun step(state: GameState, action: GameAction): GameState? {
         if (state.pendingDecision != null) return null
-        val result = processor.process(state, action).result
+        val result = process(state, action)
         return if (result.error == null && result.outcome !is Outcome.Paused) result.state else null
     }
 
@@ -226,7 +237,7 @@ class GameSimulator(
                         return stoppedAtLimit(current, allEvents, iterations)
                     }
                     val submitAction = SubmitDecision(decision.playerId, trivialResponse)
-                    current = processor.process(current.state, submitAction).result
+                    current = process(current.state, submitAction)
                     allEvents = allEvents + current.events
                     iterations++
                     continue
@@ -256,7 +267,7 @@ class GameSimulator(
                         }
                     }
                     val submitAction = SubmitDecision(decision.playerId, response)
-                    current = processor.process(current.state, submitAction).result
+                    current = process(current.state, submitAction)
                     allEvents = allEvents + current.events
                     iterations++
                     continue
@@ -274,7 +285,7 @@ class GameSimulator(
                     return stoppedAtLimit(current, allEvents, iterations)
                 }
                 val passAction = PassPriority(priorityPlayerId)
-                current = processor.process(state, passAction).result
+                current = process(state, passAction)
                 allEvents = allEvents + current.events
                 iterations++
                 continue
@@ -290,7 +301,7 @@ class GameSimulator(
                 if (iterations >= maxAutomaticTransitions) {
                     return stoppedAtLimit(current, allEvents, iterations)
                 }
-                current = processor.process(state, PassPriority(priorityPlayerId)).result
+                current = process(state, PassPriority(priorityPlayerId))
                 allEvents = allEvents + current.events
                 iterations++
                 continue

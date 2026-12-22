@@ -5,6 +5,7 @@ import com.wingedsheep.engine.state.components.identity.EmblemActivatedAbilityCo
 import com.wingedsheep.engine.state.components.identity.EmblemOwnedActivatedAbilityComponent
 import com.wingedsheep.engine.state.components.identity.EmblemSourceComponent
 import com.wingedsheep.engine.state.components.identity.EmblemStaticAbilityComponent
+import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.sdk.model.EntityId
 
 /**
@@ -37,15 +38,24 @@ internal class EntityMap private constructor(
     }
 
     /**
-     * The entities whose container [isEmblem], in map order. Kept across versions while the changed
-     * entity is none, so a game without emblems looks for them once rather than in every state.
+     * The entities whose container [isEmblem], in map order. Kept across versions while no entity
+     * becomes or stops being one, so a game looks for them once rather than in every state.
      */
     val emblems: List<EntityId>
-        get() = knownEmblems ?: ids.indices.filter { slots[it]!!.value.isEmblem() }.map { ids[it]!! }
-            .also { knownEmblems = it }
+        get() = knownEmblems ?: idsWhere { it.isEmblem() }.also { knownEmblems = it }
 
     @Volatile
     private var knownEmblems: List<EntityId>? = null
+
+    /** The entities that are tokens, wherever they are, in map order. Kept across versions like [emblems]. */
+    val tokens: List<EntityId>
+        get() = knownTokens ?: idsWhere { it.has<TokenComponent>() }.also { knownTokens = it }
+
+    @Volatile
+    private var knownTokens: List<EntityId>? = null
+
+    private inline fun idsWhere(matches: (ComponentContainer) -> Boolean): List<EntityId> =
+        ids.indices.filter { matches(slots[it]!!.value) }.map { ids[it]!! }
 
     /**
      * The last projection made from these entities or from the ones they were derived from, for
@@ -55,10 +65,11 @@ internal class EntityMap private constructor(
     @Volatile
     var lastProjection: ProjectedState? = null
 
-    private fun succeeding(previous: EntityMap, vararg changed: ComponentContainer): EntityMap = apply {
+    /** Take over what [previous] knew, given that this map differs from it in one entity: [before] became [after]. */
+    private fun succeeding(previous: EntityMap, before: ComponentContainer?, after: ComponentContainer?): EntityMap = apply {
         lastProjection = previous.lastProjection
-        val known = previous.knownEmblems ?: return@apply
-        if (changed.none { it.isEmblem() }) knownEmblems = known
+        if ((before != null && before.isEmblem()) == (after != null && after.isEmblem())) knownEmblems = previous.knownEmblems
+        if ((before != null && before.has<TokenComponent>()) == (after != null && after.has<TokenComponent>())) knownTokens = previous.knownTokens
     }
 
     override fun containsKey(key: EntityId): Boolean = positionOf(key) >= 0
@@ -76,7 +87,7 @@ internal class EntityMap private constructor(
         newIds[size] = id
         newSlots[size] = entry(id, container)
         val newIndex = if (index.size >= 2 * newIds.size) index.copyOf().also { insert(it, id, size) } else indexOf(newIds)
-        return EntityMap(newIds, newSlots, newIndex).succeeding(this, container)
+        return EntityMap(newIds, newSlots, newIndex).succeeding(this, null, container)
     }
 
     /** This map without [id]; the other entities keep their order. */
@@ -89,7 +100,22 @@ internal class EntityMap private constructor(
         ids.copyInto(newIds, at, at + 1, size)
         slots.copyInto(newSlots, 0, 0, at)
         slots.copyInto(newSlots, at, at + 1, size)
-        return EntityMap(newIds, newSlots, indexOf(newIds)).succeeding(this, slots[at]!!.value)
+        return EntityMap(newIds, newSlots, indexOf(newIds)).succeeding(this, slots[at]!!.value, null)
+    }
+
+    /**
+     * This map with [transform] applied to every entity, or this very map when it changes none. It
+     * must return the container it was given when there's nothing to change.
+     */
+    fun mapContainers(transform: (EntityId, ComponentContainer) -> ComponentContainer): EntityMap {
+        var changed: Array<Map.Entry<EntityId, ComponentContainer>?>? = null
+        for (at in ids.indices) {
+            val id = ids[at]!!
+            val before = slots[at]!!.value
+            val after = transform(id, before)
+            if (after !== before) (changed ?: slots.copyOf().also { changed = it })[at] = entry(id, after)
+        }
+        return changed?.let { EntityMap(ids, it, index).also { next -> next.lastProjection = lastProjection } } ?: this
     }
 
     private fun positionOf(id: EntityId): Int = positionOf(id, ids, index)

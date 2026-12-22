@@ -151,7 +151,7 @@ class StateBasedActionChecker(
             }
 
             newState = result.newState
-            events.addAll(result.events)
+            if (result.events.isNotEmpty()) events.addAll(result.events)
         }
 
         val result = ExecutionResult.success(newState, events)

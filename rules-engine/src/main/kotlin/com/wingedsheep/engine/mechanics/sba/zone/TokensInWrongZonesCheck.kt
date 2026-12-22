@@ -17,6 +17,13 @@ class TokensInWrongZonesCheck : StateBasedActionCheck {
     override val order = SbaOrder.TOKENS_IN_WRONG_ZONES
 
     override fun check(state: GameState): ExecutionResult {
+        // Nearly always there are no tokens, or they are all where they belong. Looking for them
+        // through every card in every library is what this saves.
+        val tokens = state.tokens
+        if (tokens.isEmpty()) return ExecutionResult.success(state)
+        val battlefield = state.allBattlefieldEntities().toHashSet()
+        if (tokens.all { it in battlefield }) return ExecutionResult.success(state)
+
         var newState = state
 
         val tokensToRemove = mutableListOf<Pair<EntityId, ZoneKey>>()

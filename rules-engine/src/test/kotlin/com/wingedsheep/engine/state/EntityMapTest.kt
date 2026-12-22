@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.state
 
 import com.wingedsheep.engine.state.components.identity.EmblemSourceComponent
+import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.state.components.identity.ToxicComponent
 import com.wingedsheep.sdk.model.EntityId
 import io.kotest.core.spec.style.FunSpec
@@ -51,19 +52,32 @@ class EntityMapTest : FunSpec({
         without[colliding[3]] shouldBe container(3)
     }
 
-    test("knows its emblems through every kind of change") {
+    test("changing many entities at once keeps the order, the lookups and what didn't change") {
+        val map = (0 until 40).fold(EntityMap.of(emptyMap())) { map, n -> map.with(id(n), container(n)) }
+        val changed = map.mapContainers { key, old -> if (key == id(3) || key == id(20)) container(99) else old }
+        changed.keys.toList() shouldBe map.keys.toList()
+        for (n in 0 until 40) changed[id(n)] shouldBe if (n == 3 || n == 20) container(99) else container(n)
+        map[id(3)] shouldBe container(3)
+        (map.mapContainers { _, old -> old } === map) shouldBe true
+    }
+
+    test("knows its emblems and tokens through every kind of change") {
         val emblem = ComponentContainer.of(EmblemSourceComponent("Test", "An emblem"))
+        val token = ComponentContainer.of(TokenComponent)
         val random = Random(11)
         var map = EntityMap.of(emptyMap())
         repeat(1_000) { step ->
             val key = id(random.nextInt(12))
-            map = when (random.nextInt(4)) {
+            map = when (random.nextInt(6)) {
                 0 -> map.without(key)
                 1 -> map.with(key, emblem)
+                2 -> map.with(key, token)
+                3 -> map.mapContainers { at, old -> if (at == key) token else old }
                 else -> map.with(key, container(step))
             }
             // Asked only sometimes, so the answer is carried over some changes and found afresh after others.
             if (random.nextInt(3) != 0) map.emblems shouldBe map.entries.filter { it.value == emblem }.map { it.key }
+            if (random.nextInt(3) != 0) map.tokens shouldBe map.entries.filter { it.value == token }.map { it.key }
         }
     }
 })
