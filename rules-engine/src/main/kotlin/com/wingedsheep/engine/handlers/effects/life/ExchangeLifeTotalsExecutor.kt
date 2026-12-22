@@ -58,10 +58,11 @@ class ExchangeLifeTotalsExecutor(
         if (myLife == theirLife) return EffectResult.success(state) // no-op swap
 
         // CR 701.12a/c: check both directions before mutating either total. Replacements may
-        // change the amounts, but a prohibition prevents the exchange altogether.
+        // change the amounts ("gains no life instead" — Sulfuric Vortex — leaves the other side's loss
+        // standing), but a prohibition prevents the exchange altogether.
         val gainingPlayer = if (myLife < theirLife) firstId else targetId
         val losingPlayer = if (myLife > theirLife) firstId else targetId
-        if (DamageUtils.isLifeGainPrevented(state, gainingPlayer) ||
+        if (DamageUtils.isLifeGainPrevented(state, gainingPlayer, prohibitionsOnly = true) ||
             DamageUtils.isLifeLossPrevented(state, losingPlayer, predicateEvaluator)
         ) return EffectResult.success(state)
 

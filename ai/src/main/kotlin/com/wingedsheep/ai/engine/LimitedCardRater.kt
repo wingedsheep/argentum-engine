@@ -805,7 +805,21 @@ object LimitedCardRater {
     private class LimitedScoreFold(
         private val targets: List<TargetRequirement> = emptyList(),
         private val source: CardDefinition? = null,
+        /** The players a loop around this body visits: its `you` is each of them in turn, not us. */
+        private val visiting: Player? = null,
     ) : EffectWalker.Fold<Double> {
+        /**
+         * Life taken from the body's `you`: a price when that is us ("it deals 7 damage to you", Liege of
+         * the Pit; "you lose 1 life", Herald of Torment's upkeep), a clock when a loop visits only our
+         * opponents ("7 damage to each opponent", Stormbreath Dragon), and even when it visits everyone
+         * (Earthquake).
+         */
+        private fun lifeTakenFromYou(): Double = when {
+            visiting == null || visiting == Player.You -> -LIFE_LOSS_SCORE
+            CardIntentAnalyzer.runsForYou(visiting) -> 0.0
+            else -> LIFE_LOSS_SCORE
+        }
+
         override fun blink(exile: MoveToZoneEffect, returns: MoveToZoneEffect): Double = 0.3
 
         /**
@@ -829,6 +843,10 @@ object LimitedCardRater {
                 // A toughness cost is not removal. Keep a modest penalty: survivors can pay it,
                 // but it makes the cantrip less broadly usable than a free draw.
                 -0.2
+            } else if ((effect is DealDamageEffect && CardIntentAnalyzer.hurtsItsController(effect.target)) ||
+                (effect is LoseLifeEffect && CardIntentAnalyzer.hurtsItsController(effect.target))
+            ) {
+                lifeTakenFromYou()
             } else if (effect is DealDamageEffect && CardIntentAnalyzer.damagesAPlayer(effect.target, targets)) {
                 // "Deals 4 damage to target opponent" (Risk Factor), "3 damage to each opponent":
                 // life off a player, a clock like "target player loses 4 life", not an answer to a
@@ -896,6 +914,8 @@ object LimitedCardRater {
                 CardIntentAnalyzer.GraveyardMove.HATE -> TAG_VALUE.getValue(IntentTag.GRAVEYARD_HATE)
                 CardIntentAnalyzer.GraveyardMove.OWN_EXILE -> 0.0
                 null -> when {
+                // "When this creature dies, … Exile this card" (Cyclopean Giant): our own card, gone for good.
+                effect.destination == Zone.EXILE && effect.fromZone == Zone.GRAVEYARD && effect.target == EffectTarget.Self -> 0.0
                 // "Exile target creature you control" into a linked pile: a stash, worth a blink.
                 CardIntentAnalyzer.isOwnStash(effect, targets) -> 0.3
                 // "Return target permanent you control to its owner's hand": a save, not a bounce of theirs.
@@ -923,6 +943,20 @@ object LimitedCardRater {
                 ) 0.1 else tagValue(CardIntentAnalyzer.leafTags(effect))
             is ForceSacrificeEffect -> 1.2                  // edict
             is PutOnLibraryPositionOfChoiceEffect -> 1.0    // tuck
+
+            // "Destroy that creature at end of combat" (Gorgon Recluse, Thicket Basilisk): the creature it
+            // fought, answered. Discounted like a conditional: the opponent chooses whether to meet it.
+            // With a watched target, "that creature" is the one the ability chose — often our own, whose
+            // loss is the price (Stone Giant) — so it earns nothing here.
+            is CreateDelayedTriggerEffect ->
+                if (effect.watchedTarget == null && EffectWalker.firedLeaves(effect).any {
+                        it is MoveToZoneEffect && it.byDestruction && it.target == EffectTarget.TriggeringEntity
+                    }
+                ) DESTROY_SCORE * 0.6 else tagValue(CardIntentAnalyzer.leafTags(effect))
+
+            // "Exchange life totals with target opponent" (Magus of the Mirror): from behind, a clock
+            // and a stabilizer in one swing — far more than the few points of life its tag stands for.
+            is ExchangeLifeTotalsEffect -> LIFE_EXCHANGE_SCORE
 
             // Damage — removal or reach
             is DealDamageEffect ->
@@ -985,7 +1019,9 @@ object LimitedCardRater {
                 else if ((effect.space as? IterationSpace.Players)?.players == Player.EachTeammate) 0.0
                 // Iteration can rebind context targets; do not mistake an outer own-side
                 // slot for the object visited by the loop.
-                else EffectWalker.fold(effect.body, LimitedScoreFold(source = source))
+                else EffectWalker.fold(
+                    effect.body, LimitedScoreFold(source = source, visiting = (effect.space as? IterationSpace.Players)?.players),
+                )
 
             // "Choose one —" is worth its best mode(s), plus a little for the choice. A count that
             // moves with the cast ("choose two; entwine to choose all", teamwork, "if you control a
@@ -1058,11 +1094,8 @@ object LimitedCardRater {
             // Life handed to the answered creature's controller (Condemn, Swords to Plowshares) is
             // the removal's price, not our life gain — the intent reader draws the same line.
             is GainLifeEffect -> if (effect.target == EffectTarget.TargetController) 0.0 else 0.1
-            // "You lose 1 life" (Herald of Torment's upkeep, Sanguimancy's price): life its controller
-            // pays is the card's cost, not a clock on an opponent — the intent reader draws the same line.
-            is LoseLifeEffect ->
-                if (effect.target == EffectTarget.Controller || effect.target == EffectTarget.PlayerRef(Player.You)) -LIFE_LOSS_SCORE
-                else LIFE_LOSS_SCORE
+            // A clock on an opponent. Life its own controller pays is priced in [LimitedScoreFold.leaf].
+            is LoseLifeEffect -> LIFE_LOSS_SCORE
 
             // Counter manipulation
             is AddCountersEffect -> 0.4
@@ -1122,6 +1155,7 @@ object LimitedCardRater {
     /** A reveal-until mill: past a fixed mill's 0.4 cap only in depth, which Limited rarely cashes in. */
     private const val REVEAL_UNTIL_MILL_SCORE = 0.4
     private const val LIFE_LOSS_SCORE = 0.2
+    private const val LIFE_EXCHANGE_SCORE = 0.8
     private const val COMPOSITE_CAP = 2.5
     private const val MODAL_FLEXIBILITY = 0.2
     private const val PUMP_PER_STAT = 0.15

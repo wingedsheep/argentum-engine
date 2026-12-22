@@ -80,8 +80,11 @@ internal enum class AmountSign {
             // A life total is read as-is, not floored by an effect: it can be at or below zero
             // before state-based actions.
             is DynamicAmount.LifeTotal -> UNKNOWN
-            // Opaque at analysis time: a pipeline variable could be anything.
-            is DynamicAmount.VariableReference -> UNKNOWN
+            // How many cards a pipeline step picked or moved ("-1/-1 for each black card revealed this
+            // way", Nightshade Assassin) is a count. Any other pipeline variable is opaque at
+            // analysis time: it could be anything.
+            is DynamicAmount.VariableReference ->
+                if (amount.variableName.endsWith(COLLECTION_COUNT_SUFFIX)) GAIN else UNKNOWN
             // A trigger-context value is a magnitude of the event — life gained, damage dealt, a
             // die result, counters placed — so "+X/+X where X is the life you gained" (Hurska
             // Sweet-Tooth) is a pump. See [contextSign].
@@ -114,6 +117,9 @@ internal enum class AmountSign {
             is DynamicAmount.LargestSharedCreatureTypeCount -> GAIN
             is DynamicAmount.PartySize -> GAIN
         }
+
+        /** What the pipeline names the size of a collection: `<collection>_count`. */
+        private const val COLLECTION_COUNT_SUFFIX = "_count"
 
         private fun isAbsoluteDifference(amount: DynamicAmount.Max): Boolean {
             val left = amount.left as? DynamicAmount.Subtract ?: return false
