@@ -14,19 +14,21 @@ import kotlinx.serialization.encoding.Encoder
  * Components are accessed by their type.
  *
  * Components are keyed in-memory by their [Class] (identity hashCode — no string
- * hashing on the hot path). For serialization, [ComponentContainerSerializer] writes
+ * hashing on the hot path) in a compact [ComponentMap]. For serialization, [ComponentContainerSerializer] writes
  * the map with class-name string keys so the on-disk form stays human-readable and
  * stable across runs.
  */
 @Serializable(with = ComponentContainerSerializer::class)
-data class ComponentContainer(
-    @PublishedApi internal val components: Map<Class<*>, Component> = emptyMap()
+class ComponentContainer @PublishedApi internal constructor(
+    @PublishedApi internal val components: ComponentMap
 ) {
+    constructor(components: Map<Class<*>, Component> = emptyMap()) : this(ComponentMap.of(components))
+
     /**
      * Get a component by type, or null if not present.
      */
     inline fun <reified T : Component> get(): T? {
-        return components[T::class.java] as? T
+        return components.find(T::class.java) as? T
     }
 
     /**
@@ -49,16 +51,15 @@ data class ComponentContainer(
      * Add or replace a component (returns new container).
      */
     inline fun <reified T : Component> with(component: T): ComponentContainer {
-        return ComponentContainer(components + (T::class.java to component))
+        return ComponentContainer(components.with(T::class.java, component))
     }
 
     /**
      * Remove a component type, retaining this container when the type is absent.
      */
     inline fun <reified T : Component> without(): ComponentContainer {
-        val key = T::class.java
-        if (!components.containsKey(key)) return this
-        return ComponentContainer(components - key)
+        val kept = components.without(T::class.java)
+        return if (kept === components) this else ComponentContainer(kept)
     }
 
     /**
@@ -70,6 +71,13 @@ data class ComponentContainer(
      * Check if container is empty.
      */
     fun isEmpty(): Boolean = components.isEmpty()
+
+    override fun equals(other: Any?): Boolean =
+        this === other || (other is ComponentContainer && components == other.components)
+
+    override fun hashCode(): Int = components.hashCode()
+
+    override fun toString(): String = "ComponentContainer(components=$components)"
 
     companion object {
         val EMPTY = ComponentContainer()
@@ -96,8 +104,7 @@ data class ComponentContainer(
      * Internal method to add a component without inline reification.
      */
     fun withComponent(component: Component): ComponentContainer {
-        val key = component::class.java
-        return ComponentContainer(components + (key to component))
+        return ComponentContainer(components.with(component::class.java, component))
     }
 }
 

@@ -138,11 +138,7 @@ internal class TypeLayerPass(
             val trial = projectedValues.toMutableMap()
             for (id in touched) {
                 val values = projectedValues[id] ?: continue
-                trial[id] = values.copy(
-                    types = CopyOnWriteSet(values.types.freeze()),
-                    subtypes = CopyOnWriteSet(values.subtypes.freeze()),
-                    removedCardTypes = CopyOnWriteSet(values.removedCardTypes.freeze()),
-                )
+                trial[id] = values.withTypesToTry()
             }
             other.parts.forEach { effectApplicator.applyEffect(it.copy(affectedEntities = touched), state, trial) }
             return exists(effect, trial) != exists(effect, projectedValues) ||

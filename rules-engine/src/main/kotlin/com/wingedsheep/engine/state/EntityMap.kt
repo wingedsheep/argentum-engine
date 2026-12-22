@@ -1,5 +1,9 @@
 package com.wingedsheep.engine.state
 
+import com.wingedsheep.engine.state.components.identity.EmblemActivatedAbilityComponent
+import com.wingedsheep.engine.state.components.identity.EmblemOwnedActivatedAbilityComponent
+import com.wingedsheep.engine.state.components.identity.EmblemSourceComponent
+import com.wingedsheep.engine.state.components.identity.EmblemStaticAbilityComponent
 import com.wingedsheep.sdk.model.EntityId
 
 /**
@@ -23,9 +27,28 @@ internal class EntityMap private constructor(
 
     override val size: Int get() = ids.size
 
-    override fun get(key: EntityId): ComponentContainer? {
-        val at = positionOf(key)
+    override fun get(key: EntityId): ComponentContainer? = find(key)
+
+    /** [get] for callers that know they have an [EntityMap]: no boxed key, unlike the [Map] method. */
+    fun find(id: EntityId): ComponentContainer? {
+        val at = positionOf(id)
         return if (at < 0) null else slots[at]!!.value
+    }
+
+    /**
+     * The entities whose container [isEmblem], in map order. Kept across versions while the changed
+     * entity is none, so a game without emblems looks for them once rather than in every state.
+     */
+    val emblems: List<EntityId>
+        get() = knownEmblems ?: ids.indices.filter { slots[it]!!.value.isEmblem() }.map { ids[it]!! }
+            .also { knownEmblems = it }
+
+    @Volatile
+    private var knownEmblems: List<EntityId>? = null
+
+    private fun keepingEmblemsOf(previous: EntityMap, vararg changed: ComponentContainer): EntityMap = apply {
+        val known = previous.knownEmblems ?: return@apply
+        if (changed.none { it.isEmblem() }) knownEmblems = known
     }
 
     override fun containsKey(key: EntityId): Boolean = positionOf(key) >= 0
@@ -36,14 +59,14 @@ internal class EntityMap private constructor(
         if (at >= 0) {
             val replaced = slots.copyOf()
             replaced[at] = entry(id, container)
-            return EntityMap(ids, replaced, index)
+            return EntityMap(ids, replaced, index).keepingEmblemsOf(this, slots[at]!!.value, container)
         }
         val newIds = ids.copyOf(size + 1)
         val newSlots = slots.copyOf(size + 1)
         newIds[size] = id
         newSlots[size] = entry(id, container)
         val newIndex = if (index.size >= 2 * newIds.size) index.copyOf().also { insert(it, id, size) } else indexOf(newIds)
-        return EntityMap(newIds, newSlots, newIndex)
+        return EntityMap(newIds, newSlots, newIndex).keepingEmblemsOf(this, container)
     }
 
     /** This map without [id]; the other entities keep their order. */
@@ -56,18 +79,10 @@ internal class EntityMap private constructor(
         ids.copyInto(newIds, at, at + 1, size)
         slots.copyInto(newSlots, 0, 0, at)
         slots.copyInto(newSlots, at, at + 1, size)
-        return EntityMap(newIds, newSlots, indexOf(newIds))
+        return EntityMap(newIds, newSlots, indexOf(newIds)).keepingEmblemsOf(this, slots[at]!!.value)
     }
 
-    private fun positionOf(id: EntityId): Int {
-        val mask = index.size - 1
-        var slot = hash(id) and mask
-        while (true) {
-            val at = index[slot] - 1
-            if (at < 0 || ids[at] == id) return at
-            slot = (slot + 1) and mask
-        }
-    }
+    private fun positionOf(id: EntityId): Int = positionOf(id, ids, index)
 
     override val entries: Set<Map.Entry<EntityId, ComponentContainer>> get() = Entries()
 
@@ -97,13 +112,29 @@ internal class EntityMap private constructor(
             return EntityMap(ids, slots, indexOf(ids))
         }
 
+        /** Whether this is an emblem: an entity in no zone that holds one of the emblem components. */
+        private fun ComponentContainer.isEmblem(): Boolean =
+            has<EmblemStaticAbilityComponent>() || has<EmblemActivatedAbilityComponent>() ||
+                has<EmblemOwnedActivatedAbilityComponent>() || has<EmblemSourceComponent>()
+
         private fun entry(id: EntityId, container: ComponentContainer): Map.Entry<EntityId, ComponentContainer> =
             java.util.AbstractMap.SimpleImmutableEntry(id, container)
 
         private fun hash(id: EntityId): Int = id.value.hashCode().let { it xor (it ushr 16) }
 
+        /** Where [id] is in [ids] according to their [index], or -1. */
+        internal fun positionOf(id: EntityId, ids: Array<EntityId?>, index: IntArray): Int {
+            val mask = index.size - 1
+            var slot = hash(id) and mask
+            while (true) {
+                val at = index[slot] - 1
+                if (at < 0 || ids[at] == id) return at
+                slot = (slot + 1) and mask
+            }
+        }
+
         /** An index over [ids], at most half full and with room to grow. */
-        private fun indexOf(ids: Array<EntityId?>): IntArray {
+        internal fun indexOf(ids: Array<EntityId?>): IntArray {
             val index = IntArray(Integer.highestOneBit(maxOf(ids.size, 4)) * 4)
             for (at in ids.indices) insert(index, ids[at]!!, at)
             return index

@@ -21,7 +21,7 @@ import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.serialization.CardSerialization
-import java.util.Collections
+import java.lang.ref.WeakReference
 import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 
@@ -417,12 +417,15 @@ class GrowthPotential private constructor(private val registry: CardRegistry) {
 
         private val PLUS_ONE_COUNTER_MENTION = "\"${CounterType.PLUS_ONE_PLUS_ONE.name}\""
 
-        private val byRegistry: MutableMap<CardRegistry, GrowthPotential> =
-            Collections.synchronizedMap(WeakHashMap())
+        // The value is weak too: a reader holds its registry, so a strong one would keep its own
+        // key, and with it a whole card corpus, alive for good. The catalogs using a reader hold it.
+        private val byRegistry = WeakHashMap<CardRegistry, WeakReference<GrowthPotential>>()
 
         /** The reader for [registry], shared by every catalog over it. */
-        fun of(registry: CardRegistry): GrowthPotential =
-            byRegistry.getOrPut(registry) { GrowthPotential(registry) }
+        fun of(registry: CardRegistry): GrowthPotential = synchronized(byRegistry) {
+            byRegistry[registry]?.get()
+                ?: GrowthPotential(registry).also { byRegistry[registry] = WeakReference(it) }
+        }
 
         internal fun growthTriggers(definition: CardDefinition): List<GrowthTrigger> =
             definition.triggeredAbilities.mapNotNull { ability ->

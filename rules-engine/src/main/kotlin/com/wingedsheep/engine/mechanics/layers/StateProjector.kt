@@ -570,7 +570,7 @@ class StateProjector {
             applyGrantedAttackPermission(grant.ability, grant.entityId)
         }
 
-        val finalValues = projectedValues.mapValues { (_, v) -> v.toProjectedValues() }
+        val finalValues = projectedValues.mapValues { (_, v) -> v.snapshot() }
 
         // Collect cross-zone creature-type grants: "is the chosen type" (Conspiracy / Leyline of
         // Transformation, Modification.AddChosenSubtype) and "is every creature type" (Maskwood
@@ -667,53 +667,6 @@ class StateProjector {
                 }
             }
         }
-    }
-
-    private fun MutableProjectedValues.toProjectedValues(): ProjectedValues {
-        return ProjectedValues(
-            power = power,
-            toughness = toughness,
-            basePower = basePower,
-            baseToughness = baseToughness,
-            name = name,
-            keywords = keywords.freeze(),
-            grantedKeywordInstances = grantedKeywordInstances,
-            staticAbilities = staticAbilities.toList(),
-            staticAbilitySourceIds = staticAbilitySourceIds.toList(),
-            replacementEffects = if (replacementEffects.isEmpty()) emptyList() else replacementEffects.toList(),
-            enchantmentRestrictions = enchantmentRestrictions.toList(),
-            protectionSpares = if (protectionSpares.isEmpty()) emptyMap() else protectionSpares.mapValues { it.value.toList() },
-            prohibitedKeywords = prohibitedKeywords.freeze(),
-            colors = colors.freeze(),
-            types = types.freeze(),
-            subtypes = subtypes.freeze(),
-            controllerId = controllerId,
-            isFaceDown = isFaceDown,
-            isSuspected = isSuspected,
-            cantAttack = cantAttack,
-            attacksWithoutTapping = attacksWithoutTapping,
-            lethalDamageByPower = lethalDamageByPower,
-            canAttackAsThoughHasty = canAttackAsThoughHasty,
-            cantBlock = cantBlock,
-            cantBeTurnedFaceUp = cantBeTurnedFaceUp,
-            mustAttack = mustAttack,
-            mustAttackPlayer = mustAttackPlayer,
-            mustAttackOtherThan = mustAttackOtherThan.toList(),
-            mustAttackDefenders = mustAttackDefenders.toList(),
-            mustBlock = mustBlock,
-            cantBeBlockedExceptByFilters = cantBeBlockedExceptByFilters.toList(),
-            canOnlyBlockCreaturesWithFilters = canOnlyBlockCreaturesWithFilters.toList(),
-            additionalBlockCount = additionalBlockCount,
-            manaAbilityLifeTax = manaAbilityLifeTax,
-            lostAllAbilities = lostAllAbilities,
-            lostAllAbilitiesTimestamp = lostAllAbilitiesTimestamp,
-            lostManaAbilitiesTimestamp = lostManaAbilitiesTimestamp,
-            removesGraveyardAbilitiesAt = removesGraveyardAbilitiesAt,
-            keepsManaAbilities = keepsManaAbilities,
-            hasExileOnDeathAbility = hasExileOnDeathAbility,
-            hasUnprojectedAbility = hasUnprojectedAbility,
-            basicLandTypesSetByEffect = basicLandTypesSetByEffect
-        )
     }
 
     private fun collectCrossZoneSubtypes(

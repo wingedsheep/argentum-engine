@@ -26,8 +26,10 @@ import com.wingedsheep.sdk.scripting.CardNamePool
  */
 class CardRegistry(private val parent: CardRegistry? = null) {
     private val cardsByName = mutableMapOf<String, CardDefinition>()
-    // Secondary index: "CardName#CollectorNumber" -> CardDefinition (for variants like basic lands)
-    private val cardsByNameAndNumber = mutableMapOf<String, CardDefinition>()
+    // Every name plus every "CardName#CollectorNumber" variant key (basic lands and the like), a
+    // variant key winning over an equal name: [getCard] is asked for every permanent by every
+    // battlefield scan, so it gets by with a single lookup.
+    private val lookup = HashMap<String, CardDefinition>()
     // The same variants grouped by plain name, in registration order, so [getCardsByName] is a
     // lookup rather than a scan of every variant key — called once per name while the server
     // builds its printing and booster indexes, a scan made startup quadratic in the corpus size.
@@ -48,7 +50,7 @@ class CardRegistry(private val parent: CardRegistry? = null) {
      * carries no further `backFace` pointer — it stands alone as the back-face identity.
      */
     fun register(card: CardDefinition) {
-        cardsByName[card.name] = card
+        registerName(card.name, card)
         // Also register by name#collectorNumber for variants.
         // When setCode is present, use "Name#SetCode-CollectorNumber" to avoid collisions
         // between sets that share collector numbers (e.g., Khans and Dominaria both use 250-269).
@@ -59,7 +61,7 @@ class CardRegistry(private val parent: CardRegistry? = null) {
             } else {
                 "${card.name}#$collectorNumber"
             }
-            cardsByNameAndNumber[key] = card
+            lookup[key] = card
             variantsByName.getOrPut(card.name) { mutableMapOf() }[key] = card
         }
 
@@ -68,7 +70,7 @@ class CardRegistry(private val parent: CardRegistry? = null) {
         card.backFace?.let { backFace ->
             // Don't clobber an existing registration (e.g., if someone already registered the back face).
             if (!cardsByName.containsKey(backFace.name)) {
-                cardsByName[backFace.name] = backFace
+                registerName(backFace.name, backFace)
             }
             // Track the reverse mapping so scenario builders can find the front face.
             backFaceToFrontFace[backFace.name] = card.name
@@ -77,10 +79,18 @@ class CardRegistry(private val parent: CardRegistry? = null) {
         // A flip card's upside-down half (CR 710), resolvable by name once the permanent flips.
         card.flipSide?.let { flipSide ->
             if (!cardsByName.containsKey(flipSide.name)) {
-                cardsByName[flipSide.name] = flipSide
+                registerName(flipSide.name, flipSide)
             }
         }
     }
+
+    private fun registerName(name: String, card: CardDefinition) {
+        cardsByName[name] = card
+        if (!isVariantKey(name)) lookup[name] = card
+    }
+
+    private fun isVariantKey(name: String): Boolean =
+        '#' in name && variantsByName[name.substringBeforeLast('#')]?.containsKey(name) == true
 
     /**
      * Register multiple card definitions.
@@ -100,10 +110,8 @@ class CardRegistry(private val parent: CardRegistry? = null) {
      * @return The card definition, or null if not found
      */
     fun getCard(name: String): CardDefinition? {
-        // First try exact match with collector number format
-        cardsByNameAndNumber[name]?.let { return it }
-        // Fall back to name-only lookup, then to the parent registry for an overlay.
-        cardsByName[name]?.let { return it }
+        // An exact collector-number match, else by name; then the parent registry for an overlay.
+        lookup[name]?.let { return it }
         // A merged permanent's composite id (mutate, CR 730) — built from this registry's own
         // lookups, so an overlay resolves its components the same way it resolves anything else.
         if (MergedCardDefinitions.isComposite(name)) {
@@ -228,7 +236,7 @@ class CardRegistry(private val parent: CardRegistry? = null) {
      */
     fun clear() {
         cardsByName.clear()
-        cardsByNameAndNumber.clear()
+        lookup.clear()
         variantsByName.clear()
         backFaceToFrontFace.clear()
         meldPartNames.clear()
