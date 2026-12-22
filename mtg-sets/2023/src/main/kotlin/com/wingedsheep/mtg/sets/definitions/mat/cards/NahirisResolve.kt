@@ -70,7 +70,7 @@ val NahirisResolve = card("Nahiri's Resolve") {
                         underOwnersControl = true
                     )
                 },
-                carryCollections = listOf(exiled.key)
+                carry = listOf(exiled)
             ))
         }
     }

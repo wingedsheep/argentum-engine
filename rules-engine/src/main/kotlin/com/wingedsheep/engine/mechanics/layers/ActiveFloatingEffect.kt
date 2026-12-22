@@ -452,7 +452,7 @@ sealed interface SerializableModification {
      * Used by Boneknitter and similar effects.
      */
     @Serializable
-    data object RegenerationShield : SerializableModification
+    data class RegenerationShield(val whenRegenerated: Effect? = null) : SerializableModification
 
     /**
      * Remove-damage destruction shield (Pyramids): the next time the target permanent
@@ -966,7 +966,8 @@ sealed interface SerializableModification {
     data class PreventNextDamageInstanceFromSource(
         val damageSourceId: EntityId,
         val halveRoundedDown: Boolean = false,
-        val maxAmount: Int? = null
+        val maxAmount: Int? = null,
+        val onPrevented: Effect? = null
     ) : SerializableModification
 
     /**

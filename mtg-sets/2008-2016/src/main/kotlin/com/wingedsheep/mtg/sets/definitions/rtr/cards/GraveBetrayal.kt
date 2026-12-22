@@ -66,7 +66,7 @@ val GraveBetrayal = card("Grave Betrayal") {
                         entersWith = EntersWithCharacteristics.adding(Subtype.ZOMBIE, Color.BLACK),
                     )
                 },
-                carryCollections = listOf(deadCreature.key)
+                carry = listOf(deadCreature)
             ))
         }
     }

@@ -41,7 +41,6 @@ val GiantCaterpillar = card("Giant Caterpillar") {
                 creatureTypes = setOf("Insect"),
                 keywords = setOf(Keyword.FLYING),
                 name = "Butterfly",
-                imageUri = "https://cards.scryfall.io/normal/front/d/7/d7636957-f183-4f58-87a6-056cde657114.jpg?1783916646",
             ),
         )
     }
@@ -50,8 +49,7 @@ val GiantCaterpillar = card("Giant Caterpillar") {
         rarity = Rarity.COMMON
         collectorNumber = "108"
         artist = "Zina Saunders"
-        flavorText = "\"'I've seen hornworms big as a man's fist,' the traveler said, and nodded " +
-            "soberly when our jaws went slack at his ignorance.\"\n—Afari, Tales"
+        flavorText = "\"'I've seen hornworms big as a man's fist,' the traveler said, and nodded soberly when our jaws went slack at his ignorance.\"\n—Afari, *Tales*"
         imageUri = "https://cards.scryfall.io/normal/front/b/7/b7f602a6-3d35-49a3-b5cb-d754e03a9573.jpg?1783946983"
         ruling("2006-02-01", "It used to make Butterfly tokens. Now it makes Insect tokens named Butterfly.")
     }

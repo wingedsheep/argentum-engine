@@ -50,7 +50,7 @@ val RescueFromTheUnderworld = card("Rescue from the Underworld") {
                     move(chosen, CardDestination.ToZone(Zone.BATTLEFIELD))
                     move(sacrificed, CardDestination.ToZone(Zone.BATTLEFIELD))
                 },
-                carryCollections = listOf(chosen.key, sacrificed.key)
+                carry = listOf(chosen, sacrificed)
             ))
         }
         selfExile()

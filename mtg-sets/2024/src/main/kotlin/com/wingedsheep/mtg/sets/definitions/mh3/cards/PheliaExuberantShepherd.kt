@@ -62,7 +62,7 @@ val PheliaExuberantShepherd = card("Phelia, Exuberant Shepherd") {
                         run(Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.Self))
                     }
                 },
-                carryCollections = listOf(exiled.key)
+                carry = listOf(exiled)
             ))
         }
     }

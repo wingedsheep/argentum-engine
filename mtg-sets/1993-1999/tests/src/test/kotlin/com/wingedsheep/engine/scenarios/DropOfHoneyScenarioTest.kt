@@ -153,7 +153,7 @@ private fun regenerationShield(entityId: EntityId, controllerId: EntityId) = Act
     id = EntityId.generate(),
     effect = FloatingEffectData(
         layer = Layer.ABILITY,
-        modification = SerializableModification.RegenerationShield,
+        modification = SerializableModification.RegenerationShield(),
         affectedEntities = setOf(entityId)
     ),
     duration = Duration.EndOfTurn,

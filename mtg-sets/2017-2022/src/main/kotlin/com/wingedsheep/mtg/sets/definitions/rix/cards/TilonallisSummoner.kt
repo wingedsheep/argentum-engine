@@ -62,7 +62,7 @@ val TilonallisSummoner = card("Tilonalli's Summoner") {
                 attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES,
             ) then Effects.CreateDelayedTrigger(
                 step = Step.END,
-                carryCollections = listOf(CREATED_TOKENS),
+                carry = listOf(CollectionSlot(CREATED_TOKENS)),
                 effect = Effects.If(
                     condition = Conditions.Not(Conditions.YouHaveCitysBlessing),
                     then = Effects.ForEachInCollection(

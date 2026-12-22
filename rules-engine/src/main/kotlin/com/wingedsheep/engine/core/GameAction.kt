@@ -257,6 +257,8 @@ data class CastSpell(
      * rider, so naming any other one does nothing.
      */
     val topLibraryCastRider: com.wingedsheep.sdk.scripting.effects.ManaSpellRider? = null,
+    /** Use this card's flash permission with delayed sacrifice. Null prefers a free timing grant. */
+    val useFlashSacrifice: Boolean? = null,
 ) : GameAction
 
 /**

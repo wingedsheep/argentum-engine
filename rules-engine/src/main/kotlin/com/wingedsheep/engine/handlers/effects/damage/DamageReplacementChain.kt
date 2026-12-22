@@ -486,7 +486,7 @@ object DamageReplacementChain {
                             optionalYes = "Prevent $prevented", optionalNo = "Don't prevent") {
                             val next = if (effect.onPrevented == null || prevented == 0 && !disabled) state else state.copy(pendingReplacementRiders = state.pendingReplacementRiders +
                                 PendingReplacementRider(effect.onPrevented!!, host, controller, d.targetId, amount = prevented, wouldBeAmount = d.amount,
-                                    damageSourceId = d.sourceId, damageSourceControllerId = sourceController(state, d)))
+                                    damageSourceId = d.sourceId, damageSourceControllerId = sourceController(state, d), damageSourceSnapshot = d.sourceSnapshot))
                             Step(next, listOf(d.copy(amount = d.amount - prevented)))
                         }
                     }
@@ -502,7 +502,7 @@ object DamageReplacementChain {
                     is ReplaceDamageWith -> out += Candidate(key, "$hostName — replace ${d.amount} damage instead", host) {
                         Step(state.copy(pendingReplacementRiders = state.pendingReplacementRiders +
                             PendingReplacementRider(effect.replacementEffect, host, controller, d.targetId, amount = 0, wouldBeAmount = d.amount,
-                                damageSourceId = d.sourceId, damageSourceControllerId = sourceController(state, d))), emptyList())
+                                damageSourceId = d.sourceId, damageSourceControllerId = sourceController(state, d), damageSourceSnapshot = d.sourceSnapshot)), emptyList())
                     }
                     is PreventDamageByRemovingCounter -> {
                         val present = state.getEntity(d.targetId)?.get<CountersComponent>()?.getCount(effect.counterType) ?: 0
@@ -612,7 +612,7 @@ object DamageReplacementChain {
                     if (onPrevented != null) out += Candidate(key, "$hostName — damage can't be prevented", floating.sourceId) {
                         Step(state.copy(pendingReplacementRiders = state.pendingReplacementRiders +
                             PendingReplacementRider(onPrevented, floating.sourceId ?: floating.controllerId, floating.controllerId, d.targetId, amount = 0, wouldBeAmount = d.amount,
-                                damageSourceId = d.sourceId, damageSourceControllerId = sourceController(state, d),
+                                damageSourceId = d.sourceId, damageSourceControllerId = sourceController(state, d), damageSourceSnapshot = d.sourceSnapshot,
                                 targets = riderTargets, namedTargets = riderNamedTargets, boundObjects = riderBound)),
                             listOf(d))
                     }
@@ -625,7 +625,7 @@ object DamageReplacementChain {
                     // per application, with what that application prevented.
                     val next = if (onPrevented == null || d.amount <= 0) base else base.copy(pendingReplacementRiders = base.pendingReplacementRiders +
                         PendingReplacementRider(onPrevented, floating.sourceId ?: floating.controllerId, floating.controllerId, d.targetId, amount = d.amount,
-                            damageSourceId = d.sourceId, damageSourceControllerId = sourceController(state, d),
+                            damageSourceId = d.sourceId, damageSourceControllerId = sourceController(state, d), damageSourceSnapshot = d.sourceSnapshot,
                             targets = riderTargets, namedTargets = riderNamedTargets, boundObjects = riderBound))
                     Step(next, emptyList(), gains = if (gainTo == null) emptyMap() else mapOf(gainTo to d.amount))
                 }
@@ -682,7 +682,16 @@ object DamageReplacementChain {
                 is SerializableModification.PreventNextDamageInstanceFromSource -> if (!disabled && targetMatches && fromShieldSource(floating, mod.damageSourceId)) {
                     val prevented = when { mod.halveRoundedDown -> d.amount / 2; mod.maxAmount != null -> minOf(d.amount, mod.maxAmount!!); else -> d.amount }
                     out += Candidate(key, "$hostName — prevent $prevented damage", floating.sourceId) {
-                        Step(replace(floating, null), listOf(d.copy(amount = d.amount - prevented)))
+                        val spent = replace(floating, null)
+                        val rider = mod.onPrevented
+                        val next = if (rider != null && prevented > 0) {
+                            spent.copy(pendingReplacementRiders = spent.pendingReplacementRiders + PendingReplacementRider(
+                                rider, floating.sourceId ?: floating.controllerId, floating.controllerId, d.targetId,
+                                amount = prevented, wouldBeAmount = d.amount, damageSourceId = d.sourceId,
+                                damageSourceControllerId = sourceController(state, d), damageSourceSnapshot = d.sourceSnapshot
+                            ))
+                        } else spent
+                        Step(next, listOf(d.copy(amount = d.amount - prevented)))
                     }
                 }
                 is SerializableModification.PreventNextDamageLeavingAmount -> if (!disabled && targetMatches && d.sourceId == mod.damageSourceId &&

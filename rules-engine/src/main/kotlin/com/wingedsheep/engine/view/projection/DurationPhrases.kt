@@ -26,6 +26,9 @@ internal fun durationPhrase(
     if (duration == Duration.EndOfYourNextTurn && expiresAfterTurn != null &&
         state.activePlayerId == controllerId && state.turnNumber >= expiresAfterTurn
     ) return Duration.EndOfTurn.description
+    if (duration == Duration.EndOfNextTurn && expiresAfterTurn != null && state.turnNumber >= expiresAfterTurn) {
+        return Duration.EndOfTurn.description
+    }
     if (duration == Duration.EndOfYourNextUpkeep && expiresAfterTurn != null &&
         state.isActiveTurnFor(controllerId) && state.turnNumber >= expiresAfterTurn
     ) return "until the end of this upkeep"

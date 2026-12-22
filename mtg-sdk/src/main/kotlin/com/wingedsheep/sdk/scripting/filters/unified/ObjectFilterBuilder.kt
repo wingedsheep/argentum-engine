@@ -560,8 +560,8 @@ interface ObjectFilterBuilder<out Self> {
      * **whoever controls it** — "if it has the same name as a permanent" (Mitotic Manipulation).
      * The any-controller form of [sharingNameWithPermanentYouControl].
      */
-    fun sharingNameWithPermanent(filter: GameObjectFilter = GameObjectFilter.Permanent) =
-        withCardPredicate(CardPredicate.SharesNameWithYourCard(filter, anyController = true))
+    fun sharingNameWithPermanent(filter: GameObjectFilter = GameObjectFilter.Permanent, another: Boolean = false) =
+        withCardPredicate(CardPredicate.SharesNameWithYourCard(filter, anyController = true, excludeSelf = another))
 
     /**
      * Must have the same name as at least one card matching [filter] in the evaluating player's own

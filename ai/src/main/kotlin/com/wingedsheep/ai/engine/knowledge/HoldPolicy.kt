@@ -272,6 +272,14 @@ class HoldPolicy(
             ) {
                 return TimingVerdict.NoWindow
             }
+            // A permanent flashed in outside a sorcery's window is sacrificed at the next cleanup
+            // (Parapet, Mystic Veil): only a fight, or an answer to something on the stack, repays the
+            // card. Any other time, waiting for our main phase keeps the permanent.
+            if (cast.useFlashSacrifice == true && state.stack.isEmpty() &&
+                state.step != Step.DECLARE_ATTACKERS && state.step != Step.DECLARE_BLOCKERS
+            ) {
+                return TimingVerdict.NoWindow
+            }
             // An end-of-turn shrink with no fight left to shrink — the spell twin of the
             // activation reading in [activationVerdictFor].
             val resolves = definition?.let { castEffects(it, cast) }

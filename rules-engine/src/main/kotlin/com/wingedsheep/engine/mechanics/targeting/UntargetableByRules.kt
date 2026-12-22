@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.targeting
 
+import com.wingedsheep.sdk.scripting.effects.TargetingKind
 import com.wingedsheep.engine.handlers.TargetingSourceType
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -40,6 +41,23 @@ import com.wingedsheep.sdk.scripting.targets.TargetRequirement
  * lock's controller rather than each permanent's.
  */
 object UntargetableByRules {
+    /**
+     * Whether [source] may not target players or permanents right now (Peace Talks). Cards in other
+     * zones and spells or abilities on the stack remain legal targets. A caller that doesn't know
+     * what kind of object is targeting passes [TargetingSourceType.ANY]; [sourceId] then says
+     * whether it is a spell.
+     */
+    fun targetingProhibited(state: GameState, source: TargetingSourceType, sourceId: EntityId?): Boolean {
+        val prohibited = state.untargetableThroughTurn
+        if (prohibited.isEmpty()) return false
+        return when (source) {
+            TargetingSourceType.SPELL -> TargetingKind.SPELLS in prohibited
+            TargetingSourceType.ACTIVATED_ABILITY -> TargetingKind.ACTIVATED_ABILITIES in prohibited
+            TargetingSourceType.ANY -> TargetingKind.SPELLS in prohibited && sourceId != null &&
+                SourceKindProtection.isSpell(state, sourceId)
+            else -> false
+        }
+    }
 
     /** The projected keyword a permanent carries for [quality]. */
     fun keyword(quality: UntargetableBy): String = when (quality) {

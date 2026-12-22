@@ -41,6 +41,7 @@ import com.wingedsheep.sdk.scripting.effects.TapUntapEffect
 import com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect
 import com.wingedsheep.sdk.scripting.effects.WarpExileEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.effects.ModifyStatsEffect
 import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.effects.MoveTrackedBattlefieldObjectEffect
 import com.wingedsheep.sdk.core.Step
@@ -724,6 +725,14 @@ class CreateDelayedTriggerExecutor(
             is AddDynamicManaEffect -> {
                 val snapshot = snapshotAmount(effect.amountSource, context, state)
                 if (snapshot !== effect.amountSource) effect.copy(amountSource = snapshot) else effect
+            }
+            is ModifyStatsEffect -> {
+                // The attacker's identity comes from the later event, but an amount based on
+                // cards milled this way belongs to the instruction creating the trigger.
+                val power = snapshotPipelineAmount(effect.powerModifier, context, state)
+                val toughness = snapshotPipelineAmount(effect.toughnessModifier, context, state)
+                if (power === effect.powerModifier && toughness === effect.toughnessModifier) effect
+                else effect.copy(powerModifier = power, toughnessModifier = toughness)
             }
             // "At the beginning of the next upkeep, create a 4/4 … token **for each creature
             // returned to your hand this way**" (The Eagles Are Coming!). The count reads the

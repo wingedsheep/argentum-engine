@@ -959,8 +959,10 @@ class CastZoneResolver(
     fun hasGrantedFlash(
         state: GameState, spellCardId: EntityId, casterId: EntityId, xValue: Int? = null, castFaceDown: Boolean = false,
         castAs: CardDefinition? = null,
+        allowFlashSacrifice: Boolean = true,
     ): Boolean =
         FlashTypeGrants.hasGrantedFlash(
+            allowFlashSacrifice = allowFlashSacrifice,
             castFaceDown = castFaceDown,
             castAs = castAs,
             state = state,

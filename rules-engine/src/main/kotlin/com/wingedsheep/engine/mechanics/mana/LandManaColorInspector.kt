@@ -158,7 +158,7 @@ object LandManaColorInspector {
     }
 
     /**
-     * Every mana ability the land has: intrinsic basic-land-type abilities, else its printed ones,
+     * Every mana ability the land has: intrinsic basic-land-type abilities and any retained printed ones,
      * plus granted ones.
      */
     private fun manaAbilities(
@@ -173,27 +173,11 @@ object LandManaColorInspector {
 
         val abilities = mutableListOf<ActivatedAbility>()
 
-        // A land that has lost all abilities (e.g. Imprisoned in the Moon) keeps its land
-        // subtypes (only card types/abilities are overwritten, not subtypes — CR 205.4b) but per
-        // ruling loses the intrinsic mana ability that subtype implies, and loses its printed
-        // mana ability too. Only granted abilities (handled below) survive.
-        // A face-down permanent has none of its card's abilities either (CR 708.2) — and it is a
-        // land only if an effect made it one.
-        val ownAbilitiesSuppressed = projected.hasLostManaAbilities(entityId) || projected.isFaceDown(entityId)
-
-        if (!ownAbilitiesSuppressed) {
-            // Intrinsic abilities derived from projected basic-land subtypes (Plains/Island/...).
-            val intrinsic = IntrinsicManaAbilities.forEntity(state, projected, entityId)
-            abilities.addAll(intrinsic)
-
-            // Card-defined activated abilities (if any). Skip when intrinsic abilities are
-            // present — basic land types replace the printed mana ability (matches
-            // ManaAbilityEnumerator's behavior for shock lands etc.).
-            if (intrinsic.isEmpty()) {
-                cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities
-                    ?.filterTo(abilities) { it.isManaAbility }
-            }
+        if (IntrinsicManaAbilities.retainsIntrinsic(projected, entityId)) {
+            abilities.addAll(IntrinsicManaAbilities.forEntity(state, projected, entityId))
         }
+        cardRegistry.getCard(card.cardDefinitionId)?.script?.activatedAbilities
+            ?.filterTo(abilities) { IntrinsicManaAbilities.printedManaAbility(it, projected, entityId) }
 
         // Granted mana abilities (e.g., from auras / continuous effects)
         state.grantedActivatedAbilities
@@ -274,6 +258,7 @@ object LandManaColorInspector {
         when (colorSet) {
             is ManaColorSet.AnyColor -> out.addAll(Color.entries)
             is ManaColorSet.Specific -> out.addAll(colorSet.colors)
+            is ManaColorSet.SacrificedLand -> Unit
             is ManaColorSet.SourceChosenColor -> {
                 sourceContainer.chosenColor()?.let { out.add(it) }
             }

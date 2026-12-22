@@ -5682,7 +5682,7 @@
                                             "variableName": "selected1_count"
                                         },
                                         "payer": "TriggeringPlayer",
-                                        "color": "BLUE"
+                                        "costPerUnit": "{U}"
                                     }
                                 },
                                 "then": {

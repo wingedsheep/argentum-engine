@@ -5219,6 +5219,7 @@ Deserter's Quarters
 Desiccated Naga
 Desolate Lighthouse
 Desolate Mire
+Desolation	intent: CaptureControllersEffect; intent: ForEach>Pipeline(BattlefieldMatching→?); intent: ForEachCapturedControllerEffect; intent: Pipeline(?→graveyard)
 Desolation Prowler
 Desolation Twin
 Desolation of Smaug

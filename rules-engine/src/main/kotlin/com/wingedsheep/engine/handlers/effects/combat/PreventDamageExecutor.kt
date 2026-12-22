@@ -392,7 +392,7 @@ class PreventDamageExecutor(
                 onPreventedBound = if (effect.onPrevented == null) emptyList() else frozenBindings(state, context),
             )
             return EffectResult.from(state.suspendForDecision(decision, continuation))
-        } else if (effect.onPrevented != null) {
+        } else if (effect.onPrevented != null && !effect.nextInstanceOnly) {
             // Reaction path (Deflecting Palm, New Way Forward): on prevention, run an arbitrary
             // follow-up effect keyed to the prevented amount (reflect, draw, …).
             val continuation = DeflectDamageSourceChoiceContinuation(
@@ -405,7 +405,7 @@ class PreventDamageExecutor(
             )
             return EffectResult.from(state.suspendForDecision(decision, continuation))
         } else {
-            // Prevention-only path: prevent N damage (or all, when amount is null) from chosen source
+            // A recipient shield, optionally with a reaction applied during prevention itself.
             //
             // `direction = FromTarget` with no amount means the prevention has no recipient clause at
             // all — "prevent all damage that would be dealt this turn by a source of your choice"
@@ -441,6 +441,7 @@ class PreventDamageExecutor(
             objectReferences = context.objectReferences,
                 sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name },
                 nextInstanceOnly = effect.nextInstanceOnly,
+                onPrevented = effect.onPrevented,
                 halvePreventedDamage = effect.halvePreventedDamage,
                 combatOnly = effect.scope == PreventionScope.CombatOnly
             )

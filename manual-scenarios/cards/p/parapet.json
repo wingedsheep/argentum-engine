@@ -1,0 +1,39 @@
+{
+  "player1Name": "Alice",
+  "player2Name": "Bob",
+  "player1": {
+    "hand": [
+      "Parapet"
+    ],
+    "battlefield": [
+      {
+        "name": "Vedalken Orrery"
+      },
+      {
+        "name": "Grizzly Bears"
+      },
+      {
+        "name": "Plains"
+      },
+      {
+        "name": "Plains"
+      }
+    ],
+    "library": [
+      "Plains",
+      "Forest"
+    ],
+    "lifeTotal": 20
+  },
+  "player2": {
+    "library": [
+      "Island",
+      "Forest"
+    ],
+    "lifeTotal": 20
+  },
+  "phase": "ENDING",
+  "step": "END",
+  "activePlayer": 1,
+  "priorityPlayer": 1
+}

@@ -33,6 +33,8 @@ import com.wingedsheep.engine.mechanics.EmergeCasts
 import com.wingedsheep.engine.mechanics.SpliceCasts
 import com.wingedsheep.engine.mechanics.EscalateCosts
 import com.wingedsheep.engine.mechanics.FlashbackGrants
+import com.wingedsheep.engine.mechanics.FlashTypeGrants
+import com.wingedsheep.engine.state.forcedPlayFor
 import com.wingedsheep.engine.mechanics.ModalChooseCounts
 import com.wingedsheep.engine.mechanics.HarmonizeGrants
 import com.wingedsheep.engine.mechanics.MayhemGrants
@@ -208,7 +210,9 @@ class CastSpellHandler(
             return ExecutionResult.error(state, com.wingedsheep.engine.mechanics.SplitSecond.REJECTION)
         }
         val error = castValidator.validate(state, action, duringResolution = true)
-        return if (error != null) ExecutionResult.error(state, error) else execute(state, action)
+        // A resolving instruction supplies its own permission to cast.
+        return if (error != null) ExecutionResult.error(state, error)
+        else execute(state, action.copy(useFlashSacrifice = false))
     }
 
     /**
@@ -765,10 +769,18 @@ class CastSpellHandler(
         if (castResult.outcome !is Outcome.Done) {
             return castResult
         }
+        // Read timing before payment (the spell itself would otherwise make the stack nonempty).
+        val flashSacrifice = cardDef?.script?.flashSacrificeAtStep?.takeIf {
+            !action.castFaceDown && action.faceIndex == null && action.useFlashSacrifice != false &&
+                state.forcedPlayFor(action.playerId) == null && !turnManager.canPlaySorcerySpeed(state, action.playerId) &&
+                (action.useFlashSacrifice == true || !FlashTypeGrants.hasIndependentFlash(
+                    state, action.cardId, action.playerId, cardDef, cardRegistry, predicateEvaluator, conditionEvaluator
+                ))
+        }
         currentState = castResult.newState.updateEntity(action.cardId) { container ->
             // The cast's position in the turn's cast order ("the second spell cast this turn").
             container.get<SpellOnStackComponent>()
-                ?.let { container.with(it.copy(castOrdinalThisTurn = stormCount + 1)) } ?: container
+                ?.let { container.with(it.copy(castOrdinalThisTurn = stormCount + 1, flashSacrificeAtStep = flashSacrifice)) } ?: container
         }
 
         // --- 5. What the cast sets off -----------------------------------------------------------
@@ -1443,7 +1455,7 @@ class CastSpellHandler(
                 )
                 is CostAtom.ReturnToHand -> Triple(
                     AdditionalCostSelectionKind.RETURN_TO_HAND,
-                    atom.count,
+                    atom.countForCast(action.xValue),
                     costEnumerationUtils.findAbilityBounceTargets(state, action.playerId, atom.filter, atom.youControl)
                         .filter { id -> id != action.cardId }
                 )

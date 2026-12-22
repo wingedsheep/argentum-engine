@@ -8,6 +8,7 @@ import com.wingedsheep.engine.handlers.effects.permanent.types.buildCardComponen
 import com.wingedsheep.engine.handlers.effects.permanent.types.dfcBackFaceManaValue
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.permissions.activeMayPlayFor
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.FlashGrant
@@ -75,6 +76,21 @@ import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
  */
 object FlashTypeGrants {
 
+    /** An independent grant lets the player decline this spell's own delayed sacrifice. */
+    fun hasIndependentFlash(
+        state: GameState,
+        cardId: EntityId,
+        casterId: EntityId,
+        definition: CardDefinition,
+        cardRegistry: CardRegistry,
+        predicateEvaluator: PredicateEvaluator,
+        conditionEvaluator: ConditionEvaluator
+    ): Boolean = hasPrintedFlash(state, cardId, definition) ||
+        hasGrantedFlash(state, cardId, casterId, cardRegistry, predicateEvaluator, conditionEvaluator,
+            allowFlashSacrifice = false) ||
+        state.activeMayPlayFor(cardId, casterId, conditionEvaluator, cardRegistry).any { it.asThoughFlash }
+
+
     /**
      * Whether [definition] — the face of [cardId] being cast — has a printed flash the card still has
      * where it is: a graveyard card under "Cards in graveyards lose all abilities" (Yixlid Jailer)
@@ -101,11 +117,15 @@ object FlashTypeGrants {
         xValue: Int? = null,
         castFaceDown: Boolean = false,
         castAs: CardDefinition? = null,
+        allowFlashSacrifice: Boolean = true,
     ): Boolean {
         // 1. The card's own conditionalFlash (e.g. Ferocious), read off the face being cast.
         val printed = state.getEntity(spellCardId)?.get<CardComponent>()
             ?.let { cardRegistry.getCard(it.cardDefinitionId) }
-        val conditionalFlash = if (castFaceDown) null else (castAs ?: printed)?.script?.conditionalFlash
+        val script = if (castFaceDown) null else (castAs ?: printed)?.script
+        if (allowFlashSacrifice && script?.flashSacrificeAtStep != null &&
+            !state.projectedState.hasLostAbilitiesInGraveyard(spellCardId)) return true
+        val conditionalFlash = script?.conditionalFlash
         if (conditionalFlash != null && !state.projectedState.hasLostAbilitiesInGraveyard(spellCardId)) {
             val effectContext = EffectContext(sourceId = spellCardId, controllerId = casterId, xValue = xValue)
             if (conditionEvaluator.evaluate(state, conditionalFlash, effectContext)) return true

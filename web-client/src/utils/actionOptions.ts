@@ -461,7 +461,8 @@ export function buildActionOptions(
     options.push({
       key: 'cast',
       label: castAction.actionType !== 'CastSpell' || castAction.castsTransformed === true ||
-        castFaceIndex != null || castPrototyped || castFused
+        castFaceIndex != null || castPrototyped || castFused ||
+        (castAction.action.type === 'CastSpell' && castAction.action.useFlashSacrifice === true)
         ? castAction.description
         : `Cast ${cardInfo.name}`,
       ...costFieldsFor(castAction, cardInfo.manaCost),

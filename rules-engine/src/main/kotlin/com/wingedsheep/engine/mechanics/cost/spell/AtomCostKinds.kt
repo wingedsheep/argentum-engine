@@ -183,6 +183,8 @@ internal object SacrificeCostKind : SpellCostKind<CostAtom.Sacrifice> {
 
 /** "Sacrifice all creatures you control" (Soulblast) — every matching permanent, nothing chosen. */
 internal object SacrificeAllCostKind : SpellCostKind<CostAtom.SacrificeAll> {
+    override fun payAfterMana(cost: CostAtom.SacrificeAll) = true
+
     // Controlling none of them sacrifices nothing, so this is payable (CR 118.3) — unless one of
     // them is a permanent no cost may sacrifice.
     override fun canPay(state: GameState, payerId: EntityId, cost: CostAtom.SacrificeAll, costHandler: CostHandler) =
@@ -284,6 +286,8 @@ internal object DiscardCostKind : SpellCostKind<CostAtom.Discard> {
 
 /** "Discard your hand." The payer selects nothing — every card goes. */
 internal object DiscardHandCostKind : SpellCostKind<CostAtom.DiscardHand> {
+    override fun payAfterMana(cost: CostAtom.DiscardHand) = true
+
     // An empty hand discards nothing, so this is always payable (CR 118.3).
     override fun canPay(state: GameState, payerId: EntityId, cost: CostAtom.DiscardHand, costHandler: CostHandler) = true
 
@@ -293,7 +297,9 @@ internal object DiscardHandCostKind : SpellCostKind<CostAtom.DiscardHand> {
     override fun pay(ledger: SpellCostLedger, cost: CostAtom.DiscardHand): String? {
         // Every card at once, through the same shared discard path as the counted variant, so
         // madness (CR 702.35a) applies to each of them.
-        val hand = ledger.state.getZone(ZoneKey(ledger.playerId, Zone.HAND)).toList()
+        // CR 601.2a: the spell has already left the hand even though the engine records the
+        // stack object after payment. It cannot discard itself or trigger discard abilities.
+        val hand = ledger.state.getZone(ZoneKey(ledger.playerId, Zone.HAND)) - ledger.action.cardId
         if (hand.isNotEmpty()) {
             ledger.discardedAsCostCards.addAll(hand)
             val discardResult = ledger.zones.discardCards(ledger.state, ledger.playerId, hand)
@@ -671,6 +677,20 @@ internal object TapPermanentsCostKind : SpellCostKind<CostAtom.TapPermanents> {
 
 /** "Return a permanent you control to its owner's hand" (Fear of Isolation). */
 internal object ReturnToHandCostKind : SpellCostKind<CostAtom.ReturnToHand> {
+    override fun payAfterMana(cost: CostAtom.ReturnToHand) = true
+
+    /** Bound an announced X by the number of matching permanents controlled by the caster. */
+    fun maxX(state: GameState, payerId: EntityId, costs: List<AdditionalCost>, predicateEvaluator: PredicateEvaluator): Int? =
+        SpellCosts.flattenComposites(costs)
+            .mapNotNull { ((it as? AdditionalCost.Atom)?.atom as? CostAtom.ReturnToHand)?.takeIf { it.exactly != null } }
+            .minOfOrNull { cost ->
+                val projected = state.projectedState
+                val context = PredicateContext(controllerId = payerId)
+                projected.getBattlefieldControlledBy(payerId).count { id ->
+                    predicateEvaluator.matches(state, projected, id, cost.filter, context)
+                }
+            }
+
     override fun canPay(state: GameState, payerId: EntityId, cost: CostAtom.ReturnToHand, costHandler: CostHandler): Boolean {
         val battlefield = state.getBattlefield()
         val pool = if (cost.youControl) battlefield.filter { state.projectedState.getController(it) == payerId } else battlefield
@@ -691,7 +711,8 @@ internal object ReturnToHandCostKind : SpellCostKind<CostAtom.ReturnToHand> {
 
     override fun selectionCount(cost: CostAtom.ReturnToHand) = cost.selectionCount
 
-    override fun draws(cost: CostAtom.ReturnToHand): List<Draw> = listOf(mapOf(PaymentChannel.BOUNCED to cost.count))
+    override fun draws(cost: CostAtom.ReturnToHand): List<Draw> =
+        listOf(mapOf(PaymentChannel.BOUNCED to cost.count.takeIf { cost.exactly == null }))
 
     override fun present(env: SpellCostEnumeration, cost: CostAtom.ReturnToHand, candidates: List<EntityId>) =
         "Return to hand" to AdditionalCostData(
@@ -699,6 +720,7 @@ internal object ReturnToHandCostKind : SpellCostKind<CostAtom.ReturnToHand> {
             costType = "BouncePermanent",
             validBounceTargets = candidates,
             bounceCount = cost.count,
+            countIsX = cost.exactly != null,
         )
 
     override fun selectionSupplied(cost: CostAtom.ReturnToHand, payment: AdditionalCostPayment) =
@@ -708,8 +730,9 @@ internal object ReturnToHandCostKind : SpellCostKind<CostAtom.ReturnToHand> {
         val state = check.state
         val projected = state.projectedState
         val bounced = check.payment?.bouncedPermanents ?: emptyList()
-        if (bounced.size < cost.count) {
-            return "You must return ${cost.count} ${cost.filter.description}(s) you control to its owner's hand to cast this spell"
+        val required = cost.countForCast(check.action.xValue)
+        if (bounced.size != required || bounced.distinct().size != required) {
+            return "You must return exactly $required ${cost.filter.description}(s) you control to cast this spell"
         }
         val context = PredicateContext(controllerId = check.playerId)
         for (permId in bounced) {
@@ -732,6 +755,11 @@ internal object ReturnToHandCostKind : SpellCostKind<CostAtom.ReturnToHand> {
 
     // ZoneTransitionService.moveToZone handles attached auras/equipment and tokens ceasing to exist.
     override fun pay(ledger: SpellCostLedger, cost: CostAtom.ReturnToHand): String? {
+        // A mana ability used for this cast may have sacrificed one of them (Squandered Resources).
+        val battlefield = ledger.state.getBattlefield().toSet()
+        if (ledger.payment.bouncedPermanents.any { it !in battlefield }) {
+            return "A permanent chosen to return to hand is no longer on the battlefield"
+        }
         val tr = ledger.zones.moveToZoneBatch(ledger.state, ledger.payment.bouncedPermanents, Zone.HAND)
         ledger.state = tr.state
         ledger.events.addAll(tr.events)

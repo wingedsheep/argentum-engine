@@ -33,14 +33,25 @@ fun activationSourceSnapshot(state: GameState, sourceId: EntityId): EntitySnapsh
 /**
  * Record on [playerId] that they activated an ability of [snapshot]'s permanent this turn — see
  * [PermanentAbilitiesActivatedThisTurnComponent]. A null snapshot (the source isn't a permanent)
- * and an already-recorded identical snapshot are no-ops.
+ * is a no-op. An identical snapshot can still contribute a fresh tap for mana.
  */
-fun recordPermanentActivation(state: GameState, playerId: EntityId, snapshot: EntitySnapshot?): GameState {
+fun recordPermanentActivation(
+    state: GameState,
+    playerId: EntityId,
+    snapshot: EntitySnapshot?,
+    tappedForMana: Boolean = false
+): GameState {
     if (snapshot == null) return state
     val tracker = state.getEntity(playerId)?.get<PermanentAbilitiesActivatedThisTurnComponent>()
         ?: PermanentAbilitiesActivatedThisTurnComponent()
-    if (snapshot in tracker.sources) return state
-    return state.updateEntity(playerId) { it.with(tracker.copy(sources = tracker.sources + snapshot)) }
+    val landTap = tappedForMana && snapshot.typeLine?.isLand == true
+    val recorded = snapshot in tracker.sources
+    if (recorded && !landTap) return state
+    val updated = tracker.copy(
+        sources = if (recorded) tracker.sources else tracker.sources + snapshot,
+        landsTappedForMana = tracker.landsTappedForMana + if (landTap) 1 else 0
+    )
+    return state.updateEntity(playerId) { it.with(updated) }
 }
 
 /** [recordPermanentActivation] for a source that is still on the battlefield in [state]. */

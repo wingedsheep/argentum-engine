@@ -87,7 +87,7 @@ class EffectExecutorRegistry(
         registerModule(
             LibraryExecutors(::recurse, zones, cardRegistry, castSpellHandler, playLandHandler, targetFinder, legalActionEnumerator)
         )
-        registerModule(StackExecutors(zones, amountEvaluator, cardRegistry, spellCounterer, targetFinder = targetFinder))
+        registerModule(StackExecutors(zones, amountEvaluator, cardRegistry, spellCounterer, targetFinder, ::execute))
         registerModule(InformationExecutors(cardRegistry))
         registerModule(CombatExecutors(amountEvaluator, cardRegistry))
         registerModule(ZonesExecutors(::recurse, zones, cardRegistry, targetFinder = targetFinder))

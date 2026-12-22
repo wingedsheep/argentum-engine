@@ -28,7 +28,7 @@ class IntangibleVirtueScenarioTest : ScenarioTestBase() {
                     .build()
 
                 val haunting = game.findCardsInHand(1, "Midnight Haunting").first()
-                game.execute(CastSpell(game.player1Id, haunting, emptyList(), faceIndex = 0))
+                game.execute(CastSpell(game.player1Id, haunting, emptyList()))
                     .outcome shouldBe Outcome.Done
                 game.resolveStack()
 
@@ -64,7 +64,7 @@ class IntangibleVirtueScenarioTest : ScenarioTestBase() {
                     .build()
 
                 val haunting = game.findCardsInHand(2, "Midnight Haunting").first()
-                game.execute(CastSpell(game.player2Id, haunting, emptyList(), faceIndex = 0))
+                game.execute(CastSpell(game.player2Id, haunting, emptyList()))
                     .outcome shouldBe Outcome.Done
                 game.resolveStack()
 

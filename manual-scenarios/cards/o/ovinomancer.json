@@ -1,0 +1,47 @@
+{
+  "player1Name": "Alice",
+  "player2Name": "Bob",
+  "player1": {
+    "hand": [
+      "Ovinomancer"
+    ],
+    "battlefield": [
+      {
+        "name": "Ovinomancer"
+      },
+      {
+        "name": "Island"
+      },
+      {
+        "name": "Island"
+      },
+      {
+        "name": "Island"
+      },
+      {
+        "name": "Forest"
+      }
+    ],
+    "library": [
+      "Island",
+      "Forest"
+    ],
+    "lifeTotal": 20
+  },
+  "player2": {
+    "hand": [],
+    "battlefield": [
+      {
+        "name": "Grizzly Bears"
+      }
+    ],
+    "library": [
+      "Forest",
+      "Forest"
+    ],
+    "lifeTotal": 20
+  },
+  "phase": "PRECOMBAT_MAIN",
+  "activePlayer": 1,
+  "priorityPlayer": 1
+}

@@ -1,5 +1,8 @@
 package com.wingedsheep.engine.handlers.effects.stack
 
+import com.wingedsheep.engine.core.EffectResult
+import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.engine.core.CounterEachUnlessPaysContinuation
 import com.wingedsheep.engine.core.CounterUnlessPaysContinuation
 import com.wingedsheep.engine.core.ExecutionResult
@@ -32,7 +35,8 @@ internal fun counterStackObject(
     entityId: EntityId,
     countererId: EntityId,
     sourceId: EntityId?,
-    storeCounteredAs: String? = null
+    storeCounteredAs: String? = null,
+    executeEffect: ((GameState, Effect, EffectContext) -> EffectResult)? = null
 ): ExecutionResult {
     val asSpell = when (target) {
         CounterTarget.Spell -> true
@@ -41,6 +45,8 @@ internal fun counterStackObject(
     }
     if (!asSpell) return counterer.counterAbility(state, entityId)
     return when (destination) {
+        CounterDestination.Battlefield ->
+            counterer.counterSpellToBattlefield(state, entityId, countererId, sourceId, requireNotNull(executeEffect))
         CounterDestination.Graveyard -> counterer.counterSpell(state, entityId, countererId, sourceId)
         is CounterDestination.Exile ->
             counterer.counterSpellToExile(state, entityId, destination.grantFreeCast, countererId, sourceId)

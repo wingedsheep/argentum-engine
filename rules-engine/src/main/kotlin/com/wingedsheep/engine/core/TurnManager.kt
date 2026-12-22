@@ -112,7 +112,7 @@ class TurnManager(
 
     val cleanupPhaseManager = CleanupPhaseManager(cardRegistry, decisionHandler, conditionEvaluator = zones.predicateEvaluator.conditions)
     val drawPhaseManager = DrawPhaseManager(cardRegistry, decisionHandler, effectExecutor, replacementProcessor, predicateEvaluator = zones.predicateEvaluator)
-    val beginningPhaseManager = BeginningPhaseManager(cardRegistry, decisionHandler, cleanupPhaseManager, zones.predicateEvaluator)
+    val beginningPhaseManager = BeginningPhaseManager(cardRegistry, decisionHandler, cleanupPhaseManager, zones.predicateEvaluator, zones)
 
     // ── Delegate methods for external callers ──
 
@@ -185,6 +185,7 @@ class TurnManager(
             spellCostModifiers = state.spellCostModifiers.filter { it.duration != Duration.EndOfTurn },
             spellWarpedThisTurn = false,
             damageCantBePreventedThisTurn = false,
+            untargetableThroughTurn = state.untargetableThroughTurn.filterValues { it >= newTurnNumber },
             untapStepSkippedThisTurn = false,
             isExtraTurn = false,
             // Kang the Conqueror's "during that turn, power-up abilities can't be activated" is
@@ -331,6 +332,9 @@ class TurnManager(
             }
         }
 
+        // The first step starts here, bypassing advanceStep. A play window lasting until the
+        // player's next turn (Three Wishes) must close even when that turn skips untapping.
+        newState = cleanupPhaseManager.expireStepKeyedPermissions(newState, Step.UNTAP)
         return ExecutionResult.success(ControlHistory.beginTurn(newState), events)
     }
 
@@ -1613,6 +1617,12 @@ class TurnManager(
             )
             // ... and on a phased-out permanent's phase-in lock (Teferi, Timeless Voyager).
             s = cleanupPhaseManager.releasePhaseInLocks(s) { it.controllerId == leaver }
+            // CR 702.26n — what phased out under the leaver's control phases in during the next
+            // untap step after their turn would have begun: the one about to happen.
+            for ((id, entity) in s.entities) {
+                val phased = entity.get<com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent>()?.takeIf { it.phasedOutByController == leaver } ?: continue
+                s = s.updateEntity(id) { it.with(phased.copy(phasedOutByController = to)) }
+            }
             // The same floor-plus-controller window on a player's cast ban (Single Combat).
             for (playerId in s.turnOrder) {
                 val bans = s.getEntity(playerId)?.get<CantCastSpellsComponent>() ?: continue

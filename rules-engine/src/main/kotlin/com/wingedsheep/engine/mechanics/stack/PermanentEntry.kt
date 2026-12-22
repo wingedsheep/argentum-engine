@@ -204,7 +204,13 @@ internal class PermanentEntry(
         addCastFaceDoorUnlockedEvents(newState, spellId, cardComponent, controllerId, counterEvents)
         newState = scheduleWarpExile(newState, spellId, spellComponent, cardComponent, controllerId)
         newState = scheduleDashReturn(newState, spellId, spellComponent, cardComponent, controllerId)
-        newState = scheduleBlitzSacrifice(newState, spellId, spellComponent, cardComponent, controllerId)
+        if (spellComponent.wasBlitzed) {
+            newState = scheduleCastSacrifice(newState, spellId, cardComponent, controllerId, Step.END)
+        }
+        if (!resolvingAsSpellCopy) spellComponent.flashSacrificeAtStep?.let { step ->
+            newState = scheduleCastSacrifice(newState, spellId, cardComponent, spellComponent.casterId, step,
+                sacrificedByItsController = true)
+        }
         newState = enterPreparedIfKeyworded(newState, spellId, spellComponent, cardDef, controllerId)
         newState = grantEntryKeywords(newState, spellId, spellComponent, controllerId)
         // The rest of an as-enters creature choice ("…, you may exchange his text box and another
@@ -1137,24 +1143,23 @@ internal class PermanentEntry(
         return newState
     }
 
-    private fun scheduleBlitzSacrifice(
+    // Both blitz and flash with a sacrifice rider follow only this battlefield object.
+    private fun scheduleCastSacrifice(
         state: GameState,
         spellId: EntityId,
-        spellComponent: SpellOnStackComponent,
         cardComponent: CardComponent?,
-        controllerId: EntityId
+        controllerId: EntityId,
+        step: Step,
+        sacrificedByItsController: Boolean = false
     ): GameState {
-        // Blitz (CR 702.152a): "sacrifice the permanent this spell becomes at the beginning of the
-        // next end step". `Self` is checked against the captured source reference, so the
-        // sacrifice only hits this battlefield object: one that was flickered or died and came back
-        // before the end step is a new object the trigger no longer tracks (CR 400.7 / 603.7c).
-        if (!spellComponent.wasBlitzed) return state
         val (triggerId, allocatedState) = state.newRoutingId()
         return allocatedState.addDelayedTrigger(
             DelayedTriggeredAbility(
                 id = triggerId,
-                effect = com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect(EffectTarget.Self),
-                fireAtStep = Step.END,
+                effect = com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect(
+                    EffectTarget.Self, sacrificedByItsController = sacrificedByItsController
+                ),
+                fireAtStep = step,
                 sourceId = spellId,
                 objectReferences = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(captured = true,
                     origin = state.objectRef(spellId), source = state.objectRef(spellId)),

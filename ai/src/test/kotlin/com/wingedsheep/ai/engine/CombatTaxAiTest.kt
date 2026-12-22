@@ -8,6 +8,7 @@ import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.dom.cards.BairdStewardOfArgive
 import com.wingedsheep.mtg.sets.definitions.ori.cards.ArchangelOfTithes
+import com.wingedsheep.mtg.sets.definitions.vis.cards.HeatWave
 import com.wingedsheep.mtg.sets.tokens.PredefinedTokens
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.Deck
@@ -191,5 +192,25 @@ class CombatTaxAiTest : FunSpec({
         chosen.blockers.filterValues { it.isNotEmpty() }.keys.shouldBeEmpty()
         driver.submit(chosen).outcome shouldBe Outcome.Done
         driver.state.pendingDecision shouldBe null
+    }
+
+    test("doesn't pay its last life to block a nonlethal attacker through Heat Wave") {
+        val driver = driver().apply { registerCards(listOf(HeatWave)) }
+        val p1 = driver.player1
+        val p2 = driver.player2
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        driver.putPermanentOnBattlefield(p1, "Heat Wave")
+        val attacker = driver.putCreatureOnBattlefield(p1, "Grizzly Bears")
+        driver.removeSummoningSickness(attacker)
+        driver.putCreatureOnBattlefield(p2, "Centaur Courser")
+        driver.setLifeTotal(p2, 1)
+        driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
+        driver.submit(DeclareAttackers(p1, mapOf(attacker to p2))).error shouldBe null
+        driver.passPriorityUntil(Step.DECLARE_BLOCKERS)
+
+        val ai = AIPlayer.create(driver.cardRegistry, p2)
+        val action = LegalActionEnumerator.create(driver.cardRegistry).enumerate(driver.state, p2)
+            .single { it.actionType == "DeclareBlockers" }
+        (ai.chooseFrom(driver.state, listOf(action)).action as DeclareBlockers).blockers.keys.shouldBeEmpty()
     }
 })

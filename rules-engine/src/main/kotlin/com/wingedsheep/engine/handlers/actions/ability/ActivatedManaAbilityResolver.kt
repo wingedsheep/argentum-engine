@@ -36,6 +36,9 @@ import com.wingedsheep.sdk.scripting.effects.AddColorlessManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddDynamicManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddManaOfChoiceEffect
+import com.wingedsheep.sdk.scripting.effects.Mode
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.engine.mechanics.mana.LandManaColorInspector
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
@@ -95,7 +98,7 @@ internal class ActivatedManaAbilityResolver(
         val cardComponent = activation.cardComponent
         val costsTap = activation.effectiveCost.hasTapCost()
         var currentState = state
-        var finalEffect = effect
+        var finalEffect = bindSacrificedLand(effect, stateBeforeActivation, sacrificedSnapshots)
 
         // A mana ability is still an *activated* ability (CR 605.3), so activating one is an
         // activation event like any other — Elrond, Moon-Reader's "whenever you activate an
@@ -167,7 +170,9 @@ internal class ActivatedManaAbilityResolver(
         val context = EffectContext(
             // A mana ability doesn't use the stack; its effect is a program this resolver starts.
             programOrigin = com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter.startedBy(ActivatedManaAbilityResolver::class),
-            chosenModes = action.chosenModes.orEmpty(),
+            // A choice determined by the land just sacrificed can only be made on resolution.
+            chosenModes = if ((effect as? AddManaOfChoiceEffect)?.colorSet is ManaColorSet.SacrificedLand)
+                emptyList() else action.chosenModes.orEmpty(),
             modeTargetsOrdered = action.modeTargetsOrdered,
             sourceId = action.sourceId,
             objectReferences = activation.activationReferences.authorize(activationEvents),
@@ -304,6 +309,37 @@ internal class ActivatedManaAbilityResolver(
             currentState, action.sourceId, cardComponent, action.playerId,
             manaEvent, eventsWithMana + effectResult.events, producedColors
         )
+    }
+
+    /** Inspect the paid land before it changed zones, including temporary and granted abilities. */
+    private fun bindSacrificedLand(
+        effect: Effect,
+        before: GameState,
+        sacrifices: List<EntitySnapshot>
+    ): Effect {
+        if (effect is CompositeEffect) {
+            return effect.copy(effects = effect.effects.map { bindSacrificedLand(it, before, sacrifices) })
+        }
+        if (effect !is AddManaOfChoiceEffect) return effect
+        val source = effect.colorSet as? ManaColorSet.SacrificedLand ?: return effect
+        val id = sacrifices.getOrNull(source.index)?.entityId ?: return effect
+        val colors = LandManaColorInspector.colorsLandCouldProduce(
+            before, before.projectedState, id, cardRegistry, predicateEvaluator
+        )
+        if (!source.includeColorless || !LandManaColorInspector.landCouldProduceColorless(
+                before, before.projectedState, id, cardRegistry, predicateEvaluator
+            )) {
+            return effect.copy(colorSet = ManaColorSet.Specific(colors))
+        }
+
+        // Colorless is a mana type outside the five-color picker. Offer it alongside the
+        // colored choices using the ordinary resolution-time mode decision.
+        val colorless = AddColorlessManaEffect(effect.amount, effect.restriction, effect.riders)
+        if (colors.isEmpty()) return colorless
+        val choices = colors.map {
+            Mode.noTarget(AddManaEffect(it, effect.amount, effect.restriction, riders = effect.riders))
+        } + Mode.noTarget(colorless)
+        return Effects.Modal(choices, countsAsModalSpell = false)
     }
 
     /** The mana effects whose production is reported as a [ManaAddedEvent]. */

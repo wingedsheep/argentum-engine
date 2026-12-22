@@ -161,6 +161,7 @@ export interface CastSpellAction {
    * own server-offered cast. The client only echoes it back.
    */
   readonly declaredCostIndices?: readonly number[]
+  readonly useFlashSacrifice?: boolean | null
   readonly additionalCostChoices?: Readonly<Record<string, number>>
   /**
    * Whether the spell's optional waterbend additional cost was elected (Avatar: The Last

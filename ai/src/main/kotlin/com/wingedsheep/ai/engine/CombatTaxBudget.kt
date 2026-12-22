@@ -81,11 +81,18 @@ object CombatTaxBudget {
         if (declared.isEmpty()) return blockers
         val predicateEvaluator = PredicateEvaluator(cardRegistry)
         val solver = ManaSolver(cardRegistry, predicateEvaluator)
-        fun unpaidControllers(plan: Map<EntityId, List<EntityId>>): Set<EntityId> =
-            plan.keys.groupBy { projected.getController(it) ?: playerId }.filter { (controller, ownedBlockers) ->
-                !payable(state, controller, solver,
-                    CombatTaxes.genericCost(CombatTaxes.blockTax(state, cardRegistry, ownedBlockers.toSet(), projected, predicateEvaluator)))
+        val taxes = CombatTaxes.blockTaxes(state, cardRegistry, projected, predicateEvaluator)
+        fun unpaidControllers(plan: Map<EntityId, List<EntityId>>): Set<EntityId> {
+            val life = taxes.life(plan)
+            return plan.keys.groupBy { projected.getController(it) ?: playerId }.filter { (controller, ownedBlockers) ->
+                // Paying the last of one's life for a block (Heat Wave) loses the game it was meant to save.
+                val owedLife = life[controller] ?: 0
+                (owedLife > 0 && (owedLife >= state.lifeTotal(controller) ||
+                    !state.canPayLife(controller, owedLife, LifePaymentPurpose.OTHER))) ||
+                    !payable(state, controller, solver, CombatTaxes.genericCost(CombatTaxes.blockTax(
+                        state, cardRegistry, plan.filterKeys { it in ownedBlockers }, projected, predicateEvaluator, taxes)))
             }.keys
+        }
 
         var plan = declared
         var unpaid = unpaidControllers(plan)

@@ -495,6 +495,42 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  VIS: {
+    setCode: 'VIS',
+    setName: 'Visions',
+    archetypes: [
+      {
+        name: 'Vigilant Fliers',
+        colors: ['W', 'U'],
+        keyCard: 'Tempest Drake',
+        description: "Tempest Drake attacks in the air and stays back to block. Use Jamuraan Lion and Man-o'-War to clear the way for your smaller fliers.",
+      },
+      {
+        name: 'Spell Tax',
+        colors: ['U', 'B'],
+        keyCard: 'Mundungu',
+        description: 'Mundungu makes tapping out risky. Use Undo to return two creatures, then keep Mundungu untapped to counter one as your opponent tries to rebuild.',
+      },
+      {
+        name: 'Land Denial',
+        colors: ['B', 'R'],
+        keyCard: 'Army Ants',
+        description: "Open with Fallen Askari and Suq'Ata Lancer, then trade spare lands with Army Ants to keep expensive blockers off the table. Save Fireblast to finish the race.",
+      },
+      {
+        name: 'Stampede',
+        colors: ['R', 'G'],
+        keyCard: 'Simoon',
+        description: 'Curve River Boa into larger attackers. Once blockers are declared, Simoon lets smaller attackers trade up and can clear several blockers at once.',
+      },
+      {
+        name: 'Creature Combat',
+        colors: ['G', 'W'],
+        keyCard: "Scalebane's Elite",
+        description: "Attack with Scalebane's Elite, then return a tapped Forest with Quirion Ranger to untap it for defence. The Ranger can also let Jamuraan Lion stop a second blocker.",
+      },
+    ],
+  },
   FUT: {
     setCode: 'FUT',
     setName: 'Future Sight',

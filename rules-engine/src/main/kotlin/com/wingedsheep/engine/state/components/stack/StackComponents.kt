@@ -133,6 +133,8 @@ data class SpellOnStackComponent(
      * `StatePredicate.WasCast(nthSpellThisTurn)` — Second Guess.
      */
     val castOrdinalThisTurn: Int? = null,
+    /** Sacrifice scheduled by the timing permission actually used to cast this permanent. */
+    val flashSacrificeAtStep: Step? = null,
     /**
      * Which alternative casting cost paid for this spell (CR 118.9), or null for a normal cast.
      * The individual `was*` flags below drive *rules* behaviour (warp exiles, evoke sacrifices,

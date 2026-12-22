@@ -62,6 +62,7 @@ import com.wingedsheep.engine.handlers.effects.permanent.protection.GrantProtect
 import com.wingedsheep.engine.handlers.effects.permanent.stats.ModifyStatsExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.stats.SwitchPowerToughnessExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.stats.SetBaseStatsExecutor
+import com.wingedsheep.engine.handlers.effects.permanent.phasing.PerformPhasingExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.phasing.PhaseOutExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.phasing.PhaseOutUntilLeavesExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.phasing.PhaseInLinkedToSourceExecutor
@@ -271,6 +272,7 @@ class PermanentExecutors(
         // planeswalkers
         AllowLoyaltyActivationsThisTurnExecutor(),
         // phasing
+        PerformPhasingExecutor(cardRegistry, zones.predicateEvaluator),
         PhaseOutExecutor(),
         PhaseOutUntilLeavesExecutor(),
         PhaseInLinkedToSourceExecutor(cardRegistry, zones.predicateEvaluator),

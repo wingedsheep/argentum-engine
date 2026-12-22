@@ -1679,6 +1679,8 @@ enum class OptionType {
     COLOR,
     /** Choose from the five basic land types (Plains, Island, Swamp, Mountain, Forest) */
     BASIC_LAND_TYPE,
+    /** Choose any land subtype, including nonbasic land types. */
+    LAND_TYPE,
     /**
      * Choose a card type (CR 205.2a) — the types listed in
      * [com.wingedsheep.sdk.core.CardType.CHOOSABLE_TYPE_NAMES]. Pair the stored type with
@@ -1703,7 +1705,7 @@ enum class OptionType {
         get() = when (this) {
             CREATURE_TYPE -> ChoiceSlot.CREATURE_TYPE
             COLOR -> ChoiceSlot.COLOR
-            BASIC_LAND_TYPE -> ChoiceSlot.LAND_TYPE
+            BASIC_LAND_TYPE, LAND_TYPE -> ChoiceSlot.LAND_TYPE
             CARD_TYPE -> ChoiceSlot.CARD_TYPE
             CARD_NAME -> ChoiceSlot.CARD_NAME
         }
@@ -1750,6 +1752,7 @@ data class ChooseOptionEffect(
             OptionType.CREATURE_TYPE -> "a creature type"
             OptionType.COLOR -> "a color"
             OptionType.BASIC_LAND_TYPE -> "a basic land type"
+            OptionType.LAND_TYPE -> "a land type"
             OptionType.CARD_TYPE -> "a card type"
             OptionType.CARD_NAME -> cardNamePool.nounPhrase
         })

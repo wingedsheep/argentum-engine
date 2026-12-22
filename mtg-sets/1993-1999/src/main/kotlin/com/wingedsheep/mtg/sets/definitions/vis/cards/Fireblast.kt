@@ -42,7 +42,7 @@ val Fireblast = card("Fireblast") {
         rarity = Rarity.COMMON
         collectorNumber = "79"
         artist = "Michael Danza"
-        flavorText = "\"Embermages aren't well known for their diplomatic skills.\""
+        flavorText = "Embermages aren't well known for their diplomatic skills."
         imageUri = "https://cards.scryfall.io/normal/front/b/1/b1eb5b2c-1f02-48a6-a287-88eb189d6780.jpg?1783946989"
     }
 }

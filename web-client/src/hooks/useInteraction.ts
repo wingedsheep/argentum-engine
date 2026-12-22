@@ -182,6 +182,12 @@ export function useInteraction() {
           }
         }
 
+        // Flashing this in means sacrificing it at the next cleanup. Show the menu, whose label says so.
+        if (actionInfo.action.type === 'CastSpell' && actionInfo.action.useFlashSacrifice === true) {
+          selectCard(cardId)
+          return
+        }
+
         if (canAutoExecute(actionInfo) && actionInfo.inertReason == null) {
           // Auto-execute simple action
           submitAction(actionInfo.action, actionInfo.interactionEpoch)

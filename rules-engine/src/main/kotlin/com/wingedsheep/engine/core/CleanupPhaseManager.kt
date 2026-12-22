@@ -720,6 +720,8 @@ class CleanupPhaseManager(
                             newState.isActiveTurnFor(floatingEffect.controllerId))
                     }
                 }
+                // The next turn's cleanup, whoever's turn it is. No floor: fail closed, as above.
+                is Duration.EndOfNextTurn -> floatingEffect.expiresAfterTurn?.let { newState.turnNumber < it } ?: false
                 is Duration.UntilYourNextUpkeep -> true  // Keep until upkeep
                 // Normally expired as that upkeep step ends (expireEndOfYourNextUpkeepEffects).
                 // Backstop: a turn that ended mid-upkeep (CR 724, "end the turn") never left its
@@ -1552,7 +1554,8 @@ class CleanupPhaseManager(
             // (and P/T from the expired floating effect) must be cleared. Permanents with a
             // [DamagePersistsThroughCleanup] static ability (Ancient Adamantoise) are the
             // exception — their marked damage is left in place and accumulates.
-            val battlefield = newState.getBattlefield().toSet()
+            // Phased-out permanents are included (CR 514.2).
+            val battlefield = newState.allBattlefieldEntities().toSet()
             val permanentsWithDamage = newState.entities.filter { (entityId, container) ->
                 entityId in battlefield && container.has<DamageComponent>()
             }.keys

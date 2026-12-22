@@ -119,7 +119,8 @@ internal class CastCostPayer(
      * Pays everything the cast owes into [ledger], in the order the rules put it: the additional
      * costs and optional additional costs, the tap/exile payments that reduce the mana (delve,
      * convoke, harmonize, waterbend, improvise), the mana itself, then the costs paid as the mana is
-     * (emerge's sacrifice, the life taxes). Returns the payment on success,
+     * (returning permanents, sacrificing all, discarding the hand, emerge's sacrifice and life
+     * taxes). Returns the payment on success,
      * or why it can't be paid.
      */
     fun pay(
@@ -137,7 +138,10 @@ internal class CastCostPayer(
             EmergeCasts.effectiveEmerge(
                 ledger.state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator
             ) != null
-        payAdditionalCosts(ledger, owedCosts)?.let { return CastPaymentOutcome.Failed(it) }
+        // Mana abilities precede payment of costs (CR 601.2g–h). Let automatic payment tap
+        // permanents before they leave. Keep the relative order within each payment group.
+        val (afterMana, beforeMana) = owedCosts.partition(SpellCosts::payAfterMana)
+        payAdditionalCosts(ledger, beforeMana)?.let { return CastPaymentOutcome.Failed(it) }
         payConspire(ledger)
         payCasualty(ledger, cardDef)
 
@@ -180,6 +184,9 @@ internal class CastCostPayer(
         ledger.state = paymentResult.state
         ledger.events.addAll(paymentResult.events)
 
+        if (afterMana.isNotEmpty()) {
+            payAdditionalCosts(ledger, afterMana)?.let { return CastPaymentOutcome.Failed(it) }
+        }
         if (isEmergeCast) payEmergeSacrifice(ledger)
         val manaSpent = recordManaSpent(ledger, paymentResult)
 

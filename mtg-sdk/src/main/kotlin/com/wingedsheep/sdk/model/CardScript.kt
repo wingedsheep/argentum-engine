@@ -2,6 +2,7 @@ package com.wingedsheep.sdk.model
 
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.scripting.ClassLevelAbility
 import com.wingedsheep.sdk.scripting.SagaChapterAbility
 import com.wingedsheep.sdk.scripting.*
@@ -226,6 +227,13 @@ data class CardScript(
      * you may cast this spell as though it had flash" abilities.
      */
     val conditionalFlash: @Serializable Condition? = null,
+
+    /**
+     * Offers flash timing with a delayed sacrifice at the next [flashSacrificeAtStep]. Only casts
+     * using this permission outside sorcery timing incur the sacrifice, even if another effect
+     * offers flash as well. The controller at resolution of the delayed trigger sacrifices it.
+     */
+    val flashSacrificeAtStep: Step? = null,
 
     /**
      * Alternate target requirements used when this spell declared an optional additional cost.

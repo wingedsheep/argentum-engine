@@ -3,6 +3,7 @@ package com.wingedsheep.engine.state.components.battlefield
 import com.wingedsheep.engine.mechanics.layers.AffectsFilter
 import com.wingedsheep.engine.state.Component
 import com.wingedsheep.engine.state.ComponentContainer
+import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityId
@@ -60,7 +61,9 @@ data class PhasedOutComponent(
      * Releasing the lock does not phase the permanent in — it phases in at its controller's next
      * untap step like any other. See [PhaseInLock] for when each kind is released.
      */
-    val phaseInLock: PhaseInLock? = null
+    val phaseInLock: PhaseInLock? = null,
+    /** CR 702.26g — an indirectly phased attachment returns only with this host. */
+    val indirectHost: EntityId? = null
 ) : Component
 
 /** A window during which a [PhasedOutComponent]'s permanent can't phase in. */
@@ -595,8 +598,26 @@ data object DefeatTriggerArmedComponent : Component
 @Serializable
 data class DamageComponent(
     val amount: Int,
-    val deathtouchDamageReceived: Boolean = false
-) : Component
+    val deathtouchDamageReceived: Boolean = false,
+    // Keep the common single hit allocation-free beyond the damage component itself. The
+    // breakdown belongs to marked damage: healing clears it while turn damage history remains.
+    val singleSource: ObjectRef? = null,
+    val multipleSources: List<Pair<ObjectRef?, Int>> = emptyList()
+) : Component {
+    fun mark(source: ObjectRef?, points: Int, deathtouch: Boolean): DamageComponent {
+        val touched = deathtouchDamageReceived || deathtouch
+        if (amount == 0 || (multipleSources.isEmpty() && source != null && source == singleSource)) {
+            return DamageComponent(amount + points, touched, source)
+        }
+        val marks = multipleSources.ifEmpty { listOf(singleSource to amount) }
+        val updated = if (source != null && marks.any { it.first == source }) {
+            marks.map { if (it.first == source) source to (it.second + points) else it }
+        } else marks + (source to points)
+        return DamageComponent(amount + points, touched, multipleSources = updated)
+    }
+
+    fun mostFromOneSource(): Int = multipleSources.maxOfOrNull { it.second } ?: amount
+}
 
 /**
  * Aura/Equipment attachment.

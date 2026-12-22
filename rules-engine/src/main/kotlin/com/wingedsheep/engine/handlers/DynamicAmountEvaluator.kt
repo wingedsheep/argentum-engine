@@ -1135,6 +1135,10 @@ class DynamicAmountEvaluator(
             TurnTracker.SPELLS_CAST_DURING_THEIR_LAST_TURN -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.LastTurnActivityComponent>(state) { it.spellsCast }
             TurnTracker.NONTOKEN_PERMANENTS_PUT_DURING_THEIR_LAST_TURN -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.LastTurnActivityComponent>(state) { it.nontokenPermanentsPutOntoBattlefield }
             TurnTracker.COUNTERS_PUT_ON_CREATURE -> playerIds.countTracked<com.wingedsheep.engine.state.components.player.PutCounterOnCreatureThisTurnComponent>(state)
+            TurnTracker.LANDS_TAPPED_FOR_MANA ->
+                playerIds.sumTracked<com.wingedsheep.engine.state.components.player.PermanentAbilitiesActivatedThisTurnComponent>(state) {
+                    it.landsTappedForMana
+                }
             TurnTracker.LANDS_PLAYED -> playerIds.sumOf { playerId ->
                 val landDrops = state.getEntity(playerId)
                     ?.get<com.wingedsheep.engine.state.components.player.LandDropsComponent>()

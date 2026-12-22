@@ -82,6 +82,7 @@ internal class PlayerActiveEffectsProjector(
             attackRequirements(container) +
             attackTaxGrants(state, playerId) +
             targetLockGrants(state, playerId, audience) +
+            targetingProhibitions(state) +
             blockRestrictions(container) +
             pendingSpellRiders(state, playerId) +
             emblemsAndDelayedTriggers(state, playerId, container, audience)
@@ -822,6 +823,20 @@ internal class PlayerActiveEffectsProjector(
                 name = "Attack Tax",
                 description = description,
                 icon = "lock"
+            )
+        }
+
+    /** "Players and permanents can't be the targets of spells …" (Peace Talks), shown on every player it covers. */
+    private fun targetingProhibitions(state: GameState): List<ClientPlayerEffect> =
+        state.untargetableThroughTurn.entries.groupBy({ it.value }, { it.key }).map { (lastTurn, kinds) ->
+            val ending = if (state.turnNumber >= lastTurn) Duration.EndOfTurn.description else Duration.EndOfNextTurn.description
+            ClientPlayerEffect(
+                effectId = "targeting_prohibited_$lastTurn",
+                name = "Can't Be Targeted",
+                description = "Players and permanents can't be the targets of " +
+                    "${kinds.sorted().joinToString(" or ") { it.description }} ($ending)",
+                icon = "shield",
+                duration = ending
             )
         }
 

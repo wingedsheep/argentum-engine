@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.targeting
 
+import com.wingedsheep.engine.mechanics.targeting.UntargetableByRules
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
 
 import com.wingedsheep.engine.handlers.SourceTypeTargeting
@@ -467,6 +468,10 @@ class TargetValidator(
         targetingSourceType: TargetingSourceType = TargetingSourceType.ANY,
         namedTargets: Map<String, ChosenTarget> = emptyMap()
     ): String? {
+        if ((target is ChosenTarget.Player || target is ChosenTarget.Permanent) &&
+            UntargetableByRules.targetingProhibited(state, targetingSourceType, sourceId)) {
+            return "This action can't target players or permanents this turn"
+        }
         // A separately-chosen player target (target index 0 for "target player's graveyard"
         // spells) — lets a later requirement's filter resolve `OwnedByTargetPlayer` /
         // `ControlledByTargetPlayer` against the player already chosen for this same cast

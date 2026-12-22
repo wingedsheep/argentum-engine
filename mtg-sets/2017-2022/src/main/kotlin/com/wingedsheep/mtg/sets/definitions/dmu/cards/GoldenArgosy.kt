@@ -49,7 +49,7 @@ val GoldenArgosy = card("Golden Argosy") {
                         underOwnersControl = true
                     )
                 },
-                carryCollections = listOf(exiled.key)
+                carry = listOf(exiled)
             ))
         }
     }

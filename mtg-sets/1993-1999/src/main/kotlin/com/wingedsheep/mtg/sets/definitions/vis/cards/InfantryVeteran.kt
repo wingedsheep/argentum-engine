@@ -31,7 +31,7 @@ val InfantryVeteran = card("Infantry Veteran") {
         rarity = Rarity.COMMON
         collectorNumber = "9"
         artist = "Christopher Rush"
-        flavorText = "\"The true dishonor for a soldier is surviving the war.\" —Telim'Tor"
+        flavorText = "\"The true dishonor for a soldier is surviving the war.\"\n—Telim'Tor"
         imageUri = "https://cards.scryfall.io/normal/front/0/3/0350470b-feea-4e15-bdf0-850b71dbeea6.jpg?1783947006"
         ruling("2010-08-15", "An “attacking creature” is one that has been declared as an attacker this combat, or one that was put onto the battlefield attacking this combat. Unless that creature leaves combat, it continues to be an attacking creature through the end of combat step, even if the player it was attacking has left the game, or the planeswalker it was attacking has left combat.")
     }

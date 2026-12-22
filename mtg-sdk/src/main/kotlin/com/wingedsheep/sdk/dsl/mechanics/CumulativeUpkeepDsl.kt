@@ -1,6 +1,5 @@
 package com.wingedsheep.sdk.dsl
 
-import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
@@ -29,23 +28,20 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Multiple calls add multiple abilities, which trigger separately and each count *all* the age
  * counters on the permanent when they resolve (CR 702.24b).
  *
- * **Scope: mana costs made of one kind of symbol** — `{N}` generic (Mystic Remora's `{1}`) or
- * repeated copies of one colored symbol (`{G}`, `{R}{R}`), which [Effects.PayDynamicMana] multiplies
- * exactly. A mixed cost (`{1}{U}`) or a non-mana cost ("pay 1 life", "sacrifice a creature") is
- * rejected at authoring time rather than approximated.
+ * The full mana cost is paid at once, including mixed costs such as {U}{R}.
  */
 fun CardBuilder.cumulativeUpkeep(cost: ManaCost) {
-    val (perCounter, color) = cumulativeUpkeepUnit(cost)
+    require(cost.cmc > 0 && cost.symbols.all { it is ManaSymbol.Generic || it is ManaSymbol.Colored }) {
+        "Cumulative upkeep requires a positive generic or colored mana cost"
+    }
+    val age = DynamicAmounts.countersOn(EffectTarget.Self, CounterType.AGE)
     keywordSet.add(Keyword.CUMULATIVE_UPKEEP)
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
         interveningIf = Conditions.SourceInZone(Zone.BATTLEFIELD)
         effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
             Effects.MayPay(
-                cost = Effects.PayDynamicMana(
-                    amount = DynamicAmounts.countersOn(EffectTarget.Self, CounterType.AGE) * perCounter,
-                    color = color,
-                ),
+                cost = Effects.PayDynamicMana(age, costPerUnit = cost),
                 then = Effects.Nothing,
                 otherwise = Effects.SacrificeTarget(EffectTarget.Self),
                 descriptionOverride = "Pay cumulative upkeep ($cost for each age counter), or sacrifice this permanent?",
@@ -53,23 +49,4 @@ fun CardBuilder.cumulativeUpkeep(cost: ManaCost) {
         description = "Cumulative upkeep $cost (At the beginning of your upkeep, put an age counter on " +
             "this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
     }
-}
-
-/**
- * The per-age-counter payment of a cumulative upkeep [cost]: how many symbols, and of which color
- * (`null` = generic). Only single-kind mana costs are expressible as one dynamic payment.
- */
-private fun cumulativeUpkeepUnit(cost: ManaCost): Pair<Int, Color?> {
-    val symbols = cost.symbols
-    require(symbols.isNotEmpty()) { "Cumulative upkeep needs a cost" }
-    if (symbols.all { it is ManaSymbol.Generic }) {
-        val n = symbols.sumOf { (it as ManaSymbol.Generic).amount }
-        require(n > 0) { "Cumulative upkeep {0} is not a cost" }
-        return n to null
-    }
-    val colors = symbols.map { (it as? ManaSymbol.Colored)?.color }
-    require(colors.all { it != null } && colors.toSet().size == 1) {
-        "cumulativeUpkeep supports a generic cost or repeated copies of one colored symbol, not $cost"
-    }
-    return symbols.size to colors.first()
 }

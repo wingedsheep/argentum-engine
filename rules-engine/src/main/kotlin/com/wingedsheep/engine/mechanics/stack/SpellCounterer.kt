@@ -1,5 +1,9 @@
 package com.wingedsheep.engine.mechanics.stack
 
+import com.wingedsheep.engine.state.components.identity.FaceDownComponent
+import com.wingedsheep.engine.state.components.identity.FaceDownModeComponent
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
@@ -173,6 +177,52 @@ class SpellCounterer(
                     ownerId, oldObject = state.objectRef(spellId), newObject = destinationObject
                 )
             ) + listOfNotNull(LibraryShuffledEvent(ownerId).takeIf { shuffledIn }) + riderEvents
+        )
+    }
+
+    /**
+     * A counter can replace the graveyard move with a non-cast entry (Desertion). Leave the card
+     * on the stack until the move so the normal entry executor can ask as-enters questions and
+     * observe the correct origin. Only the card enters, never the spell's cast choices or a copy.
+     */
+    fun counterSpellToBattlefield(
+        state: GameState,
+        spellId: EntityId,
+        countererId: EntityId,
+        counteringSourceId: EntityId?,
+        executeEffect: (GameState, Effect, EffectContext) -> EffectResult
+    ): ExecutionResult {
+        val container = state.getEntity(spellId)
+        val card = container?.get<CardComponent>()
+        if (card == null || !card.typeLine.isPermanent ||
+            container.has<CopyOfComponent>() && container.get<CopyOfComponent>()?.originalCardComponent == null ||
+            !wouldReachCounterDestination(state, spellId, countererId, counteringSourceId)
+        ) return counterSpell(state, spellId, countererId, counteringSourceId)
+
+        var prepared = com.wingedsheep.engine.mechanics.BestowCasts.end(state, spellId)
+        prepared = com.wingedsheep.engine.mechanics.PrototypeCasts.end(prepared, spellId)
+        prepared = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(prepared, spellId)
+        prepared = prepared.updateEntity(spellId) {
+            it.without<SpellOnStackComponent>().without<TargetsComponent>().without<TextReplacementComponent>()
+                .without<FaceDownComponent>().without<FaceDownModeComponent>()
+        }
+        prepared = recordCounter(prepared, state, spellId, countererId)
+        val moved = executeEffect(
+            prepared,
+            Effects.Move(
+                target = EffectTarget.SpecificEntity(spellId),
+                destination = Zone.BATTLEFIELD,
+                fromZone = Zone.STACK,
+                controllerOverride = EffectTarget.Controller
+            ),
+            EffectContext(sourceId = counteringSourceId, controllerId = countererId)
+        )
+        // If an entry lock prevented the move, the spell was still countered.
+        if (moved.outcome == Outcome.Done && spellId in moved.state.stack) {
+            return counterSpell(state, spellId, countererId, counteringSourceId)
+        }
+        return ExecutionResult(
+            moved.state, listOf(SpellCounteredEvent(spellId, card.name, countererId)) + moved.events, moved.outcome
         )
     }
 

@@ -811,6 +811,10 @@ data class SkipUntapComponent(
     val objects: Set<com.wingedsheep.engine.state.ObjectRef> = emptySet()
 ) : Component
 
+/** Permanents to return to hand as this player next untaps. A zone change breaks the reference. */
+@Serializable
+data class ReturnDuringUntapComponent(val objects: Set<ObjectRef>) : Component
+
 /**
  * This player skips their next [steps] untap steps entirely — Shisato, Whispering Hunter. Stacks
  * per CR 614.10a: each skip effect is satisfied by one skipped occurrence.
@@ -1619,7 +1623,9 @@ data class ExhaustAbilitiesActivatedThisTurnComponent(
  */
 @Serializable
 data class PermanentAbilitiesActivatedThisTurnComponent(
-    val sources: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList()
+    val sources: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList(),
+    /** Count activations separately from the deduplicated list of sources. */
+    val landsTappedForMana: Int = 0
 ) : Component
 
 /**

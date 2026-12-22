@@ -3386,7 +3386,8 @@ class CastSpellEnumerator(
                     // abilities, Sneak, Web-slinging); "ReturnToHand" matches no client phase.
                     costType = "BouncePermanent",
                     validBounceTargets = offer.bounceTargets,
-                    bounceCount = offer.bounceCount
+                    bounceCount = offer.bounceCount,
+                    countIsX = bounceCost?.exactly != null
                 ))
             }
             if (offer.tapTargets.isNotEmpty()) {

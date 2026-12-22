@@ -76,6 +76,8 @@ data class PendingReplacementRider(
     val wouldBeAmount: Int? = null,
     val damageSourceId: EntityId? = null,
     val damageSourceControllerId: EntityId? = null,
+    /** The damage source as it last existed, when it had already left as the damage was dealt. */
+    val damageSourceSnapshot: com.wingedsheep.engine.state.components.stack.EntitySnapshot? = null,
     val countersRemoved: Int = 0,
     val replacesLifeReduction: Boolean = false,
     val replacesGameLoss: Boolean = false,
@@ -170,6 +172,7 @@ object ReplacementRiders {
                 wouldBeDamageAmount = rider.wouldBeAmount,
                 damageSourceId = rider.damageSourceId,
                 damageSourceControllerId = rider.damageSourceControllerId,
+                damageSourceSnapshot = rider.damageSourceSnapshot,
                 counterCount = rider.countersRemoved.takeIf { it > 0 }
             ),
             pipeline = PipelineState(

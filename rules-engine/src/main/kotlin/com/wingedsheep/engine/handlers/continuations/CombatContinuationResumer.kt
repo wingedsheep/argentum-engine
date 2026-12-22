@@ -507,7 +507,8 @@ class CombatContinuationResumer(
             // (Circle of Protection family) — single instance, then consumed.
             SerializableModification.PreventNextDamageInstanceFromSource(
                 damageSourceId = chosenSourceId,
-                halveRoundedDown = continuation.halvePreventedDamage
+                halveRoundedDown = continuation.halvePreventedDamage,
+                onPrevented = continuation.onPrevented
             )
         } else if (continuation.amount == null) {
             // Prevent all damage from the chosen source for the rest of the turn (Samite Ministration)

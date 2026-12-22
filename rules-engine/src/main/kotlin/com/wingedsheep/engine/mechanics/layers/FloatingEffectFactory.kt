@@ -108,6 +108,7 @@ fun GameState.createFloatingEffect(
         // The same floor serves the upkeep-step and affected-controller variants.
         expiresAfterTurn = when (duration) {
             Duration.EndOfYourNextTurn,
+            Duration.EndOfNextTurn,
             Duration.EndOfYourNextUpkeep,
             Duration.EndOfAffectedControllersNextTurn,
             Duration.DuringAffectedPlayersNextTurn -> turnNumber + 1

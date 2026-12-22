@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.state
 
+import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.TurnPart
 import com.wingedsheep.sdk.core.Zone
@@ -198,7 +200,7 @@ internal object RetiredSdkTypeLift {
     private fun withRetiredFieldsLifted(element: JsonObject, type: String?): JsonObject =
         withoutSacrificeTrackers(element, type).takeIf { it !== element } ?: withDynamicLandCount(withoutSkipUntapFlags(withoutLandEntersTapped(
             withoutCreaturesOnly(
-                withoutSingleEntryCounter(withoutCastTimeFlags(withoutColorlessAsAnyColor(withoutSingleUse(element, type))), type)
+                withoutSingleEntryCounter(withoutCastTimeFlags(withoutColorlessAsAnyColor(withoutSingleUse(withoutDynamicManaColor(element, type), type))), type)
             )
         ), type), type)
 
@@ -350,6 +352,15 @@ internal object RetiredSdkTypeLift {
         val flags = element["castTimeFlags"] as? JsonArray ?: return element
         val values = JsonObject(flags.associate { it.jsonPrimitive.content to JsonPrimitive(1) })
         return JsonObject(element - "castTimeFlags" + ("castTimeValues" to values))
+    }
+
+    /** "Pay {G} for each …" carried its colour; the unit is now a whole mana cost (Cyclone). */
+    private fun withoutDynamicManaColor(element: JsonObject, type: String?): JsonObject {
+        if (type != "PayDynamicManaCost" || "color" !in element) return element
+        val color = (element["color"] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
+        val rest = element - "color"
+        return JsonObject(if (color == null) rest else rest +
+            ("costPerUnit" to json.encodeToJsonElement(ManaCost.serializer(), ManaCost.parse("{${Color.valueOf(color).symbol}}"))))
     }
 
     private fun withoutSingleUse(element: JsonObject, type: String?): JsonObject {

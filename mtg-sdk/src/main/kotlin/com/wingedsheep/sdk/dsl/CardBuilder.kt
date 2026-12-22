@@ -461,6 +461,9 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
      */
     var conditionalFlash: Condition? = null
 
+    /** Cast as though with flash, sacrificing the permanent at this step if cast that way. */
+    var flashSacrificeAtStep: Step? = null
+
     /**
      * An alternative cost the caster may pay instead of the spell's mana cost.
      * Used for cards like Zahid, Djinn of the Lamp.
@@ -967,6 +970,7 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
             cantBeCounteredIf = cantBeCounteredIf,
             cantBeCopied = cantBeCopied,
             conditionalFlash = conditionalFlash,
+            flashSacrificeAtStep = flashSacrificeAtStep,
             kickerTargetRequirements = spellBuilder?.kickerTargetRequirements ?: emptyList(),
             kickerSpellEffect = spellBuilder?.kickerEffect,
             cleaveTargetRequirements = spellBuilder?.cleaveTargetRequirements ?: emptyList(),

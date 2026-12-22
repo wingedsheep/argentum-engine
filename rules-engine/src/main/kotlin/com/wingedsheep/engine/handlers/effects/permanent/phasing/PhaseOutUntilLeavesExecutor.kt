@@ -2,14 +2,10 @@ package com.wingedsheep.engine.handlers.effects.permanent.phasing
 
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
-import com.wingedsheep.engine.core.PhasedOutEvent
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
-import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.PhaseOutUntilLeavesEffect
 import kotlin.reflect.KClass
 
@@ -40,43 +36,11 @@ class PhaseOutUntilLeavesExecutor : EffectExecutor<PhaseOutUntilLeavesEffect> {
             ?: return EffectResult.success(state)
         if (targetId !in state.getBattlefield()) return EffectResult.success(state)
 
-        val controllerId = state.projectedState.getController(targetId) ?: context.controllerId
-        val toPhaseOut = collectWithAttachments(state, targetId)
-
-        var newState = state
         val events = mutableListOf<GameEvent>()
-        for (entityId in toPhaseOut) {
-            if (newState.getEntity(entityId)?.has<PhasedOutComponent>() == true) continue
-            val name = newState.getEntity(entityId)?.get<CardComponent>()?.name ?: "Permanent"
-            newState = newState.updateEntity(entityId) {
-                it.with(
-                    PhasedOutComponent(
-                        phasedOutByController = controllerId,
-                        phaseInOnSourceLeaves = sourceId,
-                        // Only the targeted permanent taps as it phases in; attachments don't.
-                        tapOnPhaseIn = effect.tapOnPhaseIn && entityId == targetId
-                    )
-                )
-            }
-            events.add(PhasedOutEvent(entityId, name))
-        }
-
-        return EffectResult.success(newState, events)
-    }
-
-    /** The entity plus the transitive set of permanents attached to it (indirect phasing). */
-    private fun collectWithAttachments(state: GameState, rootId: EntityId): List<EntityId> {
-        val result = mutableListOf<EntityId>()
-        val seen = mutableSetOf<EntityId>()
-        val queue = ArrayDeque<EntityId>()
-        queue.add(rootId)
-        while (queue.isNotEmpty()) {
-            val id = queue.removeFirst()
-            if (!seen.add(id)) continue
-            result.add(id)
-            val attachments = state.getEntity(id)?.get<AttachmentsComponent>()?.attachedIds ?: emptyList()
-            queue.addAll(attachments)
-        }
-        return result
+        val result = Phasing.phaseOut(
+            state, listOf(targetId), events,
+            phaseInOnSourceLeaves = sourceId, tapOnPhaseIn = effect.tapOnPhaseIn
+        )
+        return EffectResult.success(result, events)
     }
 }

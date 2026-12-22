@@ -95,8 +95,6 @@ class ManaAbilityEnumerator(
             // matching permanents for the affected player — "can't activate abilities of …".
             if (context.castPermissionUtils.isActivationPreventedForPlayer(state, entityId, playerId, abilityIsManaAbility = true)) continue
 
-            val entityLostManaAbilities = projected.hasLostManaAbilities(entityId)
-
             // By definition id, not name: a renamed copy (CR 707.9 — Absorbing Man copying a mana
             // rock "except his name is Absorbing Man") keeps its printed name but presents the
             // copied definition. `ActivateAbilityHandler` resolves by id, so a name lookup here
@@ -115,37 +113,15 @@ class ManaAbilityEnumerator(
                     context.castPermissionUtils.getEmblemGrantedActivatedAbilities(entityId, state)
                 ).filter { it.isManaAbility && it.activateFromZone == Zone.BATTLEFIELD }
 
-            // Intrinsic mana abilities from projected basic-land subtypes (CR 305.7).
-            // When present, they replace the card definition's own mana abilities so
-            // type-changing effects (Sea's Claim, Spreading Seas) and shock lands
-            // — whose printed mana ability is only ever the basic-land-derived one —
-            // produce the correct colors via the projected type line.
-            val intrinsicManaAbilities = IntrinsicManaAbilities.forEntity(state, projected, entityId)
-
-            // If no card definition (e.g., tokens) and no granted/static/intrinsic mana abilities, skip
-            if (cardDef == null && grantedManaAbilities.isEmpty() && staticManaAbilities.isEmpty() && intrinsicManaAbilities.isEmpty()) continue
-            if (isFaceDown && grantedManaAbilities.isEmpty() && staticManaAbilities.isEmpty()) continue
-
-            // If entity lost all abilities, only granted/static abilities remain (own abilities
-            // suppressed) — this includes intrinsic basic-land-subtype abilities: a Plains hit by
-            // Imprisoned in the Moon keeps its "Plains" subtype (CR 205.4b types/subtypes are
-            // untouched by ability removal) but per ruling "loses any intrinsic mana abilities
-            // associated with them", so `entityLostManaAbilities` must be checked before falling
-            // back to the intrinsic-subtype inference.
             val classLevel = container.get<com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent>()?.currentLevel
-            val ownManaAbilities = when {
-                isFaceDown -> emptyList()
-                // Blood Moon / Zhao ("nonbasic lands are Mountains"): an effect that SET this
-                // land's basic types also grants the type's intrinsic mana ability (CR 305.7),
-                // which survives the same effect's ability removal — so the land still taps for
-                // its new color. Intrinsic mana from a printed/unchanged subtype does NOT survive
-                // (Imprisoned in the Moon), which the plain `entityLostManaAbilities` branch keeps.
-                entityLostManaAbilities && projected.hasBasicLandTypesSetByEffect(entityId) -> intrinsicManaAbilities
-                entityLostManaAbilities -> emptyList()
-                intrinsicManaAbilities.isNotEmpty() -> intrinsicManaAbilities
-                cardDef == null -> emptyList()
-                else -> cardDef.script.effectiveActivatedAbilities(classLevel).filter { it.isManaAbility && it.activateFromZone == Zone.BATTLEFIELD }
-            }
+            val intrinsic = if (!isFaceDown && IntrinsicManaAbilities.retainsIntrinsic(projected, entityId))
+                IntrinsicManaAbilities.forEntity(state, projected, entityId) else emptyList()
+            val printed = if (isFaceDown || cardDef == null) emptyList() else
+                cardDef.script.effectiveActivatedAbilities(classLevel).filter {
+                    IntrinsicManaAbilities.printedManaAbility(it, projected, entityId)
+                }
+            if (intrinsic.isEmpty() && printed.isEmpty() && grantedManaAbilities.isEmpty() && staticManaAbilities.isEmpty()) continue
+            val ownManaAbilities = intrinsic + printed
             val manaAbilities = (ownManaAbilities + grantedManaAbilities + staticManaAbilities).let { all ->
                 if (entityId in borrowed) all.filter(BorrowedManaAbilities::isTapManaAbility) else all
             }.let { all ->
@@ -163,7 +139,12 @@ class ManaAbilityEnumerator(
                 cardComponent, projected, entityId, ability = null
             )
 
+            // "Activated abilities with {T} in their costs can't be activated" (Katabatic Winds).
+            val tapAbilitiesPrevented by lazy(LazyThreadSafetyMode.NONE) {
+                context.castPermissionUtils.isActivationPrevented(state, entityId, abilityIsManaAbility = true, hasTapSymbol = true)
+            }
             for (ability in manaAbilities) {
+                if (ability.cost.hasTapCost() && tapAbilitiesPrevented) continue
                 // Kang the Conqueror's turn-scoped power-up lockout says "power-up abilities can't
                 // be activated", with no carve-out for mana abilities. No printed power-up ability
                 // is a mana ability today; the guard is here so a future one can't be offered as a
@@ -457,7 +438,8 @@ class ManaAbilityEnumerator(
                         maxAffordableX = manaAbilityMaxX,
                         minX = if (hasNonManaX) ability.minimumXValue else 0,
                         additionalCostInfo = costInfo,
-                        requiresManaColorChoice = (ability.effect is AddManaOfChoiceEffect ||
+                        requiresManaColorChoice = pickChoiceEffect(ability.effect)?.colorSet !is ManaColorSet.SacrificedLand &&
+                            (ability.effect is AddManaOfChoiceEffect ||
                             (ability.effect is CompositeEffect &&
                                 (ability.effect as CompositeEffect).effects.any {
                                     it is AddManaOfChoiceEffect
@@ -604,7 +586,7 @@ class ManaAbilityEnumerator(
         context: EnumerationContext,
     ): List<Color>? {
         val choice = pickChoiceEffect(effect) ?: return null
-        if (choice.colorSet is ManaColorSet.AnyColor) return null
+        if (choice.colorSet is ManaColorSet.AnyColor || choice.colorSet is ManaColorSet.SacrificedLand) return null
         return ManaColorSetResolver.resolve(
             colorSet = choice.colorSet,
             state = state,

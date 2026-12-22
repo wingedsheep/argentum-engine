@@ -35,6 +35,7 @@ val Simoon = card("Simoon") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "136"
         artist = "Randy Gallegos"
+        flavorText = "\"The black-and-white sacred monkey holds her children to her, and waits.\"\n—\"Love Song of Night and Day\""
         imageUri = "https://cards.scryfall.io/normal/front/6/4/642d9239-82e0-4696-ad99-10796042d1f8.jpg?1587913163"
     }
 }

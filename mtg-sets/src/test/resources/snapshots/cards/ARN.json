@@ -917,7 +917,7 @@
                                             "counterType": "WIND"
                                         }
                                     },
-                                    "color": "GREEN"
+                                    "costPerUnit": "{G}"
                                 }
                             },
                             "then": {

@@ -401,10 +401,7 @@ object DamageUtils {
                 if (sourceHasDeathtouch(zones.cardRegistry, newState, projected, sourceId, sourceSnapshot)) {
                     newState = newState.updateEntity(targetId) { container ->
                         val existing = container.get<DamageComponent>()
-                        container.with(DamageComponent(
-                            amount = existing?.amount ?: 0,
-                            deathtouchDamageReceived = true
-                        ))
+                        container.with((existing ?: DamageComponent(0)).copy(deathtouchDamageReceived = true))
                     }
                 }
             } else {
@@ -423,10 +420,9 @@ object DamageUtils {
                 // Excess redirection was already split before the shared replacement chain.
                 val markedOnCreature = effectiveAmount
                 newState = newState.updateEntity(targetId) { container ->
-                    container.with(DamageComponent(
-                        amount = currentDamage + markedOnCreature,
-                        deathtouchDamageReceived = hasDeathtouch || (existingDamage?.deathtouchDamageReceived == true)
-                    ))
+                    val source = sourceSnapshot?.objectRef ?: damageSourceRef
+                    container.with(existingDamage?.mark(source, markedOnCreature, hasDeathtouch)
+                        ?: DamageComponent(markedOnCreature, hasDeathtouch, source))
                 }
             }
             // Each final recipient's damage is tallied separately.

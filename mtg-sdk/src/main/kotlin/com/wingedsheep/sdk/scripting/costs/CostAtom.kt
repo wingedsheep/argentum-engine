@@ -573,14 +573,22 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
     data class ReturnToHand(
         val filter: GameObjectFilter = GameObjectFilter.Any,
         val count: Int = 1,
-        val youControl: Boolean = true
+        val youControl: Boolean = true,
+        /** For a spell's "return X …" cost the announced X replaces the fixed count. */
+        val exactly: DynamicAmount? = null
     ) : CostAtom {
+        init {
+            require(exactly == null || (exactly == DynamicAmount.XValue && count == 0 && youControl)) {
+                "A variable return cost needs X and an open count of permanents you control"
+            }
+        }
+        fun countForCast(x: Int?) = if (exactly != null) x ?: 0 else count
         override val selectionCount: Int get() = count
         override val description: String get() = buildString {
             append("return ")
-            append(quantify(count, filter.description))
+            append(if (exactly != null) "X ${filter.description}s" else quantify(count, filter.description))
             if (youControl) append(" you control")
-            append(" to its owner's hand")
+            append(if (exactly != null) " to their owner's hand" else " to its owner's hand")
         }
 
         override fun applyTextReplacement(replacer: TextReplacer): CostAtom {

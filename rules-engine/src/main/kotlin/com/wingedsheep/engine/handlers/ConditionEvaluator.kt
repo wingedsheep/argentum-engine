@@ -1244,6 +1244,19 @@ class ConditionEvaluator(
                     PredicateContext.fromEffectContext(it.effectContext)
                 )
             } ?: false
+        // What dealt the damage ("if damage from a red source is prevented this way"): live while it
+        // is still where it dealt the damage from, and as it last existed once it isn't (CR 608.2h).
+        EffectTarget.DamageSource ->
+            (ctx as? Resolution)?.let {
+                val sourceId = it.effectContext.triggerContext?.damageSourceId ?: return@let false
+                val snapshot = it.effectContext.triggerContext.damageSourceSnapshot
+                val context = PredicateContext.fromEffectContext(it.effectContext)
+                val live = !it.effectContext.objectReferences.isDamageSourceLost(state) &&
+                    (sourceId in state.getBattlefield() || sourceId in state.stack)
+                if (snapshot != null && !live) predicates.matchesSnapshot(
+                    state, snapshot, condition.filter, context, zone = com.wingedsheep.sdk.core.Zone.BATTLEFIELD
+                ) else predicates.matches(state, state.projectedState, sourceId, condition.filter, context)
+            } ?: false
         // The permanent an ability on the stack came from ("if an ability of an artifact,
         // creature, or planeswalker is countered this way"): its projected characteristics.
         is EffectTarget.SourceOfAbility ->
@@ -1265,7 +1278,6 @@ class ConditionEvaluator(
         EffectTarget.TokenCreator,
         EffectTarget.Controller,
         EffectTarget.ControllerOfDamageSource,
-        EffectTarget.DamageSource,
         EffectTarget.DamageRecipient,
         is EffectTarget.ControllerOfPipelineTarget,
         EffectTarget.ControllerOfTriggeringEntity,

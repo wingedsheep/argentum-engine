@@ -9,6 +9,7 @@ import com.wingedsheep.engine.mechanics.sba.StateBasedActionCheck
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Keyword
 
 /**
@@ -51,7 +52,10 @@ class LethalDamageCheck(private val zones: ZoneTransitionService) : StateBasedAc
             if (projected.hasKeyword(entityId, Keyword.INDESTRUCTIBLE)) continue
 
             // Toughness, or power under a Zilortha-style rule modification (CR 120.6).
-            val hasLethalDamage = damageComponent.amount >= projected.lethalDamageThreshold(entityId)
+            val threshold = projected.lethalDamageThreshold(entityId)
+            val hasLethalDamage = damageComponent.amount >= threshold &&
+                (!projected.hasKeyword(entityId, AbilityFlag.LETHAL_DAMAGE_FROM_SINGLE_SOURCE) ||
+                    damageComponent.mostFromOneSource() >= threshold)
             // CR 704.5h — destroyed if dealt damage by a deathtouch source, regardless of the
             // form that damage took. `deathtouchDamageReceived` is only ever set when a deathtouch
             // source actually dealt nonzero damage (marked, or as wither -1/-1 counters), so no
@@ -63,10 +67,9 @@ class LethalDamageCheck(private val zones: ZoneTransitionService) : StateBasedAc
             if (hasLethalDamage || hasDeathtouch) {
                 // Regeneration — a shield, or a static "would be destroyed, regenerate it" read
                 // off `passStartState` (every destruction in this pass is simultaneous, CR 704.3).
-                val (shieldState, wasRegenerated) =
+                val regenResult =
                     ZoneMovementUtils.applyRegeneration(newState, entityId, zones.predicateEvaluator, passStartState)
-                if (wasRegenerated) {
-                    val regenResult = ZoneMovementUtils.applyRegenerationReplacement(shieldState, entityId)
+                if (regenResult != null) {
                     newState = regenResult.newState
                     events.addAll(regenResult.events)
                     continue

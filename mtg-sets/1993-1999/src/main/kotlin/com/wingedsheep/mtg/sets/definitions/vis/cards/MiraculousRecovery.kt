@@ -34,7 +34,7 @@ val MiraculousRecovery = card("Miraculous Recovery") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "13"
         artist = "Brian Horton"
-        flavorText = "\"You stop breathing for just a few minutes and everyone jumps to conclusions.\" —Zarkuu, necrosavant"
+        flavorText = "\"You stop breathing for just a few minutes and everyone jumps to conclusions.\"\n—Zarkuu, necrosavant"
         imageUri = "https://cards.scryfall.io/normal/front/7/6/76fecb31-790a-4454-918e-5aeb253021f0.jpg?1783947006"
         ruling("2018-12-07", "The creature returns to the battlefield without a +1/+1 counter on it. Any abilities that trigger when a creature enters the battlefield will trigger or not as appropriate before it receives the +1/+1 counter and resolve after it has received that counter.")
         ruling("2018-12-07", "No player may take actions between the time the creature returns to the battlefield and the time you put a +1/+1 counter on it.")

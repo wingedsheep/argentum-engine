@@ -540,7 +540,7 @@ data class MustAttackGroupEffect(
 }
 
 /**
- * All creatures matching a filter can't attack this turn.
+ * All creatures matching a filter can't attack for [duration].
  * Used for Meekstone, Silent Arbiter, Propaganda-style effects.
  *
  * Creates a floating effect that dynamically applies to all creatures matching the filter,
@@ -555,7 +555,7 @@ data class CantAttackGroupEffect(
     val filter: GroupFilter,
     val duration: Duration = Duration.EndOfTurn
 ) : Effect {
-    override val description: String = "${filter.description} can't attack this turn"
+    override val description: String = "${filter.description} can't attack ${duration.asWindow()}"
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newFilter = filter.applyTextReplacement(replacer)
@@ -1223,4 +1223,41 @@ data class GrantCantBeBlockedExceptByCollectionEffect(
     val duration: Duration
 ) : Effect {
     override val description: String = "Can't be blocked except by the chosen creatures or ${alternativeFilter.description}"
+}
+
+/** What does the targeting that [ProhibitTargetingEffect] rules out. */
+@Serializable
+enum class TargetingKind(val description: String) {
+    SPELLS("spells"),
+    ACTIVATED_ABILITIES("activated abilities")
+}
+
+/**
+ * Players and permanents can't be the targets of the named [kinds] for [duration] (Peace Talks).
+ * A rule about the game rather than a grant: it covers permanents that enter later, and unlike
+ * [GrantShroudEffect] it leaves triggered abilities free to target.
+ *
+ * @property duration [Duration.EndOfTurn] or [Duration.EndOfNextTurn].
+ */
+@Serializable
+@SerialName("ProhibitTargeting")
+data class ProhibitTargetingEffect(
+    val kinds: Set<TargetingKind>,
+    val duration: Duration = Duration.EndOfTurn
+) : Effect {
+    init {
+        require(kinds.isNotEmpty()) { "ProhibitTargeting needs at least one kind" }
+        require(duration == Duration.EndOfTurn || duration == Duration.EndOfNextTurn) {
+            "ProhibitTargeting supports EndOfTurn and EndOfNextTurn, not $duration"
+        }
+    }
+    override val description: String =
+        "Players and permanents can't be the targets of ${kinds.joinToString(" or ") { it.description }} ${duration.asWindow()}"
+}
+
+/** "can't attack *this turn*" — a duration as a prohibition phrases it. */
+private fun Duration.asWindow(): String = when (this) {
+    Duration.EndOfTurn -> "this turn"
+    Duration.EndOfNextTurn -> "this turn and next turn"
+    else -> description
 }

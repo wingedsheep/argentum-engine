@@ -82,6 +82,18 @@ sealed interface Duration {
     }
 
     /**
+     * "This turn and next turn" (Peace Talks): ends at the cleanup of the next turn anyone takes,
+     * extra turns included. Unlike [EndOfYourNextTurn] it doesn't wait for a particular player's
+     * turn, so only the turn-number floor (`expiresAfterTurn = turnNumber + 1`) matters. Honoured by
+     * the floating-effect path and `ProhibitTargetingEffect`.
+     */
+    @SerialName("EndOfNextTurn")
+    @Serializable
+    data object EndOfNextTurn : Duration {
+        override val description = "until the end of next turn"
+    }
+
+    /**
      * Effect lasts until the end of your next upkeep step — it outlives the upkeep it was created
      * in (and every other player's turn) and ends as your following upkeep step ends, so it is
      * still in force while that upkeep's triggers resolve.
@@ -595,6 +607,7 @@ object Durations {
     val EndOfTurn = Duration.EndOfTurn
     val UntilYourNextTurn = Duration.UntilYourNextTurn
     val EndOfYourNextTurn = Duration.EndOfYourNextTurn
+    val EndOfNextTurn = Duration.EndOfNextTurn
     val UntilNextEndStep = Duration.UntilNextEndStep
     val EndOfCombat = Duration.EndOfCombat
     val Permanent = Duration.Permanent

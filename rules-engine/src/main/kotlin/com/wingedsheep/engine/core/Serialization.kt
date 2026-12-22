@@ -805,6 +805,7 @@ val engineSerializersModule = SerializersModule {
         subclass(SkipDrawStepComponent::class)
         subclass(SkippedTurnPartsComponent::class)
         subclass(SkipUntapComponent::class)
+        subclass(ReturnDuringUntapComponent::class)
         subclass(SkipNextUntapStepComponent::class)
         subclass(com.wingedsheep.engine.state.components.player.SkipNextCombatPhaseComponent::class)
         subclass(com.wingedsheep.engine.state.components.player.SkippingCombatPhaseComponent::class)

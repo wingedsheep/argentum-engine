@@ -51,5 +51,21 @@ class RelentlessAssaultScenarioTest : ScenarioTestBase() {
                 queued shouldBe listOf(ExtraPhaseKind.COMBAT, ExtraPhaseKind.MAIN)
             }
         }
+
+        test("cast outside a main phase it still untaps the attackers but adds no phases") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Grizzly Bears")
+                .withCardOnBattlefield(1, "Vedalken Orrery")
+                .withCardInHand(1, "Relentless Assault")
+                .withLandsOnBattlefield(1, "Mountain", 4)
+                .build()
+            val bears = game.findPermanent("Grizzly Bears")!!
+            game.advanceToPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+            game.declareAttackers(mapOf("Grizzly Bears" to 2)).error shouldBe null
+            game.castSpell(1, "Relentless Assault").error shouldBe null
+            game.resolveStack()
+            game.state.getEntity(bears)!!.has<TappedComponent>() shouldBe false
+            game.state.getEntity(game.player1Id)!!.get<AdditionalPhasesComponent>()?.phases.orEmpty() shouldBe emptyList()
+        }
     }
 }

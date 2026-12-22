@@ -99,6 +99,11 @@ sealed interface CounterTargetSource {
  */
 @Serializable
 sealed interface CounterDestination {
+    /** Put the countered card onto the battlefield under the countering player's control. */
+    @SerialName("CounterDestination.Battlefield")
+    @Serializable
+    data object Battlefield : CounterDestination
+
     /** Spell goes to owner's graveyard (default). */
     @SerialName("CounterDestination.Graveyard")
     @Serializable
@@ -223,6 +228,12 @@ data class CounterEffect(
     val storeCounteredAs: String? = null
 ) : Effect {
     init {
+        if (counterDestination == CounterDestination.Battlefield) {
+            require(target == CounterTarget.Spell && targetSource !is CounterTargetSource.EachOnStack) {
+                "Putting a countered card onto the battlefield requires one spell"
+            }
+            require(storeCounteredAs == null) { "A battlefield entry can pause before publishing a countered collection" }
+        }
         if (targetSource is CounterTargetSource.EachOnStack) {
             require(storeCounteredAs == null) {
                 "CounterTargetSource.EachOnStack records nothing; a stack-wide 'countered this way' is CounterAllOnStackEffect.storeCountAs"
@@ -294,6 +305,8 @@ data class CounterEffect(
                     }
                 }
                 when (val dest = counterDestination) {
+                    CounterDestination.Battlefield ->
+                        append(". If that spell is countered this way, put that card onto the battlefield under your control instead of into its owner's graveyard")
                     CounterDestination.Graveyard -> {}
                     is CounterDestination.Exile -> {
                         if (condition is CounterCondition.UnlessPaysMana || condition is CounterCondition.UnlessPaysDynamic) {

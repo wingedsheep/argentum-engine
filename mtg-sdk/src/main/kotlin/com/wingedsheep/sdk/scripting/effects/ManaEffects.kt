@@ -34,10 +34,10 @@ data class PayManaCostEffect(val cost: ManaCost, val waterbend: Boolean = false)
 }
 
 /**
- * Non-optional payment of a *dynamically computed* amount of generic mana during resolution —
+ * Non-optional payment of [costPerUnit] a *dynamically computed* number of times during resolution —
  * the dynamic, payer-parametric twin of [PayManaCostEffect].
  *
- * [amount] is evaluated at resolution and turned into that many generic mana, which is auto-tapped
+ * [amount] is evaluated at resolution and multiplies [costPerUnit] ({1} by default, so generic mana), which is auto-tapped
  * and deducted from [payer]'s pool. This is the building block for "pay {N} for each X" templating:
  * compose it with a pipeline selection and read the selection size, e.g.
  * `PayDynamicManaCostEffect(DynamicAmount.Multiply(DynamicAmount.VariableReference("chosen_count"), 4),
@@ -49,7 +49,7 @@ data class PayManaCostEffect(val cost: ManaCost, val waterbend: Boolean = false)
  * pay ..."). When wrapped in a [Gate.MayPay], pair it with a matching `decisionMaker` so the same
  * player is prompted and charged.
  *
- * @property amount Generic mana to pay, computed at resolution.
+ * @property amount How many times [costPerUnit] is paid, computed at resolution.
  * @property payer Who pays. Defaults to the controller ([Player.You]); use [Player.TriggeringPlayer]
  *   etc. for cross-player payments.
  */
@@ -60,19 +60,24 @@ data class PayDynamicManaCostEffect(
     val payer: com.wingedsheep.sdk.scripting.references.Player =
         com.wingedsheep.sdk.scripting.references.Player.You,
     /**
-     * When set, the evaluated [amount] is paid as that many copies of this colored symbol
-     * (e.g. `Color.GREEN` → `{G}{G}…`, for "pay {G} for each wind counter" — Cyclone). When null
-     * (the default) the amount is paid as generic mana (`{N}`).
+     * The mana paid for each unit of [amount], all in one payment: `{1}` for a generic amount,
+     * `{G}` for "pay {G} for each wind counter" (Cyclone), `{U}{R}` for a mixed cumulative upkeep
+     * (Firestorm Hellkite).
      */
-    val color: Color? = null
+    val costPerUnit: ManaCost = GENERIC_UNIT
 ) : Effect {
     override val description: String =
-        if (color != null) "Pay {${color.symbol}} for each (${amount.description})"
-        else "Pay {${amount.description}}"
+        if (costPerUnit == GENERIC_UNIT) "Pay {${amount.description}}"
+        else "Pay $costPerUnit for each (${amount.description})"
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newAmount = amount.applyTextReplacement(replacer)
         return if (newAmount !== amount) copy(amount = newAmount) else this
+    }
+
+    companion object {
+        /** `{1}` — the unit of an ordinary generic payment. */
+        val GENERIC_UNIT: ManaCost = ManaCost.parse("{1}")
     }
 }
 
@@ -446,7 +451,9 @@ enum class ManaColorSource {
 @Serializable
 data class LoseUnspentManaEffect(
     val target: EffectTarget = EffectTarget.Controller,
-    val transferTo: EffectTarget? = null
+    val transferTo: EffectTarget? = null,
+    /** Number of units actually lost after applying mana-retention replacements. */
+    val storeAmountAs: String? = null
 ) : Effect {
     override val description: String = "${target.description} loses all unspent mana" +
         (transferTo?.let { ", and ${it.description} adds the mana lost this way" } ?: "")

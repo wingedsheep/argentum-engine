@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.mana
 
+import com.wingedsheep.engine.handlers.actions.ability.hasTapCost
 import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
 import com.wingedsheep.engine.state.LifePaymentPurpose
@@ -1682,7 +1683,7 @@ class ManaSolver private constructor(
 
             // Must be untapped
             if (container.has<TappedComponent>()) return@mapNotNull null
-            if (!gate.allows(entityId)) return@mapNotNull null
+            if (!gate.allows(entityId, hasTapSymbol = true)) return@mapNotNull null
 
             val card = container.get<CardComponent>() ?: return@mapNotNull null
 
@@ -1698,7 +1699,7 @@ class ManaSolver private constructor(
             // …and by a resolved effect. Both kinds survive the source losing its own abilities.
             val staticGrantedManaAbilities = getStaticGrantedManaAbilities(entityId, state, manaStatics) +
                 runtimeGrants[entityId].orEmpty()
-            val rawManaAbilities = (allAbilities.filter { it.isManaAbility && it.activateFromZone == Zone.BATTLEFIELD } + staticGrantedManaAbilities).let { all ->
+            val rawManaAbilities = (allAbilities.filter { IntrinsicManaAbilities.printedManaAbility(it, projected, entityId) } + staticGrantedManaAbilities).let { all ->
                 // A borrowed permanent lends only its {T} mana abilities (CR 106.12).
                 if (entityId in borrowed) all.filter(BorrowedManaAbilities::isTapManaAbility) else all
             }
@@ -1735,21 +1736,16 @@ class ManaSolver private constructor(
             // Basic land detection
             val isBasicLand = card.typeLine.isBasicLand
 
-            // For lands: check projected basic land subtypes first (Rule 305.7)
-            // Basic land types grant intrinsic mana abilities, and type-changing effects
-            // like Sea's Claim change what mana a land produces
-            //
-            // When the land carries no statically-granted mana abilities, the subtype-derived
-            // intrinsic ability is its whole mana story, so we short-circuit here. When a static
-            // grant is in play (e.g. Greenhouse: "Lands you control have '{T}: Add one mana of any
-            // color.'"), we must NOT short-circuit — we carry the intrinsic subtype colors forward
-            // to seed the combined-ability loop below so the granted ability's colors (and any
-            // restrictions/riders/activation costs) fold in correctly.
+            // Only short-circuit if the land has no other mana abilities. A basic type
+            // gained in addition to its other types leaves the land's printed abilities
+            // intact, so combine those with intrinsic and granted abilities (CR 305.7).
             var landSubtypeSeedColors: Set<Color>? = null
             var landSubtypeSeedColorless = false
             // A land that is also a creature can't use its intrinsic {T} ability while summoning
             // sick (Dryad Arbor, a creature made a Forest by Ashaya) — same gate as the loop below.
-            if (projected.hasType(entityId, "LAND") && !(isCreature && tapBlockedBySickness)) {
+            if (projected.hasType(entityId, "LAND") && !(isCreature && tapBlockedBySickness) &&
+                IntrinsicManaAbilities.retainsIntrinsic(projected, entityId)
+            ) {
                 val projectedSubtypes = projected.getSubtypes(entityId)
                 val subtypeColors = mutableSetOf<Color>()
                 if (projectedSubtypes.contains("Plains")) subtypeColors.add(Color.WHITE)
@@ -1768,7 +1764,7 @@ class ManaSolver private constructor(
                     val (effectiveColors, effectiveColorless) = replacedLandMana(
                         state, entityId, overrideColor?.let { setOf(it) } ?: subtypeColors, manaStatics
                     )
-                    if (staticGrantedManaAbilities.isEmpty()) {
+                    if (manaAbilities.isEmpty()) {
                         return@mapNotNull ManaSource(
                             entityId = entityId,
                             name = card.name,
@@ -1866,15 +1862,22 @@ class ManaSolver private constructor(
             val colorlessRiders = mutableSetOf<ManaSpellRider>()
 
             // Seed the accumulators with a basic land's intrinsic subtype mana (Rule 305.7) when a
-            // static grant kept us out of the short-circuit above. The intrinsic ability is
-            // unrestricted, free, sacrifice-free and rider-free; the granted abilities then add
+            // printed or granted mana ability kept us out of the short-circuit. This tap is
+            // unrestricted, free, sacrifice-free and rider-free. Other abilities can add
             // their own colors/restrictions on top in the loop below.
             landSubtypeSeedColors?.let { seed ->
                 recordAmount(seed, colorless = landSubtypeSeedColorless, amount = 1)
-                if (landSubtypeSeedColorless) producesColorless = true
+                if (landSubtypeSeedColorless) {
+                    producesColorless = true
+                    cheapestColorlessPain = 0
+                }
+                anyAbilityHasNoPainCost = true
+                anyAcceptedWithoutSac = true
+                anyAcceptedWithoutTapPermanents = true
                 combinedColors.addAll(seed)
                 sacrificeFreeColors.addAll(seed)
                 for (color in seed) {
+                    perColorActivationCost[color] = 0
                     perColorRestrictions[color] = null
                     perColorPainCost[color] = 0
                 }
@@ -2302,8 +2305,8 @@ class ManaSolver private constructor(
             // Skip lands that have non-mana activated abilities but no mana abilities
             // (e.g., fetch lands like Windswept Heath)
             if (!card.typeLine.isLand) return@mapNotNull null
-            // A land card lying face down is a nameless 2/2 creature (CR 708.2), not a land to tap.
-            if (projected.isFaceDown(entityId)) return@mapNotNull null
+            // Do not invent colorless mana for a face-down card or a land stripped of its abilities.
+            if (projected.hasLostManaAbilities(entityId)) return@mapNotNull null
             // A summoning-sick creature-land can't pay {T} at all, so it has no fallback mana either.
             if (isCreature && tapBlockedBySickness) return@mapNotNull null
             if (allAbilities.isNotEmpty() && manaAbilities.isEmpty()) return@mapNotNull null
@@ -2831,12 +2834,14 @@ class ManaSolver private constructor(
         val container = state.getEntity(entityId) ?: return false
         val card = container.get<CardComponent>() ?: return false
         val cardDef = cardRegistry.getCard(card.cardDefinitionId)
-        val manaAbilities = cardDef?.script?.activatedAbilities?.filter { it.isManaAbility && it.activateFromZone == Zone.BATTLEFIELD }.orEmpty()
-        if (manaAbilities.any { abilityCostHasTap(it.cost) }) return true
-        // No printed mana ability: a land with a basic subtype still has the intrinsic tap ability.
-        return manaAbilities.isEmpty() &&
-            state.projectedState.hasType(entityId, "LAND") &&
-            state.projectedState.getSubtypes(entityId).any { it in basicLandSubtypeNames }
+        val projected = state.projectedState
+        if (projected.hasType(entityId, "LAND") &&
+            IntrinsicManaAbilities.retainsIntrinsic(projected, entityId) &&
+            projected.getSubtypes(entityId).any { it in basicLandSubtypeNames }
+        ) return true
+        return cardDef?.script?.activatedAbilities?.any {
+            IntrinsicManaAbilities.printedManaAbility(it, projected, entityId) && abilityCostHasTap(it.cost)
+        } == true
     }
 
     private fun abilityCostHasTap(cost: AbilityCost): Boolean = when (cost) {
@@ -3528,13 +3533,13 @@ class ManaSolver private constructor(
         val manaStatics = ManaStaticsIndex.build(state, cardRegistry, conditionEvaluator)
         val runtimeGrants = runtimeGrantedManaAbilities(state)
         var total = TapPermanentsBonusMana()
+        val landsCounted = mutableSetOf<EntityId>()
 
         val gate = manaActivationGate(state, playerId)
         for (entityId in projected.getBattlefieldControlledBy(playerId)) {
             val container = state.getEntity(entityId) ?: continue
             // Face-down permanents have no abilities (CR 708.2).
             if (container.has<FaceDownComponent>()) continue
-            if (!gate.allows(entityId)) continue
             val card = container.get<CardComponent>() ?: continue
 
             val ownAbilities = if (projected.hasLostManaAbilities(entityId)) emptyList()
@@ -3545,6 +3550,7 @@ class ManaSolver private constructor(
             for (ability in abilities) {
                 if (!ability.isManaAbility || ability.activateFromZone != Zone.BATTLEFIELD) continue
                 val cost = ability.cost
+                if (!gate.allows(entityId, cost.hasTapCost())) continue
                 if (manaAbilityIsAlreadyCounted(cost)) continue
                 // A mana sub-cost would recurse straight back into canPay, and its net production
                 // is ambiguous anyway — the same call the tap+SacrificeSelf helper makes.
@@ -3553,6 +3559,7 @@ class ManaSolver private constructor(
                 if (!nonManaAbilityCostIsPayable(state, playerId, entityId, cost)) continue
 
                 total += manaProducedByEffect(ability.effect)
+                total += manaFromSacrificedLands(state, playerId, ability, landsCounted)
             }
         }
 
@@ -3567,6 +3574,7 @@ class ManaSolver private constructor(
             for (ability in abilities) {
                 if (!ability.isManaAbility || ability.activateFromZone != zone) continue
                 val cost = ability.cost
+                if (!gate.allows(entityId, cost.hasTapCost())) continue
                 if (costHasManaSubCost(cost)) continue
                 if (!usableDuringPayment(state, playerId, entityId, ability)) continue
                 if (!nonManaAbilityCostIsPayable(state, playerId, entityId, cost)) continue
@@ -3575,6 +3583,45 @@ class ManaSolver private constructor(
         }
 
         return total
+    }
+
+    /**
+     * What "Sacrifice a land: Add one mana of any type the sacrificed land could produce" (Squandered
+     * Resources) adds when used on every land [playerId] may still sacrifice: a tapped land pays for
+     * it as well as an untapped one. [counted] keeps a second such permanent from spending the same
+     * land twice. A land with several colors counts as the first of them, so the total is never
+     * overstated.
+     */
+    private fun manaFromSacrificedLands(
+        state: GameState,
+        playerId: EntityId,
+        ability: ActivatedAbility,
+        counted: MutableSet<EntityId>
+    ): TapPermanentsBonusMana {
+        val none = TapPermanentsBonusMana()
+        val effect = ability.effect as? AddManaOfChoiceEffect ?: return none
+        val colorSet = effect.colorSet as? ManaColorSet.SacrificedLand ?: return none
+        val sacrifice = (ability.cost as? AbilityCost.Atom)?.atom as? CostAtom.Sacrifice ?: return none
+        if (sacrifice.count != 1) return none
+        val amount = (effect.amount as? DynamicAmount.Fixed)?.amount ?: 1
+        val projected = state.projectedState
+        val context = PredicateContext(controllerId = playerId)
+        return projected.getBattlefieldControlledBy(playerId).fold(none) { total, land ->
+            if (land in counted || !predicateEvaluator.matches(state, projected, land, sacrifice.filter, context) ||
+                !com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canSacrificeForCost(state, land)
+            ) return@fold total
+            val color = LandManaColorInspector
+                .colorsLandCouldProduce(state, projected, land, cardRegistry, predicateEvaluator).firstOrNull()
+            val produced = when {
+                color != null -> TapPermanentsBonusMana(specificMana = mapOf(color to amount))
+                colorSet.includeColorless && LandManaColorInspector
+                    .landCouldProduceColorless(state, projected, land, cardRegistry, predicateEvaluator) ->
+                    TapPermanentsBonusMana(colorlessMana = amount)
+                else -> return@fold total
+            }
+            counted += land
+            total + produced
+        }
     }
 
     /**
@@ -3755,7 +3802,7 @@ class ManaSolver private constructor(
 
             // Already tapped → can't pay the {T} sub-cost.
             if (container.has<TappedComponent>()) continue
-            if (!gate.allows(entityId)) continue
+            if (!gate.allows(entityId, hasTapSymbol = true)) continue
 
             val card = container.get<CardComponent>() ?: continue
             // Own abilities stripped by Humility / similar — skip the printed mana ability; an
@@ -3882,7 +3929,7 @@ class ManaSolver private constructor(
         for (entityId in battlefieldCards) {
             val container = state.getEntity(entityId) ?: continue
             if (container.has<TappedComponent>()) continue
-            if (!gate.allows(entityId)) continue
+            if (!gate.allows(entityId, hasTapSymbol = true)) continue
             val card = container.get<CardComponent>() ?: continue
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             if (projected.hasLostManaAbilities(entityId)) continue

@@ -767,7 +767,7 @@ class GatedEffectExecutor(
                 // before building a ManaCost: a non-positive amount pays nothing, and guarding here
                 // also avoids `"{G}".repeat(negative)` throwing from inside label rendering.
                 val amount = dynamicAmountEvaluator.evaluate(state, cost.amount, context).coerceAtLeast(0)
-                "Pay ${PayDynamicManaCostExecutor.dynamicManaCost(amount, cost.color)}"
+                "Pay ${PayDynamicManaCostExecutor.dynamicManaCost(amount, cost)}"
             }
             is PayExactCountersEffect -> {
                 val amount = dynamicAmountEvaluator.evaluate(state, cost.amount, context).coerceAtLeast(0)
@@ -806,7 +806,7 @@ class GatedEffectExecutor(
                 val payerId = TargetResolutionUtils
                     .resolvePlayerTarget(EffectTarget.PlayerRef(cost.payer), context, state)
                     ?: playerId
-                amount <= 0 || PayDynamicManaCostExecutor.dynamicManaCost(amount, cost.color).let { dynamicCost ->
+                amount <= 0 || PayDynamicManaCostExecutor.dynamicManaCost(amount, cost).let { dynamicCost ->
                     manaSolver.canPay(state, payerId, dynamicCost, spellContext = SpellPaymentContext.forResolutionCost(dynamicCost))
                 }
             }

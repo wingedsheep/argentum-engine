@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="700" height="980" viewBox="0 0 700 980">
+  <title>Prism — 0/1 token artifact creature</title>
+  <defs>
+    <linearGradient id="bronze" x2=".65" y2="1">
+      <stop stop-color="#fff0bd"/><stop offset=".25" stop-color="#9f673c"/>
+      <stop offset=".52" stop-color="#593423"/><stop offset=".9" stop-color="#dca774"/>
+      <stop offset="1" stop-color="#775038"/>
+    </linearGradient>
+    <radialGradient id="sky" cy=".4" r=".62">
+      <stop stop-color="#e8e4ce"/><stop offset=".28" stop-color="#51839d"/>
+      <stop offset=".63" stop-color="#263755"/><stop offset="1" stop-color="#080c1d"/>
+    </radialGradient>
+    <linearGradient id="glass" x2=".9" y2=".3">
+      <stop stop-color="#9affff"/><stop offset=".3" stop-color="#3570a1"/>
+      <stop offset=".7" stop-color="#19143e"/><stop offset="1" stop-color="#ab66cd"/>
+    </linearGradient>
+    <linearGradient id="facet" x2=".34" y2="1">
+      <stop stop-color="#fffde1"/><stop offset=".48" stop-color="#6edaf5"/>
+      <stop offset="1" stop-color="#2f2965"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fff"/><stop offset=".2" stop-color="#fffce7" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#fdf6d4" stop-opacity="0"/>
+    </radialGradient>
+    <g id="spark">
+      <circle r="42" fill="url(#light)"/>
+      <path d="M-60 0 -5 -4 0 -70 5 -4 60 0 5 4 0 70 -5 4Z" fill="white"/>
+    </g>
+    <g id="dial" fill="none" stroke="#ffe1a9">
+      <circle r="244"/><circle r="215"/><circle r="232" stroke-width="12" stroke-dasharray="1.6 7.51"/>
+      <path d="M0-215 186 107.5H-186Z M0 215 186-107.5H-186Z"/>
+    </g>
+  </defs>
+  <rect width="700" height="980" rx="38" fill="#121117"/>
+  <rect x="30" y="30" width="640" height="920" rx="10" fill="url(#bronze)" stroke="#422c23" stroke-width="4"/>
+  <rect x="45" y="45" width="610" height="890" rx="4" fill="#2c2021" stroke="#ffe4a0" stroke-width="2"/>
+  <rect x="55" y="124" width="590" height="654" fill="url(#sky)" stroke="#ebbc89" stroke-width="3"/>
+  <g transform="translate(350 448)">
+    <use xlink:href="#dial" opacity=".54"/>
+    <ellipse rx="224" ry="64" transform="translate(0 249)" fill="none" stroke="#ddb07c" stroke-width="2"/>
+    <ellipse rx="203" ry="52" transform="translate(0 249)" fill="url(#light)" stroke="#ca9964"/>
+    <path d="M-294-135 -95-40 -95-25 -294-107Z" fill="#ffffed"/>
+    <g stroke="#ddfbff" stroke-width="2" stroke-linejoin="round">
+      <path d="M-160 83 3-222 160 83Z" fill="url(#glass)"/>
+      <path d="M-160 83 3-222 -50-15Z" fill="url(#facet)"/>
+      <path d="M-160 83 -50-15 160 83Z" fill="url(#facet)"/>
+      <path d="M3-222 -50-15 109-21Z" fill="#a6f4ff" opacity=".56"/>
+      <path d="M-160 83 160 83 -23 128Z" fill="#84cce7"/>
+      <path d="M-160 83 -23 128 0 249Z" fill="url(#glass)"/>
+      <path d="M160 83 -23 128 0 249Z" fill="url(#facet)"/>
+      <path d="M-95-33 109-21 -50-15 160 83Z" fill="#fffee8" opacity=".78"/>
+    </g>
+    <g opacity=".91">
+      <path d="M109-21 294-136V-92Z" fill="#fd686f"/>
+      <path d="M109-21 294-92V-48Z" fill="#ff9e55"/>
+      <path d="M109-21 294-48V-4Z" fill="#fff589"/>
+      <path d="M109-21 294-4V40Z" fill="#7df8ad"/>
+      <path d="M109-21 294 40V84Z" fill="#5fd7ff"/>
+      <path d="M109-21 294 84V128Z" fill="#b577fc"/>
+    </g>
+    <use xlink:href="#spark" transform="translate(109 -21)"/>
+    <use xlink:href="#spark" transform="translate(-95 -33) scale(.58)"/>
+    <use xlink:href="#spark" transform="translate(3 -222) scale(.42)"/>
+    <use xlink:href="#spark" transform="translate(-23 128) scale(.32)"/>
+    <use xlink:href="#spark" transform="translate(0 249) scale(.55)"/>
+  </g>
+  <g font-family="Georgia, serif" fill="#fff5df">
+    <text x="68" y="105" font-size="56" font-weight="bold">Prism</text>
+    <text x="68" y="832" font-size="34">Token Artifact Creature — Prism</text>
+    <path d="M55 854H645" stroke="#e5b67a" stroke-width="2"/>
+    <rect x="496" y="866" width="149" height="58" rx="14" fill="#f0d3ad"/>
+    <text x="570" y="911" text-anchor="middle" font-size="51" font-weight="bold" fill="#211b21">0/1</text>
+  </g>
+</svg>

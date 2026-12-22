@@ -1230,11 +1230,8 @@ class MoveCollectionExecutor(
                     continue
                 }
                 if (!noRegenerate) {
-                    val (shieldState, wasRegenerated) = ZoneMovementUtils.applyRegeneration(newState, cardId, zones.predicateEvaluator, state)
-                    if (wasRegenerated) {
-                        // Regeneration's tap emits a TappedEvent (CR 701.19a); fold it in so
-                        // "becomes tapped" triggers fire on this path too, not just the SBA one.
-                        val regenResult = ZoneMovementUtils.applyRegenerationReplacement(shieldState, cardId)
+                    val regenResult = ZoneMovementUtils.applyRegeneration(newState, cardId, zones.predicateEvaluator, state)
+                    if (regenResult != null) {
                         newState = regenResult.state
                         events.addAll(regenResult.events)
                         continue

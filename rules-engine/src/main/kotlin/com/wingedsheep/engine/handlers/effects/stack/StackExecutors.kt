@@ -1,5 +1,9 @@
 package com.wingedsheep.engine.handlers.effects.stack
 
+import com.wingedsheep.engine.core.EffectResult
+import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
@@ -16,10 +20,11 @@ class StackExecutors(
     private val amountEvaluator: DynamicAmountEvaluator,
     private val cardRegistry: CardRegistry,
     private val counterer: SpellCounterer,
-    private val targetFinder: TargetFinder
+    private val targetFinder: TargetFinder,
+    private val executeEffect: (GameState, Effect, EffectContext) -> EffectResult
 ) : ExecutorModule {
     override fun executors(): List<EffectExecutor<*>> = listOf(
-        CounterEffectExecutor(amountEvaluator, cardRegistry, counterer),
+        CounterEffectExecutor(amountEvaluator, cardRegistry, counterer, executeEffect),
         ExileTargetSpellExecutor(counterer),
         ExileSpellsOnStackExecutor(counterer),
         CounterAllOnStackExecutor(counterer, zones.predicateEvaluator),

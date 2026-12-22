@@ -120,6 +120,8 @@ data class TriggerContext(
      * the same combat damage has ceased to exist by then. Null when the event carries no snapshot.
      */
     val damageSourceControllerId: EntityId? = null,
+    /** The damage source as it was when it dealt the damage; what `EntityMatches(DamageSource, …)` reads once it's gone. */
+    val damageSourceSnapshot: com.wingedsheep.engine.state.components.stack.EntitySnapshot? = null,
     /**
      * The damaged permanent's controller at the instant the triggering damage was dealt (CR 603.10),
      * read off the event's `targetLastKnown` — the recipient counterpart of [damageSourceControllerId].
@@ -770,6 +772,7 @@ data class TriggerContext(
                 damageSourceId = event.sourceId,
                 damageRecipientId = event.targetId,
                 damageSourceControllerId = event.sourceLastKnown?.controllerId,
+                damageSourceSnapshot = event.sourceLastKnown,
                 damageRecipientControllerId = event.targetLastKnown?.controllerId,
                 triggeringPlayerId = event.targetLastKnown?.controllerId,
                 damageAmount = event.amount,

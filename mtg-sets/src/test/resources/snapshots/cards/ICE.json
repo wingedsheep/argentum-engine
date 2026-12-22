@@ -2545,16 +2545,12 @@
                                 "cost": {
                                     "type": "PayDynamicManaCost",
                                     "amount": {
-                                        "type": "Multiply",
-                                        "amount": {
-                                            "type": "EntityProperty",
-                                            "entity": "Self",
-                                            "numericProperty": {
-                                                "type": "CounterCount",
-                                                "counterType": "AGE"
-                                            }
-                                        },
-                                        "multiplier": 1
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
                                     }
                                 }
                             },

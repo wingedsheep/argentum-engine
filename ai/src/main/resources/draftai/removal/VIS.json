@@ -1,0 +1,102 @@
+{
+  "Crypt Rats": [
+    "removal",
+    "creature-removal"
+  ],
+  "Daraja Griffin": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dwarven Vigilantes": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fireblast": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Flooded Shoreline": [
+    "removal",
+    "creature-removal"
+  ],
+  "Funeral Charm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Goblin Swine-Rider": [
+    "removal",
+    "creature-removal"
+  ],
+  "Infernal Harvest": [
+    "removal",
+    "creature-removal"
+  ],
+  "Lightning Cloud": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Magma Mine": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Man-o'-War": [
+    "removal",
+    "creature-removal"
+  ],
+  "Mortal Wound": [
+    "removal",
+    "creature-removal"
+  ],
+  "Nekrataal": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ovinomancer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Quicksand": [
+    "removal",
+    "creature-removal"
+  ],
+  "Retribution of the Meek": [
+    "removal",
+    "creature-removal"
+  ],
+  "Rock Slide": [
+    "removal",
+    "creature-removal"
+  ],
+  "Simoon": [
+    "removal",
+    "creature-removal"
+  ],
+  "Suleiman's Legacy": [
+    "removal",
+    "creature-removal"
+  ],
+  "Tremor": [
+    "removal",
+    "creature-removal"
+  ],
+  "Triangle of War": [
+    "removal",
+    "creature-removal"
+  ],
+  "Undo": [
+    "removal",
+    "creature-removal"
+  ],
+  "Wind Shear": [
+    "removal",
+    "creature-removal"
+  ],
+  "Zhalfirin Crusader": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ]
+}

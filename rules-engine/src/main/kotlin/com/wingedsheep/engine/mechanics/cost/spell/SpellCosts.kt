@@ -184,6 +184,9 @@ object SpellCosts {
     fun pay(ledger: SpellCostLedger, cost: AdditionalCost): String? =
         dispatch(cost) { kind, leaf -> kind.pay(ledger, leaf) }
 
+    fun payAfterMana(cost: AdditionalCost): Boolean =
+        dispatch(cost) { kind, leaf -> kind.payAfterMana(leaf) }
+
     fun paysUnprompted(cost: AdditionalCost): Boolean =
         dispatch(cost) { kind, leaf -> kind.paysUnprompted(leaf) }
 
@@ -223,6 +226,7 @@ object SpellCosts {
         PlayerCounterPayment.spellMaxX(state, payer, costs),
         RemoveCountersCostKind.maxX(state, payer, costs, predicateEvaluator),
         VariablePermanentsCostKind.maxX(state, payer, costs, predicateEvaluator),
+        ReturnToHandCostKind.maxX(state, payer, costs, predicateEvaluator),
         VariableCardsCostKind.maxX(state, payer, costs, predicateEvaluator, castCardId),
     ).minOrNull()
 

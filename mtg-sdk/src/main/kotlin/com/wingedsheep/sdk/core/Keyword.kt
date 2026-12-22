@@ -47,6 +47,9 @@ enum class Keyword(val displayName: String) {
     PROVOKE("Provoke"),
     FLANKING("Flanking"),
 
+    /** CR 702.26a — phases out as the controller's untap step begins, before untapping. */
+    PHASING("Phasing"),
+
     /**
      * Exalted (CR 702.83) — engine-live: the "attacks alone" pump is derived from the projected
      * keyword, one trigger per instance. See [com.wingedsheep.sdk.scripting.Exalted].

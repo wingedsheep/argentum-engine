@@ -1341,7 +1341,8 @@ class CastPermissionUtils(
         state: GameState,
         sourceId: EntityId,
         abilityIsManaAbility: Boolean = false,
-        abilityIsLoyaltyAbility: Boolean = false
+        abilityIsLoyaltyAbility: Boolean = false,
+        hasTapSymbol: Boolean = false
     ): Boolean {
         val projected = state.projectedState
         val sourceOnBattlefield = sourceId in state.getBattlefield()
@@ -1351,7 +1352,8 @@ class CastPermissionUtils(
             for (ability in cardDef.liveStaticAbilities(state, entityId)) {
                 val prevent = ability as? PreventActivatedAbilities ?: continue
                 // "… can't be activated unless they're mana abilities" — exempt mana abilities.
-                if (!prevent.abilities.covers(abilityIsManaAbility, abilityIsLoyaltyAbility)) continue
+                if ((prevent.tapSymbolOnly && !hasTapSymbol) ||
+                !prevent.abilities.covers(abilityIsManaAbility, abilityIsLoyaltyAbility)) continue
                 if (!sourceOnBattlefield && !prevent.anyZone) continue
                 if (context == null) {
                     // Evaluate from the granting permanent's controller's perspective.
@@ -1369,7 +1371,8 @@ class CastPermissionUtils(
         // anchored to the holder entity instead of a card definition.
         for (grant in projected.liveStaticGrants) {
             val prevent = grant.ability as? PreventActivatedAbilities ?: continue
-            if (!prevent.abilities.covers(abilityIsManaAbility, abilityIsLoyaltyAbility)) continue
+            if ((prevent.tapSymbolOnly && !hasTapSymbol) ||
+                !prevent.abilities.covers(abilityIsManaAbility, abilityIsLoyaltyAbility)) continue
             if (!sourceOnBattlefield && !prevent.anyZone) continue
             if (!state.getBattlefield().contains(grant.entityId)) continue
             val holderController = projected.getController(grant.entityId)
@@ -1410,9 +1413,10 @@ class CastPermissionUtils(
         state: GameState,
         sourceId: EntityId,
         activatingPlayerId: EntityId,
-        abilityIsManaAbility: Boolean = false
+        abilityIsManaAbility: Boolean = false,
+        hasTapSymbol: Boolean = false
     ): Boolean =
-        isActivationPrevented(state, sourceId, abilityIsManaAbility) ||
+        isActivationPrevented(state, sourceId, abilityIsManaAbility, hasTapSymbol = hasTapSymbol) ||
             isActivationPreventedForPlayer(state, sourceId, activatingPlayerId, abilityIsManaAbility)
 
     /**
@@ -1458,7 +1462,10 @@ class CastPermissionUtils(
             if (!affectedPlayerMatches(sa.affected, controller, activatingPlayerId, state, granterId)) return false
             val condition = sa.condition
             if (condition != null) {
-                val ctx = EffectContext(sourceId = granterId, controllerId = controller)
+                val ctx = EffectContext(
+                    sourceId = granterId,
+                    controllerId = if (sa.conditionFromActivator) activatingPlayerId else controller
+                )
                 if (!conditionEvaluator.evaluate(state, condition, ctx)) return false
             }
             return predicateEvaluator.matches(

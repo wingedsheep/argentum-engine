@@ -65,7 +65,7 @@ val Flickerform = card("Flickerform") {
                         attachTo = flickerHost.asTarget
                     )
                 },
-                carryCollections = listOf(flickerHost.key, flickerAuras.key)
+                carry = listOf(flickerHost, flickerAuras)
             ))
         }
         description = "{2}{W}{W}: Exile enchanted creature and all Auras attached to it. At the beginning of " +

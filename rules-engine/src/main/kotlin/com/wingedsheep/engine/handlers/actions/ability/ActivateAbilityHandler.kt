@@ -241,7 +241,8 @@ class ActivateAbilityHandler(
 
         // 4. Activation is complete: record it for the activation limits.
         val recordedActivation = com.wingedsheep.engine.core.recordPermanentActivation(
-            recordActivation(rawPayment.state, activation), action.playerId, sourceSnapshot
+            recordActivation(rawPayment.state, activation), action.playerId, sourceSnapshot,
+            tappedForMana = activation.ability.isManaAbility && activation.effectiveCost.hasTapCost()
         )
         // Choosing the modes of a modal ability is facing a dilemma.
         val (recorded, dilemmaEvents) = if (modal != null) {

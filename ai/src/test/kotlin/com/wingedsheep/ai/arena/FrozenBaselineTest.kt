@@ -189,7 +189,12 @@ class FrozenBaselineTest : FunSpec({
          * `", costLeg=null, askCostLeg=false"` stripped from the recorded action text, this branch
          * reproduces the previous golden `b5383a6dae1475c8` exactly. Seat 1 still wins on turn 20
          * at life -8 / 16.
+         *
+         * Re-blessed 2026-12-22 for flash with a delayed sacrifice adding `CastSpell.useFlashSacrifice`.
+         * **`LEGACY_V0` did not move.** With `", useFlashSacrifice=null"` stripped from the recorded
+         * action text, this branch reproduces the previous golden `07be5628f897f558` exactly. Seat 1
+         * still wins on turn 20 at life -8 / 16.
          */
-        private const val GOLDEN_HASH = "07be5628f897f558"
+        private const val GOLDEN_HASH = "fbdeea9215ae7fa4"
     }
 }

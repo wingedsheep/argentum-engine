@@ -52,7 +52,7 @@ val RallyTheAncestors = card("Rally the Ancestors") {
                     effect = Effects.Pipeline {
                         move(returned, CardDestination.ToZone(Zone.EXILE))
                     },
-                    carryCollections = listOf(returned.key),
+                    carry = listOf(returned),
                 ))
             }
         }

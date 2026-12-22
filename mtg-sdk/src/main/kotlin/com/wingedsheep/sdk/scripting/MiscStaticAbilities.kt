@@ -1342,9 +1342,13 @@ data object PreventCycling : StaticAbility {
 data class PreventActivatedAbilities(
     val filter: GameObjectFilter,
     val abilities: ActivatedAbilityScope = ActivatedAbilityScope.ALL,
-    val anyZone: Boolean = false
+    val anyZone: Boolean = false,
+    /** Only activations with the source's own {T} symbol in their costs. */
+    val tapSymbolOnly: Boolean = false
 ) : StaticAbility {
-    override val description: String = when (abilities) {
+    override val description: String = if (tapSymbolOnly) {
+        "${abilities.phrase.replaceFirstChar { it.uppercase() }} of ${filter.description} with {T} in their costs can't be activated"
+    } else when (abilities) {
         ActivatedAbilityScope.ALL -> "Activated abilities of ${filter.description} can't be activated"
         ActivatedAbilityScope.NON_MANA ->
             "Activated abilities of ${filter.description} can't be activated unless they're mana abilities"

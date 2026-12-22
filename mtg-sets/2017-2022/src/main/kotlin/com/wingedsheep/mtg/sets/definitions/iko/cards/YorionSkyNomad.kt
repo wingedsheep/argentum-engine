@@ -61,7 +61,7 @@ val YorionSkyNomad = card("Yorion, Sky Nomad") {
                 effect = Effects.Pipeline {
                     move(exiled, CardDestination.ToZone(Zone.BATTLEFIELD), underOwnersControl = true)
                 },
-                carryCollections = listOf(exiled.key),
+                carry = listOf(exiled),
             ))
         }
     }

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.handlers.actions.ability.hasTapCost
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.ComponentContainer
@@ -158,7 +159,13 @@ class ActivatedAbilityEnumerator(
             // Apply text-changing effects to ability costs and targets
             val textReplacement = TextChanges.merge(context.globalTextChanges, container.get<TextReplacementComponent>())
 
+            // "Activated abilities with {T} in their costs can't be activated" (Katabatic Winds). A
+            // loyalty ability's cost is its loyalty symbol, so the ordinary kind is the only one to ask.
+            val tapAbilitiesPrevented by lazy(LazyThreadSafetyMode.NONE) {
+                context.castPermissionUtils.isActivationPrevented(state, entityId, hasTapSymbol = true)
+            }
             for (ability in nonManaAbilities) {
+                if (ability.cost.hasTapCost() && tapAbilitiesPrevented) continue
                 if (if (ability.isPlaneswalkerAbility) loyaltyPrevented else nonLoyaltyPrevented) continue
                 // Sorcery-speed abilities: skip during non-main phases / opponent's turn.
                 // Equip abilities are exempt while the controller has an active instant-speed-equip
@@ -1560,7 +1567,11 @@ class ActivatedAbilityEnumerator(
 
             val textReplacement = TextChanges.merge(context.globalTextChanges, container.get<TextReplacementComponent>())
 
+            val tapAbilitiesPrevented by lazy(LazyThreadSafetyMode.NONE) {
+                context.castPermissionUtils.isActivationPrevented(state, entityId, hasTapSymbol = true)
+            }
             for (ability in anyPlayerAbilities) {
+                if (ability.cost.hasTapCost() && tapAbilitiesPrevented) continue
                 if (ability.effect is ModalEffect) {
                     val picker = com.wingedsheep.engine.handlers.actions.ability.ActivationModalChoices(
                         com.wingedsheep.engine.handlers.TargetFinder(context.predicateEvaluator), context.conditionEvaluator)

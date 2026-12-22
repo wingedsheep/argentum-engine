@@ -36,5 +36,7 @@ val Impulse = card("Impulse") {
         artist = "Bryan Talbot"
         flavorText = "\"Controlling time ensures you need never look impulsive again.\"\n—Teferi"
         imageUri = "https://cards.scryfall.io/normal/front/9/d/9d710a97-062f-4773-b6c6-8aeddeb3b6e8.jpg?1783947000"
+        ruling("2004-10-04", "This is not a draw.")
+        ruling("2004-10-04", "Due to errata, you no longer shuffle your library.")
     }
 }

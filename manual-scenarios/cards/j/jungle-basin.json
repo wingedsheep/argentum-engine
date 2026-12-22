@@ -1,0 +1,39 @@
+{
+  "player1Name": "Alice",
+  "player2Name": "Bob",
+  "player1": {
+    "hand": [
+      "Jungle Basin"
+    ],
+    "battlefield": [
+      {
+        "name": "Tropical Island"
+      },
+      {
+        "name": "Forest",
+        "tapped": true
+      }
+    ],
+    "library": [
+      "Island",
+      "Forest"
+    ],
+    "lifeTotal": 20
+  },
+  "player2": {
+    "hand": [],
+    "battlefield": [
+      {
+        "name": "Forest"
+      }
+    ],
+    "library": [
+      "Forest",
+      "Forest"
+    ],
+    "lifeTotal": 20
+  },
+  "phase": "PRECOMBAT_MAIN",
+  "activePlayer": 1,
+  "priorityPlayer": 1
+}

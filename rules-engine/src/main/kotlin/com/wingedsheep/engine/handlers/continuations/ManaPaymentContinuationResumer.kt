@@ -717,6 +717,9 @@ class ManaPaymentContinuationResumer(
                 state, spellEntityId, grantFreeCast = false, controllerId = controllerId,
                 counteringSourceId = counteringSourceId
             )
+            CounterDestination.Battlefield -> services.spellCounterer.counterSpellToBattlefield(
+                state, spellEntityId, controllerId, counteringSourceId, services.effectExecutorRegistry::execute
+            )
             CounterDestination.Hand -> services.stackResolver.counterSpellToHand(
                 state, spellEntityId, countererId = controllerId, counteringSourceId = counteringSourceId
             )

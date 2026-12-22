@@ -272,6 +272,22 @@ object SetArchetypes {
                     creatureTypes = listOf("Elemental", "Shaman")),
             )
         ),
+        "VIS" to SetSynergies(
+            setCode = "VIS",
+            setName = "Visions",
+            archetypes = listOf(
+                Archetype("Vigilant Fliers", listOf(Color.WHITE, Color.BLUE),
+                    "Tempest Drake attacks in the air and stays back to block. Use Jamuraan Lion and Man-o'-War to clear the way for your smaller fliers."),
+                Archetype("Spell Tax", listOf(Color.BLUE, Color.BLACK),
+                    "Mundungu makes tapping out risky. Use Undo to return two creatures, then keep Mundungu untapped to counter one as your opponent tries to rebuild."),
+                Archetype("Land Denial", listOf(Color.BLACK, Color.RED),
+                    "Open with Fallen Askari and Suq'Ata Lancer, then trade spare lands with Army Ants to keep expensive blockers off the table. Save Fireblast to finish the race."),
+                Archetype("Stampede", listOf(Color.RED, Color.GREEN),
+                    "Curve River Boa into larger attackers. Once blockers are declared, Simoon lets smaller attackers trade up and can clear several blockers at once."),
+                Archetype("Creature Combat", listOf(Color.GREEN, Color.WHITE),
+                    "Attack with Scalebane's Elite, then return a tapped Forest with Quirion Ranger to untap it for defence. The Ranger can also let Jamuraan Lion stop a second blocker."),
+            )
+        ),
         "FUT" to SetSynergies(
             setCode = "FUT",
             setName = "Future Sight",

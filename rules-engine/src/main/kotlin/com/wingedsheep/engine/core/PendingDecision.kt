@@ -946,11 +946,12 @@ data class SelectManaSourcesDecision(
     val phyrexianLifePayable: Boolean = false,
 ) : PendingDecision {
     /**
-     * Whether `autoPay = true` can pay this: the solver found sources, or the whole cost goes to
-     * life (Norn's Annex's {W/P} with no white source), which leaves no sources to suggest.
+     * Whether `autoPay = true` can pay this: the solver found sources, the whole cost goes to
+     * life (Norn's Annex's {W/P} with no white source), which leaves no sources to suggest, or no
+     * mana is owed at all (Heat Wave's life-only block tax).
      */
     val autoPayable: Boolean
-        get() = autoPaySuggestion.isNotEmpty() || suggestedPhyrexianLifePayments.isNotEmpty()
+        get() = autoPaySuggestion.isNotEmpty() || suggestedPhyrexianLifePayments.isNotEmpty() || requiredCost.isEmpty()
 }
 
 /**

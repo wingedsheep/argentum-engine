@@ -761,23 +761,45 @@ data class CantAttackOrBlockUnlessPay(
  * [com.wingedsheep.sdk.dsl.Conditions.SourceIsAttacking] ("As long as this creature is attacking, …").
  * When null (the default) the tax is always active.
  *
+ * With [attackers] set, the tax is about blocking *those* creatures: a player blocking at least one
+ * of them pays for each blocking creature they control (Heat Wave — "can't block creatures you
+ * control unless their controller pays 1 life for each blocking creature they control").
+ *
  * @property amountPerBlocker Generic mana to pay per blocking creature.
+ * @property lifePerBlocker Life to pay per blocking creature.
+ * @property attackers Which blocked creatures the tax is about, relative to the source's
+ *   controller; null = blocking anything.
  * @property condition Optional gate on the source's state; tax is inactive when it fails.
  */
 @SerialName("BlockTax")
 @Serializable
 data class BlockTax(
-    val amountPerBlocker: DynamicAmount,
+    val amountPerBlocker: DynamicAmount = DynamicAmount.Fixed(0),
     val condition: Condition? = null,
+    val lifePerBlocker: Int = 0,
+    val attackers: GroupFilter? = null,
 ) : StaticAbility {
     override val description: String = buildString {
         if (condition != null) append("As long as ${condition.description}, ")
-        append("creatures can't block unless their controller pays {${amountPerBlocker.description}} for each ")
-        append(if (condition != null) "of those creatures" else "creature they control that's blocking")
+        append("creatures can't block ")
+        if (attackers != null) append("${attackers.description.replaceFirstChar { it.lowercase() }} ")
+        append("unless their controller pays ")
+        append(listOfNotNull(
+            "{${amountPerBlocker.description}}".takeIf { amountPerBlocker != DynamicAmount.Fixed(0) },
+            "$lifePerBlocker life".takeIf { lifePerBlocker > 0 },
+        ).joinToString(" and "))
+        append(" for each ")
+        append(when {
+            attackers != null -> "blocking creature they control"
+            condition != null -> "of those creatures"
+            else -> "creature they control that's blocking"
+        })
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newCondition = condition?.applyTextReplacement(replacer)
-        return if (newCondition !== condition) copy(condition = newCondition) else this
+        val newAttackers = attackers?.applyTextReplacement(replacer)
+        return if (newCondition === condition && newAttackers === attackers) this
+        else copy(condition = newCondition, attackers = newAttackers)
     }
 }
 
