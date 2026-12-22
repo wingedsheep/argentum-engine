@@ -1,0 +1,1 @@
+- #5342 The AI no longer counts a card that returns the creature that just died (Lim-Dûl the Necromancer, Necroskitter) as a reason to fill its own graveyard.

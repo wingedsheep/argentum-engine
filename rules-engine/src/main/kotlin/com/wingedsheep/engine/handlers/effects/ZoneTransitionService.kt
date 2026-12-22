@@ -1652,7 +1652,14 @@ class ZoneTransitionService(
             }
         }
         newState = newState.addToZone(destZoneKey, entityId)
-        if (!options.faceDown) options.entersWith?.let {
+        if (!options.faceDown) options.entersWith?.takeIf {
+            // Judged against the board before this entry: cards entering in the same instruction
+            // don't affect each other's gate.
+            it.onlyIf == null || EntryCharacteristics.riderApplies(
+                EntersWithReplacements.prospectiveEntryView(
+                    newState, entityId, options.entryCounterReplacementState ?: stateBefore),
+                entityId, destControllerId, it, cardRegistry, predicateEvaluator)
+        }?.let {
             newState = com.wingedsheep.engine.handlers.effects.zones.CharacteristicsEntry
                 .apply(newState, entityId, destControllerId, it)
         }

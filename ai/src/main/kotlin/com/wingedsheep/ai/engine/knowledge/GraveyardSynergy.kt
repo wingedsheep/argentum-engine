@@ -111,6 +111,9 @@ object GraveyardSynergy {
     private class Walk {
         private val seen = IdentityHashMap<Any, Unit>()
 
+        /** Inside a dies trigger, where the triggering entity is the card that just died. */
+        private var returnsTheDeadCard = false
+
         fun visit(node: Any?): Boolean {
             if (node == null || node is String || node is Number || node is Boolean || node is Char) return false
             if (node is Keyword) return node in GRAVEYARD_KEYWORDS
@@ -153,6 +156,21 @@ object GraveyardSynergy {
             ) {
                 return visitFields(node.copy(activeZones = setOf(Zone.BATTLEFIELD)))
             }
+            // "Whenever a creature an opponent controls dies, … return that card to the battlefield"
+            // (Lim-Dûl the Necromancer): the death supplies the very card that comes back, so a
+            // stocked graveyard adds nothing. A trigger watching cards arrive from anywhere is
+            // still read: a mill feeds it.
+            if (node is com.wingedsheep.sdk.scripting.TriggeredAbility && !returnsTheDeadCard &&
+                (node.trigger as? EventPattern.ZoneChangeEvent)?.let {
+                    it.from == Zone.BATTLEFIELD && it.to == Zone.GRAVEYARD
+                } == true
+            ) {
+                returnsTheDeadCard = true
+                return visitFields(node).also { returnsTheDeadCard = false }
+            }
+            if (returnsTheDeadCard && node is MoveToZoneEffect && node.target == EffectTarget.TriggeringEntity &&
+                node.fromZone == Zone.GRAVEYARD
+            ) return false
             // "Shuffle your graveyard into your library" (Feldon's Cane, the Eldrazi titans'
             // trigger): a refill that staves off decking, not a graveyard put to use — whatever
             // else the same composite does is still read.

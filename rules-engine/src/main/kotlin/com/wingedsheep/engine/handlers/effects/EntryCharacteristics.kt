@@ -1,9 +1,11 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.copy.EffectCopyEntry
 import com.wingedsheep.engine.handlers.effects.copy.EntryCopyChoice
 import com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy
+import com.wingedsheep.engine.handlers.effects.zones.CharacteristicsEntry
 import com.wingedsheep.engine.mechanics.layers.ContinuousEffectSourceComponent
 import com.wingedsheep.engine.mechanics.layers.Modification
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
@@ -14,6 +16,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 
 /**
  * An object's characteristics as it would exist on the battlefield — what a replacement effect on
@@ -37,7 +40,7 @@ object EntryCharacteristics {
         faceDown: Boolean,
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator,
-        entersWith: com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics? = null,
+        entersWith: EntersWithCharacteristics? = null,
     ): Boolean {
         // A face-down permanent is a 2/2 creature with no other characteristics (CR 708.2a).
         if (faceDown) return true
@@ -58,26 +61,63 @@ object EntryCharacteristics {
         entryCopy: EntryCopyChoice?,
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator,
-        entersWith: com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics? = null,
+        entersWith: EntersWithCharacteristics? = null,
     ): com.wingedsheep.engine.mechanics.layers.ProjectedState? {
         val choice = GrantedEntryCopy.find(state, entityId, predicateEvaluator, controllerId)?.chosen(entryCopy) ?: entryCopy
-        var scratch = choice?.takeIf { it.copiedCard != null }
+        val scratch = choice?.takeIf { it.copiedCard != null }
             ?.let { EffectCopyEntry.apply(state, entityId, it) } ?: state
         val container = scratch.getEntity(entityId) ?: return null
         val controller = controllerId
             ?: container.get<ControllerComponent>()?.playerId
             ?: container.get<CardComponent>()?.ownerId
             ?: return null
+        return asEntering(scratch, entityId, controller, cardRegistry, predicateEvaluator, entersWith).projectedState
+    }
+
+    /**
+     * A scratch [state] in which [entityId], as it is now (any entry copy already applied), has
+     * entered under [controllerId]: standing on the battlefield, its own static abilities installed,
+     * the effect's [entersWith] rider and the printed "enters as" replacements applied. Read-only.
+     */
+    fun asEntering(
+        state: GameState,
+        entityId: EntityId,
+        controllerId: EntityId,
+        cardRegistry: CardRegistry,
+        predicateEvaluator: PredicateEvaluator,
+        entersWith: EntersWithCharacteristics? = null,
+    ): GameState {
         val statics = StaticAbilityHandler(cardRegistry)
-        scratch = standingOnBattlefield(scratch, entityId, controller)
-            .updateEntity(entityId) { statics.addContinuousEffectComponent(it.with(ControllerComponent(controller))) }
+        var scratch = standingOnBattlefield(state, entityId, controllerId)
+            .updateEntity(entityId) { statics.addContinuousEffectComponent(it.with(ControllerComponent(controllerId))) }
         // The effect's own "enters as a … creature" rider (Dance of the Manse) is part of how it enters.
-        entersWith?.let {
-            scratch = com.wingedsheep.engine.handlers.effects.zones.CharacteristicsEntry.apply(scratch, entityId, controller, it)
+        if (entersWith != null && riderApplies(state, entityId, controllerId, entersWith, cardRegistry, predicateEvaluator)) {
+            scratch = CharacteristicsEntry.apply(scratch, entityId, controllerId, entersWith)
         }
         // So are the printed "enters as a … in addition to its other types" replacements (EntersAs).
-        scratch = EntersWithReplacements.applyEntersAsToScratch(scratch, entityId, controller, cardRegistry, predicateEvaluator)
-        return scratch.projectedState
+        return EntersWithReplacements.applyEntersAsToScratch(scratch, entityId, controllerId, cardRegistry, predicateEvaluator)
+    }
+
+    /**
+     * Whether [entersWith]'s `onlyIf` lets it apply to [entityId] entering under [controllerId] —
+     * "if it's a creature, it's a Zombie …" (Lim-Dûl the Necromancer) — read off the entrant without
+     * the rider. The previews and the real entry both ask here, so they can't disagree. Ungated
+     * riders cost nothing.
+     */
+    fun riderApplies(
+        state: GameState,
+        entityId: EntityId,
+        controllerId: EntityId,
+        entersWith: EntersWithCharacteristics,
+        cardRegistry: CardRegistry,
+        predicateEvaluator: PredicateEvaluator,
+    ): Boolean {
+        val gate = entersWith.onlyIf ?: return true
+        val entered = asEntering(state, entityId, controllerId, cardRegistry, predicateEvaluator)
+        return predicateEvaluator.matches(
+            entered, entered.projectedState, entityId, gate,
+            PredicateContext(controllerId = controllerId, sourceId = entityId)
+        )
     }
 
     /**

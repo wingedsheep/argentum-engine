@@ -5,6 +5,7 @@ import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -13,12 +14,16 @@ import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GrantCardType
 import com.wingedsheep.sdk.scripting.PermanentsEnterTapped
+import com.wingedsheep.sdk.scripting.RemoveCardType
 import com.wingedsheep.sdk.scripting.RedirectZoneChange
+import com.wingedsheep.sdk.scripting.SetBasePowerToughnessStatic
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
 import com.wingedsheep.sdk.scripting.EventPattern
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
@@ -133,8 +138,64 @@ class EntersWithCharacteristicsTest : FunSpec({
         }
     }
 
+    // "If it's a creature, it's a Zombie in addition to its other creature types."
+    val zombieIfCreature = EntersWithCharacteristics.adding(Subtype.ZOMBIE, onlyIf = GameObjectFilter.Creature)
+    val gatedReanimate = card("Test Entry Gated Reanimate") {
+        manaCost = "{0}"
+        typeLine = "Sorcery"
+        spell {
+            val t = target(TargetFilter(GameObjectFilter.Any.ownedByYou(), zone = Zone.GRAVEYARD))
+            effect = Effects.PutOntoBattlefieldFromGraveyard(t, entersWith = zombieIfCreature)
+        }
+    }
+    val gatedMassReturn = card("Test Entry Gated Mass Return") {
+        manaCost = "{0}"
+        typeLine = "Sorcery"
+        spell {
+            effect = Effects.Pipeline {
+                move(
+                    gather(CardSource.FromZone(Zone.GRAVEYARD, filter = GameObjectFilter.Artifact or GameObjectFilter.Enchantment)),
+                    CardDestination.ToZone(Zone.BATTLEFIELD),
+                    entersWith = zombieIfCreature,
+                )
+            }
+        }
+    }
+    // Only an artifact comes back as a creature.
+    val animateArtifacts = card("Test Entry Animate Artifacts") {
+        manaCost = "{0}"
+        typeLine = "Sorcery"
+        spell {
+            val t = target(TargetFilter(GameObjectFilter.Any.ownedByYou(), zone = Zone.GRAVEYARD))
+            effect = Effects.PutOntoBattlefieldFromGraveyard(t, entersWith = elemental.copy(onlyIf = GameObjectFilter.Artifact))
+        }
+    }
+    val march = card("Test Entry March") {
+        manaCost = "{3}{U}"
+        typeLine = "Enchantment"
+        staticAbility {
+            ability = GrantCardType(
+                cardType = "CREATURE",
+                filter = GroupFilter(GameObjectFilter.Artifact),
+            )
+        }
+        staticAbility {
+            ability = SetBasePowerToughnessStatic(3, 3, GroupFilter(GameObjectFilter.Artifact))
+        }
+    }
+    val dormantGod = card("Test Entry Dormant God") {
+        manaCost = "{3}{W}"
+        typeLine = "Enchantment Creature — God"
+        power = 5
+        toughness = 6
+        staticAbility {
+            ability = RemoveCardType("CREATURE", GroupFilter.source())
+        }
+    }
+
     fun driver(): GameTestDriver = GameTestDriver().also {
-        it.registerCards(TestCards.all + listOf(relic, idol, reanimate, massReturn, watcher, creaturesEnterTapped, shrink, plainReanimate, shatter, pump, priest))
+        it.registerCards(TestCards.all + listOf(relic, idol, reanimate, massReturn, watcher, creaturesEnterTapped, shrink, plainReanimate, shatter, pump, priest,
+            gatedReanimate, gatedMassReturn, animateArtifacts, march, dormantGod))
         it.initMirrorMatch(Deck.of("Forest" to 40), skipMulligans = true)
         it.passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -235,5 +296,67 @@ class EntersWithCharacteristicsTest : FunSpec({
         d.cast(massReturn.name)
         d.getExile(p) shouldContain idolId
         (idolId in d.state.getBattlefield()) shouldBe false
+    }
+
+    fun GameTestDriver.isZombie(id: EntityId): Boolean {
+        (id in state.getBattlefield()) shouldBe true
+        return state.projectedState.hasSubtype(id, "Zombie")
+    }
+
+    test("onlyIf: a creature card takes the gated characteristics, a noncreature card enters without them") {
+        val d = driver()
+        val p = d.activePlayer!!
+        val bear = d.putCardInGraveyard(p, "Grizzly Bears")
+        val relicId = d.putCardInGraveyard(p, relic.name)
+
+        d.cast(gatedReanimate.name, listOf(bear))
+        d.cast(gatedReanimate.name, listOf(relicId))
+
+        d.isZombie(bear) shouldBe true
+        d.state.projectedState.getSubtypes(bear) shouldContain "Bear"
+        d.isZombie(relicId) shouldBe false
+    }
+
+    test("onlyIf reads the card as it would exist on the battlefield (CR 614.12)") {
+        val d = driver()
+        val p = d.activePlayer!!
+        // Its own static ability keeps the God from being a creature, though its printed type says so.
+        val god = d.putCardInGraveyard(p, dormantGod.name)
+        d.cast(gatedReanimate.name, listOf(god))
+        d.isZombie(god) shouldBe false
+
+        // An effect already on the battlefield makes the artifact a creature as it enters.
+        d.putPermanentOnBattlefield(p, march.name)
+        val relicId = d.putCardInGraveyard(p, relic.name)
+        d.cast(gatedReanimate.name, listOf(relicId))
+        d.isZombie(relicId) shouldBe true
+    }
+
+    test("onlyIf isn't influenced by a permanent entering at the same time") {
+        val d = driver()
+        val p = d.activePlayer!!
+        val marchId = d.putCardInGraveyard(p, march.name)
+        val relicId = d.putCardInGraveyard(p, relic.name)
+
+        d.cast(gatedMassReturn.name)
+
+        (marchId in d.state.getBattlefield()) shouldBe true
+        d.state.projectedState.isCreature(relicId) shouldBe true
+        d.isZombie(relicId) shouldBe false
+    }
+
+    test("a redirect judges the entrant with the gated characteristics only when the gate passes") {
+        val d = driver()
+        val p = d.activePlayer!!
+        d.putCreatureOnBattlefield(p, priest.name)
+        val relicId = d.putCardInGraveyard(p, relic.name)
+        val idolId = d.putCardInGraveyard(p, idol.name)
+
+        d.cast(animateArtifacts.name, listOf(relicId))
+        d.cast(animateArtifacts.name, listOf(idolId))
+
+        d.getExile(p) shouldContain relicId
+        (idolId in d.state.getBattlefield()) shouldBe true
+        d.state.projectedState.isCreature(idolId) shouldBe false
     }
 })
