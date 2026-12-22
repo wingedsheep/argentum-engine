@@ -3,7 +3,6 @@ package com.wingedsheep.ai.engine
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.legalactions.LegalActionEnumerator
 import com.wingedsheep.engine.support.ScenarioTestBase
-import io.kotest.assertions.withClue
 import io.kotest.matchers.ints.shouldBeGreaterThanOrEqual
 import io.kotest.matchers.shouldBe
 
@@ -26,8 +25,8 @@ class InfernalHarvestAiTest : ScenarioTestBase() {
 
             val x = cast.xValue ?: 0
             x shouldBeGreaterThanOrEqual 1
-            val returned = cast.additionalCostPayment!!.let { it.bouncedPermanents + it.variableCostPermanents }
-            withClue("$cast") { returned.size shouldBe x }
+            val returned = cast.additionalCostPayment!!.bouncedPermanents
+            returned.size shouldBe x
             returned.all { it in game.findPermanents("Swamp") } shouldBe true
             game.execute(cast).error shouldBe null
         }

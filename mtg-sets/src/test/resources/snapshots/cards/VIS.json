@@ -1118,16 +1118,12 @@
                                 "cost": {
                                     "type": "PayDynamicManaCost",
                                     "amount": {
-                                        "type": "Multiply",
-                                        "amount": {
-                                            "type": "EntityProperty",
-                                            "entity": "Self",
-                                            "numericProperty": {
-                                                "type": "CounterCount",
-                                                "counterType": "AGE"
-                                            }
-                                        },
-                                        "multiplier": 1
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
                                     }
                                 }
                             },
@@ -2220,16 +2216,12 @@
                                 "cost": {
                                     "type": "PayDynamicManaCost",
                                     "amount": {
-                                        "type": "Multiply",
-                                        "amount": {
-                                            "type": "EntityProperty",
-                                            "entity": "Self",
-                                            "numericProperty": {
-                                                "type": "CounterCount",
-                                                "counterType": "AGE"
-                                            }
-                                        },
-                                        "multiplier": 1
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
                                     }
                                 }
                             },
@@ -4216,18 +4208,14 @@
                                 "cost": {
                                     "type": "PayDynamicManaCost",
                                     "amount": {
-                                        "type": "Multiply",
-                                        "amount": {
-                                            "type": "EntityProperty",
-                                            "entity": "Self",
-                                            "numericProperty": {
-                                                "type": "CounterCount",
-                                                "counterType": "AGE"
-                                            }
-                                        },
-                                        "multiplier": 1
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
                                     },
-                                    "color": "RED"
+                                    "costPerUnit": "{R}"
                                 }
                             },
                             "then": {
@@ -4269,11 +4257,10 @@
             },
             {
                 "type": "BlockTax",
-                "amountPerBlocker": {
-                    "type": "Fixed",
-                    "amount": 0
-                },
-                "lifePerBlocker": 1
+                "lifePerBlocker": 1,
+                "attackers": {
+                    "baseFilter": "creature ctrl:you"
+                }
             }
         ]
     },
@@ -4358,24 +4345,25 @@
                 "type": "BoundVariable",
                 "name": "t0"
             },
-            "sourceFilter": {
-                "type": "PreventFromChosen",
-                "reactTo": {
-                    "cardPredicates": [
-                        {
-                            "type": "HasColor",
-                            "color": "RED"
-                        }
-                    ]
-                }
-            },
+            "sourceFilter": "PreventFromChosen",
             "onPrevented": {
-                "type": "DealDamage",
-                "amount": {
-                    "type": "ContextProperty",
-                    "key": "PREVENTED_DAMAGE_AMOUNT"
+                "type": "Gated",
+                "gate": {
+                    "type": "Gate.WhenCondition",
+                    "condition": {
+                        "type": "EntityMatches",
+                        "entity": "DamageSource",
+                        "filter": "red"
+                    }
                 },
-                "target": "ControllerOfDamageSource"
+                "then": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "ContextProperty",
+                        "key": "PREVENTED_DAMAGE_AMOUNT"
+                    },
+                    "target": "ControllerOfDamageSource"
+                }
             },
             "nextInstanceOnly": true
         },
@@ -4894,16 +4882,12 @@
                                 "cost": {
                                     "type": "PayDynamicManaCost",
                                     "amount": {
-                                        "type": "Multiply",
-                                        "amount": {
-                                            "type": "EntityProperty",
-                                            "entity": "Self",
-                                            "numericProperty": {
-                                                "type": "CounterCount",
-                                                "counterType": "AGE"
-                                            }
-                                        },
-                                        "multiplier": 1
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
                                     }
                                 }
                             },
@@ -7005,13 +6989,24 @@
     "oracleText": "This turn and next turn, creatures can't attack, and players and permanents can't be the targets of spells or activated abilities.",
     "script": {
         "spellEffect": {
-            "type": "RestrictActions",
-            "restrictions": [
-                "ATTACK",
-                "SPELL_TARGETS",
-                "ACTIVATED_ABILITY_TARGETS"
-            ],
-            "turns": 2
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "CantAttackGroup",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "duration": "EndOfNextTurn"
+                },
+                {
+                    "type": "ProhibitTargeting",
+                    "kinds": [
+                        "SPELLS",
+                        "ACTIVATED_ABILITIES"
+                    ],
+                    "duration": "EndOfNextTurn"
+                }
+            ]
         }
     },
     "metadata": {
@@ -9675,7 +9670,7 @@
     "script": {
         "spellEffect": {
             "type": "PerformPhasing",
-            "cardType": "CREATURE"
+            "filter": "creature"
         }
     },
     "metadata": {
@@ -10800,7 +10795,11 @@
                                     "destination": "Graveyard",
                                     "fromZone": "Library"
                                 },
-                                "descriptionOverride": "Pay 2 life to put this card into its owner's graveyard?"
+                                "descriptionOverride": "Pay 2 life to put this card into its owner's graveyard?",
+                                "subject": {
+                                    "type": "PipelineTarget",
+                                    "collectionName": "gathered0"
+                                }
                             },
                             "filter": "nonland"
                         }
