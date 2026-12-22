@@ -108,6 +108,8 @@ class StateProjector {
         // Apply Layer 3 text-changing effects (TextReplacementComponent)
         applyTextReplacements(state, projectedValues)
 
+        val permanents = projectedValues.size
+
         // Collect all active continuous effects
         val effects = collectContinuousEffects(state, projectedValues) +
             com.wingedsheep.engine.mechanics.BestowCasts.effects(state)
@@ -586,7 +588,10 @@ class StateProjector {
             finalValues,
             crossZoneGrants,
             collectCrossZoneCardTypes(state, sortedEffects, projectedValues, finalValues),
-            collectOffBattlefieldColors(state, sortedEffects, projectedValues, finalValues)
+            collectOffBattlefieldColors(state, sortedEffects, projectedValues, finalValues),
+            // An effect on something that isn't a permanent added an entry for it.
+            readsOnlyPermanents = projectedValues.size == permanents && dynamicStatEntities.isEmpty() &&
+                regrant == null && ProjectionReuse.readsOnlyPermanents(state, sortedEffects)
         )
     }
 

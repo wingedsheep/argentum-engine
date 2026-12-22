@@ -52,6 +52,19 @@ internal class ComponentMap private constructor(
         )
     }
 
+    /** Whether this and [other] hold the very same components, disregarding those of the [ignored] types. */
+    fun sameExcept(other: ComponentMap, ignored: Set<Class<*>>): Boolean =
+        holdsAllOf(other, ignored) && (types === other.types || other.holdsAllOf(this, ignored))
+
+    private fun holdsAllOf(other: ComponentMap, ignored: Set<Class<*>>): Boolean {
+        for (at in other.types.indices) {
+            val type = other.types[at]
+            val here = if (at < types.size && types[at] === type) components[at] else find(type)
+            if (here !== other.components[at] && type !in ignored) return false
+        }
+        return true
+    }
+
     private fun positionOf(type: Class<*>): Int {
         for (at in types.indices) if (types[at] === type) return at
         return -1

@@ -210,7 +210,7 @@ class OffBattlefieldColorRule(
  * The full projected game state.
  */
 class ProjectedState(
-    private val baseState: GameState,
+    internal val baseState: GameState,
     projectedValues: Map<EntityId, ProjectedValues>,
     /**
      * Active cross-zone "is the chosen type" grants (Conspiracy / Leyline of Transformation).
@@ -232,9 +232,15 @@ class ProjectedState(
      * layer order; empty for virtually every game state. Read lazily per object, so
      * a spell mid-resolution (popped off the stack list, still a spell) is reached too.
      */
-    val offBattlefieldColorRules: List<OffBattlefieldColorRule> = emptyList()
+    val offBattlefieldColorRules: List<OffBattlefieldColorRule> = emptyList(),
+    /** See [ProjectionReuse.readsOnlyPermanents]. */
+    internal val readsOnlyPermanents: Boolean = false
 ) {
     private val projectedValues: ProjectedValuesMap = ProjectedValuesMap.of(projectedValues)
+
+    /** This projection as that of [state], for which [ProjectionReuse] has found it still holds. */
+    internal fun carriedTo(state: GameState): ProjectedState =
+        ProjectedState(state, projectedValues, readsOnlyPermanents = true).also { it.battlefieldByController = battlefieldByController }
 
     /**
      * The colors of any object, in any zone: its projected colors on the battlefield, else the

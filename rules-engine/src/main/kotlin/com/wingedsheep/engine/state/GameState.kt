@@ -26,7 +26,7 @@ import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
-import com.wingedsheep.engine.mechanics.layers.StateProjector
+import com.wingedsheep.engine.mechanics.layers.ProjectionReuse
 import com.wingedsheep.engine.replacement.ReplacementEffectIdentity
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.model.GameRng
@@ -713,7 +713,7 @@ data class GameState(
      */
     val projectedState: ProjectedState
         get() = cachedProjection ?: synchronized(this) {
-            cachedProjection ?: StateProjector().project(this).also { cachedProjection = it }
+            cachedProjection ?: ProjectionReuse.projectionOf(this).also { cachedProjection = it }
         }
 
     // The caches in this class are plain fields rather than `by lazy`: most states are intermediate
