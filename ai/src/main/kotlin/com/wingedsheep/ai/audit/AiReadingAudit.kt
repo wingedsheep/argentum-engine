@@ -5,6 +5,8 @@ import com.wingedsheep.sdk.scripting.effects.TapUntapCollectionEffect
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
 import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
 import com.wingedsheep.sdk.scripting.effects.PerformPhasingEffect
+import com.wingedsheep.sdk.scripting.effects.ReplaceNextDrawWithEffect
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.ai.engine.knowledge.AmountSign
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.SelfAnimation
@@ -863,7 +865,9 @@ object AiReadingAudit {
         val tags = CardIntentAnalyzer.analyzeEffect(root, reqs, turnAhead = turnAhead, ownPile = ownPile, pileCast = pileCast, source = source, opposingTriggeringEntity = opposingTriggeringEntity).tags
         // Card selection alone doesn't read an ability: scry is a rider on half the cards that
         // carry it, so a scry beside an unread payoff must not hide that payoff from the audit.
-        if ((tags - IntentTag.CARD_SELECTION).isNotEmpty()) {
+        if ((tags - IntentTag.CARD_SELECTION).isNotEmpty() ||
+            (root is ReplaceNextDrawWithEffect && IntentTag.CARD_SELECTION in tags)
+        ) {
             sink += Finding(Check.INTENT, read = true, reason = "knows what it's for: ${tags.sorted().joinToString(", ", transform = ::tagPhrase)}")
             return
         }
@@ -874,7 +878,7 @@ object AiReadingAudit {
         // it at end step") needs no intent, like a gate's cost: EffectWalker.firedLeaves drops it.
         val leaves = fired(EffectWalker.payoffLeaves(root))
         val blight = ownBlightStages(leaves)
-        val quiet = quietLoopStages(leaves)
+        val quiet = quietLoopStages(leaves) + ownPhasingStages(leaves)
         // "Attach all Auras enchanting target permanent to …" (Glamer Spinners): the gather of what
         // hangs off the target is only the collection the re-host below moves, which needs no intent.
         val rehosted = leaves.mapNotNullTo(HashSet()) { (it as? AttachToChosenHostEffect)?.from }
@@ -1271,6 +1275,9 @@ object AiReadingAudit {
     }
 
     private fun needsNoIntent(leaf: Effect): Boolean {
+        // Self-imposed combat and untap drawbacks change the simulated body directly.
+        if (leaf is RemoveKeywordEffect && leaf.target == EffectTarget.Self && leaf.keyword == Keyword.FLYING.name) return true
+        if (leaf is GrantKeywordEffect && leaf.target == EffectTarget.Self && leaf.keyword == AbilityFlag.DOESNT_UNTAP.name) return true
         // "Shuffle your library" on its own (Madblind Mountain, the Shadowmoor "-blind" lands) only
         // randomizes the controller's own draws — no target, nothing to answer, nothing to hold.
         // Inside a pipeline it is plumbing, and the gather and move around it still name the pipeline.
@@ -1752,6 +1759,19 @@ object AiReadingAudit {
         return usedGathers + usedPicks + counters
     }
 
+    private fun ownPhasingStages(leaves: List<Effect>): List<Effect> {
+        // Taniwha phasing out our own lands is a mandatory drawback, not a tapper
+        // or protection for a chosen target. Only exempt the gather and its own consumer.
+        val own = leaves.filterIsInstance<GatherCardsEffect>().filter {
+            val source = it.source as? CardSource.BattlefieldMatching
+            source?.group?.baseFilter?.controllerPredicate == ControllerPredicate.ControlledByYou
+        }
+        val phase = leaves.filterIsInstance<PhaseOutEffect>().filter { effect ->
+            own.any { it.storeAs == effect.collectionName }
+        }
+        return phase + own.filter { gather -> phase.any { it.collectionName == gather.storeAs } }
+    }
+
     /**
      * The stages of a walk over gathered cards whose every step needs no intent — Dust of Moments'
      * "remove two time counters from each permanent and each suspended card": a gather per zone and
@@ -1928,6 +1948,12 @@ object AiReadingAudit {
         if (label == "Pipeline(ControlledPermanents→?)" && stages.filterIsInstance<GatherCardsEffect>().all {
                 (it.source as? CardSource.ControlledPermanents)?.player == Player.TriggeringPlayer
             } && stages.none { it is MoveCollectionEffect }) return true
+        // Expiring a source's own tokens is cleanup, never a sweeper in hand.
+        if (label == "Pipeline(BattlefieldMatching→graveyard)" && stages.any {
+                it is GatherCardsEffect && StatePredicate.CreatedBySource in
+                    (it.source as? CardSource.BattlefieldMatching)?.group?.baseFilter?.statePredicates.orEmpty()
+            } && stages.any { it is MoveCollectionEffect && it.moveType == MoveType.Destroy }
+        ) return true
         // "Each player returns each creature card from their graveyard to the battlefield" (Twilight's
         // Call, Pyrrhic Revival): every graveyard put back under its owners' control is a symmetric
         // swing, not a recursion of ours ([CardIntentAnalyzer]'s regrowth reading leaves it out, as it

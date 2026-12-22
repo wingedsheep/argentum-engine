@@ -1,5 +1,8 @@
 package com.wingedsheep.ai.engine.knowledge
 
+import com.wingedsheep.sdk.scripting.events.Recipient
+import com.wingedsheep.sdk.scripting.ReplaceDamageWith
+import com.wingedsheep.sdk.scripting.ReplaceLandManaColor
 import com.wingedsheep.sdk.scripting.OnEnterRun
 import com.wingedsheep.sdk.scripting.effects.PayOrSufferEffect
 import com.wingedsheep.sdk.scripting.conditions.IsYourTurn
@@ -359,6 +362,7 @@ object CardIntentAnalyzer {
         val refunds = refundsOf(effect)
         val leaves = readingLeaves(effect, requirements)
         tags += markerCounterTags(source, leaves, requirements)
+        if (source != null && banksForReturn(EffectWalker.leaves(effect), source)) tags += IntentTag.RECURSION
         for (leaf in leaves) {
             tags += refundedTagsOf(leaf, refunds)
             if (opposingTriggeringEntity) tags += opposingTriggeringEntityTags(leaf)
@@ -509,6 +513,7 @@ object CardIntentAnalyzer {
         val ownPile = stashesOwnCards(scripts)
         val pileCast = pileCastTags(scripts)
         for (root in roots) tags += pipelineTags(root, turnAhead = turnAheadRoots.any { it === root }, ownPile = ownPile, pileCast = pileCast)
+        if (roots.any { banksForReturn(EffectWalker.leaves(it), card) }) tags += IntentTag.RECURSION
         if (roots.any(::isExpiringProtectionTrick)) expiringPump = true
         // "Transform it. If you do, attach it to target creature that player controls" (Soul Seizer):
         // the face it attaches as takes control of its host, so the attach is a steal.
@@ -1043,7 +1048,12 @@ object CardIntentAnalyzer {
                 // them it is "untap target land" again — the lands tap for mana once more — and the
                 // creature slots ride along; the untap is still the ability's whole payoff.
                 is TapUntapCollectionEffect ->
-                    if (!leaf.tap && leaf.collectionName in TargetPolarityAnalyzer.allChosenTargets(effect) &&
+                    if (!leaf.tap && payoff.filterIsInstance<GatherCardsEffect>().any { gather ->
+                        val lands = gather.source as? CardSource.BattlefieldMatching
+                        gather.storeAs == leaf.collectionName && lands?.group?.baseFilter == GameObjectFilter.BasicLand &&
+                            (lands.player == Player.TargetPlayer || lands.player is Player.BoundVariable)
+                    }) listOf(UNTAP_OUR_LANDS)
+                    else if (!leaf.tap && leaf.collectionName in TargetPolarityAnalyzer.allChosenTargets(effect) &&
                         payoff.count { it !is GatherCardsEffect } == 1 && requirements.any(::isUntappableLandSlot)
                     ) listOf(UNTAP_OUR_LANDS) else listOf(leaf)
                 is ForEachEffect -> when {
@@ -1152,6 +1162,10 @@ object CardIntentAnalyzer {
                     val zone = (leaf.destination as? CardDestination.ToZone)?.zone
                     // A destroy pipeline may gather a single target to retain its controller or
                     // power for a later payoff (Kaervek's Purge). It still removes that target.
+                    if (slots.size > 1 && leaf.moveType == MoveType.Destroy &&
+                        leaf.from in TargetPolarityAnalyzer.allChosenTargets(effect) &&
+                        slots.none { TargetPolarityAnalyzer.isOwnSide(requirements[it]) }
+                    ) return@flatMap slots.map { MoveToZoneEffect(EffectTarget.ContextTarget(it), Zone.GRAVEYARD, byDestruction = true) }
                     val destroysTrackedTarget = slot != null && leaf.moveType == MoveType.Destroy &&
                         TargetPolarityAnalyzer.pipelineRemovals(effect, requirements)
                             .any { (index, move) -> index == slot && move == leaf }
@@ -1951,6 +1965,16 @@ object CardIntentAnalyzer {
             }
         }
         return filled && released
+    }
+
+    private fun banksForReturn(leaves: List<Effect>, source: CardDefinition): Boolean {
+        // Purgatory stores a dead creature until a later ability can put it back.
+        if (leaves.none { it is MoveCollectionEffect && it.linkToSource }) return false
+        val dead = closedCollections(leaves) { it == CardSource.Entity(EffectTarget.TriggeringEntity) }
+        return leaves.any { it is MoveCollectionEffect && it.linkToSource && it.from in dead &&
+            (it.destination as? CardDestination.ToZone)?.zone == Zone.EXILE } &&
+            leaves.any { it is FilterCollectionEffect && StatePredicate.InZone(Zone.GRAVEYARD) in it.filter.statePredicates } &&
+            source.script.triggeredAbilities.any { releasesPile(gateInteriorLeaves(it.effect), Zone.BATTLEFIELD) }
     }
 
     /** Whether [leaves] gather the source's linked-exile pile and move those cards to [zone]. */
@@ -3772,7 +3796,12 @@ object CardIntentAnalyzer {
         // "The next time you would draw a card this turn, gain 5 life instead" (Words of Worship);
         // "until end of turn, if target player would draw a card, … you draw a card" (Plagiarize):
         // the shield is for what it does in the draw's place — life, a token, a draw of the caster's.
-        is ReplaceNextDrawWithEffect -> analyzeEffect(effect.replacementEffect).tags
+        is ReplaceNextDrawWithEffect ->
+            // Replacing a draw with a previously selected card changes quality, not hand size.
+            if (releasesPile(readingLeaves(effect.replacementEffect), Zone.HAND)) setOf(IntentTag.CARD_SELECTION)
+            else analyzeEffect(effect.replacementEffect).tags
+        is ChangeSpellTargetEffect -> setOf(IntentTag.SPELL_REDIRECT)
+        is OpenLifeBidEffect -> effectTags(effect.onWin)
         is MoveToZoneEffect -> when {
             // A group-targeted move is a wrath; a single-target one is spot removal. Both only
             // count as removal when they take *someone else's* permanent off the battlefield.
@@ -4191,7 +4220,8 @@ object CardIntentAnalyzer {
         // payoff, as [SkipUntapEffect] reads it; which side it lands on is the polarity check's. On
         // the source or its host ("it doesn't untap", Stitcher's Graft's attacker) it is a price.
         is GrantKeywordEffect ->
-            if (effect.keyword in LOCKED_TAPPED_FLAGS &&
+            if (effect.keyword == AbilityFlag.CANT_PHASE_OUT.name) setOf(IntentTag.PROTECTION)
+            else if (effect.keyword in LOCKED_TAPPED_FLAGS &&
                 (effect.target is EffectTarget.BoundVariable || effect.target is EffectTarget.ContextTarget ||
                     // "Whenever this blocks a creature, that creature doesn't untap…" (Wall of Frost,
                     // Cleric of Chill Depths): the trigger's own object is the creature it fought.
@@ -4224,7 +4254,12 @@ object CardIntentAnalyzer {
             if (ExpiringGrantWindow.shieldsFromSpellsThisTurn(effect)) setOf(IntentTag.PROTECTION) else emptySet()
         is GrantStaticAbilityEffect -> {
             val ability = effect.ability
-            if (ExpiringGrantWindow.shieldsFromSpellsThisTurn(effect)) setOf(IntentTag.PROTECTION)
+            val grant = (ability as? ConditionalStaticAbility)?.ability ?: ability
+            if (ability is ReplaceLandManaColor) setOf(IntentTag.MANA_DENIAL, IntentTag.SYMMETRIC_RULE)
+            else if (grant is GrantKeyword && grant.keyword in LOCKED_TAPPED_FLAGS &&
+                hitsAnotherPermanent(effect.target)
+            ) setOf(IntentTag.TAPPER)
+            else if (ExpiringGrantWindow.shieldsFromSpellsThisTurn(effect)) setOf(IntentTag.PROTECTION)
             else if (ability is PreventActivatedAbilities && StatePredicate.IsSource in ability.filter.statePredicates &&
                 hitsAnotherPermanent(effect.target)
             ) setOf(IntentTag.TAPPER)
@@ -4369,6 +4404,9 @@ object CardIntentAnalyzer {
         // control instead" (Gather Specimens): so do their creatures. Only a redirect toward its
         // controller from the opponents' side reads; other granted replacement kinds are still unread.
         is GrantReplacementEffectEffect -> when (val replacement = effect.replacement) {
+            is ReplaceDamageWith -> if ((replacement.appliesTo as? EventPattern.DamageEvent)?.recipient == Recipient.You &&
+                replacement.replacementEffect is RemoveCountersEffect
+            ) setOf(IntentTag.PROTECTION) else emptySet()
             is RedirectEntryController -> when {
                 replacement.wouldBeController != com.wingedsheep.sdk.scripting.references.Player.EachOpponent -> emptySet()
                 replacement.filter == com.wingedsheep.sdk.scripting.GameObjectFilter.Token ->
@@ -4641,7 +4679,11 @@ object CardIntentAnalyzer {
         // branches do — which, with one branch empty, is nothing.
         is GatedEffect -> {
             val otherwise = effect.otherwise
-            if (effect.decisionMaker == null || otherwise == null) emptySet()
+            // An opponent paying to avoid damage makes this reach conditional.
+            if (effect.gate is Gate.MayPay && otherwise is DealDamageEffect &&
+                otherwise.target == effect.decisionMaker && effect.decisionMaker == EffectTarget.PlayerRef(Player.ChosenOpponent)
+            ) setOf(IntentTag.DAMAGE_TO_PLAYERS)
+            else if (effect.decisionMaker == null || otherwise == null) emptySet()
             else effectTags(effect.then) intersect effectTags(otherwise)
         }
 
