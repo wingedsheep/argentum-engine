@@ -22,6 +22,10 @@ class PreventionReactionTargetPolarityAiTest : ScenarioTestBase() {
             intents.spellTargetPolarities("Channel Harm") shouldBe listOf(TargetPolarity.HARMFUL)
         }
 
+        test("Honorable Passage protects its target even when the source is not red") {
+            intents.spellTargetPolarities("Honorable Passage") shouldBe listOf(TargetPolarity.BENEFICIAL)
+        }
+
         test("it still reads as protection") {
             val tags = intents.forName("Channel Harm")!!.tags
             withClue("$tags") { (IntentTag.PROTECTION in tags) shouldBe true }

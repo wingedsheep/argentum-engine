@@ -211,7 +211,7 @@ internal object SelectionCostPayment {
             }
         )
         "BouncePermanent" -> existing.copy(
-            bouncedPermanents = add(existing.bouncedPermanents) { cheapestFirst.permanents(info.validBounceTargets - it).take(info.bounceCount) }
+            bouncedPermanents = add(existing.bouncedPermanents) { cheapestFirst.permanents(info.validBounceTargets - it).take(if (info.countIsX) xValue else info.bounceCount) }
         )
         "ExileFromGraveyard" -> existing.copy(
             exiledCards = add(existing.exiledCards) { (info.validExileTargets - it).take(info.exileMinCount) }

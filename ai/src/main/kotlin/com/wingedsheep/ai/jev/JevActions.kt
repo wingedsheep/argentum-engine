@@ -174,7 +174,7 @@ internal class JevActions(
                 if (c.countIsX) x ?: 0 else c.discardCount),
             tappedPermanents = if (variableTap) emptyList()
             else select("Tap for ${c.description}", c.validTapTargets, c.tapCount),
-            bouncedPermanents = select("Return to hand for ${c.description}", c.validBounceTargets, c.bounceCount),
+            bouncedPermanents = select("Return to hand for ${c.description}", c.validBounceTargets, if (c.countIsX) x ?: 0 else c.bounceCount),
             exiledCards = if (c.validCraftMaterials.isNotEmpty())
                 select("Exile craft materials", c.validCraftMaterials, c.craftMinCount, c.craftMaxCount ?: c.validCraftMaterials.size)
             else select(

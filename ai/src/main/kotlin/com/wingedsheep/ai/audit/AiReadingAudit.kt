@@ -1750,7 +1750,7 @@ object AiReadingAudit {
         SacrificeSelfEffect -> true
         is SacrificeTargetEffect -> leaf.target == EffectTarget.Self
         is TapUntapEffect -> leaf.target == EffectTarget.Self
-        is PhaseOutEffect -> leaf.target == EffectTarget.Self
+        is PhaseOutEffect -> leaf.collectionName == null && leaf.target == EffectTarget.Self
         else -> false
     }
 

@@ -2594,7 +2594,11 @@ object TargetPolarityAnalyzer {
         // reaction's leaves are anywhere else — a damage reaction aims at their side.
         val reaction = (leaf as? PreventDamageEffect)?.onPrevented
         if (leaf is PreventDamageEffect && reaction != null) {
-            return classify(leaf.copy(onPrevented = null), definitions, source) +
+            // The source condition belongs to the reaction alone (Honorable Passage).
+            // Keep the shield's eligibility filter when reading its recipient separately.
+            val chosen = leaf.sourceFilter as? PreventionSourceFilter.Chosen
+            val shield = leaf.copy(onPrevented = null, sourceFilter = chosen?.copy(reactTo = null) ?: leaf.sourceFilter)
+            return classify(shield, definitions, source) +
                 EffectWalker.leaves(reaction).flatMap { classify(it, definitions, source) }
         }
         val tapChoices = tapOrUntapTargets(leaf)

@@ -1,0 +1,1 @@
+- The AI can return X permanents to hand to pay costs such as Infernal Harvest’s and uses Visions ratings and archetypes when drafting.
