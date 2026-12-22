@@ -1,5 +1,9 @@
 package com.wingedsheep.gym.server.config
 
+import com.wingedsheep.sdk.scripting.AdditionalCostPayment
+import com.wingedsheep.sdk.scripting.AlternativePaymentChoice
+import io.swagger.v3.core.converter.ModelConverter
+import io.swagger.v3.core.util.Json
 import io.swagger.v3.oas.models.OpenAPI
 import io.swagger.v3.oas.models.info.Info
 import io.swagger.v3.oas.models.info.License
@@ -64,6 +68,27 @@ class OpenApiConfig {
         openApi.components?.schemas?.values?.forEach { unmangle(it) }
     }
 
+    /**
+     * Documents the card-scripting language (effects, abilities, costs, filters) as plain objects.
+     *
+     * An engine action in a request reaches it through its payment choices, and from there every
+     * effect type reaches every other: thousands of schemas no client needs, found by recursing deep
+     * enough to overflow the request thread's stack, which made `/v3/api-docs` answer 500 at random.
+     */
+    @Bean
+    fun opaqueCardScripting(): ModelConverter = ModelConverter { type, context, chain ->
+        val raw = Json.mapper().constructType(type.type).rawClass
+        when {
+            raw.name.startsWith(SCRIPTING_PACKAGE) && !raw.isEnum && raw !in CLIENT_PAYMENTS -> Schema<Any>().apply {
+                this.type = "object"
+                types = setOf("object")
+                description = "Card script data (`${raw.simpleName}`); its structure is not part of this API."
+            }
+            chain.hasNext() -> chain.next().resolve(type, context, chain)
+            else -> null
+        }
+    }
+
     private fun unmangle(schema: Schema<*>?) {
         if (schema == null) return
 
@@ -91,6 +116,12 @@ class OpenApiConfig {
         MANGLE_SUFFIX.replace(name, "")
 
     companion object {
+        private const val SCRIPTING_PACKAGE = "com.wingedsheep.sdk.scripting."
+
+        /** In that package, but filled in by the client to pay for an action, so documented in full. */
+        private val CLIENT_PAYMENTS: Set<Class<*>> =
+            setOf(AdditionalCostPayment::class.java, AlternativePaymentChoice::class.java)
+
         // Kotlin inline-class mangling: a short alphanumeric suffix preceded by `-`.
         // Conservative pattern — legitimate JSON property names in the contract are
         // camelCase without dashes.

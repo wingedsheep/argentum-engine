@@ -14,12 +14,16 @@ import com.wingedsheep.gym.server.dto.StepBody
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.extensions.spring.SpringExtension
 import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.collections.shouldContainAll
 import io.kotest.matchers.collections.shouldNotBeEmpty
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.ints.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
 import java.net.URI
@@ -135,6 +139,15 @@ class EnvControllerTest : FunSpec() {
             response.body() shouldContain "\"/envs\""
             response.body() shouldContain "\"/envs/{id}/step\""
             response.body() shouldContain "Environments"  // tag name from EnvController
+        }
+
+        test("OpenAPI spec leaves out the card-scripting language") {
+            // Walking it overflowed the request thread's stack now and then. See OpenApiConfig.
+            val schemas = json.parseToJsonElement(get("/v3/api-docs").body())
+                .jsonObject.getValue("components").jsonObject.getValue("schemas").jsonObject
+            schemas.keys shouldContainAll listOf("CastSpell", "AdditionalCostPayment", "AlternativePaymentChoice")
+            schemas.keys shouldNotContain "CompositeEffect"
+            schemas.size shouldBeLessThan 300
         }
 
         test("OpenAPI spec has no Kotlin inline-class mangled property names") {
