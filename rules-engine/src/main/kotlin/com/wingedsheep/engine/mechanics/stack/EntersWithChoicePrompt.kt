@@ -56,13 +56,13 @@ internal class EntersWithChoicePrompt(
                     state, spellId, controllerId, ownerId, cardComponent, choice, chooserId,
                     syntheticRiot, syntheticRiotRemaining
                 )
-            ChoiceType.BASIC_LAND_TYPE ->
-                promptBasicLandType(state, spellId, controllerId, ownerId, cardComponent, chooserId)
+            ChoiceType.BASIC_LAND_TYPE, ChoiceType.LAND_TYPE ->
+                promptLandType(state, spellId, controllerId, ownerId, cardComponent, chooserId, choice.choiceType)
             ChoiceType.OPPONENT ->
                 promptOpponent(state, spellId, controllerId, ownerId, cardComponent, chooserId)
             ChoiceType.PLAYER ->
                 promptPlayer(state, spellId, controllerId, ownerId, cardComponent, chooserId)
-            ChoiceType.CARD_NAME ->
+            ChoiceType.CARD_NAME, ChoiceType.SECOND_CARD_NAME ->
                 promptCardName(state, spellId, controllerId, ownerId, cardComponent, choice, chooserId)
             ChoiceType.NUMBER ->
                 promptNumber(state, spellId, controllerId, ownerId, cardComponent, choice, chooserId)
@@ -292,20 +292,23 @@ internal class EntersWithChoicePrompt(
         )
     }
 
-    private fun promptBasicLandType(
+    private fun promptLandType(
         state: GameState,
         spellId: EntityId,
         controllerId: EntityId,
         ownerId: EntityId,
         cardComponent: CardComponent,
-        chooserId: EntityId
+        chooserId: EntityId,
+        choiceType: ChoiceType
     ): ExecutionResult? {
-        val landTypeOptions = com.wingedsheep.sdk.core.Subtype.ALL_BASIC_LAND_TYPES.toList()
+        val basic = choiceType == ChoiceType.BASIC_LAND_TYPE
+        val landTypeOptions = if (basic) com.wingedsheep.sdk.core.Subtype.ALL_BASIC_LAND_TYPES.toList()
+            else com.wingedsheep.sdk.core.Subtype.ALL_LAND_TYPES.sorted()
         val continuation = EntersWithChoiceSpellContinuation(
             spellId = spellId,
             controllerId = controllerId,
             ownerId = ownerId,
-            choiceType = ChoiceType.BASIC_LAND_TYPE,
+            choiceType = choiceType,
             landTypes = landTypeOptions
         )
         return state.suspendForDecision(
@@ -313,7 +316,7 @@ internal class EntersWithChoicePrompt(
                 ChooseOptionDecision(
                     id = decisionId,
                     playerId = chooserId,
-                    prompt = "Choose a basic land type",
+                    prompt = if (basic) "Choose a basic land type" else "Choose a land type",
                     context = DecisionContext(
                         sourceId = spellId,
                         sourceName = cardComponent.name,
@@ -436,7 +439,7 @@ internal class EntersWithChoicePrompt(
             spellId = spellId,
             controllerId = controllerId,
             ownerId = ownerId,
-            choiceType = ChoiceType.CARD_NAME,
+            choiceType = choice.choiceType,
             cardNames = cardNames
         )
         return baseState.suspendForDecision(

@@ -78,7 +78,7 @@ object LandDropUtils {
                     if (landCardId == null) continue
                     if (!conditionEvaluator.predicates.matches(
                             state, projected, landCardId, lock.landFilter,
-                            PredicateContext(controllerId = playerId)
+                            PredicateContext(controllerId = playerId, sourceId = entityId)
                         )
                     ) continue
                 }

@@ -599,6 +599,16 @@ class DecisionResponder(
         // A pick that must stay inside one selection group (reveal cards that share a color) is
         // answered over that group alone, so every ranking below stays legal.
         val decision = offered.narrowedToSelectionGroup()
+        if (decision.minTotalPower != null) {
+            val projected = state.projectedState
+            val selected = decision.powerPayment { projected.getPower(it) ?: 0 }
+            val payment = CardsSelectedResponse(decision.id, selected)
+            if (selected.isEmpty() || decision.minSelections > 0) return payment
+            val decline = CardsSelectedResponse(decision.id, emptyList())
+            val payScore = evaluateChoice(state, simulator.simulateDecision(state, payment), playerId)
+            val declineScore = evaluateChoice(state, simulator.simulateDecision(state, decline), playerId)
+            return if (payScore > declineScore) payment else decline
+        }
         if (decision.selectionLimits != null) {
             val allocation = CounterAllocation.fullPayment(decision)
             val decline = CardsSelectedResponse(decision.id, emptyList())

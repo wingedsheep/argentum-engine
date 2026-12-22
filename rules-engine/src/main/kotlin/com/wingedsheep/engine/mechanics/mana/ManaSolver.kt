@@ -783,15 +783,13 @@ class ManaSolver private constructor(
                 else -> null
             }
         }
-        fun payableColors(colors: List<Color>): List<Color> = colors.flatMap { color ->
-            listOf(color) + spendingColors[color].orEmpty().filterNotNull().filter { it != color }
-        }.distinct()
+        fun payableColors(colors: List<Color>): List<Color> = spendingColors.payableColors(colors)
+        val asColorless = spendingColors[null].orEmpty().filterNotNull()
         // Colorless may stand in for a colored pip under the spell's own rider or a player-wide
         // "spend mana as though it were mana of any color" permission (Mycosynth Lattice).
         fun colorlessPays(required: List<Color>): Boolean = required.isNotEmpty() &&
             (colorlessAsAnyColor || required.any { null in spendingColors[it].orEmpty() })
-        fun payWithAllowedColors(required: List<Color>): Boolean {
-            val colors = payableColors(required)
+        fun payWithAllowedColors(required: List<Color>, colors: List<Color> = payableColors(required)): Boolean {
             if (colors.any { spendBonusMana(it) }) return true
             // Already-floating colorless costs no tap, so it beats tapping a new colored source.
             if (colorlessPays(required) && spendColorlessBonusMana()) return true
@@ -892,7 +890,8 @@ class ManaSolver private constructor(
                 val allowed = payableColors(required)
                 matchingSources.flatMap { source ->
                     if (symbol is ManaSymbol.Colorless) {
-                        if (source.producesColorless) listOf(PlannedPip(source, null)) else emptyList()
+                        source.availableColorsFor(spellContext).filter { it in asColorless }.map { PlannedPip(source, it) } +
+                            (if (source.producesColorless) listOf(PlannedPip(source, null)) else emptyList())
                     } else source.availableColorsFor(spellContext).filter { it in allowed }
                         .map { PlannedPip(source, it) } +
                         (if (colorlessPays(required) && source.producesColorless)
@@ -1031,7 +1030,7 @@ class ManaSolver private constructor(
                     // tapped for an earlier pip) pays this {C} without tapping another source.
                     if (spendColorlessBonusMana()) continue
 
-                    // Must pay with actual colorless mana (from Wastes, etc.)
+                    if (asColorless.isNotEmpty() && payWithAllowedColors(emptyList(), asColorless)) continue
                     // Sort colorless sources by priority
                     val source = remainingSources
                         .filter { it.producesColorless }
@@ -1121,16 +1120,17 @@ class ManaSolver private constructor(
         //     payment path can expose it via DynamicAmount.ManaSpentOnX.
         val xRestrictedSpent = mutableMapOf<Color, Int>()
         if (xManaRestriction.isNotEmpty() && xValue > 0) {
+            val allowedOnX = spendingColors.payableColors(xManaRestriction)
             // Spend bonus mana of an allowed color (or an any-color bonus) toward X.
             fun spendBonusManaOnX(): Color? {
                 val idx = bonusManaPool.indexOfFirst {
                     it.amount > 0 && it.restriction?.paysGeneric != false &&
-                        (it.color in xManaRestriction || (it.anyColor && xManaRestriction.any { c -> c !in it.excludedColors }))
+                        (it.color in allowedOnX || (it.anyColor && allowedOnX.any { c -> c !in it.excludedColors }))
                 }
                 if (idx < 0) return null
                 val entry = bonusManaPool[idx]
-                val color = if (entry.color in xManaRestriction) entry.color
-                    else xManaRestriction.first { it !in entry.excludedColors }
+                val color = if (entry.color in allowedOnX) entry.color
+                    else allowedOnX.first { it !in entry.excludedColors }
                 bonusManaPool[idx] = if (entry.excludedColors.isNotEmpty()) commitDifferentColorUnit(entry, color)
                     else entry.copy(amount = entry.amount - 1)
                 return color
@@ -1144,10 +1144,10 @@ class ManaSolver private constructor(
                     continue
                 }
                 val source = remainingSources
-                    .filter { src -> src.availableColorsFor(spellContext).any { it in xManaRestriction && src.paysGenericWith(it) } }
+                    .filter { src -> src.availableColorsFor(spellContext).any { it in allowedOnX && src.paysGenericWith(it) } }
                     .minByOrNull { calculateTapPriority(it, handRequirements, availableSourcesByColor) }
                     ?: return null // Can't pay X with the allowed colors
-                val colorToUse = source.availableColorsFor(spellContext).first { it in xManaRestriction && source.paysGenericWith(it) }
+                val colorToUse = source.availableColorsFor(spellContext).first { it in allowedOnX && source.paysGenericWith(it) }
                 manaProduced[source.entityId] = ManaProduction(color = colorToUse, amount = source.amountFor(colorToUse))
                 useSource(source, colorToUse)
                 xRestrictedSpent[colorToUse] = (xRestrictedSpent[colorToUse] ?: 0) + 1
@@ -1884,7 +1884,20 @@ class ManaSolver private constructor(
                 hasUnrestrictedAbility = true
             }
 
-            for (ability in manaAbilities) {
+            // Explicit mana abilities, including a nonbasic land's {T}: Add {R}{G}, must see
+            // the same color replacement as intrinsic abilities and a manual activation.
+            val fixedColor = if (manaStatics.landColorReplacements.isEmpty()) null else {
+                manaStatics.landColorReplacements.lastOrNull { rule ->
+                    rule.static.coloredOnly && predicateEvaluator.matches(
+                        state, projected, entityId, rule.static.filter,
+                        PredicateContext(controllerId = rule.sourceControllerId, sourceId = rule.sourceId)
+                    )
+                }?.static?.produces as? ManaSymbol.Colored
+            }
+            for (printed in manaAbilities) {
+                val ability = if (fixedColor != null && printed.cost.hasTapCost()) {
+                    printed.copy(effect = printed.effect.replaceColoredMana(fixedColor.color))
+                } else printed
                 // Skip abilities whose activation restrictions aren't satisfied
                 // (e.g., Lys Alana Dignitary's "only if there is an Elf card in your graveyard").
                 if (!usableDuringPayment(state, playerId, entityId, ability)) {
@@ -2106,20 +2119,24 @@ class ManaSolver private constructor(
                             resolved.associateWith { evaluateManaAmount(effect.amount, state, entityId, playerId, it) }
                                 .filterValues { it > 0 }
                         } else null
-                        val producible = perColor?.keys ?: resolved
+                        val originalColors = perColor?.keys ?: resolved
+                        val replaced = effect.outputColor
+                        val producible = if (replaced != null && originalColors.isNotEmpty()) {
+                            setOf(replaced)
+                        } else originalColors
                         combinedColors.addAll(producible)
                         effectColors.addAll(producible)
                         if (perColor != null) {
                             for ((color, manaAmount) in perColor) {
                                 maxManaAmount = maxOf(maxManaAmount, manaAmount)
-                                recordAmount(listOf(color), colorless = false, amount = manaAmount)
+                                recordAmount(listOf(replaced ?: color), colorless = false, amount = manaAmount)
                             }
                         } else if (resolved.isNotEmpty()) {
                             val manaAmount = evaluateManaAmount(effect.amount, state, entityId, playerId)
                             maxManaAmount = maxOf(maxManaAmount, manaAmount)
-                            recordAmount(resolved, colorless = false, amount = manaAmount)
+                            recordAmount(producible, colorless = false, amount = manaAmount)
                             if (effect.riders.isNotEmpty()) {
-                                for (color in resolved) {
+                                for (color in producible) {
                                     perColorRiders.getOrPut(color) { mutableSetOf() }.addAll(effect.riders)
                                 }
                             }
@@ -2596,7 +2613,7 @@ class ManaSolver private constructor(
             ) continue
             val replaces = replacement.static.replaces
             val replacedColors = if (replaces == null) producedColors else producedColors.filterTo(mutableSetOf()) { it == replaces }
-            val replacedColorless = producedColorless && replaces == null
+            val replacedColorless = producedColorless && replaces == null && !replacement.static.coloredOnly
             if (replacedColors.isEmpty() && !replacedColorless) continue
             producedColors = producedColors - replacedColors
             if (replacedColorless) producedColorless = false
@@ -3501,7 +3518,8 @@ class ManaSolver private constructor(
      * Such a mana ability is activated at priority beforehand, through `ManaAbilityEnumerator`.
      */
     private fun usableDuringPayment(state: GameState, playerId: EntityId, entityId: EntityId, ability: ActivatedAbility): Boolean =
-        ability.timing != TimingRule.SorcerySpeed && legality.activationRestrictionsMet(state, playerId, entityId, ability)
+        !ability.requiresPriority && ability.timing != TimingRule.SorcerySpeed &&
+            legality.activationRestrictionsMet(state, playerId, entityId, ability)
 
     /**
      * Calculates extra mana available from mana abilities that can only be produced by activating

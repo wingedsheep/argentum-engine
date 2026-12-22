@@ -2704,8 +2704,8 @@ object TargetPolarityAnalyzer {
         // one targeted source ("by target attacking creature", Shimian Night Stalker; "by target
         // sorcery spell", Reverberation) is aimed at a threat: theirs.
         if (leaf is RedirectDamageFromChosenSourceEffect) return listOfNotNull(
-            leaf.protectedTarget.takeIf { it.isSlot() }?.let { it to TargetPolarity.BENEFICIAL },
-            leaf.redirectTo.takeIf { it.isSlot() }?.let { it to TargetPolarity.HARMFUL },
+            leaf.protectedTarget?.takeIf { it.isSlot() }?.let { it to TargetPolarity.BENEFICIAL },
+            leaf.redirectTo?.takeIf { it.isSlot() }?.let { it to TargetPolarity.HARMFUL },
         )
         if (leaf is RedirectNextDamageEffect) return listOfNotNull(
             *leaf.protectedTargets.filter { it.isSlot() }.map { it to TargetPolarity.BENEFICIAL }.toTypedArray(),

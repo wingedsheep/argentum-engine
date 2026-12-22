@@ -9,6 +9,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
+import com.wingedsheep.engine.state.components.combat.BlockedComponent
 import com.wingedsheep.engine.state.components.combat.BlockingComponent
 import com.wingedsheep.engine.state.components.battlefield.DamageSourceLki
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -662,6 +663,8 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
         cardDefinitionId = container?.get<CardComponent>()?.cardDefinitionId,
         copyTriggeredAbilities = captureCopyTriggeredAbilities(state, entityId),
         textChanges = TextChanges.of(state, entityId),
+        blockingOrBlockedByIds = (container?.get<BlockedComponent>()?.blockerIds.orEmpty() +
+            container?.get<BlockingComponent>()?.blockedAttackerIds.orEmpty()).distinct(),
         wasAttacking = container?.has<AttackingComponent>() ?: false,
         wasBlocking = container?.has<BlockingComponent>() ?: false,
         enteredOnTurn = com.wingedsheep.engine.handlers.effects.PermanentEntryTracker.enteredOnTurn(state, container),

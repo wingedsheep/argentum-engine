@@ -54,6 +54,7 @@ enum class TriggerCategory {
     TAPPED,
     UNTAPPED,
     PHASES_IN,
+    PHASES_OUT,
     LIFE_GAIN,
     LIFE_LOSS,
     BECOMES_TARGET,
@@ -307,6 +308,7 @@ class TriggerIndex(
                 is SdkGameEvent.CycleEvent -> listOf(TriggerCategory.CARD_CYCLED)
                 is SdkGameEvent.TapEvent -> listOf(TriggerCategory.TAPPED)
                 is SdkGameEvent.UntapEvent -> listOf(TriggerCategory.UNTAPPED)
+                SdkGameEvent.PhasesOutEvent -> listOf(TriggerCategory.PHASES_OUT)
                 is SdkGameEvent.PhasesInEvent -> listOf(TriggerCategory.PHASES_IN)
                 is SdkGameEvent.LifeGainEvent -> listOf(TriggerCategory.LIFE_GAIN)
                 is SdkGameEvent.LifeLossEvent -> listOf(TriggerCategory.LIFE_LOSS)
@@ -442,6 +444,7 @@ class TriggerIndex(
             is CardCycledEvent -> CARD_CYCLED_LIST
             is TappedEvent -> TAPPED_LIST
             is UntappedEvent -> UNTAPPED_LIST
+            is com.wingedsheep.engine.core.PhasedOutEvent -> PHASES_OUT_LIST
             is com.wingedsheep.engine.core.PhasedInEvent -> PHASES_IN_LIST
             is LifeChangedEvent -> when (event.reason) {
                 LifeChangeReason.LIFE_GAIN -> LIFE_GAIN_LIST
@@ -582,7 +585,6 @@ class TriggerIndex(
             is com.wingedsheep.engine.core.MaximumHandSizeReducedEvent,
             is com.wingedsheep.engine.core.MaximumHandSizeRemovedEvent,
             is com.wingedsheep.engine.core.PhaseChangedEvent,
-            is com.wingedsheep.engine.core.PhasedOutEvent,
             is com.wingedsheep.engine.core.PlayerLeftGameEvent,
             is com.wingedsheep.engine.core.PriorityChangedEvent,
             is com.wingedsheep.engine.core.ReflexiveAbilityTriggeredEvent,
@@ -616,6 +618,7 @@ class TriggerIndex(
         private val CARD_CYCLED_LIST = listOf(TriggerCategory.CARD_CYCLED)
         private val TAPPED_LIST = listOf(TriggerCategory.TAPPED)
         private val UNTAPPED_LIST = listOf(TriggerCategory.UNTAPPED)
+        private val PHASES_OUT_LIST = listOf(TriggerCategory.PHASES_OUT)
         private val PHASES_IN_LIST = listOf(TriggerCategory.PHASES_IN)
         private val LIFE_GAIN_LIST = listOf(TriggerCategory.LIFE_GAIN)
         private val LIFE_LOSS_LIST = listOf(TriggerCategory.LIFE_LOSS)

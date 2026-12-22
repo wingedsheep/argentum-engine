@@ -98,7 +98,7 @@ object EffectEntryChoices {
                 if (choice.choiceType in answers.asked) continue
                 val prompt = PermanentEntryReplacements.entersChoicePrompt(
                     state, id, controller, entering, choice, fromZone = null,
-                    cardNameOptions = if (choice.choiceType == ChoiceType.CARD_NAME) {
+                    cardNameOptions = if (choice.choiceType.isCardName) {
                         PermanentEntryReplacements.cardNameOptions(state, registry, controller, choice)
                     } else emptyList(),
                     recordedOpponent = (answers.values[ChoiceSlot.OPPONENT] as? ChoiceValue.EntityChoice)?.entityId,

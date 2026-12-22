@@ -1,10 +1,11 @@
 package com.wingedsheep.ai.jev
 
+import com.wingedsheep.ai.engine.powerPayment
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.sdk.model.EntityId
 
 /** Typed assembly only: Jev makes the choices, the engine validates the completed response. */
-internal class JevDecisions(private val q: JevChoices, private val label: (EntityId) -> String, private val playCard: ((PlayCardDecision) -> GameAction)? = null) {
+internal class JevDecisions(private val q: JevChoices, private val label: (EntityId) -> String, private val power: (EntityId) -> Int = { 0 }, private val playCard: ((PlayCardDecision) -> GameAction)? = null) {
     private fun cards(prompt: String, ids: List<EntityId>, min: Int, max: Int) =
         q.select(prompt, ids, min, max, label)
 
@@ -18,7 +19,12 @@ internal class JevDecisions(private val q: JevChoices, private val label: (Entit
         is ChooseColorDecision -> d.answerWith(listOf(q.pick(d.prompt, d.availableColors.toList())))
         is ChooseModeDecision -> ModesChosenResponse(d.id,
             q.select(d.prompt, d.modes.filter { it.available }, d.minModes, d.maxModes) { it.text }.map { it.index })
-        is SelectCardsDecision -> if (d.selectionLimits != null) {
+        is SelectCardsDecision -> if (d.minTotalPower != null) {
+            val payment = d.powerPayment(power)
+            val selected = if (payment.isEmpty() || d.minSelections > 0) payment else
+                q.pick(d.prompt, listOf(payment, emptyList())) { it.joinToString(transform = label).ifEmpty { "Decline" } }
+            CardsSelectedResponse(d.id, selected)
+        } else if (d.selectionLimits != null) {
             val full = com.wingedsheep.ai.engine.CounterAllocation.fullPayment(d)
             val selected = if (full == null) emptyList() else if (d.minSelections > 0) full else
                 q.pick(d.prompt, listOf(full, emptyList())) { if (it.isEmpty()) "Don't pay" else "Pay the full counter cost" }

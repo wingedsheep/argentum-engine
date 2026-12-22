@@ -1353,7 +1353,22 @@ internal class AttackPhaseManager(
         val validAttackers = getValidAttackers(state, attackingPlayer)
 
         for (attackerId in validAttackers) {
-            if (!mustAttackThisCombat(state, attackerId)) continue
+            if (!mustAttackThisCombat(state, attackerId)) {
+                // Conditional requirements only bind once this creature's controller actually
+                // declares an attacker. In particular they never preselect an attacker in the UI.
+                val projected = state.projectedState
+                if (attackerId in attackers ||
+                    !projected.hasKeyword(attackerId, com.wingedsheep.sdk.core.AbilityFlag.MUST_ATTACK_WITH_OTHERS) ||
+                    attackers.keys.none { projected.getController(it) == projected.getController(attackerId) }
+                ) continue
+                val together = attackers.keys + attackerId
+                if (LoneAttackers.of(state, together, cardRegistry, projected).isNotEmpty()) continue
+                val able = CombatDefenders.attackTargets(state, projected, attackingPlayer).any { defender ->
+                    attacksFreely(state, projected, attackingPlayer, attackerId, defender) &&
+                        validateAttackerCountLimits(state, projected, attackers + (attackerId to defender)) == null
+                }
+                if (!able) continue
+            }
 
             if (attackerId !in attackers.keys && attackerId !in excused) {
                 val cardName = state.getEntity(attackerId)?.get<CardComponent>()?.name ?: "Creature"

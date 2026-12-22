@@ -23,9 +23,12 @@ import kotlinx.serialization.Serializable
 data class SpendManaAsColor(
     val fromColor: Color?,
     val toColor: Color?,
-    val players: Player = Player.You
+    val players: Player = Player.You,
+    /** Only [fromColor] may be spent as colored mana. The rest may pay generic or {C}. */
+    val otherManaOnlyAsColorless: Boolean = false
 ) : StaticAbility {
     init {
+        require(!otherManaOnlyAsColorless || fromColor != null)
         require(players == Player.You || players == Player.Each || players == Player.EachOpponent) {
             "SpendManaAsColor.players must be You, Each or EachOpponent, was $players"
         }
@@ -44,6 +47,7 @@ data class SpendManaAsColor(
         append(" as though it were ")
         append(toColor?.let { "${it.name.lowercase()} mana" } ?: "mana of any color")
         append(".")
+        if (otherManaOnlyAsColorless) append(" You may spend other mana only as though it were colorless mana.")
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {

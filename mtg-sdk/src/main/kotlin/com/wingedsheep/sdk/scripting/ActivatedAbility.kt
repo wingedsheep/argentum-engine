@@ -263,7 +263,9 @@ data class ActivatedAbility(
      * copy-ability effect (e.g. another Gogo, Master of Mimicry) produces no copy of it. Models
      * "This ability can't be copied."
      */
-    val cantBeCopied: Boolean = false
+    val cantBeCopied: Boolean = false,
+    /** "Activate only as an instant" on a mana ability requires priority even though it bypasses the stack. */
+    val requiresPriority: Boolean = false
 ) : TextReplaceable<ActivatedAbility> {
     init {
         // Only the non-mana activation pipeline applies payOnlyWithManaOf; a mana ability would

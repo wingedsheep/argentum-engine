@@ -756,7 +756,7 @@ class PlayLandHandler(
                         entryOldObject = state.objectRef(action.cardId),
                         entryNewObject = enteredObject,
                         carryEvents = events,
-                        cardNameOptions = if (firstChoice.choiceType == ChoiceType.CARD_NAME) {
+                        cardNameOptions = if (firstChoice.choiceType.isCardName) {
                             com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements.cardNameOptions(newState, cardRegistry, entryControllerId, firstChoice)
                         } else emptyList(),
                         syntheticRiot = firstChoice === syntheticRiotChoice,

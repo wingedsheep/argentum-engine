@@ -679,7 +679,30 @@ object DamageReplacementChain {
                 SerializableModification.PreventAllCombatDamage -> if (d.isCombatDamage) preventAll()
                 SerializableModification.PreventCombatDamageToAndBy -> if (d.isCombatDamage && (targetMatches || d.sourceId in floating.effect.affectedEntities)) preventAll()
                 is SerializableModification.PreventAllDamageDealtBy -> if ((!mod.combatOnly || d.isCombatDamage) && d.sourceId in floating.effect.affectedEntities) preventAll()
-                is SerializableModification.PreventNextDamageInstanceFromSource -> if (!disabled && targetMatches && fromShieldSource(floating, mod.damageSourceId)) {
+                is SerializableModification.PreventNextDamageInstanceFromSource -> if (!disabled && fromShieldSource(floating, mod.damageSourceId)) {
+                    val group = mod.recipientGroup
+                    if (group != null || mod.groupIncludesController) {
+                        val matches = (mod.groupIncludesController && d.targetId == floating.controllerId) ||
+                            (group != null && d.targetId in state.getBattlefield() &&
+                                evaluator.matches(viewState, projected, d.targetId, group, PredicateContext(controllerId = floating.controllerId)))
+                        if (!matches) continue
+                        // "The next time ... to you and/or creatures you control" spends the
+                        // shield once for the entire event, including trample damage to the player.
+                        fun preventTogether(incoming: List<Instance>): Step {
+                            val total = incoming.sumOf { damage ->
+                                val colors = damage.sourceSnapshot?.colors ?: projected.colorsOf(mod.damageSourceId)
+                                if (colors.any { it in mod.gainLifeFromColors }) damage.amount else 0
+                            }
+                            val gains = if (total == 0) emptyMap() else mapOf(floating.controllerId to total)
+                            return Step(replace(floating, null), emptyList(), gains = gains)
+                        }
+                        out += Candidate(key, "$hostName — prevent damage", floating.sourceId,
+                            batch = Batch(key) { incoming ->
+                                BatchStep(preventTogether(incoming), incoming.map { emptyList() })
+                            }) { preventTogether(listOf(d)) }
+                        continue
+                    }
+                    if (!targetMatches) continue
                     val prevented = when { mod.halveRoundedDown -> d.amount / 2; mod.maxAmount != null -> minOf(d.amount, mod.maxAmount!!); else -> d.amount }
                     out += Candidate(key, "$hostName — prevent $prevented damage", floating.sourceId) {
                         val spent = replace(floating, null)
@@ -735,13 +758,16 @@ object DamageReplacementChain {
                         DamageType.NonCombat -> !d.isCombatDamage
                     } &&
                     (mod.sourceFilter == null || sourceMatches(floating, mod.sourceFilter!!)) &&
-                    OptionalDamageRedirect.redirectShieldCovers(viewState, floating, mod, d.targetId, evaluator)) {
+                    OptionalDamageRedirect.redirectShieldCovers(
+                        viewState, floating, mod, d.targetId, evaluator, DamageUtils.redirectRecipient(viewState, mod, d.sourceSnapshot)
+                    )) {
+                    val recipient = DamageUtils.redirectRecipient(viewState, mod, d.sourceSnapshot)
                     val redirected = minOf(mod.amount ?: d.amount, d.amount)
-                    if (redirected > 0) out += Candidate(key, "$hostName — redirect $redirected damage to ${name(state, mod.redirectToId)}", floating.sourceId,
+                    if (redirected > 0) out += Candidate(key, "$hostName — redirect $redirected damage to ${name(state, recipient)}", floating.sourceId,
                         optionalController = if (mod.optional) floating.controllerId else null,
                         batch = if (mod.optional || mod.amount != null || mod.scope == RedirectScope.NEXT_INSTANCE) null else Batch(key) { incoming ->
                             val next = if (mod.scope == RedirectScope.NEXT_BATCH) replace(floating, null) else state
-                            BatchStep(Step(next, emptyList()), incoming.map { listOf(it.copy(targetId = mod.redirectToId)) })
+                            BatchStep(Step(next, emptyList()), incoming.map { listOf(it.copy(targetId = recipient)) })
                         },
                         allocation = if (mod.amount == null) null else Allocation(key, mod.amount!!, "Redirect") { current, assigned ->
                             val active = current.floatingEffects.firstOrNull { it.id == floating.id }
@@ -750,7 +776,7 @@ object DamageReplacementChain {
                             val next = current.copy(floatingEffects = current.floatingEffects.mapNotNull {
                                 if (it.id != floating.id) it else if (left == 0) null else it.copy(effect = it.effect.copy(modification = mod.copy(amount = left)))
                             })
-                            Step(next, (if (assigned > 0) listOf(d.copy(targetId = mod.redirectToId, amount = assigned)) else emptyList()) +
+                            Step(next, (if (assigned > 0) listOf(d.copy(targetId = recipient, amount = assigned)) else emptyList()) +
                                 (if (assigned < d.amount) listOf(d.copy(amount = d.amount - assigned)) else emptyList()))
                         }) {
                         val nextState = when {
@@ -759,7 +785,7 @@ object DamageReplacementChain {
                             mod.scope == RedirectScope.NEXT_BATCH -> if (inBatch) { batchRedirects += floating.id; state } else replace(floating, null)
                             else -> state
                         }
-                        Step(nextState, listOf(d.copy(targetId = mod.redirectToId, amount = redirected)) +
+                        Step(nextState, listOf(d.copy(targetId = recipient, amount = redirected)) +
                             if (redirected < d.amount) listOf(d.copy(amount = d.amount - redirected)) else emptyList())
                     }
                 }

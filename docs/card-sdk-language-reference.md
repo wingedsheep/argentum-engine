@@ -4818,6 +4818,9 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   event. `SuccessCriterion.Auto` cannot infer success from this destination (there is no single zone
   to snapshot), so an `IfYouDo` over it must state its criterion explicitly.
 - `ChangeTargetEffect(spell, newTarget)` — change a spell's target. `Effects.ChangeTarget(to = EffectTarget.Self)` names the new target instead of offering a choice; `spell = EffectTarget.TriggeringEntity` redirects a cast trigger's spell — see the `ChangeTargetEffect` entry below.
+- `Effects.ChangeTarget(spell = spell, requireCreatureTargets = true)` checks the existing target
+  at resolution and offers only other legal creatures. Meddle can target any spell, even if it
+  has no targets or several.
 - `ChangeSpellTargetEffect(spell, filter)` — same, filtered.
 - `ReselectTargetRandomlyEffect(spell)` — re-choose targets at random.
 - `Effects.ChangeTriggeringObjectTargets(chooser = RetargetChooser.Controller, spell = EffectTarget.TriggeringEntity)` — the player named by `chooser` may change the target or targets of `spell`, defaulting to the triggering spell/ability (`context.triggeringEntityId`); the player-chosen, multi-target counterpart of `ReselectTargetRandomly`. Pass a `ContextTarget`/`BoundVariable` for "you may choose new targets for target instant or sorcery spell" (**Wild Ricochet**, `Composite(ChangeTriggeringObjectTargets(spell = spell), CopyTargetSpell(spell))` — retarget first so the copy inherits the new targets, and `CopyTargetSpell` carries the copy's own "you may choose new targets" prompt). This is the *all*-targets retarget; `ChangeTarget` swaps one target (and, without `to`, no-ops on a spell with more than one), so a card whose text says "targets" wants this even when it names its spell as a target. `RetargetChooser.Controller` = the effect's controller; `RetargetChooser.OwnerOfStored(name)` = the owner of the single card in pipeline collection `name` (≠1 card → no chooser → no-op). Reselection is offered slot-by-slot among the original object's legal targets (legality judged from *its* controller, current target kept as a "keep" option, no target chosen twice). **Psychic Battle** composes from atoms: `Composite(GatherCards(TopOfLibrary(1, Player.Each), revealed=true, storeAs="revealed"), FilterCollection("revealed", collectionFilter = GreatestManaValue, storeMatching="w"), ChangeTriggeringObjectTargets(RetargetChooser.OwnerOfStored("w")))` — a tie keeps several greatest cards so `OwnerOfStored` finds no unique owner and the targets stay put.
@@ -4861,6 +4864,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   - **Prevent-and-react (`onPrevented`)** — instead of a bespoke reaction type, the chosen-source shield runs **any composed effect** when it fires, as a real triggered ability on the stack ("When damage is prevented this way, …", CR-faithful — opponents get priority and can respond). Mechanically: on resolution the shield is created **and** a linked event-based delayed triggered ability (`CreateDelayedTriggerEffect`-style) whose `effect` is `onPrevented`; when the shield prevents an instance it emits an internal `DamagePreventedEvent` that fires only that delayed trigger (matched by id). Inside the trigger the prevented amount is `DynamicAmounts.preventedDamage()` ("that much"/"that many") and the prevented source's controller is `EffectTarget.ControllerOfTriggeringEntity` ("that source's controller") — the same pair Tephraderm uses. So Deflecting Palm's `onPrevented` = `DealDamage(ControllerOfTriggeringEntity, preventedDamage())`; New Way Forward's = `Composite(DealDamage(ControllerOfTriggeringEntity, preventedDamage()), DrawCards(preventedDamage()))`. Because the payoff is a normal stack ability, it may be interactive (targets, replacements) like any other. The same reaction hangs off a targeted source with `direction = FromTarget`: Awe Strike = `PreventDamage(target = creature, direction = FromTarget, nextInstanceOnly = true, onPrevented = GainLife(preventedDamage()))`. That source shield honours `combatOnly`, `duration`, and **`toPlayersOnly`** — only damage the source would deal to a *player* is prevented; damage to a creature, planeswalker or battle (or, with `combatOnly`, noncombat damage) is dealt and leaves the shield up. Ria Ivor, Bane of Bladehold = `PreventDamage(target = creature, direction = FromTarget, combatOnly = true, toPlayersOnly = true, nextInstanceOnly = true, onPrevented = CreatePhyrexianMite(preventedDamage()), duration = EndOfCombat)` ("the next time target creature would deal combat damage to one or more players this combat"). `toPlayersOnly` on any other shape is rejected at resolution. **Recipient-side prevent-and-react:** the same `onPrevented` also hangs off a recipient-side shield (`alsoToYou` and/or `toGroup`, with `combatOnly` / a `Matching` source filter as usual). It rides the shield's `PreventAllDamageToGroup` floating effect and is queued as a `PendingReplacementRider` (the same pipeline as `ReplacementEffect.PreventDamage.onPrevented`: no stack, runs before SBAs and trigger detection) **once per damage instance the shield prevents**, carrying that instance's amount — so several attackers' simultaneous combat damage makes the right total, and damage that can't be prevented (CR 615.12) prevents nothing, so the reaction runs with 0. Inkshield = `PreventDamage(combatOnly = true, alsoToYou = true, onPrevented = CreateToken(count = DynamicAmounts.preventedDamage(), power = 2, toughness = 1, colors = {W, B}, creatureTypes = {Inkling}, keywords = {FLYING}))`. The reaction may name **the spell's own targets**, chosen as it was cast rather than when damage is prevented: the shield freezes the resolving context's targets (each battlefield one pinned to the object it then was) and every queued reaction runs with them as `ContextTarget`s. Their legality is not re-checked after resolution, but a target that has since left the battlefield is a new object the reaction can't name (CR 400.7) — the damage is still prevented. Channel Harm = `target(TargetFilter.Creature)` + `PreventDamage(toGroup = Permanent.youControl(), alsoToYou = true, sources = Matching(Any.withControllerPredicate(Not(ControlledByYou))), onPrevented = May(DealDamage(preventedDamage(), creature)))` — the spell is the new damage's source, so a creature you control that it hits isn't covered by its own shield. **Amount-shield prevent-and-react:** `onPrevented` also rides the amount shield on one target (`target = t, amount = …`, `direction = ToTarget`), as the same no-stack `PendingReplacementRider` — queued once per settled action the shield prevents damage in, carrying the total it prevented there (simultaneous combat damage from several sources is one event, so one reaction of the sum; one spell damaging the creature in two separate instructions also yields one reaction of the total), and naming the spell's own targets frozen at resolution as above. Damage that can't be prevented doesn't spend the shield and runs nothing ("if damage is prevented this way"). Acolyte's Reward = `val creature = target(TargetFilter.Creature); val victim = target(Targets.Any); PreventDamage(target = creature, amount = DynamicAmounts.devotionTo(Color.WHITE), onPrevented = DealDamage(preventedDamage(), victim))`. `stillDealt`, `nextInstanceOnly`, `halve` and `FromTarget` on this shape fail at resolution. A shape with an `onPrevented` that has no lowering carrying it fails at resolution rather than silently dropping the reaction.
 - `Effects.RedirectDamageFromChosenSource(protectedTarget, redirectTo, duration = EndOfTurn, amount = null, protectedFilter = null, scope = NEXT_INSTANCE)` — choose a
   damage source during resolution, then redirect its next damage instance to the captured recipient.
+  A null `protectedTarget` covers every recipient. A null `redirectTo` follows the chosen source's
+  controller at damage time. Reflect Damage combines both with `scope = RedirectScope.NEXT_BATCH`.
   Both recipients may be players, creatures, planeswalkers or battles. Source choice is not targeting:
   shroud/protection do not restrict it, and the source need not be able to deal damage. The existing
   battlefield/multi-zone selector handles current objects; distinct labelled choices handle departed
@@ -5094,6 +5099,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 - `keywords(Keyword.PHASING)` — during the controller's untap step, phase out before untapping
   while previously phased-out permanents phase in (CR 502.1). Attached permanents follow their host.
   Use `Triggers.self.phasesIn()` for a payoff such as Shimmering Efreet's.
+  `Triggers.self.phasesOut()` reads the permanent's abilities just before it phases out
+  (CR 603.10b). Teferi's Imp uses both triggers to discard on the way out and draw on return.
 - `Effects.PerformPhasing(GameObjectFilter.Creature)` — apply both halves of the phasing event across
   all controllers for the permanents matching a filter (Time and Tide). A face-down permanent is read
   by the characteristics it shows.
@@ -5466,6 +5473,9 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 - `Effects.MayPay(cost: Effect, then, otherwise?, decisionMaker?, descriptionOverride?, subject?)` — "You may
   [cost]. If you do, [then]. Otherwise, [otherwise]." Lowers to `GatedEffect(Gate.MayPay(cost), …)`.
   `decisionMaker` offers the payment to another player ("…unless that creature's controller pays {1}").
+- Use `Effects.PayManaCostOf(target, genericReduction = 2)` as the cost inside `Effects.MayPay`
+  to pay an object's mana cost with a generic discount. Flash uses the permanent returned by
+  `moveTracked` and sacrifices it if the player declines or cannot pay. Colored symbols remain.
 - `Effects.MayPay(cost: ManaCost, then, otherwise?, subject?)` — "You may pay [cost]. If you do, [then]." The
   mana form: lowers to `GatedEffect(Gate.MayPay(PayManaCostEffect(cost)), then = then)`. The engine
   recognizes this exact shape — a flat mana `Gate.MayPay` with no `otherwise` and the default
@@ -9108,7 +9118,9 @@ work for abilities-on-stack (which carry no `CardComponent`).
   information (CR 603.10): `Triggers.a(GameObjectFilter.Creature.blockingSource()).dies()` is
   "Whenever a creature blocking this creature dies" (Baneclaw Marauder), firing for a blocker killed
   by combat damage or by the block trigger's own -1/-1. `blockedBySource()`,
-  `blockingOrBlockedBySource()` and plain `blocking()` gate the same way.
+  `blockingOrBlockedBySource()` and plain `blocking()` gate the same way. For an ability whose
+  source was sacrificed, target revalidation reads the source's last-known combat pairing
+  (CR 608.2b, Urborg Panther and Wall of Corpses).
 - `IsBlockedBySource` (filter builder `blockedBySource()`) — the reverse of `IsBlockingSource`
   (CR 509): matches an attacker in the effect source's own blocked-attacker set, read live, so it
   stops matching once the source leaves combat. As the `source` of a static `PreventDamage`'s
@@ -12886,6 +12898,8 @@ staticAbility {
   into their owners' graveyards for having 0 loyalty: `PlaneswalkerLoyaltyCheck` skips them (CR 704.5i).
   Only that state-based action — destruction, sacrifice and the legend rule still apply, and one that
   loses the flag at 0 loyalty goes to the graveyard at the next SBA check. (Sanctum Lurker)
+- `Effects.GrantKeyword(AbilityFlag.CANT_PHASE_OUT, target, duration)` prevents direct and indirect
+  phasing out, including an Aura phasing out with its host (Spatial Binding).
 - `GrantKeyword(AbilityFlag.CANT_BE_ENCHANTED.name, filter)` — matching permanents can't be enchanted
   (CR 303.4): an Aura can't legally target them. Honored in `TargetValidator` at Aura-cast/activation
   target legality (only the targeting step — effects that move/attach an Aura without targeting are not
@@ -21433,6 +21447,17 @@ Consequences for authoring and testing:
   mode's effect needs a further `resolveStack()`. The decision carries
   `DecisionPhase.TRIGGER`, not `RESOLUTION`.
 
+### Mana abilities that require priority
+
+Set `requiresPriority = true` on an activated mana ability with “Activate only as an instant”.
+Lion's Eye Diamond resolves immediately when activated, but cannot be used during a payment.
+
+### Optional sacrifices with a power requirement
+
+`SelectionRestriction.TotalPowerAtLeast(12)` requires a nonempty selection to reach twelve
+total power. Phyrexian Dreadnought uses `chooseAnyNumber` so the player can also decline.
+The server checks current power again when it receives the player's choice.
+
 ### Modal activated abilities
 
 A top-level `ModalEffect` on an activated ability chooses modes and mode-specific targets during
@@ -21472,6 +21497,16 @@ triggeredAbility {
     )
 }
 ```
+
+### Land types and multiple card names
+
+- `EntersWithChoice(ChoiceType.LAND_TYPE)` offers every land subtype. Shimmer uses
+  `GroupFilter(GameObjectFilter.Land, chosenSubtypeKey = "chosenLandType")` to apply phasing to the chosen lands.
+  Use `ChoiceType.BASIC_LAND_TYPE` for the five basic types.
+- Null Chamber stores two independent names with `ChoiceType.CARD_NAME` and
+  `ChoiceType.SECOND_CARD_NAME`. Read the second with
+  `namedFromChosenComponent(ChoiceSlot.SECOND_CARD_NAME)`. Both choices use
+  `CardNamePool.EXCEPT_BASIC_LAND` to exclude basic land cards.
 
 ### Permanent enters-with-choice (Sieges)
 

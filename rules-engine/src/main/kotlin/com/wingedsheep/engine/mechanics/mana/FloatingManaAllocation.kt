@@ -109,17 +109,18 @@ private fun ManaPool.matchFloating(
         network.add(origin, unitStart + i, unit.capacity, 0)
     }
     val assignments = mutableListOf<Triple<Int, Int, AllocationNetwork.Edge>>()
-    fun acceptsColor(unit: PoolUnits, color: Color) = unit.color == color ||
+    fun acceptsColor(unit: PoolUnits, color: Color) = unit.color !in spendingColors[null].orEmpty() &&
+        (unit.color == color ||
         unit.color in spendingColors[color].orEmpty() || when (context?.spendAsAnyColor) {
             ManaSpentAsAnyColor.COLORLESS -> unit.color == null
             ManaSpentAsAnyColor.SNOW -> unit.snow
             null -> false
-        }
+        })
     fun accepts(unit: PoolUnits, pip: PoolPip): Boolean {
-        if (pip.isX) return unit.paysGeneric && (xColors.isEmpty() || unit.color in xColors)
+        if (pip.isX) return unit.paysGeneric && (xColors.isEmpty() || unit.color in spendingColors.payableColors(xColors))
         return when (val symbol = pip.symbol) {
             is ManaSymbol.Colored -> acceptsColor(unit, symbol.color)
-            is ManaSymbol.Colorless -> unit.color == null
+            is ManaSymbol.Colorless -> unit.color == null || unit.color in spendingColors[null].orEmpty()
             is ManaSymbol.Hybrid, is ManaSymbol.HybridPhyrexian ->
                 acceptsColor(unit, symbol.color1) || acceptsColor(unit, symbol.color2)
             is ManaSymbol.Phyrexian -> acceptsColor(unit, symbol.color)

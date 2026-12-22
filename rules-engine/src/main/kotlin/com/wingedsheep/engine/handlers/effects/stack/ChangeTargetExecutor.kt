@@ -106,6 +106,15 @@ class ChangeTargetExecutor(
             legalNewTargets = legalNewTargets.filter { it in state.turnOrder }
         }
 
+        if (effect.requireCreatureTargets) {
+            val battlefield = state.getBattlefield()
+            val projection = state.projectedState
+            fun isCreature(id: EntityId) = id in battlefield && projection.isCreature(id)
+            val current = getTargetEntityId(spellTargets.single()) ?: return EffectResult.success(state)
+            if (!isCreature(current)) return EffectResult.success(state)
+            legalNewTargets = legalNewTargets.filter(::isCreature)
+        }
+
         if (legalNewTargets.isEmpty()) {
             // No other legal targets to redirect to
             return EffectResult.success(state)

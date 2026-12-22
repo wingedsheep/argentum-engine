@@ -377,7 +377,7 @@ class PredicateEvaluator(
             is StatePredicate.InZone -> zone?.let { it == predicate.zone }
             // The under-your-control form reads the live entry log; the snapshot doesn't freeze it.
             is StatePredicate.EnteredThisTurn ->
-                if (predicate.underYourControl) null else snapshot.enteredOnTurn == state.turnNumber
+                if (predicate.underYourControl || predicate.castByYou) null else snapshot.enteredOnTurn == state.turnNumber
             StatePredicate.EnteredSinceYourLastTurnEnded ->
                 context.controllerId?.let {
                     com.wingedsheep.engine.handlers.effects.PermanentEntryTracker
@@ -2209,26 +2209,23 @@ class PredicateEvaluator(
             // source isn't attacking, so it's inert outside combat / damage-prevention contexts.
             StatePredicate.InSameBandAsSource -> matchesInSameBandAsSource(state, entityId, container, context)
 
-            // Creature blocking the effect's source (CR 509). Source-relative: the candidate is a
-            // blocker whose blocked-attacker set contains context.sourceId. Inert with no source.
-            StatePredicate.IsBlockingSource -> {
-                val sourceId = context?.sourceId
-                sourceId != null && CombatStatusQueries.isBlockingSource(container, sourceId)
-            }
-
-            // Attacker the effect's source is blocking (CR 509) — IsBlockingSource reversed: the
-            // candidate is in the source's blocked-attacker set. Live, so it stops matching once the
-            // source leaves combat. Inert with no source.
-            StatePredicate.IsBlockedBySource -> {
-                val sourceId = context?.sourceId
-                sourceId != null && CombatStatusQueries.isBlockedBySource(state, entityId, sourceId)
-            }
-
-            // Creature blocking the effect's source OR blocked by it (CR 509), read live from
-            // combat state in both directions. Source-relative; inert with no source.
-            StatePredicate.IsCombatPairedWithSource -> {
-                val sourceId = context?.sourceId
-                sourceId != null && CombatStatusQueries.isCombatPairedWithSource(state, entityId, container, sourceId)
+            // CR 608.2b uses the ability source's last-known information when checking a
+            // target after sacrificing the source (Urborg Panther, Wall of Corpses). Other
+            // combat changes still use the live pairing while the source remains in play.
+            StatePredicate.IsBlockingSource, StatePredicate.IsBlockedBySource, StatePredicate.IsCombatPairedWithSource -> {
+                val sourceId = context?.sourceId ?: return false
+                val snapshot = context.lastKnownSourceSnapshot?.takeIf { it.entityId == sourceId }
+                if (snapshot != null) {
+                    entityId in snapshot.blockingOrBlockedByIds && when (predicate) {
+                        StatePredicate.IsBlockingSource -> snapshot.wasAttacking
+                        StatePredicate.IsBlockedBySource -> snapshot.wasBlocking
+                        else -> true
+                    }
+                } else when (predicate) {
+                    StatePredicate.IsBlockingSource -> CombatStatusQueries.isBlockingSource(container, sourceId)
+                    StatePredicate.IsBlockedBySource -> CombatStatusQueries.isBlockedBySource(state, entityId, sourceId)
+                    else -> CombatStatusQueries.isCombatPairedWithSource(state, entityId, container, sourceId)
+                }
             }
 
             // "…creatures you control blocking *that creature*" (Tidal Flats) — the same check as
@@ -2286,7 +2283,10 @@ class PredicateEvaluator(
             // this turn" (Moon-Circuit Hacker) after the Ninja was bounced in response.
             // The under-your-control form asks the source controller's entry log instead.
             is StatePredicate.EnteredThisTurn ->
-                if (predicate.underYourControl) {
+                if (predicate.castByYou) {
+                    com.wingedsheep.engine.handlers.effects.PermanentEntryTracker
+                        .castThisTurnBy(state, entityId, context?.controllerId)
+                } else if (predicate.underYourControl) {
                     com.wingedsheep.engine.handlers.effects.PermanentEntryTracker
                         .enteredThisTurnUnderControlOf(state, entityId, context?.controllerId)
                 } else {
@@ -2373,6 +2373,9 @@ class PredicateEvaluator(
             is StatePredicate.ControlledContinuouslySince ->
                 com.wingedsheep.engine.core.ControlHistory.controlledSince(state, projected, entityId, predicate.since)
 
+            StatePredicate.AttackedYouThisTurn ->
+                container.get<com.wingedsheep.engine.state.components.combat.TimesAttackedThisTurnComponent>()
+                    ?.attackedPlayersFor(state.turnNumber, state.objectRef(entityId))?.contains(context?.controllerId) == true
             StatePredicate.AttackedThisTurn -> matchesAttackedThisTurn(state, entityId)
             // The battle-scoped sibling, read from the same records. Every player's: the creature
             // attacked whoever controls it now.

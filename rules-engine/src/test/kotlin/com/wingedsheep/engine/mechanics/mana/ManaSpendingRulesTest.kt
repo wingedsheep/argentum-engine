@@ -14,12 +14,31 @@ import io.kotest.matchers.shouldBe
 
 class ManaSpendingRulesTest : ScenarioTestBase() {
     init {
-        val spending = mapOf(Color.RED to setOf(Color.RED, Color.WHITE))
+        val spending: Map<Color?, Set<Color?>> = mapOf(Color.RED to setOf(Color.RED, Color.WHITE))
         fun pool(white: Int = 0, red: Int = 0) = ManaPool(white = white, red = red, spendingColors = spending)
         fun cost(value: String) = ManaCost.parse(value)
         test("white pays red but red cannot pay white") {
             pool(white = 1).canPay(cost("{R}")) shouldBe true
             pool(red = 1).canPay(cost("{W}")) shouldBe false
+        }
+        test("a restriction can make nonwhite mana pay only generic and colorless costs") {
+            cardRegistry.register(card("Restricted Mana") {
+                manaCost = "{1}{W}{W}"
+                typeLine = "Enchantment"
+                staticAbility {
+                    ability = SpendManaAsColor(Color.WHITE, null, otherManaOnlyAsColorless = true)
+                }
+            })
+            val game = scenario().withPlayers().withCardOnBattlefield(1, "Restricted Mana").build()
+            val rules = ManaSpendingRules.colors(game.state, game.player1Id)
+            val red = ManaPool(red = 1, spendingColors = rules)
+            red.canPay(cost("{R}")) shouldBe false
+            red.canPay(cost("{1}")) shouldBe true
+            red.payPartial(cost("{C}")).manaSpent.red shouldBe 1
+            val white = ManaPool(white = 1, spendingColors = rules)
+            white.canPay(cost("{R}")) shouldBe true
+            white.canPay(cost("{C}")) shouldBe false
+            ManaSpendingRules.colors(game.state, game.player2Id) shouldBe emptyMap()
         }
         test("actual spent colors are preserved") {
             val result = pool(white = 1).payPartial(cost("{R}"))

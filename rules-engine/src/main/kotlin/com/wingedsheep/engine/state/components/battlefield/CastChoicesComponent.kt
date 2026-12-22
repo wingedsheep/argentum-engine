@@ -162,7 +162,7 @@ fun ComponentContainer.chosenPlaneswalkerType(): String? =
  * The subtype [com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasChosenSubtype] matches:
  * the creature type chosen as this object entered, else its chosen planeswalker type.
  */
-fun ComponentContainer.chosenSubtype(): String? = chosenCreatureType() ?: chosenPlaneswalkerType()
+fun ComponentContainer.chosenSubtype(): String? = chosenCreatureType() ?: chosenPlaneswalkerType() ?: chosenLandType()
 
 /** The basic land type chosen as this object entered, or null. */
 fun ComponentContainer.chosenLandType(): String? =

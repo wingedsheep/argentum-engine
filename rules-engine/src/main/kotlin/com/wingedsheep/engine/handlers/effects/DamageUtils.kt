@@ -812,6 +812,16 @@ object DamageUtils {
     }
 
     /** The damage object's controller, using its frozen characteristics after departure. */
+    internal fun redirectRecipient(
+        state: GameState,
+        shield: SerializableModification.RedirectNextDamage,
+        sourceSnapshot: EntitySnapshot? = null
+    ): EntityId {
+        if (!shield.redirectToSourceController) return shield.redirectToId
+        val source = shield.chosenSource?.reference ?: return shield.redirectToId
+        return damageSourceController(state, state.projectedState, source.entityId, sourceSnapshot) ?: shield.redirectToId
+    }
+
     internal fun damageSourceController(
         state: GameState, projected: ProjectedState, sourceId: EntityId,
         sourceSnapshot: EntitySnapshot? = null
@@ -1941,7 +1951,7 @@ object DamageUtils {
             }
         }
 
-        return ShieldRedirection(workingState.copy(floatingEffects = updatedEffects), mod.redirectToId, redirectAmount, shield.id)
+        return ShieldRedirection(workingState.copy(floatingEffects = updatedEffects), redirectRecipient(workingState, mod), redirectAmount, shield.id)
     }
 
     /** What [checkDamageRedirection] found: destructures as (state, redirectTo, amount, shield). */

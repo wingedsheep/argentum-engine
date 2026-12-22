@@ -201,7 +201,7 @@ class LeylineContinuationResumer(
             carryEvents = transitionEvents.filterNot {
                 it is ZoneChangeEvent && it.entityId == leylineCardId
             },
-            cardNameOptions = if (firstChoice.choiceType == ChoiceType.CARD_NAME) {
+            cardNameOptions = if (firstChoice.choiceType.isCardName) {
                 PermanentEntryReplacements.cardNameOptions(state, services.cardRegistry, playerId, firstChoice)
             } else emptyList(),
         )

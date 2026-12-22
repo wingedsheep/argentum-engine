@@ -459,10 +459,15 @@ class CleanupPhaseManager(
             !(grant.duration is Duration.UntilYourNextUpkeep &&
                 grant.controllerId in activeTeam)
         }
+        val remainingReplacements = state.grantedReplacementEffects.filterNot { grant ->
+            grant.duration is Duration.UntilYourNextUpkeep && grant.controllerId in activeTeam
+        }
         val floatingChanged = remainingFloating.size != state.floatingEffects.size
         val globalChanged = remainingGlobal.size != state.globalGrantedTriggeredAbilities.size
-        return if (floatingChanged || globalChanged) {
+        val replacementsChanged = remainingReplacements.size != state.grantedReplacementEffects.size
+        return if (floatingChanged || globalChanged || replacementsChanged) {
             state.copy(
+                grantedReplacementEffects = if (replacementsChanged) remainingReplacements else state.grantedReplacementEffects,
                 floatingEffects = if (floatingChanged) remainingFloating else state.floatingEffects,
                 globalGrantedTriggeredAbilities = if (globalChanged) remainingGlobal else state.globalGrantedTriggeredAbilities
             )

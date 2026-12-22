@@ -271,6 +271,12 @@ class ManaStaticsIndex private constructor(
             // `CastPermissionUtils.getGrantedStaticGrantActivatedAbilities` sets for a manual tap.
             for (granted in projected.liveStaticGrants) {
                 when (val static = granted.ability) {
+                    is ReplaceLandManaColor -> {
+                        // A player can hold a turn-wide rule. Permanent holders were indexed above.
+                        if (granted.entityId !in state.turnOrder) continue
+                        (replacements ?: mutableListOf<LandColorReplacement>().also { replacements = it })
+                            .add(LandColorReplacement(granted.entityId, static, granted.entityId))
+                    }
                     is GrantActivatedAbility -> {
                         if (!static.ability.isManaAbility || static.recipientZone != com.wingedsheep.sdk.core.Zone.BATTLEFIELD) continue
                         val holder = state.getEntity(granted.entityId) ?: continue

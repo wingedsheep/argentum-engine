@@ -423,14 +423,19 @@ class CombatContinuationResumer(
             is OptionChosenResponse -> continuation.choices.getOrNull(response.optionIndex)
             else -> null
         } ?: return ExecutionResult.error(state, "Expected a legal damage source choice")
+        val recipient = continuation.redirectToId
+            ?: DamageUtils.damageSourceController(state, state.projectedState, chosen.reference.entityId)
+            ?: state.getEntity(chosen.reference.entityId)?.get<CardComponent>()?.ownerId
+            ?: return checkForMore(state, emptyList())
         val next = state.addFloatingEffect(
             layer = Layer.ABILITY,
             modification = SerializableModification.RedirectNextDamage(
-                redirectToId = continuation.redirectToId, amount = continuation.amount, scope = continuation.scope,
+                redirectToId = recipient, amount = continuation.amount, scope = continuation.scope,
+                redirectToSourceController = continuation.redirectToId == null,
                 protectedFilter = continuation.protectedFilter, chosenSource = chosen,
                 protectedRef = continuation.protectedRef, redirectToRef = continuation.redirectToRef
             ),
-            affectedEntities = setOf(continuation.protectedId), duration = continuation.duration,
+            affectedEntities = setOfNotNull(continuation.protectedId), duration = continuation.duration,
             context = EffectContext(sourceId = continuation.sourceId, controllerId = continuation.controllerId,
                 objectReferences = continuation.objectReferences)
         )
@@ -508,7 +513,10 @@ class CombatContinuationResumer(
             SerializableModification.PreventNextDamageInstanceFromSource(
                 damageSourceId = chosenSourceId,
                 halveRoundedDown = continuation.halvePreventedDamage,
-                onPrevented = continuation.onPrevented
+                onPrevented = continuation.onPrevented,
+                recipientGroup = continuation.recipientGroup,
+                groupIncludesController = continuation.groupIncludesController,
+                gainLifeFromColors = continuation.gainLifeFromColors
             )
         } else if (continuation.amount == null) {
             // Prevent all damage from the chosen source for the rest of the turn (Samite Ministration)

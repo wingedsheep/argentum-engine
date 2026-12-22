@@ -541,6 +541,7 @@ class LibraryAndZoneContinuationResumer(
                             val mv = manaValueOf(cardId)
                             mv != null && mv !in claimedManaValues
                         }
+                        is SelectionRestriction.TotalPowerAtLeast,
                         is SelectionRestriction.ReducedMinimumIfMatches -> true
                         is SelectionRestriction.MaxAffordablePayment ->
                             // A pure count cap, already folded into the decision's maxSelections
@@ -584,6 +585,7 @@ class LibraryAndZoneContinuationResumer(
                             is SelectionRestriction.OnePerManaValue -> {
                                 manaValueOf(cardId)?.let { claimedManaValues += it }
                             }
+                            is SelectionRestriction.TotalPowerAtLeast,
                             is SelectionRestriction.ReducedMinimumIfMatches -> {
                                 // Response validation enforces the conditional minimum.
                             }

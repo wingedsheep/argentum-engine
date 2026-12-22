@@ -405,6 +405,7 @@ class TriggerMatcher(
                     )
                 } else true
             }
+            EventPattern.PhasesOutEvent -> event is PhasedOutEvent && event.entityId == sourceId
             is EventPattern.PhasesInEvent -> {
                 if (event !is PhasedInEvent) return false
                 if (binding == TriggerBinding.SELF && event.entityId != sourceId) return false
@@ -2740,14 +2741,13 @@ class TriggerMatcher(
         state: GameState,
         triggerSourceId: EntityId? = null
     ): Boolean {
-        // No card predicates = match any spell (equivalent to old SpellTypeFilter.ANY)
-        if (spellFilter.cardPredicates.isEmpty()) return true
+        if (spellFilter == GameObjectFilter.Any) return true
 
         // A spell cast face down is judged as the 2/2 creature it is (CR 708.2), by the evaluator.
-        // Use base-state matching (spells on the stack don't get continuous effects)
-        // Pass sourceId so HasChosenSubtype can read the trigger source's CastChoicesComponent
-        val context = com.wingedsheep.engine.handlers.PredicateContext(
-            controllerId = spellControllerId,
+        // “Targets you” and “a creature you control” refer to the controller of the observing
+        // ability, even when an opponent cast the spell (Reparations).
+        val context = PredicateContext(
+            controllerId = triggerSourceId?.let { state.projectedState.getController(it) } ?: spellControllerId,
             sourceId = triggerSourceId
         )
         return predicateEvaluator.matches(state, state.projectedState, spellEntityId, spellFilter, context)
@@ -3533,6 +3533,7 @@ class TriggerMatcher(
         is com.wingedsheep.sdk.scripting.predicates.StatePredicate.WasDealtDamageThisTurnBy,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.DealtDamageToSourceControllerThisTurn,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedThisTurn,
+        com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedYouThisTurn,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedABattleThisTurn,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.CouldNotHaveAttackedThisTurn,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedLastTurn,

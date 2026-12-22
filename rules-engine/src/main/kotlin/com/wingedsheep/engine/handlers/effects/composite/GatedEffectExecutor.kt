@@ -99,6 +99,15 @@ class GatedEffectExecutor(
         context: EffectContext
     ): EffectResult {
         val gate = effect.gate
+        // Compute once, before checking affordability or suspending for payment. The ordinary
+        // fixed-cost gate then handles the prompt, mana abilities, payment and decline branches.
+        val payment = (gate as? Gate.MayPay)?.cost as? PayManaCostEffect
+        payment?.manaCostOf?.let { reference ->
+            val id = context.resolveTarget(reference, state) ?: return EffectResult.success(state)
+            val card = state.getEntity(id)?.get<CardComponent>() ?: return EffectResult.success(state)
+            val cost = card.manaCost.withXAs(0).reduceGeneric(payment.genericReduction)
+            return execute(state, effect.copy(gate = Gate.MayPay(PayManaCostEffect(cost))), context)
+        }
 
         // Gate.WhenCondition: a synchronous state test, not a decision — no prompt, no pause.
         // Evaluate through the same ConditionEvaluationContext used everywhere else (so it reads

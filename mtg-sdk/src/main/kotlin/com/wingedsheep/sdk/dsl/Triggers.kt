@@ -472,6 +472,12 @@ class ObjectTriggerSubject internal constructor(
     /** "phases in" (CR 702.26). */
     fun phasesIn(): TriggerSpec = spec(PhasesInEvent(filter = filter))
 
+    /** "Whenever this permanent phases out" (Teferi's Imp). */
+    fun phasesOut(): TriggerSpec {
+        require(binding == TriggerBinding.SELF)
+        return spec(PhasesOutEvent)
+    }
+
     // ---- Targeting ---------------------------------------------------------------------------
 
     /**

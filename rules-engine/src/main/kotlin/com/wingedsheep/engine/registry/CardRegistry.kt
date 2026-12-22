@@ -181,6 +181,7 @@ class CardRegistry(private val parent: CardRegistry? = null) {
         CardNamePool.LAND -> namesWhere { it.isLand }
         CardNamePool.NONLAND -> namesWhere { !it.isLand }
         CardNamePool.NONBASIC_LAND -> namesWhere { it.isLand && !it.isBasicLand }
+        CardNamePool.EXCEPT_BASIC_LAND -> namesWhere { !it.isBasicLand }
         CardNamePool.ARTIFACT -> namesWhere { it.isArtifact }
         CardNamePool.NONARTIFACT_NONLAND -> namesWhere { !it.isArtifact && !it.isLand }
         CardNamePool.NONCREATURE_NONLAND -> namesWhere { !it.isCreature && !it.isLand }

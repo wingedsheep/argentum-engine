@@ -468,7 +468,7 @@ data class ManaPool(
      * Ephemeral payment configuration, never stored in the player's mana component: required
      * color -> the actual mana that may pay it (`null` = colorless), from [ManaSpendingRules].
      */
-    val spendingColors: Map<Color, Set<Color?>> = emptyMap(),
+    val spendingColors: Map<Color?, Set<Color?>> = emptyMap(),
     /** Payment-local selection memory, never stored in the player component. */
     val dischargedObligations: Set<String> = emptySet()
 ) {
@@ -695,7 +695,7 @@ data class ManaPool(
      */
     fun xCoveragePlan(xAmount: Int, xManaRestriction: Set<Color>): List<Color?> {
         if (xAmount <= 0) return emptyList()
-        val allowed = if (xManaRestriction.isEmpty()) Color.entries.toSet() else xManaRestriction
+        val allowed = if (xManaRestriction.isEmpty()) Color.entries else spendingColors.payableColors(xManaRestriction)
         val plan = ArrayList<Color?>(xAmount)
         var remaining = xAmount
         // Colorless pays generic X, but never a color-restricted X.
@@ -726,7 +726,7 @@ data class ManaPool(
         val eligibleRestricted = restrictedMana.count { entry ->
             entry.restriction.isEligibleForPayment(spellContext) && entry.restriction.paysGeneric &&
                 // A color-restricted X can't be paid with off-color or colorless restricted mana.
-                (xManaRestriction.isEmpty() || (entry.color != null && entry.color in xManaRestriction))
+                (xManaRestriction.isEmpty() || (entry.color != null && entry.color in spendingColors.payableColors(xManaRestriction)))
         }
         val fromRestricted = minOf(xAmount, eligibleRestricted)
         val fromUnrestricted = xCoveragePlan(xAmount - fromRestricted, xManaRestriction).size
@@ -1141,16 +1141,16 @@ data class ManaPool(
             // Colorless spent as though it were a color comes last: native colors first.
             val anyColorless = context?.spendAsAnyColor == ManaSpentAsAnyColor.COLORLESS
             fun colors(vararg required: Color): List<Color?> {
-                val colored = required.flatMap { color -> listOf(color) + spendingColors[color].orEmpty().filter { it != color && it != null } }
+                val colored = spendingColors.payableColors(required.asList())
                 val colorless = anyColorless || required.any { null in spendingColors[it].orEmpty() }
-                return colored.distinct() + if (colorless) listOf(null) else emptyList()
+                return colored + if (colorless) listOf(null) else emptyList()
             }
             return when (symbol) {
                 is ManaSymbol.Colored -> colors(symbol.color)
                 is ManaSymbol.Phyrexian -> colors(symbol.color)
                 is ManaSymbol.Hybrid, is ManaSymbol.HybridPhyrexian -> colors(symbol.color1, symbol.color2)
                 is ManaSymbol.MonocolorHybrid -> colors(symbol.color)
-                is ManaSymbol.Colorless -> listOf(null)
+                is ManaSymbol.Colorless -> listOf(null) + spendingColors[null].orEmpty().filterNotNull()
                 else -> emptyList()
             }
         }

@@ -474,6 +474,8 @@ export interface SelectCardsDecision extends PendingDecisionBase {
    * set, the UI tracks the running total and disables creatures whose power would push it over.
    */
   readonly maxTotalPower?: number | null
+  /** A nonempty selection must have at least this much projected power. */
+  readonly minTotalPower?: number | null
   /** Conditional lower minimums for choices like "select two unless one matches this subset". */
   readonly conditionalMinimums?: readonly ConditionalSelectionMinimum[]
   /**

@@ -24,9 +24,13 @@ object ManaSpendingRules {
      * Includes chained permissions (CR 609.4a). A required color absent from the map is paid only
      * by mana of that color, exactly as without any permission.
      */
-    fun colors(state: GameState, payerId: EntityId): Map<Color, Set<Color?>> {
+    fun colors(state: GameState, payerId: EntityId): Map<Color?, Set<Color?>> {
+        val onlyColorless = mutableSetOf<Color>()
         var result: MutableMap<Color, MutableSet<Color?>>? = null
         fun add(permission: SpendManaAsColor) {
+            if (permission.otherManaOnlyAsColorless) {
+                Color.entries.filterTo(onlyColorless) { it != permission.fromColor }
+            }
             val froms: List<Color?> = permission.fromColor?.let { listOf(it) } ?: ANY_MANA
             val tos = permission.toColor?.let { listOf(it) } ?: Color.entries
             val map = result ?: mutableMapOf<Color, MutableSet<Color?>>().also { result = it }
@@ -78,7 +82,13 @@ object ManaSpendingRules {
                 allowed.addAll(allowed.toList().flatMap { actual -> actual?.let { map[it] }.orEmpty() })
             }
         }
-        return map.mapValues { it.value.toSet() }
+        if (onlyColorless.isEmpty()) return map.mapKeys { it.key }
+        // Restrictions win over permissions (CR 101.2). A null key represents an actual {C}
+        // requirement, not generic mana. Preserve the real colors in payment records.
+        val choices = mutableMapOf<Color?, Set<Color?>>()
+        for (color in Color.entries) choices[color] = map[color].orEmpty().plus(color) - onlyColorless
+        choices[null] = setOf<Color?>(null) + onlyColorless
+        return choices
     }
 
     /** Every kind of mana a `fromColor = null` permission speaks of: the five colors and colorless. */
@@ -96,3 +106,9 @@ object ManaSpendingRules {
 
 fun ManaPool.withSpendingColors(state: GameState, payerId: EntityId): ManaPool =
     copy(spendingColors = ManaSpendingRules.colors(state, payerId))
+
+/** Native colors are legal by default. A restriction can confine them to colorless payments. */
+internal fun Map<Color?, Set<Color?>>.payableColors(required: Collection<Color>): List<Color> =
+    required.flatMap { color ->
+        listOf(color) + this[color].orEmpty().filterNotNull()
+    }.distinct().filterNot { it in this[null].orEmpty() }

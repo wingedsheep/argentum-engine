@@ -268,7 +268,7 @@ internal object ProjectionReuse {
 
     /** Whether some card has a static ability that functions where it is, off the battlefield (Anger). */
     private fun hasZoneStatics(state: GameState): Boolean {
-        for (zone in ZoneScopedStaticAbility.SUPPORTED_ZONES) for (player in state.turnOrder) {
+        for (zone in ZoneScopedStaticAbility.PLAYER_ZONES) for (player in state.turnOrder) {
             for (id in state.getZone(player, zone)) {
                 if (state.getEntity(id)?.has<ZoneStaticEffectsComponent>() == true) return true
             }
