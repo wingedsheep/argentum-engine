@@ -769,8 +769,15 @@ data class CantAttackOrBlockUnlessPay(
 data class BlockTax(
     val amountPerBlocker: DynamicAmount,
     val condition: Condition? = null,
+    /** Life paid per blocking creature when blocking a creature of this source's controller. */
+    val lifePerBlocker: Int = 0,
 ) : StaticAbility {
     override val description: String = buildString {
+        if (lifePerBlocker > 0) {
+            append("Creatures can't block creatures you control unless their controller pays ")
+            append("$lifePerBlocker life for each blocking creature they control")
+            return@buildString
+        }
         if (condition != null) append("As long as ${condition.description}, ")
         append("creatures can't block unless their controller pays {${amountPerBlocker.description}} for each ")
         append(if (condition != null) "of those creatures" else "creature they control that's blocking")

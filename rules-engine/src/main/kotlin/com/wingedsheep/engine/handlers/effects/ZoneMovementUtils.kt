@@ -790,10 +790,7 @@ object ZoneMovementUtils {
 
         // Check for regeneration shields
         if (canRegenerate) {
-            val (shieldState, wasRegenerated) = applyRegeneration(state, entityId, zones.predicateEvaluator)
-            if (wasRegenerated) {
-                return applyRegenerationReplacement(shieldState, entityId)
-            }
+            applyRegeneration(state, entityId, zones.predicateEvaluator)?.let { return it }
         }
 
         // Check for remove-damage destruction shields (Pyramids). Independent of
@@ -1622,7 +1619,8 @@ object ZoneMovementUtils {
      * "if it would be destroyed, regenerate it" (CR 701.19b) applies without being spent, and is
      * preferred over a shield (CR 616.1 lets the controller order them, and keeping the shield costs
      * nothing); otherwise one regeneration shield is consumed. "Can't be regenerated" stops both.
-     * The caller still performs the regeneration itself ([applyRegenerationReplacement]).
+     * Returns null if destruction proceeds. Otherwise the caller must propagate the result's
+     * tap event and any trigger bound to the shield that actually regenerated the permanent.
      *
      * @param lookupState the state whose battlefield decides which static regenerations apply — for
      *        one of a simultaneous batch of destructions, the state before the batch began.
@@ -1632,9 +1630,11 @@ object ZoneMovementUtils {
         entityId: EntityId,
         predicateEvaluator: PredicateEvaluator,
         lookupState: GameState = state
-    ): Pair<GameState, Boolean> {
-        if (isRegenerationPrevented(state, entityId)) return state to false
-        if (hasStaticRegeneration(lookupState, entityId, predicateEvaluator)) return state to true
+    ): EffectResult? {
+        if (isRegenerationPrevented(state, entityId)) return null
+        if (hasStaticRegeneration(lookupState, entityId, predicateEvaluator)) {
+            return applyRegenerationReplacement(state, entityId)
+        }
         return applyRegenerationShields(state, entityId)
     }
 
@@ -1668,23 +1668,40 @@ object ZoneMovementUtils {
      *
      * @param state The current game state
      * @param entityId The entity being destroyed
-     * @return Pair of (updated state with consumed shield, whether regeneration occurred)
+     * @return Regeneration result including events, or null if no shield applied.
      */
-    fun applyRegenerationShields(state: GameState, entityId: EntityId): Pair<GameState, Boolean> {
-        if (isRegenerationPrevented(state, entityId)) return state to false
+    fun applyRegenerationShields(state: GameState, entityId: EntityId): EffectResult? {
+        if (isRegenerationPrevented(state, entityId)) return null
 
         // Find the first regeneration shield targeting this entity
         val shieldIndex = state.floatingEffects.indexOfFirst { effect ->
             effect.effect.modification is SerializableModification.RegenerationShield &&
                 entityId in effect.effect.affectedEntities
         }
-        if (shieldIndex == -1) return state to false
+        if (shieldIndex == -1) return null
 
-        // Consume the shield (remove it)
         val updatedEffects = state.floatingEffects.toMutableList()
-        updatedEffects.removeAt(shieldIndex)
-
-        return state.copy(floatingEffects = updatedEffects) to true
+        val shield = updatedEffects.removeAt(shieldIndex)
+        val result = applyRegenerationReplacement(state.copy(floatingEffects = updatedEffects), entityId)
+        val followUp = (shield.effect.modification as SerializableModification.RegenerationShield)
+            .whenRegenerated ?: return result
+        // The shield carries its own delayed trigger. As for other replacement riders, route it
+        // through the trigger queue so opponents receive priority before the follow-up resolves.
+        val source = shield.sourceId ?: entityId
+        val triggering = state.objectRef(entityId)
+        val trigger = ReflexiveAbilityTriggeredEvent(
+            sourceId = source,
+            sourceName = shield.sourceName ?: state.getEntity(entityId)?.get<CardComponent>()?.name.orEmpty(),
+            controllerId = shield.controllerId,
+            reflexiveEffect = followUp,
+            carriedObjectReferences = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(
+                captured = true, source = state.objectRef(source), triggering = triggering
+            ),
+            carriedTriggerContext = com.wingedsheep.engine.event.TriggerContext(
+                triggeringEntityId = entityId, triggeringObject = triggering
+            )
+        )
+        return result.copy(events = result.events + trigger)
     }
 
     /**
@@ -1699,7 +1716,7 @@ object ZoneMovementUtils {
      * @return ExecutionResult with the regenerated creature still on the battlefield, carrying the
      *   [com.wingedsheep.engine.core.TappedEvent] when the creature was untapped
      */
-    fun applyRegenerationReplacement(state: GameState, entityId: EntityId): EffectResult {
+    private fun applyRegenerationReplacement(state: GameState, entityId: EntityId): EffectResult {
         val entity = state.getEntity(entityId)
             ?: return EffectResult.success(state)
 

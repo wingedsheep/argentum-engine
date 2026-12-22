@@ -148,6 +148,8 @@ enum class TurnTracker {
     COUNTERS_PUT_ON_CREATURE,
     /** Number of land cards the player played this turn (derived from `LandDropsComponent`). */
     LANDS_PLAYED,
+    /** Activations of land mana abilities with a tap cost, including automatic payments. */
+    LANDS_TAPPED_FOR_MANA,
     /**
      * Number of lands that entered the battlefield under the player's control this turn.
      * Unlike [LANDS_PLAYED] this counts *any* land ETB — land drops, Lander-token search,
@@ -456,6 +458,7 @@ enum class TurnTracker {
             "the number of nontoken permanents ${player.description} put onto the battlefield during ${player.possessive} last turn"
         COUNTERS_PUT_ON_CREATURE -> "whether ${player.description} put a counter on a creature this turn"
         LANDS_PLAYED -> "the number of lands ${player.description} played this turn"
+        LANDS_TAPPED_FOR_MANA -> "the number of times ${player.description} tapped a land for mana this turn"
         LANDS_ENTERED_UNDER_CONTROL -> "the number of lands that entered the battlefield under ${player.possessive} control this turn"
         NONLAND_PERMANENTS_ENTERED -> "the number of nonland permanents that entered the battlefield under ${player.possessive} control this turn"
         CREATURES_ENTERED_UNDER_CONTROL -> "the number of creatures that entered the battlefield under ${player.possessive} control this turn"

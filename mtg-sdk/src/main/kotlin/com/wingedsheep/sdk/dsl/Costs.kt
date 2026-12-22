@@ -910,9 +910,17 @@ object Costs {
             youControl: Boolean = true
         ): AdditionalCost = AdditionalCost.Atom(CostAtom.ReturnToHand(filter, count, youControl))
 
+        /** Return exactly the announced X permanents of this kind as a casting cost. */
+        fun ReturnXToHand(filter: GameObjectFilter): AdditionalCost = AdditionalCost.Atom(
+            CostAtom.ReturnToHand(filter, count = 0, exactly = DynamicAmount.XValue)
+        )
+
         /** Discard [count] cards matching [filter] (Force of Will). */
         fun DiscardCards(count: Int = 1, filter: GameObjectFilter = GameObjectFilter.Any): AdditionalCost =
             AdditionalCost.Atom(CostAtom.Discard(count, filter))
+
+        /** Discard the entire remaining hand as a casting cost (Kaervek's Spite). */
+        val DiscardHand: AdditionalCost = AdditionalCost.Atom(CostAtom.DiscardHand)
 
         /** Pay [amount] life. */
         fun PayLife(amount: Int): AdditionalCost = AdditionalCost.Atom(CostAtom.PayLife(amount))

@@ -19,6 +19,7 @@ import com.wingedsheep.engine.handlers.effects.ZoneMovementUtils.destroyPermanen
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.player.ReturnDuringUntapComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -98,6 +99,16 @@ class MoveToZoneEffectExecutor(
                     })) {
                 EffectResult.success(state)
             } else EffectResult.error(state, "No valid target for move to zone")
+
+        effect.duringNextUntapOf?.let { player ->
+            val playerId = context.resolveTarget(player, state) ?: return EffectResult.success(state)
+            val ref = state.objectRef(targetId)?.takeIf { targetId in state.getBattlefield() }
+                ?: return EffectResult.success(state)
+            return EffectResult.success(state.updateEntity(playerId) {
+                val pending = it.get<ReturnDuringUntapComponent>()?.objects.orEmpty()
+                it.with(ReturnDuringUntapComponent(pending + ref))
+            })
+        }
 
         // A later instruction of this resolution finds both cards of a departed meld.
         // Reuse the composite continuation machinery so entry choices can pause between cards.

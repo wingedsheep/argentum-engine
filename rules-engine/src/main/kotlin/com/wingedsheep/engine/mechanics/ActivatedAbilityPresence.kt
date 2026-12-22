@@ -15,6 +15,7 @@ import com.wingedsheep.engine.state.components.identity.RoomComponent
 import com.wingedsheep.engine.state.components.identity.RoomFaceId
 import com.wingedsheep.engine.state.components.identity.ownActivatedAbilities
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.KeywordAbility
@@ -50,25 +51,24 @@ object ActivatedAbilityPresence {
         // "Except mana abilities" (Blood Sun) strips everything but the mana abilities.
         val manaRemoved = removedInGraveyard || (onBattlefield && projected.hasLostManaAbilities(entityId))
         fun counted(ability: ActivatedAbility) = !(excludeManaAbilities && ability.isManaAbility)
+        fun retainedMana(ability: ActivatedAbility) = ability.isManaAbility &&
+            (!onBattlefield || ability.activateFromZone != Zone.BATTLEFIELD ||
+                IntrinsicManaAbilities.printedManaAbility(ability, projected, entityId))
 
         var total = 0
-        // Intrinsic mana abilities of projected basic land types (CR 305.6) stand in for the printed
-        // ones, as in the mana-ability enumerator (a shock land's printed ability *is* its intrinsic
-        // one). They reach a face-down permanent too, and survive ability removal only when the same
-        // effect set the basic type (Blood Moon), as in [com.wingedsheep.engine.mechanics.mana.ManaAbilityPresence].
-        val intrinsic = if (onBattlefield) IntrinsicManaAbilities.forEntity(state, projected, entityId) else emptyList()
-        if (!excludeManaAbilities && (!manaRemoved || projected.hasBasicLandTypesSetByEffect(entityId))) {
-            total += intrinsic.size
+        // Basic types can add mana abilities alongside a permanent's printed ones.
+        if (onBattlefield && !excludeManaAbilities && IntrinsicManaAbilities.retainsIntrinsic(projected, entityId)) {
+            total += IntrinsicManaAbilities.forEntity(state, projected, entityId).size
         }
-        if (!faceDown && removed && !manaRemoved && !excludeManaAbilities && intrinsic.isEmpty()) {
+        if (!faceDown && removed && !manaRemoved && !excludeManaAbilities) {
             val level = container.get<ClassLevelComponent>()?.currentLevel
-            total += ownActivatedAbilities(card, registry.getCard(card.cardDefinitionId), level).count { it.isManaAbility }
+            total += ownActivatedAbilities(card, registry.getCard(card.cardDefinitionId), level).count(::retainedMana)
         }
         if (!faceDown && !removed) {
             val definition = registry.getCard(card.cardDefinitionId)
             val level = container.get<ClassLevelComponent>()?.currentLevel
             val own = ownActivatedAbilities(card, definition, level)
-            total += if (intrinsic.isNotEmpty()) own.count { !it.isManaAbility } else own.count(::counted)
+            total += own.count { counted(it) && (!it.isManaAbility || retainedMana(it)) }
             if (definition != null) {
                 // Each "Level N" line of a Class is an activated ability (CR 716.2a).
                 total += definition.script.classLevels.count { it.level >= 2 }

@@ -1226,10 +1226,12 @@ class PredicateEvaluator(
 
             is CardPredicate.SharesNameWith -> {
                 val referenceId = resolveEntity(state, predicate.entity, context, projected) ?: return false
-                // Projected first so a renamed permanent (Layer 3, CR 613.1c) compares under its
-                // new name; base card data second so a reference with no projection entry — an
-                // Imprint pile's exiled card — still has a name to compare.
-                val referenceName = nameOf(state, projected, referenceId) ?: return false
+                // The triggering permanent may have left before this trigger resolved. A token
+                // can even have ceased to exist (Eye of Singularity). A face-down snapshot keeps
+                // a private name for its controller, but has no name for comparisons.
+                val lastKnown = referenceLastKnown(projected, predicate.entity, referenceId, context)
+                if (lastKnown?.wasFaceDown == true) return false
+                val referenceName = lastKnown?.name ?: nameOf(state, projected, referenceId) ?: return false
                 ObjectNames.share(nameOf(container, projectedValues), referenceName)
             }
 

@@ -1210,21 +1210,16 @@ internal class CombatDamageManager(
                 if (sourceProjected.hasKeyword(sourceId, Keyword.DEATHTOUCH)) {
                     newState = newState.updateEntity(targetId) { container ->
                         val existing = container.get<DamageComponent>()
-                        container.with(DamageComponent(
-                            amount = existing?.amount ?: 0,
-                            deathtouchDamageReceived = true
-                        ))
+                        container.with((existing ?: DamageComponent(0)).copy(deathtouchDamageReceived = true))
                     }
                 }
             } else {
                 val existingDamage = newState.getEntity(targetId)?.get<DamageComponent>()
-                val currentDamage = existingDamage?.amount ?: 0
                 val hasDeathtouch = sourceProjected.hasKeyword(sourceId, Keyword.DEATHTOUCH)
                 newState = newState.updateEntity(targetId) { container ->
-                    container.with(DamageComponent(
-                        amount = currentDamage + amount,
-                        deathtouchDamageReceived = hasDeathtouch || (existingDamage?.deathtouchDamageReceived == true)
-                    ))
+                    val source = state.objectRef(sourceId)
+                    container.with(existingDamage?.mark(source, amount, hasDeathtouch)
+                        ?: DamageComponent(amount, hasDeathtouch, source))
                 }
             }
             newState = DamageUtils.trackExcessDamageToPermanent(newState, projected, targetId, excess)

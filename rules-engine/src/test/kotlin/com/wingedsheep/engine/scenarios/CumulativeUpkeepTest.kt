@@ -12,7 +12,6 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.cumulativeUpkeep
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
-import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
@@ -41,6 +40,12 @@ class CumulativeUpkeepTest : FunSpec({
         oracleText = "Cumulative upkeep {G}"
         cumulativeUpkeep(ManaCost.parse("{G}"))
     }
+    val mixed = card("Test Cumulative Mixed") {
+        manaCost = "{U}{R}"
+        typeLine = "Enchantment"
+        oracleText = "Cumulative upkeep {U}{R}"
+        cumulativeUpkeep(ManaCost.parse("{U}{R}"))
+    }
     val twice = card("Test Cumulative Twice") {
         manaCost = "{U}"
         typeLine = "Enchantment"
@@ -50,7 +55,7 @@ class CumulativeUpkeepTest : FunSpec({
     }
 
     fun driver(): GameTestDriver = GameTestDriver().apply {
-        registerCards(TestCards.all + listOf(oneGeneric, green, twice))
+        registerCards(TestCards.all + listOf(oneGeneric, green, mixed, twice))
         initMirrorMatch(deck = Deck.of("Island" to 40), startingLife = 20)
         passPriorityUntil(Step.PRECOMBAT_MAIN)
     }
@@ -179,13 +184,21 @@ class CumulativeUpkeepTest : FunSpec({
         d.stackSize shouldBe 0
     }
 
-    test("costs a single dynamic payment can't express are rejected at authoring time") {
-        shouldThrow<IllegalArgumentException> {
-            card("Test Cumulative Mixed") {
-                manaCost = "{U}"
-                typeLine = "Enchantment"
-                cumulativeUpkeep(ManaCost.parse("{1}{U}"))
-            }
-        }
+    test("mixed upkeep multiplies both colors and never takes a partial payment") {
+        val d = driver()
+        val me = d.activePlayer!!
+        val permanent = d.putPermanentOnBattlefield(me, mixed.name)
+        d.toMyNextUpkeep(me)
+        d.giveMana(me, Color.BLUE, 1)
+        d.giveMana(me, Color.RED, 1)
+        d.bothPass()
+        d.submitYesNo(me, true)
+        d.onBattlefield(permanent) shouldBe true
+
+        d.toMyNextUpkeep(me)
+        d.giveMana(me, Color.BLUE, 3)
+        d.giveMana(me, Color.RED, 1)
+        d.bothPass()
+        d.onBattlefield(permanent) shouldBe false
     }
 })

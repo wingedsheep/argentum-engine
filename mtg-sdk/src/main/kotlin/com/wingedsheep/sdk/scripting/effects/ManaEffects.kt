@@ -64,10 +64,13 @@ data class PayDynamicManaCostEffect(
      * (e.g. `Color.GREEN` → `{G}{G}…`, for "pay {G} for each wind counter" — Cyclone). When null
      * (the default) the amount is paid as generic mana (`{N}`).
      */
-    val color: Color? = null
+    val color: Color? = null,
+    /** A single payment of a mixed mana cost multiplied by [amount] (Firestorm Hellkite). */
+    val costPerUnit: ManaCost? = null
 ) : Effect {
     override val description: String =
-        if (color != null) "Pay {${color.symbol}} for each (${amount.description})"
+        if (costPerUnit != null) "Pay $costPerUnit for each (${amount.description})"
+        else if (color != null) "Pay {${color.symbol}} for each (${amount.description})"
         else "Pay {${amount.description}}"
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
@@ -446,7 +449,9 @@ enum class ManaColorSource {
 @Serializable
 data class LoseUnspentManaEffect(
     val target: EffectTarget = EffectTarget.Controller,
-    val transferTo: EffectTarget? = null
+    val transferTo: EffectTarget? = null,
+    /** Number of units actually lost after applying mana-retention replacements. */
+    val storeAmountAs: String? = null
 ) : Effect {
     override val description: String = "${target.description} loses all unspent mana" +
         (transferTo?.let { ", and ${it.description} adds the mana lost this way" } ?: "")

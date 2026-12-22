@@ -63,8 +63,21 @@ internal object ForcedManaActivation {
     ): List<Pair<String, ActivateAbility>> =
         enumerator.enumerateManaAbilities(state, playerId)
             .filter { it.affordable }
-            .mapNotNull { legal -> (legal.action as? ActivateAbility)?.takeIf { it.sourceId == sourceId }?.let { legal.description to it } }
+            .mapNotNull { legal ->
+                val action = legal.action as? ActivateAbility ?: return@mapNotNull null
+                if (action.sourceId == sourceId) legal to action else null
+            }
             .distinctBy { it.second.abilityId }
+            .flatMap { (legal, action) ->
+                // Mana abilities with a variable cost (e.g. storage lands) still let the
+                // activating player choose X, even when only one ability is available.
+                val maxX = legal.maxAffordableX
+                if (legal.hasXCost && maxX != null) {
+                    (legal.minX..maxX).map { x ->
+                        "${legal.description} (X = $x)" to action.copy(xValue = x)
+                    }
+                } else listOf(legal.description to action)
+            }
 
     /**
      * Activates [action] mid-resolution. An activation the handler refuses is one the player was

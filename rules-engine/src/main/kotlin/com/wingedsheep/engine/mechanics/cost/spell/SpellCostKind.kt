@@ -104,6 +104,12 @@ interface SpellCostKind<in C : Any> {
     fun paysUnprompted(cost: C): Boolean = false
 
     /**
+     * Costs paid after automatic mana activation (CR 601.2g–h). A land can first tap for mana
+     * and then be returned or sacrificed. A tap cost must still reserve its sources up front.
+     */
+    fun payAfterMana(cost: C): Boolean = false
+
+    /**
      * Pays [cost] from the caster's submitted selection. Only called when a payment was submitted
      * ([CastSpell.additionalCostPayment] is non-null), or always when [paysUnprompted]. Returns an
      * error to abort the cast.

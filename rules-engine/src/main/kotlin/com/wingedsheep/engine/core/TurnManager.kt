@@ -112,7 +112,7 @@ class TurnManager(
 
     val cleanupPhaseManager = CleanupPhaseManager(cardRegistry, decisionHandler, conditionEvaluator = zones.predicateEvaluator.conditions)
     val drawPhaseManager = DrawPhaseManager(cardRegistry, decisionHandler, effectExecutor, replacementProcessor, predicateEvaluator = zones.predicateEvaluator)
-    val beginningPhaseManager = BeginningPhaseManager(cardRegistry, decisionHandler, cleanupPhaseManager, zones.predicateEvaluator)
+    val beginningPhaseManager = BeginningPhaseManager(cardRegistry, decisionHandler, cleanupPhaseManager, zones.predicateEvaluator, zones)
 
     // ── Delegate methods for external callers ──
 
@@ -185,6 +185,7 @@ class TurnManager(
             spellCostModifiers = state.spellCostModifiers.filter { it.duration != Duration.EndOfTurn },
             spellWarpedThisTurn = false,
             damageCantBePreventedThisTurn = false,
+            restrictedThroughTurn = state.restrictedThroughTurn.filterValues { it >= newTurnNumber },
             untapStepSkippedThisTurn = false,
             isExtraTurn = false,
             // Kang the Conqueror's "during that turn, power-up abilities can't be activated" is
@@ -331,6 +332,9 @@ class TurnManager(
             }
         }
 
+        // The first step starts here, bypassing advanceStep. A play window lasting until the
+        // player's next turn (Three Wishes) must close even when that turn skips untapping.
+        newState = cleanupPhaseManager.expireStepKeyedPermissions(newState, Step.UNTAP)
         return ExecutionResult.success(ControlHistory.beginTurn(newState), events)
     }
 

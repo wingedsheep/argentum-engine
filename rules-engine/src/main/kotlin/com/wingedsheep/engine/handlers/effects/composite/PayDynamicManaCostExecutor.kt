@@ -45,16 +45,13 @@ class PayDynamicManaCostExecutor(
             .resolvePlayerTarget(EffectTarget.PlayerRef(effect.payer), context, state)
             ?: context.controllerId
 
-        return payManaCostFromPool(state, playerId, dynamicManaCost(amount, effect.color), cardRegistry, predicateEvaluator = dynamicAmountEvaluator.predicates)
+        return payManaCostFromPool(state, playerId, dynamicManaCost(amount, effect), cardRegistry, predicateEvaluator = dynamicAmountEvaluator.predicates)
     }
 
     companion object {
-        /**
-         * Build the [ManaCost] for a [PayDynamicManaCostEffect]: `amount` generic mana when
-         * [color] is null, or `amount` copies of the colored symbol (`{G}{G}…`) otherwise.
-         */
-        fun dynamicManaCost(amount: Int, color: com.wingedsheep.sdk.core.Color?): ManaCost =
-            if (color != null) ManaCost.parse("{${color.symbol}}".repeat(amount))
-            else ManaCost.parse("{$amount}")
+        fun dynamicManaCost(amount: Int, effect: PayDynamicManaCostEffect): ManaCost =
+            effect.costPerUnit?.times(amount)
+                ?: effect.color?.let { ManaCost.parse("{${it.symbol}}".repeat(amount)) }
+                ?: ManaCost.parse("{$amount}")
     }
 }

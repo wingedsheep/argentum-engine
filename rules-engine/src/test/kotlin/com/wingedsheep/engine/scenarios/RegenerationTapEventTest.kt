@@ -54,7 +54,7 @@ class RegenerationTapEventTest : FunSpec({
             id = EntityId.generate(),
             effect = FloatingEffectData(
                 layer = Layer.ABILITY,
-                modification = SerializableModification.RegenerationShield,
+                modification = SerializableModification.RegenerationShield(),
                 affectedEntities = setOf(entityId)
             ),
             duration = Duration.EndOfTurn,
@@ -74,11 +74,7 @@ class RegenerationTapEventTest : FunSpec({
         val creature = driver.putCreatureOnBattlefield(player, "Centaur Courser")
         driver.addRegenerationShield(creature, player)
 
-        val (shieldState, wasRegenerated) =
-            ZoneMovementUtils.applyRegenerationShields(driver.state, creature)
-        wasRegenerated shouldBe true
-
-        val result = ZoneMovementUtils.applyRegenerationReplacement(shieldState, creature)
+        val result = ZoneMovementUtils.applyRegenerationShields(driver.state, creature).shouldNotBeNull()
 
         val tapped = result.events.filterIsInstance<TappedEvent>()
         withClue("regeneration taps, so exactly one TappedEvent is emitted") {
@@ -107,8 +103,7 @@ class RegenerationTapEventTest : FunSpec({
             isFirstTapThisTurn(driver.state, creature) shouldBe true
         }
 
-        val (shieldState, _) = ZoneMovementUtils.applyRegenerationShields(driver.state, creature)
-        val result = ZoneMovementUtils.applyRegenerationReplacement(shieldState, creature)
+        val result = ZoneMovementUtils.applyRegenerationShields(driver.state, creature).shouldNotBeNull()
 
         val stamp = result.state.getEntity(creature)?.get<HasBecomeTappedComponent>().shouldNotBeNull()
         stamp.lastBecameTappedTurn shouldBe result.state.turnNumber
@@ -131,8 +126,7 @@ class RegenerationTapEventTest : FunSpec({
         )
         driver.addRegenerationShield(creature, player)
 
-        val (shieldState, _) = ZoneMovementUtils.applyRegenerationShields(driver.state, creature)
-        val result = ZoneMovementUtils.applyRegenerationReplacement(shieldState, creature)
+        val result = ZoneMovementUtils.applyRegenerationShields(driver.state, creature).shouldNotBeNull()
 
         withClue("CR 701.26a: only untapped permanents can be tapped, so this is no transition") {
             result.events.filterIsInstance<TappedEvent>().shouldBeEmpty()
@@ -162,8 +156,7 @@ class RegenerationTapEventTest : FunSpec({
         driver.untapPermanent(creature)
         driver.addRegenerationShield(creature, player)
 
-        val (shieldState, _) = ZoneMovementUtils.applyRegenerationShields(driver.state, creature)
-        val result = ZoneMovementUtils.applyRegenerationReplacement(shieldState, creature)
+        val result = ZoneMovementUtils.applyRegenerationShields(driver.state, creature).shouldNotBeNull()
 
         withClue("the window was already spent, so regeneration's tap is not a first tap") {
             result.events.filterIsInstance<TappedEvent>().single().firstThisTurn shouldBe false

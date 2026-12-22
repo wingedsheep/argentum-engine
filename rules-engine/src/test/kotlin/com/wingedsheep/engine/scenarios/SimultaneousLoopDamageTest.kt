@@ -92,7 +92,7 @@ class SimultaneousLoopDamageTest : FunSpec({
             val source = d.putPermanentOnBattlefield(d.player1, store.name)
             val context = EffectContext(source, d.player1)
             d.replaceState(d.state.addFloatingEffect(Layer.ABILITY,
-                SerializableModification.RegenerationShield, setOf(bear), Duration.EndOfTurn,
+                SerializableModification.RegenerationShield(), setOf(bear), Duration.EndOfTurn,
                 EffectContext(bear, d.player2)))
             val result = d.services.effectExecutorRegistry.execute(d.state,
                 Effects.ForEachInGroup(GroupFilter.AllCreatures,

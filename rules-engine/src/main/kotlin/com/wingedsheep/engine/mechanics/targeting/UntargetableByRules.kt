@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.targeting
 
+import com.wingedsheep.sdk.scripting.effects.TurnRestriction
 import com.wingedsheep.engine.handlers.TargetingSourceType
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -40,6 +41,13 @@ import com.wingedsheep.sdk.scripting.targets.TargetRequirement
  * lock's controller rather than each permanent's.
  */
 object UntargetableByRules {
+    /** Cards in other zones and spells or abilities on the stack remain legal targets. */
+    fun turnRestriction(state: GameState, source: TargetingSourceType): Boolean = when (source) {
+        TargetingSourceType.SPELL -> TurnRestriction.SPELL_TARGETS in state.restrictedThroughTurn
+        TargetingSourceType.ACTIVATED_ABILITY -> TurnRestriction.ACTIVATED_ABILITY_TARGETS in state.restrictedThroughTurn
+        else -> false
+    }
+
 
     /** The projected keyword a permanent carries for [quality]. */
     fun keyword(quality: UntargetableBy): String = when (quality) {

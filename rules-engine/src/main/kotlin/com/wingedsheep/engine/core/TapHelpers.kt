@@ -182,6 +182,7 @@ fun tapForMana(
         },
         tapperId,
         activationSourceSnapshot(state, sourceId),
+        tappedForMana = true,
     )
     return stamped to listOfNotNull(
         outcome.turnedFaceUp, tapEvent, permanentTappedForManaEvent(state, sourceId, tapperId, producedColors),

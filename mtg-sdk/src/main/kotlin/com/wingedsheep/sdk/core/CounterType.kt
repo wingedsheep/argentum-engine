@@ -1011,6 +1011,11 @@ value class CounterType(val name: String) {
          * destroys each opponent's creature that has one.
          */
         val PREY = CounterType("PREY")
+        /** A death counter marks a returned Bogardan Phoenix for exile when it dies again. */
+        val DEATH = CounterType("DEATH")
+
+        /** Corrosion compares the number of rust counters with each artifact's mana value. */
+        val RUST = CounterType("RUST")
 
         /**
          * Unity counter (AER — Call for Unity). A tally with no inherent rule: the revolt end-step
@@ -1256,6 +1261,8 @@ value class CounterType(val name: String) {
             PEACE,
             PROMOTION,
             PREY,
+            DEATH,
+            RUST,
             UNITY,
             VELOCITY,
             FEEDING,

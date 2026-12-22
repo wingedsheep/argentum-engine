@@ -19,6 +19,19 @@ import kotlinx.serialization.Serializable
 @Serializable
 sealed interface ManaColorSet {
 
+    /**
+     * Mana a land sacrificed to activate the mana ability could produce. The choice is made
+     * after payment using the land's last known abilities. LandsCouldProduce inspects a live
+     * battlefield scope, while ColorsOf reads the object's own colors.
+     */
+    @Serializable
+    @SerialName("ManaColorSet.SacrificedLand")
+    data class SacrificedLand(val index: Int = 0, val includeColorless: Boolean = false) : ManaColorSet {
+        override val description: String =
+            "any ${if (includeColorless) "type" else "color"} the sacrificed land could produce"
+    }
+
+
     /** Human-readable description of the color pool, used in oracle/effect text. */
     val description: String
 

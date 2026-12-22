@@ -968,3 +968,30 @@ describe('cycling with a non-mana cost (Edge of Autumn, Street Wraith)', () => {
     expect(computePhases(cycle({ costType: 'PayLife', description: 'Pay 2 life' }))).toEqual([])
   })
 })
+
+it('returns exactly the announced number of Swamps for Infernal Harvest', () => {
+  const info = castAction({
+    description: 'Cast Infernal Harvest',
+    hasXCost: true,
+    maxAffordableX: 3,
+    additionalCostInfo: {
+      costType: 'BouncePermanent',
+      description: "Return X Swamps you control to their owner's hand",
+      validBounceTargets: ['a', 'b', 'c'],
+      bounceCount: 0,
+      countIsX: true,
+    },
+  })
+  let captured: Record<string, unknown> | null = null
+  const store = {
+    startTargeting: (arg: Record<string, unknown>) => { captured = arg },
+  } as unknown as Parameters<typeof enterPhase>[3]
+  enterPhase({ type: 'costPayment' }, info, { ...info.action, xValue: 2 } as never, store, undefined)
+  expect(captured).toMatchObject({
+    validTargets: ['a', 'b', 'c'],
+    minTargets: 2,
+    maxTargets: 2,
+    isBounceSelection: true,
+    targetDescription: "Return 2 Swamps you control to their owner's hand",
+  })
+})

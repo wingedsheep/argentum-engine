@@ -129,7 +129,7 @@ class PyramidsScenarioTest : FunSpec({
             id = EntityId.generate(),
             effect = FloatingEffectData(
                 layer = Layer.ABILITY,
-                modification = SerializableModification.RegenerationShield,
+                modification = SerializableModification.RegenerationShield(),
                 affectedEntities = setOf(creature)
             ),
             duration = Duration.EndOfTurn,

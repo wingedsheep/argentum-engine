@@ -9,6 +9,9 @@ import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow
 import com.wingedsheep.engine.legalactions.enumerators.*
 import com.wingedsheep.engine.mechanics.SplitSecond
+import com.wingedsheep.engine.mechanics.FlashTypeGrants
+import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.registry.CardRegistry
@@ -135,7 +138,36 @@ class LegalActionEnumerator(
             offers
         }
         return com.wingedsheep.engine.legalactions.enumerators.AdditionalManaForCountersOffer
-            .annotate(context, permitted.map { boundXAtSpellLimits(context, capXAtExactTargetCount(it)) }, predicateEvaluator = predicateEvaluator)
+            .annotate(context, flashChoices(context, permitted).map { boundXAtSpellLimits(context, capXAtExactTargetCount(it)) }, predicateEvaluator = predicateEvaluator)
+    }
+
+    /** Preserve both timing choices if another effect also grants flash. */
+    private fun flashChoices(context: EnumerationContext, offers: List<LegalAction>): List<LegalAction> {
+        if (context.canPlaySorcerySpeed) return offers
+        val state = context.state
+        var expanded: MutableList<LegalAction>? = null
+        for ((index, offer) in offers.withIndex()) {
+            val cast = offer.action as? CastSpell
+            val card = cast?.let { state.getEntity(it.cardId)?.get<CardComponent>() }
+            val definition = card?.let { cardRegistry.getCard(it.cardDefinitionId) }
+            val step = definition?.script?.flashSacrificeAtStep
+            if (step == null || cast.castFaceDown || cast.faceIndex != null ||
+                state.projectedState.hasLostAbilitiesInGraveyard(cast.cardId)) {
+                expanded?.add(offer)
+                continue
+            }
+            if (expanded == null) expanded = offers.subList(0, index).toMutableList()
+            if (FlashTypeGrants.hasIndependentFlash(
+                    state, cast.cardId, cast.playerId, definition, cardRegistry, predicateEvaluator, conditionEvaluator
+                )) {
+                expanded.add(offer.copy(action = cast.copy(useFlashSacrifice = false)))
+            }
+            expanded.add(offer.copy(
+                action = cast.copy(useFlashSacrifice = true),
+                description = "${offer.description} (sacrifice at next ${step.displayName.lowercase()})"
+            ))
+        }
+        return expanded ?: offers
     }
 
     /** Reuse every casting rail under an immutable declared-cost pricing context. */

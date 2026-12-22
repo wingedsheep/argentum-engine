@@ -1190,6 +1190,8 @@ class SacrificeAndPayContinuationResumer(
             events.addAll(untapEvents)
         }
 
+        newState = services.turnManager.beginningPhaseManager.returnDuringUntap(newState, continuation.untappingTeam, events)
+
         // Remove WhileSourceTapped (and the power-gated variant) floating effects whose
         // source is no longer tapped. The power-comparison half of the variant duration is
         // gated per-frame by StateProjector; cleanup only enforces the tapped condition.

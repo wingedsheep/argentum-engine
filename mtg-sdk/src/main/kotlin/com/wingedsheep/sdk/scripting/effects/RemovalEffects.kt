@@ -31,9 +31,17 @@ import kotlinx.serialization.Serializable
 @SerialName("Regenerate")
 @Serializable
 data class RegenerateEffect(
-    val target: EffectTarget
+    val target: EffectTarget,
+    /** "When it regenerates this way" — only the shield actually consumed creates this trigger. */
+    val whenRegenerated: Effect? = null
 ) : Effect {
-    override val description: String = "Regenerate ${target.description}"
+    override val description: String = "Regenerate ${target.description}" +
+        (whenRegenerated?.let { ". When it regenerates this way, ${it.description}" } ?: "")
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val updated = whenRegenerated?.applyTextReplacement(replacer)
+        return if (updated === whenRegenerated) this else copy(whenRegenerated = updated)
+    }
 }
 
 /**
@@ -557,8 +565,13 @@ data class MoveToZoneEffect(
     val attackDefender: EnteringAttackDefender = EnteringAttackDefender.JOIN_SOURCE,
     /** Characteristics the card has as it enters the battlefield — see [EntersWithCharacteristics]. */
     val entersWith: EntersWithCharacteristics? = null,
+    /** Move the permanent as this player untaps during their next untap step, without a trigger. */
+    val duringNextUntapOf: EffectTarget? = null,
 ) : Effect {
     init {
+        require(duringNextUntapOf == null || (destination == Zone.HAND && fromZone == Zone.BATTLEFIELD && !byDestruction)) {
+            "Only a battlefield-to-hand move supports deferred untap timing"
+        }
         require(attackDefender != EnteringAttackDefender.CONTROLLER_CHOOSES) {
             "MoveToZoneEffect has no per-card defender prompt; use JOIN_SOURCE or RETURNED_ATTACKER"
         }
@@ -601,6 +614,10 @@ data class MoveToZoneEffect(
                 append("Put ${target.description} onto the battlefield")
             else -> append("Put ${target.description} into ${destination.displayName}")
         }
+        if (duringNextUntapOf != null) append(
+            if (duringNextUntapOf == EffectTarget.Controller) " during your next untap step"
+            else " during ${duringNextUntapOf.description}'s next untap step"
+        )
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {

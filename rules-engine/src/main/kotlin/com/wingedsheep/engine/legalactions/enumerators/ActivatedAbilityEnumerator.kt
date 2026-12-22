@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.handlers.actions.ability.hasTapCost
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.ComponentContainer
@@ -159,6 +160,9 @@ class ActivatedAbilityEnumerator(
             val textReplacement = TextChanges.merge(context.globalTextChanges, container.get<TextReplacementComponent>())
 
             for (ability in nonManaAbilities) {
+                if (ability.cost.hasTapCost() && context.castPermissionUtils.isActivationPrevented(
+                        state, entityId, abilityIsLoyaltyAbility = ability.isPlaneswalkerAbility, hasTapSymbol = true
+                    )) continue
                 if (if (ability.isPlaneswalkerAbility) loyaltyPrevented else nonLoyaltyPrevented) continue
                 // Sorcery-speed abilities: skip during non-main phases / opponent's turn.
                 // Equip abilities are exempt while the controller has an active instant-speed-equip
@@ -1561,6 +1565,9 @@ class ActivatedAbilityEnumerator(
             val textReplacement = TextChanges.merge(context.globalTextChanges, container.get<TextReplacementComponent>())
 
             for (ability in anyPlayerAbilities) {
+                if (ability.cost.hasTapCost() && context.castPermissionUtils.isActivationPrevented(
+                        state, entityId, abilityIsLoyaltyAbility = ability.isPlaneswalkerAbility, hasTapSymbol = true
+                    )) continue
                 if (ability.effect is ModalEffect) {
                     val picker = com.wingedsheep.engine.handlers.actions.ability.ActivationModalChoices(
                         com.wingedsheep.engine.handlers.TargetFinder(context.predicateEvaluator), context.conditionEvaluator)

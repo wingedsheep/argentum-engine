@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.state
 
+import com.wingedsheep.sdk.scripting.effects.TurnRestriction
 import com.wingedsheep.engine.core.ContinuationFrame
 import com.wingedsheep.engine.core.AutomaticContinuation
 import com.wingedsheep.engine.core.Suspension
@@ -348,6 +349,8 @@ data class GameState(
      * Reset to false at every turn boundary.
      */
     val damageCantBePreventedThisTurn: Boolean = false,
+    /** Inclusive last turn of each global restriction. Pruned on actual turn transitions. */
+    val restrictedThroughTurn: Map<TurnRestriction, Int> = emptyMap(),
 
     /**
      * Whether this turn's untap step is skipped for the whole active team — the "skip the untap step

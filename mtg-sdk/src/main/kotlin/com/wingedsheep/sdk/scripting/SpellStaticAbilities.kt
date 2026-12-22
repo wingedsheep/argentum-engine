@@ -1769,9 +1769,16 @@ data class PlayersCantActivateAbilities(
     val permanentFilter: GameObjectFilter = GameObjectFilter.Any,
     val condition: Condition? = null,
     val abilities: ActivatedAbilityScope = ActivatedAbilityScope.ALL,
-    val anyZone: Boolean = false
+    val anyZone: Boolean = false,
+    /** Evaluate the condition from the activating player's seat, as on City of Solitude. */
+    val conditionFromActivator: Boolean = false
 ) : StaticAbility {
     override val description: String = buildString {
+        if (conditionFromActivator && condition is IsNotYourTurn && affected == Player.Each &&
+            permanentFilter == GameObjectFilter.Any && abilities == ActivatedAbilityScope.ALL && anyZone) {
+            append("Players can activate abilities only during their own turns")
+            return@buildString
+        }
         when (condition) {
             is IsYourTurn -> append("During your turn, ")
             is IsNotYourTurn -> append("During your opponents' turns, ")

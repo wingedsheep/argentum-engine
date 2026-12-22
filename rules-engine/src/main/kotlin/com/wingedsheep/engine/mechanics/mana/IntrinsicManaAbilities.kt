@@ -4,6 +4,7 @@ import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.AbilityId
@@ -34,6 +35,34 @@ object IntrinsicManaAbilities {
         "Mountain" to Color.RED,
         "Forest" to Color.GREEN,
     )
+
+    /** A land gaining a basic land type keeps its own mana abilities (CR 305.7). Setting
+     * the type instead strips its rules text. Some definitions (snow basics) spell out the
+     * subtype's implicit tap ability, which should still appear only once.
+     */
+    internal fun printedManaAbility(
+        ability: ActivatedAbility,
+        projected: ProjectedState,
+        entityId: EntityId
+    ): Boolean {
+        if (!ability.isManaAbility || ability.activateFromZone != Zone.BATTLEFIELD ||
+            projected.hasLostManaAbilities(entityId) || projected.hasBasicLandTypesSetByEffect(entityId)
+        ) return false
+        val mana = ability.effect as? AddManaEffect ?: return true
+        if (ability.cost != AbilityCost.Tap || !projected.hasType(entityId, "LAND")) return true
+        // A newly gained subtype can give a second copy of a genuine printed ability
+        // (Urborg plus Blanket of Night, CR 113.2c). Deduplicate only a printed land type.
+        val printed = projected.getBaseState().getEntity(entityId)?.get<CardComponent>()?.typeLine ?: return true
+        return !printed.isLand || printed.subtypes.none { subtype ->
+            SUBTYPE_TO_COLOR[subtype.value] == mana.color && projected.hasSubtype(entityId, subtype.value) &&
+                mana == AddManaEffect(mana.color)
+        }
+    }
+
+    /** Ability removal strips the intrinsic tap too, unless it accompanies a basic type change. */
+    internal fun retainsIntrinsic(projected: ProjectedState, entityId: EntityId): Boolean =
+        !projected.hasLostManaAbilities(entityId) ||
+            (!projected.isFaceDown(entityId) && projected.hasBasicLandTypesSetByEffect(entityId))
 
     /**
      * Derives the intrinsic mana abilities a battlefield entity has from its

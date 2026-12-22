@@ -72,7 +72,11 @@ sealed interface PreventionSourceFilter {
      * relative to the ability's source, so it can name something hanging off it (Mourner's Shield).
      */
     @SerialName("PreventFromChosen") @Serializable
-    data class Chosen(val eligible: GameObjectFilter = GameObjectFilter.Any) : PreventionSourceFilter
+    data class Chosen(
+        val eligible: GameObjectFilter = GameObjectFilter.Any,
+        /** Restrict only the immediate reaction, evaluated when the damage would be dealt. */
+        val reactTo: GameObjectFilter? = null
+    ) : PreventionSourceFilter
 
     /**
      * Only damage dealt by the one object [source] names, bound to that object's id at resolution
@@ -246,6 +250,14 @@ data class PreventDamageEffect(
      */
     val dividedAmongTargets: Boolean = false
 ) : Effect {
+    init {
+        if (sourceFilter is PreventionSourceFilter.Chosen && sourceFilter.reactTo != null) {
+            require(onPrevented != null && nextInstanceOnly && amount == null && preventDamage &&
+                direction == PreventionDirection.ToTarget && recipientGroup == null && !recipientGroupIncludesController
+            ) { "A conditional chosen-source reaction requires a one-shot shield on one recipient" }
+        }
+    }
+
     override val description: String = buildString {
         append("Prevent ")
         if (amount != null) {
@@ -288,7 +300,11 @@ data class PreventDamageEffect(
             PreventionSourceFilter.TargetingRecipient -> append(" by spells or abilities that target it")
         }
         append(" this turn")
-        onPrevented?.let { append(". When damage is prevented this way, ${it.description}") }
+        onPrevented?.let {
+            val reaction = (sourceFilter as? PreventionSourceFilter.Chosen)?.reactTo
+            if (reaction == null) append(". When damage is prevented this way, ${it.description}")
+            else append(". If damage from a ${reaction.description} source is prevented this way, ${it.description}")
+        }
         if (gainLifeFromPrevented) append(". You gain life equal to the damage prevented this way")
         if (gainLifeFromColors.isNotEmpty()) {
             val colorList = gainLifeFromColors.joinToString(" or ") { it.displayName.lowercase() }
@@ -312,7 +328,10 @@ data class PreventDamageEffect(
             }
             is PreventionSourceFilter.Chosen -> {
                 val newObjFilter = sourceFilter.eligible.applyTextReplacement(replacer)
-                if (newObjFilter !== sourceFilter.eligible) PreventionSourceFilter.Chosen(newObjFilter) else sourceFilter
+                val reaction = sourceFilter.reactTo?.applyTextReplacement(replacer)
+                if (newObjFilter !== sourceFilter.eligible || reaction !== sourceFilter.reactTo) {
+                    PreventionSourceFilter.Chosen(newObjFilter, reaction)
+                } else sourceFilter
             }
             PreventionSourceFilter.AnySource, is PreventionSourceFilter.Specific,
             PreventionSourceFilter.TargetingRecipient -> sourceFilter
@@ -1223,4 +1242,27 @@ data class GrantCantBeBlockedExceptByCollectionEffect(
     val duration: Duration
 ) : Effect {
     override val description: String = "Can't be blocked except by the chosen creatures or ${alternativeFilter.description}"
+}
+
+/** Restrictions on declarations and targets, including permanents that enter later. */
+@Serializable
+enum class TurnRestriction(val description: String) {
+    ATTACK("creatures can't attack"),
+    SPELL_TARGETS("spells can't target players or permanents"),
+    ACTIVATED_ABILITY_TARGETS("activated abilities can't target players or permanents")
+}
+
+/**
+ * A global rule for consecutive turns, starting with this one. CantAttackGroupEffect fixes
+ * a set of existing creatures, and GrantShroudEffect also prohibits triggered ability targets.
+ */
+@Serializable
+@SerialName("RestrictActions")
+data class RestrictActionsEffect(val restrictions: Set<TurnRestriction>, val turns: Int) : Effect {
+    init {
+        require(restrictions.isNotEmpty() && turns > 0)
+    }
+    override val description: String = restrictions.joinToString(
+        prefix = if (turns == 1) "This turn, " else "For $turns turns starting this turn, "
+    ) { it.description }
 }

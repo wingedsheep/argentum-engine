@@ -90,6 +90,9 @@ enum class AbilityFlag(val displayName: String) {
      */
     SURVIVES_ZERO_LOYALTY("Isn't put into its owner's graveyard for having 0 loyalty"),
 
+    /** Changes lethal-damage destruction only. Deathtouch and zero toughness have separate checks. */
+    LETHAL_DAMAGE_FROM_SINGLE_SOURCE("Can only be destroyed by lethal damage from a single source"),
+
     // ── Aura / control restriction flags ────────────────────────
     /**
      * Auras can't be put onto this permanent (CR 303.4). Enforced at Aura-cast target legality

@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting.effects
 
+import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.selfNounToken
@@ -86,7 +87,9 @@ data class TapUntapCollectionEffect(
 @Serializable
 data class PhaseOutEffect(
     val target: EffectTarget = EffectTarget.Self,
-    val cantPhaseIn: Duration? = null
+    val cantPhaseIn: Duration? = null,
+    /** When supplied, phase this entire collection out simultaneously in place of [target]. */
+    val collectionName: String? = null
 ) : Effect {
     init {
         require(cantPhaseIn == null || cantPhaseIn is Duration.WhileYouControlSource ||
@@ -96,7 +99,8 @@ data class PhaseOutEffect(
     }
 
     override val description: String = buildString {
-        append("${target.description} phases out")
+        if (collectionName == null) append("${target.description} phases out")
+        else append("Those permanents phase out")
         when (cantPhaseIn) {
             null -> {}
             is Duration.WhileYouControlSource -> append(". It can't phase in ${cantPhaseIn.description}")
@@ -135,4 +139,16 @@ data class PhaseOutUntilLeavesEffect(
 @Serializable
 data object PhaseInLinkedToSourceEffect : Effect {
     override val description: String = "phase in the permanents this phased out"
+}
+
+/**
+ * Apply the simultaneous phasing event to a whole permanent type. PhaseOutEffect acts on
+ * visible targets only. PhaseInLinkedToSourceEffect can only restore a specific source's group.
+ */
+@SerialName("PerformPhasing")
+@Serializable
+data class PerformPhasingEffect(val cardType: CardType) : Effect {
+    override val description: String =
+        "All phased-out ${cardType.displayName.lowercase()}s phase in and all " +
+            "${cardType.displayName.lowercase()}s with phasing phase out simultaneously"
 }

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.stack
 
+import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.engine.core.CounterEachUnlessPaysContinuation
 import com.wingedsheep.engine.core.CounterUnlessPaysContinuation
 import com.wingedsheep.engine.core.EffectResult
@@ -37,7 +38,8 @@ import kotlin.reflect.KClass
 class CounterEffectExecutor(
     private val amountEvaluator: DynamicAmountEvaluator,
     private val cardRegistry: CardRegistry,
-    private val counterer: SpellCounterer
+    private val counterer: SpellCounterer,
+    private val executeEffect: (GameState, Effect, EffectContext) -> EffectResult
 ) : EffectExecutor<CounterEffect> {
     private val predicateEvaluator = amountEvaluator.predicates
 
@@ -164,7 +166,7 @@ class CounterEffectExecutor(
     ): EffectResult {
         val result = counterStackObject(
             state, counterer, effect.target, effect.counterDestination,
-            entityId, context.controllerId, context.sourceId, effect.storeCounteredAs
+            entityId, context.controllerId, context.sourceId, effect.storeCounteredAs, executeEffect
         )
         val key = effect.storeCounteredAs
         // A paused counter (Hinder's top-or-bottom) publishes from its resumer, once it lands.

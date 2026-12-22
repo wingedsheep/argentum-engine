@@ -13,7 +13,7 @@ import com.wingedsheep.engine.state.components.battlefield.SagaComponent
 import com.wingedsheep.engine.state.components.battlefield.EnteredThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.ExertedComponent
 import com.wingedsheep.engine.state.components.battlefield.HasDealtDamageComponent
-import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
+import com.wingedsheep.engine.handlers.effects.permanent.phasing.Phasing
 import com.wingedsheep.engine.state.components.battlefield.SummoningSicknessComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
@@ -22,6 +22,8 @@ import com.wingedsheep.engine.state.components.player.CardsInHandAtTurnStartComp
 import com.wingedsheep.engine.state.components.player.SkipNextUntapStepComponent
 import com.wingedsheep.engine.state.components.player.UntappedLandsAtTurnStartComponent
 import com.wingedsheep.engine.state.components.player.SkipUntapComponent
+import com.wingedsheep.engine.state.components.player.ReturnDuringUntapComponent
+import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.sdk.core.AbilityFlag
@@ -44,8 +46,29 @@ class BeginningPhaseManager(
     private val cardRegistry: com.wingedsheep.engine.registry.CardRegistry,
     private val decisionHandler: DecisionHandler,
     private val cleanupPhaseManager: CleanupPhaseManager,
-    private val predicateEvaluator: PredicateEvaluator
+    private val predicateEvaluator: PredicateEvaluator,
+    private val zones: ZoneTransitionService
 ) {
+    /**
+     * A turn-based instruction, independent of what was allowed or chosen to untap. Skipped steps
+     * leave the instruction pending. A flicker breaks the link even if the same card returned.
+     */
+    internal fun returnDuringUntap(state: GameState, untappingTeam: Set<EntityId>, events: MutableList<GameEvent>): GameState {
+        var current = state
+        for (player in untappingTeam) {
+            val pending = current.getEntity(player)?.get<ReturnDuringUntapComponent>() ?: continue
+            current = current.updateEntity(player) { it.without<ReturnDuringUntapComponent>() }
+            val battlefield = current.getBattlefield()
+            val ids = pending.objects.filter { it.entityId in battlefield && current.isCurrentObject(it) }
+                .map { it.entityId }
+            if (ids.isEmpty()) continue
+            val result = zones.moveToZoneBatch(current, ids, Zone.HAND)
+            current = result.state
+            events.addAll(result.events)
+        }
+        return current
+    }
+
 
     fun resumeUntapStepSkipChoice(state: GameState, frame: UntapStepSkipChoiceContinuation,
         response: DecisionResponse): ExecutionResult {
@@ -128,16 +151,11 @@ class BeginningPhaseManager(
             }
         }
 
-        // Phase in permanents that phased out under each active-team member's control. In a shared
-        // team turn both teammates phase in together (CR 805.4); for a non-team game the active
-        // team is just the active player. This happens during the untap step, before untapping
-        // (Rule 702.26a). A standing "permanents can't phase in" static is read once, before
-        // anything phases in, so the whole simultaneous phase-in is judged against it.
-        val phaseInLocked = PhaseInLocks.locked(newState, cardRegistry, predicateEvaluator)
-        if (!phaseInLocked) {
-            for (member in untappingTeam) {
-                newState = phaseInPermanents(newState, member, events)
-            }
+        // CR 502.1 — one simultaneous event for the entire untapping team, even if a
+        // standing restriction prevents the phase-in half of the action.
+        if (stepHappens) {
+            val locked = PhaseInLocks.locked(newState, cardRegistry, predicateEvaluator)
+            newState = Phasing.changeStatus(newState, untapping = untappingTeam, locked = locked, events = events)
         }
 
         // CR 502.2 / 731.2 — the second turn-based action of the untap step: check the previous
@@ -250,7 +268,8 @@ class BeginningPhaseManager(
                 answer = UntapChoiceContinuation(
                     playerId = activePlayer,
                     allPermanentsToUntap = permanentsAfterCantUntap,
-                    untapLimits = untapLimits
+                    untapLimits = untapLimits,
+                    untappingTeam = untappingTeam
                 ),
             )
 
@@ -350,6 +369,8 @@ class BeginningPhaseManager(
             }
         }
 
+        newState = returnDuringUntap(newState, untappingTeam, events)
+
         // Remove WhileSourceTapped floating effects whose source is no longer tapped
         newState = cleanupPhaseManager.cleanupWhileSourceTappedEffects(newState)
 
@@ -407,42 +428,6 @@ class BeginningPhaseManager(
             .settle(newState, cardRegistry, predicateEvaluator, events)?.let { return it }
 
         return ExecutionResult.success(newState, events)
-    }
-
-    /**
-     * Phase in (Rule 702.26) every permanent that phased out under [activePlayer]'s
-     * control. This is a turn-based action at the start of the untap step, before
-     * untapping. Phased-in permanents keep their tapped state, counters, and
-     * attachments; phasing is not a zone change, so no triggers fire.
-     *
-     * Phased-out attachments share the controller stamped at phase-out time, so they
-     * are picked up by the same scan and phase in alongside their host.
-     *
-     * Not called while a [com.wingedsheep.sdk.scripting.CantPhaseIn] static holds: everything
-     * stays phased out and tries again at its controller's next untap step.
-     */
-    private fun phaseInPermanents(
-        state: GameState,
-        activePlayer: EntityId,
-        events: MutableList<GameEvent>
-    ): GameState {
-        val toPhaseIn = state.allBattlefieldEntities().filter { entityId ->
-            val phased = state.getEntity(entityId)?.get<PhasedOutComponent>()
-            // Permanents phased out "until source leaves" (Oubliette) don't phase in at untap —
-            // they wait for the source's leaves-battlefield trigger. A locked one waits for its
-            // PhaseInLock to be released (see PhaseInLock's variants for who releases each).
-            phased?.phasedOutByController == activePlayer &&
-                phased.phaseInOnSourceLeaves == null &&
-                phased.phaseInLock == null
-        }
-
-        var newState = state
-        for (entityId in toPhaseIn) {
-            val name = newState.getEntity(entityId)?.get<CardComponent>()?.name ?: "Permanent"
-            newState = newState.updateEntity(entityId) { it.without<PhasedOutComponent>() }
-            events.add(PhasedInEvent(entityId, name))
-        }
-        return newState
     }
 
     /**

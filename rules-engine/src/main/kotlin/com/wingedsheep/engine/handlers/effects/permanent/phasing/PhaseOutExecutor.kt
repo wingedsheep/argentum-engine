@@ -2,15 +2,11 @@ package com.wingedsheep.engine.handlers.effects.permanent.phasing
 
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
-import com.wingedsheep.engine.core.PhasedOutEvent
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.battlefield.PhaseInLock
 import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
-import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.effects.PhaseOutEffect
 import kotlin.reflect.KClass
@@ -36,15 +32,13 @@ class PhaseOutExecutor : EffectExecutor<PhaseOutEffect> {
         effect: PhaseOutEffect,
         context: EffectContext
     ): EffectResult {
-        val targetId = context.resolveTarget(effect.target, state)
-            ?: return EffectResult.success(state)
-
-        // Record who controls the permanent now; while phased out it has no projected
-        // controller, and it phases in during this player's next untap step.
-        val controllerId = state.projectedState.getController(targetId) ?: context.controllerId
-
-        // Indirect phasing: the permanent and everything attached to it phase out together.
-        val toPhaseOut = collectWithAttachments(state, targetId)
+        val collection = effect.collectionName
+        val toPhaseOut = if (collection != null) {
+            context.pipeline.storedCollections[collection].orEmpty()
+        } else {
+            listOfNotNull(context.resolveTarget(effect.target, state))
+        }.filter { it in state.getBattlefield() }
+        if (toPhaseOut.isEmpty()) return EffectResult.success(state)
 
         // A window during which the permanent and its indirectly phased attachments (which phase
         // back in with it) can't phase in.
@@ -62,33 +56,8 @@ class PhaseOutExecutor : EffectExecutor<PhaseOutEffect> {
             else -> error("PhaseOutEffect.cantPhaseIn does not support $window")
         }
 
-        var newState = state
         val events = mutableListOf<GameEvent>()
-        for (entityId in toPhaseOut) {
-            if (newState.getEntity(entityId)?.has<PhasedOutComponent>() == true) continue
-            val name = newState.getEntity(entityId)?.get<CardComponent>()?.name ?: "Permanent"
-            newState = newState.updateEntity(entityId) {
-                it.with(PhasedOutComponent(controllerId, phaseInLock = lock))
-            }
-            events.add(PhasedOutEvent(entityId, name))
-        }
-
-        return EffectResult.success(newState, events)
-    }
-
-    /** The entity plus the transitive set of permanents attached to it. */
-    private fun collectWithAttachments(state: GameState, rootId: EntityId): List<EntityId> {
-        val result = mutableListOf<EntityId>()
-        val seen = mutableSetOf<EntityId>()
-        val queue = ArrayDeque<EntityId>()
-        queue.add(rootId)
-        while (queue.isNotEmpty()) {
-            val id = queue.removeFirst()
-            if (!seen.add(id)) continue
-            result.add(id)
-            val attachments = state.getEntity(id)?.get<AttachmentsComponent>()?.attachedIds ?: emptyList()
-            queue.addAll(attachments)
-        }
-        return result
+        val result = Phasing.phaseOut(state, toPhaseOut, events, phaseInLock = lock)
+        return EffectResult.success(result, events)
     }
 }

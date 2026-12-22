@@ -299,7 +299,8 @@ data class AnyPlayerMayPayContinuation(
 data class UntapChoiceContinuation(
     val playerId: EntityId,
     val allPermanentsToUntap: List<EntityId>,
-    val untapLimits: List<UntapLimitChoice> = emptyList()
+    val untapLimits: List<UntapLimitChoice> = emptyList(),
+    val untappingTeam: Set<EntityId> = setOf(playerId)
 ) : AnswerContinuation
 
 /**

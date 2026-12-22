@@ -315,7 +315,7 @@ internal class ActivationValidator(
         // filter (typically `Creature`) is matched in projected state.
         if (castPermissionUtils.isActivationPrevented(
                 state, action.sourceId, abilityIsManaAbility = ability.isManaAbility,
-                abilityIsLoyaltyAbility = ability.isPlaneswalkerAbility
+                abilityIsLoyaltyAbility = ability.isPlaneswalkerAbility, hasTapSymbol = ability.cost.hasTapCost()
             )) {
             return "Activated abilities of this permanent can't be activated"
         }

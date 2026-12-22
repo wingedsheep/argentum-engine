@@ -36,7 +36,7 @@ class RegenerateExecutor : EffectExecutor<RegenerateEffect> {
 
         val newState = state.addFloatingEffect(
             layer = Layer.ABILITY,
-            modification = SerializableModification.RegenerationShield,
+            modification = SerializableModification.RegenerationShield(effect.whenRegenerated),
             affectedEntities = setOf(targetId),
             duration = Duration.EndOfTurn,
             context = context

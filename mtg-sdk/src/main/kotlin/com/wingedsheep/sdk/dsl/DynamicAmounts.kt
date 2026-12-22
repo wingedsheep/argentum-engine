@@ -978,6 +978,10 @@ object DynamicAmounts {
     fun landsPlayedThisTurn(player: Player = Player.You): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.LANDS_PLAYED)
 
+    /** Counts taps for mana even when the land has since left the battlefield. */
+    fun landsTappedForManaThisTurn(player: Player = Player.You): DynamicAmount =
+        DynamicAmount.TurnTracking(player, TurnTracker.LANDS_TAPPED_FOR_MANA)
+
     /** The number of cards [player] has drawn this turn. */
     fun cardsDrawnThisTurn(player: Player = Player.You): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.CARDS_DRAWN)

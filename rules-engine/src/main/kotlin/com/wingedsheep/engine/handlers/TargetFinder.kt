@@ -158,7 +158,9 @@ class TargetFinder(
         )
         // CardsInZonesCantBeTargeted (Ground Seal; Tomik): read once, on the first non-player candidate.
         val zoneLocks by lazy(LazyThreadSafetyMode.NONE) { UntargetableByRules.zoneLocks(state) }
+        val restricted = UntargetableByRules.turnRestriction(state, targetingSourceType)
         return candidates.filter { id ->
+            if (restricted && (id in state.turnOrder || id in state.getBattlefield())) return@filter false
             if (id in state.turnOrder) {
                 !PlayerProtectionRules.blocksTargeting(
                     state, id, sourceId, controllerId, predicateEvaluator = predicateEvaluator

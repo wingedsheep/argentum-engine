@@ -682,7 +682,17 @@ object DamageReplacementChain {
                 is SerializableModification.PreventNextDamageInstanceFromSource -> if (!disabled && targetMatches && fromShieldSource(floating, mod.damageSourceId)) {
                     val prevented = when { mod.halveRoundedDown -> d.amount / 2; mod.maxAmount != null -> minOf(d.amount, mod.maxAmount!!); else -> d.amount }
                     out += Candidate(key, "$hostName — prevent $prevented damage", floating.sourceId) {
-                        Step(replace(floating, null), listOf(d.copy(amount = d.amount - prevented)))
+                        val spent = replace(floating, null)
+                        val rider = mod.onPrevented
+                        val filter = mod.reactionSourceFilter
+                        val next = if (rider != null && prevented > 0 && (filter == null || sourceMatches(floating, filter))) {
+                            spent.copy(pendingReplacementRiders = spent.pendingReplacementRiders + PendingReplacementRider(
+                                rider, floating.sourceId ?: floating.controllerId, floating.controllerId, d.targetId,
+                                amount = prevented, wouldBeAmount = d.amount, damageSourceId = d.sourceId,
+                                damageSourceControllerId = sourceController(state, d)
+                            ))
+                        } else spent
+                        Step(next, listOf(d.copy(amount = d.amount - prevented)))
                     }
                 }
                 is SerializableModification.PreventNextDamageLeavingAmount -> if (!disabled && targetMatches && d.sourceId == mod.damageSourceId &&

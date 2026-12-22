@@ -55,7 +55,10 @@ class LoseUnspentManaExecutor(private val cardRegistry: CardRegistry) : EffectEx
             events.add(manaAddedEvent(newState, recipientId, lost, context))
             if (ManaPoolChangedEvent(recipientId) !in events) events.add(ManaPoolChangedEvent(recipientId))
         }
-        return EffectResult.success(newState, events)
+        return EffectResult(
+            newState, events,
+            updatedStoredNumbers = effect.storeAmountAs?.let { mapOf(it to lost.total) }.orEmpty()
+        )
     }
 
     private fun manaAddedEvent(

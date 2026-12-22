@@ -234,14 +234,15 @@ internal class CastValidator(
             ?: return "Card not found: ${action.cardId}"
         val cardComponent = container.get<CardComponent>()
             ?: return "Not a card: ${action.cardId}"
-        com.wingedsheep.engine.mechanics.SplitSpellCasts.choiceFailure(
-            inputState, cardRegistry.getCard(cardComponent.cardDefinitionId), action
-        )?.let { return it }
+        val printed = cardRegistry.getCard(cardComponent.cardDefinitionId)
+        com.wingedsheep.engine.mechanics.SplitSpellCasts.choiceFailure(inputState, printed, action)?.let { return it }
+        // An invalid face would borrow the front's timing while skipping its cast restrictions.
+        action.faceIndex?.let { index ->
+            if (printed?.cardFaces?.getOrNull(index) == null) return "This card has no such face"
+        }
         val source = castSource(state, action, cardComponent)
             ?: return "Card is not in your hand"
-        val cardDef = com.wingedsheep.engine.mechanics.CastCharacteristics.definitionForCast(
-            cardRegistry.getCard(cardComponent.cardDefinitionId), action
-        )
+        val cardDef = com.wingedsheep.engine.mechanics.CastCharacteristics.definitionForCast(printed, action)
 
         action.escapeAbility?.let { selected ->
             if (!action.useAlternativeCost || action.alternativeCostType != AlternativeCostType.ESCAPE ||
@@ -563,7 +564,8 @@ internal class CastValidator(
             ?.let { index -> cardDef?.cardFaces?.getOrNull(index)?.let { costCalculator.faceCharacteristics(cardDef, it) } }
             ?: transformedFace
         val grantedFlash = com.wingedsheep.engine.mechanics.FlashTypeGrants.hasPrintedFlash(state, action.cardId, castAs ?: cardDef) ||
-            zoneResolver.hasGrantedFlash(state, action.cardId, action.playerId, action.xValue, castAs = castAs)
+            zoneResolver.hasGrantedFlash(state, action.cardId, action.playerId, action.xValue,
+                castAs = castAs, allowFlashSacrifice = action.useFlashSacrifice != false)
         // A from-exile may-play permission with an "as though it had flash" rider (Azula, Cunning
         // Usurper) lets a non-instant exiled card be cast at instant speed (CR 702.8).
         val mayPlayFlash = state.activeMayPlayFor(action.cardId, action.playerId, conditionEvaluator, cardRegistry)

@@ -1144,14 +1144,14 @@ export function enterPhase(
         }
         case 'BouncePermanent':
           validTargets = [...(costInfo.validBounceTargets ?? [])]
-          minTargets = costInfo.bounceCount ?? 1
-          maxTargets = costInfo.bounceCount ?? 1
+          minTargets = announcedCostX(costInfo, action) ?? costInfo.bounceCount ?? 1
+          maxTargets = minTargets
           // isSacrificeSelection drives the on-battlefield "click a permanent you control"
           // selection behavior; isBounceSelection + targetDescription give the correct
           // "return to hand" wording (Sneak, CR 702.190 — it's a return, not a sacrifice).
           flags.isSacrificeSelection = true
           flags.isBounceSelection = true
-          flags.targetDescription = costInfo.description
+          flags.targetDescription = costInfo.countIsX ? describeCostX(costInfo.description, minTargets) : costInfo.description
           break
         case 'DiscardCard': {
           validTargets = [...(costInfo.validDiscardTargets ?? [])]

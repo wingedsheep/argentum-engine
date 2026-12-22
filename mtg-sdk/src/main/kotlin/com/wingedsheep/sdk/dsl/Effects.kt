@@ -1694,6 +1694,10 @@ object Effects {
     fun ReturnToHand(target: EffectTarget): Effect =
         MoveToZoneEffect(target, Zone.HAND)
 
+    /** Return the same permanent as the specified player next untaps their permanents. */
+    fun ReturnToHand(target: EffectTarget, duringNextUntapOf: EffectTarget): Effect =
+        MoveToZoneEffect(target, Zone.HAND, fromZone = Zone.BATTLEFIELD, duringNextUntapOf = duringNextUntapOf)
+
     /**
      * Put on top of library.
      */
@@ -2265,8 +2269,8 @@ object Effects {
         CantBeRegeneratedEffect(target)
 
     /** Create a regeneration shield for the target permanent. */
-    fun Regenerate(target: EffectTarget): Effect =
-        com.wingedsheep.sdk.scripting.effects.RegenerateEffect(target)
+    fun Regenerate(target: EffectTarget, whenRegenerated: Effect? = null): Effect =
+        com.wingedsheep.sdk.scripting.effects.RegenerateEffect(target, whenRegenerated)
 
     /**
      * "If it would die this turn, exile it instead." Marks a creature so its death is replaced by
@@ -3212,8 +3216,11 @@ object Effects {
         com.wingedsheep.sdk.scripting.effects.RetainUnspentManaEffect(colors.toSet())
 
     /** Forced mana loss, independent of step/phase retention abilities; [transferTo] adds the lost mana to that player. */
-    fun LoseUnspentMana(target: EffectTarget = EffectTarget.Controller, transferTo: EffectTarget? = null): Effect =
-        com.wingedsheep.sdk.scripting.effects.LoseUnspentManaEffect(target, transferTo)
+    fun LoseUnspentMana(
+        target: EffectTarget = EffectTarget.Controller,
+        transferTo: EffectTarget? = null,
+        storeAmountAs: String? = null
+    ): Effect = com.wingedsheep.sdk.scripting.effects.LoseUnspentManaEffect(target, transferTo, storeAmountAs)
 
     /** [permanent]'s controller activates one of its mana abilities, if able (Drain Power). */
     fun ActivateManaAbility(permanent: EffectTarget): Effect =
@@ -5123,6 +5130,8 @@ object Effects {
     /**
      * Create a delayed triggered ability (CR 603.7) — at the next [step] ("at the beginning of the
      * next end step, …") or on a [trigger] event (optionally [watchedTarget]-scoped), until [expiry].
+     * Use [carry] to let the delayed ability remember cards in pipeline collections. The raw
+     * [carryCollections] parameter also supports named collections created outside a pipeline.
      * See [com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect] for every field.
      */
     fun CreateDelayedTrigger(
@@ -5140,11 +5149,12 @@ object Effects {
         additionalTargetRequirements: List<TargetRequirement> = emptyList(),
         fireOnPlayer: EffectTarget? = null,
         carryCollections: List<String> = emptyList(),
-        stopCost: com.wingedsheep.sdk.scripting.effects.DelayedTriggerStopCost? = null
+        stopCost: com.wingedsheep.sdk.scripting.effects.DelayedTriggerStopCost? = null,
+        carry: List<CollectionSlot> = emptyList()
     ): Effect = com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect(
         step, effect, trigger, watchedTarget, watchedRecipient, expiry, fireOnce, repeatAtEachMatchingStep,
-        timing, stepScope, targetRequirement, additionalTargetRequirements, fireOnPlayer, carryCollections,
-        stopCost
+        timing, stepScope, targetRequirement, additionalTargetRequirements, fireOnPlayer,
+        carryCollections + carry.map { it.key }, stopCost
     )
 
     /**
@@ -5163,6 +5173,7 @@ object Effects {
         stepScope: com.wingedsheep.sdk.scripting.effects.DelayedTriggerStepScope = com.wingedsheep.sdk.scripting.effects.DelayedTriggerStepScope.STEP,
         fireOnPlayer: EffectTarget? = null,
         carryCollections: List<String> = emptyList(),
+        carry: List<CollectionSlot> = emptyList(),
         body: TargetedEffectBuilder.() -> Unit
     ): Effect {
         val built = TargetedEffectBuilder().apply(body)
@@ -5170,7 +5181,7 @@ object Effects {
         return com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect(
             step, built.requireEffect("A delayed trigger"), trigger, watchedTarget, watchedRecipient, expiry,
             fireOnce, repeatAtEachMatchingStep, timing, stepScope, requirements.firstOrNull(), requirements.drop(1),
-            fireOnPlayer, carryCollections
+            fireOnPlayer, carryCollections + carry.map { it.key }
         )
     }
 
@@ -5851,6 +5862,10 @@ object Effects {
      */
     fun CounterSpellToExile(grantFreeCast: Boolean = false, storeCounteredAs: String? = null): Effect =
         CounterEffect(counterDestination = CounterDestination.Exile(grantFreeCast), storeCounteredAs = storeCounteredAs)
+
+    /** Put the countered permanent card onto the battlefield under your control (Desertion). */
+    fun CounterSpellToBattlefield(): Effect =
+        CounterEffect(counterDestination = CounterDestination.Battlefield)
 
     /**
      * Counter target spell. If countered, put it into its owner's hand instead of their
@@ -6665,6 +6680,14 @@ object Effects {
     ): Effect =
         com.wingedsheep.sdk.scripting.effects.PhaseOutEffect(target, cantPhaseIn)
 
+    /** Phase out a group simultaneously, including any attachments phasing out indirectly. */
+    fun PhaseOutCollection(collection: CollectionSlot, cantPhaseIn: Duration? = null): Effect =
+        com.wingedsheep.sdk.scripting.effects.PhaseOutEffect(cantPhaseIn = cantPhaseIn, collectionName = collection.key)
+
+    /** Perform both halves of the phasing event for all permanents of this type. */
+    fun PerformPhasing(cardType: com.wingedsheep.sdk.core.CardType): Effect =
+        com.wingedsheep.sdk.scripting.effects.PerformPhasingEffect(cardType)
+
     /**
      * Phase a target permanent out indefinitely, linked to the effect's source — it stays phased
      * out until the source leaves the battlefield (paired with [PhaseInLinkedToSource] on the
@@ -6688,9 +6711,13 @@ object Effects {
     // Combat Restriction & Designation Effects
     // =========================================================================
 
-    /**
-     * All creatures matching a filter can't attack this turn.
-     */
+    /** Apply one or more global restrictions for consecutive turns beginning this turn. */
+    fun RestrictActions(
+        vararg restrictions: com.wingedsheep.sdk.scripting.effects.TurnRestriction,
+        turns: Int = 1
+    ): Effect = com.wingedsheep.sdk.scripting.effects.RestrictActionsEffect(restrictions.toSet(), turns)
+
+    /** All creatures matching a filter can't attack this turn. */
     fun CantAttackGroup(filter: GroupFilter, duration: Duration = Duration.EndOfTurn): Effect =
         CantAttackGroupEffect(filter, duration)
 

@@ -52,7 +52,10 @@ class TargetEnumerationUtils(
         /** The cast face's subtypes when it isn't the entity's own face (a disturb Aura back). */
         spellSubtypes: Set<String>? = null
     ): List<EntityId> {
-        val candidates = findCandidateTargets(state, playerId, requirement, sourceId, targetingSourceType)
+        val all = findCandidateTargets(state, playerId, requirement, sourceId, targetingSourceType)
+        val candidates = if (UntargetableByRules.turnRestriction(state, targetingSourceType)) {
+            all.filterNot { it in state.turnOrder || it in state.getBattlefield() }
+        } else all
         // CantBeTargetedBy: keyed on the source and this requirement, so computed once.
         val untargetableKeywords = UntargetableByRules.blockingKeywords(state, sourceId, targetingSourceType, requirement, spellSubtypes)
         val unblocked = if (untargetableKeywords.isEmpty()) candidates

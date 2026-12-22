@@ -154,6 +154,37 @@ object CombatTaxes {
     }
 
     /**
+     * CR 509.1 — for each player blocking at least one of a tax source's creatures, count
+     * their blocking creatures once each, including blockers assigned to multiple attackers.
+     */
+    fun blockLifePayments(
+        state: GameState,
+        cardRegistry: CardRegistry,
+        blockers: Map<EntityId, List<EntityId>>,
+        predicateEvaluator: PredicateEvaluator
+    ): Map<EntityId, Int> {
+        if (blockers.isEmpty()) return emptyMap()
+        val projected = state.projectedState
+        val payments = mutableMapOf<EntityId, Int>()
+        for (id in state.getBattlefield()) {
+            val card = state.getEntity(id)?.faceUpCardDefinition(cardRegistry) ?: continue
+            for (tax in card.staticAbilities) {
+                if (tax !is BlockTax || tax.lifePerBlocker == 0 || projected.hasLostAllAbilities(id)) continue
+                val controller = projected.getController(id) ?: continue
+                val ctx = EffectContext(sourceId = id, controllerId = controller)
+                if (tax.condition?.let { !predicateEvaluator.conditions.evaluate(state, it, ctx) } == true) continue
+                for ((player, assignments) in blockers.entries.groupBy { projected.getController(it.key) }) {
+                    if (player == null || assignments.none { (_, attackers) ->
+                            attackers.any { projected.getController(it) == controller }
+                        }) continue
+                    payments[player] = payments.getOrDefault(player, 0) + tax.lifePerBlocker * assignments.size
+                }
+            }
+        }
+        return payments
+    }
+
+    /**
      * Tax a creature charges for *itself* — [CantAttackOrBlockUnlessPay], Myr Prototype's "can't
      * attack or block unless you pay {1} for each +1/+1 counter on it".
      *
