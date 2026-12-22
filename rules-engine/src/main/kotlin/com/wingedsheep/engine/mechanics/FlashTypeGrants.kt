@@ -135,23 +135,22 @@ object FlashTypeGrants {
         // 3. GrantFlashToSpellType statics on battlefield permanents (every player's battlefield).
         // Controlled view, not the ownership-keyed zone map: "you" in an ability is the object's
         // controller (CR 109.5), so a stolen granter must grant to its new controller, and
-        // `controlledBattlefield` also drops phased-out permanents (CR 702.26b — a phased-out
+        // the projection also drops phased-out permanents (CR 702.26b — a phased-out
         // permanent "is treated as though it does not exist").
-        for (playerId in state.turnOrder) {
-            for (entityId in state.controlledBattlefield(playerId)) {
-                val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
-                val classLevel = state.getEntity(entityId)?.get<ClassLevelComponent>()?.currentLevel
-                for (raw in cardDef.script.effectiveStaticAbilities(classLevel)) {
-                    val ability = activeGrant(state, raw, entityId, playerId, conditionEvaluator)
-                        ?: continue
-                    // If controllerOnly, only the permanent's controller benefits.
-                    if (ability.controllerOnly && playerId != casterId) continue
-                    // "The first [type] spell you cast each turn" — the grant covers only one
-                    // spell per turn (Radagast of Rhosgobel).
-                    if (!nthGateAllows(state, casterId, ability, predicateEvaluator)) continue
-                    if (predicateEvaluator.matches(judged, state.projectedState, spellCardId, ability.filter, context)) {
-                        return true
-                    }
+        for (entityId in state.projectedState.staticAbilityHolders(state, cardRegistry)) {
+            val controllerId = state.projectedState.getController(entityId) ?: continue
+            val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
+            val classLevel = state.getEntity(entityId)?.get<ClassLevelComponent>()?.currentLevel
+            for (raw in cardDef.script.effectiveStaticAbilities(classLevel)) {
+                val ability = activeGrant(state, raw, entityId, controllerId, conditionEvaluator)
+                    ?: continue
+                // If controllerOnly, only the permanent's controller benefits.
+                if (ability.controllerOnly && controllerId != casterId) continue
+                // "The first [type] spell you cast each turn" — the grant covers only one
+                // spell per turn (Radagast of Rhosgobel).
+                if (!nthGateAllows(state, casterId, ability, predicateEvaluator)) continue
+                if (predicateEvaluator.matches(judged, state.projectedState, spellCardId, ability.filter, context)) {
+                    return true
                 }
             }
         }

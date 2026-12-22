@@ -48,7 +48,7 @@ internal object CombatStaticScan {
             }
         }
         val battlefield = state.getBattlefield()
-        for (holder in battlefield) {
+        for (holder in projected.staticAbilityHolders(state, registry)) {
             val container = state.getEntity(holder) ?: continue
             if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(holder)) continue
             val card = container.get<CardComponent>() ?: continue

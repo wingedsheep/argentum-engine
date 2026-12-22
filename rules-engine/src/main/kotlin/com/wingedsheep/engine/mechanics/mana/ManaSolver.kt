@@ -2890,20 +2890,13 @@ class ManaSolver private constructor(
      *
      * Deliberately *not* folded into [ManaStaticsIndex]: this runs once per
      * [findAvailableManaSources] call rather than once per candidate source, so it is O(battlefield)
-     * already and was never part of the quadratic problem. It also walks a different entity set
-     * (`turnOrder` × `getBattlefield(playerId)`, face-down included), and moving it would have meant
-     * reconciling that difference for no measurable gain.
+     * already and was never part of the quadratic problem.
      */
     private fun hasDampLandManaProduction(state: GameState): Boolean {
-        for (playerId in state.turnOrder) {
-            for (entityId in state.getBattlefield(playerId)) {
-                val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
-                if (cardDef.script.staticAbilities.any { it is DampLandManaProduction }) {
-                    return true
-                }
-            }
+        return state.projectedState.staticAbilityHolders(state, cardRegistry).any { entityId ->
+            val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry)
+            cardDef?.script?.staticAbilities?.any { it is DampLandManaProduction } == true
         }
-        return false
     }
 
     /**

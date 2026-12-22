@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.sba.permanent
 
+import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
 import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.mechanics.sba.SbaOrder
 import com.wingedsheep.engine.mechanics.sba.StateBasedActionCheck
@@ -32,6 +33,7 @@ class LinkedExileLookLatchCheck(private val cardRegistry: CardRegistry) : StateB
     override val order = SbaOrder.LINKED_EXILE_LOOK_LATCH
 
     override fun check(state: GameState): ExecutionResult {
+        if (!state.anyEntityHas<LinkedExileComponent>()) return ExecutionResult.success(state)
         var newState = state
         for (playerId in state.turnOrder) {
             for (cardId in LinkedExileLook.cardsVisibleTo(state, playerId, cardRegistry)) {

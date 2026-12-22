@@ -250,6 +250,7 @@ class EndedDurationExpiryCheck : StateBasedActionCheck {
      * source later does not re-lock it. Returns the same instance when nothing changed.
      */
     private fun pruneEndedPhaseInLocks(state: GameState): GameState {
+        if (!state.anyEntityHas<PhasedOutComponent>()) return state
         val locked = state.allBattlefieldEntities().filter {
             state.getEntity(it)?.get<PhasedOutComponent>()?.phaseInLock is PhaseInLock.WhileControlsSource
         }

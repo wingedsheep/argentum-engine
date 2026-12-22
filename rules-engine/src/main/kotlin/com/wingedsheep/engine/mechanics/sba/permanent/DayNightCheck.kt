@@ -43,14 +43,9 @@ class DayNightCheck(private val cardRegistry: CardRegistry) : StateBasedActionCh
         // Designation start (CR 702.145d/g) only applies while it's neither day nor night.
         if (state.dayNight == null) {
             val projected = state.projectedState
-            var anyDaybound = false
-            var anyNightbound = false
-            for (entityId in state.getBattlefield()) {
-                if (projected.hasKeyword(entityId, Keyword.DAYBOUND)) anyDaybound = true
-                if (projected.hasKeyword(entityId, Keyword.NIGHTBOUND)) anyNightbound = true
-                if (anyDaybound) break // daybound wins outright; no need to keep scanning
-            }
-
+            // Daybound wins outright when both are in play.
+            val anyDaybound = projected.anyHasKeyword(Keyword.DAYBOUND)
+            val anyNightbound = projected.anyHasKeyword(Keyword.NIGHTBOUND)
             val (newState, events) = when {
                 anyDaybound -> DayNightService.becomeDay(state, cardRegistry, Keyword.DAYBOUND.displayName)
                 anyNightbound -> DayNightService.becomeNight(state, cardRegistry, Keyword.NIGHTBOUND.displayName)

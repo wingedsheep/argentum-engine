@@ -39,6 +39,7 @@ class AttachedCopyExpiryCheck(private val cardRegistry: CardRegistry) : StateBas
     override val order = SbaOrder.ATTACHED_COPY_EXPIRY
 
     override fun check(state: GameState): ExecutionResult {
+        if (!state.anyEntityHas<CopyWhileAttachedComponent>()) return ExecutionResult.success(state)
         var newState = state
         var changed = false
         val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()

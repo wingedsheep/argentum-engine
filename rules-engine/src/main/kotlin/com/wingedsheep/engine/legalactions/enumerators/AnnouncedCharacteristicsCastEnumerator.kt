@@ -27,6 +27,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.KeywordAbility
+import java.util.EnumSet
 
 /**
  * A way to cast a card announced with characteristics other than its printed ones — bestow's Aura
@@ -61,12 +62,39 @@ enum class CharacteristicsAnnouncement(val actionType: String) {
     abstract fun action(player: EntityId, card: EntityId): CastSpell
     abstract val targets: List<TargetRequirement>
     abstract fun description(printed: CardDefinition, card: CardComponent): String
+
+    companion object {
+        /** The kinds some card the enumerator considers offers; in most games none, so one walk rules out all three. */
+        fun offeredIn(context: EnumerationContext): Set<CharacteristicsAnnouncement> {
+            val state = context.state
+            val player = context.playerId
+            val offered = EnumSet.noneOf(CharacteristicsAnnouncement::class.java)
+            fun visit(cards: List<EntityId>) {
+                for (id in cards) {
+                    val card = state.getEntity(id)?.get<CardComponent>() ?: continue
+                    val printed = context.cardRegistry.getCard(card.cardDefinitionId) ?: continue
+                    for (kind in entries) if (kind.offers(printed)) offered += kind
+                }
+            }
+            visit(state.getHand(player))
+            if (!context.restrictedToHandCasting) {
+                for (pid in state.turnOrder) {
+                    visit(state.getGraveyard(pid))
+                    visit(state.getZone(ZoneKey(pid, Zone.EXILE)))
+                }
+                visit(state.getLibrary(player))
+                visit(state.getZone(ZoneKey(player, Zone.COMMAND)))
+            }
+            return offered
+        }
+    }
 }
 
 /** Offers each [CharacteristicsAnnouncement] cast on the ordinary casting rails. */
 class AnnouncedCharacteristicsCastEnumerator(private val kind: CharacteristicsAnnouncement) : ActionEnumerator {
     override fun enumerate(context: EnumerationContext): List<LegalAction> {
         val player = context.playerId
+        if (kind !in context.announcedCharacteristicsOffered) return emptyList()
         val zones = CastZoneResolver(context.cardRegistry, context.conditionEvaluator, context.legality)
         val candidates = buildSet {
             addAll(context.state.getHand(player))

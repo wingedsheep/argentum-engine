@@ -27,9 +27,9 @@ fun GameState.controlledLiveStaticAbilities(
     playerId: EntityId,
     cardRegistry: com.wingedsheep.engine.registry.CardRegistry,
 ): Sequence<Pair<EntityId, StaticAbility>> =
-    controlledBattlefield(playerId).asSequence().flatMap { permanentId ->
+    projectedState.staticAbilityHolders(this, cardRegistry).asSequence().flatMap { permanentId ->
         val container = getEntity(permanentId)
-        if (container == null ||
+        if (container == null || projectedState.getController(permanentId) != playerId ||
             container.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>() ||
             projectedState.hasLostAllAbilities(permanentId)
         ) return@flatMap emptySequence()

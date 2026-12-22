@@ -51,6 +51,7 @@ class BattleProtectorCheck(private val zones: ZoneTransitionService) : StateBase
     override val order = SbaOrder.BATTLE_PROTECTOR
 
     override fun check(state: GameState): ExecutionResult {
+        if (!state.projectedState.anyHasType("BATTLE")) return ExecutionResult.success(state)
         var newState = state
         val events = mutableListOf<GameEvent>()
 

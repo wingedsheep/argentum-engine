@@ -49,6 +49,7 @@ object TransformAttachToPlayer {
         predicateEvaluator: PredicateEvaluator,
         events: List<GameEvent> = emptyList()
     ): ExecutionResult? {
+        if (!state.anyEntityHas<PendingTransformAttachComponent>()) return null
         val pending = state.getBattlefield().filter { state.getEntity(it)?.has<PendingTransformAttachComponent>() == true }
         if (pending.isEmpty()) return null
 

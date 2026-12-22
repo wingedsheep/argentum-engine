@@ -80,4 +80,25 @@ class EntityMapTest : FunSpec({
             if (random.nextInt(3) != 0) map.tokens shouldBe map.entries.filter { it.value == token }.map { it.key }
         }
     }
+
+    test("knows which component types are in use through every kind of change") {
+        val pieces = listOf(TokenComponent, EmblemSourceComponent("Test", "An emblem"), ToxicComponent(1))
+        val random = Random(13)
+        var map = EntityMap.of(emptyMap())
+        repeat(2_000) {
+            val key = id(random.nextInt(4))
+            val next = pieces.filter { random.nextInt(3) == 0 }.fold(ComponentContainer.EMPTY) { made, piece -> made.with(piece) }
+            val earlier = map
+            map = when (random.nextInt(5)) {
+                0 -> map.without(key)
+                1 -> map.mapContainers { at, old -> if (at == key) next else old }
+                else -> map.with(key, next)
+            }
+            // Asked only sometimes and of either version, so answers are carried over some changes and found afresh after others.
+            for (asked in listOf(map, earlier)) for (piece in pieces) if (random.nextInt(3) == 0) {
+                val type = piece::class.java
+                asked.anyHas(type) shouldBe asked.values.any { container -> container.all().any { it::class.java == type } }
+            }
+        }
+    }
 })

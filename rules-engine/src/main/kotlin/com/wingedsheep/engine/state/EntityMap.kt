@@ -65,9 +65,28 @@ internal class EntityMap private constructor(
     @Volatile
     var lastProjection: ProjectedState? = null
 
+    /** What earlier versions found out about which component types are in use; see [anyHas]. */
+    @Volatile
+    private var typesInUse: TypesInUse = TypesInUse.UNKNOWN
+
+    /**
+     * Whether any entity has a component of [type]. The answer is kept across versions until an
+     * entity that could change it gains or loses the type, so asking about a rare component costs
+     * next to nothing where looking for it means reading the whole battlefield.
+     */
+    fun anyHas(type: Class<*>): Boolean {
+        val known = typesInUse
+        if (type in known.absent) return false
+        if (type in known.present) return true
+        val found = slots.any { it!!.value.components.containsKey(type) }
+        typesInUse = if (found) known.copy(present = known.present + type) else known.copy(absent = known.absent + type)
+        return found
+    }
+
     /** Take over what [previous] knew, given that this map differs from it in one entity: [before] became [after]. */
     private fun succeeding(previous: EntityMap, before: ComponentContainer?, after: ComponentContainer?): EntityMap = apply {
         lastProjection = previous.lastProjection
+        typesInUse = previous.typesInUse.after(before, after)
         if ((before != null && before.isEmblem()) == (after != null && after.isEmblem())) knownEmblems = previous.knownEmblems
         if ((before != null && before.has<TokenComponent>()) == (after != null && after.has<TokenComponent>())) knownTokens = previous.knownTokens
     }
@@ -164,7 +183,7 @@ internal class EntityMap private constructor(
             var slot = hash(id) and mask
             while (true) {
                 val at = index[slot] - 1
-                if (at < 0 || ids[at] == id) return at
+                if (at < 0 || ids[at]!!.value == id.value) return at
                 slot = (slot + 1) and mask
             }
         }
@@ -182,5 +201,32 @@ internal class EntityMap private constructor(
             while (index[slot] != 0) slot = (slot + 1) and mask
             index[slot] = at + 1
         }
+    }
+}
+
+/**
+ * Component types some entity is known to have ([present]) and types known to be on none
+ * ([absent]). A type in neither hasn't been asked about, or its last answer may no longer hold.
+ */
+private class TypesInUse(val present: Array<Class<*>>, val absent: Array<Class<*>>) {
+    fun copy(present: Array<Class<*>> = this.present, absent: Array<Class<*>> = this.absent) = TypesInUse(present, absent)
+
+    /** What still holds once one entity's components went from [before] to [after]. */
+    fun after(before: ComponentContainer?, after: ComponentContainer?): TypesInUse {
+        val had = before?.components ?: ComponentMap.EMPTY
+        val has = after?.components ?: ComponentMap.EMPTY
+        if (had.sameTypes(has)) return this
+        val outdated = { type: Class<*> -> had.containsKey(type) && !has.containsKey(type) }
+        val gained = absent.any { has.containsKey(it) }
+        val lost = present.any(outdated)
+        if (!gained && !lost) return this
+        return TypesInUse(
+            present = if (lost) present.filterNot(outdated).toTypedArray() else present,
+            absent = if (gained) absent.filterNot { has.containsKey(it) }.toTypedArray() else absent,
+        )
+    }
+
+    companion object {
+        val UNKNOWN = TypesInUse(emptyArray(), emptyArray())
     }
 }

@@ -47,7 +47,7 @@ object TappedBlockBypass {
         predicateEvaluator: PredicateEvaluator
     ): Boolean {
         val projected = state.projectedState
-        for (permanentId in state.getBattlefield()) {
+        for (permanentId in projected.staticAbilityHolders(state, cardRegistry)) {
             val permanent = state.getEntity(permanentId) ?: continue
             if (permanent.has<FaceDownComponent>()) continue
             if (projected.hasLostAllAbilities(permanentId)) continue

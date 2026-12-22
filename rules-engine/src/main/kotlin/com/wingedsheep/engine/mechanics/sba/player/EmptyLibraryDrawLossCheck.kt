@@ -26,6 +26,7 @@ class EmptyLibraryDrawLossCheck(
     override val order = SbaOrder.EMPTY_LIBRARY_DRAW_LOSS
 
     override fun check(state: GameState): ExecutionResult {
+        if (!state.anyEntityHas<AttemptedDrawFromEmptyLibraryComponent>()) return ExecutionResult.success(state)
         if (state.gameOver) return ExecutionResult.success(state)
         // A win effect earlier in the same resolution already left one team standing (CR 104.2b —
         // the game ends the moment a player wins; GameEndCheck records it at this settle point).

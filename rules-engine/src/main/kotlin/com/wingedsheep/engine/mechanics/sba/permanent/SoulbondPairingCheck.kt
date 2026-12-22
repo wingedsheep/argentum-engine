@@ -37,6 +37,7 @@ class SoulbondPairingCheck : StateBasedActionCheck {
     override val order = SbaOrder.SOULBOND_UNPAIRING
 
     override fun check(state: GameState): ExecutionResult {
+        if (!state.anyEntityHas<PairedComponent>()) return ExecutionResult.success(state)
         val battlefield = state.getBattlefield()
         // Collect first, mutate after: unpairing walks to the partner, and both halves must be
         // judged against the same pre-mutation state.
