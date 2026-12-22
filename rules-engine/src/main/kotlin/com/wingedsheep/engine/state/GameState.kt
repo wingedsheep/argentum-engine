@@ -715,6 +715,19 @@ data class GameState(
         StateProjector().project(this)
     }
 
+    @kotlinx.serialization.Transient
+    @Volatile
+    private var cachedGlobalTextChanges: List<com.wingedsheep.engine.state.components.identity.TextReplacement>? = null
+
+    /**
+     * The text changes that reach every spell and permanent, computed at most once per state — see
+     * [com.wingedsheep.engine.state.components.identity.TextChanges.global]. Asked for once per
+     * permanent by the passes that walk the battlefield, and empty in virtually every game.
+     */
+    val globalTextChanges: List<com.wingedsheep.engine.state.components.identity.TextReplacement>
+        get() = cachedGlobalTextChanges
+            ?: com.wingedsheep.engine.state.components.identity.TextChanges.global(this).also { cachedGlobalTextChanges = it }
+
     /**
      * Every triggered ability that has triggered but isn't on the stack yet (CR 603.3), in the
      * order they'll get there: the rest of the wave being placed, then the next wave.
@@ -746,20 +759,21 @@ data class GameState(
      * Add or update an entity (returns new state).
      */
     fun withEntity(id: EntityId, container: ComponentContainer): GameState =
-        copy(entities = entities + (id to container))
+        copy(entities = EntityMap.of(entities).with(id, container))
 
     /**
      * Remove an entity (returns new state).
      */
     fun withoutEntity(id: EntityId): GameState =
-        copy(entities = entities - id, objectIdentities = objectIdentities - id)
+        copy(entities = EntityMap.of(entities).without(id), objectIdentities = objectIdentities - id)
 
     /**
      * Update an entity's components (returns new state).
      */
     fun updateEntity(id: EntityId, update: (ComponentContainer) -> ComponentContainer): GameState {
-        val existing = entities[id] ?: ComponentContainer.EMPTY
-        return withEntity(id, update(existing))
+        val existing = entities[id] ?: return withEntity(id, update(ComponentContainer.EMPTY))
+        val updated = update(existing)
+        return if (updated === existing) this else withEntity(id, updated)
     }
 
     // =========================================================================
@@ -1088,7 +1102,7 @@ data class GameState(
             com.wingedsheep.engine.state.components.identity.ReidentifiedFromComponent(previous + entityId)
         )
         var result = minted.copy(
-            entities = minted.entities - entityId + (newId to renamed),
+            entities = EntityMap.of(minted.entities).without(entityId).with(newId, renamed),
             zones = minted.zones + (zone to minted.getZone(zone).map(::rename)),
             objectIdentities = minted.objectIdentities - entityId + (newId to minted.objectIdentities.getValue(entityId)),
             departedLinkedExile = minted.departedLinkedExile.mapValues { (_, ids) -> ids.map(::rename) },
@@ -1792,23 +1806,29 @@ data class GameState(
      * ran on every call. A body `val` is not serialized (only constructor params are).
      */
     /**
-     * Entities carrying emblem static abilities, memoized like [cachedBattlefield]: permission
-     * reads ask "does this player have an emblem granting X" once per candidate card, and the
-     * set never changes within a state instance.
+     * Every emblem, memoized like [cachedBattlefield]. Emblems live in no zone, so finding them
+     * means walking every entity; permission, cost, mana and trigger reads each want them once per
+     * candidate card or permanent, and most games have none. Readers look up the emblem component
+     * they are interested in.
      */
-    val emblemStaticHolders: List<EntityId> by lazy {
+    val emblems: List<EntityId> by lazy {
         val result = ArrayList<EntityId>()
         for ((id, container) in entities) {
-            if (container.has<com.wingedsheep.engine.state.components.identity.EmblemStaticAbilityComponent>()) result.add(id)
+            if (container.has<com.wingedsheep.engine.state.components.identity.EmblemStaticAbilityComponent>() ||
+                container.has<com.wingedsheep.engine.state.components.identity.EmblemActivatedAbilityComponent>() ||
+                container.has<com.wingedsheep.engine.state.components.identity.EmblemOwnedActivatedAbilityComponent>() ||
+                container.has<com.wingedsheep.engine.state.components.identity.EmblemSourceComponent>()
+            ) result.add(id)
         }
         result
     }
 
-    /**
-     * Emblems carrying replacement effects of their own (Serra the Benevolent's life-floor emblem),
-     * memoized like [emblemStaticHolders]. Emblems are never registered in a zone, so replacement
-     * read sites that walk the battlefield consult this list beside it.
-     */
+    /** The [emblems] with static abilities. */
+    val emblemStaticHolders: List<EntityId>
+        get() = if (emblems.isEmpty()) emptyList() else emblems.filter {
+            entities[it]?.has<com.wingedsheep.engine.state.components.identity.EmblemStaticAbilityComponent>() == true
+        }
+
     /**
      * Whether any battlefield permanent hands out a replacement effect through a
      * [com.wingedsheep.sdk.scripting.GrantReplacementEffect] static — read off base components, so
@@ -1826,15 +1846,18 @@ data class GameState(
         }
     }
 
-    val emblemReplacementHolders: List<EntityId> by lazy {
-        val result = ArrayList<EntityId>()
-        for ((id, container) in entities) {
-            if (container.has<com.wingedsheep.engine.state.components.identity.EmblemSourceComponent>() &&
+    /**
+     * The [emblems] carrying replacement effects of their own (Serra the Benevolent's life-floor
+     * emblem). Emblems are never registered in a zone, so replacement read sites that walk the
+     * battlefield consult this list beside it.
+     */
+    val emblemReplacementHolders: List<EntityId>
+        get() = if (emblems.isEmpty()) emptyList() else emblems.filter {
+            val container = entities[it]
+            container != null &&
+                container.has<com.wingedsheep.engine.state.components.identity.EmblemSourceComponent>() &&
                 container.has<com.wingedsheep.engine.state.components.battlefield.ReplacementEffectSourceComponent>()
-            ) result.add(id)
         }
-        result
-    }
 
     /**
      * The replacement effects [entityId] currently has, or null when it has none in force: its

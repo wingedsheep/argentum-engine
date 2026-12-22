@@ -116,7 +116,8 @@ internal fun <T : StaticAbility, R : Any> standingStaticResults(
     }
     // An emblem's own statics (CR 114.4: they function in the command zone) — always controlled
     // by the player who got it, and gone with them when they leave the game (CR 800.4a).
-    for ((emblemId, container) in state.entities) {
+    for (emblemId in state.emblems) {
+        val container = state.getEntity(emblemId) ?: continue
         val statics = container.get<EmblemStaticAbilityComponent>() ?: continue
         val controller = container.get<ControllerComponent>()?.playerId ?: continue
         if (controller !in state.activePlayers) continue

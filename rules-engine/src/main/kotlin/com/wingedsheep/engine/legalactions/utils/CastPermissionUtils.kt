@@ -2217,7 +2217,8 @@ class CastPermissionUtils(
         entityId: EntityId,
         state: GameState,
         projected: ProjectedState = state.projectedState,
-    ): List<ActivatedAbility> = state.entities.flatMap { (emblemId, emblemContainer) ->
+    ): List<ActivatedAbility> = state.emblems.flatMap { emblemId ->
+        val emblemContainer = state.getEntity(emblemId) ?: return@flatMap emptyList()
         val grant = emblemContainer.get<EmblemActivatedAbilityComponent>()
             ?: return@flatMap emptyList()
         val controllerId = emblemContainer.get<ControllerComponent>()?.playerId

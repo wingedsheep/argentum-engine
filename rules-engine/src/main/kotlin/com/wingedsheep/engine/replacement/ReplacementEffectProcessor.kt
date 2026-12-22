@@ -433,7 +433,7 @@ class ReplacementEffectProcessor(
         val battlefieldSet = state.getBattlefield().toSet()
 
         // Scan once, and only if a battlefield source needs its text read.
-        val globalText by lazy(LazyThreadSafetyMode.NONE) { TextChanges.global(state) }
+        val globalText = state.globalTextChanges
 
         // 1. Battlefield permanents with ReplacementEffectSourceComponent
         for (entityId in battlefieldSet) {

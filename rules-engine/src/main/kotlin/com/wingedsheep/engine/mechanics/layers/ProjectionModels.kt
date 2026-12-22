@@ -1018,7 +1018,7 @@ internal data class MutableProjectedValues(
     var basePower: Int? = null,
     var baseToughness: Int? = null,
     var name: String? = null,
-    val keywords: MutableSet<String> = mutableSetOf(),
+    val keywords: CopyOnWriteSet<String> = CopyOnWriteSet(),
     /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.grantedKeywordInstances]. */
     val grantedKeywordInstances: MutableMap<String, Int> = mutableMapOf(),
     val staticAbilities: MutableList<com.wingedsheep.sdk.scripting.StaticAbility> = mutableListOf(),
@@ -1030,10 +1030,10 @@ internal data class MutableProjectedValues(
     /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.protectionSpares]. */
     val protectionSpares: MutableMap<String, MutableList<ProtectionSparing>> = mutableMapOf(),
     /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.prohibitedKeywords]. */
-    val prohibitedKeywords: MutableSet<String> = mutableSetOf(),
-    val colors: MutableSet<String> = mutableSetOf(),
-    val types: MutableSet<String> = mutableSetOf(),
-    val subtypes: MutableSet<String> = mutableSetOf(),
+    val prohibitedKeywords: CopyOnWriteSet<String> = CopyOnWriteSet(),
+    val colors: CopyOnWriteSet<String> = CopyOnWriteSet(),
+    val types: CopyOnWriteSet<String> = CopyOnWriteSet(),
+    val subtypes: CopyOnWriteSet<String> = CopyOnWriteSet(),
     var controllerId: EntityId? = null,
     var isFaceDown: Boolean = false,
     var isSuspected: Boolean = false,
@@ -1079,7 +1079,7 @@ internal data class MutableProjectedValues(
      * bookkeeping for CR 205.1a: once Layer 4 is done, a removed creature type takes its creature
      * subtypes with it unless the object still has a card type those subtypes belong to.
      */
-    val removedCardTypes: MutableSet<String> = mutableSetOf()
+    val removedCardTypes: CopyOnWriteSet<String> = CopyOnWriteSet()
 )
 
 /** Whether this gives the affected object an ability in Layer 6, so it is gone once its source or the object loses them. */

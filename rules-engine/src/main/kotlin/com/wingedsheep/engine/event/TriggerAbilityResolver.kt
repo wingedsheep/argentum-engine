@@ -151,9 +151,9 @@ class TriggerAbilityResolver(
         // trigger is intrinsic to the keyword, printed on no card as a separate line. Printed
         // instances as renown; a granted `BUSHIDO_<n>` (Sensei Golden-Tail) / `RAMPAGE_<n>` (Rapid
         // Fire) adds one more trigger.
-        val bushidoAbilities = getBushidoTriggeredAbilities(entityId, cardDefinitionId, state) +
-            getRampageTriggeredAbilities(entityId, cardDefinitionId, state) +
-            getAfflictTriggeredAbilities(entityId, cardDefinitionId, state)
+        val bushidoAbilities = getBushidoTriggeredAbilities(entityId, cardDefinitionId, state)
+        val rampageAbilities = getRampageTriggeredAbilities(entityId, cardDefinitionId, state)
+        val afflictAbilities = getAfflictTriggeredAbilities(entityId, cardDefinitionId, state)
 
         // Exalted (CR 702.83) — one "attacks alone" pump per instance: the printed keyword plus
         // one per exalted counter (CR 122.1b).
@@ -173,31 +173,37 @@ class TriggerAbilityResolver(
         // Blitz (CR 702.152a) — "when this permanent dies, draw a card" while its blitz cost was paid.
         val blitzAbilities = getBlitzTriggeredAbilities(entityId, state)
 
-        val allGranted = buildList {
-            addAll(grantedAbilities)
-            addAll(staticGrantedAbilities)
-            addAll(attachedGrantedAbilities)
-            addAll(selfGrantedAbilities)
-            addAll(wardAbilities)
-            addAll(flankingAbilities)
-            addAll(ringBearerAbilities)
-            addAll(suspendAbilities)
-            addAll(paradigmAbilities)
-            addAll(siegeAbilities)
-            addAll(vanishingAbilities)
-            addAll(fabricateAbilities)
-            addAll(renownAbilities)
-            addAll(bushidoAbilities)
-            addAll(exaltedAbilities)
-            addAll(myriadAbilities)
-            addAll(ingestAbilities)
-            addAll(grantedOffspringAbilities)
-            addAll(blitzAbilities)
+        // Most permanents have none of these, so nothing is built until one turns up.
+        var allGranted: ArrayList<TriggeredAbility>? = null
+        fun grant(abilities: List<TriggeredAbility>) {
+            if (abilities.isEmpty()) return
+            (allGranted ?: ArrayList<TriggeredAbility>().also { allGranted = it }).addAll(abilities)
         }
+        grant(grantedAbilities)
+        grant(staticGrantedAbilities)
+        grant(attachedGrantedAbilities)
+        grant(selfGrantedAbilities)
+        grant(wardAbilities)
+        grant(flankingAbilities)
+        grant(ringBearerAbilities)
+        grant(suspendAbilities)
+        grant(paradigmAbilities)
+        grant(siegeAbilities)
+        grant(vanishingAbilities)
+        grant(fabricateAbilities)
+        grant(renownAbilities)
+        grant(bushidoAbilities)
+        grant(rampageAbilities)
+        grant(afflictAbilities)
+        grant(exaltedAbilities)
+        grant(myriadAbilities)
+        grant(ingestAbilities)
+        grant(grantedOffspringAbilities)
+        grant(blitzAbilities)
         val copyAbilities = if (!ownAbilities) emptyList()
             else state.getEntity(entityId)?.get<CardComponent>()?.copyTriggeredAbilities.orEmpty()
         val intrinsic = if (copyAbilities.isEmpty()) base else base + copyAbilities
-        val combined = if (allGranted.isNotEmpty()) intrinsic + allGranted else intrinsic
+        val combined = allGranted?.let { intrinsic + it } ?: intrinsic
 
         // Apply text replacement if the entity has one
         return combined.applyTextReplacement(textReplacement)
@@ -827,7 +833,7 @@ class TriggerAbilityResolver(
      * rampage, afflict): one trigger per printed instance while the projected bare [keyword] survives, plus
      * one for the summed N of every projected granted `<KEYWORD>_<n>`.
      */
-    private fun getNumericKeywordTriggeredAbilities(
+    private inline fun getNumericKeywordTriggeredAbilities(
         entityId: EntityId,
         cardDefinitionId: String,
         state: GameState,

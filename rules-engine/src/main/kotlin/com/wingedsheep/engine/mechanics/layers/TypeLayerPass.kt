@@ -139,9 +139,9 @@ internal class TypeLayerPass(
             for (id in touched) {
                 val values = projectedValues[id] ?: continue
                 trial[id] = values.copy(
-                    types = values.types.toMutableSet(),
-                    subtypes = values.subtypes.toMutableSet(),
-                    removedCardTypes = values.removedCardTypes.toMutableSet(),
+                    types = CopyOnWriteSet(values.types.freeze()),
+                    subtypes = CopyOnWriteSet(values.subtypes.freeze()),
+                    removedCardTypes = CopyOnWriteSet(values.removedCardTypes.freeze()),
                 )
             }
             other.parts.forEach { effectApplicator.applyEffect(it.copy(affectedEntities = touched), state, trial) }

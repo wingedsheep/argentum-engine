@@ -332,6 +332,8 @@ class TriggerDetector(
         state: GameState,
         events: List<EngineGameEvent>
     ): List<PendingTrigger> {
+        // Every pass below reads the events; without any, building the index would be wasted work.
+        if (events.isEmpty()) return emptyList()
         val index = buildTriggerIndex(state)
         val triggers = mutableListOf<PendingTrigger>()
         // Slot in [triggers] of each trigger a later simultaneous event of this batch folds into,

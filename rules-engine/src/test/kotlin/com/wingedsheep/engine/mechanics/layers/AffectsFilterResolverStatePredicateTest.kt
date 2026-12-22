@@ -159,7 +159,7 @@ class AffectsFilterResolverStatePredicateTest : FunSpec({
             opponent to container(playerB, equipmentCard(playerB)),
         ))
         val projected = mapOf(stolen to MutableProjectedValues(
-            controllerId = playerA, types = mutableSetOf("ARTIFACT")
+            controllerId = playerA, types = CopyOnWriteSet(setOf("ARTIFACT"))
         ))
         val filter = lower(GroupFilter((GameObjectFilter.Artifact or GameObjectFilter.Creature.tapped()).youControl()))
         resolver.resolveAffectedEntities(state, source, filter, projected) shouldContainExactlyInAnyOrder setOf(stolen, tapped)

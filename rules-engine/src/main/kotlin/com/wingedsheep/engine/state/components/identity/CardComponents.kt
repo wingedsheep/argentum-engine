@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.model.CreatureStats
@@ -140,6 +141,17 @@ data class CardComponent(
      */
     val startingLoyaltyOverride: Int? = null,
 ) : Component {
+    @kotlinx.serialization.Transient
+    private var cachedPrintedNames: PrintedNames? = null
+
+    /**
+     * This card's printed characteristics spelled the way projection spells them. Kept with the
+     * card because it is the starting point of every projection of every state the card is in; the
+     * race between two threads computing it first is harmless, both get equal immutable sets.
+     */
+    internal val printedNames: PrintedNames
+        get() = cachedPrintedNames ?: PrintedNames(this).also { cachedPrintedNames = it }
+
     // Convenience accessors
     val isCreature: Boolean get() = typeLine.isCreature
     val isLand: Boolean get() = typeLine.isLand
@@ -349,3 +361,24 @@ data class PutIntoGraveyardThisTurnComponent(
      */
     val duringCombat: Boolean = false
 ) : Component
+
+/** See [CardComponent.printedNames]. The sets are shared between projections: never cast and change them. */
+internal class PrintedNames(card: CardComponent) {
+    val keywords: Set<String> = LinkedHashSet<String>().apply {
+        card.baseKeywords.forEach { add(it.name) }
+        card.baseFlags.forEach { add(it.name) }
+    }
+    val colors: Set<String> = card.colors.mapTo(LinkedHashSet()) { it.name }
+    val subtypes: Set<String> = card.typeLine.subtypes.mapTo(LinkedHashSet()) { it.value }
+
+    /** [subtypes], and every creature type if the card has changeling (CR 702.73a). */
+    val subtypesWithChangeling: Set<String> =
+        if (Keyword.CHANGELING in card.baseKeywords) subtypes + Subtype.ALL_CREATURE_TYPES else subtypes
+
+    /** Supertypes, card types and subtypes together. */
+    val types: Set<String> = LinkedHashSet<String>().apply {
+        card.typeLine.supertypes.forEach { add(it.name) }
+        card.typeLine.cardTypes.forEach { add(it.name) }
+        addAll(subtypes)
+    }
+}

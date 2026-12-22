@@ -136,7 +136,8 @@ class BattlefieldStaticsIndex private constructor(
             // "Knights you control have ward {1}" on an emblem (Teferi Akosa of Zhalfir). The
             // emblem entity lives in no zone, so the battlefield walk above never reaches it; its
             // grant reads exactly like one printed on a permanent its controller controls.
-            for ((emblemId, container) in state.entities) {
+            for (emblemId in state.emblems) {
+                val container = state.getEntity(emblemId) ?: continue
                 val statics = container.get<EmblemStaticAbilityComponent>() ?: continue
                 val emblemControllerId = container.get<ControllerComponent>()?.playerId ?: continue
                 for (ability in statics.abilities) {

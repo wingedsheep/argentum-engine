@@ -90,7 +90,7 @@ class EnumerationContext(
     // Global Layer 3 color-word changes (Swirl the Mists), computed once per pass; merge with a
     // permanent's own rules via TextChanges.merge.
     val globalTextChanges: List<com.wingedsheep.engine.state.components.identity.TextReplacement> by lazy {
-        com.wingedsheep.engine.state.components.identity.TextChanges.global(state)
+        state.globalTextChanges
     }
 
     // Battlefield permanents controlled by player (via projected state)

@@ -180,7 +180,8 @@ internal object AbilityPresence {
         projected: ProjectedState,
         entityId: EntityId,
         predicates: PredicateEvaluator,
-    ): Boolean = state.entities.any { (emblemId, emblem) ->
+    ): Boolean = state.emblems.any { emblemId ->
+        val emblem = state.getEntity(emblemId) ?: return@any false
         val grant = emblem.get<EmblemActivatedAbilityComponent>() ?: return@any false
         val controllerId = emblem.get<ControllerComponent>()?.playerId ?: return@any false
         predicates.matches(

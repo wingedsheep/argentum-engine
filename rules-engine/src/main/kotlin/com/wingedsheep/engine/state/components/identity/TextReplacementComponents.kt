@@ -125,8 +125,10 @@ object TextChanges {
     /** Effective replacements for [entityId]; null when nothing changes its text. */
     fun of(state: GameState, entityId: EntityId): TextReplacementComponent? {
         val own = state.getEntity(entityId)?.get<TextReplacementComponent>()
+        val global = state.globalTextChanges
+        if (global.isEmpty()) return own
         val reachesGlobal = entityId in state.stack || entityId in state.getBattlefield()
-        return merge(if (reachesGlobal) global(state) else emptyList(), own)
+        return merge(if (reachesGlobal) global else emptyList(), own)
     }
 
     /**
@@ -136,14 +138,14 @@ object TextChanges {
      * [of]'s zone check, and the global rules apply unconditionally.
      */
     fun forSpell(state: GameState, cardId: EntityId): TextReplacementComponent? =
-        merge(global(state), state.getEntity(cardId)?.get<TextReplacementComponent>())
+        merge(state.globalTextChanges, state.getEntity(cardId)?.get<TextReplacementComponent>())
 
     /**
      * The global rules in force: for each battlefield source (in timestamp order), every other
-     * color word becomes its chosen color. Callers that look up many objects in one pass compute
-     * this once and [merge] it with each object's own component.
+     * color word becomes its chosen color. Read it through [GameState.globalTextChanges], which
+     * computes it once per state, and [merge] it with an object's own component.
      */
-    fun global(state: GameState): List<TextReplacement> {
+    internal fun global(state: GameState): List<TextReplacement> {
         val sources = state.getBattlefield().mapNotNull { id ->
             val container = state.getEntity(id) ?: return@mapNotNull null
             if (!container.has<ChangesAllColorWordsComponent>() || container.has<FaceDownComponent>()) return@mapNotNull null

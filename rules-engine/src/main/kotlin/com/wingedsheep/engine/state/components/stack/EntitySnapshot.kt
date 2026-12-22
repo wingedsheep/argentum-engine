@@ -753,12 +753,17 @@ fun projectedTypeLine(state: GameState, entityId: EntityId): TypeLine? {
 fun projectedTypeLine(state: GameState, entityId: EntityId, baseTypeLine: TypeLine): TypeLine =
     projectedTypeLine(state.projectedState, entityId, baseTypeLine)
 
+/**
+ * Projected types mix card types with supertypes and subtypes, so most lookups here miss — which is
+ * why this isn't `CardType.valueOf`, which throws for each miss.
+ */
+private val CARD_TYPES_BY_NAME: Map<String, CardType> = CardType.entries.associateBy { it.name }
+
 /** [projectedTypeLine] read through an explicit [projection] (a caller mid-cost holding its own). */
 fun projectedTypeLine(projection: ProjectedState, entityId: EntityId, baseTypeLine: TypeLine): TypeLine {
     val projected = projection.getProjectedValues(entityId) ?: return baseTypeLine
     val cardTypes = projected.types
-        .mapNotNull { runCatching { CardType.valueOf(it) }.getOrNull() }
-        .toSet()
+        .mapNotNullTo(LinkedHashSet()) { CARD_TYPES_BY_NAME[it] }
         .ifEmpty { baseTypeLine.cardTypes }
     return baseTypeLine.copy(
         cardTypes = cardTypes,
