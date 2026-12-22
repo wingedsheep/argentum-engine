@@ -49,6 +49,7 @@ import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.predicates.evaluateWith
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
+import com.wingedsheep.sdk.scripting.values.CardNumericProperty
 
 /**
  * Resolves which entities are affected by continuous effects based on AffectsFilter.
@@ -253,6 +254,23 @@ internal class AffectsFilterResolver(
             is CardPredicate.TotalPowerAndToughnessAtMost, CardPredicate.ToughnessGreaterThanPower,
             CardPredicate.PowerGreaterThanBase, is CardPredicate.BasePowerEquals,
             is CardPredicate.BaseToughnessEquals -> true
+            is CardPredicate.And -> p.predicates.any(::reads)
+            is CardPredicate.Or -> p.predicates.any(::reads)
+            is CardPredicate.Not -> reads(p.predicate)
+            else -> false
+        }
+        return nestedFilters(filter.groupFilter.baseFilter).any { it.cardPredicates.any(::reads) }
+    }
+
+    /** True when the filter reads colors ("blue creatures"), which Layer 5 settles, at any depth. */
+    fun isColorDependentFilter(filter: AffectsFilter): Boolean {
+        if (filter !is AffectsFilter.Generic) return false
+        fun reads(p: CardPredicate): Boolean = when (p) {
+            is CardPredicate.HasColor, is CardPredicate.NotColor, CardPredicate.HasChosenColor,
+            CardPredicate.IsColorless, CardPredicate.IsColored, CardPredicate.IsMulticolored,
+            CardPredicate.IsMonocolored, is CardPredicate.HasExactlyColors,
+            is CardPredicate.SharesColorWith, is CardPredicate.SharesColorWithPermanentYouControl -> true
+            is CardPredicate.CompareNumericProperty -> p.property == CardNumericProperty.COLOR_COUNT
             is CardPredicate.And -> p.predicates.any(::reads)
             is CardPredicate.Or -> p.predicates.any(::reads)
             is CardPredicate.Not -> reads(p.predicate)

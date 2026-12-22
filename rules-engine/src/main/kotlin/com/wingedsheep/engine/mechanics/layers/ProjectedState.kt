@@ -240,7 +240,12 @@ class ProjectedState(
 
     /** This projection as that of [state], for which [ProjectionReuse] has found it still holds. */
     internal fun carriedTo(state: GameState): ProjectedState =
-        ProjectedState(state, projectedValues, readsOnlyPermanents = true).also { it.battlefieldByController = battlefieldByController }
+        ProjectedState(state, projectedValues, readsOnlyPermanents = true).also {
+            it.battlefieldByController = battlefieldByController
+            // The permanents' definitions, faces and granted statics are the same too.
+            it.knownStaticHolders = knownStaticHolders?.takeIf { known -> known.state === baseState }
+                ?.let { known -> StaticHolders(state, known.cardRegistry, known.holders) }
+        }
 
     /**
      * The colors of any object, in any zone: its projected colors on the battlefield, else the
@@ -500,6 +505,12 @@ class ProjectedState(
 
     fun hasColor(entityId: EntityId, color: Color): Boolean =
         getColors(entityId).contains(color.name)
+
+    /** Whether any permanent has the projected [type], found once per projection. */
+    fun anyHasType(type: String): Boolean = projectedValues.anyHasType(type)
+
+    /** Whether any permanent [hasKeyword], found once per projection. */
+    fun anyHasKeyword(keyword: Keyword): Boolean = projectedValues.anyHasKeyword(keyword)
 
     fun getTypes(entityId: EntityId): Set<String> = projectedValues.find(entityId)?.types ?: emptySet()
 
@@ -815,6 +826,8 @@ internal fun buildIntermediateProjectedState(
 /** Every projected permanent's values. A type of its own so the many reads of it don't box the id as [Map.get] does. */
 private sealed class ProjectedValuesMap : AbstractMap<EntityId, ProjectedValues>() {
     abstract fun find(id: EntityId): ProjectedValues?
+    open fun anyHasType(type: String): Boolean = values.any { type in it.types }
+    open fun anyHasKeyword(keyword: Keyword): Boolean = values.any { it.keywords.containsKeyword(keyword) }
     override fun get(key: EntityId): ProjectedValues? = find(key)
 
     companion object {
@@ -835,6 +848,18 @@ private class FinishedValues(source: Map<EntityId, ProjectedValues>) : Projected
         val at = EntityMap.positionOf(id, ids, index)
         return if (at < 0) null else found[at]
     }
+
+    @Volatile
+    private var typesInPlay: Set<String>? = null
+
+    @Volatile
+    private var keywordsInPlay: Set<String>? = null
+
+    override fun anyHasType(type: String): Boolean =
+        type in (typesInPlay ?: found.flatMapTo(HashSet()) { it.types }.also { typesInPlay = it })
+
+    override fun anyHasKeyword(keyword: Keyword): Boolean =
+        (keywordsInPlay ?: found.flatMapTo(HashSet()) { it.keywords }.also { keywordsInPlay = it }).containsKeyword(keyword)
 
     override val values: Collection<ProjectedValues> get() = found.asList()
     override val entries: Set<Map.Entry<EntityId, ProjectedValues>>

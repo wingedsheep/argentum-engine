@@ -36,6 +36,7 @@ class ControlChangedRemovesFromCombatCheck : StateBasedActionCheck {
     override val order = SbaOrder.CONTROL_CHANGED_COMBAT
 
     override fun check(state: GameState): ExecutionResult {
+        if (!state.anyEntityHas<AttackingComponent>() && !state.anyEntityHas<BlockingComponent>()) return ExecutionResult.success(state)
         val projected = state.projectedState
 
         val toRemove = mutableListOf<EntityId>()

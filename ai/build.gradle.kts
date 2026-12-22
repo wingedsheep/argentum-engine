@@ -3,6 +3,13 @@ plugins {
     alias(libs.plugins.kotlinPluginSerialization)
 }
 
+// Every caller is Kotlin, so the compiler already checks nulls; the generated entry checks cost CPU on each call.
+kotlin {
+    compilerOptions {
+        freeCompilerArgs.addAll("-Xno-param-assertions", "-Xno-call-assertions", "-Xno-receiver-assertions")
+    }
+}
+
 dependencies {
     implementation(project(":rules-engine"))
     implementation(project(":mtg-sdk"))

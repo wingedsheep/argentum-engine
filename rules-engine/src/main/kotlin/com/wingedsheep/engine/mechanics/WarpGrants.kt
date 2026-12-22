@@ -82,7 +82,8 @@ object WarpGrants {
         // Controlled view — not the ownership-keyed zone map — so the grant follows whoever
         // currently controls the source permanent (Mind Control, Act of Treason, etc.) rather
         // than its owner. CR 109.5: "you" in an ability refers to the object's controller.
-        for (entityId in state.controlledBattlefield(playerId)) {
+        for (entityId in state.projectedState.staticAbilityHolders(state, cardRegistry)) {
+            if (state.projectedState.getController(entityId) != playerId) continue
             val def = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             for (ability in def.script.staticAbilities) {
                 if (ability !is GrantWarpToCardsInHand) continue

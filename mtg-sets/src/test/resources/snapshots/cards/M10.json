@@ -5502,32 +5502,21 @@
                 "effect": {
                     "type": "Gated",
                     "gate": {
-                        "type": "Gate.WhenCondition",
-                        "condition": {
-                            "type": "Exists",
-                            "player": "You",
-                            "zone": "Battlefield",
+                        "type": "Gate.DoAction",
+                        "action": {
+                            "type": "Sacrifice",
                             "filter": "creature",
-                            "excludeSelf": true
-                        }
+                            "excludeSource": true
+                        },
+                        "successCriterion": "SuccessCriterion.PermanentsSacrificed"
                     },
                     "then": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "Sacrifice",
-                                "filter": "creature",
-                                "excludeSource": true
-                            },
-                            {
-                                "type": "LoseLife",
-                                "amount": "TotalPowerSacrificedThisWay",
-                                "target": {
-                                    "type": "PlayerRef",
-                                    "player": "EachOpponent"
-                                }
-                            }
-                        ]
+                        "type": "LoseLife",
+                        "amount": "TotalPowerSacrificedThisWay",
+                        "target": {
+                            "type": "PlayerRef",
+                            "player": "EachOpponent"
+                        }
                     },
                     "otherwise": {
                         "type": "Composite",
@@ -5546,7 +5535,8 @@
                             }
                         ]
                     }
-                }
+                },
+                "descriptionOverride": "At the beginning of your upkeep, sacrifice a creature other than this creature, then each opponent loses life equal to the sacrificed creature's power. If you can't sacrifice a creature, tap this creature and you lose 7 life."
             }
         ]
     },

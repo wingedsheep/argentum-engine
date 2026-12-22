@@ -6,6 +6,8 @@ import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.mergeOutputs
+import com.wingedsheep.engine.handlers.pipelineOutputs
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.BattlefieldFilterUtils
@@ -976,23 +978,18 @@ class GatedEffectExecutor(
         }
 
         // Action ran synchronously (success or recoverable error). Pop our pre-pushed
-        // continuation and evaluate the outcome inline. Collections the action produced
-        // are merged into the context so a CollectionNonEmpty criterion (and the chosen
-        // branch) can read them — the paused path gets the same data via
+        // continuation and evaluate the outcome inline. What the action produced (collections,
+        // the permanents it sacrificed, …) is merged into the context so the criterion and the
+        // chosen branch can read it — the paused path gets the same data via
         // exposeCollectionsToNextFrame updating the pre-pushed frame.
         val (_, stateWithoutCont) = result.state.popContinuation()
-        val contextWithCollections = if (result.updatedCollections.isEmpty()) context else context.copy(
-            pipeline = context.pipeline.copy(
-                storedCollections = context.pipeline.storedCollections + result.updatedCollections
-            )
-        )
         return evaluateAndDispatch(
             state = stateWithoutCont,
             then = effect.then,
             otherwise = effect.otherwise,
             criterion = gate.successCriterion,
             snapshot = snapshot,
-            effectContext = contextWithCollections,
+            effectContext = context.mergeOutputs(result.pipelineOutputs, dedupSnapshots = false),
             priorEvents = result.events,
             effectExecutor = effectExecutor
         )

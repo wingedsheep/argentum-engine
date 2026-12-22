@@ -1,8 +1,6 @@
 package com.wingedsheep.engine.mechanics.mana
 
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.Subtype
 
 /**
  * The subtypes an object effectively has when evaluating mana-spending restrictions.
@@ -13,14 +11,8 @@ import com.wingedsheep.sdk.core.Subtype
  * The printed type line alone doesn't say so — spells aren't projected by the layer system, so
  * the expansion the projector does for battlefield permanents has to be redone here.
  */
-internal fun paymentSubtypesOf(cardComponent: CardComponent): Set<String> {
-    val printed = cardComponent.typeLine.subtypes.map { it.value }.toSet()
-    return if (Keyword.CHANGELING in cardComponent.baseKeywords) {
-        printed + Subtype.ALL_CREATURE_TYPES
-    } else {
-        printed
-    }
-}
+internal fun paymentSubtypesOf(cardComponent: CardComponent): Set<String> =
+    cardComponent.printedNames.subtypesWithChangeling
 
 /**
  * The mana-spending context for casting the spell described by [cardComponent] — the shape every

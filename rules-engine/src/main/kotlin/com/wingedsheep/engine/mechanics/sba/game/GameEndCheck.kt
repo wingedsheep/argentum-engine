@@ -8,6 +8,7 @@ import com.wingedsheep.engine.mechanics.sba.StateBasedActionCheck
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.LossReason
 import com.wingedsheep.engine.state.components.player.PlayerLostComponent
+import com.wingedsheep.sdk.model.EntityId
 
 /**
  * Check if the game should end (one or zero players remaining).
@@ -18,6 +19,12 @@ class GameEndCheck : StateBasedActionCheck {
 
     override fun check(state: GameState): ExecutionResult {
         if (state.gameOver) return ExecutionResult.success(state)
+
+        // Two surviving opponents settle it without grouping anyone into teams.
+        val survivor = state.turnOrder.firstOrNull { !state.hasLost(it) }
+        if (survivor != null && state.turnOrder.any { !state.hasLost(it) && state.areOpponents(it, survivor) }) {
+            return ExecutionResult.success(state)
+        }
 
         // CR 104.2a / 810.8a — the game ends when one *team* remains. In a non-team game every
         // player is a team of one, so [activeTeams] mirrors the surviving players and this is the
@@ -43,6 +50,9 @@ class GameEndCheck : StateBasedActionCheck {
 
         return ExecutionResult.success(state)
     }
+
+    private fun GameState.hasLost(playerId: EntityId): Boolean =
+        getEntity(playerId)?.has<PlayerLostComponent>() == true
 
     /**
      * The game-end reason, drawn from a defeated player. Prefers a *meaningful* cause over the

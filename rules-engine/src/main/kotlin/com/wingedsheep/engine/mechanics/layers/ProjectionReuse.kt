@@ -250,8 +250,8 @@ internal object ProjectionReuse {
             now.floatingEffects.any { floating -> floating.effect.affectedEntities.any { it in now.stack } }) return false
         if (now.activePlayerId != before.activePlayerId || now.turnOrder != before.turnOrder) return false
         if (now.zones !== before.zones || now.entities !== before.entities) {
+            if (!now.keepsBattlefieldOf(before)) return false
             val permanents = now.getBattlefield()
-            if (permanents != before.getBattlefield()) return false
             for (id in permanents) if (!sameCharacteristics(before.getEntity(id), now.getEntity(id))) return false
             for (id in now.turnOrder) {
                 if (before.getEntity(id)?.get<TeamComponent>() != now.getEntity(id)?.get<TeamComponent>()) return false

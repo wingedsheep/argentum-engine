@@ -6,12 +6,14 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.DamageComponent
+import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.battlefield.TimestampComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.core.Zone
@@ -69,6 +71,15 @@ class ProjectionReuseTest : FunSpec({
 
     fun GameState.bearPower(): Int? = projectedState.getPower(bear)
 
+    test("a projection answers whether any permanent has a type or keyword") {
+        val projected = board().projectedState
+        projected.anyHasType("CREATURE") shouldBe true
+        projected.anyHasType("PLANESWALKER") shouldBe false
+        projected.anyHasKeyword(Keyword.FLYING) shouldBe false
+        val flier = creature("Bear").copy(baseKeywords = setOf(Keyword.FLYING))
+        board().updateEntity(bear) { it.with(flier) }.projectedState.anyHasKeyword(Keyword.FLYING) shouldBe true
+    }
+
     test("bookkeeping on permanents and players, priority and the stack keep the projection") {
         val before = board()
         before.bearPower() shouldBe 3
@@ -91,6 +102,27 @@ class ProjectionReuseTest : FunSpec({
             .bearPower() shouldBe 4
         before.updateEntity(bear) { it.with(ControllerComponent(opponent)) }.bearPower() shouldBe 2
         before.copy(zones = mapOf(ZoneKey(you, Zone.BATTLEFIELD) to listOf(bear))).bearPower() shouldBe 2
+    }
+
+    test("a permanent phasing out or in ends it, and the battlefield is always the state's own") {
+        val before = board()
+        before.bearPower() shouldBe 3
+        before.updateEntity(bear) { it.with(TappedComponent) }
+            .also { it.bearPower() shouldBe 3 }.getBattlefield() shouldBe listOf(bear, lord)
+
+        val out = before.updateEntity(lord) { it.with(PhasedOutComponent(you)) }
+        out.bearPower() shouldBe 2
+        out.getBattlefield() shouldBe listOf(bear)
+        val backIn = out.updateEntity(lord) { it.without<PhasedOutComponent>() }
+        backIn.bearPower() shouldBe 3
+        backIn.getBattlefield() shouldBe listOf(bear, lord)
+    }
+
+    test("a change to every entity at once keeps it when only bookkeeping changed") {
+        val before = board().updateEntity(bear) { it.with(TappedComponent) }
+        before.bearPower() shouldBe 3
+        before.updateEntities { _, container -> container.without<TappedComponent>() }
+            .sharesProjectionWith(before) shouldBe true
     }
 
     test("a floating effect starting or ending ends it") {

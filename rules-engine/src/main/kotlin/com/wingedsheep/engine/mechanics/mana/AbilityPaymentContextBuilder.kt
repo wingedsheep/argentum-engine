@@ -34,11 +34,15 @@ internal fun buildAbilityPaymentContext(
     sourceId: EntityId,
     ability: com.wingedsheep.sdk.scripting.ActivatedAbility?,
 ): SpellPaymentContext {
-    val projectedTypes = projected.getTypes(sourceId)
-        .mapNotNull { name -> CardType.entries.find { it.name == name } }
-        .toSet()
-    val cardTypes = cardComponent.typeLine.cardTypes + projectedTypes
-    val subtypes = paymentSubtypesOf(cardComponent) + projected.getSubtypes(sourceId)
+    // Built for every activated ability of every permanent on each enumeration, and the projection
+    // nearly always agrees with the card, so the sets are only copied when it adds something.
+    val printedTypes = cardComponent.typeLine.cardTypes
+    val gainedTypes = projected.getTypes(sourceId)
+        .mapNotNull { name -> CardType.entries.find { it.name == name }?.takeIf { it !in printedTypes } }
+    val cardTypes = if (gainedTypes.isEmpty()) printedTypes else printedTypes + gainedTypes
+    val printedSubtypes = paymentSubtypesOf(cardComponent)
+    val projectedSubtypes = projected.getSubtypes(sourceId)
+    val subtypes = if (printedSubtypes.containsAll(projectedSubtypes)) printedSubtypes else printedSubtypes + projectedSubtypes
     val manaCost = ability?.cost?.extractManaCost()
     return SpellPaymentContext(
         isAbilityActivation = true,

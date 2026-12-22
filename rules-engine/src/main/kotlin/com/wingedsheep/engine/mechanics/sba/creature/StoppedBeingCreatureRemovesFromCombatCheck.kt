@@ -28,6 +28,7 @@ class StoppedBeingCreatureRemovesFromCombatCheck : StateBasedActionCheck {
     override val order = SbaOrder.STOPPED_BEING_CREATURE_COMBAT
 
     override fun check(state: GameState): ExecutionResult {
+        if (!state.anyEntityHas<AttackingComponent>() && !state.anyEntityHas<BlockingComponent>()) return ExecutionResult.success(state)
         val projected = state.projectedState
 
         val toRemove = mutableListOf<EntityId>()

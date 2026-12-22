@@ -1208,6 +1208,9 @@ internal fun Modification.isRulesEffect(): Boolean = when (this) {
     else -> false
 }
 
+/** Whether this applies once every layer has settled: a rules effect, or "can't attack" (CR 613.11). */
+internal fun Modification.appliesAfterLayers(): Boolean = isRulesEffect() || this is Modification.SetCantAttack
+
 /** Whether this is a "can't have or gain [keyword]" prohibition ([Modification.RemoveKeyword.prohibitsGain]). */
 internal fun Modification.isKeywordProhibition(): Boolean = this is Modification.RemoveKeyword && prohibitsGain
 

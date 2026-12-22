@@ -5,6 +5,7 @@ import com.wingedsheep.engine.state.components.identity.EmblemActivatedAbilityCo
 import com.wingedsheep.engine.state.components.identity.EmblemOwnedActivatedAbilityComponent
 import com.wingedsheep.engine.state.components.identity.EmblemSourceComponent
 import com.wingedsheep.engine.state.components.identity.EmblemStaticAbilityComponent
+import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.sdk.model.EntityId
 
 /**
@@ -37,15 +38,24 @@ internal class EntityMap private constructor(
     }
 
     /**
-     * The entities whose container [isEmblem], in map order. Kept across versions while the changed
-     * entity is none, so a game without emblems looks for them once rather than in every state.
+     * The entities whose container [isEmblem], in map order. Kept across versions while no entity
+     * becomes or stops being one, so a game looks for them once rather than in every state.
      */
     val emblems: List<EntityId>
-        get() = knownEmblems ?: ids.indices.filter { slots[it]!!.value.isEmblem() }.map { ids[it]!! }
-            .also { knownEmblems = it }
+        get() = knownEmblems ?: idsWhere { it.isEmblem() }.also { knownEmblems = it }
 
     @Volatile
     private var knownEmblems: List<EntityId>? = null
+
+    /** The entities that are tokens, wherever they are, in map order. Kept across versions like [emblems]. */
+    val tokens: List<EntityId>
+        get() = knownTokens ?: idsWhere { it.has<TokenComponent>() }.also { knownTokens = it }
+
+    @Volatile
+    private var knownTokens: List<EntityId>? = null
+
+    private inline fun idsWhere(matches: (ComponentContainer) -> Boolean): List<EntityId> =
+        ids.indices.filter { matches(slots[it]!!.value) }.map { ids[it]!! }
 
     /**
      * The last projection made from these entities or from the ones they were derived from, for
@@ -55,10 +65,30 @@ internal class EntityMap private constructor(
     @Volatile
     var lastProjection: ProjectedState? = null
 
-    private fun succeeding(previous: EntityMap, vararg changed: ComponentContainer): EntityMap = apply {
+    /** What earlier versions found out about which component types are in use; see [anyHas]. */
+    @Volatile
+    private var typesInUse: TypesInUse = TypesInUse.UNKNOWN
+
+    /**
+     * Whether any entity has a component of [type]. The answer is kept across versions until an
+     * entity that could change it gains or loses the type, so asking about a rare component costs
+     * next to nothing where looking for it means reading the whole battlefield.
+     */
+    fun anyHas(type: Class<*>): Boolean {
+        val known = typesInUse
+        if (type in known.absent) return false
+        if (type in known.present) return true
+        val found = slots.any { it!!.value.components.containsKey(type) }
+        typesInUse = if (found) known.copy(present = known.present + type) else known.copy(absent = known.absent + type)
+        return found
+    }
+
+    /** Take over what [previous] knew, given that this map differs from it in one entity: [before] became [after]. */
+    private fun succeeding(previous: EntityMap, before: ComponentContainer?, after: ComponentContainer?): EntityMap = apply {
         lastProjection = previous.lastProjection
-        val known = previous.knownEmblems ?: return@apply
-        if (changed.none { it.isEmblem() }) knownEmblems = known
+        typesInUse = previous.typesInUse.after(before, after)
+        if ((before != null && before.isEmblem()) == (after != null && after.isEmblem())) knownEmblems = previous.knownEmblems
+        if ((before != null && before.has<TokenComponent>()) == (after != null && after.has<TokenComponent>())) knownTokens = previous.knownTokens
     }
 
     override fun containsKey(key: EntityId): Boolean = positionOf(key) >= 0
@@ -76,7 +106,7 @@ internal class EntityMap private constructor(
         newIds[size] = id
         newSlots[size] = entry(id, container)
         val newIndex = if (index.size >= 2 * newIds.size) index.copyOf().also { insert(it, id, size) } else indexOf(newIds)
-        return EntityMap(newIds, newSlots, newIndex).succeeding(this, container)
+        return EntityMap(newIds, newSlots, newIndex).succeeding(this, null, container)
     }
 
     /** This map without [id]; the other entities keep their order. */
@@ -89,7 +119,22 @@ internal class EntityMap private constructor(
         ids.copyInto(newIds, at, at + 1, size)
         slots.copyInto(newSlots, 0, 0, at)
         slots.copyInto(newSlots, at, at + 1, size)
-        return EntityMap(newIds, newSlots, indexOf(newIds)).succeeding(this, slots[at]!!.value)
+        return EntityMap(newIds, newSlots, indexOf(newIds)).succeeding(this, slots[at]!!.value, null)
+    }
+
+    /**
+     * This map with [transform] applied to every entity, or this very map when it changes none. It
+     * must return the container it was given when there's nothing to change.
+     */
+    fun mapContainers(transform: (EntityId, ComponentContainer) -> ComponentContainer): EntityMap {
+        var changed: Array<Map.Entry<EntityId, ComponentContainer>?>? = null
+        for (at in ids.indices) {
+            val id = ids[at]!!
+            val before = slots[at]!!.value
+            val after = transform(id, before)
+            if (after !== before) (changed ?: slots.copyOf().also { changed = it })[at] = entry(id, after)
+        }
+        return changed?.let { EntityMap(ids, it, index).also { next -> next.lastProjection = lastProjection } } ?: this
     }
 
     private fun positionOf(id: EntityId): Int = positionOf(id, ids, index)
@@ -138,7 +183,7 @@ internal class EntityMap private constructor(
             var slot = hash(id) and mask
             while (true) {
                 val at = index[slot] - 1
-                if (at < 0 || ids[at] == id) return at
+                if (at < 0 || ids[at]!!.value == id.value) return at
                 slot = (slot + 1) and mask
             }
         }
@@ -156,5 +201,32 @@ internal class EntityMap private constructor(
             while (index[slot] != 0) slot = (slot + 1) and mask
             index[slot] = at + 1
         }
+    }
+}
+
+/**
+ * Component types some entity is known to have ([present]) and types known to be on none
+ * ([absent]). A type in neither hasn't been asked about, or its last answer may no longer hold.
+ */
+private class TypesInUse(val present: Array<Class<*>>, val absent: Array<Class<*>>) {
+    fun copy(present: Array<Class<*>> = this.present, absent: Array<Class<*>> = this.absent) = TypesInUse(present, absent)
+
+    /** What still holds once one entity's components went from [before] to [after]. */
+    fun after(before: ComponentContainer?, after: ComponentContainer?): TypesInUse {
+        val had = before?.components ?: ComponentMap.EMPTY
+        val has = after?.components ?: ComponentMap.EMPTY
+        if (had.sameTypes(has)) return this
+        val outdated = { type: Class<*> -> had.containsKey(type) && !has.containsKey(type) }
+        val gained = absent.any { has.containsKey(it) }
+        val lost = present.any(outdated)
+        if (!gained && !lost) return this
+        return TypesInUse(
+            present = if (lost) present.filterNot(outdated).toTypedArray() else present,
+            absent = if (gained) absent.filterNot { has.containsKey(it) }.toTypedArray() else absent,
+        )
+    }
+
+    companion object {
+        val UNKNOWN = TypesInUse(emptyArray(), emptyArray())
     }
 }

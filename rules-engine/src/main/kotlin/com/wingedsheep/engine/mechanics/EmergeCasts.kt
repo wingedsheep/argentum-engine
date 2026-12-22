@@ -67,7 +67,8 @@ object EmergeCasts {
         val projected = state.projectedState
         val context = PredicateContext(controllerId = playerId)
         // Controlled view, so the grant follows whoever controls the granter (CR 109.5).
-        for (permanentId in state.controlledBattlefield(playerId)) {
+        for (permanentId in projected.staticAbilityHolders(state, cardRegistry)) {
+            if (projected.getController(permanentId) != playerId) continue
             val sourceDef = state.getEntity(permanentId)?.faceUpCardDefinition(cardRegistry) ?: continue
             for (ability in sourceDef.script.staticAbilities) {
                 if (ability !is GrantEmergeToOwnSpells) continue

@@ -103,22 +103,26 @@ class AIPlayer(
     /**
      * Choose the best [LegalAction] from the given list.
      */
-    fun chooseFrom(state: GameState, legalActions: List<LegalAction>): LegalAction {
-        return strategist.chooseAction(state, legalActions, playerId)
+    fun chooseFrom(state: GameState, legalActions: List<LegalAction>): LegalAction = deciding {
+        strategist.chooseAction(state, legalActions, playerId)
     }
+
+    /** One decision: what the simulator remembers is worth keeping until it's made, and no longer. */
+    private inline fun <T> deciding(decide: () -> T): T =
+        try { decide() } finally { simulator.forgetSimulations() }
 
     /**
      * Whether the engine accepts [action] as the next step from [state] — for a declaration this
      * seat builds for another seat (a routed block declaration it wants to leave empty), where the
      * owing seat's requirements decide what's legal.
      */
-    fun isAccepted(state: GameState, action: GameAction): Boolean = simulator.accepts(state, action)
+    fun isAccepted(state: GameState, action: GameAction): Boolean = deciding { simulator.accepts(state, action) }
 
     /**
      * Respond to a pending decision.
      */
-    fun respondToDecision(state: GameState, decision: PendingDecision): DecisionResponse {
-        return responder.respond(state, decision, playerId)
+    fun respondToDecision(state: GameState, decision: PendingDecision): DecisionResponse = deciding {
+        responder.respond(state, decision, playerId)
     }
 
     /**

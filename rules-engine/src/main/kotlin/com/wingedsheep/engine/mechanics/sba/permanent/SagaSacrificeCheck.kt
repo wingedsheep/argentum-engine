@@ -29,10 +29,11 @@ class SagaSacrificeCheck(
     override val order = SbaOrder.SAGA_SACRIFICE
 
     override fun check(state: GameState): ExecutionResult {
+        if (!state.anyEntityHas<SagaComponent>()) return ExecutionResult.success(state)
         var newState = state
         val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
 
-        for (entityId in state.getBattlefield().toList()) {
+        for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
             container.get<SagaComponent>() ?: continue

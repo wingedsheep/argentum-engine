@@ -7279,17 +7279,16 @@
                     "effect": {
                         "type": "Gated",
                         "gate": {
-                            "type": "Gate.WhenCondition",
-                            "condition": {
-                                "type": "Exists",
-                                "player": "You",
-                                "zone": "Battlefield",
+                            "type": "Gate.DoAction",
+                            "action": {
+                                "type": "Sacrifice",
                                 "filter": "permanent Human"
-                            }
+                            },
+                            "successCriterion": "SuccessCriterion.PermanentsSacrificed"
                         },
                         "then": {
-                            "type": "Sacrifice",
-                            "filter": "permanent Human"
+                            "type": "Composite",
+                            "effects": []
                         },
                         "otherwise": {
                             "type": "Composite",
@@ -7308,7 +7307,8 @@
                                 }
                             ]
                         }
-                    }
+                    },
+                    "descriptionOverride": "At the beginning of your upkeep, sacrifice a Human. If you can't, tap this creature and it deals 9 damage to you."
                 }
             ]
         },

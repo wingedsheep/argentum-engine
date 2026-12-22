@@ -106,11 +106,11 @@ class Determinizer internal constructor(
             if (definitions.size != hidden.size) continue
             // No caller observes intermediate identities. Copy once for this player and publish
             // only after all replacements, without mutating an input or previously sampled world.
-            val sampledEntities = sampled.entities.toMutableMap()
-            for ((entityId, cardDef) in hidden.zip(definitions)) {
-                val old = sampledEntities[entityId] ?: continue
+            val drawn = hidden.zip(definitions).toMap()
+            sampled = sampled.updateEntities { entityId, old ->
+                val cardDef = drawn[entityId] ?: return@updateEntities old
                 val ownerId = old.get<OwnerComponent>()?.playerId ?: opponentId
-                sampledEntities[entityId] = HiddenSlotRewrite.rewrite(old, cardDef, ownerId)
+                HiddenSlotRewrite.rewrite(old, cardDef, ownerId)
             }
 
             val libraryKey = ZoneKey(opponentId, Zone.LIBRARY)
@@ -123,7 +123,6 @@ class Determinizer internal constructor(
                 if (id in hiddenIds) iterator.next() else id
             }
             sampled = sampled.copy(
-                entities = sampledEntities,
                 zones = sampled.zones + (libraryKey to shuffledLibrary),
             )
         }

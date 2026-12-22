@@ -22,11 +22,12 @@ class PlaneswalkerLoyaltyCheck(private val zones: ZoneTransitionService) : State
     override val order = SbaOrder.PLANESWALKER_LOYALTY
 
     override fun check(state: GameState): ExecutionResult {
+        if (!state.projectedState.anyHasType("PLANESWALKER")) return ExecutionResult.success(state)
         var newState = state
         val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
         val projected = state.projectedState
 
-        for (entityId in state.getBattlefield().toList()) {
+        for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
 

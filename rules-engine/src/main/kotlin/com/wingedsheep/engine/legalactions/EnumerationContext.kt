@@ -214,6 +214,10 @@ class EnumerationContext(
         state.getEntity(playerId)?.has<CantCastFromNonHandZonesComponent>() == true
     }
 
+    internal val announcedCharacteristicsOffered: Set<com.wingedsheep.engine.legalactions.enumerators.CharacteristicsAnnouncement> by lazy {
+        com.wingedsheep.engine.legalactions.enumerators.CharacteristicsAnnouncement.offeredIn(this)
+    }
+
     // Whether any per-spell cast restriction (Mana Maze, PlayersCantCastSpells) is in play at all —
     // a cheap guard so cantCastSpell() stays O(1) when none exists (the common case).
     val perSpellCastRestrictionPresent: Boolean by lazy {

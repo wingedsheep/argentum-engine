@@ -298,6 +298,16 @@ re-resolves their keyword-reading sets there: Moat's "creatures without flying c
 a newer Jump granted. Layer 7 re-resolves keyword-reading filters too, so "creatures with flying get +1/+1"
 sees the flying Layer 6 settled.
 
+### Filters that read colors
+
+Layer 5 is over before anything in Layer 6 applies, so a set that **reads colors**
+(`AffectsFilterResolver.isColorDependentFilter`: "blue creatures", "monocolored creatures") needs no ordering,
+only a re-resolve at the same three points: where a Layer 5-6 effect applies, in Layer 7, and with the
+deferred rules effects. Deepchannel Mentor's "blue creatures you control can't be blocked" follows a creature
+Cerulean Wisps turned blue. A CR 613.6 group that starts by changing the color it reads keeps the set it found.
+Inside Layer 5 itself, effects still apply in timestamp order: no printed card reads a color to decide which
+objects' colors it changes, so there is no dependency search there.
+
 ## 6. Cross-Layer Grouping (Rule 613.6)
 
 Dependencies (613.8) order effects *within* a layer. Rule **613.6** governs a different problem: a *single* continuous

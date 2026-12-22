@@ -216,7 +216,9 @@ class StateProjector {
 
         // Re-resolve type-reading filters for layers 5-6 now that type changes are applied.
         // A grouped effect keeps its locked set (CR 613.6) — [lockAffected] ignores this re-resolve
-        // for any group already frozen at an earlier layer.
+        // for any group already frozen at an earlier layer. A group is only frozen here when nothing
+        // still to come can move it: one that reads colors or abilities is frozen where its effect
+        // applies, below, and a rules effect (CR 613.11) freezes nothing.
         val typeResolvedEffects = nonControlNonPTEffects.filter { it.layer != Layer.TEXT && it.layer != Layer.TYPE }
             .map { effect ->
                 val resolved = if (effect.affectsFilter != null && filterResolver.isTypeDependentFilter(effect.affectsFilter)) {
@@ -225,7 +227,14 @@ class StateProjector {
                 } else {
                     effect.affectedEntities
                 }
-                effect.copy(affectedEntities = lockAffected(effect, resolved))
+                val settlesLater = effect.modification.appliesAfterLayers() ||
+                    effect.affectsFilter?.let(::readsColorsOrAbilities) == true
+                val affected = if (settlesLater) {
+                    effect.groupId?.let { lockedGroups[effect.sourceId to it] } ?: resolved
+                } else {
+                    lockAffected(effect, resolved)
+                }
+                effect.copy(affectedEntities = affected)
             }
 
         // A static granting a group an ability that generates an effect of its own ("All Sliver
@@ -314,20 +323,22 @@ class StateProjector {
                 state.logicalZone(effect.sourceId)?.zoneType == Zone.GRAVEYARD
 
         // === Layers 5-6 (Color + Ability) ===
-        // A keyword-reading set ("creatures with flying have vigilance") is re-resolved where it
-        // applies: EffectSorter orders a Layer-6 one after the keyword grants and removals it
-        // depends on (CR 613.8a), and the deferred restrictions below run after all of Layer 6.
+        // A set that reads keywords ("creatures with flying have vigilance") or colors ("white
+        // creatures have vigilance") is re-resolved where it applies: EffectSorter orders a Layer-6
+        // one after the keyword grants and removals it depends on (CR 613.8a), and Layer 5 is over
+        // by then. The deferred restrictions below re-resolve their own sets after all layers.
         // A locked CR 613.6 group keeps its frozen set.
-        fun withKeywordSetResolved(effect: ContinuousEffect): ContinuousEffect {
+        fun withCurrentSetResolved(effect: ContinuousEffect): ContinuousEffect {
             val filter = effect.affectsFilter
-            if (filter == null || !filterResolver.isAbilityDependentFilter(filter)) return effect
-            return effect.copy(affectedEntities = lockAffected(effect,
-                filterResolver.resolveAffectedEntities(state, effect.sourceId, filter, projectedValues, effect.controllerId)))
+            if (filter == null || effect.modification.appliesAfterLayers() || !readsColorsOrAbilities(filter)) return effect
+            val matching = filterResolver.resolveAffectedEntities(state, effect.sourceId, filter, projectedValues, effect.controllerId)
+            val gated = applyControllerGate(effect.copy(affectedEntities = matching), projectedValues)
+            return gated.copy(affectedEntities = lockAffected(effect, gated.affectedEntities))
         }
         val deferredRulesEffects = mutableListOf<Pair<ContinuousEffect, Boolean>>()
         val deferredCantAttack = mutableListOf<Pair<ContinuousEffect, Boolean>>()
         for (sortedEffect in postTypeEffects) {
-            val effect = withKeywordSetResolved(sortedEffect)
+            val effect = withCurrentSetResolved(sortedEffect)
             if (effect.modification is Modification.CanAttackAsThoughHasty) continue
             if ((effect.modification is Modification.GrantStaticAbility ||
                     effect.modification is Modification.GrantUnprojectedAbility) && effect.fromStaticAbility &&
@@ -440,7 +451,7 @@ class StateProjector {
             val resolved = if (effect.affectsFilter != null &&
                 (filterResolver.isSubtypeDependentFilter(effect.affectsFilter) ||
                     filterResolver.isControllerDependentFilter(effect.affectsFilter) ||
-                    filterResolver.isAbilityDependentFilter(effect.affectsFilter) ||
+                    readsColorsOrAbilities(effect.affectsFilter) ||
                     filterResolver.isTypeDependentFilter(effect.affectsFilter))) {
                 filterResolver.resolveAffectedEntities(state, effect.sourceId, effect.affectsFilter, projectedValues, effect.controllerId)
             } else {
@@ -475,7 +486,8 @@ class StateProjector {
         // keep tracking power as counters and pumps change it. So does one that reads subtypes: a
         // creature granted changeling gains the types with that keyword, after the group was first
         // resolved, and is an Eye for Evil Eye of Urborg's "non-Eye creatures you control can't
-        // attack". A locked CR 613.6 group keeps its frozen set.
+        // attack", and one that reads colors, which Layer 5 changed since ("monocolored creatures can't
+        // block this turn"). A locked CR 613.6 group keeps its frozen set.
         //
         // A static ability's effect exists only while its source has the ability (CR 604.2): a
         // Craven Giant that lost all abilities can block, and so can a creature whose "can't
@@ -485,7 +497,7 @@ class StateProjector {
         // belonging to an effect that started applying before Layer 6 (CR 613.6).
         fun withFinalSetResolved(effect: ContinuousEffect): ContinuousEffect {
             val filter = effect.affectsFilter ?: return effect
-            if (!filterResolver.isAbilityDependentFilter(filter) &&
+            if (!readsColorsOrAbilities(filter) &&
                 !filterResolver.isSubtypeDependentFilter(filter) &&
                 !filterResolver.isPowerToughnessDependentFilter(filter)) return effect
             val matching = filterResolver.resolveAffectedEntities(state, effect.sourceId, filter, projectedValues, effect.controllerId)
@@ -898,6 +910,10 @@ class StateProjector {
             }
         }
     }
+
+    /** Whether [filter] reads what Layers 5-6 change, so a set resolved before them can be stale. */
+    private fun readsColorsOrAbilities(filter: AffectsFilter): Boolean =
+        filterResolver.isColorDependentFilter(filter) || filterResolver.isAbilityDependentFilter(filter)
 
     /**
      * Enforce [ContinuousEffect.controllerGate] ("for as long as you control it") and

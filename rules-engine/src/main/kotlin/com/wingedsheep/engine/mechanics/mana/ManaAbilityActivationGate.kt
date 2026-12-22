@@ -95,7 +95,7 @@ internal class ManaAbilityActivationGate(
         ): Boolean {
             fun unwrapped(ability: StaticAbility): Boolean =
                 if (ability is ConditionalStaticAbility) unwrapped(ability.ability) else matches(ability)
-            for (permanentId in state.getBattlefield()) {
+            for (permanentId in state.projectedState.staticAbilityHolders(state, cardRegistry)) {
                 val card = state.getEntity(permanentId)?.get<CardComponent>() ?: continue
                 val def = cardRegistry.getCard(card.cardDefinitionId) ?: continue
                 if (def.liveStaticAbilities(state, permanentId).any(::unwrapped)) return true

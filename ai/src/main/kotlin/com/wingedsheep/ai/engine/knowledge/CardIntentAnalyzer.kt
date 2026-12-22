@@ -1374,9 +1374,26 @@ object CardIntentAnalyzer {
             (base.controllerPredicate == null || base.controllerPredicate == ControllerPredicate.ControlledByYou)
     }
 
-    /** What a single-card move out of a graveyard is — see [graveyardMoveOf]. */
+    /**
+     * "Put target face-up exiled card into its owner's graveyard" (Pull from Eternity), "its owner
+     * shuffles it into their library" (Riftsweeper): a card its owner may still have a use for in
+     * exile — suspended, on an adventure, plotted — loses that use. No permanent leaves the
+     * battlefield, so it reads as graveyard hate does. Exiled cards only we can own are not that.
+     */
+    private fun takesFromExile(move: MoveToZoneEffect, requirements: List<TargetRequirement>): Boolean {
+        if (move.destination != Zone.GRAVEYARD && move.destination != Zone.LIBRARY) return false
+        val slot = when (val target = move.target) {
+            is EffectTarget.BoundVariable -> requirements.firstOrNull { it.id == target.name }
+            is EffectTarget.ContextTarget -> requirements.getOrNull(target.index)
+            else -> null
+        }
+        val filter = (slot as? TargetObject)?.filter ?: return false
+        return filter.zone == Zone.EXILE && !TargetPolarityAnalyzer.ownGraveyardOnly(filter)
+    }
+
+    /** What a single-card move out of a graveyard, or out of exile, is — see [graveyardMoveOf]. */
     enum class GraveyardMove {
-        /** A card of a graveyard that may be an opponent's, exiled or put into its library. */
+        /** A card of a graveyard (or exile, see [takesFromExile]) that may be an opponent's, put where it is no longer of use. */
         HATE,
 
         /** A card only our own graveyard can supply, exiled. */
@@ -1533,6 +1550,7 @@ object CardIntentAnalyzer {
     }
 
     internal fun graveyardMoveOf(move: MoveToZoneEffect, requirements: List<TargetRequirement>): GraveyardMove? {
+        if (takesFromExile(move, requirements)) return GraveyardMove.HATE
         if (move.destination != Zone.EXILE && move.destination != Zone.LIBRARY) return null
         // "Exile the enchanted card" of an Aura on a graveyard card (Spellweaver Volute): the card its
         // ability just used, not a permanent removed. An Aura's host has no target slot to read.
@@ -3021,6 +3039,15 @@ object CardIntentAnalyzer {
         return reading
     }
 
+    /** Whether every alternative of [filter] is one named object, at least one of them not the source itself. */
+    private fun namesSingleTargets(filter: GameObjectFilter): Boolean {
+        val alternatives = filter.anyOf.ifEmpty { listOf(filter) }
+        return alternatives.any { branch -> branch.statePredicates.any { it is StatePredicate.IsEntity } } &&
+            alternatives.all { branch ->
+                branch.statePredicates.any { it is StatePredicate.IsEntity || it == StatePredicate.IsSource }
+            }
+    }
+
     /**
      * The battlefield groups [destroyAll] reads a wipe off: collection name -> whether it is still a
      * whole group rather than a picked few, and the collections that can hold our own creatures.
@@ -3106,6 +3133,13 @@ object CardIntentAnalyzer {
             // reaching through the source's own host names one permanent at most — spot removal
             // aimed by where the Aura was cast, never a whole group.
             if (TargetPolarityAnalyzer.carriesSourceHost(filter)) {
+                groups[leaf.storeAs] = groups[leaf.storeAs] ?: false
+                continue
+            }
+            // "Exile Mangara and target permanent" (Mangara of Corondor): a filter whose every
+            // alternative names one object — the target, the source — is spot removal plus its
+            // price, never a whole group.
+            if (namesSingleTargets(filter)) {
                 groups[leaf.storeAs] = groups[leaf.storeAs] ?: false
                 continue
             }
@@ -6900,6 +6934,10 @@ object CardIntentAnalyzer {
         IntentTag.TAPPER,
         IntentTag.MANA_DENIAL,
     )
+
+    /** Whether the granted [keyword], as a [GrantKeyword] names it, only helps a creature get past blockers. */
+    internal fun isEvasionKeyword(keyword: String): Boolean =
+        keyword in EVASION_FLAGS || EVASION_KEYWORDS.any { it.name == keyword }
 
     private val EVASION_KEYWORDS = setOf(
         Keyword.FLYING, Keyword.MENACE, Keyword.FEAR, Keyword.INTIMIDATE, Keyword.SHADOW,

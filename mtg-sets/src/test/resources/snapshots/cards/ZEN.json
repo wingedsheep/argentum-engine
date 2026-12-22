@@ -2722,23 +2722,23 @@
                 "effect": {
                     "type": "Gated",
                     "gate": {
-                        "type": "Gate.WhenCondition",
-                        "condition": {
-                            "type": "Exists",
-                            "player": "You",
-                            "zone": "Battlefield",
+                        "type": "Gate.DoAction",
+                        "action": {
+                            "type": "Sacrifice",
                             "filter": "creature"
-                        }
+                        },
+                        "successCriterion": "SuccessCriterion.PermanentsSacrificed"
                     },
                     "then": {
-                        "type": "Sacrifice",
-                        "filter": "creature"
+                        "type": "Composite",
+                        "effects": []
                     },
                     "otherwise": {
                         "type": "SacrificeTarget",
                         "target": "Self"
                     }
-                }
+                },
+                "descriptionOverride": "At the beginning of your upkeep, sacrifice a creature. If you can't, sacrifice this artifact."
             }
         ],
         "staticAbilities": [
