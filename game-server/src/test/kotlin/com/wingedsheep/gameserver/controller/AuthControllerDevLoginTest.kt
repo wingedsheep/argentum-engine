@@ -8,7 +8,6 @@ import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
-import jakarta.servlet.http.HttpServletRequest
 
 /**
  * The dev sign-in shortcut hands the magic link to whoever typed the address, so it must only
@@ -25,8 +24,7 @@ class AuthControllerDevLoginTest : FunSpec({
     }
 
     fun devPath(c: AuthController): Any? =
-        (c.requestLogin(AuthController.RequestLoginBody("a@b.co"), mockk<HttpServletRequest>(relaxed = true))
-            .body as Map<*, *>)["devLoginPath"]
+        (c.requestLogin(AuthController.RequestLoginBody("a@b.co"), host = null).body as Map<*, *>)["devLoginPath"]
 
     test("dev server without mail returns the link path") {
         devPath(controller(devEndpoints = true, canSend = false)) shouldBe "/login/verify?token=abc"

@@ -25,14 +25,12 @@ data class AuthProperties(
     /** Public base URL the magic link points at (the web client's origin). */
     val baseUrl: String = "http://localhost:5173",
     /**
-     * Extra full origins magic links may be minted against, chosen per request by its `Host` header —
-     * for servers reachable under several names at once (a LAN hostname alongside the public door),
-     * where a link aimed at the public origin can't complete a sign-in in the door the user actually
-     * came through. A request whose Host matches an entry (compared host[:port]-wise, scheme
-     * insensitive) gets its link minted against that entry instead of [baseUrl]; any other Host falls
-     * back to [baseUrl]. Only these configured origins are ever honored — the Host header is
-     * client-supplied, and trusting it unconditionally is the classic sign-in-link host-injection
-     * footgun. Empty (default) keeps today's single-origin behavior. Example: `https://lan.example.com`.
+     * Extra origins (e.g. `https://lan.example.com`) for servers reachable under several names. A login
+     * request whose `Host` matches an entry gets its link on that origin instead of [baseUrl], because
+     * the session is stored in the localStorage of whichever origin the link opens.
+     *
+     * `Host` is client-supplied: anyone can request a link for any address on any origin listed here,
+     * so list only origins you control.
      */
     val linkOrigins: List<String> = emptyList(),
     /** From address used on the magic-link email. */

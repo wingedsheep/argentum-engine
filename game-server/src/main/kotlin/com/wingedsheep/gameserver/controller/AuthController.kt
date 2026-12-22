@@ -8,7 +8,6 @@ import com.wingedsheep.gameserver.auth.MagicLinkService
 import com.wingedsheep.gameserver.persistence.UserRow
 import com.wingedsheep.gameserver.profile.AvatarValidator
 import com.wingedsheep.gameserver.session.SessionRegistry
-import jakarta.servlet.http.HttpServletRequest
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import kotlinx.serialization.json.Json
@@ -88,11 +87,11 @@ class AuthController(
     @PostMapping("/request-login")
     fun requestLogin(
         @RequestBody body: RequestLoginBody,
-        httpRequest: HttpServletRequest,
+        @RequestHeader(HttpHeaders.HOST, required = false) host: String?,
     ): ResponseEntity<Any> {
         return try {
             // The Host decides which allow-listed origin (if any) the link is minted against.
-            val path = magicLinkService.requestLogin(body.email, requestHost = httpRequest.getHeader("Host"))
+            val path = magicLinkService.requestLogin(body.email, requestHost = host)
             if (devEndpointsEnabled && !emailService.canSend) {
                 ResponseEntity.ok(mapOf("status" to "sent", "devLoginPath" to path))
             } else {

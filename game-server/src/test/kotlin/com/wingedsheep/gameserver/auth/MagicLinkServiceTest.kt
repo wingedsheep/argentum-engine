@@ -124,6 +124,26 @@ class MagicLinkServiceTest : FunSpec({
         linkForHost(listOf("https://LAN.test"), "  Lan.Test  ") shouldStartWith "https://LAN.test/login/verify?token="
     }
 
+    listOf("https://lan.test:443", "http://lan.test:80").forEach { entry ->
+        test("link-origins: '$entry' matches the port-less Host browsers send for a default port") {
+            linkForHost(listOf("$entry/"), "lan.test") shouldStartWith "$entry/login/verify?token="
+        }
+    }
+
+    test("link-origins: a Host on another port of a listed host falls back to base-url") {
+        linkForHost(listOf("https://lan.test"), "lan.test:8443") shouldStartWith "https://app.test/login/verify?token="
+    }
+
+    test("link-origins: blank entries are ignored") {
+        linkForHost(listOf("", " "), "") shouldStartWith "https://app.test/login/verify?token="
+    }
+
+    listOf("lan.test", "lan.test:5173", "ftp://lan.test", "https://lan.test/app", "https://user@lan.test", "https://").forEach { entry ->
+        test("link-origins: '$entry' is not a bare origin and is rejected at startup") {
+            shouldThrow<IllegalArgumentException> { linkForHost(listOf(entry), "lan.test") }
+        }
+    }
+
     test("verify consumes a valid token and issues an auth token") {
         val raw = "raw-login-token"
         val now = Instant.parse("2026-01-01T00:00:00Z")

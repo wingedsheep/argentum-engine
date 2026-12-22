@@ -10,7 +10,6 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
-import jakarta.servlet.http.HttpServletRequest
 
 /**
  * `request-login` forwards the request's Host to the magic-link service, which alone decides whether
@@ -26,10 +25,8 @@ class AuthControllerRequestHostTest : FunSpec({
             magicLinks, mockk<AuthSupport>(), mockk<EmailService>(relaxed = true),
             SessionRegistry(), mockk(), false,
         )
-        val request = mockk<HttpServletRequest>()
-        every { request.getHeader("Host") } returns "lan.example.test"
 
-        c.requestLogin(AuthController.RequestLoginBody("a@b.co"), request)
+        c.requestLogin(AuthController.RequestLoginBody("a@b.co"), host = "lan.example.test")
 
         capturedHost.captured shouldBe "lan.example.test"
     }
@@ -41,10 +38,8 @@ class AuthControllerRequestHostTest : FunSpec({
             magicLinks, mockk<AuthSupport>(), mockk<EmailService>(relaxed = true),
             SessionRegistry(), mockk(), false,
         )
-        val request = mockk<HttpServletRequest>()
-        every { request.getHeader("Host") } returns null
 
-        c.requestLogin(AuthController.RequestLoginBody("a@b.co"), request)
+        c.requestLogin(AuthController.RequestLoginBody("a@b.co"), host = null)
 
         verify { magicLinks.requestLogin("a@b.co", null, any()) }
     }

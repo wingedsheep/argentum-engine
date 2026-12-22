@@ -54,9 +54,8 @@ ACCOUNTS_DB_USER=argentum
 ACCOUNTS_DB_PASSWORD=argentum
 ACCOUNTS_AUTH_SECRET=<long-random-string>   # blank => random per restart (dev only)
 APP_BASE_URL=http://localhost:5173          # origin the magic link points at
-# Optional: extra link origins for multi-door self-hosts (comma-separated full origins). A login
-# request whose Host matches a listed entry gets its link on that entry instead of APP_BASE_URL —
-# each door then completes its own sign-in. Hosts not listed fall back to APP_BASE_URL.
+# Optional: extra link origins for a server with several hostnames (comma-separated full origins).
+# List only origins you control. See "Auth flow" step 2.
 # ACCOUNTS_LINK_ORIGINS=https://lan.example.com
 ACCOUNTS_FROM_EMAIL=no-reply@wingedsheep.com
 # Mailgun SMTP — leave MAIL_USERNAME blank in dev to log the link to the console instead of sending.
@@ -248,11 +247,13 @@ Flyway migration `V12__cubes.sql` adds saved cubes — deliberately the `decks` 
 
 1. `POST /api/auth/request-login { email }` → upsert account, email a single-use link (logged to
    console if mail isn't configured). Always returns 200 (never reveals whether the email exists).
-2. The link is `${APP_BASE_URL}/login/verify?token=…` — or, when `accounts.link-origins` is configured
-   and the request's `Host` matches a listed entry, that entry's origin instead (host[:port]-wise,
-   scheme from the config). Hosts not on the list fall back to `base-url`; the Host header is never
-   trusted beyond the allow-list. A link minted on the door the user came through is what lets that
-   door complete the sign-in, since `authToken` lands in the link's origin's `localStorage`.
+2. The link is `${APP_BASE_URL}/login/verify?token=…` — or, when the request's `Host`
+   (`host[:port]`) matches an entry of `ACCOUNTS_LINK_ORIGINS`, that entry's origin. That lets a server
+   with, say, a LAN and a public hostname complete a sign-in on the one it started on, since
+   `authToken` lands in the `localStorage` of the link's origin. Any reverse proxy in front must pass
+   the original `Host` through (the Vite dev proxy doesn't). `Host` is client-supplied, so anyone can
+   request a link on any listed origin: list only origins you control. An entry that isn't a bare
+   `http(s)://host[:port]` stops startup.
    The client page exchanges it:
    `POST /api/auth/verify { token }` → `{ authToken, user }`.
 3. The client stores `authToken` in `localStorage['argentum-auth']` and sends it as

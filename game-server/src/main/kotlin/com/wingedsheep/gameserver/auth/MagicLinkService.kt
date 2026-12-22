@@ -8,6 +8,7 @@ import com.wingedsheep.gameserver.persistence.UserRow
 import org.slf4j.LoggerFactory
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.stereotype.Service
+import java.net.URI
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Instant
@@ -42,6 +43,8 @@ class MagicLinkService(
 
     private val emailRegex = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
 
+    private val linkOriginsByHost = indexByHost(props.auth.linkOrigins)
+
     /**
      * Upsert the account for [rawEmail] and email it a single-use sign-in link. Idempotent-ish.
      *
@@ -75,27 +78,34 @@ class MagicLinkService(
     }
 
     /**
-     * The origin this request's magic link is minted against: [AuthProperties.baseUrl], unless the
-     * request arrived at a host listed in [AuthProperties.linkOrigins] — the multi-door case, where
-     * each door a server answers on must be able to complete its own sign-in (a link pointing at a
-     * different origin stores the session in that origin's localStorage, not the door's). Hosts are
-     * compared lowercased and scheme-free, host[:port] for host[:port]; the matching origin keeps its
-     * configured scheme. The Host header is attacker-supplied, so nothing outside the configured set
-     * is ever honored — an unrecognized Host falls back to [baseUrl], leaving single-origin servers
-     * byte-for-byte on their existing behavior.
+     * The origin this request's magic link points at: the [AuthProperties.linkOrigins] entry for
+     * [requestHost], else [AuthProperties.baseUrl]. The Host header is client-supplied, so it only
+     * ever selects among configured origins and never ends up in the link itself.
      */
-    private fun resolveLinkBase(requestHost: String?): String {
-        val base = props.auth.baseUrl.trimEnd('/')
-        val host = requestHost?.hostKey()
-        if (host.isNullOrEmpty()) return base
-        return (listOf(base) + props.auth.linkOrigins)
-            .firstOrNull { it.hostKey() == host }
-            ?.trimEnd('/') ?: base
-    }
+    private fun resolveLinkBase(requestHost: String?): String =
+        requestHost?.let { linkOriginsByHost[it.trim().lowercase()] } ?: props.auth.baseUrl.trimEnd('/')
 
-    /** host[:port] form of an origin or Host header value: lowercased, scheme-stripped, slash-trimmed. */
-    private fun String.hostKey(): String =
-        trim().lowercase().removePrefix("https://").removePrefix("http://").trimEnd('/')
+    /**
+     * [origins] keyed by the Host header a browser sends for each: lowercase `host[:port]`, without
+     * the port when it is the scheme's default. Throws on an entry that isn't a bare origin, so a typo
+     * stops startup instead of silently never matching or emailing a broken link.
+     */
+    private fun indexByHost(origins: List<String>): Map<String, String> =
+        origins.map { it.trim() }.filter { it.isNotEmpty() }.associate { entry ->
+            val origin = entry.trimEnd('/')
+            val uri = runCatching { URI(origin) }.getOrNull()
+            val defaultPort = when (uri?.scheme?.lowercase()) {
+                "https" -> ":443"
+                "http" -> ":80"
+                else -> null
+            }
+            val authority = uri?.rawAuthority
+            require(
+                defaultPort != null && authority != null && '@' !in authority &&
+                    uri.rawPath.isNullOrEmpty() && uri.rawQuery == null && uri.rawFragment == null
+            ) { "accounts.auth.link-origins: '$entry' must be a full origin such as https://lan.example.com" }
+            authority.lowercase().removeSuffix(defaultPort) to origin
+        }
 
     /** Validate [rawToken] from a magic link, consume it, and mint an auth token. */
     fun verify(rawToken: String, now: Instant = Instant.now()): LoginResult {

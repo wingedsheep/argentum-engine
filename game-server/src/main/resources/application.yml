@@ -71,10 +71,8 @@ accounts:
     login-token-ttl-minutes: ${ACCOUNTS_LOGIN_TOKEN_TTL_MINUTES:15}
     # Public base URL the magic link points at (the client's origin).
     base-url: ${APP_BASE_URL:http://localhost:5173}
-    # Extra magic-link origins, matched against each login request's Host header (comma-separated
-    # full origins, e.g. https://lan.example.com). A request arriving at a listed host gets its link
-    # minted against that origin — how a server fronted by both a public and a LAN hostname lets each
-    # door complete its own sign-in. Hosts not listed fall back to base-url; only these origins are used.
+    # Extra magic-link origins, comma-separated (e.g. https://lan.example.com). A login request whose
+    # Host matches one gets its link there instead of at base-url. List only origins you control.
     link-origins: ${ACCOUNTS_LINK_ORIGINS:}
     # From address on the magic-link email.
     from-email: ${ACCOUNTS_FROM_EMAIL:no-reply@wingedsheep.com}
