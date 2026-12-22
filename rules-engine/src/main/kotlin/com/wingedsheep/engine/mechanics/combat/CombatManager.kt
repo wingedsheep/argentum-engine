@@ -3,11 +3,13 @@ package com.wingedsheep.engine.mechanics.combat
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
+import com.wingedsheep.engine.mechanics.mana.ManaAbilitySideEffectExecutor
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.PutIntoGraveyardThisTurnComponent
 import com.wingedsheep.engine.state.components.combat.*
+import com.wingedsheep.engine.state.components.player.BlockerCountLimitThisCombatComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
@@ -37,7 +39,7 @@ import com.wingedsheep.engine.mechanics.combat.rules.defaultBlockEvasionRules
 class CombatManager(
     private val zones: ZoneTransitionService,
     private val cardRegistry: CardRegistry,
-    private val manaAbilitySideEffectExecutor: com.wingedsheep.engine.mechanics.mana.ManaAbilitySideEffectExecutor,
+    private val manaAbilitySideEffectExecutor: ManaAbilitySideEffectExecutor,
     private val damageCalculator: DamageCalculator = DamageCalculator(cardRegistry, predicateEvaluator = zones.predicateEvaluator),
     private val blockEvasionRules: List<BlockEvasionRule> = defaultBlockEvasionRules(zones.predicateEvaluator),
     private val attackRestrictionRules: List<AttackRestrictionRule> = defaultAttackRestrictionRules(predicateEvaluator = zones.predicateEvaluator),
@@ -87,12 +89,12 @@ class CombatManager(
     fun beginBlockerPiles(state: GameState, blockingPlayer: EntityId): ExecutionResult =
         blockPhase.beginBlockerPiles(state, blockingPlayer)
 
-    fun resolveBlockerPiles(state: GameState, continuation: com.wingedsheep.engine.core.BlockerPilesContinuation,
-                          response: com.wingedsheep.engine.core.PilesSplitResponse): ExecutionResult =
+    fun resolveBlockerPiles(state: GameState, continuation: BlockerPilesContinuation,
+                          response: PilesSplitResponse): ExecutionResult =
         blockPhase.resolveBlockerPiles(state, continuation, response)
 
-    fun resolvePileRestrictions(state: GameState, continuation: com.wingedsheep.engine.core.BlockerPileRestrictionChoiceContinuation,
-                                response: com.wingedsheep.engine.core.PilesSplitResponse): ExecutionResult =
+    fun resolvePileRestrictions(state: GameState, continuation: BlockerPileRestrictionChoiceContinuation,
+                                response: PilesSplitResponse): ExecutionResult =
         blockPhase.resolvePileRestrictions(state, continuation, response)
 
     fun canCreatureBlockAnyAttacker(state: GameState, blockerId: EntityId, blockingPlayer: EntityId): Boolean =
@@ -145,7 +147,7 @@ class CombatManager(
      */
     fun repauseCombatResolution(
         state: GameState,
-        previous: com.wingedsheep.engine.core.CombatResolutionDecision,
+        previous: CombatResolutionDecision,
         remainingChoosers: List<EntityId>,
         latestAmounts: Map<String, Int>,
         firstStrike: Boolean,
@@ -192,30 +194,28 @@ class CombatManager(
      * phase" is still to come.
      */
     fun endCombat(state: GameState, combatPhaseRan: Boolean = true): ExecutionResult {
-        var newState = if (state.entities.isEmpty()) state else state.copy(
-            entities = state.entities.mapValues { (_, container) ->
-                container
-                    .without<AttackingComponent>()
-                    .without<com.wingedsheep.engine.state.components.combat.BeingAttackedComponent>()
-                    .without<BlockingComponent>()
-                    .without<BlockedComponent>()
-                    .without<com.wingedsheep.engine.state.components.combat.BlockersThisCombatComponent>()
-                    .without<com.wingedsheep.engine.state.components.combat.CombatPartnersThisCombatComponent>()
-                    .without<DamageAssignmentComponent>()
-                    .without<DamageAssignmentOrderComponent>()
-                    .without<AttackerOrderComponent>()
-                    .without<FirstStrikeStepAssignerComponent>()
-                    .without<RequiresManualDamageAssignmentComponent>()
-                    .without<AttackersDeclaredThisCombatComponent>()
-                    .without<BlockersDeclaredThisCombatComponent>()
-                    .without<com.wingedsheep.engine.state.components.combat.TeamBlockerChoicesComponent>()
-                    .without<com.wingedsheep.engine.state.components.player.BlockerCountLimitThisCombatComponent>()
-                    .without<AttackedThisCombatComponent>()
-                    .without<BlockedThisCombatComponent>()
-                    .without<com.wingedsheep.engine.state.components.combat.PlayerAttackersThisCombatComponent>()
-                    .endingCombatGraveyardArrival()
-            }
-        )
+        var newState = state.updateEntities { _, container ->
+            container
+                .without<AttackingComponent>()
+                .without<BeingAttackedComponent>()
+                .without<BlockingComponent>()
+                .without<BlockedComponent>()
+                .without<BlockersThisCombatComponent>()
+                .without<CombatPartnersThisCombatComponent>()
+                .without<DamageAssignmentComponent>()
+                .without<DamageAssignmentOrderComponent>()
+                .without<AttackerOrderComponent>()
+                .without<FirstStrikeStepAssignerComponent>()
+                .without<RequiresManualDamageAssignmentComponent>()
+                .without<AttackersDeclaredThisCombatComponent>()
+                .without<BlockersDeclaredThisCombatComponent>()
+                .without<TeamBlockerChoicesComponent>()
+                .without<BlockerCountLimitThisCombatComponent>()
+                .without<AttackedThisCombatComponent>()
+                .without<BlockedThisCombatComponent>()
+                .without<PlayerAttackersThisCombatComponent>()
+                .endingCombatGraveyardArrival()
+        }
 
         // "You choose which creatures block this combat" (Odric, Master Tactician) ends with the
         // combat phase; "this turn" grants stay for any later combat phase this turn.

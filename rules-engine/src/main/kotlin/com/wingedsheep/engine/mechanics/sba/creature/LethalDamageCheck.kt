@@ -40,7 +40,7 @@ class LethalDamageCheck(private val zones: ZoneTransitionService) : StateBasedAc
         // `newState`. Mirrors ZeroToughnessCheck.
         val projected = state.projectedState
 
-        for (entityId in state.getBattlefield().toList()) {
+        for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
             val damageComponent = container.get<DamageComponent>() ?: continue

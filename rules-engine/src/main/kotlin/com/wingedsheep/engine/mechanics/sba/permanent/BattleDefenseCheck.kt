@@ -45,7 +45,7 @@ class BattleDefenseCheck(private val zones: ZoneTransitionService) : StateBasedA
         var newState = state
         val events = mutableListOf<GameEvent>()
 
-        for (entityId in state.getBattlefield().toList()) {
+        for (entityId in state.getBattlefield()) {
             val container = newState.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
             if (!Battles.isBattle(newState, entityId)) continue

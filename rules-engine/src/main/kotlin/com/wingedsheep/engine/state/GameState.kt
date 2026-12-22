@@ -786,6 +786,18 @@ data class GameState(
         return if (updated === existing) this else withEntity(id, updated)
     }
 
+    /**
+     * Update every entity at once (returns new state, or this one when [update] changes none).
+     * [update] must return the container it was given when there's nothing to change. Use this
+     * rather than a `copy` with a rebuilt map: that loses the [EntityMap], and with it the fast
+     * lookups and the projection later states could have kept.
+     */
+    fun updateEntities(update: (EntityId, ComponentContainer) -> ComponentContainer): GameState {
+        val before = EntityMap.of(entities)
+        val after = before.mapContainers(update)
+        return if (after === before) this else copy(entities = after)
+    }
+
     // =========================================================================
     // Persistent Yields (MTGO right-click yields — backlog §C)
     // =========================================================================
@@ -1817,6 +1829,10 @@ data class GameState(
     val emblems: List<EntityId>
         get() = cachedEmblems ?: EntityMap.of(entities).emblems.also { cachedEmblems = it }
 
+    /** Every token, in whatever zone or none, found once for as long as no token is made or ceases to exist. */
+    val tokens: List<EntityId>
+        get() = EntityMap.of(entities).tokens
+
     @kotlinx.serialization.Transient
     @Volatile
     private var cachedEmblems: List<EntityId>? = null
@@ -1899,11 +1915,27 @@ data class GameState(
         val result = ArrayList<EntityId>()
         for ((key, ids) in zones) {
             if (key.zoneType != Zone.BATTLEFIELD) continue
-            for (id in ids) {
-                if (getEntity(id)?.has<PhasedOutComponent>() != true) result.add(id)
-            }
+            // Not a plain loop: this adds the ids as the zone holds them, where a loop boxes each again.
+            ids.filterTo(result) { getEntity(it)?.has<PhasedOutComponent>() != true }
         }
         return result
+    }
+
+    /** Whether [getBattlefield] is the same as [earlier]'s. If so this state shares its list instead of building one. */
+    internal fun keepsBattlefieldOf(earlier: GameState): Boolean {
+        val known = earlier.getBattlefield()
+        cachedBattlefield?.let { return it == known }
+        var at = 0
+        for ((key, ids) in zones) {
+            if (key.zoneType != Zone.BATTLEFIELD) continue
+            for (id in ids) {
+                if (getEntity(id)?.has<PhasedOutComponent>() == true) continue
+                if (at == known.size || known[at++] != id) return false
+            }
+        }
+        if (at != known.size) return false
+        cachedBattlefield = known
+        return true
     }
 
     /**
