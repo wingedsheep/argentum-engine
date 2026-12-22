@@ -7829,6 +7829,7 @@ Forgotten Creation
 Forgotten Lore
 Forgotten Monument
 Forgotten Sentinel
+Foriysian Interceptor
 Foriysian Totem
 Fork
 Fork in the Road
@@ -8272,7 +8273,7 @@ Geistflame
 Geistflame Reservoir
 Geistlight Snare
 Geistwave
-Gelatinous Cube	polarity: MoveToZoneEffect
+Gelatinous Cube
 Gelatinous Genesis
 Gelectrode
 Gem of Becoming
@@ -12832,6 +12833,7 @@ Magus of the Abyss
 Magus of the Arena
 Magus of the Bazaar
 Magus of the Coffers
+Magus of the Disk
 Magus of the Future
 Magus of the Jar
 Magus of the Library
@@ -12949,6 +12951,7 @@ Manaweft Sliver
 Mandible Justiciar
 Mandibular Kite
 Maned Serval
+Mangara of Corondor
 Mangara, the Diplomat
 Manglehorn
 Manhole Missile
@@ -14991,6 +14994,7 @@ Ooze Flux
 Ooze Garden
 Ooze Patrol
 Ooze Spill
+Opal Guardian
 Opal Lake Gatekeepers
 Opaline Sliver
 Opaline Unicorn
@@ -15171,6 +15175,7 @@ Outpace Oblivion
 Outpost Siege
 Outrage Shaman
 Outrageous Robbery
+Outrider en-Kor
 Outrider of Jhess
 Outwit
 Ovalchase Daredevil
@@ -15453,6 +15458,8 @@ Penregon Strongbull
 Pensive Minotaur
 Pensive Professor
 Pentad Prism
+Pentarch Paladin
+Pentarch Ward
 Pentavus
 Penumbra Bobcat
 Penumbra Kavu
@@ -16239,6 +16246,7 @@ Pugnacious Hammerskull
 Pugnacious Pugilist
 Pull Through the Weft
 Pull Under
+Pull from Eternity
 Pull from Tomorrow
 Pull from the Deep
 Pull from the Grave
@@ -17195,6 +17203,7 @@ Restoration Magic
 Restoration Seminar
 Restoration Specialist
 Restorative Technique
+Restore Balance
 Restore the Peace
 Restore with Empathy
 Restrain
@@ -17229,6 +17238,7 @@ Return of the Wildspeaker
 Return the Favor
 Return to Action	polarity: GrantTriggeredAbilityEffect
 Return to Battle
+Return to Dust
 Return to Nature
 Return to the Earth
 Return to the Light Realms
@@ -21527,6 +21537,7 @@ Temporal Extortion
 Temporal Firestorm
 Temporal Fissure
 Temporal Intervention
+Temporal Isolation
 Temporal Manipulation
 Temporal Mastery
 Temporal Spring
@@ -22346,6 +22357,7 @@ Tithe Drinker
 Tithe Taker
 Tithebearer Giant
 Tithing Blade
+Tivadar of Thorn
 Tivadar's Crusade
 Tivash, Gloom Summoner
 To the Slaughter
@@ -24271,6 +24283,7 @@ Weary Prisoner
 Weaselback Redcap
 Weather Maker
 Weather the Storm
+Weathered Bodyguards
 Weathered Runestone
 Weathered Wayfarer
 Weatherlight
@@ -24993,6 +25006,7 @@ Zareth San, the Trickster	intent: Pipeline(Entity→battlefield)
 Zarichi Tiger
 Zariel, Archduke of Avernus
 Zask, Skittering Swarmlord
+Zealot il-Vec
 Zealot of the God-Pharaoh
 Zealot's Conviction
 Zealous Conscripts
