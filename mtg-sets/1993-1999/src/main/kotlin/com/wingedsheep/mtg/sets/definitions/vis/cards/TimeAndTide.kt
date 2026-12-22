@@ -1,9 +1,9 @@
 package com.wingedsheep.mtg.sets.definitions.vis.cards
 
-import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 
 val TimeAndTide = card("Time and Tide") {
     manaCost = "{U}{U}"
@@ -12,7 +12,7 @@ val TimeAndTide = card("Time and Tide") {
     oracleText = "Simultaneously, all phased-out creatures phase in and all creatures with phasing phase out."
 
     spell {
-        effect = Effects.PerformPhasing(CardType.CREATURE)
+        effect = Effects.PerformPhasing(GameObjectFilter.Creature)
     }
 
     metadata {

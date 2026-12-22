@@ -230,7 +230,7 @@ internal object ProjectionReuse {
 
     /** Whether an effect of this [duration] applies for as long as it exists, or depends on permanents alone. */
     private fun isPlain(duration: Duration): Boolean = when (duration) {
-        Duration.EndOfTurn, Duration.UntilYourNextTurn, Duration.EndOfYourNextTurn, Duration.EndOfYourNextUpkeep,
+        Duration.EndOfTurn, Duration.UntilYourNextTurn, Duration.EndOfYourNextTurn, Duration.EndOfNextTurn, Duration.EndOfYourNextUpkeep,
         Duration.UntilYourNextUpkeep, Duration.UntilNextEndStep, Duration.UntilTurnedFaceDown,
         Duration.EndOfCombat, Duration.Permanent, is Duration.WhileSourceOnBattlefield,
         is Duration.WhileYouControlSource, Duration.WhileControlledByController,

@@ -35,5 +35,32 @@ class MundunguScenarioTest : ScenarioTestBase() {
                 game.isInGraveyard(1, "Grizzly Bears") shouldBe !pay
             }
         }
+
+        test("the counter is Mundungu's controller's: their \"you counter a spell\" trigger fires") {
+            val game = scenario().withPlayers()
+                .withCardInHand(1, "Grizzly Bears")
+                .withLandsOnBattlefield(1, "Forest", 2)
+                .withCardOnBattlefield(2, "Mundungu", summoningSickness = false)
+                .withCardOnBattlefield(2, "Baral, Chief of Compliance")
+                .withCardInLibrary(2, "Island")
+                .build()
+            game.castSpell(1, "Grizzly Bears").error shouldBe null
+            if (game.getPendingDecision() is SelectManaSourcesDecision) game.submitManaSourcesAutoPay()
+            val spell = game.state.stack.single()
+            game.passPriority()
+            game.execute(ActivateAbility(
+                game.player2Id, game.findPermanent("Mundungu")!!,
+                cardRegistry.getCard("Mundungu")!!.activatedAbilities.single().id,
+                listOf(ChosenTarget.Spell(spell))
+            )).error shouldBe null
+            // No mana for the {1}: the spell is countered, then Baral offers its controller the loot.
+            game.resolveStack()
+            if (game.getPendingDecision()?.playerId == game.player1Id) {
+                game.answerYesNo(false).error shouldBe null
+                game.resolveStack()
+            }
+            game.isInGraveyard(1, "Grizzly Bears") shouldBe true
+            game.getPendingDecision()!!.playerId shouldBe game.player2Id
+        }
     }
 }

@@ -166,7 +166,9 @@ class CounterEffectExecutor(
     ): EffectResult {
         val result = counterStackObject(
             state, counterer, effect.target, effect.counterDestination,
-            entityId, context.controllerId, context.sourceId, effect.storeCounteredAs, executeEffect
+            // Inside "its controller …" iteration the countering player is still the effect's own.
+            entityId, context.effectControllerId ?: context.controllerId, context.sourceId,
+            effect.storeCounteredAs, executeEffect
         )
         val key = effect.storeCounteredAs
         // A paused counter (Hinder's top-or-bottom) publishes from its resumer, once it lands.

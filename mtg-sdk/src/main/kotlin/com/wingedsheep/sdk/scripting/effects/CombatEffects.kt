@@ -72,11 +72,7 @@ sealed interface PreventionSourceFilter {
      * relative to the ability's source, so it can name something hanging off it (Mourner's Shield).
      */
     @SerialName("PreventFromChosen") @Serializable
-    data class Chosen(
-        val eligible: GameObjectFilter = GameObjectFilter.Any,
-        /** Restrict only the immediate reaction, evaluated when the damage would be dealt. */
-        val reactTo: GameObjectFilter? = null
-    ) : PreventionSourceFilter
+    data class Chosen(val eligible: GameObjectFilter = GameObjectFilter.Any) : PreventionSourceFilter
 
     /**
      * Only damage dealt by the one object [source] names, bound to that object's id at resolution
@@ -250,14 +246,6 @@ data class PreventDamageEffect(
      */
     val dividedAmongTargets: Boolean = false
 ) : Effect {
-    init {
-        if (sourceFilter is PreventionSourceFilter.Chosen && sourceFilter.reactTo != null) {
-            require(onPrevented != null && nextInstanceOnly && amount == null && preventDamage &&
-                direction == PreventionDirection.ToTarget && recipientGroup == null && !recipientGroupIncludesController
-            ) { "A conditional chosen-source reaction requires a one-shot shield on one recipient" }
-        }
-    }
-
     override val description: String = buildString {
         append("Prevent ")
         if (amount != null) {
@@ -300,11 +288,7 @@ data class PreventDamageEffect(
             PreventionSourceFilter.TargetingRecipient -> append(" by spells or abilities that target it")
         }
         append(" this turn")
-        onPrevented?.let {
-            val reaction = (sourceFilter as? PreventionSourceFilter.Chosen)?.reactTo
-            if (reaction == null) append(". When damage is prevented this way, ${it.description}")
-            else append(". If damage from a ${reaction.description} source is prevented this way, ${it.description}")
-        }
+        onPrevented?.let { append(". When damage is prevented this way, ${it.description}") }
         if (gainLifeFromPrevented) append(". You gain life equal to the damage prevented this way")
         if (gainLifeFromColors.isNotEmpty()) {
             val colorList = gainLifeFromColors.joinToString(" or ") { it.displayName.lowercase() }
@@ -328,10 +312,7 @@ data class PreventDamageEffect(
             }
             is PreventionSourceFilter.Chosen -> {
                 val newObjFilter = sourceFilter.eligible.applyTextReplacement(replacer)
-                val reaction = sourceFilter.reactTo?.applyTextReplacement(replacer)
-                if (newObjFilter !== sourceFilter.eligible || reaction !== sourceFilter.reactTo) {
-                    PreventionSourceFilter.Chosen(newObjFilter, reaction)
-                } else sourceFilter
+                if (newObjFilter !== sourceFilter.eligible) PreventionSourceFilter.Chosen(newObjFilter) else sourceFilter
             }
             PreventionSourceFilter.AnySource, is PreventionSourceFilter.Specific,
             PreventionSourceFilter.TargetingRecipient -> sourceFilter
@@ -559,7 +540,7 @@ data class MustAttackGroupEffect(
 }
 
 /**
- * All creatures matching a filter can't attack this turn.
+ * All creatures matching a filter can't attack for [duration].
  * Used for Meekstone, Silent Arbiter, Propaganda-style effects.
  *
  * Creates a floating effect that dynamically applies to all creatures matching the filter,
@@ -574,7 +555,7 @@ data class CantAttackGroupEffect(
     val filter: GroupFilter,
     val duration: Duration = Duration.EndOfTurn
 ) : Effect {
-    override val description: String = "${filter.description} can't attack this turn"
+    override val description: String = "${filter.description} can't attack ${duration.asWindow()}"
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newFilter = filter.applyTextReplacement(replacer)
@@ -1244,25 +1225,39 @@ data class GrantCantBeBlockedExceptByCollectionEffect(
     override val description: String = "Can't be blocked except by the chosen creatures or ${alternativeFilter.description}"
 }
 
-/** Restrictions on declarations and targets, including permanents that enter later. */
+/** What does the targeting that [ProhibitTargetingEffect] rules out. */
 @Serializable
-enum class TurnRestriction(val description: String) {
-    ATTACK("creatures can't attack"),
-    SPELL_TARGETS("spells can't target players or permanents"),
-    ACTIVATED_ABILITY_TARGETS("activated abilities can't target players or permanents")
+enum class TargetingKind(val description: String) {
+    SPELLS("spells"),
+    ACTIVATED_ABILITIES("activated abilities")
 }
 
 /**
- * A global rule for consecutive turns, starting with this one. CantAttackGroupEffect fixes
- * a set of existing creatures, and GrantShroudEffect also prohibits triggered ability targets.
+ * Players and permanents can't be the targets of the named [kinds] for [duration] (Peace Talks).
+ * A rule about the game rather than a grant: it covers permanents that enter later, and unlike
+ * [GrantShroudEffect] it leaves triggered abilities free to target.
+ *
+ * @property duration [Duration.EndOfTurn] or [Duration.EndOfNextTurn].
  */
 @Serializable
-@SerialName("RestrictActions")
-data class RestrictActionsEffect(val restrictions: Set<TurnRestriction>, val turns: Int) : Effect {
+@SerialName("ProhibitTargeting")
+data class ProhibitTargetingEffect(
+    val kinds: Set<TargetingKind>,
+    val duration: Duration = Duration.EndOfTurn
+) : Effect {
     init {
-        require(restrictions.isNotEmpty() && turns > 0)
+        require(kinds.isNotEmpty()) { "ProhibitTargeting needs at least one kind" }
+        require(duration == Duration.EndOfTurn || duration == Duration.EndOfNextTurn) {
+            "ProhibitTargeting supports EndOfTurn and EndOfNextTurn, not $duration"
+        }
     }
-    override val description: String = restrictions.joinToString(
-        prefix = if (turns == 1) "This turn, " else "For $turns turns starting this turn, "
-    ) { it.description }
+    override val description: String =
+        "Players and permanents can't be the targets of ${kinds.joinToString(" or ") { it.description }} ${duration.asWindow()}"
+}
+
+/** "can't attack *this turn*" — a duration as a prohibition phrases it. */
+private fun Duration.asWindow(): String = when (this) {
+    Duration.EndOfTurn -> "this turn"
+    Duration.EndOfNextTurn -> "this turn and next turn"
+    else -> description
 }

@@ -317,6 +317,9 @@ internal class ActivatedManaAbilityResolver(
         before: GameState,
         sacrifices: List<EntitySnapshot>
     ): Effect {
+        if (effect is CompositeEffect) {
+            return effect.copy(effects = effect.effects.map { bindSacrificedLand(it, before, sacrifices) })
+        }
         if (effect !is AddManaOfChoiceEffect) return effect
         val source = effect.colorSet as? ManaColorSet.SacrificedLand ?: return effect
         val id = sacrifices.getOrNull(source.index)?.entityId ?: return effect

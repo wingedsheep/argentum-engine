@@ -9,23 +9,27 @@ import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.battlefield.PhaseInLock
 import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.sdk.core.CardType
+import com.wingedsheep.engine.state.components.identity.copiableCardComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.EntityId
 
 /** Both halves of the phasing event use the same pre-event snapshot (CR 702.26a). */
 internal object Phasing {
+    /**
+     * [included] narrows the event to some permanents, judged on the state it is handed; null is
+     * all of them, as in the untap step.
+     */
     fun changeStatus(
         state: GameState,
         untapping: Set<EntityId>? = null,
-        type: CardType? = null,
         locked: Boolean,
-        events: MutableList<GameEvent>
+        events: MutableList<GameEvent>,
+        included: ((GameState, EntityId) -> Boolean)? = null
     ): GameState {
         val projected = state.projectedState
         val outgoing = state.getBattlefield().filter {
             projected.hasKeyword(it, Keyword.PHASING) &&
-                (type == null || projected.hasType(it, type.name)) &&
+                (included == null || included(state, it)) &&
                 (untapping == null || projected.getController(it) in untapping)
         }
         var result = phaseOut(state, outgoing, events)
@@ -36,10 +40,13 @@ internal object Phasing {
             if (untapping != null &&
                 (phased.phasedOutByController !in untapping || phased.phaseInOnSourceLeaves != null)) continue
             // A spell can explicitly phase in objects outside the normal untap event. Check
-            // the host, since an indirectly phased Aura follows it regardless of its own type.
-            if (type != null) {
-                val host = state.getEntity(phased.indirectHost ?: id)?.get<CardComponent>() ?: continue
-                if (type !in host.typeLine.cardTypes) continue
+            // the host, since an indirectly phased Aura follows it regardless of its own type. A
+            // phased-out permanent has no projection, so a face-down one is read by the values it
+            // shows (a 2/2 creature), not by its hidden card's.
+            if (included != null) {
+                val hostId = phased.indirectHost ?: id
+                val shown = state.getEntity(hostId)?.copiableCardComponent() ?: continue
+                if (!included(state.updateEntity(hostId) { it.with(shown) }, hostId)) continue
             }
             result = result.updateEntity(id) { it.without<PhasedOutComponent>() }
             events.add(PhasedInEvent(id, state.getEntity(id)?.get<CardComponent>()?.name ?: "Permanent"))

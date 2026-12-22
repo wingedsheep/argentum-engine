@@ -922,7 +922,8 @@ class CostHandler(
             candidates.size >= atom.count
         }
         is CostAtom.ReturnToHand ->
-            findBounceCandidatesUnified(state, controllerId, atom).size >= atom.count
+            // "Return X …" is announced with a spell; no other cost has an X to read it from.
+            atom.exactly == null && findBounceCandidatesUnified(state, controllerId, atom).size >= atom.count
         is CostAtom.RevealFromHand -> {
             val handZone = ZoneKey(controllerId, Zone.HAND)
             SharedColorRevealCost.eligible(

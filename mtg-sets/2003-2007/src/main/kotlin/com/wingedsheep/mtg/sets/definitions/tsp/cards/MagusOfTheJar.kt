@@ -48,7 +48,7 @@ val MagusOfTheJar = card("Magus of the Jar") {
                         run(Effects.ForEachPlayer(Player.Each, Patterns.Hand.discardHand()))
                         toHand(jarExiled)
                     },
-                    carryCollections = listOf(jarExiled.key),
+                    carry = listOf(jarExiled),
                 )
             )
         }

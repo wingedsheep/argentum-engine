@@ -2,7 +2,6 @@ package com.wingedsheep.mtg.sets.definitions.vis.cards
 
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.ManaCost
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.cumulativeUpkeep
 import com.wingedsheep.sdk.model.Rarity
@@ -31,7 +30,7 @@ val HeatWave = card("Heat Wave") {
     }
 
     staticAbility {
-        ability = BlockTax(amountPerBlocker = DynamicAmounts.fixed(0), lifePerBlocker = 1)
+        ability = BlockTax(lifePerBlocker = 1, attackers = GroupFilter.AllCreaturesYouControl)
     }
 
     metadata {

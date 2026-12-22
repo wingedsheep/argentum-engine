@@ -58,7 +58,7 @@ val GreasefangOkibaBoss = card("Greasefang, Okiba Boss") {
                     effect = Effects.Pipeline {
                         move(returned, CardDestination.ToZone(Zone.HAND))
                     },
-                    carryCollections = listOf(returned.key),
+                    carry = listOf(returned),
                 ))
             }
         }

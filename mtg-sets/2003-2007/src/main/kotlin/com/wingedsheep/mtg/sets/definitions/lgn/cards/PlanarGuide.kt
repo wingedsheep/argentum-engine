@@ -38,7 +38,7 @@ val PlanarGuide = card("Planar Guide") {
                 effect = Effects.Pipeline {
                     move(exiledCreatures, CardDestination.ToZone(Zone.BATTLEFIELD), underOwnersControl = true)
                 },
-                carryCollections = listOf(exiledCreatures.key)
+                carry = listOf(exiledCreatures)
             ))
         }
     }

@@ -67,7 +67,7 @@ val ThunderkinAwakener = card("Thunderkin Awakener") {
             run(Effects.CreateDelayedTrigger(
                 step = Step.END,
                 effect = Effects.SacrificeTarget(chosen.asTarget),
-                carryCollections = listOf(chosen.key),
+                carry = listOf(chosen),
             ))
         }
     }

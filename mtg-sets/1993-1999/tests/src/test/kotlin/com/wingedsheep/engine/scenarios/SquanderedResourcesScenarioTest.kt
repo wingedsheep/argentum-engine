@@ -43,5 +43,9 @@ class SquanderedResourcesScenarioTest : ScenarioTestBase() {
             game.submitDecision(OptionChosenResponse(choice.id, colorless)).error shouldBe null
             game.pool().colorless shouldBe 1
         }
+
+        test("a snow land adds the type it could produce") {
+            sacrifice("Snow-Covered Forest").pool().green shouldBe 1
+        }
     }
 }

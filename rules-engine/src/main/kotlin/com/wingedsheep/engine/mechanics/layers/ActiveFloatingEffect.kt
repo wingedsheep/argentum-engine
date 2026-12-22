@@ -967,8 +967,7 @@ sealed interface SerializableModification {
         val damageSourceId: EntityId,
         val halveRoundedDown: Boolean = false,
         val maxAmount: Int? = null,
-        val onPrevented: Effect? = null,
-        val reactionSourceFilter: GameObjectFilter? = null
+        val onPrevented: Effect? = null
     ) : SerializableModification
 
     /**

@@ -103,7 +103,7 @@ internal class ResolutionTargetValidator(
             targetingAttachmentHost = targetingAttachmentHost,
         )
 
-        val restricted = UntargetableByRules.turnRestriction(state, targetingSourceType)
+        val restricted = UntargetableByRules.targetingProhibited(state, targetingSourceType, sourceId)
         val individuallyLegal = targets.indices.filter { index ->
             val target = targets[index]
             if (restricted && (target is ChosenTarget.Player || target is ChosenTarget.Permanent)) return@filter false

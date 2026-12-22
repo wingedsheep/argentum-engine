@@ -26,5 +26,21 @@ class MobMentalityScenarioTest : ScenarioTestBase() {
             game.resolveStack()
             game.state.projectedState.getPower(bears) shouldBe 4
         }
+
+        test("one non-Wall creature staying back means no boost") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Grizzly Bears")
+                .withCardOnBattlefield(1, "Hill Giant")
+                .withLandsOnBattlefield(1, "Mountain", 1)
+                .withCardInHand(1, "Mob Mentality")
+                .build()
+            val bears = game.findPermanent("Grizzly Bears")!!
+            game.castSpell(1, "Mob Mentality", bears).error shouldBe null
+            game.resolveStack()
+            game.advanceToPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+            game.declareAttackers(mapOf("Grizzly Bears" to 2)).error shouldBe null
+            game.resolveStack()
+            game.state.projectedState.getPower(bears) shouldBe 2
+        }
     }
 }

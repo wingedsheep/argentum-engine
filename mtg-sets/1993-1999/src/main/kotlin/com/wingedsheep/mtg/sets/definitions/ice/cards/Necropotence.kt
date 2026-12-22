@@ -77,7 +77,7 @@ val Necropotence = card("Necropotence") {
                     effect = Effects.Pipeline {
                         toHand(exiledFaceDown)
                     },
-                    carryCollections = listOf(exiledFaceDown.key),
+                    carry = listOf(exiledFaceDown),
                 )
             )
         }

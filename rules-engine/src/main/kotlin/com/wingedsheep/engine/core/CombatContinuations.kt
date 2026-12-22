@@ -203,7 +203,6 @@ data class PreventDamageFromChosenSourceContinuation(
      * any target"), with the targets chosen as the spell was cast.
      */
     val onPrevented: Effect? = null,
-    val reactionSourceFilter: com.wingedsheep.sdk.scripting.GameObjectFilter? = null,
     val onPreventedTargets: List<com.wingedsheep.engine.state.components.stack.ChosenTarget> = emptyList(),
     val onPreventedNamedTargets: Map<String, com.wingedsheep.engine.state.components.stack.ChosenTarget> = emptyMap(),
     val onPreventedBound: List<com.wingedsheep.engine.handlers.CapturedObjectBinding> = emptyList(),

@@ -49,7 +49,7 @@ val InfiniteAuthority = card("Infinite Authority") {
             run(
                 Effects.CreateDelayedTrigger(
                     step = Step.END_COMBAT,
-                    carryCollections = listOf(other.key, first.key),
+                    carry = listOf(other, first),
                     effect = Effects.Pipeline {
                         val destroyed = moveTracked(
                             other,
@@ -61,7 +61,7 @@ val InfiniteAuthority = card("Infinite Authority") {
                             run(
                                 Effects.CreateDelayedTrigger(
                                     step = Step.END,
-                                    carryCollections = listOf(first.key),
+                                    carry = listOf(first),
                                     effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, first.asTarget),
                                 )
                             )

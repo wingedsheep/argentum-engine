@@ -1,6 +1,6 @@
 package com.wingedsheep.engine.state
 
-import com.wingedsheep.sdk.scripting.effects.TurnRestriction
+import com.wingedsheep.sdk.scripting.effects.TargetingKind
 import com.wingedsheep.engine.core.ContinuationFrame
 import com.wingedsheep.engine.core.AutomaticContinuation
 import com.wingedsheep.engine.core.Suspension
@@ -349,8 +349,11 @@ data class GameState(
      * Reset to false at every turn boundary.
      */
     val damageCantBePreventedThisTurn: Boolean = false,
-    /** Inclusive last turn of each global restriction. Pruned on actual turn transitions. */
-    val restrictedThroughTurn: Map<TurnRestriction, Int> = emptyMap(),
+    /**
+     * The kinds of targeting ruled out for players and permanents, each with the last turn it covers
+     * ([com.wingedsheep.sdk.scripting.effects.ProhibitTargetingEffect]). Pruned as each turn begins.
+     */
+    val untargetableThroughTurn: Map<TargetingKind, Int> = emptyMap(),
 
     /**
      * Whether this turn's untap step is skipped for the whole active team — the "skip the untap step

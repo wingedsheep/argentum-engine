@@ -1,5 +1,7 @@
 package com.wingedsheep.ai.engine.knowledge
 
+import com.wingedsheep.sdk.scripting.effects.ZonePlacement
+import com.wingedsheep.sdk.scripting.conditions.Compare
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.sdk.core.AbilityFlag
@@ -736,6 +738,18 @@ object TargetPolarityAnalyzer {
             // "… to each of X target creatures" (Spinning Wheel Kick) visits one declaration's
             // targets as `IterationEntity`; the body's other references keep their own slots.
             val space = (leaf as? ForEachEffect)?.space
+            // "Counter target spell unless its controller pays {1} and 1 life" (Mundungu): asked of the
+            // spell's controller, so what happens to the target is the branch they didn't buy off.
+            if (space is IterationSpace.Players && space.players is Player.ControllerOf) {
+                val offer = (leaf as ForEachEffect).body as? GatedEffect
+                val unpaid = offer?.otherwise
+                if (unpaid != null && EffectWalker.payoffLeaves(offer.then).isEmpty()) {
+                    forRequirements(unpaid, requirements, definitions, source).forEachIndexed { slot, reading ->
+                        if (reading != TargetPolarity.UNKNOWN) perSlot[slot] += reading
+                    }
+                    continue
+                }
+            }
             if (space is IterationSpace.TargetsOf) {
                 val iterated = requirements.indexOfFirst { it.id == space.group }
                 // "Target player shuffles up to three target cards from their graveyard into their
@@ -1093,6 +1107,9 @@ object TargetPolarityAnalyzer {
         for (slot in refillSlots(leaves, requirements)) {
             if (perSlot[slot].isEmpty()) perSlot[slot] += TargetPolarity.BENEFICIAL
         }
+        // "Put the top card of target player's graveyard on top of their library" (Guiding Spirit): a
+        // redraw for us, or a dead draw for them. Either side, so the board decides.
+        for (slot in graveyardToLibraryTopSlots(leaves, requirements)) perSlot[slot] += TargetPolarity.FLEXIBLE
         for (slot in measuredGainSlots(leaves, requirements)) {
             if (perSlot[slot].isEmpty()) {
                 perSlot[slot] += if (isOwnSide(requirements[slot])) TargetPolarity.BENEFICIAL else TargetPolarity.FLEXIBLE
@@ -1421,6 +1438,8 @@ object TargetPolarityAnalyzer {
             // controller buys the target out of the suffer, so paid or not the suffer is what is done
             // to the target — its slots read as the suffer reads them.
             leaf is PayOrSufferEffect && leaf.player == EffectTarget.TargetController -> readings(leaf.suffer).takeIf { it.isNotEmpty() }
+            // "You may pay {U}. If you don't, destroy target Knight" (Knight of the Mists).
+            leaf is PayOrSufferEffect && CardIntentAnalyzer.sparesAChosenPermanent(leaf) -> readings(leaf.suffer).takeIf { it.isNotEmpty() }
             leaf is ChooseActionEffect && !EffectWalker.choosesOwnBranch(leaf) && leaf.player.isSlot() ->
                 leaf.choices.flatMap { readings(it.effect) }.takeIf { hurts(it, leaf.player) }
             else -> null
@@ -1611,6 +1630,16 @@ object TargetPolarityAnalyzer {
         }
     }
 
+    /** The player slots a pipeline moves cards of the graveyard of onto the top of that same player's library. */
+    private fun graveyardToLibraryTopSlots(leaves: List<Effect>, requirements: List<TargetRequirement>): Set<Int> {
+        val (slotOfHand, graveyards) = heldCards(leaves, requirements)
+        return leaves.mapNotNullTo(HashSet()) { leaf ->
+            val move = (leaf as? MoveCollectionEffect)?.takeIf { it.from in graveyards } ?: return@mapNotNullTo null
+            val to = move.destination as? CardDestination.ToZone ?: return@mapNotNullTo null
+            slotOfHand[move.from]?.takeIf { to.zone == Zone.LIBRARY && to.placement == ZonePlacement.Top }
+        }
+    }
+
     /** The players whose zone or battlefield [amount] counts, through its arithmetic. */
     private fun measuredPlayers(amount: DynamicAmount): List<Player> = when (amount) {
         is DynamicAmount.Aggregate -> listOf(amount.player)
@@ -1619,6 +1648,8 @@ object TargetPolarityAnalyzer {
         is DynamicAmount.Max -> measuredPlayers(amount.left) + measuredPlayers(amount.right)
         is DynamicAmount.Min -> measuredPlayers(amount.left) + measuredPlayers(amount.right)
         is DynamicAmount.Divide -> measuredPlayers(amount.numerator)
+        is DynamicAmount.Conditional -> measuredPlayers(amount.ifTrue) + measuredPlayers(amount.ifFalse) +
+            ((amount.condition as? Compare)?.let { measuredPlayers(it.left) + measuredPlayers(it.right) }.orEmpty())
         else -> emptyList()
     }
 
@@ -1763,10 +1794,23 @@ object TargetPolarityAnalyzer {
     private fun measuredGainSlots(leaves: List<Effect>, requirements: List<TargetRequirement>): Set<Int> {
         fun isController(target: EffectTarget) =
             target == EffectTarget.Controller || target == EffectTarget.PlayerRef(Player.You)
+        val ownLibrary = leaves.mapNotNullTo(HashSet()) { leaf ->
+            val from = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone
+            leaf.takeIf { from?.zone == Zone.LIBRARY && from.player == Player.You }?.let { (it as GatherCardsEffect).storeAs }
+        }
         val amounts = leaves.mapNotNull { leaf ->
             when (leaf) {
                 is GainLifeEffect -> leaf.amount.takeIf { isController(leaf.target) }
                 is DrawCardsEffect -> leaf.count.takeIf { isController(leaf.target) }
+                // How many cards our own library search finds ("if target opponent controls more
+                // lands than you, … an additional Plains card", Tithe).
+                is SelectFromCollectionEffect -> leaf.takeIf { it.from in ownLibrary }?.let {
+                    when (val mode = it.selection) {
+                        is SelectionMode.ChooseUpTo -> mode.count
+                        is SelectionMode.ChooseExactly -> mode.count
+                        else -> null
+                    }
+                }
                 else -> null
             }
         }
@@ -1844,6 +1888,9 @@ object TargetPolarityAnalyzer {
         val (slotOfHand, graveyards, libraries, permanents) = heldCards(leaves, requirements)
         if (slotOfHand.isEmpty()) return emptySet()
         return leaves.mapNotNullTo(HashSet()) { leaf ->
+            // "For each land target player controls in excess of the number you control, choose a land
+            // that player controls, then the chosen permanents phase out" (Equipoise).
+            if (leaf is PhaseOutEffect) return@mapNotNullTo slotOfHand[leaf.collectionName]
             // "Target opponent blights 2" (Champion of the Weird): a -1/-1 counter on a creature
             // that player controls is theirs to lose, as a sacrifice from among them would be.
             if (leaf is AddCountersToCollectionEffect) {
@@ -2595,11 +2642,7 @@ object TargetPolarityAnalyzer {
         // reaction's leaves are anywhere else — a damage reaction aims at their side.
         val reaction = (leaf as? PreventDamageEffect)?.onPrevented
         if (leaf is PreventDamageEffect && reaction != null) {
-            // The source condition belongs to the reaction alone (Honorable Passage).
-            // Keep the shield's eligibility filter when reading its recipient separately.
-            val chosen = leaf.sourceFilter as? PreventionSourceFilter.Chosen
-            val shield = leaf.copy(onPrevented = null, sourceFilter = chosen?.copy(reactTo = null) ?: leaf.sourceFilter)
-            return classify(shield, definitions, source) +
+            return classify(leaf.copy(onPrevented = null), definitions, source) +
                 EffectWalker.leaves(reaction).flatMap { classify(it, definitions, source) }
         }
         val tapChoices = tapOrUntapTargets(leaf)

@@ -53,7 +53,7 @@ val MnemonicBetrayal = card("Mnemonic Betrayal") {
                 effect = Effects.Pipeline {
                     toGraveyard(exiled)
                 },
-                carryCollections = listOf(exiled.key)
+                carry = listOf(exiled)
             ))
         }
     }

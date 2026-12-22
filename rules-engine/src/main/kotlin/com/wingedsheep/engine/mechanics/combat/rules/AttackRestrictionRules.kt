@@ -1,6 +1,5 @@
 package com.wingedsheep.engine.mechanics.combat.rules
 
-import com.wingedsheep.sdk.scripting.effects.TurnRestriction
 import com.wingedsheep.engine.mechanics.combat.matchesCombatGroup
 import com.wingedsheep.engine.handlers.CapturedObjectBinding
 import com.wingedsheep.engine.handlers.EffectContext
@@ -126,7 +125,7 @@ class DefenderAttackRule(
  */
 class CantAttackProjectedRule : AttackRestrictionRule {
     override fun check(ctx: AttackCheckContext): String? {
-        if (TurnRestriction.ATTACK in ctx.state.restrictedThroughTurn || ctx.projected.cantAttack(ctx.attackerId)) {
+        if (ctx.projected.cantAttack(ctx.attackerId)) {
             val name = ctx.state.getEntity(ctx.attackerId)?.get<CardComponent>()?.name ?: "Creature"
             return "$name can't attack"
         }

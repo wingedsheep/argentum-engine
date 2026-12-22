@@ -3390,12 +3390,13 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   source's colors, each extra fixed color is credited separately, so a lone Lotus pays a `{W}{U}{B}{R}{G}` spell.
 - `AddOneManaOfEachColorAmong(filter)` — one mana of *each* color found among matching permanents (Bloom Tender shape).
 - `AddOneManaOfEachCraftedMaterialColor()` — one mana of *each* printed color among the exiled cards used to craft the source (`AddOneManaOfEachColorAmongEffect(colorSource = ManaColorSource.CraftedMaterials)`; Sunbird Effigy).
-- `PayDynamicMana(amount, payer?, color?)` — pay a dynamically-computed amount of mana at resolution; the
+- `PayDynamicMana(amount, payer?, costPerUnit = {1})` — pay a dynamically-computed amount of mana at resolution; the
   dynamic, payer-parametric twin of the flat `PayManaCostEffect`. `amount` is a [DynamicAmount](#dynamicamount)
   evaluated at resolution (0 pays nothing and succeeds); `payer` is a `Player` reference defaulting to the
-  controller (`Player.You`). `color` defaults to null (pay `amount` **generic** mana); set it to a `Color` to pay
-  `amount` copies of that **colored** symbol instead — `color = Color.GREEN` → `{G}{G}…`, for "pay {G} for each
-  wind counter" (Cyclone). Affordability and the prompt label honor the color. This is the building block for **"pay {N} for each X"** templating — pair it with a
+  controller (`Player.You`). `costPerUnit` is the mana paid for each unit of `amount`, all in one payment: `{1}`
+  by default (generic mana), `{G}` for "pay {G} for each wind counter" (Cyclone), or a mixed cost such as `{U}{R}`
+  (Firestorm Hellkite). Affordability and the prompt label honor it.
+  This is the building block for **"pay {N} for each X"** templating — pair it with a
   pipeline selection and read the selection size via `DynamicAmount.Multiply(DynamicAmount.VariableReference("<collection>_count"), N)`
   — and for **"that player pays"** on each-player triggers (`payer = Player.TriggeringPlayer`, the only effect that
   charges a player other than the ability's controller). Affordability is recognized by `Gate.MayPay`, so wrapping
@@ -4825,11 +4826,13 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 
 ### Combat-shape & misc
 
-- `Effects.RestrictActions(vararg restrictions, turns = 1)` applies a game-wide restriction
-  beginning this turn. Each restriction expires independently after the requested number of
-  turns, counting extra turns. `TurnRestriction.ATTACK` stops attack declarations while combat
-  steps continue. `SPELL_TARGETS` and `ACTIVATED_ABILITY_TARGETS` protect players and permanents,
-  including new arrivals. Triggered abilities can still target them (Peace Talks).
+- `Effects.ProhibitTargeting(vararg kinds, duration = EndOfTurn)` — players and permanents can't be the
+  targets of the named kinds of spells and abilities, `TargetingKind.SPELLS` and/or
+  `ACTIVATED_ABILITIES`. `duration` is `EndOfTurn` or `EndOfNextTurn`. It covers permanents that enter
+  later, and triggered abilities can still target. Peace Talks pairs it with
+  `Effects.CantAttackGroup(GroupFilter.AllCreatures, Duration.EndOfNextTurn)`.
+- `Duration.EndOfNextTurn` — "this turn and next turn": ends at the cleanup of the next turn anyone
+  takes, extra turns included. Honoured by floating effects and `ProhibitTargeting`.
 
 - `Effects.PreventNextDamageLeavingAmount(amountToLeave, target = Controller, eligibleSource = Any,
   combatOnly = false, duration = EndOfTurn)` — choose a current source at resolution, without targeting it;
@@ -4854,7 +4857,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   - **Single instance.** `nextInstanceOnly` (with `amount = null`) prevents only the next whole damage instance from a covered source, then spends the shield; `halve` prevents half that instance, rounded down (Dark Sphere), and is spent even when it prevents nothing. On a targeted source (`direction = FromTarget`, no `onPrevented`) it is the plain "the next time target creature would deal damage this turn, prevent that damage" shield: the creature's next damage event — to any recipients, all of it at once — is prevented and the shield is spent; two such shields each take one later event. Dazzling Reflection = `GainLife(powerOf(creature)) then PreventDamage(target = creature, direction = FromTarget, nextInstanceOnly = true)`; it honours `combatOnly`, `toPlayersOnly` and `duration` like the prevent-and-react source shield below (Awe Strike is the same shield with a reaction).
   - **Life.** `gainLifeFromColors` — gain that much life whenever damage from a source of those colours is prevented (Samite Ministration). `gainLifeFromPrevented` — "you gain life equal to the damage prevented this way", honoured by the source-side `Matching` + `FromTarget` shield (Chant of Vitu-Ghazi) and by the amount shield on one target (Candles' Glow = `PreventDamage(target = t, amount = Fixed(3), gainLifeFromPrevented = true)`), one gain per damage event — a combat damage step is one event, so everything a controller's shields prevent in it is one gain. The life goes to the shield's controller, not the protected recipient.
   - **`stillDealt`** (maps to `preventDamage = false`) — the damage is dealt in full but the shield is still spent and `onPrevented` still fires with the captured amount: Eye for an Eye's "instead that source deals that much damage to you and ~ deals that much to that source's controller".
-  - `PreventionSourceFilter.Chosen(reactTo = filter)` with `nextInstanceOnly = true` and `onPrevented` unconditionally protects the chosen recipient for one damage event. The filter restricts the immediate follow-up and is checked against the source at damage time. Honorable Passage allows any source choice but deals `DynamicAmounts.preventedDamage()` to `EffectTarget.ControllerOfDamageSource` only for a red source.
+  - A follow-up that depends on the source ("if damage from a red source is prevented this way", Honorable Passage) is an ordinary condition inside `onPrevented`: `Effects.If(Conditions.EntityMatches(EffectTarget.DamageSource, filter), …)`. The shield itself stays unconditional. `EntityMatches(EffectTarget.DamageSource, …)` reads the source as it last existed once it has left, and works in damage triggers too.
   - **Prevent-and-react (`onPrevented`)** — instead of a bespoke reaction type, the chosen-source shield runs **any composed effect** when it fires, as a real triggered ability on the stack ("When damage is prevented this way, …", CR-faithful — opponents get priority and can respond). Mechanically: on resolution the shield is created **and** a linked event-based delayed triggered ability (`CreateDelayedTriggerEffect`-style) whose `effect` is `onPrevented`; when the shield prevents an instance it emits an internal `DamagePreventedEvent` that fires only that delayed trigger (matched by id). Inside the trigger the prevented amount is `DynamicAmounts.preventedDamage()` ("that much"/"that many") and the prevented source's controller is `EffectTarget.ControllerOfTriggeringEntity` ("that source's controller") — the same pair Tephraderm uses. So Deflecting Palm's `onPrevented` = `DealDamage(ControllerOfTriggeringEntity, preventedDamage())`; New Way Forward's = `Composite(DealDamage(ControllerOfTriggeringEntity, preventedDamage()), DrawCards(preventedDamage()))`. Because the payoff is a normal stack ability, it may be interactive (targets, replacements) like any other. The same reaction hangs off a targeted source with `direction = FromTarget`: Awe Strike = `PreventDamage(target = creature, direction = FromTarget, nextInstanceOnly = true, onPrevented = GainLife(preventedDamage()))`. That source shield honours `combatOnly`, `duration`, and **`toPlayersOnly`** — only damage the source would deal to a *player* is prevented; damage to a creature, planeswalker or battle (or, with `combatOnly`, noncombat damage) is dealt and leaves the shield up. Ria Ivor, Bane of Bladehold = `PreventDamage(target = creature, direction = FromTarget, combatOnly = true, toPlayersOnly = true, nextInstanceOnly = true, onPrevented = CreatePhyrexianMite(preventedDamage()), duration = EndOfCombat)` ("the next time target creature would deal combat damage to one or more players this combat"). `toPlayersOnly` on any other shape is rejected at resolution. **Recipient-side prevent-and-react:** the same `onPrevented` also hangs off a recipient-side shield (`alsoToYou` and/or `toGroup`, with `combatOnly` / a `Matching` source filter as usual). It rides the shield's `PreventAllDamageToGroup` floating effect and is queued as a `PendingReplacementRider` (the same pipeline as `ReplacementEffect.PreventDamage.onPrevented`: no stack, runs before SBAs and trigger detection) **once per damage instance the shield prevents**, carrying that instance's amount — so several attackers' simultaneous combat damage makes the right total, and damage that can't be prevented (CR 615.12) prevents nothing, so the reaction runs with 0. Inkshield = `PreventDamage(combatOnly = true, alsoToYou = true, onPrevented = CreateToken(count = DynamicAmounts.preventedDamage(), power = 2, toughness = 1, colors = {W, B}, creatureTypes = {Inkling}, keywords = {FLYING}))`. The reaction may name **the spell's own targets**, chosen as it was cast rather than when damage is prevented: the shield freezes the resolving context's targets (each battlefield one pinned to the object it then was) and every queued reaction runs with them as `ContextTarget`s. Their legality is not re-checked after resolution, but a target that has since left the battlefield is a new object the reaction can't name (CR 400.7) — the damage is still prevented. Channel Harm = `target(TargetFilter.Creature)` + `PreventDamage(toGroup = Permanent.youControl(), alsoToYou = true, sources = Matching(Any.withControllerPredicate(Not(ControlledByYou))), onPrevented = May(DealDamage(preventedDamage(), creature)))` — the spell is the new damage's source, so a creature you control that it hits isn't covered by its own shield. **Amount-shield prevent-and-react:** `onPrevented` also rides the amount shield on one target (`target = t, amount = …`, `direction = ToTarget`), as the same no-stack `PendingReplacementRider` — queued once per settled action the shield prevents damage in, carrying the total it prevented there (simultaneous combat damage from several sources is one event, so one reaction of the sum; one spell damaging the creature in two separate instructions also yields one reaction of the total), and naming the spell's own targets frozen at resolution as above. Damage that can't be prevented doesn't spend the shield and runs nothing ("if damage is prevented this way"). Acolyte's Reward = `val creature = target(TargetFilter.Creature); val victim = target(Targets.Any); PreventDamage(target = creature, amount = DynamicAmounts.devotionTo(Color.WHITE), onPrevented = DealDamage(preventedDamage(), victim))`. `stillDealt`, `nextInstanceOnly`, `halve` and `FromTarget` on this shape fail at resolution. A shape with an `onPrevented` that has no lowering carrying it fails at resolution rather than silently dropping the reaction.
 - `Effects.RedirectDamageFromChosenSource(protectedTarget, redirectTo, duration = EndOfTurn, amount = null, protectedFilter = null, scope = NEXT_INSTANCE)` — choose a
   damage source during resolution, then redirect its next damage instance to the captured recipient.
@@ -5091,8 +5094,9 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 - `keywords(Keyword.PHASING)` — during the controller's untap step, phase out before untapping
   while previously phased-out permanents phase in (CR 502.1). Attached permanents follow their host.
   Use `Triggers.self.phasesIn()` for a payoff such as Shimmering Efreet's.
-- `Effects.PerformPhasing(CardType.CREATURE)` — apply both halves of the phasing event across
-  all controllers for a single permanent type (Time and Tide).
+- `Effects.PerformPhasing(GameObjectFilter.Creature)` — apply both halves of the phasing event across
+  all controllers for the permanents matching a filter (Time and Tide). A face-down permanent is read
+  by the characteristics it shows.
 - `Effects.PhaseOutCollection(collection, cantPhaseIn = null)` phases out a gathered or chosen group
   simultaneously (Teferi's Realm, Equipoise). An attachment and its host in the same group phase out
   together, and the attachment returns with the host even when they have different controllers (CR 702.26h).
@@ -6556,7 +6560,7 @@ their library into their graveyard. If it's a creature card, you create a 2/2 bl
 
 - `CardSource.Entity(entity: EffectTarget.SingleEntity)` — the one entity a reference names at resolution,
   as a single-element collection while it still exists (empty once it has ceased to). Gathering freezes *which
-  object* that is: later steps — and a delayed trigger that `carryCollections` the slot — keep naming it after
+  object* that is: later steps — and a delayed trigger that carries the slot (`carry`) — keep naming it after
   the reference would read differently (CR 603.7c).
   - `Entity(EffectTarget.Self)` — the ability's own source card, in whatever zone it currently sits. For a spell
     that is the resolving spell itself, on the stack: exiling it mid-resolution ("you may exile this spell and
@@ -6598,7 +6602,7 @@ their library into their graveyard. If it's a creature card, you create a 2/2 bl
   (new objects, CR 400.7) and cards put into a hidden zone aren't gathered. **Rescue from the
   Underworld**: "Return that card and the sacrificed card to the battlefield … at the beginning of your
   next upkeep" — `gather(ChosenTargets)` and `gather(SacrificedThisWay)` carried onto an UPKEEP
-  `CreateDelayedTrigger(carryCollections = …)`, so a Rest-in-Peace-exiled sacrifice still returns. **Sword of the Ages**: "{T}, Sacrifice this artifact and any number of creatures
+  `CreateDelayedTrigger(carry = …)`, so a Rest-in-Peace-exiled sacrifice still returns. **Sword of the Ages**: "{T}, Sacrifice this artifact and any number of creatures
   you control: … then exile this artifact and those creature cards" — `MoveToZone(Self, EXILE, fromZone =
   GRAVEYARD)` plus `gather(CardSource.SacrificedThisWay)` → `exile(...)`. Only a variable cost whose action is
   `SACRIFICE` records its picks here; an exile or tap variable cost does not.
@@ -13297,9 +13301,10 @@ in the declare-blockers step, even before the turn-based block action has comple
     goaded, taunted, or must attack a player) need not attack when every defender it could attack
     would tax it or the attack demands a sacrifice, and a directed requirement ("a player other
     than X", "a player", Taunt's player) only counts a defender it could attack for free.
-- `BlockTax(amountPerBlocker = DynamicAmounts.fixed(0), lifePerBlocker = 1)` charges life when
-  blocking creatures controlled by the source's controller. The payment counts each distinct
-  blocking creature once and goes through the standard life payment service (Heat Wave).
+- `BlockTax(lifePerBlocker = 1, attackers = GroupFilter.AllCreaturesYouControl)` charges life when
+  blocking the creatures `attackers` names, relative to the source's controller. Leave `attackers` out
+  to tax blocking anything. Mana (`amountPerBlocker`), life and `condition` combine freely. The payment
+  counts each distinct blocking creature once and goes through the standard life payment service (Heat Wave).
 - `BlockTax(amountPerBlocker: DynamicAmount, condition: Condition? = null)` — Archangel of Tithes'
   second ability ("creatures can't block unless their controller pays {1} for each of those
   creatures"). A *global* per-blocker generic-mana tax: while any permanent with this ability — whose
@@ -17282,8 +17287,8 @@ MacCready, Lamplight Mayor (granted).
   countersOn(Self, AGE) × perCounter, color), then = Nothing, otherwise = SacrificeTarget(Self))`. The total is
   counted at resolution, after the new counter, and paid all-or-nothing; an unaffordable total skips straight to
   the sacrifice. Multiple calls trigger separately and each counts every age counter (CR 702.24b).
-  The helper accepts generic and colored mana in any combination. For mixed costs, it uses
-  `PayDynamicManaCostEffect.costPerUnit` and multiplies the entire cost by the age counter count.
+  The helper accepts generic and colored mana in any combination: it pays
+  `Effects.PayDynamicMana(ageCounters, costPerUnit = cost)`, the entire cost once per age counter.
   Firestorm Hellkite with two age counters requires two blue and two red mana in one payment.
   Non-mana costs need a separate implementation. See `CumulativeUpkeepTest`.
 - `Echo` — "Echo [cost] (At the beginning of your upkeep, if this came under your control since the beginning of

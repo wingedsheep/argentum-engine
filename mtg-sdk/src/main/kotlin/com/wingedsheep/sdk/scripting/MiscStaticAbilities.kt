@@ -1347,7 +1347,7 @@ data class PreventActivatedAbilities(
     val tapSymbolOnly: Boolean = false
 ) : StaticAbility {
     override val description: String = if (tapSymbolOnly) {
-        "${abilities.phrase} of ${filter.description} with {T} in their costs can't be activated"
+        "${abilities.phrase.replaceFirstChar { it.uppercase() }} of ${filter.description} with {T} in their costs can't be activated"
     } else when (abilities) {
         ActivatedAbilityScope.ALL -> "Activated abilities of ${filter.description} can't be activated"
         ActivatedAbilityScope.NON_MANA ->

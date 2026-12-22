@@ -22,7 +22,7 @@ class CombatExecutors(
         GrantCantBeBlockedExceptByExecutor(),
         GrantCantBeBlockedExceptByCollectionExecutor(),
         TauntExecutor(),
-        RestrictActionsExecutor(),
+        ProhibitTargetingExecutor(),
         CantAttackGroupExecutor(amountEvaluator),
         MustAttackGroupExecutor(amountEvaluator),
         MustBlockGroupExecutor(amountEvaluator),

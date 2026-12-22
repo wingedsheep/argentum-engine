@@ -185,7 +185,7 @@ class TurnManager(
             spellCostModifiers = state.spellCostModifiers.filter { it.duration != Duration.EndOfTurn },
             spellWarpedThisTurn = false,
             damageCantBePreventedThisTurn = false,
-            restrictedThroughTurn = state.restrictedThroughTurn.filterValues { it >= newTurnNumber },
+            untargetableThroughTurn = state.untargetableThroughTurn.filterValues { it >= newTurnNumber },
             untapStepSkippedThisTurn = false,
             isExtraTurn = false,
             // Kang the Conqueror's "during that turn, power-up abilities can't be activated" is
@@ -1617,6 +1617,12 @@ class TurnManager(
             )
             // ... and on a phased-out permanent's phase-in lock (Teferi, Timeless Voyager).
             s = cleanupPhaseManager.releasePhaseInLocks(s) { it.controllerId == leaver }
+            // CR 702.26n — what phased out under the leaver's control phases in during the next
+            // untap step after their turn would have begun: the one about to happen.
+            for ((id, entity) in s.entities) {
+                val phased = entity.get<com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent>()?.takeIf { it.phasedOutByController == leaver } ?: continue
+                s = s.updateEntity(id) { it.with(phased.copy(phasedOutByController = to)) }
+            }
             // The same floor-plus-controller window on a player's cast ban (Single Combat).
             for (playerId in s.turnOrder) {
                 val bans = s.getEntity(playerId)?.get<CantCastSpellsComponent>() ?: continue

@@ -83,7 +83,7 @@ val JayaFieryNegotiator = card("Jaya, Fiery Negotiator") {
                     DynamicAmounts.battlefield(Player.Each, GameObjectFilter.Creature.attacking()).count(),
                     thatCreature.asTarget,
                 ),
-                carryCollections = listOf(thatCreature.key),
+                carry = listOf(thatCreature),
             ))
         }
         description = "Choose target creature an opponent controls. Whenever you attack this turn, " +

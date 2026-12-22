@@ -78,7 +78,7 @@ val UginTheIneffable = card("Ugin, the Ineffable") {
                         effect = Effects.Pipeline { toHand(exiled) },
                         expiry = DelayedTriggerExpiry.Never,
                         fireOnce = true,
-                        carryCollections = listOf(exiled.key),
+                        carry = listOf(exiled),
                     )
                 )
             )

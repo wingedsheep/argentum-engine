@@ -68,7 +68,7 @@ val GiftOfImmortality = card("Gift of Immortality") {
                         attachTo = returnedCreature.asTarget
                     )
                 },
-                carryCollections = listOf(returnedCreature.key, giftCard.key)
+                carry = listOf(returnedCreature, giftCard)
             ))
         }
     }

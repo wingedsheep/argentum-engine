@@ -1193,6 +1193,7 @@ object CardIntentAnalyzer {
                 is PayOrSufferEffect -> opponentPunisherLeaves(leaf, requirements)
                     ?: hostTaxSuffer(leaf)?.let { readingLeaves(it, requirements) }
                     ?: leaf.suffer.takeIf { leaf.player == EffectTarget.TargetController }?.let { readingLeaves(it, requirements) }
+                    ?: leaf.suffer.takeIf { sparesAChosenPermanent(leaf) }?.let { readingLeaves(it, requirements) }
                     ?: listOf(leaf)
                 else -> listOf(leaf)
             }
@@ -1437,7 +1438,10 @@ object CardIntentAnalyzer {
         // A delayed trigger carrying the gathered targets returns them later (Rescue from the Underworld).
         val leaves = EffectWalker.leavesThroughDelayed(effect, EffectWalker::payoffLeaves)
         val chosen = leaves.mapNotNullTo(HashSet()) { leaf ->
-            (leaf as? GatherCardsEffect)?.takeIf { it.source == CardSource.ChosenTargets }?.storeAs
+            (leaf as? GatherCardsEffect)?.takeIf {
+                val named = (it.source as? CardSource.Entity)?.entity
+                it.source == CardSource.ChosenTargets || named is EffectTarget.ContextTarget || named is EffectTarget.BoundVariable
+            }?.storeAs
         }
         if (chosen.isEmpty()) return false
         expandDerivedCollections(leaves, chosen)
@@ -1760,6 +1764,7 @@ object CardIntentAnalyzer {
         addAll(symmetricDiscardTags(root))
         addAll(discardPunisherTags(root, eachPlayer = null))
         addAll(regrowthTags(root, ownPile))
+        if (phasesOutAnotherPlayersBoard(readingLeaves(root))) add(IntentTag.TAPPER)
         if (refilledOwnGraveyards(readingLeaves(root)).isNotEmpty()) add(IntentTag.RECURSION)
         addAll(wishTags(root))
         addAll(graveyardExileTags(root, pileCast = pileCast))
@@ -2215,6 +2220,34 @@ object CardIntentAnalyzer {
             val source = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone
             source != null && source.zone == Zone.GRAVEYARD && source.player == Player.You
         } && IntentTag.RECURSION in regrowthTags(root)
+
+    /**
+     * "Choose a land that player controls … the chosen permanents phase out" (Equipoise): another
+     * player's permanents gone until they untap — the tempo a tapper buys. Every player's board
+     * phasing out at once (Teferi's Realm) is a symmetric reset, never this.
+     */
+    private fun phasesOutAnotherPlayersBoard(leaves: List<Effect>): Boolean {
+        val theirs = leaves.mapNotNullTo(HashSet()) { leaf ->
+            (leaf as? GatherCardsEffect)?.takeIf {
+                val player = (it.source as? CardSource.BattlefieldMatching)?.player
+                player == Player.TargetPlayer || player in OPPONENT_PLAYERS
+            }?.storeAs
+        }
+        if (theirs.isEmpty()) return false
+        expandDerivedCollections(leaves, theirs)
+        return leaves.any { it is PhaseOutEffect && it.collectionName in theirs }
+    }
+
+    /**
+     * "You may pay {U}. If you don't, destroy target Knight" (Knight of the Mists): our own payment
+     * calls off what would be done to a chosen permanent. The card is for that removal; paying only
+     * matters when the sole legal target is ours.
+     */
+    internal fun sparesAChosenPermanent(leaf: PayOrSufferEffect): Boolean {
+        val target = EffectWalker.payoffLeaves(leaf.suffer).filterIsInstance<MoveToZoneEffect>().singleOrNull()?.target
+        return leaf.player == EffectTarget.Controller &&
+            (target is EffectTarget.ContextTarget || target is EffectTarget.BoundVariable)
+    }
 
     private fun regrowthTags(root: Effect, ownPile: Boolean = false): Set<IntentTag> {
         val leaves = readingLeaves(root)
@@ -3750,9 +3783,8 @@ object CardIntentAnalyzer {
                 setOf(IntentTag.PROTECTION)
             else -> setOf(IntentTag.PROTECTION, IntentTag.TAPPER)
         }
-        is RestrictActionsEffect -> if (TurnRestriction.ATTACK in effect.restrictions) {
-            setOf(IntentTag.PROTECTION)
-        } else emptySet()
+        // "Players and permanents can't be the targets of spells or activated abilities" (Peace Talks).
+        is ProhibitTargetingEffect -> setOf(IntentTag.PROTECTION)
         // "Whenever this creature deals damage to an opponent, sacrifice a land" (Ruinous Minotaur):
         // its controller giving up their own permanent is the card's price; only an edict aimed at
         // another player is removal.
@@ -5044,9 +5076,9 @@ object CardIntentAnalyzer {
 
     /**
      * Counter kinds with no rule of their own that the cards placing them destroy their holders by
-     * (Tetzimoc, Primal Death's prey counters). Harmful to their holder; placing one is removal.
+     * (Tetzimoc, Primal Death's prey counters, Corrosion's rust counters). Harmful to their holder; placing one is removal.
      */
-    val MARKED_FOR_REMOVAL_COUNTERS: Set<CounterType> = setOf(CounterType.PREY)
+    val MARKED_FOR_REMOVAL_COUNTERS: Set<CounterType> = setOf(CounterType.PREY, CounterType.RUST)
 
     // "That player reveals … until …, then puts them into their graveyard" off a combat-damage
     // trigger (Mirko Vosk, Mind Drinker): the player the trigger names is the one hit, as

@@ -1,5 +1,10 @@
 package com.wingedsheep.ai.audit
 
+import com.wingedsheep.sdk.scripting.effects.ZonePlacement
+import com.wingedsheep.sdk.scripting.effects.TapUntapCollectionEffect
+import com.wingedsheep.sdk.scripting.effects.GatedEffect
+import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
+import com.wingedsheep.sdk.scripting.effects.PerformPhasingEffect
 import com.wingedsheep.ai.engine.knowledge.AmountSign
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.SelfAnimation
@@ -906,7 +911,8 @@ object AiReadingAudit {
                 // "Remove all gold counters from all creatures" as Aurification leaves, "remove all flood
                 // counters from them" (Quicksilver Fountain): the card clearing its own markers.
                 (it is RemoveCountersEffect && it.counterType in ownMarkers) ||
-                    (it is RemoveAllCountersOfTypeEffect && it.counterType in ownMarkers) ||
+                    (it is RemoveAllCountersOfTypeEffect &&
+                        (it.counterType in ownMarkers || it.counterType in CardIntentAnalyzer.MARKED_FOR_REMOVAL_COUNTERS)) ||
                     (oneSlot && noIntent(it)) || (needsNoIntent(it) && (ownSide || it !is ForceSacrificeEffect)) ||
                     countsOnAPlayerSlot(it, playerSlots) ||
                     (ownTargets && it is TapUntapEffect && !it.tap && it.target is EffectTarget.ContextTarget) ||
@@ -1256,6 +1262,14 @@ object AiReadingAudit {
         else -> false
     }
 
+    private fun phasesOutEveryBoard(effect: Effect): Boolean {
+        val leaves = EffectWalker.payoffLeaves(effect)
+        return leaves.any { it is PhaseOutEffect } && leaves.all { leaf ->
+            (leaf as? GatherCardsEffect)?.let { (it.source as? CardSource.BattlefieldMatching)?.player == Player.Each }
+                ?: ((leaf as? PhaseOutEffect)?.collectionName != null)
+        }
+    }
+
     private fun needsNoIntent(leaf: Effect): Boolean {
         // "Shuffle your library" on its own (Madblind Mountain, the Shadowmoor "-blind" lands) only
         // randomizes the controller's own draws — no target, nothing to answer, nothing to hold.
@@ -1277,6 +1291,18 @@ object AiReadingAudit {
         // designation on the game, not on anyone. Its payoff is the daybound faces that turn and the
         // day/night triggers that fire, which the simulation sees on the board; nothing to aim.
         if (leaf is SetDayNightEffect) return true
+        // "All phased-out creatures phase in and all creatures with phasing phase out" (Time and
+        // Tide): nothing to aim, and whose board gains is the one the simulation sees after it.
+        if (leaf is PerformPhasingEffect) return true
+        // "That player chooses artifact, creature, land, or non-Aura enchantment. All nontoken
+        // permanents of that type phase out" (Teferi's Realm): every branch empties every board alike.
+        if (leaf is ChooseActionEffect && leaf.choices.isNotEmpty() && leaf.choices.all { phasesOutEveryBoard(it.effect) }) return true
+        // "That player may pay {2} for each creature chosen this way. If the player does, untap those
+        // creatures" (Dream Tides, Magnetic Mountain): the way out each player has of the card's lock,
+        // which is what the card is for. Nothing to aim, and their own mana to weigh.
+        if (leaf is GatedEffect && leaf.decisionMaker == EffectTarget.PlayerRef(Player.TriggeringPlayer) && leaf.otherwise == null &&
+            EffectWalker.payoffLeaves(leaf.then).let { then -> then.isNotEmpty() && then.all { it is TapUntapCollectionEffect && !it.tap } }
+        ) return true
         // A land taking on a basic land type itself (Multiversal Passage): its payoff is the mana
         // ability it then has. Retyping a target or our other lands is exempted in [intent].
         if (leaf is SetLandTypeEffect && leaf.target == EffectTarget.Self) return true
@@ -1888,6 +1914,20 @@ object AiReadingAudit {
      */
     private fun noIntentPipeline(label: String, stages: List<Effect>): Boolean {
         if (label in NO_INTENT_PIPELINES) return true
+        // A target player's own graveyard card put back on top of their library (Guiding Spirit): our
+        // redraw or their dead draw. Which side it is aimed at is the polarity check's, and nothing is answered.
+        if (label == "Pipeline(graveyard→library)") {
+            val gathers = stages.filterIsInstance<GatherCardsEffect>().map { it.source }
+            val moves = stages.filterIsInstance<MoveCollectionEffect>().map { it.destination as? CardDestination.ToZone }
+            if (gathers.isNotEmpty() && moves.isNotEmpty() && gathers.all { from ->
+                    from is CardSource.FromZone && moves.all { it?.player == from.player && it.placement == ZonePlacement.Top }
+                }) return true
+        }
+        // A player's own tapped permanents gathered to be paid for and untapped (Dream Tides): what
+        // is done with them is the gate's reading, in [needsNoIntent].
+        if (label == "Pipeline(ControlledPermanents→?)" && stages.filterIsInstance<GatherCardsEffect>().all {
+                (it.source as? CardSource.ControlledPermanents)?.player == Player.TriggeringPlayer
+            } && stages.none { it is MoveCollectionEffect }) return true
         // "Each player returns each creature card from their graveyard to the battlefield" (Twilight's
         // Call, Pyrrhic Revival): every graveyard put back under its owners' control is a symmetric
         // swing, not a recursion of ours ([CardIntentAnalyzer]'s regrowth reading leaves it out, as it

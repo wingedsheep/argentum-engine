@@ -139,10 +139,12 @@ class ManaAbilityEnumerator(
                 cardComponent, projected, entityId, ability = null
             )
 
+            // "Activated abilities with {T} in their costs can't be activated" (Katabatic Winds).
+            val tapAbilitiesPrevented by lazy(LazyThreadSafetyMode.NONE) {
+                context.castPermissionUtils.isActivationPrevented(state, entityId, abilityIsManaAbility = true, hasTapSymbol = true)
+            }
             for (ability in manaAbilities) {
-                if (ability.cost.hasTapCost() && context.castPermissionUtils.isActivationPrevented(
-                        state, entityId, abilityIsManaAbility = true, hasTapSymbol = true
-                    )) continue
+                if (ability.cost.hasTapCost() && tapAbilitiesPrevented) continue
                 // Kang the Conqueror's turn-scoped power-up lockout says "power-up abilities can't
                 // be activated", with no carve-out for mana abilities. No printed power-up ability
                 // is a mana ability today; the guard is here so a future one can't be offered as a

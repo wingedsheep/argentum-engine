@@ -1,6 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.arn.cards
 
-import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
@@ -23,7 +23,7 @@ import com.wingedsheep.sdk.core.Step
  * Composition:
  *  - Each upkeep adds a wind counter (passive [CounterType.WIND]), then the pay-or-sacrifice is an
  *    `Effects.MayPay` (Gate.MayPay): pay {G} per wind counter (a colored dynamic mana cost via
- *    `Effects.PayDynamicMana(..., color = GREEN)`) → deal damage; decline → sacrifice.
+ *    `Effects.PayDynamicMana(..., costPerUnit = {G})`) → deal damage; decline → sacrifice.
  *  - Both the cost amount and the damage scale off `DynamicAmounts.countersOnSelf(WIND)`, evaluated
  *    after the counter is added so they see the incremented total (CR 608.2c sequencing).
  *  - The damage hits each creature (`ForEachInGroup(AllCreatures, …)`) and each player.
@@ -50,7 +50,7 @@ val Cyclone = card("Cyclone") {
 
         effect = Effects.AddCounters(CounterType.WIND, 1, EffectTarget.Self) then
             Effects.MayPay(
-                cost = Effects.PayDynamicMana(windCount, color = Color.GREEN),
+                cost = Effects.PayDynamicMana(windCount, costPerUnit = ManaCost.parse("{G}")),
                 then = dealDamageToAll,
                 otherwise = Effects.SacrificeTarget(EffectTarget.Self)
             )

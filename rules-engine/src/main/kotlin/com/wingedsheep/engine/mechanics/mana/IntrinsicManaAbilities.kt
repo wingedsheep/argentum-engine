@@ -51,11 +51,11 @@ object IntrinsicManaAbilities {
         val mana = ability.effect as? AddManaEffect ?: return true
         if (ability.cost != AbilityCost.Tap || !projected.hasType(entityId, "LAND")) return true
         // A newly gained subtype can give a second copy of a genuine printed ability
-        // (Urborg plus Blanket of Night, CR 113.2c). Deduplicate only a printed land type.
+        // (Urborg plus Blanket of Night, CR 113.2c). Deduplicate only a printed land type — also
+        // when a text change has since reworded it: the spelled-out ability is the type's own.
         val printed = projected.getBaseState().getEntity(entityId)?.get<CardComponent>()?.typeLine ?: return true
         return !printed.isLand || printed.subtypes.none { subtype ->
-            SUBTYPE_TO_COLOR[subtype.value] == mana.color && projected.hasSubtype(entityId, subtype.value) &&
-                mana == AddManaEffect(mana.color)
+            SUBTYPE_TO_COLOR[subtype.value] == mana.color && mana == AddManaEffect(mana.color)
         }
     }
 

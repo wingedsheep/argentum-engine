@@ -1758,7 +1758,8 @@ data class PlayersCantCastSpells(
  *
  * @property affected Who is forbidden, relative to the source's controller.
  * @property permanentFilter Which permanents' abilities are forbidden (matched against the source).
- * @property condition Optional timing/state gate, evaluated in the controller's context; null = always.
+ * @property condition Optional timing/state gate, evaluated in the controller's context unless
+ *   [conditionFromActivator] is set; null = always.
  * @property abilities Which kinds of activated ability are forbidden.
  * @property anyZone When true, abilities of cards outside the battlefield are forbidden too.
  */
@@ -1774,12 +1775,7 @@ data class PlayersCantActivateAbilities(
     val conditionFromActivator: Boolean = false
 ) : StaticAbility {
     override val description: String = buildString {
-        if (conditionFromActivator && condition is IsNotYourTurn && affected == Player.Each &&
-            permanentFilter == GameObjectFilter.Any && abilities == ActivatedAbilityScope.ALL && anyZone) {
-            append("Players can activate abilities only during their own turns")
-            return@buildString
-        }
-        when (condition) {
+        if (!conditionFromActivator) when (condition) {
             is IsYourTurn -> append("During your turn, ")
             is IsNotYourTurn -> append("During your opponents' turns, ")
             else -> {}
@@ -1797,7 +1793,9 @@ data class PlayersCantActivateAbilities(
             }
         )
         when (condition) {
-            is IsYourTurn, is IsNotYourTurn, null -> {}
+            is IsYourTurn -> if (conditionFromActivator) append(" during their own turns")
+            is IsNotYourTurn -> if (conditionFromActivator) append(" except during their own turns")
+            null -> {}
             else -> append(" ${condition.description}")
         }
     }

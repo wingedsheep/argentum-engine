@@ -162,7 +162,7 @@ internal class BlockPhaseManager(
             }
         }
         val taxes = state.sharedTurnTeam(blockingPlayer).mapNotNull { member ->
-            val owned = blockers.keys.filterTo(mutableSetOf()) { projected.getController(it) == member }
+            val owned = blockers.filterKeys { projected.getController(it) == member }
             CombatTaxes.blockTax(state, cardRegistry, owned, projected, predicateEvaluator = predicateEvaluator)
                 .takeIf { it > 0 || member in lifeTaxes }?.let { member to it }
         }.toMap()
@@ -667,15 +667,15 @@ internal class BlockPhaseManager(
         fun score(blocks: Map<EntityId, List<EntityId>>) = demands.count { obeyed(it, blocks) }
         // Costs are never compulsory to satisfy a requirement. Voluntary taxed blocks are still
         // validated normally; the hypothetical maximum uses only cost-free blockers.
+        val taxes = CombatTaxes.blockTaxes(state, cardRegistry, state.projectedState, predicateEvaluator)
         val candidates = removeImpossibleBlockEdges(state, potential.filter { blocker ->
-            CombatTaxes.blockTax(state, cardRegistry, setOf(blocker), state.projectedState,
-                predicateEvaluator = predicateEvaluator) == 0
+            CombatTaxes.blockTax(state, cardRegistry, mapOf(blocker to emptyList()), state.projectedState,
+                predicateEvaluator, taxes) == 0
         }.associateWith { blocker ->
             attackers.filter { attacker ->
+                val block = mapOf(blocker to listOf(attacker))
                 validateBlocker(state, blockingPlayer, blocker, listOf(attacker)) == null &&
-                    CombatTaxes.blockLifePayments(
-                        state, cardRegistry, mapOf(blocker to listOf(attacker)), predicateEvaluator
-                    ).isEmpty()
+                    taxes.mana(block) == 0 && taxes.life(block).isEmpty()
             }
         }.filterValues { it.isNotEmpty() })
         val capacities = candidates.keys.associateWith(rules::maxBlocks)

@@ -3237,17 +3237,17 @@ object Effects {
     ): Effect = AddColorlessManaEffect(amount, restriction, riders, expiry)
 
     /**
-     * Pay a dynamically-computed amount of generic mana at resolution, optionally from a player
-     * other than the controller. The dynamic twin of a flat [PayManaCostEffect]; the building block
+     * Pay [costPerUnit] ({1}, so generic mana, by default) a dynamically-computed number of times at
+     * resolution, in one payment, optionally from a player other than the controller. The dynamic twin of a flat [PayManaCostEffect]; the building block
      * for "pay {N} for each X" templating (e.g. `PayDynamicMana(DynamicAmount.Multiply(
      * DynamicAmount.VariableReference("chosen_count"), 4), Player.TriggeringPlayer)`).
      */
     fun PayDynamicMana(
         amount: DynamicAmount,
         payer: Player = Player.You,
-        color: com.wingedsheep.sdk.core.Color? = null
+        costPerUnit: ManaCost = com.wingedsheep.sdk.scripting.effects.PayDynamicManaCostEffect.GENERIC_UNIT
     ): Effect =
-        com.wingedsheep.sdk.scripting.effects.PayDynamicManaCostEffect(amount, payer, color)
+        com.wingedsheep.sdk.scripting.effects.PayDynamicManaCostEffect(amount, payer, costPerUnit)
 
     /**
      * "Pay [cost] up to [upTo] times" (or "any number of times" when [upTo] is null) — a
@@ -5130,8 +5130,7 @@ object Effects {
     /**
      * Create a delayed triggered ability (CR 603.7) — at the next [step] ("at the beginning of the
      * next end step, …") or on a [trigger] event (optionally [watchedTarget]-scoped), until [expiry].
-     * Use [carry] to let the delayed ability remember cards in pipeline collections. The raw
-     * [carryCollections] parameter also supports named collections created outside a pipeline.
+     * Use [carry] to let the delayed ability remember cards in pipeline collections.
      * See [com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect] for every field.
      */
     fun CreateDelayedTrigger(
@@ -5148,13 +5147,12 @@ object Effects {
         targetRequirement: TargetRequirement? = null,
         additionalTargetRequirements: List<TargetRequirement> = emptyList(),
         fireOnPlayer: EffectTarget? = null,
-        carryCollections: List<String> = emptyList(),
-        stopCost: com.wingedsheep.sdk.scripting.effects.DelayedTriggerStopCost? = null,
-        carry: List<CollectionSlot> = emptyList()
+        carry: List<CollectionSlot> = emptyList(),
+        stopCost: com.wingedsheep.sdk.scripting.effects.DelayedTriggerStopCost? = null
     ): Effect = com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect(
         step, effect, trigger, watchedTarget, watchedRecipient, expiry, fireOnce, repeatAtEachMatchingStep,
         timing, stepScope, targetRequirement, additionalTargetRequirements, fireOnPlayer,
-        carryCollections + carry.map { it.key }, stopCost
+        carry.map { it.key }, stopCost
     )
 
     /**
@@ -5172,7 +5170,6 @@ object Effects {
         timing: com.wingedsheep.sdk.scripting.effects.DelayedTriggerTiming = com.wingedsheep.sdk.scripting.effects.DelayedTriggerTiming.CURRENT_TURN_OR_LATER,
         stepScope: com.wingedsheep.sdk.scripting.effects.DelayedTriggerStepScope = com.wingedsheep.sdk.scripting.effects.DelayedTriggerStepScope.STEP,
         fireOnPlayer: EffectTarget? = null,
-        carryCollections: List<String> = emptyList(),
         carry: List<CollectionSlot> = emptyList(),
         body: TargetedEffectBuilder.() -> Unit
     ): Effect {
@@ -5181,7 +5178,7 @@ object Effects {
         return com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect(
             step, built.requireEffect("A delayed trigger"), trigger, watchedTarget, watchedRecipient, expiry,
             fireOnce, repeatAtEachMatchingStep, timing, stepScope, requirements.firstOrNull(), requirements.drop(1),
-            fireOnPlayer, carryCollections + carry.map { it.key }
+            fireOnPlayer, carry.map { it.key }
         )
     }
 
@@ -6684,9 +6681,9 @@ object Effects {
     fun PhaseOutCollection(collection: CollectionSlot, cantPhaseIn: Duration? = null): Effect =
         com.wingedsheep.sdk.scripting.effects.PhaseOutEffect(cantPhaseIn = cantPhaseIn, collectionName = collection.key)
 
-    /** Perform both halves of the phasing event for all permanents of this type. */
-    fun PerformPhasing(cardType: com.wingedsheep.sdk.core.CardType): Effect =
-        com.wingedsheep.sdk.scripting.effects.PerformPhasingEffect(cardType)
+    /** Perform both halves of the phasing event for all permanents matching [filter]. */
+    fun PerformPhasing(filter: GameObjectFilter): Effect =
+        com.wingedsheep.sdk.scripting.effects.PerformPhasingEffect(filter)
 
     /**
      * Phase a target permanent out indefinitely, linked to the effect's source — it stays phased
@@ -6711,13 +6708,13 @@ object Effects {
     // Combat Restriction & Designation Effects
     // =========================================================================
 
-    /** Apply one or more global restrictions for consecutive turns beginning this turn. */
-    fun RestrictActions(
-        vararg restrictions: com.wingedsheep.sdk.scripting.effects.TurnRestriction,
-        turns: Int = 1
-    ): Effect = com.wingedsheep.sdk.scripting.effects.RestrictActionsEffect(restrictions.toSet(), turns)
+    /** Players and permanents can't be the targets of these [kinds] of spells and abilities for [duration]. */
+    fun ProhibitTargeting(
+        vararg kinds: com.wingedsheep.sdk.scripting.effects.TargetingKind,
+        duration: Duration = Duration.EndOfTurn
+    ): Effect = com.wingedsheep.sdk.scripting.effects.ProhibitTargetingEffect(kinds.toSet(), duration)
 
-    /** All creatures matching a filter can't attack this turn. */
+    /** All creatures matching a filter can't attack for [duration]. */
     fun CantAttackGroup(filter: GroupFilter, duration: Duration = Duration.EndOfTurn): Effect =
         CantAttackGroupEffect(filter, duration)
 

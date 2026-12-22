@@ -26,5 +26,23 @@ class CityOfSolitudeScenarioTest : ScenarioTestBase() {
                 } shouldBe (active == 2)
             }
         }
+
+        test("a player can't cast or cycle on another player's turn") {
+            for (active in listOf(1, 2)) {
+                val game = scenario().withPlayers()
+                    .withCardOnBattlefield(1, "City of Solitude")
+                    .withLandsOnBattlefield(2, "Mountain", 3)
+                    .withCardInHand(2, "Lightning Bolt")
+                    .withCardInHand(2, "Forgotten Cave")
+                    .withCardInLibrary(2, "Mountain")
+                    .withActivePlayer(active)
+                    .withPriorityPlayer(2)
+                    .build()
+                val mine = active == 2
+                (game.cycleCard(2, "Forgotten Cave").error == null) shouldBe mine
+                if (mine) game.resolveStack()
+                (game.castSpellTargetingPlayer(2, "Lightning Bolt", 1).error == null) shouldBe mine
+            }
+        }
     }
 }

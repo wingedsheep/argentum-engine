@@ -3,7 +3,9 @@ package com.wingedsheep.mtg.sets.definitions.vis.cards
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.effects.TurnRestriction
+import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.effects.TargetingKind
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 
 val PeaceTalks = card("Peace Talks") {
     manaCost = "{1}{W}"
@@ -13,12 +15,12 @@ val PeaceTalks = card("Peace Talks") {
         "of spells or activated abilities."
 
     spell {
-        effect = Effects.RestrictActions(
-            TurnRestriction.ATTACK,
-            TurnRestriction.SPELL_TARGETS,
-            TurnRestriction.ACTIVATED_ABILITY_TARGETS,
-            turns = 2
-        )
+        effect = Effects.CantAttackGroup(GroupFilter.AllCreatures, Duration.EndOfNextTurn) then
+            Effects.ProhibitTargeting(
+                TargetingKind.SPELLS,
+                TargetingKind.ACTIVATED_ABILITIES,
+                duration = Duration.EndOfNextTurn
+            )
     }
 
     metadata {

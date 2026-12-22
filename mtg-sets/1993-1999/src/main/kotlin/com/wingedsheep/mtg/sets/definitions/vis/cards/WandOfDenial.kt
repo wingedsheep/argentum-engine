@@ -25,7 +25,8 @@ val WandOfDenial = card("Wand of Denial") {
                 run(Effects.MayPay(
                     cost = Effects.PayLife(2),
                     then = Effects.Move(top.asTarget, Zone.GRAVEYARD, fromZone = Zone.LIBRARY),
-                    descriptionOverride = "Pay 2 life to put this card into its owner's graveyard?"
+                    descriptionOverride = "Pay 2 life to put this card into its owner's graveyard?",
+                    subject = top.asTarget
                 ))
             }
         }

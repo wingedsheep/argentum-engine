@@ -508,8 +508,7 @@ class CombatContinuationResumer(
             SerializableModification.PreventNextDamageInstanceFromSource(
                 damageSourceId = chosenSourceId,
                 halveRoundedDown = continuation.halvePreventedDamage,
-                onPrevented = continuation.onPrevented,
-                reactionSourceFilter = continuation.reactionSourceFilter
+                onPrevented = continuation.onPrevented
             )
         } else if (continuation.amount == null) {
             // Prevent all damage from the chosen source for the rest of the turn (Samite Ministration)

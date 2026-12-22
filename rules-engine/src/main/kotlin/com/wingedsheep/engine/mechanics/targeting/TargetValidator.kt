@@ -469,7 +469,7 @@ class TargetValidator(
         namedTargets: Map<String, ChosenTarget> = emptyMap()
     ): String? {
         if ((target is ChosenTarget.Player || target is ChosenTarget.Permanent) &&
-            UntargetableByRules.turnRestriction(state, targetingSourceType)) {
+            UntargetableByRules.targetingProhibited(state, targetingSourceType, sourceId)) {
             return "This action can't target players or permanents this turn"
         }
         // A separately-chosen player target (target index 0 for "target player's graveyard"

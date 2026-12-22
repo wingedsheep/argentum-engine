@@ -3,6 +3,7 @@ package com.wingedsheep.engine.handlers.effects.permanent.phasing
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
@@ -24,7 +25,9 @@ class PerformPhasingExecutor(
     ): EffectResult {
         val events = mutableListOf<GameEvent>()
         val locked = PhaseInLocks.locked(state, cardRegistry, predicateEvaluator)
-        val result = Phasing.changeStatus(state, type = effect.cardType, locked = locked, events = events)
+        val result = Phasing.changeStatus(state, locked = locked, events = events) { current, id ->
+            predicateEvaluator.matches(current, state.projectedState, id, effect.filter, PredicateContext.fromEffectContext(context))
+        }
         return EffectResult.success(result, events)
     }
 }

@@ -53,7 +53,7 @@ class TargetEnumerationUtils(
         spellSubtypes: Set<String>? = null
     ): List<EntityId> {
         val all = findCandidateTargets(state, playerId, requirement, sourceId, targetingSourceType)
-        val candidates = if (UntargetableByRules.turnRestriction(state, targetingSourceType)) {
+        val candidates = if (UntargetableByRules.targetingProhibited(state, targetingSourceType, sourceId)) {
             all.filterNot { it in state.turnOrder || it in state.getBattlefield() }
         } else all
         // CantBeTargetedBy: keyed on the source and this requirement, so computed once.

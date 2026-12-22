@@ -623,6 +623,7 @@ Families:
 - `Duration.DuringAffectedPlayersNextTurn` — Effect applies only **during** the affected player's next turn — "each opponent can't cast instant or sorcery spells during that player's next turn" (Sphinx's Decree, Azor, the Lawbringer).
 - `Duration.EndOfAffectedControllersNextTurn` — Effect lasts until the end of the affected entity's controller's next turn — "that creature can't attack during its controller's next turn" (Wall of Dust).
 - `Duration.EndOfCombat` — Effect lasts until end of combat.
+- `Duration.EndOfNextTurn` — "This turn and next turn" (Peace Talks): ends at the cleanup of the next turn anyone takes, extra turns included.
 - `Duration.EndOfTurn` — Effect lasts until end of turn.
 - `Duration.EndOfYourNextTurn` — Effect lasts through the *whole* of your next turn, ending during that turn's cleanup step (CR 514.2, the same moment an "until end of turn" effect ends) — "until the end of your next turn".
 - `Duration.EndOfYourNextUpkeep` — Effect lasts until the end of your next upkeep step — it outlives the upkeep it was created in (and every other player's turn) and ends as your following upkeep step ends, so it is still in force w…
@@ -775,7 +776,7 @@ Families:
 - `CanAttackDespiteDefenderThisTurnEffect(target: EffectTarget)` — Let a creature attack this turn as though it didn't have defender.
 - `CantActivateLoyaltyAbilitiesEffect(target: EffectTarget, duration: Duration)` — Target player can't activate planeswalkers' loyalty abilities for the specified duration.
 - `CantAttackEffect(target: EffectTarget, duration: Duration)` — Target creature can't attack this turn.
-- `CantAttackGroupEffect(filter: GroupFilter, duration: Duration)` — All creatures matching a filter can't attack this turn.
+- `CantAttackGroupEffect(filter: GroupFilter, duration: Duration)` — All creatures matching a filter can't attack for duration.
 - `CantBeBlockedGroupEffect(filter: GroupFilter, duration: Duration)` — All creatures matching a filter can't be blocked this turn.
 - `CantBeRegeneratedEffect(target: EffectTarget)` — Mark target as unable to regenerate.
 - `CantBlockEffect(target: EffectTarget, duration: Duration, attacker: EffectTarget?)` — Target creature can't block this turn — either at all, or only attacker.
@@ -1026,13 +1027,13 @@ Families:
 - `PayAnyAmountOfLifeAsEntersEffect(maxAmount: DynamicAmount)` — "Pay any amount of life" up to maxAmount, as a permanent enters — Nameless Race.
 - `PayCountersEffect(counterType: CounterType, player: Player, storeAmountAs: String)` — A player pays any amount of counterType counters they currently have (0..their current total) — CR 107.14's "pay {E}" generalized to a player-chosen amount rather than a fixed one, and to any playe…
 - `PayDynamicLifeEffect(amount: DynamicAmount, payer: Player)` — Pay life equal to a DynamicAmount, evaluated at payment/resolution time (e.g. "pay life equal to its power").
-- `PayDynamicManaCostEffect(amount: DynamicAmount, payer: Player, color: Color?, costPerUnit: ManaCost?)` — Non-optional payment of a *dynamically computed* amount of generic mana during resolution — the dynamic, payer-parametric twin of PayManaCostEffect.
+- `PayDynamicManaCostEffect(amount: DynamicAmount, payer: Player, costPerUnit: ManaCost)` — Non-optional payment of costPerUnit a *dynamically computed* number of times during resolution — the dynamic, payer-parametric twin of PayManaCostEffect.
 - `PayExactCountersEffect(counterType: CounterType, amount: DynamicAmount, player: Player)` — Pay an exact number of player counters, evaluated from the resolving effect's context.
 - `PayLifeEffect(amount: Int)` — Pay life cost effect.
 - `PayManaCostEffect(cost: ManaCost, waterbend: Boolean)` — Non-optional mana payment during resolution.
 - `PayManaCostRepeatedlyEffect(cost: ManaCost, maxTimes: Int?, storeCountAs: String)` — "Pay cost up to maxTimes times" / "…any number of times" — a **repeatable** optional mana payment made during resolution, whose payoff scales with *how many times* it was paid (Hawkeye, Master Mark…
 - `PayOrSufferEffect(cost: PayCost, suffer: Effect, player: EffectTarget, consequenceDescription: String?, onPaid: Effect?, keyword: Keyword?)` — Generic "unless" effect for punisher mechanics.
-- `PerformPhasingEffect(cardType: CardType)` — Apply the simultaneous phasing event to a whole permanent type.
+- `PerformPhasingEffect(filter: GameObjectFilter)` — Apply the simultaneous phasing event to every permanent matching filter, whoever controls it: phased-out ones phase in, and those with phasing phase out.
 - `PhaseInLinkedToSourceEffect` — Phase in every permanent that was phased out "until source leaves" by the effect's source (matched on the stored source link).
 - `PhaseOutEffect(target: EffectTarget, cantPhaseIn: Duration?, collectionName: String?)` — Phase out the target permanent (and anything attached to it).
 - `PhaseOutUntilLeavesEffect(target: EffectTarget, tapOnPhaseIn: Boolean)` — Phase a target permanent out **indefinitely**, linked to the effect's source: it stays phased out (it does not phase in at its controller's untap step) until the source leaves the battlefield, at w…
@@ -1043,6 +1044,7 @@ Families:
 - `PreventDamageEffect(target: EffectTarget, recipientGroup: GameObjectFilter?, recipientGroupIncludesController: Boolean, amount: DynamicAmount?, scope: PreventionScope, direction: PreventionDirection, sourceFilter: PreventionSourceFilter, onPrevented: Effect?, gainLifeFromColors: Set<Color>, duration: Duration, preventDamage: Boolean, nextInstanceOnly: Boolean, halvePreventedDamage: Boolean, gainLifeFromPrevented: Boolean, toPlayersOnly: Boolean, dividedAmongTargets: Boolean)` — Unified damage prevention effect.
 - `PreventLandPlaysThisTurnEffect(target: EffectTarget)` — Prevent the target player from playing lands for the rest of this turn — a turn-long lock, so extra land drops (Fastbond, Azusa, a later Explore) don't get around it.
 - `PreventNextDamageLeavingAmountEffect(amountToLeave: DynamicAmount, target: EffectTarget, eligibleSource: GameObjectFilter, scope: PreventionScope, duration: Duration)` — A single-instance prevention shield that leaves up to amountToLeave damage unprevented.
+- `ProhibitTargetingEffect(kinds: Set<TargetingKind>, duration: Duration)` — Players and permanents can't be the targets of the named kinds for duration (Peace Talks).
 - `ProliferateEffect(target: EffectTarget?, storeAs: String?)` — Give one additional counter of each kind already there to any number of permanents and/or players.
 - `ProvokeEffect(target: EffectTarget)` — Provoke effect: untap target creature and force it to block the source creature if able.
 - `PutOnLibraryPositionOfChoiceEffect(target: EffectTarget, positions: List<LibraryChoicePosition>)` — The target's owner puts it into their library at one of the offered positions.
@@ -1078,7 +1080,6 @@ Families:
 - `ReplaceNextDrawWithEffect(replacementEffect: Effect, player: EffectTarget, span: DrawReplacementSpan)` — Generic draw-replacement effect for the "Words of" cycle.
 - `ReselectTargetRandomlyEffect` — Reselect the target of the triggering spell or ability at random.
 - `RestartGameEffect(exempt: String?, afterRestart: Effect?)` — Restart the game (CR 727).
-- `RestrictActionsEffect(restrictions: Set<TurnRestriction>, turns: Int)` — A global rule for consecutive turns, starting with this one.
 - `RetainUnspentManaEffect(colors: Set<Color>)` — "Until end of turn, you don't lose unspent colors mana as steps and phases end." The colour-filtered, single-player, turn-scoped counterpart of the permanent-static com.wingedsheep.sdk.scripting.Pr…
 - `ReturnCreaturesPutInGraveyardThisTurnEffect(player: Player)` — Return to owner's hand all creature cards in a player's graveyard that were put there from anywhere this turn.
 - `ReturnNotedExileTappedWithAurasEffect` — Return the noted exiled creature (the principal of the source's com.wingedsheep.engine.state.components.battlefield.NotedExileComponent) to the battlefield **tapped under its owner's control** with…
@@ -1576,7 +1577,7 @@ Families:
 ## PreventionSourceFilter
 
 - `PreventionSourceFilter.AnySource` — Any damage source.
-- `PreventionSourceFilter.Chosen(eligible: GameObjectFilter, reactTo: GameObjectFilter?)` — The controller chooses one damage source at resolution among permanents and spells matching eligible — "a source of your choice" (Samite Ministration), "an artifact source of your choice" (Circle o…
+- `PreventionSourceFilter.Chosen(eligible: GameObjectFilter)` — The controller chooses one damage source at resolution among permanents and spells matching eligible — "a source of your choice" (Samite Ministration), "an artifact source of your choice" (Circle o…
 - `PreventionSourceFilter.Matching(filter: GameObjectFilter)` — Only damage from sources matching filter, evaluated against projected state whenever damage would be dealt — "by creatures" (Ethereal Haze), "by attacking creatures" (Heavy Fog), "by non-Soldier cr…
 - `PreventionSourceFilter.Specific(source: EffectTarget)` — Only damage dealt by the one object source names, bound to that object's id at resolution — so it is the *object* that is covered (CR 400.7: once it changes zones it is a new object the shield neve…
 - `PreventionSourceFilter.TargetingRecipient` — Only damage that a spell or ability targeting the recipient would cause a source to deal — "If a spell or ability that targets that creature would cause a source to deal damage to that creature thi…
@@ -1891,7 +1892,7 @@ Families:
 - `AssignUnblockedCombatDamageToDefendingCreature(filter: GroupFilter)` — If this creature is unblocked, its controller may have it assign all its combat damage to one creature the defending player controls instead of to the player, planeswalker or battle it is attacking.
 - `AttackTax(amountPerAttacker: DynamicAmount, condition: Condition?, coversPlaneswalkers: Boolean, manaPerAttacker: ManaCost)` — Creatures can't attack you unless their controller pays a mana tax (generic, coloured or Phyrexian) for each attacking creature.
 - `AttackerCountLimit(maxAttackers: Int, defenders: GroupFilter?, defendingPlayers: Player?)` — Cap on how many creatures may attack in a single combat.
-- `BlockTax(amountPerBlocker: DynamicAmount, condition: Condition?, lifePerBlocker: Int)` — Creatures can't block unless their controller pays generic mana for each blocking creature.
+- `BlockTax(amountPerBlocker: DynamicAmount, condition: Condition?, lifePerBlocker: Int, attackers: GroupFilter?)` — Creatures can't block unless their controller pays generic mana for each blocking creature.
 - `BlockerCountLimit(maxBlockers: Int)` — Global cap on how many creatures may block in a single combat (Dueling Grounds — "No more than one creature can block each combat").
 - `CanAttackAsThoughHasty(filter: GroupFilter)` — Creatures matching filter can attack as though they had haste.
 - `CanAttackDespiteDefender(condition: Condition?, filter: GroupFilter)` — Creatures matching filter can attack as though they didn't have defender, as long as condition holds (always, when it is null).

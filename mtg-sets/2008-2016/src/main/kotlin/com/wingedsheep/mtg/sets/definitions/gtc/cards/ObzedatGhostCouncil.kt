@@ -67,7 +67,7 @@ val ObzedatGhostCouncil = card("Obzedat, Ghost Council") {
                             run(Effects.GrantKeyword(Keyword.HASTE, returned.asTarget, Duration.Permanent))
                         }
                     },
-                    carryCollections = listOf(exiled.key)
+                    carry = listOf(exiled)
                 ))
             },
             sourceRequiredZone = Zone.BATTLEFIELD,

@@ -1,0 +1,1 @@
+- #5349 The AI can return X lands to cast Infernal Harvest, waits for a fight or a reason before flashing in an enchantment it would have to sacrifice, won't pay its last life to block through Heat Wave, and reads phasing out and Peace Talks as protection.

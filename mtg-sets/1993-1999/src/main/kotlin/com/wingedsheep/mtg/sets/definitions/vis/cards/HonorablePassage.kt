@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.vis.cards
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
@@ -22,11 +23,11 @@ val HonorablePassage = card("Honorable Passage") {
         val recipient = target(Targets.Any)
         effect = Effects.PreventDamage(
             target = recipient,
-            sources = PreventionSourceFilter.Chosen(reactTo = GameObjectFilter.Any.withColor(Color.RED)),
+            sources = PreventionSourceFilter.Chosen(),
             nextInstanceOnly = true,
-            onPrevented = Effects.DealDamage(
-                DynamicAmounts.preventedDamage(),
-                EffectTarget.ControllerOfDamageSource
+            onPrevented = Effects.If(
+                Conditions.EntityMatches(EffectTarget.DamageSource, GameObjectFilter.Any.withColor(Color.RED)),
+                Effects.DealDamage(DynamicAmounts.preventedDamage(), EffectTarget.ControllerOfDamageSource)
             )
         )
     }

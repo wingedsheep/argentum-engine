@@ -1538,6 +1538,7 @@ object CardLinter {
         "RevealedAsCost",
         "LibraryTop",
         "LinkedExiledCard",
+        "DamageSource",
     )
 
     /** Records this node's dataflow accesses and target references (not its children). */

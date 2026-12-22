@@ -6,7 +6,6 @@ import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
-import com.wingedsheep.sdk.scripting.effects.PayDynamicManaCostEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -36,19 +35,13 @@ fun CardBuilder.cumulativeUpkeep(cost: ManaCost) {
         "Cumulative upkeep requires a positive generic or colored mana cost"
     }
     val age = DynamicAmounts.countersOn(EffectTarget.Self, CounterType.AGE)
-    val payment = when {
-        cost.symbols.all { it is ManaSymbol.Generic } -> Effects.PayDynamicMana(age * cost.cmc)
-        cost.symbols.all { it is ManaSymbol.Colored } && cost.colors.size == 1 ->
-            Effects.PayDynamicMana(age * cost.cmc, color = cost.colors.single())
-        else -> PayDynamicManaCostEffect(age, costPerUnit = cost)
-    }
     keywordSet.add(Keyword.CUMULATIVE_UPKEEP)
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
         interveningIf = Conditions.SourceInZone(Zone.BATTLEFIELD)
         effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
             Effects.MayPay(
-                cost = payment,
+                cost = Effects.PayDynamicMana(age, costPerUnit = cost),
                 then = Effects.Nothing,
                 otherwise = Effects.SacrificeTarget(EffectTarget.Self),
                 descriptionOverride = "Pay cumulative upkeep ($cost for each age counter), or sacrifice this permanent?",

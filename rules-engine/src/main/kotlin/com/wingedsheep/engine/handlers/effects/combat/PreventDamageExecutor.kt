@@ -442,7 +442,6 @@ class PreventDamageExecutor(
                 sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name },
                 nextInstanceOnly = effect.nextInstanceOnly,
                 onPrevented = effect.onPrevented,
-                reactionSourceFilter = (effect.sourceFilter as? PreventionSourceFilter.Chosen)?.reactTo,
                 halvePreventedDamage = effect.halvePreventedDamage,
                 combatOnly = effect.scope == PreventionScope.CombatOnly
             )

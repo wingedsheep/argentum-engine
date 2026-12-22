@@ -3505,6 +3505,7 @@ class ManaSolver private constructor(
         val manaStatics = ManaStaticsIndex.build(state, cardRegistry, conditionEvaluator)
         val runtimeGrants = runtimeGrantedManaAbilities(state)
         var total = TapPermanentsBonusMana()
+        val landsCounted = mutableSetOf<EntityId>()
 
         val gate = manaActivationGate(state, playerId)
         for (entityId in projected.getBattlefieldControlledBy(playerId)) {
@@ -3530,6 +3531,7 @@ class ManaSolver private constructor(
                 if (!nonManaAbilityCostIsPayable(state, playerId, entityId, cost)) continue
 
                 total += manaProducedByEffect(ability.effect)
+                total += manaFromSacrificedLands(state, playerId, ability, landsCounted)
             }
         }
 
@@ -3553,6 +3555,45 @@ class ManaSolver private constructor(
         }
 
         return total
+    }
+
+    /**
+     * What "Sacrifice a land: Add one mana of any type the sacrificed land could produce" (Squandered
+     * Resources) adds when used on every land [playerId] may still sacrifice: a tapped land pays for
+     * it as well as an untapped one. [counted] keeps a second such permanent from spending the same
+     * land twice. A land with several colors counts as the first of them, so the total is never
+     * overstated.
+     */
+    private fun manaFromSacrificedLands(
+        state: GameState,
+        playerId: EntityId,
+        ability: ActivatedAbility,
+        counted: MutableSet<EntityId>
+    ): TapPermanentsBonusMana {
+        val none = TapPermanentsBonusMana()
+        val effect = ability.effect as? AddManaOfChoiceEffect ?: return none
+        val colorSet = effect.colorSet as? ManaColorSet.SacrificedLand ?: return none
+        val sacrifice = (ability.cost as? AbilityCost.Atom)?.atom as? CostAtom.Sacrifice ?: return none
+        if (sacrifice.count != 1) return none
+        val amount = (effect.amount as? DynamicAmount.Fixed)?.amount ?: 1
+        val projected = state.projectedState
+        val context = PredicateContext(controllerId = playerId)
+        return projected.getBattlefieldControlledBy(playerId).fold(none) { total, land ->
+            if (land in counted || !predicateEvaluator.matches(state, projected, land, sacrifice.filter, context) ||
+                !com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canSacrificeForCost(state, land)
+            ) return@fold total
+            val color = LandManaColorInspector
+                .colorsLandCouldProduce(state, projected, land, cardRegistry, predicateEvaluator).firstOrNull()
+            val produced = when {
+                color != null -> TapPermanentsBonusMana(specificMana = mapOf(color to amount))
+                colorSet.includeColorless && LandManaColorInspector
+                    .landCouldProduceColorless(state, projected, land, cardRegistry, predicateEvaluator) ->
+                    TapPermanentsBonusMana(colorlessMana = amount)
+                else -> return@fold total
+            }
+            counted += land
+            total + produced
+        }
     }
 
     /**

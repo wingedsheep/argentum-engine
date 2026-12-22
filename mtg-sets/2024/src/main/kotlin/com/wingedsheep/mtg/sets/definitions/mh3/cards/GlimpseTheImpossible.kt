@@ -45,7 +45,7 @@ val GlimpseTheImpossible = card("Glimpse the Impossible") {
                     val milled = moveTracked(exiled, CardDestination.ToZone(Zone.GRAVEYARD))
                     run(Effects.CreateEldraziSpawn(milled.count))
                 },
-                carryCollections = listOf(exiled.key)
+                carry = listOf(exiled)
             ))
         }
     }

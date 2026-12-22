@@ -61,7 +61,7 @@ val AnimateDead = card("Animate Dead") {
                     watchedTarget = EffectTarget.Self,
                     fireOnce = true,
                     expiry = DelayedTriggerExpiry.Never,
-                    carryCollections = listOf(returned.key),
+                    carry = listOf(returned),
                     effect = Effects.SacrificeTarget(returned.asTarget, sacrificedByItsController = true)
                 )
             )

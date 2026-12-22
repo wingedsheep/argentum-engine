@@ -15,9 +15,9 @@ import kotlin.reflect.KClass
 /**
  * Executor for [PayDynamicManaCostEffect] — the dynamic, payer-parametric twin of
  * [PayManaCostExecutor]. It evaluates the effect's [PayDynamicManaCostEffect.amount] at resolution
- * to a count of generic mana, resolves [PayDynamicManaCostEffect.payer] to an actual player
+ * and multiplies [PayDynamicManaCostEffect.costPerUnit] by it, resolves [PayDynamicManaCostEffect.payer] to an actual player
  * (defaulting to the ability controller), then auto-taps that player's mana sources and deducts the
- * generic cost from their pool via the shared [payManaCostFromPool] core.
+ * cost from their pool via the shared [payManaCostFromPool] core.
  *
  * A computed amount of `<= 0` pays nothing and succeeds (the "you chose zero creatures" tail of a
  * "pay {N} for each X" composition). Insufficient mana is a recoverable error — paired with a
@@ -50,8 +50,6 @@ class PayDynamicManaCostExecutor(
 
     companion object {
         fun dynamicManaCost(amount: Int, effect: PayDynamicManaCostEffect): ManaCost =
-            effect.costPerUnit?.times(amount)
-                ?: effect.color?.let { ManaCost.parse("{${it.symbol}}".repeat(amount)) }
-                ?: ManaCost.parse("{$amount}")
+            effect.costPerUnit * amount
     }
 }

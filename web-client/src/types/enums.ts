@@ -526,7 +526,7 @@ export const AbilityFlagDisplayNames: Record<AbilityFlag, string> = {
   [AbilityFlag.CANT_BE_SACRIFICED]: "Can't be sacrificed",
   [AbilityFlag.CANT_BE_SACRIFICED_FOR_COSTS]: "Can't be sacrificed to cast spells or activate abilities",
   [AbilityFlag.SURVIVES_ZERO_LOYALTY]: "Isn't put into its owner's graveyard for having 0 loyalty",
-  [AbilityFlag.LETHAL_DAMAGE_FROM_SINGLE_SOURCE]: "Can only be destroyed by lethal damage from a single source",
+  [AbilityFlag.LETHAL_DAMAGE_FROM_SINGLE_SOURCE]: "Can't be destroyed by lethal damage unless a single source dealt it",
   [AbilityFlag.CANT_CREW]: "Can't crew Vehicles",
   [AbilityFlag.CANT_TRANSFORM]: "Can't transform",
   [AbilityFlag.CANT_BECOME_SUSPECTED]: "Can't become suspected",

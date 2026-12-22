@@ -1204,7 +1204,7 @@ class PayOrSufferExecutor(
                         state, playerId, atom.filter, selfExclusion(atom.excludeSelf, sourceId), context
                     )
                 ).size >= atom.count
-                is CostAtom.ReturnToHand ->
+                is CostAtom.ReturnToHand -> atom.exactly == null &&
                     findBounceCandidates(state, playerId, atom, context).size >= atom.count
                 is CostAtom.RevealFromHand -> false
                 is CostAtom.PutFromHandOnTopOfLibrary -> false

@@ -64,7 +64,7 @@ val StormHerald = card("Storm Herald") {
                     fireOnPlayer = EffectTarget.PlayerRef(Player.You),
                     timing = DelayedTriggerTiming.NEXT_END_STEP,
                     effect = Effects.Pipeline { exile(returned) },
-                    carryCollections = listOf(returned.key),
+                    carry = listOf(returned),
                 )
             )
         }

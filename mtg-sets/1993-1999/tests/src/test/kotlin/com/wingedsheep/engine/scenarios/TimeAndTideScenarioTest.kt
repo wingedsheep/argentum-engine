@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
+import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
@@ -51,6 +52,19 @@ class TimeAndTideScenarioTest : ScenarioTestBase() {
             game.resolveStack()
             game.findPermanent("Breezekeeper") shouldBe creature
             game.findPermanent("Holy Strength") shouldBe aura
+        }
+
+        test("a face-down creature shows no phasing, so it stays") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Breezekeeper")
+                .withLandsOnBattlefield(1, "Island", 2)
+                .withCardInHand(1, "Time and Tide")
+                .build()
+            val creature = game.findPermanent("Breezekeeper")!!
+            game.state = game.state.updateEntity(creature) { it.with(FaceDownComponent) }
+            game.castSpell(1, "Time and Tide").error shouldBe null
+            game.resolveStack()
+            game.state.getBattlefield().contains(creature) shouldBe true
         }
     }
 }

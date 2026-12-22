@@ -71,7 +71,7 @@ val LegionsInitiative = card("Legion's Initiative") {
                         Effects.GrantKeyword(Keyword.HASTE, EffectTarget.IterationEntity, Duration.EndOfTurn)
                     ))
                 },
-                carryCollections = listOf(exiled.key)
+                carry = listOf(exiled)
             ))
         }
         description = "{R}{W}, Exile this enchantment: Exile all creatures you control. At the beginning of the next " +

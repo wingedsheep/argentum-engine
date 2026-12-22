@@ -421,10 +421,12 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
                 // characteristics (Dance of the Manse) postdate the capture.
                 value.getValue("attackDefender") shouldBe JsonPrimitive("JOIN_SOURCE")
                 value.getValue("entersWith") shouldBe JsonNull
+                // The delayed-until-an-untap-step rider postdates the capture too.
+                value.getValue("duringNextUntapOf") shouldBe JsonNull
                 // The captured single entry counter (`addCounterType`/`addCounterIf`, both null
                 // here) is now the `entryCounters` list; RetiredSdkTypeLift rewrote it on load.
                 value.getValue("entryCounters") shouldBe JsonArray(emptyList())
-                JsonObject(value - "attackDefender" - "entersWith" - "entryCounters" +
+                JsonObject(value - "attackDefender" - "entersWith" - "duringNextUntapOf" - "entryCounters" +
                     ("addCounterType" to JsonNull) + ("addCounterIf" to JsonNull))
             } else value
             JsonObject(fields.mapValues { withoutPostCaptureCardDefaults(it.value) })
@@ -489,7 +491,7 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
             "initiative", "pendingAnyManaTypeSpells", "departedSpells", "departedAbilities",
             "damageReplacementChoices", "damageReplacementRevealOriginals", "damageReplacementRevealTimestamp",
             "pendingCyclingDiscardIds", "previousTurnSpellCountsByPlayer", "pendingNextSpellResolveDestinations",
-            "isExtraTurn", "untapStepSkippedThisTurn", "replacementChoices",
+            "isExtraTurn", "untapStepSkippedThisTurn", "replacementChoices", "untargetableThroughTurn",
         )
     }
 }

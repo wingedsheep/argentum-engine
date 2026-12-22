@@ -755,6 +755,11 @@ internal object ReturnToHandCostKind : SpellCostKind<CostAtom.ReturnToHand> {
 
     // ZoneTransitionService.moveToZone handles attached auras/equipment and tokens ceasing to exist.
     override fun pay(ledger: SpellCostLedger, cost: CostAtom.ReturnToHand): String? {
+        // A mana ability used for this cast may have sacrificed one of them (Squandered Resources).
+        val battlefield = ledger.state.getBattlefield().toSet()
+        if (ledger.payment.bouncedPermanents.any { it !in battlefield }) {
+            return "A permanent chosen to return to hand is no longer on the battlefield"
+        }
         val tr = ledger.zones.moveToZoneBatch(ledger.state, ledger.payment.bouncedPermanents, Zone.HAND)
         ledger.state = tr.state
         ledger.events.addAll(tr.events)

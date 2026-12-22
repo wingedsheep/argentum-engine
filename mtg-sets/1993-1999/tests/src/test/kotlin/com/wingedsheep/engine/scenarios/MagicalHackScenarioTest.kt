@@ -18,8 +18,8 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.AddManaEffect
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
-import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
+import io.kotest.matchers.collections.shouldNotContain
 import io.kotest.matchers.shouldBe
 
 class MagicalHackScenarioTest : FunSpec({
@@ -121,5 +121,15 @@ class MagicalHackScenarioTest : FunSpec({
         driver.pendingDecision shouldBe null
         driver.state.getGraveyard(player) shouldContain change
         driver.state.getEntity(bear)!!.get<TextReplacementComponent>() shouldBe null
+    }
+
+    test("a snow basic keeps its supertype and taps for the new type") {
+        val (driver, player) = newGame()
+        val forest = driver.putLandOnBattlefield(player, "Snow-Covered Forest")
+        driver.castHack(player, forest)
+        driver.replace(player, "Forest", "Island")
+        driver.state.projectedState.getSubtypes(forest) shouldBe setOf("Island")
+        IntrinsicManaAbilities.forEntity(driver.state, driver.state.projectedState, forest)
+            .map { (it.effect as AddManaEffect).color } shouldBe listOf(Color.BLUE)
     }
 })

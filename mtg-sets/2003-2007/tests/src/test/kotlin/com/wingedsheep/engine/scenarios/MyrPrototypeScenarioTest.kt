@@ -125,7 +125,7 @@ class MyrPrototypeScenarioTest : FunSpec({
         d.withCounters(myr, 2)
 
         withClue("'can't attack or block' is one sentence and one price") {
-            CombatTaxes.blockTax(d.state, d.cardRegistry, setOf(myr), d.state.projectedState, predicateEvaluator = PredicateEvaluator(cardRegistry = null)) shouldBe 2
+            CombatTaxes.blockTax(d.state, d.cardRegistry, mapOf(myr to emptyList()), d.state.projectedState, predicateEvaluator = PredicateEvaluator(cardRegistry = null)) shouldBe 2
         }
     }
 

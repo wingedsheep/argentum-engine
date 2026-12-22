@@ -146,7 +146,7 @@ private val LukkaWaywardBonderBack = card("Lukka, Wayward Bonder") {
                     effect = Effects.Pipeline {
                         move(returned, CardDestination.ToZone(Zone.EXILE))
                     },
-                    carryCollections = listOf(returned.key),
+                    carry = listOf(returned),
                 ))
             }
         }
