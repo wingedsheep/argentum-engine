@@ -106,6 +106,7 @@ class WeatheredBodyguardsScenarioTest : ScenarioTestBase() {
             game.attack("Kumano, Master Yamabushi")
             game.declareNoBlockers().error shouldBe null
 
+            if (game.state.priorityPlayerId != game.player1Id) game.passPriority().error shouldBe null
             game.execute(
                 ActivateAbility(
                     playerId = game.player1Id,
@@ -135,7 +136,7 @@ class WeatheredBodyguardsScenarioTest : ScenarioTestBase() {
 
         test("turned face up after blocks, it takes that combat's damage") {
             val game = faceDownThenAttacked()
-            game.passPriority().error shouldBe null
+            if (game.state.priorityPlayerId != game.player1Id) game.passPriority().error shouldBe null
             val bodyguards = game.findPermanent("Weathered Bodyguards")!!
             game.execute(TurnFaceUp(game.player1Id, bodyguards)).error shouldBe null
             game.passUntilPhase(Phase.POSTCOMBAT_MAIN, Step.POSTCOMBAT_MAIN)

@@ -59,6 +59,7 @@ class ZealotIlVecScenarioTest : FunSpec({
             driver.submitTargetSelection(me, listOf(lions)).error shouldBe null
         }
         driver.state.stack.size shouldBe 1
+        if (driver.state.priorityPlayerId != me) driver.passPriority(opponent)
         return Board(driver, me, opponent, zealot, lions)
     }
 

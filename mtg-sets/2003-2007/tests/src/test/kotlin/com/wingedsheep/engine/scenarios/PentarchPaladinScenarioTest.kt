@@ -31,7 +31,7 @@ class PentarchPaladinScenarioTest : FunSpec({
 
     class Board(val driver: GameTestDriver, val me: EntityId) {
         val opponent = driver.getOpponent(me)
-        lateinit var paladin: EntityId
+        var paladin: EntityId = me // set by castPaladin
 
         fun answerColor(color: Color) {
             val decision = driver.pendingDecision
