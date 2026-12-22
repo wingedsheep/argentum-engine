@@ -436,52 +436,8 @@ data class TriggerContext(
                     triggeringEntityId = event.enlistedId,
                     triggeringPlayerId = event.controllerId,
                 )
-                is ZoneChangeEvent -> TriggerContext(
-                    triggeringEntityId = event.entityId,
-                    triggeringLastKnownSnapshot = event.lastKnown,
-                    triggeringOrigin = if (event.toZone == Zone.BATTLEFIELD) event.newObject else event.oldObject,
-                    triggeringObject = if (event.toZone in setOf(Zone.BATTLEFIELD, Zone.GRAVEYARD, Zone.EXILE, Zone.STACK, Zone.COMMAND)) event.newObject else event.oldObject,
-                    triggeringBattlefieldTimestamp = event.lastKnown?.battlefieldEntryTimestamp
-                        ?: event.enteredBattlefieldTimestamp,
-                    // The player associated with a zone change is the object's controller as it
-                    // changed zones — its last-known controller when leaving the battlefield (CR
-                    // 603.10/608.2h last-known information; differs from the owner for stolen
-                    // permanents), falling back to the owner for non-battlefield origins. This is
-                    // what "that creature's controller" / "they" mean in a dies/leaves trigger, so
-                    // Player.TriggeringPlayer resolves to the dying creature's controller rather than
-                    // (previously) falling through to the dead creature's entity id.
-                    triggeringPlayerId = event.lastKnown?.controllerId ?: event.ownerId,
-                    counterCount = event.lastKnown?.plusOnePlusOneCounters?.takeIf { it > 0 },
-                    totalCounterCount = event.lastKnown?.totalCounters?.takeIf { it > 0 },
-                    minusOneMinusOneCounterCount = event.lastKnown?.minusOneMinusOneCounters?.takeIf { it > 0 },
-                    xValue = event.xValue,
-                    lastKnownPower = event.lastKnown?.power,
-                    lastKnownToughness = event.lastKnown?.toughness,
-                    lastKnownSubtypes = event.lastKnown?.subtypes?.takeIf { it.isNotEmpty() },
-                    lastKnownCardTypes = event.lastKnown?.typeLine?.cardTypes
-                        ?.mapTo(mutableSetOf()) { it.name }?.takeIf { it.isNotEmpty() },
-                    lastKnownSupertypes = event.lastKnown?.typeLine?.supertypes
-                        ?.mapTo(mutableSetOf()) { it.name }?.takeIf { it.isNotEmpty() },
-                    lastKnownCounters = event.lastKnown?.counters?.takeIf { it.isNotEmpty() },
-                    lastKnownDamageDealtByPlayers =
-                        event.lastKnown?.damageDealtByPlayers?.takeIf { it.isNotEmpty() },
-                    lastKnownDamageSources = event.lastKnown?.damageSources?.takeIf { it.isNotEmpty() },
-                    lastKnownBlockingOrBlockedByIds =
-                        event.lastKnown?.blockingOrBlockedByIds?.takeIf { it.isNotEmpty() },
-                    lastKnownAttachmentIds = event.lastKnown?.attachmentIds?.takeIf { it.isNotEmpty() },
-                    lastKnownChosenCreature = event.lastKnown?.chosenCreature,
-                )
-                is DamageDealtEvent -> TriggerContext(
-                    triggeringEntityId = event.targetId,
-                    damageSourceId = event.sourceId,
-                    damageRecipientId = event.targetId,
-                    damageSourceControllerId = event.sourceLastKnown?.controllerId,
-                    damageRecipientControllerId = event.targetLastKnown?.controllerId,
-                    triggeringPlayerId = event.targetLastKnown?.controllerId,
-                    damageAmount = event.amount,
-                    excessDamageAmount = event.excessAmount.takeIf { it > 0 },
-                    recipientToughnessAtDamage = event.targetToughnessAtDamage
-                )
+                is ZoneChangeEvent -> fromZoneChangeEvent(event)
+                is DamageDealtEvent -> fromDamageDealtEvent(event)
                 is com.wingedsheep.engine.core.DamagePreventedEvent -> TriggerContext(
                     // The prevented source — so "deal that much to that source's controller" resolves
                     // via EffectTarget.ControllerOfTriggeringEntity, and damageAmount feeds PREVENTED_DAMAGE_AMOUNT.
@@ -515,23 +471,10 @@ data class TriggerContext(
                     triggeringEntityId = event.entityId,
                     counterCount = event.amount
                 )
-                is SpellCastEvent -> TriggerContext(
-                    triggeringEntityId = event.spellEntityId,
-                    triggeringPlayerId = event.casterId,
-                    modesChosenCount = event.chosenModesCount.takeIf { it > 0 },
-                    manaSpentOnTriggeringSpell = event.totalManaSpent.takeIf { it > 0 },
-                    colorsSpentOnTriggeringSpell = event.distinctColorsSpent.takeIf { it > 0 },
-                    timesTriggeringSpellWasKicked = event.timesKicked.takeIf { it > 0 },
-                    manaValueOfTriggeringSpell = event.manaValue.takeIf { it > 0 },
-                    xValueOfTriggeringSpell = event.xValue
-                )
+                is SpellCastEvent -> fromSpellCastEvent(event)
                 // A copy is a spell too (CR 707.10): "that spell" is the copy, cast by no one but
                 // controlled by the player who copied it. No mana was spent on it.
-                is com.wingedsheep.engine.core.SpellCopiedEvent -> TriggerContext(
-                    triggeringEntityId = event.copyEntityId,
-                    triggeringPlayerId = event.controllerId,
-                    manaValueOfTriggeringSpell = event.manaValue.takeIf { it > 0 }
-                )
+                is com.wingedsheep.engine.core.SpellCopiedEvent -> fromSpellCopiedEvent(event)
                 // A cycling draw's cycled card is "the cycled card" a `DrawEvent.cyclingOf` trigger refers to.
                 is CardsDrawnEvent -> TriggerContext(triggeringPlayerId = event.playerId, triggeringEntityId = event.cycledCardId)
                 // A player losing the game: the loser is both the triggering player (so
@@ -636,10 +579,7 @@ data class TriggerContext(
                 // TRIGGER_CAPTURED_COLLECTION so "a card you put into your graveyard this way"
                 // payoffs (Paranormal Analyst) can move it out. Empty when the library held fewer
                 // than two cards (the trigger still fires per CR 701.60b).
-                is com.wingedsheep.engine.core.ManifestedDreadEvent -> TriggerContext(
-                    triggeringPlayerId = event.playerId,
-                    capturedEntityIds = event.graveyardCardIds.takeIf { it.isNotEmpty() }
-                )
+                is com.wingedsheep.engine.core.ManifestedDreadEvent -> fromManifestedDreadEvent(event)
                 // The batch size feeds TRIGGER_DISCARD_COUNT ("that much") — one event per
                 // discard, however many cards it contained (CR 603.2c).
                 is CardsDiscardedEvent -> TriggerContext(
@@ -731,14 +671,7 @@ data class TriggerContext(
                     triggeringPlayerId = event.controllerId,
                     unattachedFromEntityId = event.attachedToId
                 )
-                is BecomesTargetEvent -> TriggerContext(
-                    triggeringEntityId = event.targetEntityId,
-                    // A targeted *player* is the triggering player as well, so "that player" is
-                    // reachable from a player-target trigger (Loki, God of Mischief). Left null for
-                    // object targets, exactly as before.
-                    triggeringPlayerId = event.targetEntityId.takeIf { event.targetIsPlayer },
-                    targetingSourceEntityId = event.sourceEntityId
-                )
+                is BecomesTargetEvent -> fromBecomesTargetEvent(event)
                 // A library search (CR 701.23): the searcher is "that player", so a payoff on
                 // "whenever an opponent searches their library, that player …" (Ob Nixilis,
                 // Unshackled) resolves Player.TriggeringPlayer to them.
@@ -784,6 +717,112 @@ data class TriggerContext(
                 )
                 else -> TriggerContext()
             }
+        }
+
+        // Branches of [fromEvent], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT
+        // compilation (see MethodSizeTest).
+
+        private fun fromZoneChangeEvent(
+            event: ZoneChangeEvent,
+        ): TriggerContext {
+            return TriggerContext(
+                triggeringEntityId = event.entityId,
+                triggeringLastKnownSnapshot = event.lastKnown,
+                triggeringOrigin = if (event.toZone == Zone.BATTLEFIELD) event.newObject else event.oldObject,
+                triggeringObject = if (event.toZone in setOf(Zone.BATTLEFIELD, Zone.GRAVEYARD, Zone.EXILE, Zone.STACK, Zone.COMMAND)) event.newObject else event.oldObject,
+                triggeringBattlefieldTimestamp = event.lastKnown?.battlefieldEntryTimestamp
+                    ?: event.enteredBattlefieldTimestamp,
+                // The player associated with a zone change is the object's controller as it
+                // changed zones — its last-known controller when leaving the battlefield (CR
+                // 603.10/608.2h last-known information; differs from the owner for stolen
+                // permanents), falling back to the owner for non-battlefield origins. This is
+                // what "that creature's controller" / "they" mean in a dies/leaves trigger, so
+                // Player.TriggeringPlayer resolves to the dying creature's controller rather than
+                // (previously) falling through to the dead creature's entity id.
+                triggeringPlayerId = event.lastKnown?.controllerId ?: event.ownerId,
+                counterCount = event.lastKnown?.plusOnePlusOneCounters?.takeIf { it > 0 },
+                totalCounterCount = event.lastKnown?.totalCounters?.takeIf { it > 0 },
+                minusOneMinusOneCounterCount = event.lastKnown?.minusOneMinusOneCounters?.takeIf { it > 0 },
+                xValue = event.xValue,
+                lastKnownPower = event.lastKnown?.power,
+                lastKnownToughness = event.lastKnown?.toughness,
+                lastKnownSubtypes = event.lastKnown?.subtypes?.takeIf { it.isNotEmpty() },
+                lastKnownCardTypes = event.lastKnown?.typeLine?.cardTypes
+                    ?.mapTo(mutableSetOf()) { it.name }?.takeIf { it.isNotEmpty() },
+                lastKnownSupertypes = event.lastKnown?.typeLine?.supertypes
+                    ?.mapTo(mutableSetOf()) { it.name }?.takeIf { it.isNotEmpty() },
+                lastKnownCounters = event.lastKnown?.counters?.takeIf { it.isNotEmpty() },
+                lastKnownDamageDealtByPlayers =
+                    event.lastKnown?.damageDealtByPlayers?.takeIf { it.isNotEmpty() },
+                lastKnownDamageSources = event.lastKnown?.damageSources?.takeIf { it.isNotEmpty() },
+                lastKnownBlockingOrBlockedByIds =
+                    event.lastKnown?.blockingOrBlockedByIds?.takeIf { it.isNotEmpty() },
+                lastKnownAttachmentIds = event.lastKnown?.attachmentIds?.takeIf { it.isNotEmpty() },
+                lastKnownChosenCreature = event.lastKnown?.chosenCreature,
+            )
+        }
+
+        private fun fromDamageDealtEvent(
+            event: DamageDealtEvent,
+        ): TriggerContext {
+            return TriggerContext(
+                triggeringEntityId = event.targetId,
+                damageSourceId = event.sourceId,
+                damageRecipientId = event.targetId,
+                damageSourceControllerId = event.sourceLastKnown?.controllerId,
+                damageRecipientControllerId = event.targetLastKnown?.controllerId,
+                triggeringPlayerId = event.targetLastKnown?.controllerId,
+                damageAmount = event.amount,
+                excessDamageAmount = event.excessAmount.takeIf { it > 0 },
+                recipientToughnessAtDamage = event.targetToughnessAtDamage
+            )
+        }
+
+        private fun fromSpellCastEvent(
+            event: SpellCastEvent,
+        ): TriggerContext {
+            return TriggerContext(
+                triggeringEntityId = event.spellEntityId,
+                triggeringPlayerId = event.casterId,
+                modesChosenCount = event.chosenModesCount.takeIf { it > 0 },
+                manaSpentOnTriggeringSpell = event.totalManaSpent.takeIf { it > 0 },
+                colorsSpentOnTriggeringSpell = event.distinctColorsSpent.takeIf { it > 0 },
+                timesTriggeringSpellWasKicked = event.timesKicked.takeIf { it > 0 },
+                manaValueOfTriggeringSpell = event.manaValue.takeIf { it > 0 },
+                xValueOfTriggeringSpell = event.xValue
+            )
+        }
+
+        private fun fromSpellCopiedEvent(
+            event: com.wingedsheep.engine.core.SpellCopiedEvent,
+        ): TriggerContext {
+            return TriggerContext(
+                triggeringEntityId = event.copyEntityId,
+                triggeringPlayerId = event.controllerId,
+                manaValueOfTriggeringSpell = event.manaValue.takeIf { it > 0 }
+            )
+        }
+
+        private fun fromManifestedDreadEvent(
+            event: com.wingedsheep.engine.core.ManifestedDreadEvent,
+        ): TriggerContext {
+            return TriggerContext(
+                triggeringPlayerId = event.playerId,
+                capturedEntityIds = event.graveyardCardIds.takeIf { it.isNotEmpty() }
+            )
+        }
+
+        private fun fromBecomesTargetEvent(
+            event: BecomesTargetEvent,
+        ): TriggerContext {
+            return TriggerContext(
+                triggeringEntityId = event.targetEntityId,
+                // A targeted *player* is the triggering player as well, so "that player" is
+                // reachable from a player-target trigger (Loki, God of Mischief). Left null for
+                // object targets, exactly as before.
+                triggeringPlayerId = event.targetEntityId.takeIf { event.targetIsPlayer },
+                targetingSourceEntityId = event.sourceEntityId
+            )
         }
     }
 }

@@ -117,17 +117,7 @@ class TriggerMatcher(
                 matchesTrigger(it, binding, event, sourceId, controllerId, state)
             }
             is EventPattern.ZoneChangeEvent -> matchesZoneChangeTrigger(trigger, binding, event, sourceId, controllerId, state)
-            is EventPattern.DrawEvent -> {
-                event is CardsDrawnEvent && matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
-                    trigger.cyclingOf.let { cyclingOf ->
-                        cyclingOf == null || event.cycledCardId?.let { cycled ->
-                            predicateEvaluator.matches(
-                                state, state.projectedState, cycled, cyclingOf,
-                                com.wingedsheep.engine.handlers.PredicateContext(controllerId = controllerId, sourceId = sourceId)
-                            )
-                        } == true
-                    }
-            }
+            is EventPattern.DrawEvent -> matchesDrawEvent(trigger, event, sourceId, controllerId, state)
             // MillEvent is also the ModifyKeywordActionAmount announcement filter; as a trigger
             // it observes the cards a mill moved (CardsMilledEvent).
             is EventPattern.MillEvent -> {
@@ -206,123 +196,24 @@ class TriggerMatcher(
                 } else {
                     attackersAgainstYou(trigger, event, sourceId, controllerId, state).size >= trigger.minAttackers
                 }
-            is EventPattern.CreaturesAttackYourOpponentEvent -> {
-                if (event !is AttackersDeclaredEvent) return false
-                // Count attackers declared against an opponent *player* of the controller (not the
-                // controller, and not a planeswalker — opponent ids are players). Party Dude L3.
-                val opponents = state.getOpponents(controllerId).toSet()
-                val attackingAnOpponent = event.attackers.count { attackerId ->
-                    val defenderId = state.getEntity(attackerId)
-                        ?.get<com.wingedsheep.engine.state.components.combat.AttackingComponent>()
-                        ?.defenderId
-                    defenderId != null && defenderId in opponents
-                }
-                attackingAnOpponent >= trigger.minAttackers
-            }
-            is EventPattern.BlockEvent -> {
-                if (event !is com.wingedsheep.engine.core.BlockingRelationshipsEvent) return false
-                // "Whenever equipped creature blocks a creature" — the host is the blocker.
-                val blockerId = when {
-                    binding == TriggerBinding.SELF -> sourceId
-                    binding == TriggerBinding.ATTACHED && trigger.attackerFilter != null ->
-                        state.getEntity(sourceId)
-                            ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
-                            ?.targetId ?: return false
-                    else -> return true
-                }
-                // CR 509.3a-b: a creature put onto the battlefield blocking never "blocks".
-                if (blockerId in event.enteredBlockers) return false
-                val added = event.blockers[blockerId].orEmpty().size
-                if (trigger.attackerFilter != null) return added > 0 &&
-                    (event.blockedCounts[blockerId] ?: 0) >= trigger.minBlockedAttackers
-                val before = event.previousBlockedCounts[sourceId] ?: 0
-                if (trigger.minBlockedAttackers == 1) sourceId in event.newBlockers
-                else before < trigger.minBlockedAttackers && (event.blockedCounts[sourceId] ?: 0) >= trigger.minBlockedAttackers
-            }
-            is EventPattern.BecomesBlockedEvent -> {
-                if (event !is com.wingedsheep.engine.core.BlockingRelationshipsEvent) return false
-                if (binding != TriggerBinding.SELF && binding != TriggerBinding.ATTACHED) return true
-                val combatCreatureId = if (binding == TriggerBinding.ATTACHED) {
-                    state.getEntity(sourceId)
-                        ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
-                        ?.targetId ?: return false
-                } else sourceId
-                if (trigger.filter == null) combatCreatureId in event.newlyBlockedAttackers
-                else event.blockers.values.any { combatCreatureId in it }
-            }
-            is EventPattern.BecomesUnblockedEvent -> {
-                // CR 509.3g: fires for an attacker with no creatures declared as blockers.
-                // We piggyback on BlockersDeclaredEvent (emitted once at end of
-                // declare-blockers): SELF matches when sourceId is an attacker this combat
-                // AND is absent from every blocker's blocked-attackers list.
-                if (event !is BlockersDeclaredEvent) return false
-                // ANY / OTHER ("whenever a Rogue you control attacks and isn't blocked") match when
-                // some unblocked attacker passes the filter; the detector fans out one trigger per
-                // such attacker (unblockedAttackersMatching).
-                if (binding == TriggerBinding.ANY || binding == TriggerBinding.OTHER) {
-                    return unblockedAttackersMatching(trigger, binding, event, sourceId, controllerId, state).isNotEmpty()
-                }
-                if (binding != TriggerBinding.SELF && binding != TriggerBinding.ATTACHED) return false
-                // ATTACHED reads the combat relationships against the enchanted/equipped creature
-                // (Farrel's Mantle); the trigger's source stays the Aura/Equipment.
-                val combatCreatureId = if (binding == TriggerBinding.ATTACHED) {
-                    state.getEntity(sourceId)
-                        ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
-                        ?.targetId ?: return false
-                } else sourceId
-                isUnblockedBy(event, combatCreatureId, state)
-            }
+            is EventPattern.CreaturesAttackYourOpponentEvent -> matchesCreaturesAttackYourOpponentEvent(trigger, event, controllerId, state)
+            is EventPattern.BlockEvent -> matchesBlockEvent(trigger, binding, event, sourceId, state)
+            is EventPattern.BecomesBlockedEvent -> matchesBecomesBlockedEvent(trigger, binding, event, sourceId, state)
+            is EventPattern.BecomesUnblockedEvent -> matchesBecomesUnblockedEvent(trigger, binding, event, sourceId, controllerId, state)
             is EventPattern.StateConditionMetEvent -> {
                 // Synthetic — never matched against real events. State triggers fire via
                 // StateTriggerPoller which produces PendingTriggers directly.
                 false
             }
-            is EventPattern.BlocksOrBecomesBlockedByEvent -> {
-                // Basic match: it's a BlockersDeclaredEvent and the relevant creature is involved
-                // in combat. Per-partner trigger creation happens in detectTriggersForEvent.
-                // SELF: the source creature itself; ATTACHED: the source's equipped/enchanted
-                // creature (Barrow-Blade). Other bindings don't apply.
-                if (event !is com.wingedsheep.engine.core.BlockingRelationshipsEvent) return false
-                val combatCreatureId = when (binding) {
-                    TriggerBinding.SELF -> sourceId
-                    TriggerBinding.ATTACHED -> state.getEntity(sourceId)
-                        ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
-                        ?.targetId ?: return false
-                    else -> return false
-                }
-                if (trigger.oncePerCombat && trigger.partnerFilter == null && combatCreatureId !in event.newBlockers &&
-                    combatCreatureId !in event.newlyBlockedAttackers) return false
-                (combatCreatureId in event.blockers.keys && combatCreatureId !in event.enteredBlockers) ||
-                    event.blockers.values.any { it.contains(combatCreatureId) }
-            }
+            is EventPattern.BlocksOrBecomesBlockedByEvent -> matchesBlocksOrBecomesBlockedByEvent(trigger, binding, event, sourceId, state)
             is EventPattern.DealsDamageEvent -> {
                 // SELF-bound DealsDamageEvent handled separately in detectDamageSourceTriggers
                 // Non-self (observer triggers like "whenever a creature deals damage to you") handled in
                 // detectDamageToControllerTriggers and detectSubtypeDamageToPlayerTriggers
                 false
             }
-            is EventPattern.DamageReceivedEvent -> {
-                // The recipient form ("is dealt damage") matches in the main loop; the per-source
-                // form ("a source deals damage to this") is detectDamagedBySourceTriggers' alone.
-                if (trigger.source != null) return false
-                if (event !is DamageDealtEvent || !matchesDamageType(trigger.damageType, event)) return false
-                if (binding == TriggerBinding.SELF) return event.targetId == sourceId
-                if (binding == TriggerBinding.OTHER && event.targetId == sourceId) return false
-                // Observer form: the damaged permanent must match the recipient filter. A player
-                // recipient never matches an object filter.
-                val recipient = trigger.recipient ?: return true
-                state.getEntity(event.targetId)?.get<CardComponent>() != null &&
-                    predicateEvaluator.matches(
-                        state, state.projectedState, event.targetId, recipient,
-                        com.wingedsheep.engine.handlers.PredicateContext(controllerId = controllerId, sourceId = sourceId)
-                    )
-            }
-            is EventPattern.SpellCastEvent -> {
-                event is SpellCastEvent &&
-                    matchesPlayer(state, trigger.player, event.casterId, controllerId, sourceId) &&
-                    matchesSpellFilter(trigger.spellFilter, event, state, sourceId) &&
-                    trigger.requires.all { matchesSpellCastPredicate(it, event, state, sourceId, controllerId) }
-            }
+            is EventPattern.DamageReceivedEvent -> matchesDamageReceivedEvent(trigger, binding, event, sourceId, controllerId, state)
+            is EventPattern.SpellCastEvent -> matchesSpellCastEvent(trigger, event, sourceId, controllerId, state)
             // "Whenever you copy a spell" — a copy isn't cast (CR 707.10), so only the copy event
             // reaches here; the player is the copy's controller.
             is EventPattern.SpellCopiedEvent -> {
@@ -330,28 +221,7 @@ class TriggerMatcher(
                     matchesPlayer(state, trigger.player, event.controllerId, controllerId, sourceId) &&
                     matchesSpellFilter(trigger.spellFilter, event.copyEntityId, event.controllerId, state, sourceId)
             }
-            is EventPattern.NthSpellCastEvent -> {
-                // Fires on SpellCastEvent when the casting player's per-turn spell count
-                // reaches exactly the specified threshold (e.g., 2 for "second spell").
-                if (event !is SpellCastEvent) return false
-                if (!matchesPlayer(state, trigger.player, event.casterId, controllerId, sourceId)) return false
-                val spellFilter = trigger.spellFilter
-                val currentCount = if (spellFilter == null) {
-                    state.playerSpellsCastThisTurn[event.casterId] ?: 0
-                } else {
-                    // "their first noncreature spell each turn" — the ordinal runs over matching
-                    // spells only, so count the caster's cast records instead of the flat total.
-                    // CastSpellHandler appends the spell being cast before triggers are detected,
-                    // so this count includes it and the `== nthSpell` comparison stays the same.
-                    val records = state.spellsCastThisTurnByPlayer[event.casterId] ?: emptyList()
-                    // The spell being cast must itself match: a creature spell cast after the first
-                    // noncreature one would otherwise see that count still at 1 and fire again.
-                    val thisCast = records.lastOrNull { it.sourceEntityId == event.spellEntityId }
-                    if (thisCast == null || !predicateEvaluator.matchesFilter(thisCast, spellFilter)) return false
-                    records.count { predicateEvaluator.matchesFilter(it, spellFilter) }
-                }
-                currentCount == trigger.nthSpell
-            }
+            is EventPattern.NthSpellCastEvent -> matchesNthSpellCastEvent(trigger, event, sourceId, controllerId, state)
             is EventPattern.CastThisSpellEvent -> {
                 // "When you cast this spell" — fires on the spell's own cast while on the stack.
                 // detectSelfCastTriggers only invokes the matcher for the spell being cast, so
@@ -359,74 +229,9 @@ class TriggerMatcher(
                 // is enforced separately by filterByTriggerCondition per CR 603.4).
                 event is SpellCastEvent && event.spellEntityId == sourceId
             }
-            is EventPattern.ExpendEvent -> {
-                // Expend triggers when cumulative mana spent on spells this turn
-                // crosses the threshold. Fires on SpellCastEvent only.
-                // Detects the "crossing": previous total < threshold <= new total.
-                if (event !is SpellCastEvent) return false
-                if (!matchesPlayer(state, trigger.player, event.casterId, controllerId, sourceId)) return false
-
-                val playerEntity = state.getEntity(event.casterId) ?: return false
-                val manaComponent = playerEntity.get<ManaSpentOnSpellsThisTurnComponent>()
-                    ?: return false
-                val currentTotal = manaComponent.totalSpent
-                val spentThisCast = event.totalManaSpent
-                val previousTotal = currentTotal - spentThisCast
-                // Trigger if we just crossed the threshold with this cast
-                previousTotal < trigger.threshold && currentTotal >= trigger.threshold
-            }
-            is EventPattern.SpellOrAbilityOnStackEvent -> {
-                // Intervening-if: only trigger if the spell/ability has a single target
-                val stackEntityId = when (event) {
-                    is SpellCastEvent -> event.spellEntityId
-                    is AbilityActivatedEvent -> event.abilityEntityId
-                    is AbilityTriggeredEvent -> event.abilityEntityId
-                    else -> null
-                }
-                if (stackEntityId == null) return false
-                val targets = state.getEntity(stackEntityId)
-                    ?.get<TargetsComponent>()?.targets
-                targets != null && targets.size == 1
-            }
-            is EventPattern.AbilityActivatedEvent -> {
-                if (event !is AbilityActivatedEvent) return false
-                if (!matchesPlayer(state, trigger.player, event.controllerId, controllerId, sourceId)) return false
-                if (!matchesActivationKind(trigger, event)) return false
-                // SELF: the ability's source must be this permanent. (ATTACHED abilities are
-                // matched by AttachmentTriggerDetector against the host.)
-                if (binding == TriggerBinding.SELF && event.sourceId != sourceId) return false
-                // sourceFilter: the object whose ability was activated must match (e.g. an
-                // artifact, an artifact an opponent controls, a card in your graveyard). A source
-                // its own cost took out of the zone it was activated from (a fetch land, a Clue, a
-                // graveyard card exiled for its own embalm) is matched as it last existed there
-                // (CR 113.7a) — the live object has moved on, or is gone entirely as a token.
-                val sourceFilter = trigger.sourceFilter
-                if (sourceFilter != null) {
-                    val predicateContext = com.wingedsheep.engine.handlers.PredicateContext(
-                        controllerId = controllerId,
-                        sourceId = sourceId
-                    )
-                    val lastKnown = event.sourceLastKnown
-                    val matched = if (lastKnown != null) {
-                        predicateEvaluator.matchesSnapshot(
-                            state, lastKnown, sourceFilter, predicateContext,
-                            zone = event.sourceZone ?: com.wingedsheep.sdk.core.Zone.BATTLEFIELD
-                        )
-                    } else {
-                        predicateEvaluator.matches(
-                            state, state.projectedState, event.sourceId, sourceFilter, predicateContext
-                        )
-                    }
-                    if (!matched) return false
-                }
-                val targetMatch = trigger.targetMatch
-                if (targetMatch != null) {
-                    // "...that targets a creature or player": the activated ability on the stack
-                    // must have at least one chosen target satisfying the constraint. A
-                    // non-targeting ability has no TargetsComponent and therefore never matches.
-                    matchesAbilityTargetConstraint(event.abilityEntityId, targetMatch, sourceId, controllerId, state)
-                } else true
-            }
+            is EventPattern.ExpendEvent -> matchesExpendEvent(trigger, event, sourceId, controllerId, state)
+            is EventPattern.SpellOrAbilityOnStackEvent -> matchesSpellOrAbilityOnStackEvent(trigger, event, state)
+            is EventPattern.AbilityActivatedEvent -> matchesAbilityActivatedEvent(trigger, binding, event, sourceId, controllerId, state)
             is EventPattern.AbilityTriggeredEvent -> {
                 if (event !is AbilityTriggeredEvent) return false
                 if (!matchesPlayer(state, trigger.player, event.controllerId, controllerId, sourceId)) return false
@@ -565,69 +370,8 @@ class TriggerMatcher(
                     event.kind == com.wingedsheep.engine.core.CrewOrSaddleKind.SADDLE &&
                     binding == TriggerBinding.SELF &&
                     event.contributorId == sourceId
-            is EventPattern.BecomesAttachedEvent -> {
-                if (event !is com.wingedsheep.engine.core.PermanentAttachedEvent) return false
-                // SELF binding = "whenever THIS Equipment/Aura becomes attached" (the attachment
-                // is the source, e.g. Assimilation Aegis).
-                if (binding == TriggerBinding.SELF && event.attachmentId != sourceId) return false
-                // The controller of the attachment (CR — "an Aura you control").
-                if (!matchesPlayer(state, trigger.attachmentController, event.controllerId, controllerId, sourceId)) return false
-                // The attachment must match the attachment filter (e.g. Aura, Equipment).
-                val attachmentCtx = com.wingedsheep.engine.handlers.PredicateContext(
-                    controllerId = controllerId,
-                    sourceId = sourceId,
-                )
-                if (trigger.attachmentFilter != GameObjectFilter.Any &&
-                    !predicateEvaluator.matches(
-                        state, state.projectedState, event.attachmentId, trigger.attachmentFilter, attachmentCtx
-                    )
-                ) return false
-                // The attached-to permanent must match the attached-to filter, with the attachment
-                // exposed as EffectTarget.TriggeringEntity so relative predicates (mana value at most
-                // the Aura's mana value — Eriette) resolve against it.
-                if (trigger.attachedToFilter != GameObjectFilter.Any) {
-                    val attachedToCtx = com.wingedsheep.engine.handlers.PredicateContext(
-                        controllerId = controllerId,
-                        sourceId = sourceId,
-                        triggeringEntityId = event.attachmentId,
-                    )
-                    predicateEvaluator.matches(
-                        state, state.projectedState, event.attachedToId, trigger.attachedToFilter, attachedToCtx
-                    )
-                } else true
-            }
-            is EventPattern.BecomesUnattachedEvent -> {
-                if (event !is com.wingedsheep.engine.core.PermanentUnattachedEvent) return false
-                // SELF binding = "whenever THIS Equipment becomes unattached" (Stitcher's Graft).
-                if (binding == TriggerBinding.SELF && event.attachmentId != sourceId) return false
-                // The attachment's controller as of the unattach — carried on the event because the
-                // leave-the-battlefield path has already stripped ControllerComponent by now.
-                if (!matchesPlayer(state, trigger.attachmentController, event.controllerId, controllerId, sourceId)) return false
-                val attachmentCtx = com.wingedsheep.engine.handlers.PredicateContext(
-                    controllerId = controllerId,
-                    sourceId = sourceId,
-                )
-                if (trigger.attachmentFilter != GameObjectFilter.Any &&
-                    !predicateEvaluator.matches(
-                        state, state.projectedState, event.attachmentId, trigger.attachmentFilter, attachmentCtx
-                    )
-                ) return false
-                // The former host, with the attachment exposed as EffectTarget.TriggeringEntity so
-                // relative predicates resolve against it (mirrors BecomesAttachedEvent). A host that
-                // left the battlefield can't satisfy a battlefield filter, so an unfiltered trigger
-                // (Stitcher's Graft) is the shape that still fires in that case — matching the
-                // ruling that the ability triggers but does nothing.
-                if (trigger.unattachedFromFilter != GameObjectFilter.Any) {
-                    val hostCtx = com.wingedsheep.engine.handlers.PredicateContext(
-                        controllerId = controllerId,
-                        sourceId = sourceId,
-                        triggeringEntityId = event.attachmentId,
-                    )
-                    predicateEvaluator.matches(
-                        state, state.projectedState, event.attachedToId, trigger.unattachedFromFilter, hostCtx
-                    )
-                } else true
-            }
+            is EventPattern.BecomesAttachedEvent -> matchesBecomesAttachedEvent(trigger, binding, event, sourceId, controllerId, state)
+            is EventPattern.BecomesUnattachedEvent -> matchesBecomesUnattachedEvent(trigger, binding, event, sourceId, controllerId, state)
             is EventPattern.TargetsChosenEvent -> {
                 event is com.wingedsheep.engine.core.TargetsChosenEvent &&
                     matchesPlayer(state, trigger.player, event.chooserId, controllerId, sourceId)
@@ -643,36 +387,7 @@ class TriggerMatcher(
                 // loop from firing them on the wrong face.
                 false
             }
-            is EventPattern.TapEvent -> {
-                if (event !is TappedEvent) return false
-                // Batch ("one or more become tapped") triggers fire once per tap batch, handled by
-                // detectTapBatchTriggers — never once per event here.
-                if (trigger.batch) return false
-                if (binding == TriggerBinding.SELF && event.entityId != sourceId) return false
-                // "… becomes tapped **to pay a teamwork cost**" / "…, **if it isn't being declared as
-                // an attacker**" — the tap's classified cause against the pattern's cause axes. Null
-                // axes ask for no particular cause and match every tap.
-                if (!trigger.matchesCause(event.reason)) return false
-                // "… if it's the **first time** that permanent has become tapped this turn" — the
-                // per-permanent window, computed on the event by `tap()` before it stamped this tap.
-                if (trigger.firstTimeEachTurn && !event.firstThisTurn) return false
-                // "Whenever you tap …" — only a tap this trigger's controller caused counts.
-                val tapper = trigger.tapper
-                if (tapper != null) {
-                    val tappedById = event.tappedById ?: return false
-                    if (!matchesPlayer(state, tapper, tappedById, controllerId, sourceId)) return false
-                }
-                val filter = trigger.filter
-                if (filter != null) {
-                    val predicateContext = com.wingedsheep.engine.handlers.PredicateContext(
-                        controllerId = controllerId,
-                        sourceId = sourceId
-                    )
-                    predicateEvaluator.matches(
-                        state, state.projectedState, event.entityId, filter, predicateContext
-                    )
-                } else true
-            }
+            is EventPattern.TapEvent -> matchesTapEvent(trigger, binding, event, sourceId, controllerId, state)
             is EventPattern.UntapEvent -> {
                 if (event !is UntappedEvent) return false
                 // Batch ("one or more become untapped") triggers fire once per untap batch, handled
@@ -808,44 +523,8 @@ class TriggerMatcher(
                 event is com.wingedsheep.engine.core.CaseSolvedEvent &&
                     matchesPlayer(state, trigger.player, event.controllerId, controllerId, sourceId)
             }
-            is EventPattern.ExploredEvent -> {
-                if (event !is com.wingedsheep.engine.core.PermanentExploredEvent) return false
-                // Reveal-type gate (CR 701.44a): ANY always matches; LAND/NONLAND require the
-                // matching reveal. Empty-library explore (wasLand == null) matches only ANY.
-                when (trigger.revealedType) {
-                    ExploreReveal.ANY -> {}
-                    ExploreReveal.LAND -> if (event.revealedCardWasLand != true) return false
-                    ExploreReveal.NONLAND -> if (event.revealedCardWasLand != false) return false
-                }
-                // Subject gate: the exploring permanent must match the filter, resolving "you" to
-                // the observing ability's controller. A null filter matches any permanent.
-                val filter = trigger.filter ?: return true
-                predicateEvaluator.matches(
-                    state,
-                    state.projectedState,
-                    event.exploringPermanentId,
-                    filter,
-                    PredicateContext(controllerId = controllerId, sourceId = sourceId)
-                )
-            }
-            is EventPattern.ConnivedEvent -> {
-                if (event !is com.wingedsheep.engine.core.PermanentConnivedEvent) return false
-                // Subject gate: the conniving permanent must match the filter, resolving "you" to
-                // the observing ability's controller. A null filter matches any permanent. One that
-                // had already left as it connived is matched as it last existed (CR 701.50b).
-                val filter = trigger.filter ?: return true
-                val predicateContext = PredicateContext(controllerId = controllerId, sourceId = sourceId)
-                event.lastKnown?.let {
-                    return predicateEvaluator.matchesSnapshot(state, it, filter, predicateContext)
-                }
-                predicateEvaluator.matches(
-                    state,
-                    state.projectedState,
-                    event.connivingPermanentId,
-                    filter,
-                    PredicateContext(controllerId = controllerId, sourceId = sourceId)
-                )
-            }
+            is EventPattern.ExploredEvent -> matchesExploredEvent(trigger, event, sourceId, controllerId, state)
+            is EventPattern.ConnivedEvent -> matchesConnivedEvent(trigger, event, sourceId, controllerId, state)
             is EventPattern.FoughtEvent -> {
                 // Detection runs before state-based actions, so a fighter the fight's damage kills is
                 // still on the battlefield here and the filter reads the live object. One that a later
@@ -872,28 +551,8 @@ class TriggerMatcher(
                 if (trigger.requireNontokenExploited && event.sacrificedWasToken) return false
                 true
             }
-            is EventPattern.DieRolledEvent -> if (trigger.batch) {
-                event is com.wingedsheep.engine.core.DiceRolledEvent &&
-                    matchesPlayer(state, trigger.player, event.playerId, controllerId)
-            } else {
-                event is com.wingedsheep.engine.core.DieRolledEvent && !event.ignored &&
-                    matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
-                    (trigger.minimumResult?.let { event.result >= it } ?: true) &&
-                    (trigger.maximumResult?.let { event.result <= it } ?: true) &&
-                    (trigger.naturalResult?.let { event.natural == it } ?: true)
-            }
-            is EventPattern.KeywordCostPaidEvent -> {
-                // "When this creature's echo cost is paid" (Shah of Naar Isle): the permanent is
-                // still on the battlefield, so this matches in the regular battlefield trigger loop.
-                if (event !is com.wingedsheep.engine.core.KeywordCostPaidEvent) return false
-                if (event.keyword != trigger.keyword) return false
-                if (binding == TriggerBinding.SELF && event.permanentId != sourceId) return false
-                if (binding == TriggerBinding.OTHER && event.permanentId == sourceId) return false
-                trigger.filter == GameObjectFilter.Any || predicateEvaluator.matches(
-                    state, state.projectedState, event.permanentId, trigger.filter,
-                    com.wingedsheep.engine.handlers.PredicateContext(controllerId = controllerId, sourceId = sourceId)
-                )
-            }
+            is EventPattern.DieRolledEvent -> matchesDieRolledEvent(trigger, event, sourceId, controllerId, state)
+            is EventPattern.KeywordCostPaidEvent -> matchesKeywordCostPaidEvent(trigger, binding, event, sourceId, controllerId, state)
             is EventPattern.TrainedEvent -> {
                 if (event !is com.wingedsheep.engine.core.TrainedEvent) return false
                 // "When THIS creature trains" (Savior of Ollenbock): SELF binding restricts to the
@@ -979,23 +638,7 @@ class TriggerMatcher(
                 }
                 true
             }
-            is EventPattern.TransformEvent -> {
-                if (event !is TransformedEvent) return false
-                // SELF binding must match the transforming permanent; OTHER must not
-                if (binding == TriggerBinding.SELF && event.entityId != sourceId) return false
-                if (binding == TriggerBinding.OTHER && event.entityId == sourceId) return false
-                // intoBackFace==null matches any transform; true/false filters by direction
-                if (trigger.intoBackFace != null && trigger.intoBackFace != event.intoBackFace) return false
-                // "a permanent you control transforms into a Phyrexian" — the turn-over has already
-                // happened by detection time, so the projected state holds the new face.
-                trigger.filter == GameObjectFilter.Any || predicateEvaluator.matches(
-                    state,
-                    state.projectedState,
-                    event.entityId,
-                    trigger.filter,
-                    com.wingedsheep.engine.handlers.PredicateContext(controllerId = controllerId, sourceId = sourceId)
-                )
-            }
+            is EventPattern.TransformEvent -> matchesTransformEvent(trigger, binding, event, sourceId, controllerId, state)
             // These are handled separately in their own detect* methods
             is EventPattern.ControlChangeEvent -> false
             // Phase/step triggers are handled separately
@@ -1094,44 +737,7 @@ class TriggerMatcher(
                 if (trigger.batch) return false
                 matchesCountersPlacedAxes(trigger, event, binding, sourceId, controllerId, state)
             }
-            is EventPattern.CountersRemovedEvent -> {
-                if (event !is com.wingedsheep.engine.core.CountersRemovedEvent) return false
-                // A removal of nothing is not a removal — it can't be "the last counter removed",
-                // and a zero-amount event would otherwise fire every "counters removed" payoff.
-                if (event.amount <= 0) return false
-                if (binding == TriggerBinding.SELF && event.entityId != sourceId) return false
-                if (binding == TriggerBinding.OTHER && event.entityId == sourceId) return false
-                // A null counterType is the wildcard "counters of any type".
-                if (trigger.counterType != null && trigger.counterType != event.counterType) return false
-                // "…removed from this creature **this way**": only the removal a
-                // PreventDamageByRemovingCounter replacement performed counts (Magma Pummeler).
-                if (trigger.byDamagePrevention && !event.byDamagePrevention) return false
-                // "When YOU remove the last counter": an unattributed removal (null) never matches.
-                trigger.removedBy?.let { remover ->
-                    val removedBy = event.removedBy ?: return false
-                    if (!matchesPlayer(state, remover, removedBy, controllerId, sourceId)) return false
-                }
-                // "The last counter is removed": *this* removal must have emptied the permanent of
-                // that counter type. Read the count the event recorded, not the live one — two
-                // attackers damaging the same battle produce two removals in one batch, and by
-                // detection time the live count is 0 for both of them.
-                if (trigger.lastRemoved) {
-                    val remaining = event.remainingCount
-                        ?: remainingCounters(state, event.entityId, event.counterType)
-                    if (remaining > 0) return false
-                }
-                if (trigger.filter != GameObjectFilter.Any) {
-                    val projected = state.projectedState
-                    val predicateContext = com.wingedsheep.engine.handlers.PredicateContext(
-                        controllerId = controllerId,
-                        sourceId = sourceId
-                    )
-                    if (!predicateEvaluator.matches(state, projected, event.entityId, trigger.filter, predicateContext)) {
-                        return false
-                    }
-                }
-                true
-            }
+            is EventPattern.CountersRemovedEvent -> matchesCountersRemovedEvent(trigger, binding, event, sourceId, controllerId, state)
             is EventPattern.SagaChapterResolvedEvent -> {
                 if (event !is SagaChapterResolvedEvent) return false
                 // "of a Saga you control" — the resolving Saga's controller must match the
@@ -1141,6 +747,579 @@ class TriggerMatcher(
                 true
             }
         }
+    }
+
+    // Branches of [matchesTrigger], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT
+    // compilation (see MethodSizeTest).
+
+    private fun matchesDrawEvent(
+        trigger: EventPattern.DrawEvent,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        return event is CardsDrawnEvent && matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
+            trigger.cyclingOf.let { cyclingOf ->
+                cyclingOf == null || event.cycledCardId?.let { cycled ->
+                    predicateEvaluator.matches(
+                        state, state.projectedState, cycled, cyclingOf,
+                        com.wingedsheep.engine.handlers.PredicateContext(controllerId = controllerId, sourceId = sourceId)
+                    )
+                } == true
+            }
+    }
+
+    private fun matchesCreaturesAttackYourOpponentEvent(
+        trigger: EventPattern.CreaturesAttackYourOpponentEvent,
+        event: EngineGameEvent,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        if (event !is AttackersDeclaredEvent) return false
+        // Count attackers declared against an opponent *player* of the controller (not the
+        // controller, and not a planeswalker — opponent ids are players). Party Dude L3.
+        val opponents = state.getOpponents(controllerId).toSet()
+        val attackingAnOpponent = event.attackers.count { attackerId ->
+            val defenderId = state.getEntity(attackerId)
+                ?.get<com.wingedsheep.engine.state.components.combat.AttackingComponent>()
+                ?.defenderId
+            defenderId != null && defenderId in opponents
+        }
+        return attackingAnOpponent >= trigger.minAttackers
+    }
+
+    private fun matchesBlockEvent(
+        trigger: EventPattern.BlockEvent,
+        binding: TriggerBinding,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        state: GameState,
+    ): Boolean {
+        if (event !is com.wingedsheep.engine.core.BlockingRelationshipsEvent) return false
+        // "Whenever equipped creature blocks a creature" — the host is the blocker.
+        val blockerId = when {
+            binding == TriggerBinding.SELF -> sourceId
+            binding == TriggerBinding.ATTACHED && trigger.attackerFilter != null ->
+                state.getEntity(sourceId)
+                    ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
+                    ?.targetId ?: return false
+            else -> return true
+        }
+        // CR 509.3a-b: a creature put onto the battlefield blocking never "blocks".
+        if (blockerId in event.enteredBlockers) return false
+        val added = event.blockers[blockerId].orEmpty().size
+        if (trigger.attackerFilter != null) return added > 0 &&
+            (event.blockedCounts[blockerId] ?: 0) >= trigger.minBlockedAttackers
+        val before = event.previousBlockedCounts[sourceId] ?: 0
+        return if (trigger.minBlockedAttackers == 1) sourceId in event.newBlockers
+        else before < trigger.minBlockedAttackers && (event.blockedCounts[sourceId] ?: 0) >= trigger.minBlockedAttackers
+    }
+
+    private fun matchesBecomesBlockedEvent(
+        trigger: EventPattern.BecomesBlockedEvent,
+        binding: TriggerBinding,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        state: GameState,
+    ): Boolean {
+        if (event !is com.wingedsheep.engine.core.BlockingRelationshipsEvent) return false
+        if (binding != TriggerBinding.SELF && binding != TriggerBinding.ATTACHED) return true
+        val combatCreatureId = if (binding == TriggerBinding.ATTACHED) {
+            state.getEntity(sourceId)
+                ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
+                ?.targetId ?: return false
+        } else sourceId
+        return if (trigger.filter == null) combatCreatureId in event.newlyBlockedAttackers
+        else event.blockers.values.any { combatCreatureId in it }
+    }
+
+    private fun matchesBecomesUnblockedEvent(
+        trigger: EventPattern.BecomesUnblockedEvent,
+        binding: TriggerBinding,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        // CR 509.3g: fires for an attacker with no creatures declared as blockers.
+        // We piggyback on BlockersDeclaredEvent (emitted once at end of
+        // declare-blockers): SELF matches when sourceId is an attacker this combat
+        // AND is absent from every blocker's blocked-attackers list.
+        if (event !is BlockersDeclaredEvent) return false
+        // ANY / OTHER ("whenever a Rogue you control attacks and isn't blocked") match when
+        // some unblocked attacker passes the filter; the detector fans out one trigger per
+        // such attacker (unblockedAttackersMatching).
+        if (binding == TriggerBinding.ANY || binding == TriggerBinding.OTHER) {
+            return unblockedAttackersMatching(trigger, binding, event, sourceId, controllerId, state).isNotEmpty()
+        }
+        if (binding != TriggerBinding.SELF && binding != TriggerBinding.ATTACHED) return false
+        // ATTACHED reads the combat relationships against the enchanted/equipped creature
+        // (Farrel's Mantle); the trigger's source stays the Aura/Equipment.
+        val combatCreatureId = if (binding == TriggerBinding.ATTACHED) {
+            state.getEntity(sourceId)
+                ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
+                ?.targetId ?: return false
+        } else sourceId
+        return isUnblockedBy(event, combatCreatureId, state)
+    }
+
+    private fun matchesBlocksOrBecomesBlockedByEvent(
+        trigger: EventPattern.BlocksOrBecomesBlockedByEvent,
+        binding: TriggerBinding,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        state: GameState,
+    ): Boolean {
+        // Basic match: it's a BlockersDeclaredEvent and the relevant creature is involved
+        // in combat. Per-partner trigger creation happens in detectTriggersForEvent.
+        // SELF: the source creature itself; ATTACHED: the source's equipped/enchanted
+        // creature (Barrow-Blade). Other bindings don't apply.
+        if (event !is com.wingedsheep.engine.core.BlockingRelationshipsEvent) return false
+        val combatCreatureId = when (binding) {
+            TriggerBinding.SELF -> sourceId
+            TriggerBinding.ATTACHED -> state.getEntity(sourceId)
+                ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
+                ?.targetId ?: return false
+            else -> return false
+        }
+        if (trigger.oncePerCombat && trigger.partnerFilter == null && combatCreatureId !in event.newBlockers &&
+            combatCreatureId !in event.newlyBlockedAttackers) return false
+        return (combatCreatureId in event.blockers.keys && combatCreatureId !in event.enteredBlockers) ||
+            event.blockers.values.any { it.contains(combatCreatureId) }
+    }
+
+    private fun matchesDamageReceivedEvent(
+        trigger: EventPattern.DamageReceivedEvent,
+        binding: TriggerBinding,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        // The recipient form ("is dealt damage") matches in the main loop; the per-source
+        // form ("a source deals damage to this") is detectDamagedBySourceTriggers' alone.
+        if (trigger.source != null) return false
+        if (event !is DamageDealtEvent || !matchesDamageType(trigger.damageType, event)) return false
+        if (binding == TriggerBinding.SELF) return event.targetId == sourceId
+        if (binding == TriggerBinding.OTHER && event.targetId == sourceId) return false
+        // Observer form: the damaged permanent must match the recipient filter. A player
+        // recipient never matches an object filter.
+        val recipient = trigger.recipient ?: return true
+        return state.getEntity(event.targetId)?.get<CardComponent>() != null &&
+            predicateEvaluator.matches(
+                state, state.projectedState, event.targetId, recipient,
+                com.wingedsheep.engine.handlers.PredicateContext(controllerId = controllerId, sourceId = sourceId)
+            )
+    }
+
+    private fun matchesSpellCastEvent(
+        trigger: EventPattern.SpellCastEvent,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        return event is SpellCastEvent &&
+            matchesPlayer(state, trigger.player, event.casterId, controllerId, sourceId) &&
+            matchesSpellFilter(trigger.spellFilter, event, state, sourceId) &&
+            trigger.requires.all { matchesSpellCastPredicate(it, event, state, sourceId, controllerId) }
+    }
+
+    private fun matchesNthSpellCastEvent(
+        trigger: EventPattern.NthSpellCastEvent,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        // Fires on SpellCastEvent when the casting player's per-turn spell count
+        // reaches exactly the specified threshold (e.g., 2 for "second spell").
+        if (event !is SpellCastEvent) return false
+        if (!matchesPlayer(state, trigger.player, event.casterId, controllerId, sourceId)) return false
+        val spellFilter = trigger.spellFilter
+        val currentCount = if (spellFilter == null) {
+            state.playerSpellsCastThisTurn[event.casterId] ?: 0
+        } else {
+            // "their first noncreature spell each turn" — the ordinal runs over matching
+            // spells only, so count the caster's cast records instead of the flat total.
+            // CastSpellHandler appends the spell being cast before triggers are detected,
+            // so this count includes it and the `== nthSpell` comparison stays the same.
+            val records = state.spellsCastThisTurnByPlayer[event.casterId] ?: emptyList()
+            // The spell being cast must itself match: a creature spell cast after the first
+            // noncreature one would otherwise see that count still at 1 and fire again.
+            val thisCast = records.lastOrNull { it.sourceEntityId == event.spellEntityId }
+            if (thisCast == null || !predicateEvaluator.matchesFilter(thisCast, spellFilter)) return false
+            records.count { predicateEvaluator.matchesFilter(it, spellFilter) }
+        }
+        return currentCount == trigger.nthSpell
+    }
+
+    private fun matchesExpendEvent(
+        trigger: EventPattern.ExpendEvent,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        // Expend triggers when cumulative mana spent on spells this turn
+        // crosses the threshold. Fires on SpellCastEvent only.
+        // Detects the "crossing": previous total < threshold <= new total.
+        if (event !is SpellCastEvent) return false
+        if (!matchesPlayer(state, trigger.player, event.casterId, controllerId, sourceId)) return false
+
+        val playerEntity = state.getEntity(event.casterId) ?: return false
+        val manaComponent = playerEntity.get<ManaSpentOnSpellsThisTurnComponent>()
+            ?: return false
+        val currentTotal = manaComponent.totalSpent
+        val spentThisCast = event.totalManaSpent
+        val previousTotal = currentTotal - spentThisCast
+        // Trigger if we just crossed the threshold with this cast
+        return previousTotal < trigger.threshold && currentTotal >= trigger.threshold
+    }
+
+    private fun matchesSpellOrAbilityOnStackEvent(
+        trigger: EventPattern.SpellOrAbilityOnStackEvent,
+        event: EngineGameEvent,
+        state: GameState,
+    ): Boolean {
+        // Intervening-if: only trigger if the spell/ability has a single target
+        val stackEntityId = when (event) {
+            is SpellCastEvent -> event.spellEntityId
+            is AbilityActivatedEvent -> event.abilityEntityId
+            is AbilityTriggeredEvent -> event.abilityEntityId
+            else -> null
+        }
+        if (stackEntityId == null) return false
+        val targets = state.getEntity(stackEntityId)
+            ?.get<TargetsComponent>()?.targets
+        return targets != null && targets.size == 1
+    }
+
+    private fun matchesAbilityActivatedEvent(
+        trigger: EventPattern.AbilityActivatedEvent,
+        binding: TriggerBinding,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        if (event !is AbilityActivatedEvent) return false
+        if (!matchesPlayer(state, trigger.player, event.controllerId, controllerId, sourceId)) return false
+        if (!matchesActivationKind(trigger, event)) return false
+        // SELF: the ability's source must be this permanent. (ATTACHED abilities are
+        // matched by AttachmentTriggerDetector against the host.)
+        if (binding == TriggerBinding.SELF && event.sourceId != sourceId) return false
+        // sourceFilter: the object whose ability was activated must match (e.g. an
+        // artifact, an artifact an opponent controls, a card in your graveyard). A source
+        // its own cost took out of the zone it was activated from (a fetch land, a Clue, a
+        // graveyard card exiled for its own embalm) is matched as it last existed there
+        // (CR 113.7a) — the live object has moved on, or is gone entirely as a token.
+        val sourceFilter = trigger.sourceFilter
+        if (sourceFilter != null) {
+            val predicateContext = com.wingedsheep.engine.handlers.PredicateContext(
+                controllerId = controllerId,
+                sourceId = sourceId
+            )
+            val lastKnown = event.sourceLastKnown
+            val matched = if (lastKnown != null) {
+                predicateEvaluator.matchesSnapshot(
+                    state, lastKnown, sourceFilter, predicateContext,
+                    zone = event.sourceZone ?: com.wingedsheep.sdk.core.Zone.BATTLEFIELD
+                )
+            } else {
+                predicateEvaluator.matches(
+                    state, state.projectedState, event.sourceId, sourceFilter, predicateContext
+                )
+            }
+            if (!matched) return false
+        }
+        val targetMatch = trigger.targetMatch
+        return if (targetMatch != null) {
+            // "...that targets a creature or player": the activated ability on the stack
+            // must have at least one chosen target satisfying the constraint. A
+            // non-targeting ability has no TargetsComponent and therefore never matches.
+            matchesAbilityTargetConstraint(event.abilityEntityId, targetMatch, sourceId, controllerId, state)
+        } else true
+    }
+
+    private fun matchesBecomesAttachedEvent(
+        trigger: EventPattern.BecomesAttachedEvent,
+        binding: TriggerBinding,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        if (event !is com.wingedsheep.engine.core.PermanentAttachedEvent) return false
+        // SELF binding = "whenever THIS Equipment/Aura becomes attached" (the attachment
+        // is the source, e.g. Assimilation Aegis).
+        if (binding == TriggerBinding.SELF && event.attachmentId != sourceId) return false
+        // The controller of the attachment (CR — "an Aura you control").
+        if (!matchesPlayer(state, trigger.attachmentController, event.controllerId, controllerId, sourceId)) return false
+        // The attachment must match the attachment filter (e.g. Aura, Equipment).
+        val attachmentCtx = com.wingedsheep.engine.handlers.PredicateContext(
+            controllerId = controllerId,
+            sourceId = sourceId,
+        )
+        if (trigger.attachmentFilter != GameObjectFilter.Any &&
+            !predicateEvaluator.matches(
+                state, state.projectedState, event.attachmentId, trigger.attachmentFilter, attachmentCtx
+            )
+        ) return false
+        // The attached-to permanent must match the attached-to filter, with the attachment
+        // exposed as EffectTarget.TriggeringEntity so relative predicates (mana value at most
+        // the Aura's mana value — Eriette) resolve against it.
+        return if (trigger.attachedToFilter != GameObjectFilter.Any) {
+            val attachedToCtx = com.wingedsheep.engine.handlers.PredicateContext(
+                controllerId = controllerId,
+                sourceId = sourceId,
+                triggeringEntityId = event.attachmentId,
+            )
+            predicateEvaluator.matches(
+                state, state.projectedState, event.attachedToId, trigger.attachedToFilter, attachedToCtx
+            )
+        } else true
+    }
+
+    private fun matchesBecomesUnattachedEvent(
+        trigger: EventPattern.BecomesUnattachedEvent,
+        binding: TriggerBinding,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        if (event !is com.wingedsheep.engine.core.PermanentUnattachedEvent) return false
+        // SELF binding = "whenever THIS Equipment becomes unattached" (Stitcher's Graft).
+        if (binding == TriggerBinding.SELF && event.attachmentId != sourceId) return false
+        // The attachment's controller as of the unattach — carried on the event because the
+        // leave-the-battlefield path has already stripped ControllerComponent by now.
+        if (!matchesPlayer(state, trigger.attachmentController, event.controllerId, controllerId, sourceId)) return false
+        val attachmentCtx = com.wingedsheep.engine.handlers.PredicateContext(
+            controllerId = controllerId,
+            sourceId = sourceId,
+        )
+        if (trigger.attachmentFilter != GameObjectFilter.Any &&
+            !predicateEvaluator.matches(
+                state, state.projectedState, event.attachmentId, trigger.attachmentFilter, attachmentCtx
+            )
+        ) return false
+        // The former host, with the attachment exposed as EffectTarget.TriggeringEntity so
+        // relative predicates resolve against it (mirrors BecomesAttachedEvent). A host that
+        // left the battlefield can't satisfy a battlefield filter, so an unfiltered trigger
+        // (Stitcher's Graft) is the shape that still fires in that case — matching the
+        // ruling that the ability triggers but does nothing.
+        return if (trigger.unattachedFromFilter != GameObjectFilter.Any) {
+            val hostCtx = com.wingedsheep.engine.handlers.PredicateContext(
+                controllerId = controllerId,
+                sourceId = sourceId,
+                triggeringEntityId = event.attachmentId,
+            )
+            predicateEvaluator.matches(
+                state, state.projectedState, event.attachedToId, trigger.unattachedFromFilter, hostCtx
+            )
+        } else true
+    }
+
+    private fun matchesTapEvent(
+        trigger: EventPattern.TapEvent,
+        binding: TriggerBinding,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        if (event !is TappedEvent) return false
+        // Batch ("one or more become tapped") triggers fire once per tap batch, handled by
+        // detectTapBatchTriggers — never once per event here.
+        if (trigger.batch) return false
+        if (binding == TriggerBinding.SELF && event.entityId != sourceId) return false
+        // "… becomes tapped **to pay a teamwork cost**" / "…, **if it isn't being declared as
+        // an attacker**" — the tap's classified cause against the pattern's cause axes. Null
+        // axes ask for no particular cause and match every tap.
+        if (!trigger.matchesCause(event.reason)) return false
+        // "… if it's the **first time** that permanent has become tapped this turn" — the
+        // per-permanent window, computed on the event by `tap()` before it stamped this tap.
+        if (trigger.firstTimeEachTurn && !event.firstThisTurn) return false
+        // "Whenever you tap …" — only a tap this trigger's controller caused counts.
+        val tapper = trigger.tapper
+        if (tapper != null) {
+            val tappedById = event.tappedById ?: return false
+            if (!matchesPlayer(state, tapper, tappedById, controllerId, sourceId)) return false
+        }
+        val filter = trigger.filter
+        return if (filter != null) {
+            val predicateContext = com.wingedsheep.engine.handlers.PredicateContext(
+                controllerId = controllerId,
+                sourceId = sourceId
+            )
+            predicateEvaluator.matches(
+                state, state.projectedState, event.entityId, filter, predicateContext
+            )
+        } else true
+    }
+
+    private fun matchesExploredEvent(
+        trigger: EventPattern.ExploredEvent,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        if (event !is com.wingedsheep.engine.core.PermanentExploredEvent) return false
+        // Reveal-type gate (CR 701.44a): ANY always matches; LAND/NONLAND require the
+        // matching reveal. Empty-library explore (wasLand == null) matches only ANY.
+        when (trigger.revealedType) {
+            ExploreReveal.ANY -> {}
+            ExploreReveal.LAND -> if (event.revealedCardWasLand != true) return false
+            ExploreReveal.NONLAND -> if (event.revealedCardWasLand != false) return false
+        }
+        // Subject gate: the exploring permanent must match the filter, resolving "you" to
+        // the observing ability's controller. A null filter matches any permanent.
+        val filter = trigger.filter ?: return true
+        return predicateEvaluator.matches(
+            state,
+            state.projectedState,
+            event.exploringPermanentId,
+            filter,
+            PredicateContext(controllerId = controllerId, sourceId = sourceId)
+        )
+    }
+
+    private fun matchesConnivedEvent(
+        trigger: EventPattern.ConnivedEvent,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        if (event !is com.wingedsheep.engine.core.PermanentConnivedEvent) return false
+        // Subject gate: the conniving permanent must match the filter, resolving "you" to
+        // the observing ability's controller. A null filter matches any permanent. One that
+        // had already left as it connived is matched as it last existed (CR 701.50b).
+        val filter = trigger.filter ?: return true
+        val predicateContext = PredicateContext(controllerId = controllerId, sourceId = sourceId)
+        event.lastKnown?.let {
+            return predicateEvaluator.matchesSnapshot(state, it, filter, predicateContext)
+        }
+        return predicateEvaluator.matches(
+            state,
+            state.projectedState,
+            event.connivingPermanentId,
+            filter,
+            PredicateContext(controllerId = controllerId, sourceId = sourceId)
+        )
+    }
+
+    private fun matchesDieRolledEvent(
+        trigger: EventPattern.DieRolledEvent,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        return if (trigger.batch) {
+            event is com.wingedsheep.engine.core.DiceRolledEvent &&
+                matchesPlayer(state, trigger.player, event.playerId, controllerId)
+        } else {
+            event is com.wingedsheep.engine.core.DieRolledEvent && !event.ignored &&
+                matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
+                (trigger.minimumResult?.let { event.result >= it } ?: true) &&
+                (trigger.maximumResult?.let { event.result <= it } ?: true) &&
+                (trigger.naturalResult?.let { event.natural == it } ?: true)
+        }
+    }
+
+    private fun matchesKeywordCostPaidEvent(
+        trigger: EventPattern.KeywordCostPaidEvent,
+        binding: TriggerBinding,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        // "When this creature's echo cost is paid" (Shah of Naar Isle): the permanent is
+        // still on the battlefield, so this matches in the regular battlefield trigger loop.
+        if (event !is com.wingedsheep.engine.core.KeywordCostPaidEvent) return false
+        if (event.keyword != trigger.keyword) return false
+        if (binding == TriggerBinding.SELF && event.permanentId != sourceId) return false
+        if (binding == TriggerBinding.OTHER && event.permanentId == sourceId) return false
+        return trigger.filter == GameObjectFilter.Any || predicateEvaluator.matches(
+            state, state.projectedState, event.permanentId, trigger.filter,
+            com.wingedsheep.engine.handlers.PredicateContext(controllerId = controllerId, sourceId = sourceId)
+        )
+    }
+
+    private fun matchesTransformEvent(
+        trigger: EventPattern.TransformEvent,
+        binding: TriggerBinding,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        if (event !is TransformedEvent) return false
+        // SELF binding must match the transforming permanent; OTHER must not
+        if (binding == TriggerBinding.SELF && event.entityId != sourceId) return false
+        if (binding == TriggerBinding.OTHER && event.entityId == sourceId) return false
+        // intoBackFace==null matches any transform; true/false filters by direction
+        if (trigger.intoBackFace != null && trigger.intoBackFace != event.intoBackFace) return false
+        // "a permanent you control transforms into a Phyrexian" — the turn-over has already
+        // happened by detection time, so the projected state holds the new face.
+        return trigger.filter == GameObjectFilter.Any || predicateEvaluator.matches(
+            state,
+            state.projectedState,
+            event.entityId,
+            trigger.filter,
+            com.wingedsheep.engine.handlers.PredicateContext(controllerId = controllerId, sourceId = sourceId)
+        )
+    }
+
+    private fun matchesCountersRemovedEvent(
+        trigger: EventPattern.CountersRemovedEvent,
+        binding: TriggerBinding,
+        event: EngineGameEvent,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        state: GameState,
+    ): Boolean {
+        if (event !is com.wingedsheep.engine.core.CountersRemovedEvent) return false
+        // A removal of nothing is not a removal — it can't be "the last counter removed",
+        // and a zero-amount event would otherwise fire every "counters removed" payoff.
+        if (event.amount <= 0) return false
+        if (binding == TriggerBinding.SELF && event.entityId != sourceId) return false
+        if (binding == TriggerBinding.OTHER && event.entityId == sourceId) return false
+        // A null counterType is the wildcard "counters of any type".
+        if (trigger.counterType != null && trigger.counterType != event.counterType) return false
+        // "…removed from this creature **this way**": only the removal a
+        // PreventDamageByRemovingCounter replacement performed counts (Magma Pummeler).
+        if (trigger.byDamagePrevention && !event.byDamagePrevention) return false
+        // "When YOU remove the last counter": an unattributed removal (null) never matches.
+        trigger.removedBy?.let { remover ->
+            val removedBy = event.removedBy ?: return false
+            if (!matchesPlayer(state, remover, removedBy, controllerId, sourceId)) return false
+        }
+        // "The last counter is removed": *this* removal must have emptied the permanent of
+        // that counter type. Read the count the event recorded, not the live one — two
+        // attackers damaging the same battle produce two removals in one batch, and by
+        // detection time the live count is 0 for both of them.
+        if (trigger.lastRemoved) {
+            val remaining = event.remainingCount
+                ?: remainingCounters(state, event.entityId, event.counterType)
+            if (remaining > 0) return false
+        }
+        if (trigger.filter != GameObjectFilter.Any) {
+            val projected = state.projectedState
+            val predicateContext = com.wingedsheep.engine.handlers.PredicateContext(
+                controllerId = controllerId,
+                sourceId = sourceId
+            )
+            if (!predicateEvaluator.matches(state, projected, event.entityId, trigger.filter, predicateContext)) {
+                return false
+            }
+        }
+        return true
     }
 
     /**

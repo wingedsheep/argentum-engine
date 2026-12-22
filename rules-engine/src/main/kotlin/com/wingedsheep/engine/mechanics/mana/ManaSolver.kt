@@ -531,49 +531,7 @@ class ManaSolver private constructor(
         /** Tap sources whose mana can't pay generic for colored pips before any other source. */
         preferGenericBarred: Boolean = false,
     ): ManaSolution? {
-        // Get all untapped mana sources controlled by the player.
-        //
-        // The cached `precomputedSources` is built without a payment context, so for
-        // sources that have multiple mana abilities with mismatched restrictions
-        // (e.g. Steelswarm Operator) the cached aggregate collapses to "unrestricted"
-        // and over-states what the source can produce for a specific spend. When such
-        // a source is present and a context is provided, re-run findAvailableManaSources
-        // with the context to filter abilities accurately. Otherwise reuse the cache.
-        val cachedSources = precomputedSources
-        val needsContextRebuild = spellContext != null && (
-            cachedSources == null ||
-                cachedSources.any { it.hasContextSensitiveAbilities } ||
-                // The cache is context-free, so it never holds borrowed sources (Piracy).
-                BorrowedManaAbilities.hasAny(state, playerId)
-            )
-        val rawSources = if (needsContextRebuild) {
-            findAvailableManaSources(state, playerId, spellContext)
-        } else {
-            cachedSources ?: findAvailableManaSources(state, playerId)
-        }
-        val availableSources = rawSources
-            .filter { it.entityId !in excludeSources && state.manaAbilitySourceAllowed(playerId, it.entityId, predicateEvaluator) }
-            // Auto-pay must not silently sacrifice permanents (e.g. Treasure tokens).
-            // The bonus-mana accounting in canPay() still counts these via
-            // sacrificeSelfManaBySource(), but the solver itself never picks them.
-            .filter { !it.requiresSacrifice }
-            // Same rule for composite Tap+TapPermanents sources (Springleaf Drum) — the
-            // resumer must prompt the player to pick which creature gets tapped, so the
-            // auto-pay solver refuses to silently consume the choice. canPay() accounts
-            // for these via calculateCompositeTapPermanentsBonusMana().
-            .filter { it.tapPermanentsSubCost == null }
-            .filter { source ->
-                if (source.restriction == null || spellContext == null) true
-                else source.restriction.isSatisfiedBy(spellContext)
-            }
-            // Drop colors a mixed source can only make by sacrificing itself (e.g. Irrigation
-            // Ditch's {G}{U}, kept behind its sacrifice-free {W} ability). Auto-pay must not
-            // silently sacrifice; the {W} path remains usable, and manual selection still
-            // offers the sacrifice ability for these colors.
-            .map { source ->
-                if (source.colorsRequiringSacrifice.isEmpty()) source
-                else source.copy(producesColors = source.producesColors - source.colorsRequiringSacrifice)
-            }
+        val availableSources = autoPaySources(state, playerId, excludeSources, spellContext, precomputedSources)
 
         if (availableSources.isEmpty() && cost.cmc > 0) {
             return null
@@ -1249,32 +1207,7 @@ class ManaSolver private constructor(
                 }
             } ?: return null
 
-            // For generic costs any mana works, so pick the cheapest production: prefer
-            // unrestricted colors, then colorless — but never pay a color's extra cost
-            // (pain or activation mana) when a cheaper colorless ability exists. Without
-            // this, a Starting Town tapped for generic would route through "{T}, Pay
-            // 1 life: Add one mana of any color" instead of its free "{T}: Add {C}".
-            fun coloredExtraCost(color: Color): Int =
-                (source.colorPainCost[color] ?: 0) + (source.colorActivationManaCost[color] ?: 0)
-            // Ties on extra cost go to the kind that yields the most mana per tap (a Forest with a
-            // granted "{T}: Add {C}{C}" pays generic with {C}{C}, not {G}).
-            val cheapestColor = source.availableColorsFor(spellContext)
-                .ifEmpty { source.producesColors }
-                .filter { source.paysGenericWith(it) }
-                .minWithOrNull(
-                    compareBy<Color>(::coloredExtraCost)
-                        .thenByDescending { minOf(source.amountFor(it), genericRemaining) }
-                        .thenBy { source.amountFor(it) }
-                )
-            val colorToUse = when {
-                cheapestColor == null -> null
-                !source.producesColorless || !source.paysGenericWith(null) -> cheapestColor
-                coloredExtraCost(cheapestColor) > source.colorlessPainCost -> null
-                coloredExtraCost(cheapestColor) == source.colorlessPainCost &&
-                    minOf(source.amountFor(null), genericRemaining) >
-                    minOf(source.amountFor(cheapestColor), genericRemaining) -> null
-                else -> cheapestColor
-            }
+            val colorToUse = cheapestGenericColor(source, genericRemaining, spellContext)
             manaProduced[source.entityId] = if (colorToUse != null) {
                 ManaProduction(color = colorToUse, amount = source.amountFor(colorToUse))
             } else {
@@ -1330,6 +1263,96 @@ class ManaSolver private constructor(
             bonusSnowManaSpent = bonusSnowSpent,
             bonusSnowColorsSpent = bonusSnowColors,
         )
+    }
+
+    // Stages of [solveOnce], kept out of its body so it stays below HotSpot's 8000-byte limit for
+    // JIT compilation (see MethodSizeTest).
+
+    /** The untapped sources [solveOnce] may tap on its own for this payment. */
+    private fun autoPaySources(
+        state: GameState,
+        playerId: EntityId,
+        excludeSources: Set<EntityId>,
+        spellContext: SpellPaymentContext?,
+        precomputedSources: List<ManaSource>?,
+    ): List<ManaSource> {
+        // Get all untapped mana sources controlled by the player.
+        //
+        // The cached `precomputedSources` is built without a payment context, so for
+        // sources that have multiple mana abilities with mismatched restrictions
+        // (e.g. Steelswarm Operator) the cached aggregate collapses to "unrestricted"
+        // and over-states what the source can produce for a specific spend. When such
+        // a source is present and a context is provided, re-run findAvailableManaSources
+        // with the context to filter abilities accurately. Otherwise reuse the cache.
+        val cachedSources = precomputedSources
+        val needsContextRebuild = spellContext != null && (
+            cachedSources == null ||
+                cachedSources.any { it.hasContextSensitiveAbilities } ||
+                // The cache is context-free, so it never holds borrowed sources (Piracy).
+                BorrowedManaAbilities.hasAny(state, playerId)
+            )
+        val rawSources = if (needsContextRebuild) {
+            findAvailableManaSources(state, playerId, spellContext)
+        } else {
+            cachedSources ?: findAvailableManaSources(state, playerId)
+        }
+        return rawSources
+            .filter { it.entityId !in excludeSources && state.manaAbilitySourceAllowed(playerId, it.entityId, predicateEvaluator) }
+            // Auto-pay must not silently sacrifice permanents (e.g. Treasure tokens).
+            // The bonus-mana accounting in canPay() still counts these via
+            // sacrificeSelfManaBySource(), but the solver itself never picks them.
+            .filter { !it.requiresSacrifice }
+            // Same rule for composite Tap+TapPermanents sources (Springleaf Drum) — the
+            // resumer must prompt the player to pick which creature gets tapped, so the
+            // auto-pay solver refuses to silently consume the choice. canPay() accounts
+            // for these via calculateCompositeTapPermanentsBonusMana().
+            .filter { it.tapPermanentsSubCost == null }
+            .filter { source ->
+                if (source.restriction == null || spellContext == null) true
+                else source.restriction.isSatisfiedBy(spellContext)
+            }
+            // Drop colors a mixed source can only make by sacrificing itself (e.g. Irrigation
+            // Ditch's {G}{U}, kept behind its sacrifice-free {W} ability). Auto-pay must not
+            // silently sacrifice; the {W} path remains usable, and manual selection still
+            // offers the sacrifice ability for these colors.
+            .map { source ->
+                if (source.colorsRequiringSacrifice.isEmpty()) source
+                else source.copy(producesColors = source.producesColors - source.colorsRequiringSacrifice)
+            }
+    }
+
+    /** The color [source] is tapped for to pay generic mana, or null for its colorless ability. */
+    private fun cheapestGenericColor(
+        source: ManaSource,
+        genericRemaining: Int,
+        spellContext: SpellPaymentContext?,
+    ): Color? {
+        // For generic costs any mana works, so pick the cheapest production: prefer
+        // unrestricted colors, then colorless — but never pay a color's extra cost
+        // (pain or activation mana) when a cheaper colorless ability exists. Without
+        // this, a Starting Town tapped for generic would route through "{T}, Pay
+        // 1 life: Add one mana of any color" instead of its free "{T}: Add {C}".
+        fun coloredExtraCost(color: Color): Int =
+            (source.colorPainCost[color] ?: 0) + (source.colorActivationManaCost[color] ?: 0)
+        // Ties on extra cost go to the kind that yields the most mana per tap (a Forest with a
+        // granted "{T}: Add {C}{C}" pays generic with {C}{C}, not {G}).
+        val cheapestColor = source.availableColorsFor(spellContext)
+            .ifEmpty { source.producesColors }
+            .filter { source.paysGenericWith(it) }
+            .minWithOrNull(
+                compareBy<Color>(::coloredExtraCost)
+                    .thenByDescending { minOf(source.amountFor(it), genericRemaining) }
+                    .thenBy { source.amountFor(it) }
+            )
+        return when {
+            cheapestColor == null -> null
+            !source.producesColorless || !source.paysGenericWith(null) -> cheapestColor
+            coloredExtraCost(cheapestColor) > source.colorlessPainCost -> null
+            coloredExtraCost(cheapestColor) == source.colorlessPainCost &&
+                minOf(source.amountFor(null), genericRemaining) >
+                minOf(source.amountFor(cheapestColor), genericRemaining) -> null
+            else -> cheapestColor
+        }
     }
 
     /**
