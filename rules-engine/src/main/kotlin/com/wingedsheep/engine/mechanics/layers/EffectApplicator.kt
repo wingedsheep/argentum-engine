@@ -194,12 +194,11 @@ internal class EffectApplicator(
                         // A null half means "leave that stat alone" — the same semantics as
                         // SetBaseStatsEffect's null power/toughness, so "base power is equal to X"
                         // does not silently zero the printed toughness.
-                        mod.power?.let {
-                            values.power = dynamicAmountEvaluator.evaluate(state, it, context, intermediateProjected)
-                        }
-                        mod.toughness?.let {
-                            values.toughness = dynamicAmountEvaluator.evaluate(state, it, context, intermediateProjected)
-                        }
+                        // Both are read before either is written: the snapshot is taken on read.
+                        val power = mod.power?.let { dynamicAmountEvaluator.evaluate(state, it, context, intermediateProjected) }
+                        val toughness = mod.toughness?.let { dynamicAmountEvaluator.evaluate(state, it, context, intermediateProjected) }
+                        power?.let { values.power = it }
+                        toughness?.let { values.toughness = it }
                     }
                 }
                 is Modification.SetPower -> {

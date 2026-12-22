@@ -10,9 +10,11 @@ import com.wingedsheep.sdk.core.Supertype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.StaticAbility
+import com.wingedsheep.engine.state.EntityMap
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
+import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 
 private val allCreatureTypes = Subtype.ALL_CREATURE_TYPES.toSet()
@@ -209,7 +211,7 @@ class OffBattlefieldColorRule(
  */
 class ProjectedState(
     private val baseState: GameState,
-    private val projectedValues: Map<EntityId, ProjectedValues>,
+    projectedValues: Map<EntityId, ProjectedValues>,
     /**
      * Active cross-zone "is the chosen type" grants (Conspiracy / Leyline of Transformation).
      * Empty for virtually every game state, so [crossZoneGrantedSubtypes] short-circuits to no-op.
@@ -232,6 +234,8 @@ class ProjectedState(
      */
     val offBattlefieldColorRules: List<OffBattlefieldColorRule> = emptyList()
 ) {
+    private val projectedValues: ProjectedValuesMap = ProjectedValuesMap.of(projectedValues)
+
     /**
      * The colors of any object, in any zone: its projected colors on the battlefield, else the
      * colors an off-battlefield `SetColors` gives it, else its printed colors. The one read for
@@ -239,7 +243,7 @@ class ProjectedState(
      * reading `CardComponent.colors` directly misses Mycosynth Lattice.
      */
     fun colorsOf(entityId: EntityId): Set<String> {
-        projectedValues[entityId]?.let { return it.colors }
+        projectedValues.find(entityId)?.let { return it.colors }
         offBattlefieldColors(entityId)?.let { return it }
         return baseState.getEntity(entityId)
             ?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()
@@ -340,24 +344,24 @@ class ProjectedState(
         }
     }
 
-    fun getPower(entityId: EntityId): Int? = projectedValues[entityId]?.power
+    fun getPower(entityId: EntityId): Int? = projectedValues.find(entityId)?.power
 
     /** See [ProjectedValues.basePower]. */
-    fun getBasePower(entityId: EntityId): Int? = projectedValues[entityId]?.basePower
+    fun getBasePower(entityId: EntityId): Int? = projectedValues.find(entityId)?.basePower
 
     /** See [ProjectedValues.baseToughness]. */
-    fun getBaseToughness(entityId: EntityId): Int? = projectedValues[entityId]?.baseToughness
+    fun getBaseToughness(entityId: EntityId): Int? = projectedValues.find(entityId)?.baseToughness
 
-    fun getToughness(entityId: EntityId): Int? = projectedValues[entityId]?.toughness
+    fun getToughness(entityId: EntityId): Int? = projectedValues.find(entityId)?.toughness
 
     /**
      * The object's projected name, if a continuous effect has overwritten it (CR 612.8 —
      * Layer 3 text-changing, e.g. Witness Protection's [Modification.SetName]). Null when no
      * such effect is active; callers should fall back to [com.wingedsheep.engine.state.components.identity.CardComponent.name].
      */
-    fun getName(entityId: EntityId): String? = projectedValues[entityId]?.name
+    fun getName(entityId: EntityId): String? = projectedValues.find(entityId)?.name
 
-    fun getKeywords(entityId: EntityId): Set<String> = projectedValues[entityId]?.keywords ?: emptySet()
+    fun getKeywords(entityId: EntityId): Set<String> = projectedValues.find(entityId)?.keywords ?: emptySet()
 
     /**
      * Every "bands with other [quality]" keyword (CR 702.22b) some permanent has. Empty in
@@ -388,7 +392,7 @@ class ProjectedState(
 
     /** Whether [entityId] "can't have or gain" [keyword] — see [ProjectedValues.prohibitedKeywords]. */
     fun cantGainKeyword(entityId: EntityId, keyword: String): Boolean =
-        projectedValues[entityId]?.prohibitedKeywords?.contains(keyword) == true
+        projectedValues.find(entityId)?.prohibitedKeywords?.contains(keyword) == true
 
     /**
      * Whether [entityId]'s protection keyword [keyword] would remove [attachmentId] from it under
@@ -403,7 +407,7 @@ class ProjectedState(
         attachmentIsAura: Boolean
     ): Boolean {
         if (!hasKeyword(entityId, keyword)) return false
-        val grants = projectedValues[entityId]?.protectionSpares?.get(keyword) ?: return true
+        val grants = projectedValues.find(entityId)?.protectionSpares?.get(keyword) ?: return true
         return grants.any { grant ->
             when (grant.spares) {
                 com.wingedsheep.sdk.scripting.ProtectionSpares.NONE -> true
@@ -420,7 +424,7 @@ class ProjectedState(
      * other than a keyword grant) counts once.
      */
     fun grantedKeywordInstances(entityId: EntityId, keyword: String): Int {
-        val values = projectedValues[entityId] ?: return 0
+        val values = projectedValues.find(entityId) ?: return 0
         if (keyword !in values.keywords) return 0
         return maxOf(1, values.grantedKeywordInstances[keyword] ?: 0)
     }
@@ -431,7 +435,7 @@ class ProjectedState(
      * counter). For keywords whose instances also come from elsewhere, e.g. exalted and vanishing.
      */
     fun keywordGrantCount(entityId: EntityId, keyword: String): Int {
-        val values = projectedValues[entityId] ?: return 0
+        val values = projectedValues.find(entityId) ?: return 0
         if (keyword !in values.keywords) return 0
         return values.grantedKeywordInstances[keyword] ?: 0
     }
@@ -486,12 +490,12 @@ class ProjectedState(
     fun canBecomeSuspected(entityId: EntityId): Boolean =
         !hasKeyword(entityId, com.wingedsheep.sdk.core.AbilityFlag.CANT_BECOME_SUSPECTED)
 
-    fun getColors(entityId: EntityId): Set<String> = projectedValues[entityId]?.colors ?: emptySet()
+    fun getColors(entityId: EntityId): Set<String> = projectedValues.find(entityId)?.colors ?: emptySet()
 
     fun hasColor(entityId: EntityId, color: Color): Boolean =
         getColors(entityId).contains(color.name)
 
-    fun getTypes(entityId: EntityId): Set<String> = projectedValues[entityId]?.types ?: emptySet()
+    fun getTypes(entityId: EntityId): Set<String> = projectedValues.find(entityId)?.types ?: emptySet()
 
     fun hasType(entityId: EntityId, type: String): Boolean =
         getTypes(entityId).contains(type)
@@ -517,7 +521,7 @@ class ProjectedState(
      * Use the caller’s [state] for other zones because it may model an alternate spell face.
      */
     fun subtypesOf(state: GameState, entityId: EntityId): Set<String> {
-        projectedValues[entityId]?.let { return it.subtypes }
+        projectedValues.find(entityId)?.let { return it.subtypes }
         val card = state.getEntity(entityId)?.get<CardComponent>() ?: return emptySet()
         val grants = crossZoneGrantedSubtypes(state, entityId)
         val printed = card.typeLine.subtypes
@@ -534,7 +538,7 @@ class ProjectedState(
         }
     }
 
-    fun getSubtypes(entityId: EntityId): Set<String> = projectedValues[entityId]?.subtypes ?: emptySet()
+    fun getSubtypes(entityId: EntityId): Set<String> = projectedValues.find(entityId)?.subtypes ?: emptySet()
 
     /**
      * Supertypes projected onto this entity (e.g. LEGENDARY). Supertypes are stored in the same
@@ -546,17 +550,17 @@ class ProjectedState(
     fun hasSubtype(entityId: EntityId, subtype: String): Boolean =
         getSubtypes(entityId).any { it.equals(subtype, ignoreCase = true) }
 
-    fun isFaceDown(entityId: EntityId): Boolean = projectedValues[entityId]?.isFaceDown == true
+    fun isFaceDown(entityId: EntityId): Boolean = projectedValues.find(entityId)?.isFaceDown == true
 
-    fun isSuspected(entityId: EntityId): Boolean = projectedValues[entityId]?.isSuspected == true
+    fun isSuspected(entityId: EntityId): Boolean = projectedValues.find(entityId)?.isSuspected == true
 
-    fun canAttackAsThoughHasty(entityId: EntityId): Boolean = projectedValues[entityId]?.canAttackAsThoughHasty == true
+    fun canAttackAsThoughHasty(entityId: EntityId): Boolean = projectedValues.find(entityId)?.canAttackAsThoughHasty == true
 
-    fun cantAttack(entityId: EntityId): Boolean = projectedValues[entityId]?.cantAttack == true
+    fun cantAttack(entityId: EntityId): Boolean = projectedValues.find(entityId)?.cantAttack == true
 
-    fun attacksWithoutTapping(entityId: EntityId): Boolean = projectedValues[entityId]?.attacksWithoutTapping == true
+    fun attacksWithoutTapping(entityId: EntityId): Boolean = projectedValues.find(entityId)?.attacksWithoutTapping == true
 
-    fun cantBlock(entityId: EntityId): Boolean = projectedValues[entityId]?.cantBlock == true
+    fun cantBlock(entityId: EntityId): Boolean = projectedValues.find(entityId)?.cantBlock == true
 
     /**
      * The total marked damage at which [entityId] has been dealt lethal damage (CR 120.6, 704.5g):
@@ -566,57 +570,57 @@ class ProjectedState(
      * destroys a creature that has damage marked on it.
      */
     fun lethalDamageThreshold(entityId: EntityId): Int {
-        val values = projectedValues[entityId] ?: return 0
+        val values = projectedValues.find(entityId) ?: return 0
         return if (values.lethalDamageByPower) maxOf(values.power ?: 0, 1) else values.toughness ?: 0
     }
 
     fun cantBeTurnedFaceUp(entityId: EntityId): Boolean =
-        projectedValues[entityId]?.cantBeTurnedFaceUp == true
+        projectedValues.find(entityId)?.cantBeTurnedFaceUp == true
 
-    fun mustAttack(entityId: EntityId): Boolean = projectedValues[entityId]?.mustAttack == true
+    fun mustAttack(entityId: EntityId): Boolean = projectedValues.find(entityId)?.mustAttack == true
 
-    fun mustAttackPlayer(entityId: EntityId): Boolean = projectedValues[entityId]?.mustAttackPlayer == true
+    fun mustAttackPlayer(entityId: EntityId): Boolean = projectedValues.find(entityId)?.mustAttackPlayer == true
 
     fun mustAttackOtherThan(entityId: EntityId): List<EntityId> =
-        projectedValues[entityId]?.mustAttackOtherThan.orEmpty()
+        projectedValues.find(entityId)?.mustAttackOtherThan.orEmpty()
 
     fun mustAttackDefenders(entityId: EntityId): List<com.wingedsheep.engine.state.ObjectRef> =
-        projectedValues[entityId]?.mustAttackDefenders.orEmpty()
+        projectedValues.find(entityId)?.mustAttackDefenders.orEmpty()
 
-    fun mustBlock(entityId: EntityId): Boolean = projectedValues[entityId]?.mustBlock == true
+    fun mustBlock(entityId: EntityId): Boolean = projectedValues.find(entityId)?.mustBlock == true
 
     fun getCantBeBlockedExceptByFilters(entityId: EntityId): List<com.wingedsheep.sdk.scripting.GameObjectFilter> =
-        projectedValues[entityId]?.cantBeBlockedExceptByFilters ?: emptyList()
+        projectedValues.find(entityId)?.cantBeBlockedExceptByFilters ?: emptyList()
 
     fun getCanOnlyBlockCreaturesWithFilters(entityId: EntityId): List<com.wingedsheep.sdk.scripting.GameObjectFilter> =
-        projectedValues[entityId]?.canOnlyBlockCreaturesWithFilters ?: emptyList()
+        projectedValues.find(entityId)?.canOnlyBlockCreaturesWithFilters ?: emptyList()
 
     fun getAdditionalBlockCount(entityId: EntityId): Int =
-        projectedValues[entityId]?.additionalBlockCount ?: 0
+        projectedValues.find(entityId)?.additionalBlockCount ?: 0
 
     /**
      * The additional life each mana ability of [entityId] costs to activate — Thran Portal's
      * [com.wingedsheep.sdk.scripting.ManaAbilitiesCostAdditionalLife]. 0 for nearly everything.
      */
     fun getManaAbilityLifeTax(entityId: EntityId): Int =
-        projectedValues[entityId]?.manaAbilityLifeTax ?: 0
+        projectedValues.find(entityId)?.manaAbilityLifeTax ?: 0
 
     fun getStaticAbilities(entityId: EntityId): List<com.wingedsheep.sdk.scripting.StaticAbility> =
-        projectedValues[entityId]?.staticAbilities ?: emptyList()
+        projectedValues.find(entityId)?.staticAbilities ?: emptyList()
 
     /** See [ProjectedValues.replacementEffects]. */
     fun getGrantedReplacementEffects(entityId: EntityId): List<com.wingedsheep.sdk.scripting.ReplacementEffect> =
-        projectedValues[entityId]?.replacementEffects ?: emptyList()
+        projectedValues.find(entityId)?.replacementEffects ?: emptyList()
 
     /**
      * The ids of the effect sources behind [getStaticAbilities], index for index — see
      * [ProjectedValues.staticAbilitySourceIds].
      */
     fun getStaticAbilitySourceIds(entityId: EntityId): List<EntityId> =
-        projectedValues[entityId]?.staticAbilitySourceIds ?: emptyList()
+        projectedValues.find(entityId)?.staticAbilitySourceIds ?: emptyList()
 
     fun hasLostAllAbilities(entityId: EntityId): Boolean =
-        projectedValues[entityId]?.lostAllAbilities == true
+        projectedValues.find(entityId)?.lostAllAbilities == true
 
     /**
      * Whether this object's own mana abilities (CR 605.1a) are gone: it lost all abilities and no
@@ -627,7 +631,7 @@ class ProjectedState(
      * a face-down Zoetic Cavern or Rattleclaw Mystic is not a mana source. Granted ones are kept.
      */
     fun hasLostManaAbilities(entityId: EntityId): Boolean =
-        projectedValues[entityId]?.let { it.isFaceDown || (it.lostAllAbilities && !it.keepsManaAbilities) } == true
+        projectedValues.find(entityId)?.let { it.isFaceDown || (it.lostAllAbilities && !it.keepsManaAbilities) } == true
 
     /**
      * Whether an ability the permanent [entityId] was granted at [grantTimestamp] is gone: a "loses
@@ -638,9 +642,9 @@ class ProjectedState(
      * [GrantDurationGate] check built on it.
      */
     fun abilityGrantLost(entityId: EntityId, grantTimestamp: Long?, isManaAbility: Boolean = false): Boolean {
-        if (grantTimestamp == null && projectedValues[entityId]?.isFaceDown == true) return true
+        if (grantTimestamp == null && projectedValues.find(entityId)?.isFaceDown == true) return true
         val lostAt =
-            if (isManaAbility) projectedValues[entityId]?.lostManaAbilitiesTimestamp else abilitiesStrippedAt(entityId)
+            if (isManaAbility) projectedValues.find(entityId)?.lostManaAbilitiesTimestamp else abilitiesStrippedAt(entityId)
         return !GrantDurationGate.survivesAbilityLoss(grantTimestamp, lostAt)
     }
 
@@ -695,7 +699,7 @@ class ProjectedState(
     }
 
     /** [graveyardAbilitiesLostAt] for the one battlefield permanent [entityId], or null if it removes nothing. */
-    fun removesGraveyardAbilitiesAt(entityId: EntityId): Long? = projectedValues[entityId]?.removesGraveyardAbilitiesAt
+    fun removesGraveyardAbilitiesAt(entityId: EntityId): Long? = projectedValues.find(entityId)?.removesGraveyardAbilitiesAt
 
     /**
      * Whether [entityId] is a card in a graveyard that has lost the abilities printed on it.
@@ -735,84 +739,113 @@ class ProjectedState(
      * its abilities. See [ProjectedValues.lostAllAbilitiesTimestamp].
      */
     fun abilitiesStrippedAt(entityId: EntityId): Long? =
-        projectedValues[entityId]?.takeIf { it.lostAllAbilities }?.let { it.lostAllAbilitiesTimestamp ?: Long.MAX_VALUE }
+        projectedValues.find(entityId)?.takeIf { it.lostAllAbilities }?.let { it.lostAllAbilitiesTimestamp ?: Long.MAX_VALUE }
 
     /** See [Modification.GrantExileOnDeathAbility]. */
     fun hasExileOnDeathAbility(entityId: EntityId): Boolean =
-        projectedValues[entityId]?.hasExileOnDeathAbility == true
+        projectedValues.find(entityId)?.hasExileOnDeathAbility == true
 
     /** See [ProjectedValues.basicLandTypesSetByEffect]. */
     fun hasBasicLandTypesSetByEffect(entityId: EntityId): Boolean =
-        projectedValues[entityId]?.basicLandTypesSetByEffect == true
+        projectedValues.find(entityId)?.basicLandTypesSetByEffect == true
 
-    fun getController(entityId: EntityId): EntityId? = projectedValues[entityId]?.controllerId
+    fun getController(entityId: EntityId): EntityId? = projectedValues.find(entityId)?.controllerId
 
-    fun getProjectedValues(entityId: EntityId): ProjectedValues? = projectedValues[entityId]
+    fun getProjectedValues(entityId: EntityId): ProjectedValues? = projectedValues.find(entityId)
 
     fun getAllProjectedValues(): Map<EntityId, ProjectedValues> = projectedValues
 
-    fun getBattlefieldControlledBy(playerId: EntityId): List<EntityId> {
-        return baseState.getBattlefield().filter { entityId ->
-            getController(entityId) == playerId
+    fun getBattlefieldControlledBy(playerId: EntityId): List<EntityId> =
+        (battlefieldByController ?: baseState.getBattlefield().groupBy(::getController).also { battlefieldByController = it })[playerId]
+            .orEmpty()
+
+    @Volatile
+    private var battlefieldByController: Map<EntityId?, List<EntityId>>? = null
+
+    /**
+     * The face-up permanents whose card has any static ability in [cardRegistry], at whatever Class
+     * level or behind whatever door, or that hold one a continuous effect gave them, in battlefield
+     * order. Permission and grant scans ask about every candidate source in turn; walking only these
+     * keeps that from being quadratic in the size of the board. A superset: whether each static is
+     * live is the caller's question.
+     */
+    internal fun staticAbilityHolders(state: GameState, cardRegistry: com.wingedsheep.engine.registry.CardRegistry): List<EntityId> {
+        knownStaticHolders?.let { if (it.state === state && it.cardRegistry === cardRegistry) return it.holders }
+        val holders = state.getBattlefield().filter { id ->
+            val definition = state.faceUpCardDefinition(id, cardRegistry) ?: return@filter false
+            definition.script.mayHaveStatics() || definition.cardFaces.any { it.script.mayHaveStatics() } ||
+                getStaticAbilities(id).isNotEmpty()
         }
+        knownStaticHolders = StaticHolders(state, cardRegistry, holders)
+        return holders
     }
+
+    private fun com.wingedsheep.sdk.model.CardScript.mayHaveStatics(): Boolean =
+        staticAbilities.isNotEmpty() || classLevels.any { it.staticAbilities.isNotEmpty() }
+
+    private class StaticHolders(
+        val state: GameState,
+        val cardRegistry: com.wingedsheep.engine.registry.CardRegistry,
+        val holders: List<EntityId>,
+    )
+
+    @Volatile
+    private var knownStaticHolders: StaticHolders? = null
 }
 
 /**
- * Build an intermediate ProjectedState from in-progress mutable projected values.
- * Used during CDA resolution and dynamic P/T evaluation so that counting
- * uses updated types/subtypes from layers 1-6.
+ * The projection as it stands partway through the layers, for judging a condition, filter or dynamic
+ * amount against updated types, controllers and so on.
+ *
+ * Each permanent is copied when it is first read, since most questions concern one or two of them.
+ * So ask everything before changing [projectedValues] again: a permanent first read after a change
+ * shows the change.
  */
 internal fun buildIntermediateProjectedState(
     state: GameState,
     projectedValues: Map<EntityId, MutableProjectedValues>
-): ProjectedState {
-    val frozen = projectedValues.mapValues { (_, v) ->
-        ProjectedValues(
-            power = v.power,
-            toughness = v.toughness,
-            basePower = v.basePower,
-            baseToughness = v.baseToughness,
-            keywords = v.keywords.freeze(),
-            grantedKeywordInstances = v.grantedKeywordInstances.toMap(),
-            staticAbilities = v.staticAbilities.toList(),
-            staticAbilitySourceIds = v.staticAbilitySourceIds.toList(),
-            replacementEffects = if (v.replacementEffects.isEmpty()) emptyList() else v.replacementEffects.toList(),
-            enchantmentRestrictions = v.enchantmentRestrictions.toList(),
-            protectionSpares = if (v.protectionSpares.isEmpty()) emptyMap() else v.protectionSpares.mapValues { it.value.toList() },
-            prohibitedKeywords = v.prohibitedKeywords.freeze(),
-            colors = v.colors.freeze(),
-            types = v.types.freeze(),
-            subtypes = v.subtypes.freeze(),
-            controllerId = v.controllerId,
-            isFaceDown = v.isFaceDown,
-            isSuspected = v.isSuspected,
-            cantAttack = v.cantAttack,
-            attacksWithoutTapping = v.attacksWithoutTapping,
-            lethalDamageByPower = v.lethalDamageByPower,
-            canAttackAsThoughHasty = v.canAttackAsThoughHasty,
-            cantBlock = v.cantBlock,
-            cantBeTurnedFaceUp = v.cantBeTurnedFaceUp,
-            mustAttack = v.mustAttack,
-            mustAttackPlayer = v.mustAttackPlayer,
-            mustAttackOtherThan = v.mustAttackOtherThan.toList(),
-            mustAttackDefenders = v.mustAttackDefenders.toList(),
-            mustBlock = v.mustBlock,
-            cantBeBlockedExceptByFilters = v.cantBeBlockedExceptByFilters.toList(),
-            canOnlyBlockCreaturesWithFilters = v.canOnlyBlockCreaturesWithFilters.toList(),
-            additionalBlockCount = v.additionalBlockCount,
-            manaAbilityLifeTax = v.manaAbilityLifeTax,
-            lostAllAbilities = v.lostAllAbilities,
-            lostAllAbilitiesTimestamp = v.lostAllAbilitiesTimestamp,
-            lostManaAbilitiesTimestamp = v.lostManaAbilitiesTimestamp,
-            removesGraveyardAbilitiesAt = v.removesGraveyardAbilitiesAt,
-            keepsManaAbilities = v.keepsManaAbilities,
-            hasExileOnDeathAbility = v.hasExileOnDeathAbility,
-            hasUnprojectedAbility = v.hasUnprojectedAbility,
-            name = v.name
-        )
+): ProjectedState = ProjectedState(state, SnapshotOnRead(projectedValues))
+
+/** Every projected permanent's values. A type of its own so the many reads of it don't box the id as [Map.get] does. */
+private sealed class ProjectedValuesMap : AbstractMap<EntityId, ProjectedValues>() {
+    abstract fun find(id: EntityId): ProjectedValues?
+    override fun get(key: EntityId): ProjectedValues? = find(key)
+
+    companion object {
+        fun of(map: Map<EntityId, ProjectedValues>): ProjectedValuesMap =
+            map as? ProjectedValuesMap ?: FinishedValues(map)
     }
-    return ProjectedState(state, frozen)
+}
+
+/** The outcome of a whole projection, in the order of [source]. */
+private class FinishedValues(source: Map<EntityId, ProjectedValues>) : ProjectedValuesMap() {
+    private val ids: Array<EntityId?> = source.keys.toTypedArray()
+    private val found: Array<ProjectedValues> = source.values.toTypedArray()
+    private val index: IntArray = EntityMap.indexOf(ids)
+
+    override val size: Int get() = ids.size
+    override fun containsKey(key: EntityId): Boolean = EntityMap.positionOf(key, ids, index) >= 0
+    override fun find(id: EntityId): ProjectedValues? {
+        val at = EntityMap.positionOf(id, ids, index)
+        return if (at < 0) null else found[at]
+    }
+
+    override val values: Collection<ProjectedValues> get() = found.asList()
+    override val entries: Set<Map.Entry<EntityId, ProjectedValues>>
+        get() = ids.indices.associate { ids[it]!! to found[it] }.entries
+}
+
+/** [source] with each entry copied on first read, in the same order. */
+private class SnapshotOnRead(private val source: Map<EntityId, MutableProjectedValues>) : ProjectedValuesMap() {
+    private val taken = HashMap<EntityId, ProjectedValues>()
+
+    override val size: Int get() = source.size
+    override fun containsKey(key: EntityId): Boolean = source.containsKey(key)
+    override fun find(id: EntityId): ProjectedValues? =
+        taken[id] ?: source[id]?.snapshot()?.also { taken[id] = it }
+
+    override val entries: Set<Map.Entry<EntityId, ProjectedValues>>
+        get() = source.keys.associateWith { getValue(it) }.entries
 }
 
 /**

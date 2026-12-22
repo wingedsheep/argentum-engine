@@ -711,9 +711,16 @@ data class GameState(
      * Evaluated exactly once per immutable GameState instance.
      * Not serialized — body properties are excluded from kotlinx.serialization.
      */
-    val projectedState: ProjectedState by lazy {
-        StateProjector().project(this)
-    }
+    val projectedState: ProjectedState
+        get() = cachedProjection ?: synchronized(this) {
+            cachedProjection ?: StateProjector().project(this).also { cachedProjection = it }
+        }
+
+    // The caches in this class are plain fields rather than `by lazy`: most states are intermediate
+    // and never asked, and four lazies cost each of them more than the caches they'd hold.
+    @kotlinx.serialization.Transient
+    @Volatile
+    private var cachedProjection: ProjectedState? = null
 
     @kotlinx.serialization.Transient
     @Volatile
@@ -742,7 +749,10 @@ data class GameState(
     /**
      * Get an entity's components, or null if entity doesn't exist.
      */
-    fun getEntity(id: EntityId): ComponentContainer? = entities[id]
+    fun getEntity(id: EntityId): ComponentContainer? {
+        val map = entities
+        return if (map is EntityMap) map.find(id) else map[id]
+    }
 
     /**
      * Get an entity's components, throwing if entity doesn't exist.
@@ -771,7 +781,7 @@ data class GameState(
      * Update an entity's components (returns new state).
      */
     fun updateEntity(id: EntityId, update: (ComponentContainer) -> ComponentContainer): GameState {
-        val existing = entities[id] ?: return withEntity(id, update(ComponentContainer.EMPTY))
+        val existing = getEntity(id) ?: return withEntity(id, update(ComponentContainer.EMPTY))
         val updated = update(existing)
         return if (updated === existing) this else withEntity(id, updated)
     }
@@ -905,7 +915,7 @@ data class GameState(
     }
 
     fun objectRef(entityId: EntityId): ObjectRef? =
-        if (entityId in entities) objectIdentities[entityId]?.let { ObjectRef(entityId, it.generation) }
+        if (getEntity(entityId) != null) objectIdentities[entityId]?.let { ObjectRef(entityId, it.generation) }
         else null
 
     fun isCurrentObject(ref: ObjectRef): Boolean = objectRef(ref.entityId) == ref
@@ -1796,32 +1806,20 @@ data class GameState(
      * them from every game-logic query at once. They physically remain in the
      * battlefield zone (see [allBattlefieldEntities]) and the client still renders them.
      */
-    fun getBattlefield(): List<EntityId> = cachedBattlefield
+    fun getBattlefield(): List<EntityId> = cachedBattlefield ?: findBattlefield().also { cachedBattlefield = it }
 
     /**
-     * Memoized backing for [getBattlefield]. Safe because [GameState] is immutable —
-     * the (non-phased-out) battlefield set is constant for the lifetime of a state
-     * instance, exactly like [projectedState]. Built in a single pass with one list
-     * allocation instead of the `filterKeys` map copy + `flatten` + `filter` chain that
-     * ran on every call. A body `val` is not serialized (only constructor params are).
-     */
-    /**
-     * Every emblem, memoized like [cachedBattlefield]. Emblems live in no zone, so finding them
+     * Every emblem, memoized like [getBattlefield]. Emblems live in no zone, so finding them
      * means walking every entity; permission, cost, mana and trigger reads each want them once per
      * candidate card or permanent, and most games have none. Readers look up the emblem component
      * they are interested in.
      */
-    val emblems: List<EntityId> by lazy {
-        val result = ArrayList<EntityId>()
-        for ((id, container) in entities) {
-            if (container.has<com.wingedsheep.engine.state.components.identity.EmblemStaticAbilityComponent>() ||
-                container.has<com.wingedsheep.engine.state.components.identity.EmblemActivatedAbilityComponent>() ||
-                container.has<com.wingedsheep.engine.state.components.identity.EmblemOwnedActivatedAbilityComponent>() ||
-                container.has<com.wingedsheep.engine.state.components.identity.EmblemSourceComponent>()
-            ) result.add(id)
-        }
-        result
-    }
+    val emblems: List<EntityId>
+        get() = cachedEmblems ?: EntityMap.of(entities).emblems.also { cachedEmblems = it }
+
+    @kotlinx.serialization.Transient
+    @Volatile
+    private var cachedEmblems: List<EntityId>? = null
 
     /** The [emblems] with static abilities. */
     val emblemStaticHolders: List<EntityId>
@@ -1835,12 +1833,19 @@ data class GameState(
      * the replacement read sites skip the projection lookup for granted ones in the common case
      * where nothing grants any.
      */
-    val hasReplacementEffectGrants: Boolean by lazy {
+    val hasReplacementEffectGrants: Boolean
+        get() = cachedReplacementGrants ?: findReplacementGrants().also { cachedReplacementGrants = it }
+
+    @kotlinx.serialization.Transient
+    @Volatile
+    private var cachedReplacementGrants: Boolean? = null
+
+    private fun findReplacementGrants(): Boolean {
         fun com.wingedsheep.engine.mechanics.layers.ContinuousEffectData.grantsReplacement(): Boolean =
             modification is com.wingedsheep.engine.mechanics.layers.Modification.GrantReplacementEffect ||
                 (modification as? com.wingedsheep.engine.mechanics.layers.Modification.GrantStaticAbility)
                     ?.holderEffects?.any { it.grantsReplacement() } == true
-        getBattlefield().any { id ->
+        return getBattlefield().any { id ->
             entities[id]?.get<com.wingedsheep.engine.mechanics.layers.ContinuousEffectSourceComponent>()
                 ?.effects?.any { it.grantsReplacement() } == true
         }
@@ -1886,15 +1891,19 @@ data class GameState(
         )
     }
 
-    private val cachedBattlefield: List<EntityId> by lazy {
+    @kotlinx.serialization.Transient
+    @Volatile
+    private var cachedBattlefield: List<EntityId>? = null
+
+    private fun findBattlefield(): List<EntityId> {
         val result = ArrayList<EntityId>()
         for ((key, ids) in zones) {
             if (key.zoneType != Zone.BATTLEFIELD) continue
             for (id in ids) {
-                if (entities[id]?.has<PhasedOutComponent>() != true) result.add(id)
+                if (getEntity(id)?.has<PhasedOutComponent>() != true) result.add(id)
             }
         }
-        result
+        return result
     }
 
     /**

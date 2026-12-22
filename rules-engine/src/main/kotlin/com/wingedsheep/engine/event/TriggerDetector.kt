@@ -127,6 +127,9 @@ class TriggerDetector(
         if (list.none { it === entry }) list.add(entry)
     }
 
+    /** The trigger index of [state], for a caller that detects several kinds of trigger in it. */
+    fun indexTriggers(state: GameState): TriggerIndex = buildTriggerIndex(state)
+
     /**
      * Build a trigger index for the current game state.
      *
@@ -330,11 +333,13 @@ class TriggerDetector(
      */
     fun detectTriggers(
         state: GameState,
-        events: List<EngineGameEvent>
+        events: List<EngineGameEvent>,
+        /** [indexTriggers] of this [state], when the caller already has it. */
+        prebuiltIndex: TriggerIndex? = null,
     ): List<PendingTrigger> {
         // Every pass below reads the events; without any, building the index would be wasted work.
         if (events.isEmpty()) return emptyList()
-        val index = buildTriggerIndex(state)
+        val index = prebuiltIndex ?: buildTriggerIndex(state)
         val triggers = mutableListOf<PendingTrigger>()
         // Slot in [triggers] of each trigger a later simultaneous event of this batch folds into,
         // keyed by ability instance — see [foldSimultaneousEvents].
@@ -839,9 +844,10 @@ class TriggerDetector(
     fun detectPhaseStepTriggers(
         state: GameState,
         step: Step,
-        activePlayerId: EntityId
+        activePlayerId: EntityId,
+        prebuiltIndex: TriggerIndex? = null,
     ): List<PendingTrigger> {
-        val index = buildTriggerIndex(state)
+        val index = prebuiltIndex ?: buildTriggerIndex(state)
         val triggers = mutableListOf<PendingTrigger>()
         val projected = state.projectedState
 

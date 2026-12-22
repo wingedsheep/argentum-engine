@@ -218,17 +218,20 @@ class Settler(
     /** Queue every trigger [events] caused, including those of a step they began. */
     private fun detect(state: GameState, events: List<GameEvent>): GameState {
         var working = ControlHistory.record(CounterHistory.record(state, events), events)
+        if (events.isEmpty()) return working.enqueue(emptyList())
+        val indexed = working
+        val index = triggerDetector.indexTriggers(indexed)
         val checkpoint = state.attackDeclarationCheckpoint()
         val declarationEvents = checkpoint?.events.orEmpty().toSet()
         val provisional = events.filter { it in declarationEvents }
         val triggers = if (provisional.isEmpty()) {
-            triggerDetector.detectTriggers(working, events).toMutableList()
+            triggerDetector.detectTriggers(working, events, index).toMutableList()
         } else {
             // No priority occurs before payment; keep these triggers queued but individually
             // reversible, without erasing triggers from later mana abilities on cancellation.
-            (triggerDetector.detectTriggers(working, provisional).map {
+            (triggerDetector.detectTriggers(working, provisional, index).map {
                 it.copy(attackDeclarationId = checkpoint!!.id)
-            } + triggerDetector.detectTriggers(working, events.filter { it !in declarationEvents })).toMutableList()
+            } + triggerDetector.detectTriggers(working, events.filter { it !in declarationEvents }, index)).toMutableList()
         }
 
         val stepChanged = events.filterIsInstance<StepChangedEvent>().lastOrNull()
@@ -237,7 +240,9 @@ class Settler(
             if (consumedIds.isNotEmpty()) working = working.removeDelayedTriggers(consumedIds)
             triggers += delayed
             working.activePlayerId?.let { activePlayer ->
-                triggers += triggerDetector.detectPhaseStepTriggers(working, stepChanged.newStep, activePlayer)
+                triggers += triggerDetector.detectPhaseStepTriggers(
+                    working, stepChanged.newStep, activePlayer, index.takeIf { working === indexed }
+                )
             }
         }
         return working.enqueue(triggers)

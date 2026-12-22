@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.state
 
+import com.wingedsheep.engine.state.components.identity.EmblemSourceComponent
 import com.wingedsheep.engine.state.components.identity.ToxicComponent
 import com.wingedsheep.sdk.model.EntityId
 import io.kotest.core.spec.style.FunSpec
@@ -48,5 +49,21 @@ class EntityMapTest : FunSpec({
         without[colliding[1]] shouldBe null
         without.keys.toList() shouldBe colliding - colliding[1]
         without[colliding[3]] shouldBe container(3)
+    }
+
+    test("knows its emblems through every kind of change") {
+        val emblem = ComponentContainer.of(EmblemSourceComponent("Test", "An emblem"))
+        val random = Random(11)
+        var map = EntityMap.of(emptyMap())
+        repeat(1_000) { step ->
+            val key = id(random.nextInt(12))
+            map = when (random.nextInt(4)) {
+                0 -> map.without(key)
+                1 -> map.with(key, emblem)
+                else -> map.with(key, container(step))
+            }
+            // Asked only sometimes, so the answer is carried over some changes and found afresh after others.
+            if (random.nextInt(3) != 0) map.emblems shouldBe map.entries.filter { it.value == emblem }.map { it.key }
+        }
     }
 })

@@ -1345,7 +1345,7 @@ class CastPermissionUtils(
     ): Boolean {
         val projected = state.projectedState
         val sourceOnBattlefield = sourceId in state.getBattlefield()
-        battlefield@ for (entityId in state.getBattlefield()) {
+        battlefield@ for (entityId in projected.staticAbilityHolders(state, cardRegistry)) {
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             var context: PredicateContext? = null
             for (ability in cardDef.liveStaticAbilities(state, entityId)) {
@@ -1466,7 +1466,7 @@ class CastPermissionUtils(
                 PredicateContext(controllerId = activatingPlayerId)
             )
         }
-        for (permanentId in state.getBattlefield()) {
+        for (permanentId in projected.staticAbilityHolders(state, cardRegistry)) {
             val container = state.getEntity(permanentId) ?: continue
             if (container.has<FaceDownComponent>()) continue
             val cardDef = container.get<CardComponent>()
@@ -1694,7 +1694,7 @@ class CastPermissionUtils(
 
         val result = mutableListOf<StaticGrantedAbility>()
 
-        for (permanentId in state.getBattlefield()) {
+        for (permanentId in projected.staticAbilityHolders(state, cardRegistry)) {
             val container = state.getEntity(permanentId) ?: continue
             val card = container.get<CardComponent>() ?: continue
             if (container.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>()) continue
@@ -1876,7 +1876,7 @@ class CastPermissionUtils(
     ): List<StaticGrantedAbility> {
         val result = mutableListOf<StaticGrantedAbility>()
 
-        for (granterId in state.getBattlefield()) {
+        for (granterId in projected.staticAbilityHolders(state, cardRegistry)) {
             val granter = state.getEntity(granterId) ?: continue
             if (granter.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>()) continue
             if (projected.hasLostAllAbilities(granterId)) continue

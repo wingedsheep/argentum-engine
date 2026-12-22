@@ -204,10 +204,9 @@ class DeathAndLeaveTriggerDetector(
         events: List<EngineGameEvent>,
         triggers: MutableList<PendingTrigger>
     ) {
-        val battlefield = state.getBattlefield().toSet()
         for ((index, event) in events.withIndex()) {
             if (event !is com.wingedsheep.engine.core.CountersRemovedEvent) continue
-            if (event.entityId in battlefield) continue
+            if (event.entityId in state.getBattlefield()) continue
             // Only a removal from a permanent that then left the battlefield in this batch.
             val departure = events.subList(index + 1, events.size).filterIsInstance<ZoneChangeEvent>()
                 .firstOrNull { it.entityId == event.entityId && it.isBattlefieldDeparture } ?: continue

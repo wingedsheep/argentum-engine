@@ -44,7 +44,7 @@ class HasAttachedPredicateTest : FunSpec({
 
     fun container(controller: EntityId, card: CardComponent, vararg extras: Component): ComponentContainer {
         var c = ComponentContainer().with(card).with(OwnerComponent(controller)).with(ControllerComponent(controller))
-        extras.forEach { c = c.copy(components = c.components + (it::class.java to it)) }
+        extras.forEach { c = c.withComponent(it) }
         return c
     }
 

@@ -137,10 +137,10 @@ object ControlHistory {
         val projected = if (hasControlEffects(state)) state.projectedState else null
         var result = state
         if (!history.isNullOrEmpty()) {
-            val retained = history.filter { (id, _) ->
+            val retained = history.retaining { id, _ ->
                 id !in interrupted && matches(state, id, controller(state, projected, id))
             }
-            if (retained.size != history.size) result = result.copy(controlAtTurnStart = retained)
+            if (retained !== history) result = result.copy(controlAtTurnStart = retained)
         }
         if (upkeeps.isNotEmpty()) {
             var changed = false
@@ -161,11 +161,15 @@ object ControlHistory {
         player: EntityId,
         since: Map<EntityId, ObjectRef>,
         interrupted: Set<EntityId>,
-    ): Map<EntityId, ObjectRef> {
-        val retained = since.filter { (id, ref) ->
-            id !in interrupted && state.isCurrentObject(ref) && controller(state, projected, id) == player
-        }
-        return if (retained.size == since.size) since else retained
+    ): Map<EntityId, ObjectRef> = since.retaining { id, ref ->
+        id !in interrupted && state.isCurrentObject(ref) && controller(state, projected, id) == player
+    }
+
+    /** The entries that [keep], or this very map when that is all of them — nearly always, so nothing is copied to find out. */
+    private inline fun <V> Map<EntityId, V>.retaining(keep: (EntityId, V) -> Boolean): Map<EntityId, V> {
+        var dropped: HashSet<EntityId>? = null
+        for ((id, value) in this) if (!keep(id, value)) (dropped ?: HashSet<EntityId>().also { dropped = it }).add(id)
+        return dropped?.let { gone -> filterKeys { it !in gone } } ?: this
     }
 
     // Mirrors the static and floating sources read by StateProjector.collectContinuousEffects.

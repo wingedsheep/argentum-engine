@@ -1019,16 +1019,6 @@ internal data class MutableProjectedValues(
     var baseToughness: Int? = null,
     var name: String? = null,
     val keywords: CopyOnWriteSet<String> = CopyOnWriteSet(),
-    /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.grantedKeywordInstances]. */
-    val grantedKeywordInstances: MutableMap<String, Int> = mutableMapOf(),
-    val staticAbilities: MutableList<com.wingedsheep.sdk.scripting.StaticAbility> = mutableListOf(),
-    /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.replacementEffects]. */
-    val replacementEffects: MutableList<com.wingedsheep.sdk.scripting.ReplacementEffect> = mutableListOf(),
-    /** Parallel to [staticAbilities]: the source of the effect that gave each entry. */
-    val staticAbilitySourceIds: MutableList<EntityId> = mutableListOf(),
-    val enchantmentRestrictions: MutableList<ActiveEnchantmentRestriction> = mutableListOf(),
-    /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.protectionSpares]. */
-    val protectionSpares: MutableMap<String, MutableList<ProtectionSparing>> = mutableMapOf(),
     /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.prohibitedKeywords]. */
     val prohibitedKeywords: CopyOnWriteSet<String> = CopyOnWriteSet(),
     val colors: CopyOnWriteSet<String> = CopyOnWriteSet(),
@@ -1045,11 +1035,7 @@ internal data class MutableProjectedValues(
     var cantBeTurnedFaceUp: Boolean = false,
     var mustAttack: Boolean = false,
     var mustAttackPlayer: Boolean = false,
-    val mustAttackOtherThan: MutableList<EntityId> = mutableListOf(),
-    val mustAttackDefenders: MutableList<com.wingedsheep.engine.state.ObjectRef> = mutableListOf(),
     var mustBlock: Boolean = false,
-    val cantBeBlockedExceptByFilters: MutableList<GameObjectFilter> = mutableListOf(),
-    val canOnlyBlockCreaturesWithFilters: MutableList<GameObjectFilter> = mutableListOf(),
     var additionalBlockCount: Int = 0,
     var manaAbilityLifeTax: Int = 0,
     var lostAllAbilities: Boolean = false,
@@ -1080,7 +1066,127 @@ internal data class MutableProjectedValues(
      * subtypes with it unless the object still has a card type those subtypes belong to.
      */
     val removedCardTypes: CopyOnWriteSet<String> = CopyOnWriteSet()
-)
+) {
+    // Most permanents have none of these, so each collection is made when first asked for.
+
+    private var ownGrantedKeywordInstances: MutableMap<String, Int>? = null
+
+    /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.grantedKeywordInstances]. */
+    val grantedKeywordInstances: MutableMap<String, Int>
+        get() = ownGrantedKeywordInstances ?: mutableMapOf<String, Int>().also { ownGrantedKeywordInstances = it }
+
+    private var ownStaticAbilities: MutableList<com.wingedsheep.sdk.scripting.StaticAbility>? = null
+
+    val staticAbilities: MutableList<com.wingedsheep.sdk.scripting.StaticAbility>
+        get() = ownStaticAbilities ?: mutableListOf<com.wingedsheep.sdk.scripting.StaticAbility>().also { ownStaticAbilities = it }
+
+    private var ownReplacementEffects: MutableList<com.wingedsheep.sdk.scripting.ReplacementEffect>? = null
+
+    /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.replacementEffects]. */
+    val replacementEffects: MutableList<com.wingedsheep.sdk.scripting.ReplacementEffect>
+        get() = ownReplacementEffects ?: mutableListOf<com.wingedsheep.sdk.scripting.ReplacementEffect>().also { ownReplacementEffects = it }
+
+    private var ownStaticAbilitySourceIds: MutableList<EntityId>? = null
+
+    /** Parallel to [staticAbilities]: the source of the effect that gave each entry. */
+    val staticAbilitySourceIds: MutableList<EntityId>
+        get() = ownStaticAbilitySourceIds ?: mutableListOf<EntityId>().also { ownStaticAbilitySourceIds = it }
+
+    private var ownEnchantmentRestrictions: MutableList<ActiveEnchantmentRestriction>? = null
+
+    val enchantmentRestrictions: MutableList<ActiveEnchantmentRestriction>
+        get() = ownEnchantmentRestrictions ?: mutableListOf<ActiveEnchantmentRestriction>().also { ownEnchantmentRestrictions = it }
+
+    private var ownProtectionSpares: MutableMap<String, MutableList<ProtectionSparing>>? = null
+
+    /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.protectionSpares]. */
+    val protectionSpares: MutableMap<String, MutableList<ProtectionSparing>>
+        get() = ownProtectionSpares ?: mutableMapOf<String, MutableList<ProtectionSparing>>().also { ownProtectionSpares = it }
+
+    private var ownMustAttackOtherThan: MutableList<EntityId>? = null
+
+    val mustAttackOtherThan: MutableList<EntityId>
+        get() = ownMustAttackOtherThan ?: mutableListOf<EntityId>().also { ownMustAttackOtherThan = it }
+
+    private var ownMustAttackDefenders: MutableList<com.wingedsheep.engine.state.ObjectRef>? = null
+
+    val mustAttackDefenders: MutableList<com.wingedsheep.engine.state.ObjectRef>
+        get() = ownMustAttackDefenders ?: mutableListOf<com.wingedsheep.engine.state.ObjectRef>().also { ownMustAttackDefenders = it }
+
+    private var ownCantBeBlockedExceptByFilters: MutableList<GameObjectFilter>? = null
+
+    val cantBeBlockedExceptByFilters: MutableList<GameObjectFilter>
+        get() = ownCantBeBlockedExceptByFilters ?: mutableListOf<GameObjectFilter>().also { ownCantBeBlockedExceptByFilters = it }
+
+    private var ownCanOnlyBlockCreaturesWithFilters: MutableList<GameObjectFilter>? = null
+
+    val canOnlyBlockCreaturesWithFilters: MutableList<GameObjectFilter>
+        get() = ownCanOnlyBlockCreaturesWithFilters ?: mutableListOf<GameObjectFilter>().also { ownCanOnlyBlockCreaturesWithFilters = it }
+
+    /** These values with type sets of its own, to try a Layer 4 effect on; everything else is shared. */
+    fun withTypesToTry(): MutableProjectedValues = copy(
+        types = CopyOnWriteSet(types.freeze()),
+        subtypes = CopyOnWriteSet(subtypes.freeze()),
+        removedCardTypes = CopyOnWriteSet(removedCardTypes.freeze()),
+    ).also { trial ->
+        trial.ownGrantedKeywordInstances = ownGrantedKeywordInstances
+        trial.ownStaticAbilities = ownStaticAbilities
+        trial.ownReplacementEffects = ownReplacementEffects
+        trial.ownStaticAbilitySourceIds = ownStaticAbilitySourceIds
+        trial.ownEnchantmentRestrictions = ownEnchantmentRestrictions
+        trial.ownProtectionSpares = ownProtectionSpares
+        trial.ownMustAttackOtherThan = ownMustAttackOtherThan
+        trial.ownMustAttackDefenders = ownMustAttackDefenders
+        trial.ownCantBeBlockedExceptByFilters = ownCantBeBlockedExceptByFilters
+        trial.ownCanOnlyBlockCreaturesWithFilters = ownCanOnlyBlockCreaturesWithFilters
+    }
+
+    /** These values as they stand, for reading; later changes don't reach what this returns. */
+    fun snapshot(): ProjectedValues = ProjectedValues(
+        power = power,
+        toughness = toughness,
+        basePower = basePower,
+        baseToughness = baseToughness,
+        name = name,
+        keywords = keywords.freeze(),
+        grantedKeywordInstances = ownGrantedKeywordInstances?.toMap().orEmpty(),
+        staticAbilities = ownStaticAbilities?.toList().orEmpty(),
+        staticAbilitySourceIds = ownStaticAbilitySourceIds?.toList().orEmpty(),
+        replacementEffects = ownReplacementEffects?.toList().orEmpty(),
+        enchantmentRestrictions = ownEnchantmentRestrictions?.toList().orEmpty(),
+        protectionSpares = ownProtectionSpares?.mapValues { it.value.toList() }.orEmpty(),
+        prohibitedKeywords = prohibitedKeywords.freeze(),
+        colors = colors.freeze(),
+        types = types.freeze(),
+        subtypes = subtypes.freeze(),
+        controllerId = controllerId,
+        isFaceDown = isFaceDown,
+        isSuspected = isSuspected,
+        cantAttack = cantAttack,
+        attacksWithoutTapping = attacksWithoutTapping,
+        lethalDamageByPower = lethalDamageByPower,
+        canAttackAsThoughHasty = canAttackAsThoughHasty,
+        cantBlock = cantBlock,
+        cantBeTurnedFaceUp = cantBeTurnedFaceUp,
+        mustAttack = mustAttack,
+        mustAttackPlayer = mustAttackPlayer,
+        mustAttackOtherThan = ownMustAttackOtherThan?.toList().orEmpty(),
+        mustAttackDefenders = ownMustAttackDefenders?.toList().orEmpty(),
+        mustBlock = mustBlock,
+        cantBeBlockedExceptByFilters = ownCantBeBlockedExceptByFilters?.toList().orEmpty(),
+        canOnlyBlockCreaturesWithFilters = ownCanOnlyBlockCreaturesWithFilters?.toList().orEmpty(),
+        additionalBlockCount = additionalBlockCount,
+        manaAbilityLifeTax = manaAbilityLifeTax,
+        lostAllAbilities = lostAllAbilities,
+        lostAllAbilitiesTimestamp = lostAllAbilitiesTimestamp,
+        lostManaAbilitiesTimestamp = lostManaAbilitiesTimestamp,
+        removesGraveyardAbilitiesAt = removesGraveyardAbilitiesAt,
+        keepsManaAbilities = keepsManaAbilities,
+        hasExileOnDeathAbility = hasExileOnDeathAbility,
+        hasUnprojectedAbility = hasUnprojectedAbility,
+        basicLandTypesSetByEffect = basicLandTypesSetByEffect,
+    )
+}
 
 /** Whether this gives the affected object an ability in Layer 6, so it is gone once its source or the object loses them. */
 internal fun Modification.isAbilityGrant(): Boolean = this is Modification.GrantKeyword ||

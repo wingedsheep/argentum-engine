@@ -49,12 +49,11 @@ interface StateBasedActionModule {
  * Registry of all state-based action checks, sorted by order.
  */
 class StateBasedActionRegistry {
-    private val checks = mutableListOf<StateBasedActionCheck>()
+    private var checks = emptyList<StateBasedActionCheck>()
 
     fun registerModule(module: StateBasedActionModule) {
-        checks.addAll(module.checks())
-        checks.sortBy { it.order }
+        checks = (checks + module.checks()).sortedBy { it.order }
     }
 
-    fun allChecks(): List<StateBasedActionCheck> = checks.toList()
+    fun allChecks(): List<StateBasedActionCheck> = checks
 }

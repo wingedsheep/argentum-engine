@@ -311,7 +311,7 @@ class TriggerAbilityResolver(
      * to a "loses all abilities" effect at [strippedAt] ([GrantDurationGate.triggeredGrantLive]).
      */
     private fun getResolvedGrants(entityId: EntityId, state: GameState, strippedAt: Long?): List<TriggeredAbility> =
-        buildList {
+        if (state.grantedTriggeredAbilities.isEmpty()) emptyList() else buildList {
             for (grant in state.grantedTriggeredAbilities) {
                 if (grant.entityId == entityId && GrantDurationGate.triggeredGrantLive(state, grant, strippedAt)) {
                     add(grant.ability)
