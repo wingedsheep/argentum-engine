@@ -566,8 +566,6 @@ class StateProjector {
             applyGrantedAttackPermission(grant.ability, grant.entityId)
         }
 
-        // Transfer the locally owned sets into the final projection. No later step mutates them;
-        // intermediate projections still copy their sets because subsequent layers can change them.
         val finalValues = projectedValues.mapValues { (_, v) -> v.toProjectedValues() }
 
         // Collect cross-zone creature-type grants: "is the chosen type" (Conspiracy / Leyline of
@@ -616,25 +614,20 @@ class StateProjector {
                 projectedValues[entityId] = MutableProjectedValues(
                     power = faceDownCard?.baseStats?.basePower ?: 2,
                     toughness = faceDownCard?.baseStats?.baseToughness ?: 2,
-                    keywords = if (faceDownWard != null) {
-                        mutableSetOf(Keyword.WARD.name)
-                    } else {
-                        mutableSetOf()
-                    },
-                    colors = faceDownCard?.colors?.mapTo(linkedSetOf()) { it.name } ?: mutableSetOf(),
-                    types = faceDownCard?.let { extractTypes(it) } ?: mutableSetOf("CREATURE"),
-                    subtypes = faceDownCard?.typeLine?.subtypes?.mapTo(linkedSetOf()) { it.value } ?: mutableSetOf(),
+                    keywords = CopyOnWriteSet(if (faceDownWard != null) setOf(Keyword.WARD.name) else emptySet()),
+                    colors = CopyOnWriteSet(faceDownCard?.printedNames?.colors ?: emptySet()),
+                    types = CopyOnWriteSet(faceDownCard?.printedNames?.types ?: setOf("CREATURE")),
+                    subtypes = CopyOnWriteSet(faceDownCard?.printedNames?.subtypes ?: emptySet()),
                     controllerId = container.get<ControllerComponent>()?.playerId,
                     isFaceDown = true
                 )
             } else {
                 val baseStats = cardComponent.baseStats
+                val printed = cardComponent.printedNames
                 projectedValues[entityId] = MutableProjectedValues(
                     power = baseStats?.basePower,
                     toughness = baseStats?.baseToughness,
-                    keywords = linkedSetOf<String>().apply {
-                        cardComponent.baseKeywords.forEach { add(it.name) }
-                        cardComponent.baseFlags.forEach { add(it.name) }
+                    keywords = CopyOnWriteSet(printed.keywords).apply {
                         PrintedKeywordQualities.protections(container, this)
                         PrintedKeywordQualities.hexproofFroms(container, this)
                         container.get<ToxicComponent>()?.let { add("TOXIC_${it.amount}") }
@@ -643,9 +636,9 @@ class StateProjector {
                         // Blitz (CR 702.152a) likewise: haste for as long as its blitz cost was paid.
                         if (container.has<BlitzedComponent>()) add(Keyword.HASTE.name)
                     },
-                    colors = cardComponent.colors.mapTo(linkedSetOf()) { it.name },
-                    types = extractTypes(cardComponent),
-                    subtypes = cardComponent.typeLine.subtypes.mapTo(linkedSetOf()) { it.value },
+                    colors = CopyOnWriteSet(printed.colors),
+                    types = CopyOnWriteSet(printed.types),
+                    subtypes = CopyOnWriteSet(printed.subtypesWithChangeling),
                     controllerId = container.get<ControllerComponent>()?.playerId,
                     isFaceDown = false
                 )
@@ -665,10 +658,6 @@ class StateProjector {
                     }
                 }
 
-                if (Keyword.CHANGELING in cardComponent.baseKeywords) {
-                    projectedValues[entityId]?.subtypes?.addAll(Subtype.ALL_CREATURE_TYPES)
-                }
-
                 if (baseStats?.isDynamic == true) {
                     dynamicStatEntities.add(entityId to cardComponent)
                 }
@@ -683,17 +672,17 @@ class StateProjector {
             basePower = basePower,
             baseToughness = baseToughness,
             name = name,
-            keywords = keywords,
+            keywords = keywords.freeze(),
             grantedKeywordInstances = grantedKeywordInstances,
             staticAbilities = staticAbilities.toList(),
             staticAbilitySourceIds = staticAbilitySourceIds.toList(),
             replacementEffects = if (replacementEffects.isEmpty()) emptyList() else replacementEffects.toList(),
             enchantmentRestrictions = enchantmentRestrictions.toList(),
             protectionSpares = if (protectionSpares.isEmpty()) emptyMap() else protectionSpares.mapValues { it.value.toList() },
-            prohibitedKeywords = prohibitedKeywords,
-            colors = colors,
-            types = types,
-            subtypes = subtypes,
+            prohibitedKeywords = prohibitedKeywords.freeze(),
+            colors = colors.freeze(),
+            types = types.freeze(),
+            subtypes = subtypes.freeze(),
             controllerId = controllerId,
             isFaceDown = isFaceDown,
             isSuspected = isSuspected,
@@ -894,7 +883,7 @@ class StateProjector {
         state: GameState,
         projectedValues: MutableMap<EntityId, MutableProjectedValues>
     ) {
-        val globalText = TextChanges.global(state)
+        val globalText = state.globalTextChanges
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
             val textReplacement = TextChanges.merge(globalText, container.get<TextReplacementComponent>()) ?: continue
@@ -948,14 +937,6 @@ class StateProjector {
         }
     }
 
-    private fun extractTypes(card: CardComponent): MutableSet<String> {
-        val types = linkedSetOf<String>()
-        card.typeLine.supertypes.forEach { types.add(it.name) }
-        card.typeLine.cardTypes.forEach { types.add(it.name) }
-        card.typeLine.subtypes.forEach { types.add(it.value) }
-        return types
-    }
-
     /**
      * Enforce [ContinuousEffect.controllerGate] ("for as long as you control it") and
      * [ContinuousEffect.sourceControllerGate] ("for as long as you control this [source]").
@@ -996,7 +977,7 @@ class StateProjector {
         projectedValues: Map<EntityId, MutableProjectedValues>
     ): List<ContinuousEffect> {
         val effects = mutableListOf<ContinuousEffect>()
-        val globalText = TextChanges.global(state)
+        val globalText = state.globalTextChanges
 
         // 1. Collect effects from static abilities on permanents
         for (entityId in state.getBattlefield()) {
@@ -1485,7 +1466,7 @@ class StateProjector {
         if (dynamicStatEntities.isEmpty()) return
 
         val intermediateProjected = buildIntermediateProjectedState(state, projectedValues)
-        val globalText = TextChanges.global(state)
+        val globalText = state.globalTextChanges
         for ((entityId, cardComponent) in dynamicStatEntities) {
             val values = projectedValues[entityId] ?: continue
             val controllerId = values.controllerId ?: continue

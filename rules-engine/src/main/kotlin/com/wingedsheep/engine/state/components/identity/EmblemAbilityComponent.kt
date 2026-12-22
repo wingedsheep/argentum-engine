@@ -76,7 +76,8 @@ fun GameState.emblemStaticAbilitiesOf(
  */
 fun GameState.emblemsWithOwnedActivatedAbilities(playerId: EntityId): List<EntityId> {
     val result = mutableListOf<EntityId>()
-    for ((entityId, container) in entities) {
+    for (entityId in emblems) {
+        val container = getEntity(entityId) ?: continue
         if (!container.has<EmblemOwnedActivatedAbilityComponent>()) continue
         if (container.get<ControllerComponent>()?.playerId != playerId) continue
         result.add(entityId)

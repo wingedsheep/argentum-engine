@@ -773,17 +773,17 @@ internal fun buildIntermediateProjectedState(
             toughness = v.toughness,
             basePower = v.basePower,
             baseToughness = v.baseToughness,
-            keywords = v.keywords.toSet(),
+            keywords = v.keywords.freeze(),
             grantedKeywordInstances = v.grantedKeywordInstances.toMap(),
             staticAbilities = v.staticAbilities.toList(),
             staticAbilitySourceIds = v.staticAbilitySourceIds.toList(),
             replacementEffects = if (v.replacementEffects.isEmpty()) emptyList() else v.replacementEffects.toList(),
             enchantmentRestrictions = v.enchantmentRestrictions.toList(),
             protectionSpares = if (v.protectionSpares.isEmpty()) emptyMap() else v.protectionSpares.mapValues { it.value.toList() },
-            prohibitedKeywords = v.prohibitedKeywords.toSet(),
-            colors = v.colors.toSet(),
-            types = v.types.toSet(),
-            subtypes = v.subtypes.toSet(),
+            prohibitedKeywords = v.prohibitedKeywords.freeze(),
+            colors = v.colors.freeze(),
+            types = v.types.freeze(),
+            subtypes = v.subtypes.freeze(),
             controllerId = v.controllerId,
             isFaceDown = v.isFaceDown,
             isSuspected = v.isSuspected,
@@ -826,6 +826,13 @@ fun Set<String>.containsKeyword(keyword: Keyword): Boolean {
     val name = keyword.name
     if (name in this) return true
     if (isEmpty()) return false
-    val prefix = "${name}_"
-    return any { it.length > prefix.length && it.startsWith(prefix) && it.substring(prefix.length).all(Char::isDigit) }
+    return any { it.isNumericInstanceOf(name) }
+}
+
+/** Whether this projected keyword string is [keywordName]'s numeric `<KEYWORD>_<n>` form. */
+private fun String.isNumericInstanceOf(keywordName: String): Boolean {
+    val digits = keywordName.length + 1
+    if (length <= digits || this[digits - 1] != '_' || !startsWith(keywordName)) return false
+    for (i in digits until length) if (!this[i].isDigit()) return false
+    return true
 }

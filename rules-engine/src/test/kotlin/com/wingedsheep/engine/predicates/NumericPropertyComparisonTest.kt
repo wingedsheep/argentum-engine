@@ -2,6 +2,7 @@ package com.wingedsheep.engine.predicates
 
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.mechanics.layers.CopyOnWriteSet
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.layers.ProjectedValues
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
@@ -72,9 +73,9 @@ class NumericPropertyComparisonTest : ScenarioTestBase() {
                         ComparisonOperator.LT, DynamicAmount.EntityProperty(EffectTarget.Self, EntityNumericProperty.Power))))
             val intermediate = mapOf(
                 bear to com.wingedsheep.engine.mechanics.layers.MutableProjectedValues(power = 2, toughness = 5,
-                    types = mutableSetOf("CREATURE"), controllerId = game.player1Id),
+                    types = CopyOnWriteSet(setOf("CREATURE")), controllerId = game.player1Id),
                 giant to com.wingedsheep.engine.mechanics.layers.MutableProjectedValues(power = 6, toughness = 6,
-                    types = mutableSetOf("CREATURE"), controllerId = game.player1Id))
+                    types = CopyOnWriteSet(setOf("CREATURE")), controllerId = game.player1Id))
             val resolver = com.wingedsheep.engine.mechanics.layers.AffectsFilterResolver(evaluator)
             resolver.resolveAffectedEntities(game.state, giant, filter, intermediate) shouldBe setOf(bear)
         }

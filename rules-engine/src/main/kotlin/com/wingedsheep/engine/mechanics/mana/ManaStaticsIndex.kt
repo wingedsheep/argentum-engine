@@ -306,7 +306,8 @@ class ManaStaticsIndex private constructor(
             // never visits, but its grant reads exactly like a battlefield-scope static of a
             // permanent its owner controls, so it joins the same bucket the mana-ability
             // enumerator's `getEmblemGrantedActivatedAbilities` mirrors.
-            for ((emblemId, container) in state.entities) {
+            for (emblemId in state.emblems) {
+                val container = state.getEntity(emblemId) ?: continue
                 val grant = container.get<EmblemActivatedAbilityComponent>() ?: continue
                 val controller = container.get<ControllerComponent>()?.playerId ?: continue
                 for (ability in grant.abilities) {

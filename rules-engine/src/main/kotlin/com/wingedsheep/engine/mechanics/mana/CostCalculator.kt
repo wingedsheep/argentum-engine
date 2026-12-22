@@ -447,7 +447,8 @@ class CostCalculator(
         }
         // Emblems are synthetic, non-battlefield sources. Their owned statics remain active
         // after the permanent that created them leaves, and each emblem contributes separately.
-        for ((entityId, container) in state.entities) {
+        for (entityId in state.emblems) {
+            val container = state.getEntity(entityId) ?: continue
             val statics = container.get<EmblemStaticAbilityComponent>() ?: continue
             for (ability in statics.abilities) {
                 if (ability is ModifySpellCost) results += entityId to ability
@@ -2656,7 +2657,8 @@ class CostCalculator(
         spellCardDef: CardDefinition?,
         castFromZone: com.wingedsheep.sdk.core.Zone?
     ): Boolean {
-        for ((entityId, container) in state.entities) {
+        for (entityId in state.emblems) {
+            val container = state.getEntity(entityId) ?: continue
             val statics = container
                 .get<com.wingedsheep.engine.state.components.identity.EmblemStaticAbilityComponent>()
                 ?: continue
