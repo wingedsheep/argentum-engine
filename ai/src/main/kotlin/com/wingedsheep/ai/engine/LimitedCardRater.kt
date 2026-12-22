@@ -879,7 +879,7 @@ object LimitedCardRater {
                 // `otherwise` is an upkeep-style penalty for not paying and is left out, as before.
                 conditional(EffectWalker.fold(effect.then, this), null)
             } else {
-                scoreEffect(effect, targets, source)
+                scoreEffect(effect, targets, source, visiting)
             }
 
 
@@ -897,7 +897,15 @@ object LimitedCardRater {
     /**
      * Score one leaf effect for limited value.
      */
-    private fun scoreEffect(effect: Effect, targets: List<TargetRequirement>, source: CardDefinition?): Double {
+    private fun scoreEffect(
+        effect: Effect,
+        targets: List<TargetRequirement>,
+        source: CardDefinition?,
+        /** See [LimitedScoreFold]: whose `you` a choice or nested loop inside [effect] still runs for. */
+        visiting: Player?,
+    ): Double {
+        // Inside a loop over our opponents each of them picks their own branch, the one worst for us.
+        val opponentsChoose = visiting != null && !CardIntentAnalyzer.runsForYou(visiting)
         return when (effect) {
             // Mill spends no opposing board material. Give its library pressure a small term;
             // full library-depletion valuation belongs to the board evaluator.
@@ -1020,7 +1028,7 @@ object LimitedCardRater {
                 // Iteration can rebind context targets; do not mistake an outer own-side
                 // slot for the object visited by the loop.
                 else EffectWalker.fold(
-                    effect.body, LimitedScoreFold(source = source, visiting = (effect.space as? IterationSpace.Players)?.players),
+                    effect.body, LimitedScoreFold(source = source, visiting = (effect.space as? IterationSpace.Players)?.players ?: visiting),
                 )
 
             // "Choose one —" is worth its best mode(s), plus a little for the choice. A count that
@@ -1028,10 +1036,11 @@ object LimitedCardRater {
             // commander, choose both") prices the modes every cast gets: the static [chooseCount]
             // there is only the ceiling, reached by paying more or meeting a condition.
             is ModalEffect -> {
-                val modes = effect.modes.map { EffectWalker.fold(it.effect, LimitedScoreFold(it.targetRequirements, source)) }.sortedDescending()
+                val modes = effect.modes.map { EffectWalker.fold(it.effect, LimitedScoreFold(it.targetRequirements, source, visiting)) }
+                    .let { if (opponentsChoose) it.sorted() else it.sortedDescending() }
                 val priced = (if (effect.dynamicChooseCount != null) effect.minChooseCount else effect.chooseCount).coerceAtLeast(1)
                 val chosen = modes.take(priced).sum()
-                val flexibility = if (modes.size > priced) MODAL_FLEXIBILITY else 0.0
+                val flexibility = if (modes.size > priced && !opponentsChoose) MODAL_FLEXIBILITY else 0.0
                 (chosen + flexibility).coerceAtMost(COMPOSITE_CAP)
             }
 
@@ -1042,7 +1051,7 @@ object LimitedCardRater {
             is BudgetModalEffect -> {
                 var remaining = effect.budget
                 var chosen = 0.0
-                effect.modes.map { it.cost to EffectWalker.fold(it.effect, LimitedScoreFold(targets, source)) }
+                effect.modes.map { it.cost to EffectWalker.fold(it.effect, LimitedScoreFold(targets, source, visiting)) }
                     .sortedByDescending { it.second }
                     .forEach { (cost, value) ->
                         if (cost <= remaining && value > 0.0) { chosen += value; remaining -= cost.coerceAtLeast(0) }
@@ -1058,7 +1067,8 @@ object LimitedCardRater {
                 if (!EffectWalker.choosesOwnBranch(effect)) 0.0
                 // A pipeline inside a branch is already priced by the slot's pipelineScore, which
                 // reads through the choice (payoffLeaves).
-                else effect.choices.maxOfOrNull { EffectWalker.fold(it.effect, LimitedScoreFold(targets, source)) }
+                else effect.choices.map { EffectWalker.fold(it.effect, LimitedScoreFold(targets, source, visiting)) }
+                    .let { if (opponentsChoose) it.minOrNull() else it.maxOrNull() }
                     ?.coerceAtMost(COMPOSITE_CAP) ?: 0.0
 
             // Card selection — scry and surveil see cards but draw none

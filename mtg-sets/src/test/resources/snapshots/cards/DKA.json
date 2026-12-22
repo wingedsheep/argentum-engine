@@ -7279,17 +7279,16 @@
                     "effect": {
                         "type": "Gated",
                         "gate": {
-                            "type": "Gate.WhenCondition",
-                            "condition": {
-                                "type": "Exists",
-                                "player": "You",
-                                "zone": "Battlefield",
+                            "type": "Gate.DoAction",
+                            "action": {
+                                "type": "Sacrifice",
                                 "filter": "permanent Human"
-                            }
+                            },
+                            "successCriterion": "SuccessCriterion.PermanentsSacrificed"
                         },
                         "then": {
-                            "type": "Sacrifice",
-                            "filter": "permanent Human"
+                            "type": "Composite",
+                            "effects": []
                         },
                         "otherwise": {
                             "type": "Composite",

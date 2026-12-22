@@ -6,6 +6,9 @@ import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.scripting.CantBeSacrificed
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
@@ -26,6 +29,13 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 class XathridDemonScenarioTest : ScenarioTestBase() {
 
     init {
+        cardRegistry.register(card("Xathrid Test Lock") {
+            manaCost = "{3}"
+            typeLine = "Enchantment"
+            oracleText = "Creatures you control can't be sacrificed."
+            staticAbility { ability = CantBeSacrificed(GroupFilter.AllCreaturesYouControl) }
+        })
+
         fun TestGame.isTapped(id: EntityId): Boolean =
             state.getEntity(id)?.has<TappedComponent>() == true
 
@@ -69,6 +79,19 @@ class XathridDemonScenarioTest : ScenarioTestBase() {
                 game.getLifeTotal(1) shouldBe 20
                 game.isTapped(demon) shouldBe false
             }
+        }
+
+        test("another creature that can't be sacrificed doesn't spare you the penalty") {
+            val game = board("Hill Giant", "Xathrid Test Lock")
+            val demon = game.findPermanent("Xathrid Demon")!!
+
+            game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
+            game.resolveStack()
+
+            game.isOnBattlefield("Hill Giant") shouldBe true
+            game.isTapped(demon) shouldBe true
+            game.getLifeTotal(1) shouldBe 13
+            game.getLifeTotal(2) shouldBe 20
         }
 
         test("alone, the Demon taps itself and its controller loses 7 life") {

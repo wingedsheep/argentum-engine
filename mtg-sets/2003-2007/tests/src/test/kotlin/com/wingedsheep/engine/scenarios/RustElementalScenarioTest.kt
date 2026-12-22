@@ -6,6 +6,10 @@ import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.scripting.CantBeSacrificed
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
@@ -30,6 +34,13 @@ import io.kotest.matchers.types.shouldBeInstanceOf
 class RustElementalScenarioTest : ScenarioTestBase() {
 
     init {
+        cardRegistry.register(card("Rust Test Lock") {
+            manaCost = "{3}"
+            typeLine = "Enchantment"
+            oracleText = "Artifacts you control can't be sacrificed."
+            staticAbility { ability = CantBeSacrificed(GroupFilter(GameObjectFilter.Artifact.youControl())) }
+        })
+
         fun TestGame.isTapped(id: EntityId): Boolean =
             state.getEntity(id)?.has<TappedComponent>() == true
 
@@ -104,6 +115,18 @@ class RustElementalScenarioTest : ScenarioTestBase() {
                     game.getLifeTotal(1) shouldBe 20
                     game.isTapped(rust) shouldBe false
                 }
+            }
+
+            test("another artifact that can't be sacrificed doesn't spare you the penalty") {
+                val game = board("Bonesplitter", "Rust Test Lock")
+                val rust = game.findPermanent("Rust Elemental")!!
+
+                game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
+                game.resolveStack()
+
+                game.isOnBattlefield("Bonesplitter") shouldBe true
+                game.isTapped(rust) shouldBe true
+                game.getLifeTotal(1) shouldBe 16
             }
 
             test("does nothing on the opponent's upkeep") {

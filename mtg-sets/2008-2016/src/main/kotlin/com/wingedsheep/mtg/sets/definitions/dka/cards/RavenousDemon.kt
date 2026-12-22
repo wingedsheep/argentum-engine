@@ -2,7 +2,6 @@ package com.wingedsheep.mtg.sets.definitions.dka.cards
 
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -11,6 +10,7 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TimingRule
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -23,11 +23,11 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * "At the beginning of your upkeep, sacrifice a Human. If you can't, tap this creature and it
  * deals 9 damage to you."
  *
- * The upkeep fork is the Lord of the Pit / Rust Elemental shape: checked as the trigger resolves,
- * the sacrifice is mandatory whenever you control a Human, and only with none does the Archdemon
- * tap and deal 9 damage to you (the Archdemon is the damage source). Unlike those cards the
- * wording is "a Human", not "another", so the Archdemon is not excluded — if it has somehow become
- * a Human it can be sacrificed to its own trigger.
+ * The upkeep fork is the Lord of the Pit / Rust Elemental shape: the sacrifice is mandatory
+ * whenever a Human you control can be sacrificed, and only when none was does the Archdemon tap and
+ * deal 9 damage to you (the Archdemon is the damage source). Unlike those cards the wording is "a
+ * Human", not "another", so the Archdemon is not excluded — if it has somehow become a Human it can
+ * be sacrificed to its own trigger.
  */
 private val HumanPermanent = GameObjectFilter.Permanent.withSubtype("Human")
 
@@ -70,11 +70,12 @@ private val ArchdemonOfGreed = card("Archdemon of Greed") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        effect = Effects.If(
-            condition = Conditions.YouControl(HumanPermanent),
-            then = Effects.SacrificeOwn(HumanPermanent),
+        effect = Effects.IfYouDo(
+            action = Effects.SacrificeOwn(HumanPermanent),
+            then = Effects.Nothing,
             otherwise = Effects.Tap(EffectTarget.Self) then
-                Effects.DealDamage(9, EffectTarget.Controller)
+                Effects.DealDamage(9, EffectTarget.Controller),
+            successCriterion = SuccessCriterion.PermanentsSacrificed,
         )
     }
 

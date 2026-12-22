@@ -2,11 +2,16 @@ package com.wingedsheep.ai.engine
 
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.EffectChoice
+import com.wingedsheep.sdk.scripting.effects.Mode
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
+import io.kotest.matchers.doubles.shouldBeLessThanOrEqual
 import io.kotest.matchers.shouldBe
 
 /**
@@ -29,6 +34,29 @@ class OwnPriceAndCombatDestroyRatingAiTest : ScenarioTestBase() {
             LimitedCardRater.effectValue(loop(Player.EachOpponent)) shouldBeGreaterThan 0.0
             LimitedCardRater.effectValue(loop(Player.Each)) shouldBe 0.0
             withClue("Stormbreath Dragon's monstrous damage") { triggerValue("Stormbreath Dragon") shouldBeGreaterThan 0.0 }
+        }
+
+        test("a choice or an inner loop inside the player loop still takes the life from the player visited") {
+            val bite = Effects.DealDamage(3, EffectTarget.Controller)
+            val loop = { players: Player, body: Effect -> LimitedCardRater.effectValue(Effects.ForEachPlayer(players, body)) }
+            val shapes = mapOf(
+                "modal" to Effects.Modal(listOf(Mode.noTarget(bite, "3 damage"), Mode.noTarget(bite, "3 damage again"))),
+                "choice" to Effects.ChooseAction(listOf(EffectChoice("3 damage", bite), EffectChoice("3 damage again", bite))),
+                "creature loop" to Effects.ForEachInGroup(GroupFilter.AllCreatures, bite),
+            )
+            shapes.forEach { (name, body) ->
+                withClue(name) {
+                    loop(Player.EachOpponent, body) shouldBeGreaterThan 0.0
+                    // A modal's price is offset by the small credit every choice of modes gets.
+                    LimitedCardRater.effectValue(body) shouldBeLessThanOrEqual 0.0
+                }
+            }
+        }
+
+        test("an opponent choosing in the loop takes the branch worth least to us") {
+            val bite = Effects.DealDamage(3, EffectTarget.Controller)
+            val choice = Effects.ChooseAction(listOf(EffectChoice("3 damage", bite), EffectChoice("nothing", Effects.Nothing)))
+            LimitedCardRater.effectValue(Effects.ForEachPlayer(Player.EachOpponent, choice)) shouldBe 0.0
         }
 
         test("destroying our own launched creature at end of turn is Stone Giant's price, not removal") {

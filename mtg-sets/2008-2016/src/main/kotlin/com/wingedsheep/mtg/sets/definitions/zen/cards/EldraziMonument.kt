@@ -2,7 +2,6 @@ package com.wingedsheep.mtg.sets.definitions.zen.cards
 
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -10,6 +9,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.ModifyStats
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -20,9 +20,9 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * Creatures you control get +1/+1 and have flying and indestructible.
  * At the beginning of your upkeep, sacrifice a creature. If you can't, sacrifice this artifact.
  *
- * The "if you can't" fork is the Lord of the Pit / Rust Elemental shape, checked as the trigger
- * resolves: with any creature under your control you must sacrifice one (indestructible doesn't
- * stop sacrifice), and only with none is the Monument itself sacrificed.
+ * The "if you can't" fork is the Lord of the Pit / Rust Elemental shape: you must sacrifice a
+ * creature if one can be (indestructible doesn't stop sacrifice), and only when none was is the
+ * Monument itself sacrificed.
  */
 val EldraziMonument = card("Eldrazi Monument") {
     manaCost = "{5}"
@@ -46,10 +46,11 @@ val EldraziMonument = card("Eldrazi Monument") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        effect = Effects.If(
-            condition = Conditions.YouControl(GameObjectFilter.Creature),
-            then = Effects.SacrificeOwn(GameObjectFilter.Creature),
-            otherwise = Effects.SacrificeTarget(EffectTarget.Self)
+        effect = Effects.IfYouDo(
+            action = Effects.SacrificeOwn(GameObjectFilter.Creature),
+            then = Effects.Nothing,
+            otherwise = Effects.SacrificeTarget(EffectTarget.Self),
+            successCriterion = SuccessCriterion.PermanentsSacrificed,
         )
     }
 

@@ -261,6 +261,22 @@ internal class AffectsFilterResolver(
         return nestedFilters(filter.groupFilter.baseFilter).any { it.cardPredicates.any(::reads) }
     }
 
+    /** True when the filter reads colors ("blue creatures"), which Layer 5 settles, at any depth. */
+    fun isColorDependentFilter(filter: AffectsFilter): Boolean {
+        if (filter !is AffectsFilter.Generic) return false
+        fun reads(p: CardPredicate): Boolean = when (p) {
+            is CardPredicate.HasColor, is CardPredicate.NotColor, CardPredicate.HasChosenColor,
+            CardPredicate.IsColorless, CardPredicate.IsColored, CardPredicate.IsMulticolored,
+            CardPredicate.IsMonocolored, is CardPredicate.HasExactlyColors,
+            is CardPredicate.SharesColorWith, is CardPredicate.SharesColorWithPermanentYouControl -> true
+            is CardPredicate.And -> p.predicates.any(::reads)
+            is CardPredicate.Or -> p.predicates.any(::reads)
+            is CardPredicate.Not -> reads(p.predicate)
+            else -> false
+        }
+        return nestedFilters(filter.groupFilter.baseFilter).any { it.cardPredicates.any(::reads) }
+    }
+
     fun isControllerDependentFilter(filter: AffectsFilter): Boolean {
         return filter is AffectsFilter.AllCreaturesYouControl ||
             filter is AffectsFilter.AllCreaturesOpponentsControl ||

@@ -5502,32 +5502,21 @@
                 "effect": {
                     "type": "Gated",
                     "gate": {
-                        "type": "Gate.WhenCondition",
-                        "condition": {
-                            "type": "Exists",
-                            "player": "You",
-                            "zone": "Battlefield",
+                        "type": "Gate.DoAction",
+                        "action": {
+                            "type": "Sacrifice",
                             "filter": "creature",
-                            "excludeSelf": true
-                        }
+                            "excludeSource": true
+                        },
+                        "successCriterion": "SuccessCriterion.PermanentsSacrificed"
                     },
                     "then": {
-                        "type": "Composite",
-                        "effects": [
-                            {
-                                "type": "Sacrifice",
-                                "filter": "creature",
-                                "excludeSource": true
-                            },
-                            {
-                                "type": "LoseLife",
-                                "amount": "TotalPowerSacrificedThisWay",
-                                "target": {
-                                    "type": "PlayerRef",
-                                    "player": "EachOpponent"
-                                }
-                            }
-                        ]
+                        "type": "LoseLife",
+                        "amount": "TotalPowerSacrificedThisWay",
+                        "target": {
+                            "type": "PlayerRef",
+                            "player": "EachOpponent"
+                        }
                     },
                     "otherwise": {
                         "type": "Composite",
