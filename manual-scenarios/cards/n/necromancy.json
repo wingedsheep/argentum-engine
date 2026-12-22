@@ -1,0 +1,47 @@
+{
+  "player1Name": "Alice",
+  "player2Name": "Bob",
+  "player1": {
+    "hand": [
+      "Necromancy",
+      "Disenchant"
+    ],
+    "battlefield": [
+      {
+        "name": "Swamp"
+      },
+      {
+        "name": "Swamp"
+      },
+      {
+        "name": "Swamp"
+      },
+      {
+        "name": "Plains"
+      },
+      {
+        "name": "Plains"
+      }
+    ],
+    "library": [
+      "Island",
+      "Forest"
+    ],
+    "lifeTotal": 20
+  },
+  "player2": {
+    "hand": [],
+    "battlefield": [],
+    "library": [
+      "Forest",
+      "Forest"
+    ],
+    "graveyard": [
+      "Hill Giant"
+    ],
+    "lifeTotal": 20
+  },
+  "phase": "PRECOMBAT_MAIN",
+  "activePlayer": 1,
+  "priorityPlayer": 1
+}
