@@ -1,0 +1,1 @@
+- #5348 The AI puts Temporal Isolation on an opponent's creature, no longer counts taking cards out of exile (Pull from Eternity, Riftsweeper) as creature removal, and reads "exile this and target permanent" (Mangara of Corondor) as spot removal instead of a board wipe.

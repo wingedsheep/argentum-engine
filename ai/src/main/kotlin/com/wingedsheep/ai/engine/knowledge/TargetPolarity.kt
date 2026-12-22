@@ -3621,6 +3621,7 @@ object TargetPolarityAnalyzer {
         val untapLocks = mutableListOf<TargetPolarity>()
         val steals = ControlEnchantedPermanent in card.script.staticAbilities
         val animates = animatesHost(card.script.staticAbilities)
+        val damageDenied = card.script.replacementEffects.any { hostDamagePrevention(it) && hostTypeGate(it) == null }
         for (static in card.script.staticAbilities) {
             // "Enchanted creature attacks each combat if able" (Skin Invasion): its controller loses
             // the choice to hold it back, so it runs into the blockers of whoever cast it — a curse
@@ -3650,6 +3651,11 @@ object TargetPolarityAnalyzer {
             val reading = staticPolarity(static) ?: continue
             when {
                 static is GrantActivatedAbility -> consolations += reading
+                // "Enchanted creature has shadow. Prevent all damage that would be dealt by enchanted
+                // creature" (Temporal Isolation): getting past blockers is worth nothing to a creature
+                // that can't hurt anyone, so the evasion never softens the curse beside it.
+                damageDenied && static is GrantKeyword && reading == TargetPolarity.BENEFICIAL &&
+                    CardIntentAnalyzer.isEvasionKeyword(static.keyword) -> consolations += reading
                 // "You control enchanted creature. Enchanted creature gets +2/+2 and has flying"
                 // (Spirit Away): the steal lands first, so every gift beside it goes to the creature
                 // once it is ours — a bonus on the theft, never a gift to the host's owner.

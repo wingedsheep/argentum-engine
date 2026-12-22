@@ -5014,6 +5014,52 @@
     ]
 }
 
+// Foriysian Interceptor
+{
+    "name": "Foriysian Interceptor",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "Flash (You may cast this spell any time you could cast an instant.)\nDefender\nThis creature can block an additional creature each combat.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLASH",
+        "DEFENDER"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CanBlockAdditionalForCreatureGroup",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "18",
+        "artist": "Anson Maddocks",
+        "flavorText": "A focal point for time rifts, Foriys contends simultaneously with foes both new and old.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/3/833a3622-9f24-47a3-816f-1732c0e077d0.jpg?1783943255",
+        "rulings": [
+            {
+                "date": "2006-09-25",
+                "text": "The third ability normally lets Foriysian Interceptor block two creatures. If another effect also lets it block an additional creature, the effects are cumulative."
+            },
+            {
+                "date": "2006-09-25",
+                "text": "If an effect says Foriysian Interceptor can't block, then it can't block any creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Foriysian Totem
 {
     "name": "Foriysian Totem",
@@ -7702,6 +7748,82 @@
     "hasNoManaCost": true
 }
 
+// Magus of the Disk
+{
+    "name": "Magus of the Disk",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "This creature enters tapped.\n{1}, {T}: Destroy all artifacts, creatures, and enchantments.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Magus of the Disk:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": "artifact|creature|enchantment"
+                                }
+                            },
+                            "storeAs": "destroyAll_gathered"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "destroyAll_gathered",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Destroy"
+                        }
+                    ]
+                },
+                "descriptionOverride": "{1}, {T}: Destroy all artifacts, creatures, and enchantments."
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "27",
+        "rarity": "RARE",
+        "artist": "Jeremy Jarvis",
+        "flavorText": "Studying the journals of the necromage Nevinyrral leaves disciples gripped with the urge to exercise his draconian judgment.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/e/febbea40-74c7-431f-a88f-c15d4fdda89d.jpg?1783943253",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "If an effect gives Magus of the Disk indestructible or regenerates it, it won’t be destroyed by its ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Magus of the Jar
 {
     "name": "Magus of the Jar",
@@ -7960,6 +8082,98 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Mangara of Corondor
+{
+    "name": "Mangara of Corondor",
+    "manaCost": "{1}{W}{W}",
+    "typeLine": "Legendary Creature — Human Wizard",
+    "oracleText": "{T}: Exile Mangara and target permanent.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Mangara of Corondor:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": {
+                                        "anyOf": [
+                                            {
+                                                "statePredicates": [
+                                                    "IsSource"
+                                                ]
+                                            },
+                                            {
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "IsEntity",
+                                                        "reference": {
+                                                            "type": "BoundVariable",
+                                                            "name": "t0"
+                                                        }
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "permanent"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{T}: Exile Mangara and target permanent."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "28",
+        "rarity": "RARE",
+        "artist": "Zoltan Boros & Gabor Szikszai",
+        "flavorText": "\"I have been brought to this place and I cannot leave. I may be free of the amber, but I am still in prison.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/7/a785b66c-c5a4-4520-a9fa-aa199f7f56e5.jpg?1783943252",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "If the target permanent is an illegal target by the time Mangara's ability tries to resolve, the ability doesn't resolve. You don't exile Mangara."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If Mangara leaves the battlefield before its ability resolves, the target permanent is still exiled. Mangara won't be exiled from the zone it's in."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -8816,6 +9030,102 @@
     ]
 }
 
+// Opal Guardian
+{
+    "name": "Opal Guardian",
+    "manaCost": "{W}{W}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "When an opponent casts a creature spell, if this permanent is an enchantment, this enchantment becomes a 3/4 Gargoyle creature with flying and protection from red.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Opal Guardian:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ]
+                    },
+                    "player": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "BecomeCreature",
+                            "power": {
+                                "type": "Fixed",
+                                "amount": 3
+                            },
+                            "toughness": {
+                                "type": "Fixed",
+                                "amount": 4
+                            },
+                            "keywords": [
+                                "FLYING"
+                            ],
+                            "creatureTypes": [
+                                "Gargoyle"
+                            ],
+                            "removeTypes": [
+                                "ENCHANTMENT",
+                                "ARTIFACT",
+                                "LAND",
+                                "PLANESWALKER",
+                                "BATTLE",
+                                "KINDRED"
+                            ],
+                            "duration": "Permanent"
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "PROTECTION_FROM_RED",
+                            "target": "Self",
+                            "duration": "Permanent"
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "enchantment"
+                },
+                "descriptionOverride": "When an opponent casts a creature spell, if this permanent is an enchantment, this enchantment becomes a 3/4 Gargoyle creature with flying and protection from red."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "30",
+        "rarity": "RARE",
+        "artist": "Christopher Rush",
+        "flavorText": "It was a moment in time, cast in stone—a moment whose time had come again.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/0/905ad286-e70b-46cd-87fd-eec13ed2d43b.jpg?1783943252",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "A noncreature permanent that turns into a creature can attack, and its {T} abilities can be activated, only if its controller has continuously controlled that permanent since the beginning of their most recent turn. It doesn't matter how long the permanent has been a creature."
+            },
+            {
+                "date": "2006-09-25",
+                "text": "Guardian's effect doesn't wear off."
+            },
+            {
+                "date": "2006-09-25",
+                "text": "After the triggered ability resolves, Opal Guardian is no longer an enchantment."
+            },
+            {
+                "date": "2006-09-25",
+                "text": "A face-down creature spell will cause Opal Guardian's ability to trigger (if it's an enchantment)."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Opaline Sliver
 {
     "name": "Opaline Sliver",
@@ -9001,6 +9311,73 @@
     ]
 }
 
+// Outrider en-Kor
+{
+    "name": "Outrider en-Kor",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Kor Rebel Knight",
+    "oracleText": "Flanking (Whenever a creature without flanking blocks this creature, the blocking creature gets -1/-1 until end of turn.)\n{0}: The next 1 damage that would be dealt to this creature this turn is dealt to target creature you control instead.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLANKING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Outrider en-Kor:1",
+                "cost": "CostFree",
+                "effect": {
+                    "type": "RedirectNextDamage",
+                    "protectedTargets": [
+                        "Self"
+                    ],
+                    "redirectTo": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "amount": 1
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{0}: The next 1 damage that would be dealt to this creature this turn is dealt to target creature you control instead."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "31",
+        "rarity": "UNCOMMON",
+        "artist": "D. Alexander Gregory",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/3/e3e0d923-d94f-4f12-a025-86587b18878f.jpg?1783943251",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "After Outrider en-Kor's activated ability has resolved, if multiple sources would deal damage to Outrider en-Kor simultaneously that turn (which can happen if Outrider en-Kor is blocked by multiple creatures, for example), you choose which source has its 1 damage redirected. If Outrider en-Kor's ability has resolved more than once that turn, you may choose a different source for each redirection effect."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "The damage dealt to the target is dealt by the original source of damage, not by Outrider en-Kor."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If the targeted creature leaves the battlefield after the activated ability resolves but before Outrider en-Kor would be dealt damage, the damage isn't redirected away from Outrider en-Kor. The same is true if the target is no longer a creature (or a planeswalker) at that time."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Paradox Haze
 {
     "name": "Paradox Haze",
@@ -9040,6 +9417,136 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Pentarch Paladin
+{
+    "name": "Pentarch Paladin",
+    "manaCost": "{2}{W}{W}{W}",
+    "typeLine": "Creature — Human Knight",
+    "oracleText": "Flanking (Whenever a creature without flanking blocks this creature, the blocking creature gets -1/-1 until end of turn.)\nAs this creature enters, choose a color.\n{W}{W}, {T}: Destroy target permanent of the chosen color.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLANKING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Pentarch Paladin:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{W}{W}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsPermanent",
+                                    "SharesChosenColorWithSource"
+                                ]
+                            }
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{W}{W}, {T}: Destroy target permanent of the chosen color."
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "COLOR"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "32",
+        "rarity": "RARE",
+        "artist": "Jim Murray",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/e/ced01039-e19f-466b-bbc6-9bcb8d3ae845.jpg?1783943252"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Pentarch Ward
+{
+    "name": "Pentarch Ward",
+    "manaCost": "{2}{W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nAs this Aura enters, choose a color.\nWhen this Aura enters, draw a card.\nEnchanted creature has protection from the chosen color. This effect doesn't remove this Aura.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Pentarch Ward:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantProtectionFromChosenColorToGroup",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                },
+                "spares": "SELF"
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "COLOR"
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "33",
+        "artist": "Dany Orizio",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/0/10c70894-dd4a-4cbb-b3c1-57135cc151a9.jpg?1783943251"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -9753,6 +10260,62 @@
     ]
 }
 
+// Pull from Eternity
+{
+    "name": "Pull from Eternity",
+    "manaCost": "{W}",
+    "typeLine": "Instant",
+    "oracleText": "Put target face-up exiled card into its owner's graveyard.",
+    "script": {
+        "spellEffect": {
+            "type": "MoveToZone",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            },
+            "destination": "Graveyard"
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "statePredicates": [
+                            "IsFaceUp"
+                        ]
+                    },
+                    "zone": "Exile"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "35",
+        "rarity": "UNCOMMON",
+        "artist": "Ron Spears",
+        "flavorText": "It is best to conquer dragons before they hatch.\n—Femeref adage",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/d/3d218091-d218-41ad-b666-c8ab3de7160a.jpg?1783943250",
+        "rulings": [
+            {
+                "date": "2006-09-25",
+                "text": "Pull from Eternity targets a card in the exile zone. A card is only face down in the exile zone if the effect that put it there specifically says so."
+            },
+            {
+                "date": "2006-09-25",
+                "text": "If Pull from Eternity affects a suspended card, the card loses its time counters and is no longer suspended. (This doesn't trigger the last ability of suspend.)"
+            },
+            {
+                "date": "2006-09-25",
+                "text": "If Pull from Eternity affects a card that's haunting a creature, the haunt effect ends."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Pulmonic Sliver
 {
     "name": "Pulmonic Sliver",
@@ -9866,6 +10429,324 @@
         "artist": "John Matson",
         "flavorText": "\"They have long kept us under attack, but we do not lack for ammunition. The very bodies of our foes arm us against them.\"\n—Adom Capashen, Benalish hero",
         "imageUri": "https://cards.scryfall.io/normal/front/7/2/72486240-eabb-4b37-99cc-ab13413683fa.jpg"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Restore Balance
+{
+    "name": "Restore Balance",
+    "manaCost": "",
+    "typeLine": "Sorcery",
+    "oracleText": "Suspend 6—{W}\nEach player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest. Players sacrifice creatures and discard cards the same way.",
+    "keywords": [
+        "SUSPEND"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Suspend",
+            "cost": "{W}",
+            "timeCounters": 6
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "ControlledPermanents",
+                                    "filter": "land"
+                                },
+                                "storeAs": "gathered1"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered1",
+                                "selection": {
+                                    "type": "ChooseExactly",
+                                    "count": {
+                                        "type": "LeastAmongPlayers",
+                                        "inner": {
+                                            "type": "AggregateBattlefield",
+                                            "player": "You",
+                                            "filter": "land"
+                                        }
+                                    }
+                                },
+                                "storeSelected": "selected2",
+                                "storeRemainder": "remainder2",
+                                "prompt": "Choose lands you control to keep. Sacrifice the rest.",
+                                "selectedLabel": "Keep",
+                                "remainderLabel": "Sacrifice",
+                                "useTargetingUI": true
+                            }
+                        ]
+                    },
+                    "collectCollections": {
+                        "selected2": "collected3",
+                        "remainder2": "collected4"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "collected4",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Sacrifice"
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "ControlledPermanents",
+                                    "filter": "creature"
+                                },
+                                "storeAs": "gathered7"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered7",
+                                "selection": {
+                                    "type": "ChooseExactly",
+                                    "count": {
+                                        "type": "LeastAmongPlayers",
+                                        "inner": {
+                                            "type": "AggregateBattlefield",
+                                            "player": "You",
+                                            "filter": "creature"
+                                        }
+                                    }
+                                },
+                                "storeSelected": "selected8",
+                                "storeRemainder": "remainder8",
+                                "prompt": "Choose creatures you control to keep. Sacrifice the rest.",
+                                "selectedLabel": "Keep",
+                                "remainderLabel": "Sacrifice",
+                                "useTargetingUI": true
+                            }
+                        ]
+                    },
+                    "collectCollections": {
+                        "selected8": "collected9",
+                        "remainder8": "collected10"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "collected10",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Sacrifice"
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "FromZone",
+                                    "zone": "Hand"
+                                },
+                                "storeAs": "gathered13"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "gathered13",
+                                "selection": {
+                                    "type": "ChooseExactly",
+                                    "count": {
+                                        "type": "LeastAmongPlayers",
+                                        "inner": {
+                                            "type": "AggregateZone",
+                                            "player": "You",
+                                            "zone": "Hand"
+                                        }
+                                    }
+                                },
+                                "storeSelected": "selected14",
+                                "storeRemainder": "remainder14",
+                                "prompt": "Choose cards to keep; the rest are discarded.",
+                                "selectedLabel": "Keep",
+                                "remainderLabel": "Discard"
+                            }
+                        ]
+                    },
+                    "collectCollections": {
+                        "remainder14": "collected15"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "collected15",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Discard"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "38",
+        "rarity": "RARE",
+        "artist": "Mark Poole",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/3/c3be9788-2360-4ff0-b7f6-0bfbefa03ce0.jpg?1783943249",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "As Restore Balance resolves, first the player whose turn it is chooses the appropriate number of lands they control, then each other player in turn order does the same knowing the choices made before them. Then all the lands that weren't chosen are sacrificed at the same time. Then, starting with the player whose turn it is again, each player chooses the appropriate number of creatures they control, then sacrifice their other creatures after all choices have been made. Finally, players choose cards in hand without revealing them in the same order and discard the remaining cards."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Any abilities of the creatures sacrificed may modify or trigger on the lands being sacrificed, but won't modify or trigger on the cards being discarded. Abilities of the sacrificed lands won't modify or trigger on the creatures being sacrificed or the cards being discarded."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ],
+    "colorIndicator": [
+        "WHITE"
+    ],
+    "hasNoManaCost": true
+}
+
+// Return to Dust
+{
+    "name": "Return to Dust",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Exile target artifact or enchantment. If you cast this spell during your main phase, you may exile up to one other target artifact or enchantment.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Exile"
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "All",
+                            "conditions": [
+                                {
+                                    "type": "WasCast",
+                                    "caster": "You"
+                                },
+                                {
+                                    "type": "IsInPhase",
+                                    "phases": [
+                                        "PRECOMBAT_MAIN",
+                                        "POSTCOMBAT_MAIN"
+                                    ]
+                                },
+                                {
+                                    "type": "EntityMatches",
+                                    "entity": {
+                                        "type": "BoundVariable",
+                                        "name": "t1"
+                                    },
+                                    "filter": {}
+                                }
+                            ]
+                        }
+                    },
+                    "then": {
+                        "type": "Gated",
+                        "gate": "Gate.MayDecide",
+                        "then": {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            },
+                            "destination": "Exile"
+                        },
+                        "subject": {
+                            "type": "BoundVariable",
+                            "name": "t1"
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "artifact|enchantment"
+                },
+                "id": "t0"
+            },
+            {
+                "type": "TargetOther",
+                "baseRequirement": {
+                    "type": "TargetObject",
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": "artifact|enchantment"
+                    }
+                },
+                "id": "t1",
+                "excludeSource": false
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "39",
+        "rarity": "UNCOMMON",
+        "artist": "Wayne Reynolds",
+        "flavorText": "Some timelines forever fray, branch, and intermingle. Others end abruptly.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/8/48185c8f-ac41-46e2-85b1-760abac914ac.jpg?1783943250",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "If a spell or ability copies Return to Dust, the copy exiles only the first target artifact or enchantment. This is because the copy wasn't cast at all."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Return to Dust can always target a second artifact or enchantment; it just won't exile it if it's not your main phase when you cast Return to Dust."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "WHITE"
@@ -12510,6 +13391,66 @@
     ]
 }
 
+// Temporal Isolation
+{
+    "name": "Temporal Isolation",
+    "manaCost": "{1}{W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Flash\nEnchant creature\nEnchanted creature has shadow. (It can block or be blocked by only creatures with shadow.)\nPrevent all damage that would be dealt by enchanted creature.",
+    "keywords": [
+        "FLASH"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "SHADOW"
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "PreventDamage",
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "source": {
+                        "statePredicates": [
+                            "IsAttachedToBySource"
+                        ]
+                    }
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "43",
+        "artist": "Stephen Tappin",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/b/eb406292-1879-4aa9-a369-082822dae1d7.jpg?1783943249",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Once a creature has been blocked, that creature remains blocked and will deal and be dealt combat damage even if it gains or loses shadow or if the blocking creature gains or loses shadow."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If an attacking creature has multiple evasion abilities, such as shadow and flying, a creature can block it only if that creature satisfies all of the appropriate evasion abilities."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Multiple instances of shadow on the same creature are redundant."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Tendrils of Corruption
 {
     "name": "Tendrils of Corruption",
@@ -13010,6 +13951,68 @@
     },
     "colorIdentityOverride": [
         "GREEN",
+        "WHITE"
+    ]
+}
+
+// Tivadar of Thorn
+{
+    "name": "Tivadar of Thorn",
+    "manaCost": "{1}{W}{W}",
+    "typeLine": "Legendary Creature — Human Knight",
+    "oracleText": "First strike, protection from red\nWhen Tivadar enters, destroy target Goblin.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FIRST_STRIKE"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Protection",
+            "scope": {
+                "type": "ProtectionScope.Color",
+                "color": "RED"
+            }
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Tivadar of Thorn:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "permanent Goblin"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "When Tivadar enters, destroy target Goblin."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "44",
+        "rarity": "RARE",
+        "artist": "Carl Critchlow",
+        "flavorText": "His blade came down upon the neck of a goblin—but not the one he had charged. When Tivadar looked up, the world he had known was gone.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/3/f34d3a74-496e-462d-afa6-370dc2b8347d.jpg?1783943248"
+    },
+    "colorIdentityOverride": [
         "WHITE"
     ]
 }
@@ -14045,6 +15048,74 @@
     ]
 }
 
+// Weathered Bodyguards
+{
+    "name": "Weathered Bodyguards",
+    "manaCost": "{5}{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "As long as this creature is untapped, all combat damage that would be dealt to you by unblocked creatures is dealt to this creature instead.\nMorph {3}{W} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 5
+    },
+    "keywordAbilities": [
+        {
+            "type": "Morph",
+            "morphCost": {
+                "type": "PayAtom",
+                "atom": {
+                    "type": "AtomMana",
+                    "cost": "{3}{W}"
+                }
+            }
+        }
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "RedirectDamage",
+                "redirectTo": "Self",
+                "appliesTo": {
+                    "type": "DamageEvent",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "You"
+                    },
+                    "source": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            "IsUnblocked"
+                        ]
+                    },
+                    "damageType": "DamageCombat"
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "untapped"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "46",
+        "rarity": "RARE",
+        "artist": "Wayne Reynolds",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/9/991a18e5-a183-4b84-b157-5a3609b3f910.jpg?1783943248",
+        "rulings": [
+            {
+                "date": "2006-09-25",
+                "text": "Weathered Bodyguards affects only combat damage from unblocked creatures. It won’t affect noncombat damage, and it won’t affect trample damage."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Wipe Away
 {
     "name": "Wipe Away",
@@ -14171,5 +15242,85 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Zealot il-Vec
+{
+    "name": "Zealot il-Vec",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Human Rebel",
+    "oracleText": "Shadow (This creature can block or be blocked by only creatures with shadow.)\nWhenever this creature attacks and isn't blocked, you may have it deal 1 damage to target creature. If you do, prevent all combat damage this creature would deal this turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "SHADOW"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Zealot il-Vec:1",
+                "trigger": "BecomesUnblockedEvent",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "DealDamage",
+                                "amount": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            {
+                                "type": "PreventDamageShield",
+                                "target": "Self",
+                                "scope": "CombatOnly",
+                                "direction": "FromTarget"
+                            }
+                        ]
+                    },
+                    "descriptionOverride": "You may have this creature deal 1 damage to target creature. If you do, prevent all combat damage this creature would deal this turn"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                },
+                "descriptionOverride": "Whenever this creature attacks and isn't blocked, you may have it deal 1 damage to target creature. If you do, prevent all combat damage this creature would deal this turn."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "47",
+        "artist": "Chippy",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/a/3a2a2740-68cb-48c9-9716-081d369075e0.jpg?1783943248",
+        "rulings": [
+            {
+                "date": "2013-04-15",
+                "text": "An ability that triggers when something \"attacks and isn't blocked\" triggers in the declare blockers step after blockers are declared if (1) that creature is attacking and (2) no creatures are declared to block it. It will trigger even if that creature was put onto the battlefield attacking rather than having been declared as an attacker in the declare attackers step."
+            },
+            {
+                "date": "2006-09-25",
+                "text": "When Zealot il-Vec attacks and isn't blocked, you must choose a target for its ability even if you don't use it."
+            },
+            {
+                "date": "2006-09-25",
+                "text": "If you choose to have Zealot il-Vec deal 1 damage to a creature and that damage is prevented or replaced, Zealot il-Vec's combat damage will still be prevented."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
