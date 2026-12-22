@@ -722,6 +722,11 @@ data class GameState(
     @Volatile
     private var cachedProjection: ProjectedState? = null
 
+    /** What [com.wingedsheep.engine.mechanics.mana.ManaSolver.findAvailableManaSources] has found in this state. */
+    @kotlinx.serialization.Transient
+    @Volatile
+    internal var knownManaSources: com.wingedsheep.engine.mechanics.mana.KnownManaSources? = null
+
     @kotlinx.serialization.Transient
     @Volatile
     private var cachedGlobalTextChanges: List<com.wingedsheep.engine.state.components.identity.TextReplacement>? = null
@@ -1182,9 +1187,10 @@ data class GameState(
      * must skip them).
      */
     val activePlayers: List<EntityId>
-        get() = turnOrder.filter {
-            getEntity(it)?.has<com.wingedsheep.engine.state.components.player.PlayerLostComponent>() != true
-        }
+        get() = if (turnOrder.none(::hasLost)) turnOrder else turnOrder.filterNot(::hasLost)
+
+    private fun hasLost(playerId: EntityId): Boolean =
+        getEntity(playerId)?.has<com.wingedsheep.engine.state.components.player.PlayerLostComponent>() == true
 
     /**
      * [activePlayers] rotated into **APNAP order** (CR 101.4): the active player first, then the
@@ -1337,9 +1343,7 @@ data class GameState(
      * analogue of [activePlayers].
      */
     fun teamActivePlayers(playerId: EntityId): List<EntityId> =
-        teamOf(playerId).filter {
-            getEntity(it)?.has<com.wingedsheep.engine.state.components.player.PlayerLostComponent>() != true
-        }
+        teamOf(playerId).filterNot(::hasLost)
 
     /**
      * The players who act together as one side on the active player's turn — every still-in
@@ -1954,8 +1958,9 @@ data class GameState(
      * permanents that [getBattlefield] hides.
      */
     fun allBattlefieldEntities(): List<EntityId> {
-        return zones.filterKeys { it.zoneType == Zone.BATTLEFIELD }
-            .values.flatten()
+        val result = ArrayList<EntityId>()
+        for ((key, entities) in zones) if (key.zoneType == Zone.BATTLEFIELD) result.addAll(entities)
+        return result
     }
 
     /**

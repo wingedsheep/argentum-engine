@@ -76,8 +76,11 @@ object MaximumHandSize {
         val projected = state.projectedState
         for (permanentId in state.getBattlefield()) {
             val controllerId = projected.getController(permanentId) ?: continue
+            val projectedAbilities = projectedTimestamps(state, permanentId)
+            val printed = state.getEntity(permanentId)?.faceUpCardDefinition(cardRegistry)?.script?.staticAbilities.orEmpty()
+            if (projectedAbilities.isEmpty() && printed.isEmpty()) continue
             val context = EffectContext(sourceId = permanentId, controllerId = controllerId)
-            for ((ability, timestamp) in projectedTimestamps(state, permanentId)) {
+            for ((ability, timestamp) in projectedAbilities) {
                 when (ability) {
                     is NoMaximumHandSize ->
                         if (playerScopeIncludes(ability.player, playerId, controllerId, state, permanentId)) {
@@ -90,11 +93,8 @@ object MaximumHandSize {
                     else -> Unit
                 }
             }
-            val container = state.getEntity(permanentId) ?: continue
-            val cardDef = container.faceUpCardDefinition(cardRegistry) ?: continue
-            if (cardDef.script.staticAbilities.isEmpty()) continue
             val timestamp = entryTimestamp(state, permanentId)
-            for (raw in cardDef.script.staticAbilities) {
+            for (raw in printed) {
                 val setAbility = activeSetMaximumHandSize(state, raw, context, conditionEvaluator) ?: continue
                 if (!playerScopeIncludes(setAbility.player, playerId, controllerId, state, permanentId)) continue
                 val value = dynamicAmountEvaluator.evaluate(state, setAbility.amount, context)

@@ -1432,7 +1432,7 @@ class ConditionEvaluator(
                 entities = entities.filter { it != ctx.sourceId }
             }
             for (entityId in entities) {
-                if (condition.filter == GameObjectFilter.Any ||
+                if (condition.filter.matchesEverything ||
                     predicates.matches(state, projected, entityId, condition.filter, predicateContext)
                 ) {
                     matches++

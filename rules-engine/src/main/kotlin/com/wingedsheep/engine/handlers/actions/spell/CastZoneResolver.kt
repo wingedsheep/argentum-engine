@@ -431,7 +431,7 @@ class CastZoneResolver(
         // Resolved through `controlledActiveStaticAbilities`, so a grant behind a condition
         // (Exploration Broodship's station 8+ threshold) counts only while it holds. Kept in step
         // with `enumerateGraveyardCast`.
-        for ((permId, sa) in state.controlledActiveStaticAbilities(playerId, cardRegistry, conditionEvaluator)) {
+        for ((permId, sa) in state.controlledActiveStaticAbilities(playerId, cardRegistry, conditionEvaluator) { it is MayCastFromGraveyard }) {
             if (sa is MayCastFromGraveyard && mayCastFromGraveyardGrantApplies(state, playerId, cardId, sa, permId)) {
                 matches.add(GraveyardCastGrant(permId, sa))
             }

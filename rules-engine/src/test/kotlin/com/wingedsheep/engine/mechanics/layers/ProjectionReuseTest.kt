@@ -4,13 +4,18 @@ import com.wingedsheep.engine.state.Component
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
+import com.wingedsheep.engine.state.components.battlefield.BattlefieldEntryTimestampComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
+import com.wingedsheep.engine.state.components.battlefield.ReceivedCountersThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.battlefield.TimestampComponent
+import com.wingedsheep.engine.state.components.combat.DamageAssignmentComponent
+import com.wingedsheep.engine.state.components.combat.FirstStrikeStepAssignerComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
+import com.wingedsheep.engine.state.components.identity.RevealedToComponent
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
@@ -92,6 +97,18 @@ class ProjectionReuseTest : FunSpec({
 
         after.sharesProjectionWith(before) shouldBe true
         after.updateEntity(bear) { it.without<TappedComponent>() }.sharesProjectionWith(before) shouldBe true
+    }
+
+    test("combat damage bookkeeping, counter history and entry times keep the projection") {
+        val before = board()
+        before.bearPower() shouldBe 3
+        before.updateEntity(bear) {
+            it.with(FirstStrikeStepAssignerComponent)
+                .with(DamageAssignmentComponent(mapOf(opponent to 3)))
+                .with(ReceivedCountersThisTurnComponent())
+                .with(RevealedToComponent.to(opponent))
+                .with(BattlefieldEntryTimestampComponent(9))
+        }.sharesProjectionWith(before) shouldBe true
     }
 
     test("counters, control and leaving the battlefield end it") {

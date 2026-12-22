@@ -59,6 +59,10 @@ data class GameObjectFilter(
     val description: String
         get() = buildDescription()
 
+    /** True for [Any]: nothing restricts what matches. Same answer as `== Any`, without comparing lists. */
+    val matchesEverything: Boolean
+        get() = cardPredicates.isEmpty() && statePredicates.isEmpty() && controllerPredicate == null && anyOf.isEmpty()
+
     /**
      * The English indefinite article ("a" or "an") for this filter's type name.
      * Derived from the card predicates' leading type word (e.g. "artifact", "equipment"),

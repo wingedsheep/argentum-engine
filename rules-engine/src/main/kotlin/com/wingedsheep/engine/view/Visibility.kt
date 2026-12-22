@@ -210,6 +210,7 @@ class Visibility(
         // A revealed companion waits outside the game, in its owner's otherwise private sideboard,
         // and stays revealed to everyone — spectators included (CR 103.2b, 702.139a).
         if (zoneKey.zoneType == Zone.SIDEBOARD && state.isRevealedCompanion(zoneKey.ownerId, entityId)) return true
+        if (zoneKey.zoneType == Zone.LIBRARY && isUnknownInLibrary(state, zoneKey.ownerId, entityId)) return false
         if (isCardIdentityVisibleToBaseline(state, zoneKey, entityId, viewingPlayerId, isSpectator)) return true
         if (isSpectator || zoneKey.zoneType == Zone.SIDEBOARD) return false
         // Player control shares every in-game permission, including private library looks and
@@ -218,6 +219,17 @@ class Visibility(
             seat != viewingPlayerId && state.actorFor(seat) == viewingPlayerId &&
                 isCardIdentityVisibleToBaseline(state, zoneKey, entityId, seat, false)
         }
+    }
+
+    /**
+     * Whether [entityId] is an ordinary card below the top of [ownerId]'s library: shown to nobody and
+     * not face down. No library is a visible zone, so no viewer knows it. Every view asks about every
+     * library card, which makes this worth settling before anyone's permissions are looked up.
+     */
+    private fun isUnknownInLibrary(state: GameState, ownerId: EntityId, entityId: EntityId): Boolean {
+        val container = state.getEntity(entityId) ?: return false
+        return !container.has<RevealedToComponent>() && !container.has<FaceDownComponent>() &&
+            state.getLibrary(ownerId).firstOrNull() != entityId
     }
 
     private fun isCardIdentityVisibleToBaseline(
@@ -399,7 +411,7 @@ class Visibility(
         for (entityId in state.controlledBattlefield(playerId)) {
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             if (cardDef.liveStaticAbilities(state, entityId).any { ability ->
-                    activeStaticAbility(state, ability, entityId, playerId)?.let(predicate) == true
+                    isActive(state, ability, entityId, playerId, predicate)
                 }
             ) return true
         }
@@ -414,12 +426,20 @@ class Visibility(
             // visibility and castability stay in lockstep — including a grant anchored to the
             // player themself (Xanathar, Guild Kingpin's turn-long peek).
             if (LibraryTopGrants.holderOf(state, grant) != playerId) continue
-            if (activeStaticAbility(state, grant.ability, grant.entityId, playerId)?.let(predicate) == true) {
-                return true
-            }
+            if (isActive(state, grant.ability, grant.entityId, playerId, predicate)) return true
         }
         return false
     }
+
+    /** Whether [ability] is one [predicate] is after and its condition holds, asked in that order: most are not. */
+    private inline fun isActive(
+        state: GameState,
+        ability: StaticAbility,
+        sourceId: EntityId,
+        controllerId: EntityId,
+        predicate: (StaticAbility) -> Boolean,
+    ): Boolean = predicate((ability as? ConditionalStaticAbility)?.ability ?: ability) &&
+        activeStaticAbility(state, ability, sourceId, controllerId) != null
 
     fun activeStaticAbility(
         state: GameState,

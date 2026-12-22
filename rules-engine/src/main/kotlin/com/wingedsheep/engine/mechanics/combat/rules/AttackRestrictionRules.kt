@@ -360,7 +360,7 @@ class CantAttackYouDefenderRule(
         val defendingPlayer = if (isPlayer) defenderId else projected.getController(defenderId) ?: return null
 
         fun violates(holder: EntityId, you: EntityId, ability: StaticAbility): Boolean = when (ability) {
-            is ConditionalStaticAbility ->
+            is ConditionalStaticAbility -> restrictsAttackingYou(ability.ability) &&
                 predicateEvaluator.conditions.evaluate(state, ability.condition,
                     EffectContext(sourceId = holder, controllerId = you)) &&
                     violates(holder, you, ability.ability)
@@ -396,6 +396,13 @@ class CantAttackYouDefenderRule(
             if (violates(grant.entityId, you, grant.ability)) return error()
         }
         return null
+    }
+
+    /** Whether [ability] holds a [CantAttackYou] at all, so the conditions of other statics go unasked. */
+    private fun restrictsAttackingYou(ability: StaticAbility): Boolean = when (ability) {
+        is ConditionalStaticAbility -> restrictsAttackingYou(ability.ability)
+        is CompositeStaticAbility -> ability.abilities.any(::restrictsAttackingYou)
+        else -> ability is CantAttackYou
     }
 }
 

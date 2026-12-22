@@ -591,7 +591,10 @@ private fun addBasicLands(
  * One physical card in the pool. Copies of the same name share a [CardDefinition] (equal, often the
  * same instance), so the builder tracks them by position to tell "the first Yargle" from the second.
  */
-internal data class PoolSlot(val index: Int, val card: CardDefinition)
+internal data class PoolSlot(val index: Int, val card: CardDefinition) {
+    /** [index] alone: slots are map keys, and hashing a whole card definition on each lookup is slow. */
+    override fun hashCode(): Int = index
+}
 
 /** A pool copy and what adding it to the deck is worth, given the copies of its name ranked above it. */
 internal data class RankedCopy(val slot: PoolSlot, val value: Double)

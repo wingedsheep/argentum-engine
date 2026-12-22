@@ -5,6 +5,7 @@ import com.wingedsheep.engine.state.EntityMap
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.*
 import com.wingedsheep.engine.state.components.combat.*
+import com.wingedsheep.engine.state.components.identity.RevealedToComponent
 import com.wingedsheep.engine.state.components.identity.TeamComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.Duration
@@ -51,9 +52,10 @@ import com.wingedsheep.sdk.scripting.values.EntityNumericProperty
 internal object ProjectionReuse {
     /**
      * Project every reused state anyway and fail on a difference. For test runs: set the system
-     * property `argentum.verifyProjectionReuse` to `true`.
+     * property `argentum.verifyProjectionReuse` to `true`. The other answers kept per state (mana
+     * sources, card views) are checked the same way under it.
      */
-    private val verify: Boolean = System.getProperty("argentum.verifyProjectionReuse").toBoolean()
+    val verify: Boolean = System.getProperty("argentum.verifyProjectionReuse").toBoolean()
 
     /** The projection of [state]: the last one made for these entities if it still holds, else a new one. */
     fun projectionOf(state: GameState): ProjectedState {
@@ -290,6 +292,10 @@ internal object ProjectionReuse {
         AttackingComponent::class.java, AttackedThisCombatComponent::class.java, TimesAttackedThisTurnComponent::class.java,
         BlockingComponent::class.java, BlockedComponent::class.java, BlockedThisCombatComponent::class.java,
         BlockedThisTurnComponent::class.java, BlockersThisCombatComponent::class.java,
+        DamageAssignmentComponent::class.java, FirstStrikeStepAssignerComponent::class.java,
+        ReceivedCountersThisTurnComponent::class.java, RevealedToComponent::class.java,
+        // When it entered, not the [TimestampComponent] that orders its effects.
+        BattlefieldEntryTimestampComponent::class.java,
         CombatPartnersThisCombatComponent::class.java, CombatPartnersThisTurnComponent::class.java,
     )
 }

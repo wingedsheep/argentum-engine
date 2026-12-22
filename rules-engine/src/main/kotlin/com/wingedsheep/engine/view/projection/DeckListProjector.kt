@@ -2,6 +2,7 @@ package com.wingedsheep.engine.view.projection
 
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CopyOfComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
@@ -40,7 +41,7 @@ internal class DeckListProjector(
 
         val tallies = HashMap<String, Tally>()
 
-        fun record(entityId: EntityId, zoneType: Zone) {
+        fun record(entityId: EntityId, zoneType: Zone, zoneKey: ZoneKey?) {
             val container = state.getEntity(entityId) ?: return
             if (container.has<TokenComponent>()) return
             val cardComponent = container.get<CardComponent>() ?: return
@@ -54,12 +55,14 @@ internal class DeckListProjector(
 
             val tally = tallies.getOrPut(definitionId) { Tally() }
             tally.copies++
-            // The zone walk below has a real key to hand and the stack has none, so let the
-            // visibility authority derive it either way rather than assuming every zone is
-            // owner-keyed — the battlefield is not.
-            if (!visibility.isCardIdentityVisibleTo(state, zoneType, entityId, viewingPlayerId)) {
-                tally.remaining++
+            // The stack has no key and the battlefield's names the owner where visibility wants the
+            // controller, so the visibility authority derives one for those two.
+            val visible = if (zoneKey == null || zoneType == Zone.BATTLEFIELD) {
+                visibility.isCardIdentityVisibleTo(state, zoneType, entityId, viewingPlayerId)
+            } else {
+                visibility.isCardIdentityVisibleTo(state, zoneKey, entityId, viewingPlayerId)
             }
+            if (!visible) tally.remaining++
             if (copyOf == null && tally.printingImageUri == null) {
                 tally.printingImageUri = cardComponent.imageUri
             }
@@ -67,9 +70,9 @@ internal class DeckListProjector(
 
         for ((zoneKey, entityIds) in state.zones) {
             if (zoneKey.zoneType == Zone.SIDEBOARD) continue
-            for (entityId in entityIds) record(entityId, zoneKey.zoneType)
+            for (entityId in entityIds) record(entityId, zoneKey.zoneType, zoneKey)
         }
-        for (entityId in state.stack) record(entityId, Zone.STACK)
+        for (entityId in state.stack) record(entityId, Zone.STACK, zoneKey = null)
 
         return tallies.mapNotNull { (definitionId, tally) ->
             val definition = cardRegistry.getCard(definitionId) ?: return@mapNotNull null

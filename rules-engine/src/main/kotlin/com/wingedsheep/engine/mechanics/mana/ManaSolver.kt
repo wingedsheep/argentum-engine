@@ -6,6 +6,7 @@ import com.wingedsheep.engine.state.LifePaymentPurpose
 import com.wingedsheep.engine.core.ManaAbilitySourcesContinuation
 import com.wingedsheep.engine.core.ManaSpendingObligationsContinuation
 import com.wingedsheep.engine.mechanics.layers.ContinuousEffectSourceComponent
+import com.wingedsheep.engine.mechanics.layers.ProjectionReuse
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.engine.legality.LegalityKernel
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureType
@@ -1621,6 +1622,32 @@ class ManaSolver private constructor(
         playerId: EntityId,
         spellContext: SpellPaymentContext? = null,
     ): List<ManaSource> {
+        state.knownManaSources?.find(this, playerId, spellContext)?.let { known ->
+            if (ProjectionReuse.verify) {
+                val fresh = searchManaSources(state, playerId, spellContext).sources
+                check(fresh == known) { "Reused mana sources that no longer hold:\n$known\nfound afresh:\n$fresh" }
+            }
+            return known
+        }
+        val found = searchManaSources(state, playerId, spellContext)
+        state.knownManaSources = KnownManaSources(
+            this, playerId, spellContext, found.dependsOnPayment, found.sources, state.knownManaSources
+        )
+        return found.sources
+    }
+
+    /** [dependsOnPayment] is false when any payment, or none, would find these same [sources]. */
+    private class ManaSourceSearch(val sources: List<ManaSource>, val dependsOnPayment: Boolean)
+
+    private fun searchManaSources(
+        state: GameState,
+        playerId: EntityId,
+        spellContext: SpellPaymentContext?,
+    ): ManaSourceSearch {
+        // A payment decides two things below: which borrowed permanents it may use, and which
+        // abilities' mana restrictions it meets.
+        var dependsOnPayment = BorrowedManaAbilities.hasAny(state, playerId)
+
         // Project state once to get all keywords and projected controllers
         val projected = state.projectedState
 
@@ -1650,7 +1677,7 @@ class ManaSolver private constructor(
         val battlefieldCards = projected.getBattlefieldControlledBy(playerId) + borrowed.keys
 
         val gate = manaActivationGate(state, playerId)
-        return battlefieldCards.mapNotNull { entityId ->
+        val sources = battlefieldCards.mapNotNull { entityId ->
             val container = state.getEntity(entityId) ?: return@mapNotNull null
 
             // Must be untapped
@@ -1682,14 +1709,14 @@ class ManaSolver private constructor(
             // Operator's "spells only" + "abilities only" variants of
             // CardTypeSpellsOrAbilitiesOnly) as unrestricted and over-produce mana for the
             // actual spend.
-            val manaAbilities = if (spellContext != null) {
-                rawManaAbilities.filter { ability ->
-                    val r = extractManaRestriction(ability.effect, state, entityId, playerId)
-                    r == null || r.isSatisfiedBy(spellContext)
-                }
-            } else {
-                rawManaAbilities
+            val manaAbilities = rawManaAbilities.filter { ability ->
+                val r = extractManaRestriction(ability.effect, state, entityId, playerId)
+                if (r != null) dependsOnPayment = true
+                r == null || spellContext == null || r.isSatisfiedBy(spellContext)
             }
+
+            // Most permanents make no mana, so they stop here, before the bookkeeping below.
+            if (manaAbilities.isEmpty() && !card.typeLine.isLand && !projected.hasType(entityId, "LAND")) return@mapNotNull null
 
             // Detect non-mana activated abilities (utility land/creature)
             val hasNonManaAbilities = allAbilities.any { !it.isManaAbility }
@@ -2326,6 +2353,7 @@ class ManaSolver private constructor(
                     )
                 }
             }
+        return ManaSourceSearch(sources, dependsOnPayment)
     }
 
     /**

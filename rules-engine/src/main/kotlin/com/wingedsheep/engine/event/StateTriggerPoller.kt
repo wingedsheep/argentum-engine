@@ -81,7 +81,8 @@ class StateTriggerPoller(
             // A face-down permanent has no printed ability (CR 708.2), only what it was granted.
             val definedHere = if (container.has<FaceDownComponent>()) emptyList()
                 else RoomFaceStatics.activeStateTriggeredAbilities(container, cardDef)
-            val grantedHere = state.grantedStateTriggeredAbilities.filter { it.entityId == permanentId }
+            val grantedHere = if (state.grantedStateTriggeredAbilities.isEmpty()) emptyList()
+                else state.grantedStateTriggeredAbilities.filter { it.entityId == permanentId }
             // This runs after every instruction of every resolution, so a permanent with no state
             // trigger is passed over before anything asks for the projection.
             if (definedHere.isEmpty() && grantedHere.isEmpty()) continue

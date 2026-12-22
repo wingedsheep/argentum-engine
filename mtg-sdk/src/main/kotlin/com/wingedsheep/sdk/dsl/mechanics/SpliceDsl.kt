@@ -26,4 +26,4 @@ fun CardBuilder.splice(cost: String, onto: Subtype = Subtype.ARCANE) {
  * it to decide whether a card in hand can be revealed and spliced onto the spell being cast.
  */
 fun CardDefinition.spliceKeyword(): KeywordAbility.Splice? =
-    keywordAbilities.filterIsInstance<KeywordAbility.Splice>().firstOrNull()
+    keywordAbilities.firstNotNullOfOrNull { it as? KeywordAbility.Splice }

@@ -1677,6 +1677,12 @@ class CastPermissionUtils(
         }
     }
 
+    /** The statics [getStaticGrantedAbilitiesWithGranter] reads; the condition of any other is not worth evaluating. */
+    private fun grantsActivatedAbilities(ability: StaticAbility): Boolean =
+        ability is GrantActivatedAbility ||
+            ability is com.wingedsheep.sdk.scripting.HasAllActivatedAbilitiesOfCards ||
+            ability is com.wingedsheep.sdk.scripting.HasAbilitiesOfChosenLinkedExiledCard
+
     /**
      * Get activated abilities granted to an entity by static abilities on battlefield permanents,
      * paired with the EntityId of the permanent that granted each ability.
@@ -1712,6 +1718,7 @@ class CastPermissionUtils(
                 // GrantActivatedAbility and the grant is silently dropped. Skip when the gate is false.
                 val ability = when (rawAbility) {
                     is com.wingedsheep.sdk.scripting.ConditionalStaticAbility -> {
+                        if (!grantsActivatedAbilities(rawAbility.ability)) continue
                         val granterController = projected.getController(permanentId)
                             ?: container.get<ControllerComponent>()?.playerId
                             ?: continue

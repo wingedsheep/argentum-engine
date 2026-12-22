@@ -8,6 +8,7 @@ import com.wingedsheep.engine.handlers.effects.FaceDownTurnUp
 import com.wingedsheep.engine.mechanics.SoulbondPairing
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.layers.ProjectedValues
+import com.wingedsheep.engine.mechanics.layers.ProjectionReuse
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.layers.imageOverrideFor
 import com.wingedsheep.engine.mechanics.mana.CostCalculator
@@ -20,6 +21,7 @@ import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.*
 import com.wingedsheep.engine.state.components.combat.*
 import com.wingedsheep.engine.state.components.identity.*
+import com.wingedsheep.engine.state.components.stack.CARD_TYPES_BY_NAME
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.stack.TargetsComponent
 import com.wingedsheep.engine.state.permissions.hasMayPlayFor
@@ -54,6 +56,7 @@ import com.wingedsheep.sdk.scripting.ProtectionScope
 import com.wingedsheep.sdk.scripting.effects.FaceDownMode
 import com.wingedsheep.sdk.scripting.effects.MORPH_HELPER_CARD_IMAGE_URI
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Projects a card (anything with a [CardComponent], in any zone) into a [ClientCard].
@@ -84,7 +87,22 @@ internal class CardProjector(
     private val legality = com.wingedsheep.engine.legality.LegalityKernel(cardRegistry, conditionEvaluator)
 
 
-    /** Transform an entity into a ClientCard DTO, or null when it isn't a card. */
+    /** The face-up permanents and graveyard cards of the state last projected — see [project]. */
+    @Volatile private var publicCards: PublicCards? = null
+
+    private class PublicCards(val state: GameState) {
+        val cards = ConcurrentHashMap<EntityId, ClientCard>()
+    }
+
+    private fun publicCardsOf(state: GameState): MutableMap<EntityId, ClientCard> =
+        (publicCards?.takeIf { it.state === state } ?: PublicCards(state).also { publicCards = it }).cards
+
+    /**
+     * Transform an entity into a ClientCard DTO, or null when it isn't a card.
+     *
+     * Every seat and spectator is sent the same state, and a face-up permanent or graveyard card looks
+     * the same to all of them, so those are projected for the first viewer and reused for the rest.
+     */
     fun project(
         state: GameState,
         entityId: EntityId,
@@ -92,6 +110,37 @@ internal class CardProjector(
         projectedState: ProjectedState,
         viewingPlayerId: EntityId,
         isSpectator: Boolean = false
+    ): ClientCard? {
+        if (!looksTheSameToAll(state, entityId, zoneKey)) {
+            return projectFor(state, entityId, zoneKey, projectedState, viewingPlayerId, isSpectator)
+        }
+        val shared = publicCardsOf(state)
+        shared[entityId]?.takeIf { it.zone == zoneKey }?.let { known ->
+            if (ProjectionReuse.verify) {
+                val fresh = projectFor(state, entityId, zoneKey, projectedState, viewingPlayerId, isSpectator)
+                check(fresh == known) { "Card view differs by viewer:\n$known\nfor $viewingPlayerId:\n$fresh" }
+            }
+            return known
+        }
+        return projectFor(state, entityId, zoneKey, projectedState, viewingPlayerId, isSpectator)
+            ?.also { shared[entityId] = it }
+    }
+
+    private fun looksTheSameToAll(state: GameState, entityId: EntityId, zoneKey: ZoneKey): Boolean {
+        if (zoneKey.zoneType != Zone.BATTLEFIELD && zoneKey.zoneType != Zone.GRAVEYARD) return false
+        val container = state.getEntity(entityId) ?: return false
+        // A noted creature type can be a secret of the player who chose it.
+        return !container.has<FaceDownComponent>() && !container.has<NotedCreatureTypesComponent>() &&
+            !container.has<SpellOnStackComponent>()
+    }
+
+    private fun projectFor(
+        state: GameState,
+        entityId: EntityId,
+        zoneKey: ZoneKey,
+        projectedState: ProjectedState,
+        viewingPlayerId: EntityId,
+        isSpectator: Boolean
     ): ClientCard? {
         val frame = frame(state, entityId, zoneKey, projectedState, viewingPlayerId, isSpectator) ?: return null
         val characteristics = characteristics(frame)
@@ -303,7 +352,7 @@ internal class CardProjector(
                 it.startsWith("CREW_") -> Keyword.CREW
                 it.startsWith("RENOWN_") -> Keyword.RENOWN
                 it.startsWith("ABSORB_") -> Keyword.ABSORB
-                else -> try { Keyword.valueOf(it) } catch (_: Exception) { null }
+                else -> KEYWORDS_BY_NAME[it]
             }
         }?.toSet() ?: if (lostInGraveyard) emptySet() else cardComponent.baseKeywords
         val abilityFlags = projectedValues?.keywords?.let(::abilityFlagsOf)
@@ -340,16 +389,14 @@ internal class CardProjector(
             // Both intrinsic per-color hexproof (HexproofFromComponent) and dynamically granted
             // hexproof (Tam, Mindful First-Year) flow through the same projection keywords.
             // Non-color scopes in that namespace (HEXPROOF_FROM_CARDTYPE_INSTANT, HEXPROOF_FROM_MONOCOLORED)
-            // fail Color.valueOf and drop out here — like protection-from-card-type they surface to the
+            // name no color and drop out here — like protection-from-card-type they surface to the
             // player through the card's oracle text rather than a per-color badge.
             hexproofFromColors = colorsWithPrefix(projectedValues?.keywords, HEXPROOF_FROM_PREFIX).distinct(),
             // Hexproof from monocolored (CR 105.2) — a quality, not a color, so it rides its own flag.
             hexproofFromMonocolored = projectedValues?.keywords?.contains("HEXPROOF_FROM_MONOCOLORED") ?: false,
             // Hexproof from multicolored (CR 105.2b) — the other half of the quality pair, same shape.
             hexproofFromMulticolored = projectedValues?.keywords?.contains("HEXPROOF_FROM_MULTICOLORED") ?: false,
-            colors = projectedValues?.colors?.mapNotNull {
-                try { Color.valueOf(it) } catch (_: Exception) { null }
-            }?.toSet() ?: frame.projectedState.offBattlefieldColors(frame.entityId)?.mapNotNullTo(linkedSetOf()) { name ->
+            colors = projectedValues?.colors?.mapNotNullTo(LinkedHashSet()) { COLORS_BY_NAME[it] } ?: frame.projectedState.offBattlefieldColors(frame.entityId)?.mapNotNullTo(linkedSetOf()) { name ->
                 Color.entries.firstOrNull { it.name == name }
             } ?: cardComponent.colors,
             isTapped = container.has<TappedComponent>(),
@@ -414,9 +461,7 @@ internal class CardProjector(
         val container = frame.container
         val keywords = frame.projectedValues?.keywords
         // Use projected keywords — granted keywords (e.g., flying from an aura) are public information
-        val faceDownKeywords = keywords?.mapNotNull {
-            try { Keyword.valueOf(it) } catch (_: Exception) { null }
-        }?.toSet() ?: emptySet()
+        val faceDownKeywords = keywords?.mapNotNullTo(LinkedHashSet()) { KEYWORDS_BY_NAME[it] } ?: emptySet()
         // Extract protection colors from projected keywords for face-down creatures
         val faceDownProtections = colorsWithPrefix(keywords, PROTECTION_PREFIX)
         val faceDownKeywordsWithProtection =
@@ -817,7 +862,7 @@ internal class CardProjector(
         }
         val projectedTypes = frame.projectedValues?.types
         val displayCardTypes = if (projectedTypes != null) {
-            projectedTypes.mapNotNull { try { CardType.valueOf(it) } catch (_: Exception) { null } }
+            projectedTypes.mapNotNull { CARD_TYPES_BY_NAME[it] }
         } else {
             // Off the battlefield a cross-zone GrantCardType (Encroaching Mycosynth) still adds
             // types; granted ones lead, matching "Artifact Creature" printed order.
@@ -1028,15 +1073,21 @@ internal class CardProjector(
         const val PROTECTION_PREFIX = "PROTECTION_FROM_"
         const val HEXPROOF_FROM_PREFIX = "HEXPROOF_FROM_"
 
+        // Projected keywords, types and colors are strings that often name something else (a subtype,
+        // a flag), so they are looked up here: `valueOf` throws for each of those.
+        val KEYWORDS_BY_NAME = Keyword.entries.associateBy { it.name }
+        val ABILITY_FLAGS_BY_NAME = AbilityFlag.entries.associateBy { it.name }
+        val COLORS_BY_NAME = Color.entries.associateBy { it.name }
+
         /** The colours named by projected keywords of the form `<prefix><COLOR>`; other scopes drop out. */
         fun colorsWithPrefix(keywords: Set<String>?, prefix: String): List<Color> =
             keywords
                 ?.filter { it.startsWith(prefix) }
-                ?.mapNotNull { try { Color.valueOf(it.removePrefix(prefix)) } catch (_: Exception) { null } }
+                ?.mapNotNull { COLORS_BY_NAME[it.removePrefix(prefix)] }
                 ?: emptyList()
 
         fun abilityFlagsOf(keywords: Set<String>): Set<AbilityFlag> =
-            keywords.mapNotNull { try { AbilityFlag.valueOf(it) } catch (_: Exception) { null } }.toSet()
+            keywords.mapNotNullTo(LinkedHashSet()) { ABILITY_FLAGS_BY_NAME[it] }
     }
 
     /**
