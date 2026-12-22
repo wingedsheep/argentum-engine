@@ -3707,6 +3707,18 @@ object CardIntentAnalyzer {
         is PutOnLibraryPositionOfChoiceEffect ->
             if (hitsAnotherPermanent(effect.target)) removalTags(effect.target) else emptySet()
         is PhaseOutUntilLeavesEffect -> setOf(IntentTag.REMOVAL)
+        // A creature can dodge removal by phasing itself out, or a spell can temporarily
+        // clear a blocker. Group choices and simultaneous phasing need board context.
+        is PhaseOutEffect -> when {
+            effect.collectionName != null -> emptySet()
+            effect.cantPhaseIn != null -> setOf(IntentTag.NEUTRALIZE)
+            effect.target == EffectTarget.Self || effect.target == EffectTarget.EnchantedCreature ->
+                setOf(IntentTag.PROTECTION)
+            else -> setOf(IntentTag.PROTECTION, IntentTag.TAPPER)
+        }
+        is RestrictActionsEffect -> if (TurnRestriction.ATTACK in effect.restrictions) {
+            setOf(IntentTag.PROTECTION)
+        } else emptySet()
         // "Whenever this creature deals damage to an opponent, sacrifice a land" (Ruinous Minotaur):
         // its controller giving up their own permanent is the card's price; only an edict aimed at
         // another player is removal.

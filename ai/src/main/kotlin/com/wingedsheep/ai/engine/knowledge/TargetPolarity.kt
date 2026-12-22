@@ -205,6 +205,7 @@ import com.wingedsheep.sdk.scripting.effects.RemoveAllCountersOfTypeEffect
 import com.wingedsheep.sdk.scripting.effects.RemoveCountersEffect
 import com.wingedsheep.sdk.scripting.effects.MoveUntilSourceLeavesEffect
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.PhaseOutEffect
 import com.wingedsheep.sdk.scripting.effects.PreventDamageEffect
 import com.wingedsheep.sdk.scripting.effects.PreventionSourceFilter
 import com.wingedsheep.sdk.scripting.effects.ProliferateEffect
@@ -2813,6 +2814,13 @@ object TargetPolarityAnalyzer {
             // source ([biteSourceSlot]).
             is FightEffect -> leaf.target2 to TargetPolarity.HARMFUL
             is MutualDamageEffect -> leaf.target2 to TargetPolarity.HARMFUL
+            is PhaseOutEffect -> leaf.target to when {
+                leaf.collectionName != null -> null
+                leaf.cantPhaseIn != null -> TargetPolarity.HARMFUL
+                leaf.target == EffectTarget.Self || leaf.target == EffectTarget.EnchantedCreature ->
+                    TargetPolarity.BENEFICIAL
+                else -> TargetPolarity.FLEXIBLE
+            }
             is RegenerateEffect -> leaf.target to TargetPolarity.BENEFICIAL
             // "Target creature with defender can attack this turn as though it didn't have defender"
             // (Assault Formation): lifting a wall's defender only ever turns our own blocker into an attacker.
