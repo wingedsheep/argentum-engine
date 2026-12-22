@@ -1,6 +1,9 @@
 package com.wingedsheep.ai.engine
 
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import io.kotest.assertions.withClue
 import io.kotest.matchers.doubles.shouldBeGreaterThan
 import io.kotest.matchers.doubles.shouldBeLessThan
@@ -19,6 +22,17 @@ class OwnPriceAndCombatDestroyRatingAiTest : ScenarioTestBase() {
     init {
         test("damage a creature deals to its own controller is a price, not a clock on a player") {
             triggerValue("Liege of the Pit") shouldBeLessThan 0.0
+        }
+
+        test("the same damage to each opponent in a loop stays a clock, and to every player is even") {
+            val loop = { players: Player -> Effects.ForEachPlayer(players, Effects.DealDamage(3, EffectTarget.Controller)) }
+            LimitedCardRater.effectValue(loop(Player.EachOpponent)) shouldBeGreaterThan 0.0
+            LimitedCardRater.effectValue(loop(Player.Each)) shouldBe 0.0
+            withClue("Stormbreath Dragon's monstrous damage") { triggerValue("Stormbreath Dragon") shouldBeGreaterThan 0.0 }
+        }
+
+        test("destroying our own launched creature at end of turn is Stone Giant's price, not removal") {
+            LimitedCardRater.effectValue(card("Stone Giant").script.activatedAbilities.single().effect) shouldBeLessThan 0.5
         }
 
         test("a card exiling itself from the graveyard removes nothing") {

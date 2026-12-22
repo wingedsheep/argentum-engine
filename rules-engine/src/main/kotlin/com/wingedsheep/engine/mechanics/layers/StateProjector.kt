@@ -563,8 +563,9 @@ class StateProjector {
             if (!filterResolver.isAbilityDependentFilter(filter) &&
                 !filterResolver.isSubtypeDependentFilter(filter) &&
                 !filterResolver.isPowerToughnessDependentFilter(filter)) return effect
-            return effect.copy(affectedEntities = lockAffected(effect,
-                filterResolver.resolveAffectedEntities(state, effect.sourceId, filter, projectedValues, effect.controllerId)))
+            val matching = filterResolver.resolveAffectedEntities(state, effect.sourceId, filter, projectedValues, effect.controllerId)
+            val gated = applyControllerGate(effect.copy(affectedEntities = matching), projectedValues)
+            return gated.copy(affectedEntities = lockAffected(effect, gated.affectedEntities))
         }
         for ((effect, startedBeforeAbility) in deferredRulesEffects) {
             if (effect.fromStaticAbility && !startedBeforeAbility &&

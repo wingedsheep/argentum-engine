@@ -805,7 +805,21 @@ object LimitedCardRater {
     private class LimitedScoreFold(
         private val targets: List<TargetRequirement> = emptyList(),
         private val source: CardDefinition? = null,
+        /** The players a loop around this body visits: its `you` is each of them in turn, not us. */
+        private val visiting: Player? = null,
     ) : EffectWalker.Fold<Double> {
+        /**
+         * Life taken from the body's `you`: a price when that is us ("it deals 7 damage to you", Liege of
+         * the Pit; "you lose 1 life", Herald of Torment's upkeep), a clock when a loop visits only our
+         * opponents ("7 damage to each opponent", Stormbreath Dragon), and even when it visits everyone
+         * (Earthquake).
+         */
+        private fun lifeTakenFromYou(): Double = when {
+            visiting == null || visiting == Player.You -> -LIFE_LOSS_SCORE
+            CardIntentAnalyzer.runsForYou(visiting) -> 0.0
+            else -> LIFE_LOSS_SCORE
+        }
+
         override fun blink(exile: MoveToZoneEffect, returns: MoveToZoneEffect): Double = 0.3
 
         /**
@@ -829,9 +843,10 @@ object LimitedCardRater {
                 // A toughness cost is not removal. Keep a modest penalty: survivors can pay it,
                 // but it makes the cantrip less broadly usable than a free draw.
                 -0.2
-            } else if (effect is DealDamageEffect && CardIntentAnalyzer.hurtsItsController(effect.target)) {
-                // "It deals 7 damage to you" (Liege of the Pit): a price, as "you lose 7 life" is.
-                -LIFE_LOSS_SCORE
+            } else if ((effect is DealDamageEffect && CardIntentAnalyzer.hurtsItsController(effect.target)) ||
+                (effect is LoseLifeEffect && CardIntentAnalyzer.hurtsItsController(effect.target))
+            ) {
+                lifeTakenFromYou()
             } else if (effect is DealDamageEffect && CardIntentAnalyzer.damagesAPlayer(effect.target, targets)) {
                 // "Deals 4 damage to target opponent" (Risk Factor), "3 damage to each opponent":
                 // life off a player, a clock like "target player loses 4 life", not an answer to a
@@ -931,8 +946,10 @@ object LimitedCardRater {
 
             // "Destroy that creature at end of combat" (Gorgon Recluse, Thicket Basilisk): the creature it
             // fought, answered. Discounted like a conditional: the opponent chooses whether to meet it.
+            // With a watched target, "that creature" is the one the ability chose — often our own, whose
+            // loss is the price (Stone Giant) — so it earns nothing here.
             is CreateDelayedTriggerEffect ->
-                if (EffectWalker.firedLeaves(effect).any {
+                if (effect.watchedTarget == null && EffectWalker.firedLeaves(effect).any {
                         it is MoveToZoneEffect && it.byDestruction && it.target == EffectTarget.TriggeringEntity
                     }
                 ) DESTROY_SCORE * 0.6 else tagValue(CardIntentAnalyzer.leafTags(effect))
@@ -1002,7 +1019,9 @@ object LimitedCardRater {
                 else if ((effect.space as? IterationSpace.Players)?.players == Player.EachTeammate) 0.0
                 // Iteration can rebind context targets; do not mistake an outer own-side
                 // slot for the object visited by the loop.
-                else EffectWalker.fold(effect.body, LimitedScoreFold(source = source))
+                else EffectWalker.fold(
+                    effect.body, LimitedScoreFold(source = source, visiting = (effect.space as? IterationSpace.Players)?.players),
+                )
 
             // "Choose one —" is worth its best mode(s), plus a little for the choice. A count that
             // moves with the cast ("choose two; entwine to choose all", teamwork, "if you control a
@@ -1075,11 +1094,8 @@ object LimitedCardRater {
             // Life handed to the answered creature's controller (Condemn, Swords to Plowshares) is
             // the removal's price, not our life gain — the intent reader draws the same line.
             is GainLifeEffect -> if (effect.target == EffectTarget.TargetController) 0.0 else 0.1
-            // "You lose 1 life" (Herald of Torment's upkeep, Sanguimancy's price): life its controller
-            // pays is the card's cost, not a clock on an opponent — the intent reader draws the same line.
-            is LoseLifeEffect ->
-                if (effect.target == EffectTarget.Controller || effect.target == EffectTarget.PlayerRef(Player.You)) -LIFE_LOSS_SCORE
-                else LIFE_LOSS_SCORE
+            // A clock on an opponent. Life its own controller pays is priced in [LimitedScoreFold.leaf].
+            is LoseLifeEffect -> LIFE_LOSS_SCORE
 
             // Counter manipulation
             is AddCountersEffect -> 0.4
