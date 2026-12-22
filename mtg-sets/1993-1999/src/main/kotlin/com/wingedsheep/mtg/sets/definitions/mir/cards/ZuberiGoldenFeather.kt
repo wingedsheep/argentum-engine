@@ -37,7 +37,7 @@ val ZuberiGoldenFeather = card("Zuberi, Golden Feather") {
         rarity = Rarity.RARE
         collectorNumber = "51"
         artist = "Alan Rabinowitz"
-        flavorText = "\"If the griffins tell of their gods, perhaps they speak of feathers bright as the Sun.\"\n—Afari, Tales"
+        flavorText = "\"If the griffins tell of their gods, perhaps they speak of feathers bright as the Sun.\"\n—Afari, *Tales*"
         imageUri = "https://cards.scryfall.io/normal/front/c/1/c1b24a80-b5e1-484f-9e21-886cb6b5db48.jpg?1562721448"
     }
 }

@@ -37,5 +37,6 @@ val Agility = card("Agility") {
         collectorNumber = "154"
         artist = "Drew Tucker"
         imageUri = "https://cards.scryfall.io/normal/front/5/6/5694cb42-7489-40c5-b21a-aeb36636015f.jpg"
+        ruling("2004-10-04", "If the enchanted creature already has Flanking, its effect is cumulative.")
     }
 }

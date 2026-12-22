@@ -20,6 +20,7 @@ val FeralShadow = card("Feral Shadow") {
     manaCost = "{2}{B}"
     colorIdentity = "B"
     typeLine = "Creature — Nightstalker"
+    oracleText = "Flying"
     power = 2
     toughness = 1
     keywords(Keyword.FLYING)

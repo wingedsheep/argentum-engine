@@ -36,5 +36,6 @@ val NocturnalRaid = card("Nocturnal Raid") {
         artist = "John Matson"
         flavorText = "\"The finest offering of night is not stealth but daring.\"\n—Tetlok, Breathstealer"
         imageUri = "https://cards.scryfall.io/normal/front/0/0/0015fee8-068a-421e-9143-bcb575371f9a.jpg"
+        ruling("2004-10-04", "On resolution, all black creatures on the battlefield get the bonus. Ones that enter later in the turn do not get it.")
     }
 }

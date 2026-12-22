@@ -40,6 +40,16 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     tryIf: 'old-school combat tricks and planning around phasing',
   },
   {
+    id: 'set-mir',
+    date: '2026-12-22',
+    kind: 'set',
+    setCode: 'MIR',
+    title: 'Mirage is complete',
+    body:
+      "Draft the start of the Mirage block. Lead with flanking Knights, keep Tidal Wave ready for an ambush, and plan your attacks around creatures that phase in and out.",
+    tryIf: 'old-school combat tricks and planning around phasing',
+  },
+  {
     id: 'set-fut',
     date: '2026-12-16',
     kind: 'set',

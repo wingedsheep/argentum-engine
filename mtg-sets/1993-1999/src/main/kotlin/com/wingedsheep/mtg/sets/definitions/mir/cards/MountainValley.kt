@@ -37,5 +37,6 @@ val MountainValley = card("Mountain Valley") {
         collectorNumber = "328"
         artist = "Kari Johnson"
         imageUri = "https://cards.scryfall.io/normal/front/d/e/ded4e5c2-4f03-47c1-9843-b98c239ccfea.jpg"
+        ruling("2004-10-04", "You do not have to find a mountain or forest card if you do not want to.")
     }
 }

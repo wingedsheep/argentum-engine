@@ -1,0 +1,372 @@
+# Mirage (MIR) - Card Checklist
+
+**Set Size:** 335 cards
+**Release Date:** October 8, 1996
+**Implemented:** 335 / 335
+**Status:** Complete. All 313 canonical definitions passed the 13-field Scryfall check. The 17 reprints and basic land printings passed the separate printing checks.
+
+| Section    | Total | Done |
+|------------|-------|------|
+| White      | 51    | 51   |
+| Blue       | 51    | 51   |
+| Black      | 51    | 51   |
+| Red        | 51    | 51   |
+| Green      | 51    | 51   |
+| Multicolor | 35    | 35   |
+| Artifact   | 33    | 33   |
+| Land       | 12    | 12   |
+
+> Verify status anytime with `scripts/card-status --set MIR` (and `--list`). That command's count is authoritative — keep this file's `Implemented:` line in sync (`just fix-backlog`) as boxes are checked. The set's mechanics are catalogued in [`mechanics.md`](mechanics.md).
+
+---
+
+### White
+- [x] Afterlife
+- [x] Alarum
+- [x] Auspicious Ancestor
+- [x] Benevolent Unicorn
+- [x] Blinding Light
+- [x] Celestial Dawn
+- [x] Civic Guildmage
+- [x] Dazzling Beauty
+- [x] Disempower
+- [x] Disenchant
+- [x] Divine Offering
+- [x] Divine Retribution
+- [x] Ekundu Griffin
+- [x] Enlightened Tutor
+- [x] Ethereal Champion
+- [x] Favorable Destiny
+- [x] Femeref Healer
+- [x] Femeref Knight
+- [x] Femeref Scouts
+- [x] Healing Salve
+- [x] Illumination
+- [x] Iron Tusk Elephant
+- [x] Ivory Charm
+- [x] Jabari's Influence
+- [x] Mangara's Blessing
+- [x] Mangara's Equity
+- [x] Melesse Spirit
+- [x] Mtenda Griffin
+- [x] Mtenda Herder
+- [x] Noble Elephant
+- [x] Null Chamber
+- [x] Pacifism
+- [x] Pearl Dragon
+- [x] Prismatic Circle
+- [x] Rashida Scalebane
+- [x] Ritual of Steel
+- [x] Sacred Mesa
+- [x] Shadowbane
+- [x] Sidar Jabari
+- [x] Soul Echo
+- [x] Spectral Guardian
+- [x] Sunweb
+- [x] Teremko Griffin
+- [x] Unyaro Griffin
+- [x] Vigilant Martyr
+- [x] Wall of Resistance
+- [x] Ward of Lights
+- [x] Yare
+- [x] Zhalfirin Commander
+- [x] Zhalfirin Knight
+- [x] Zuberi, Golden Feather
+
+### Blue
+- [x] Ancestral Memories
+- [x] Azimaet Drake
+- [x] Bay Falcon
+- [x] Bazaar of Wonders
+- [x] Boomerang
+- [x] Cerulean Wyvern
+- [x] Cloak of Invisibility
+- [x] Coral Fighters
+- [x] Daring Apprentice
+- [x] Dissipate
+- [x] Dream Cache
+- [x] Dream Fighter
+- [x] Energy Vortex
+- [x] Ether Well
+- [x] Flash
+- [x] Floodgate
+- [x] Hakim, Loreweaver
+- [x] Harmattan Efreet
+- [x] Jolt
+- [x] Kukemssa Pirates
+- [x] Kukemssa Serpent
+- [x] Meddle
+- [x] Memory Lapse
+- [x] Merfolk Raiders
+- [x] Merfolk Seer
+- [x] Mind Bend
+- [x] Mind Harness
+- [x] Mist Dragon
+- [x] Mystical Tutor
+- [x] Political Trickery
+- [x] Polymorph
+- [x] Power Sink
+- [x] Prismatic Lace
+- [x] Psychic Transfer
+- [x] Ray of Command
+- [x] Reality Ripple
+- [x] Sandbar Crocodile
+- [x] Sapphire Charm
+- [x] Sea Scryer
+- [x] Shaper Guildmage
+- [x] Shimmer
+- [x] Soar
+- [x] Suq'Ata Firewalker
+- [x] Taniwha
+- [x] Teferi's Curse
+- [x] Teferi's Drake
+- [x] Teferi's Imp
+- [x] Thirst
+- [x] Tidal Wave
+- [x] Vaporous Djinn
+- [x] Wave Elemental
+
+### Black
+- [x] Abyssal Hunter
+- [x] Ashen Powder
+- [x] Barbed-Back Wurm
+- [x] Binding Agony
+- [x] Blighted Shaman
+- [x] Bone Harvest
+- [x] Breathstealer
+- [x] Cadaverous Knight
+- [x] Carrion
+- [x] Catacomb Dragon
+- [x] Choking Sands
+- [x] Crypt Cobra
+- [x] Dark Banishing
+- [x] Dark Ritual
+- [x] Dirtwater Wraith
+- [x] Drain Life
+- [x] Dread Specter
+- [x] Ebony Charm
+- [x] Enfeeblement
+- [x] Feral Shadow
+- [x] Fetid Horror
+- [x] Forbidden Crypt
+- [x] Forsaken Wastes
+- [x] Grave Servitude
+- [x] Gravebane Zombie
+- [x] Harbinger of Night
+- [x] Infernal Contract
+- [x] Kaervek's Hex
+- [x] Mire Shade
+- [x] Nocturnal Raid
+- [x] Painful Memories
+- [x] Phyrexian Tribute
+- [x] Purraj of Urborg
+- [x] Ravenous Vampire
+- [x] Reign of Terror
+- [x] Restless Dead
+- [x] Sewer Rats
+- [x] Shadow Guildmage
+- [x] Shallow Grave
+- [x] Shauku, Endbringer
+- [x] Skulking Ghost
+- [x] Soul Rend
+- [x] Soulshriek
+- [x] Spirit of the Night
+- [x] Stupor
+- [x] Tainted Specter
+- [x] Tombstone Stairwell
+- [x] Urborg Panther
+- [x] Wall of Corpses
+- [x] Withering Boon
+- [x] Zombie Mob
+
+### Red
+- [x] Agility
+- [x] Aleatory
+- [x] Armorer Guildmage
+- [x] Barreling Attack
+- [x] Blind Fury
+- [x] Blistering Barrier
+- [x] Builder's Bane
+- [x] Burning Palm Efreet
+- [x] Burning Shield Askari
+- [x] Chaos Charm
+- [x] Chaosphere
+- [x] Cinder Cloud
+- [x] Consuming Ferocity
+- [x] Crimson Hellkite
+- [x] Crimson Roc
+- [x] Dwarven Miner
+- [x] Dwarven Nomad
+- [x] Ekundu Cyclops
+- [x] Emberwilde Djinn
+- [x] Final Fortune
+- [x] Firebreathing
+- [x] Flame Elemental
+- [x] Flare
+- [x] Goblin Elite Infantry
+- [x] Goblin Scouts
+- [x] Goblin Soothsayer
+- [x] Goblin Tinkerer
+- [x] Hammer of Bogardan
+- [x] Hivis of the Scale
+- [x] Illicit Auction
+- [x] Incinerate
+- [x] Kaervek's Torch
+- [x] Lightning Reflexes
+- [x] Pyric Salamander
+- [x] Raging Spirit
+- [x] Reckless Embermage
+- [x] Reign of Chaos
+- [x] Searing Spear Askari
+- [x] Sirocco
+- [x] Spitting Earth
+- [x] Stone Rain
+- [x] Subterranean Spirit
+- [x] Talruum Minotaur
+- [x] Telim'Tor
+- [x] Telim'Tor's Edict
+- [x] Torrent of Lava
+- [x] Viashino Warrior
+- [x] Volcanic Dragon
+- [x] Volcanic Geyser
+- [x] Wildfire Emissary
+- [x] Zirilan of the Claw
+
+### Green
+- [x] Afiya Grove
+- [x] Armor of Thorns
+- [x] Barbed Foliage
+- [x] Brushwagg
+- [x] Canopy Dragon
+- [x] Crash of Rhinos
+- [x] Cycle of Life
+- [x] Decomposition
+- [x] Early Harvest
+- [x] Fallow Earth
+- [x] Femeref Archers
+- [x] Fog
+- [x] Foratog
+- [x] Giant Mantis
+- [x] Gibbering Hyenas
+- [x] Granger Guildmage
+- [x] Hall of Gemstone
+- [x] Jolrael's Centaur
+- [x] Jungle Patrol
+- [x] Jungle Wurm
+- [x] Karoo Meerkat
+- [x] Locust Swarm
+- [x] Lure of Prey
+- [x] Maro
+- [x] Mindbender Spores
+- [x] Mtenda Lion
+- [x] Natural Balance
+- [x] Nettletooth Djinn
+- [x] Preferred Selection
+- [x] Quirion Elves
+- [x] Rampant Growth
+- [x] Regeneration
+- [x] Roots of Life
+- [x] Sabertooth Cobra
+- [x] Sandstorm
+- [x] Seedling Charm
+- [x] Seeds of Innocence
+- [x] Serene Heart
+- [x] Stalking Tiger
+- [x] Superior Numbers
+- [x] Tranquil Domain
+- [x] Tropical Storm
+- [x] Uktabi Faerie
+- [x] Uktabi Wildcats
+- [x] Unseen Walker
+- [x] Unyaro Bee Sting
+- [x] Village Elder
+- [x] Waiting in the Weeds
+- [x] Wall of Roots
+- [x] Wild Elephant
+- [x] Worldly Tutor
+
+### Multicolor
+- [x] Asmira, Holy Avenger
+- [x] Benthic Djinn
+- [x] Cadaverous Bloom
+- [x] Circle of Despair
+- [x] Delirium
+- [x] Discordant Spirit
+- [x] Emberwilde Caliph
+- [x] Energy Bolt
+- [x] Frenetic Efreet
+- [x] Grim Feast
+- [x] Harbor Guardian
+- [x] Haunting Apparition
+- [x] Hazerider Drake
+- [x] Jungle Troll
+- [x] Kaervek's Purge
+- [x] Leering Gargoyle
+- [x] Malignant Growth
+- [x] Phyrexian Purge
+- [x] Prismatic Boon
+- [x] Purgatory
+- [x] Radiant Essence
+- [x] Reflect Damage
+- [x] Reparations
+- [x] Rock Basilisk
+- [x] Savage Twister
+- [x] Sawback Manticore
+- [x] Sealed Fate
+- [x] Shauku's Minion
+- [x] Spatial Binding
+- [x] Unfulfilled Desires
+- [x] Vitalizing Cascade
+- [x] Warping Wurm
+- [x] Wellspring
+- [x] Windreaper Falcon
+- [x] Zebra Unicorn
+
+### Artifact
+- [x] Acidic Dagger
+- [x] Amber Prison
+- [x] Amulet of Unmaking
+- [x] Basalt Golem
+- [x] Bone Mask
+- [x] Charcoal Diamond
+- [x] Chariot of the Sun
+- [x] Crystal Golem
+- [x] Cursed Totem
+- [x] Elixir of Vitality
+- [x] Ersatz Gnomes
+- [x] Fire Diamond
+- [x] Grinning Totem
+- [x] Horrible Hordes
+- [x] Igneous Golem
+- [x] Lead Golem
+- [x] Lion's Eye Diamond
+- [x] Mana Prism
+- [x] Mangara's Tome
+- [x] Marble Diamond
+- [x] Misers' Cage
+- [x] Moss Diamond
+- [x] Patagia Golem
+- [x] Paupers' Cage
+- [x] Phyrexian Dreadnought
+- [x] Phyrexian Vault
+- [x] Razor Pendulum
+- [x] Sand Golem
+- [x] Sky Diamond
+- [x] Teeka's Dragon
+- [x] Telim'Tor's Darts
+- [x] Unerring Sling
+- [x] Ventifact Bottle
+
+### Land
+- [x] Bad River
+- [x] Crystal Vein
+- [x] Flood Plain
+- [x] Forest
+- [x] Grasslands
+- [x] Island
+- [x] Mountain
+- [x] Mountain Valley
+- [x] Plains
+- [x] Rocky Tar Pit
+- [x] Swamp
+- [x] Teferi's Isle

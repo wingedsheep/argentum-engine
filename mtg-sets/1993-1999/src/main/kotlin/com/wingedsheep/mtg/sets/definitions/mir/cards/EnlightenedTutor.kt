@@ -35,5 +35,6 @@ val EnlightenedTutor = card("Enlightened Tutor") {
         artist = "Dan Frazier"
         flavorText = "\"I do not teach. I simply reveal.\"\n—Daudi, Femeref tutor"
         imageUri = "https://cards.scryfall.io/normal/front/c/b/cbac1d27-15e2-4e2f-82ab-625a16e096cb.jpg"
+        ruling("2016-06-08", "The \"shuffle and put the card on top\" is a single action. If an effect causes the top card of the library to be face up, the second card down is not revealed.")
     }
 }

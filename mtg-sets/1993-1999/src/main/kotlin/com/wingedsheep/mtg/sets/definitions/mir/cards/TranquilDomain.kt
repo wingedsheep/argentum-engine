@@ -32,7 +32,7 @@ val TranquilDomain = card("Tranquil Domain") {
         rarity = Rarity.COMMON
         collectorNumber = "245"
         artist = "D. Alexander Gregory"
-        flavorText = "\"An ancient court mage unified the houses into guilds to serve Zhalfir above their own interests. Even during the civil war, the guilds stood together, a testament to the wisdom of Teferi.\"\n—Afari, Tales"
+        flavorText = "\"An ancient court mage unified the houses into guilds to serve Zhalfir above their own interests. Even during the civil war, the guilds stood together, a testament to the wisdom of Teferi.\"\n—Afari, *Tales*"
         imageUri = "https://cards.scryfall.io/normal/front/8/0/801f34a6-9f22-43c2-b1e5-194395cc7da1.jpg"
     }
 }

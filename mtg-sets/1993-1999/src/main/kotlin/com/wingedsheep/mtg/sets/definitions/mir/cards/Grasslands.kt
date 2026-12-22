@@ -37,5 +37,6 @@ val Grasslands = card("Grasslands") {
         collectorNumber = "327"
         artist = "John Avon"
         imageUri = "https://cards.scryfall.io/normal/front/6/5/65f5efac-ef98-4be2-abcc-1aa38bf66b06.jpg"
+        ruling("2004-10-04", "You do not have to find a plains or forest card if you do not want to.")
     }
 }

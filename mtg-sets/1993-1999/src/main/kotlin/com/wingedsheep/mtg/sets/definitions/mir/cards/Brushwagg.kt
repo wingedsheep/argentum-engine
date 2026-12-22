@@ -31,7 +31,7 @@ val Brushwagg = card("Brushwagg") {
         rarity = Rarity.RARE
         collectorNumber = "208"
         artist = "Ian Miller"
-        flavorText = "\"Defiantly, the young cyclops popped the brushwagg into his mouth. His cheeks suddenly puffed, his eye bulged, and he was forced to agree with his elder.\"\n—Afari, Tales"
+        flavorText = "\"Defiantly, the young cyclops popped the brushwagg into his mouth. His cheeks suddenly puffed, his eye bulged, and he was forced to agree with his elder.\"\n—Afari, *Tales*"
         imageUri = "https://cards.scryfall.io/normal/front/6/c/6c20edc3-5ad0-42c1-a5ec-3e680fb03297.jpg?1587912656"
     }
 }

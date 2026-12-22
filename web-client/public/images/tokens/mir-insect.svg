@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="700" height="980" viewBox="0 0 700 980">
+  <title>Insect — 0/1 Token Creature — Insect</title>
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2=".45" y2="1">
+      <stop stop-color="#fff1ae"/><stop offset=".32" stop-color="#ad7743"/>
+      <stop offset=".56" stop-color="#fff7c9"/><stop offset="1" stop-color="#895529"/>
+    </linearGradient>
+    <radialGradient id="sky" cy=".38" r=".73">
+      <stop stop-color="#fced8f"/><stop offset=".62" stop-color="#906499"/>
+      <stop offset="1" stop-color="#23192c"/>
+    </radialGradient>
+    <linearGradient id="enamel" x2=".8" y2=".34">
+      <stop stop-color="#23192c"/><stop offset=".48" stop-color="#8d82c7"/>
+      <stop offset=".69" stop-color="#23192c"/><stop offset="1" stop-color="#110f18"/>
+    </linearGradient>
+    <clipPath id="window"><rect x="55" y="130" width="590" height="646" rx="5"/></clipPath>
+    <path id="spark" d="M0-17 3-3 12 0 3 3 0 17-3 3-12 0-3-3Z" fill="#fff4bf"/>
+  </defs>
+  <rect width="700" height="980" rx="36" fill="#12121b"/>
+  <rect x="26" y="26" width="648" height="928" rx="15" fill="url(#rim)"/>
+  <rect x="39" y="39" width="622" height="902" rx="9" fill="#23192c" stroke="#1c151b" stroke-width="3"/>
+  <rect x="53" y="128" width="594" height="650" rx="6" fill="url(#sky)" stroke="#e7cd91" stroke-width="4"/>
+  <g clip-path="url(#window)">
+    <circle cx="350" cy="405" r="202" fill="none" stroke="#fff1bb" opacity=".5" stroke-width="2"/>
+    <circle cx="350" cy="405" r="210" fill="none" stroke="#fff1bb" opacity=".5" stroke-width="9" stroke-dasharray="1 16"/>
+    <use xlink:href="#spark" x="165" y="234"/>
+    <use xlink:href="#spark" x="563" y="309"/>
+    <use xlink:href="#spark" x="466" y="176"/>
+    <circle cx="350" cy="405" r="155" fill="#ffdf8f"/>
+    <g id="wing" stroke="#2e1d46" stroke-width="6" stroke-linejoin="round">
+      <path d="M338 436Q167 530 88 656Q186 703 338 490Z" fill="#bcafdf"/>
+      <path d="M339 410Q151 389 58 246C68 478 130 601 322 473Z" fill="#e0cfff"/>
+      <path d="M70 293Q154 436 329 430M290 441 137 510 199 422 89 404 112 350M120 650 300 486"
+            fill="none" stroke="#83669e" stroke-width="3"/>
+      <path d="M325 433 222 365 197 255 225 286 240 355 329 405M316 470 209 512 184 555 204 540 223 522 334 486M312 490 222 577 259 710 238 587 330 519" fill="#2e1d46"/>
+      <path d="M336 370Q195 233 321 197Q259 245 342 347" fill="none"/>
+    </g>
+    <use xlink:href="#wing" transform="translate(700 0) scale(-1 1)"/>
+    <g stroke="#211531" stroke-width="10">
+      <path d="M350 607Q202 446 350 393Q498 446 350 607Z" fill="url(#enamel)"/>
+      <path d="M350 590V446M297 530Q350 480 403 530M311 556Q350 514 389 556" fill="none" stroke-width="5"/>
+      <circle cx="350" cy="376" r="46" fill="url(#enamel)"/>
+      <path d="M277 413Q350 354 423 413L350 468Z" fill="url(#rim)"/>
+    </g>
+    <path d="M306 362 336 380 308 383M394 362 364 380 392 383" fill="#ffde6c"/>
+    <use xlink:href="#spark" x="350" y="413"/>
+  </g>
+  <g font-family="Georgia, serif" fill="#fff3d2">
+    <text x="66" y="103" font-size="53" font-weight="bold">Insect</text>
+    <path d="M560 82H640M600 55 627 82 600 109 573 82Z" fill="none" stroke="url(#rim)" stroke-width="2"/>
+    <use xlink:href="#spark" x="600" y="82"/>
+    <text x="65" y="827" font-size="30">Token Creature — Insect</text>
+    <path d="M55 850H645" stroke="url(#rim)" stroke-width="2"/>
+    <rect x="498" y="866" width="144" height="60" rx="10" fill="url(#rim)"/>
+    <text x="570" y="913" text-anchor="middle" font-size="50" font-weight="bold" fill="#16111a">0/1</text>
+  </g>
+</svg>

@@ -48,5 +48,6 @@ val SacredMesa = card("Sacred Mesa") {
         artist = "Margaret Organ-Kean"
         flavorText = "\"Do not go there, do not go / unless you rise on wings, unless you walk on hooves.\"\n—\"Song to the Sun,\" Femeref song"
         imageUri = "https://cards.scryfall.io/normal/front/6/6/6622f325-6bc3-49dc-ba8e-154e70772dd5.jpg"
+        ruling("2004-10-04", "It can be used during upkeep to create a Pegasus token in time for it to be sacrificed.")
     }
 }

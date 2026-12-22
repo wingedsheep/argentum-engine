@@ -33,7 +33,9 @@ val RampantGrowth = card("Rampant Growth") {
         rarity = Rarity.COMMON
         collectorNumber = "235"
         artist = "Pat Lewis"
-        flavorText = "\"I've never heard growth before.\"\n—Gowon, Femeref herder"
+        flavorText = "\"I've never *heard* growth before.\"\n—Gowon, Femeref herder"
         imageUri = "https://cards.scryfall.io/normal/front/a/9/a9dd8043-4099-42bb-9d54-4efc8b38fe18.jpg"
+        ruling("2004-10-04", "The land does not count toward your one per turn limit because it was put onto the battlefield by an effect.")
+        ruling("2004-10-04", "Because the \"search\" requires you to find a card with certain characteristics, you don't have to find the card if you don't want to.")
     }
 }
