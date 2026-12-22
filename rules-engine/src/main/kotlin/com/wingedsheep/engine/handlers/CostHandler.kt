@@ -1963,14 +1963,12 @@ class CostHandler(
         //    (LTB triggers, attachment cleanup, last-known info — all handled there). Flag the move
         //    as a craft-material exile so a SELF "exiled from the battlefield while you're activating
         //    a craft ability" trigger (Market Gnome) fires on materials that left the battlefield.
-        for (materialId in chosen) {
-            val transition = zones.moveToZone(
-                newState, materialId, Zone.EXILE,
-                options = com.wingedsheep.engine.handlers.effects.ZoneEntryOptions(craftMaterial = true)
-            )
-            newState = transition.state
-            events.addAll(transition.events)
-        }
+        val transition = zones.moveToZoneBatch(
+            newState, chosen, Zone.EXILE,
+            options = com.wingedsheep.engine.handlers.effects.ZoneEntryOptions(craftMaterial = true)
+        )
+        newState = transition.state
+        events.addAll(transition.events)
 
         // 2. Exile the source itself. The Craft resolution effect will lift it back to the
         //    battlefield as its back face; the materials remain in exile so the back face's

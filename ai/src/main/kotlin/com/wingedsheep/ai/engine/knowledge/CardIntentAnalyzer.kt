@@ -59,6 +59,7 @@ import com.wingedsheep.sdk.scripting.CantBlock
 import com.wingedsheep.sdk.scripting.CanOnlyBlockCreaturesWith
 import com.wingedsheep.sdk.scripting.CanBlockAdditionalForCreatureGroup
 import com.wingedsheep.sdk.scripting.CanBlockAnyNumber
+import com.wingedsheep.sdk.scripting.RegenerateInsteadOfDestruction
 import com.wingedsheep.sdk.scripting.CanBlockAsThough
 import com.wingedsheep.sdk.scripting.CantAttackUnless
 import com.wingedsheep.sdk.scripting.CantAttackUnlessPermanentCost
@@ -595,6 +596,13 @@ object CardIntentAnalyzer {
                 }
                 continue
             }
+            // "Enchanted creature gets +2/+2 and can't block" (Maniacal Rage, Undying Rage; Copper
+            // Carapace's equipped creature): beside a
+            // power boost the lost blocks are the pump's price, as the polarity reader prices them
+            // ([TargetPolarityAnalyzer.pumpsHostPower]) — never a Pacifism the Aura is for.
+            if (static is CantBlock && static.filter.scope == Scope.AttachedTo &&
+                TargetPolarityAnalyzer.pumpsHostPower(script.staticAbilities)
+            ) continue
             tags += tagsOf(static)
             val bonus = anthemBonusOf(static)
             if (bonus > anthemBonus) {
@@ -3337,6 +3345,13 @@ object CardIntentAnalyzer {
             .map { it.ability }
             .filter { TargetPolarityAnalyzer.grantedTriggerPolarity(it) == TargetPolarity.BENEFICIAL }
 
+    /** The activated twin of [triggersGivenToOurCreatures]: "All Sliver creatures have '{T}: …'" (Psionic Sliver). */
+    private fun activationsGivenToOurCreatures(script: CardScript): List<ActivatedAbility> =
+        script.staticAbilities.filterIsInstance<GrantActivatedAbility>()
+            .filter { it.recipientZone == Zone.BATTLEFIELD && (grantsOnlyToOwnGroup(it.filter) || sharedWithCreatureType(it.filter)) }
+            .map { it.ability }
+            .filter { TargetPolarityAnalyzer.grantedActivatedPolarity(it) != TargetPolarity.HARMFUL }
+
     private fun groupHitsYou(group: GroupFilter): Boolean =
         !opponentsOnly(group.baseFilter.controllerPredicate) && SynergyAxes.couldBeCreature(group.baseFilter)
 
@@ -5167,7 +5182,7 @@ object CardIntentAnalyzer {
     private fun targetsAGroup(target: EffectTarget): Boolean = target is EffectTarget.GroupRef
 
     /** Whether a granted ability's payoff puts a growing stat counter (+1/+1, +1/+0 …) on its holder. */
-    private fun growsItsHolder(effect: Effect): Boolean = EffectWalker.payoffLeaves(effect).any { leaf ->
+    internal fun growsItsHolder(effect: Effect): Boolean = EffectWalker.payoffLeaves(effect).any { leaf ->
         val (type, target) = when (leaf) {
             is AddCountersEffect -> leaf.counterType to leaf.target
             is AddDynamicCountersEffect -> leaf.counterType to leaf.target
@@ -5789,9 +5804,16 @@ object CardIntentAnalyzer {
                 opponentsOnly(static.filter.baseFilter.controllerPredicate) &&
                 sacrificesItsHolder(static.ability.effect)
             ) setOf(IntentTag.REMOVAL)
-            else if (sharedWithCreatureType(static.filter) &&
-                TargetPolarityAnalyzer.grantedTriggerPolarity(static.ability) == TargetPolarity.BENEFICIAL
-            ) analyzeEffect(static.ability.effect, static.ability.allTargetRequirements).tags
+            // "All Sliver creatures have 'Whenever this creature is dealt damage, put a +1/+1 counter
+            // on it'" (Fungus Sliver, Vampiric Sliver): a trigger handed to a whole creature type is
+            // played in a deck of that type, so it reads as if printed on each of our creatures — and
+            // one that grows its holder makes every creature of the type a better attacker and
+            // blocker, the [IntentTag.COMBAT_ENHANCEMENT] the same grant to our own group reads as.
+            else if (sharedWithCreatureType(static.filter) && (growsItsHolder(static.ability.effect) ||
+                    TargetPolarityAnalyzer.grantedTriggerPolarity(static.ability) == TargetPolarity.BENEFICIAL)
+            ) analyzeEffect(static.ability.effect, static.ability.allTargetRequirements).tags.let { tags ->
+                if (growsItsHolder(static.ability.effect)) tags + IntentTag.COMBAT_ENHANCEMENT else tags
+            }
             else if (static.filter.scope == Scope.Battlefield && static.filter.baseFilter.controllerPredicate == null &&
                 taxesItsHolder(static.ability)
             ) setOf(IntentTag.SYMMETRIC_RULE)
@@ -6579,8 +6601,9 @@ object CardIntentAnalyzer {
         if (card.typeLine.isCreature) {
             // Price targeted removal activations that remain available on the battlefield.
             // Off-zone abilities and self-consuming costs cannot keep answering opposing threats.
+            // A lord handing the activation to each of our creatures (Psionic Sliver) has it too.
             val repeatableRemoval = scripts.any { script ->
-                script.activatedAbilities.any { ability ->
+                (script.activatedAbilities + activationsGivenToOurCreatures(script)).any { ability ->
                     activatesRepeatedly(ability) &&
                         IntentTag.REMOVAL in analyzeEffect(ability.effect, ability.targetRequirements).tags &&
                         TargetPolarityAnalyzer.forRequirements(ability.effect, ability.targetRequirements)
@@ -6605,12 +6628,16 @@ object CardIntentAnalyzer {
             // removal spell aimed at it, a soft hexproof the keyword-only body value can't see.
             // Below hexproof's 1.5: it guards once a turn and turns away its controller's own
             // pump spells too.
+            // So does one that regenerates whenever it would be destroyed (Mossbridge Troll, Knight
+            // of the Holy Nimbus — CR 701.19b's static regeneration, never spent): it walks away
+            // from destroy removal and lethal combat damage alike, tapped and out of combat.
             val shieldsItself = scripts.any { script ->
-                script.triggeredAbilities.any { trigger ->
-                    EffectWalker.leaves(trigger.effect).any {
-                        it is CounterEffect && it.targetSource == CounterTargetSource.TargetingSource
+                script.replacementEffects.any(::regeneratesItself) ||
+                    script.triggeredAbilities.any { trigger ->
+                        EffectWalker.leaves(trigger.effect).any {
+                            it is CounterEffect && it.targetSource == CounterTargetSource.TargetingSource
+                        }
                     }
-                }
             }
             // A body that hands its controller a card again and again (Dark Confidant's upkeep,
             // a combat-damage draw, Fireglass Mentor's second-main impulse) is a card-advantage
@@ -6639,7 +6666,7 @@ object CardIntentAnalyzer {
                         IntentTag.DRAW in it || IntentTag.FREE_SPELL in it || IntentTag.IMPULSE in it ||
                             IntentTag.RECURSION in it
                     }
-                } || script.activatedAbilities.any { ability ->
+                } || (script.activatedAbilities + activationsGivenToOurCreatures(script)).any { ability ->
                     ability.activateFromZone == Zone.BATTLEFIELD && !ability.isManaAbility &&
                         !consumesSource(ability.cost) && !isRummage(ability) &&
                         (analyzeEffect(ability.effect, ability.targetRequirements).tags
@@ -6673,6 +6700,14 @@ object CardIntentAnalyzer {
         }
         return priorLadder(intent).maxOfOrNull { it.value } ?: CardIntent.UNKNOWN.staticPriorValue
     }
+
+    /**
+     * "If this creature would be destroyed, regenerate it" — static regeneration over the permanent
+     * itself (CR 701.19b), never a lord's over other creatures.
+     */
+    fun regeneratesItself(replacement: ReplacementEffect): Boolean =
+        replacement is RegenerateInsteadOfDestruction &&
+            replacement.appliesTo.filter == GameObjectFilter.Any.sourceItself()
 
     /** One rung of [priorLadder]: the claim in words, and what it prices the permanent at. */
     data class PriorRung(val claim: String, val value: Double)

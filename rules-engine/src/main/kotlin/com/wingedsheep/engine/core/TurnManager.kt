@@ -5,8 +5,6 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.sdk.scripting.OptionalSkipTurnWith
-import com.wingedsheep.sdk.scripting.SkipExtraTurns
-import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.engine.state.components.player.PendingExtraTurn
 import com.wingedsheep.engine.replacement.ActiveReplacements
@@ -1367,21 +1365,8 @@ class TurnManager(
     private fun extraTurnSkip(state: GameState, team: List<EntityId>): TurnStartFollowUp? {
         val takers = team.filter { state.getEntity(it)?.get<ExtraTurnsComponent>()?.pending?.isNotEmpty() == true }
         if (takers.isEmpty()) return null
-        for (active in ActiveReplacements.all(state) { it is SkipExtraTurns }) {
-            if (!active.granted && (state.projectedState.hasLostAllAbilities(active.sourceId) ||
-                    state.projectedState.isFaceDown(active.sourceId))) continue
-            val printed = active.effect as SkipExtraTurns
-            val text = if (active.granted) null else TextChanges.of(state, active.sourceId)
-            val replacement = text?.let { printed.applyTextReplacement(it) as SkipExtraTurns } ?: printed
-            val event = replacement.appliesTo as? EventPattern.ExtraTurnEvent ?: continue
-            val context = EffectContext(sourceId = active.sourceId, controllerId = active.controllerId,
-                objectReferences = ObjectReferenceEnvironment(
-                    captured = true, origin = state.objectRef(active.sourceId), source = state.objectRef(active.sourceId)))
-            val players = context.resolvePlayerTargets(EffectTarget.PlayerRef(event.player), state)
-            if (takers.none { it in players }) continue
-            return TurnStartFollowUp(CompositeEffect(emptyList(), descriptionOverride = "that extra turn is skipped"), context)
-        }
-        return null
+        val context = ExtraTurnSkips.skipping(state, takers) ?: return null
+        return TurnStartFollowUp(CompositeEffect(emptyList(), descriptionOverride = "that extra turn is skipped"), context)
     }
 
     private fun consumePendingTurnSkip(state: GameState, team: List<EntityId>): GameState =

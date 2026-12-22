@@ -5,8 +5,15 @@ import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.DeckSynergy
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.ai.engine.knowledge.SynergyAxes
+import com.wingedsheep.ai.engine.knowledge.SynergyAxis
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.dsl.Costs
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.grantedActivatedAbility
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.GrantActivatedAbility
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
@@ -43,6 +50,16 @@ class SliverGrantReadingAiTest : ScenarioTestBase() {
             tags("Dionus, Elvish Archdruid") shouldContain IntentTag.COMBAT_ENHANCEMENT
         }
 
+        test("a self-growing trigger given to every Sliver reads as a combat enhancement that feeds +1/+1 counters") {
+            listOf("Fungus Sliver", "Vampiric Sliver").forEach { name ->
+                withClue(name) {
+                    tags(name) shouldContain IntentTag.COMBAT_ENHANCEMENT
+                    AiCardRating.of(card(name), listOf("TSP")).intent.unrecognised shouldBe false
+                    read(name).feeds shouldContain SynergyAxis.PLUS_COUNTERS
+                }
+            }
+        }
+
         test("a lord that gives our creatures a repeatable draw is worth more in play than its body") {
             fun prior(name: String) = CardIntentAnalyzer.analyzeInPlay(card(name)).staticPriorValue
             val body = prior("Grizzly Bears")
@@ -50,6 +67,32 @@ class SliverGrantReadingAiTest : ScenarioTestBase() {
             prior("Ingenious Infiltrator") shouldBe body + 1.0
             withClue("the same trigger printed on one creature") { prior("Warden of the Woods") shouldBe body + 1.0 }
             withClue("a draw each Sliver makes only as it enters is spent") { prior("Dormant Sliver") shouldBe body }
+        }
+
+        test("a lord that gives our creatures repeatable removal is priced as the removal engine it is") {
+            fun prior(name: String) = CardIntentAnalyzer.analyzeInPlay(card(name)).staticPriorValue
+            val body = prior("Grizzly Bears")
+            withClue("the same ability printed on one creature") { prior("Psionic Entity") shouldBe body + 1.5 }
+            prior("Psionic Sliver") shouldBe body + 1.5
+            prior("Titan of Eternal Fire") shouldBe body + 1.5
+            withClue("an answer each Sliver makes once, by dying for it") { prior("Necrotic Sliver") shouldBe body }
+        }
+
+        test("a lord that gives our creatures a repeatable draw activation is the draw engine") {
+            cardRegistry.register(com.wingedsheep.sdk.dsl.card("Test Scholar Sliver") {
+                manaCost = "{2}{U}"; typeLine = "Creature — Sliver"; power = 2; toughness = 2
+                staticAbility {
+                    ability = GrantActivatedAbility(
+                        ability = grantedActivatedAbility {
+                            cost = Costs.Tap
+                            effect = Effects.DrawCards(1)
+                        },
+                        filter = GroupFilter(GameObjectFilter.Creature.withSubtype(Subtype.SLIVER)),
+                    )
+                }
+            })
+            fun prior(name: String) = CardIntentAnalyzer.analyzeInPlay(card(name)).staticPriorValue
+            prior("Test Scholar Sliver") shouldBe prior("Grizzly Bears") + 1.0
         }
 
         test("a card that only changes its own colors or one host's type rewrites nothing board-wide") {

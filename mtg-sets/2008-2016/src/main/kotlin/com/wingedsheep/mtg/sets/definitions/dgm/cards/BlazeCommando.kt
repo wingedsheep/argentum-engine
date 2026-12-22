@@ -12,7 +12,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
  * Blaze Commando (DGM #56)
  * {3}{R}{W} Creature — Minotaur Soldier, 5/3
  *
- * A per-instruction damage observer: it fires once each time an instant or sorcery spell you
+ * An unrestricted damage observer: it fires once each time an instant or sorcery spell you
  * control *deals damage* — once per "deals" in the spell's text, however many players or
  * permanents that instruction hits — not once per recipient (2013-04-15 ruling).
  */
@@ -25,7 +25,7 @@ val BlazeCommando = card("Blaze Commando") {
     toughness = 3
 
     triggeredAbility {
-        trigger = Triggers.a(GameObjectFilter.InstantOrSorcery.youControl()).dealsDamage(perInstruction = true)
+        trigger = Triggers.a(GameObjectFilter.InstantOrSorcery.youControl()).dealsDamage()
         effect = Effects.CreateToken(
             count = 2,
             power = 1,

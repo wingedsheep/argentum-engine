@@ -1302,7 +1302,11 @@ object ClientEventTransformer {
                 sourceId = event.sourceId,
                 sourceName = event.sourceName,
                 targetId = event.targetId,
-                targetName = event.targetName ?: "Target",
+                targetName = when {
+                    !event.targetIsPlayer -> event.targetName ?: "Target"
+                    event.targetId == viewingPlayerId -> "you"
+                    else -> playerName(state, event.targetId) ?: "opponent"
+                },
                 amount = event.amount,
                 targetIsPlayer = event.targetIsPlayer,
                 isCombatDamage = event.isCombatDamage

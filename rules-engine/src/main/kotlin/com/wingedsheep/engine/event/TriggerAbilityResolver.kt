@@ -5,7 +5,6 @@ import com.wingedsheep.engine.state.components.identity.TextChanges
 import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.engine.mechanics.battle.Battles
 import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
-import com.wingedsheep.engine.mechanics.layers.LayerTimestamps
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.handlers.EffectContext
@@ -67,6 +66,12 @@ class TriggerAbilityResolver(
          */
         attachmentGrants: List<TriggeredAbility>? = null,
         /**
+         * The triggered abilities other permanents' battlefield-wide statics granted it, to use
+         * instead of matching it against [statics]' providers — a departed permanent's, frozen on
+         * its exit snapshot ([LookBackGrants.groupGrantedTriggers]).
+         */
+        groupGrants: List<TriggeredAbility>? = null,
+        /**
          * Whether the object has abilities of its own — printed, copied, or given to itself. One that
          * is face down (CR 708.2) or lost them all has only what others give it and keep giving it.
          */
@@ -98,7 +103,8 @@ class TriggerAbilityResolver(
         // Merge in triggered abilities granted by static abilities on other permanents
         // (e.g., Hunter Sliver granting provoke to all Slivers)
         // The index includes every battlefield/soulbond provider this scan can use.
-        val staticGrantedAbilities = if (statics.triggerGrantProviders.isEmpty()) emptyList()
+        val staticGrantedAbilities = groupGrants
+            ?: if (statics.triggerGrantProviders.isEmpty()) emptyList()
             else getStaticGrantedFromProviders(entityId, state, statics.triggerGrantProviders, strippedAt)
         val attachedGrantedAbilities = attachmentGrants
             ?: getAttachedGrantedTriggeredAbilities(entityId, state, statics)
@@ -309,58 +315,14 @@ class TriggerAbilityResolver(
 
     /**
      * Static-granted triggered abilities ("other blue creatures you control have '…'") from the
-     * pre-computed battlefield providers. Both lookup paths read the same provider list.
-     *
-     * The grant's filter is evaluated in full by [PredicateEvaluator.matches] against the projected
-     * state, with the granting permanent as "you" and the source — so a colour, card-type or any
-     * other predicate constrains the grant exactly as it does the layer system's projection of the
-     * same filter. (This used to hand-match only creature/subtype and let every other predicate
-     * through, so Unctus's "other blue creatures" reached every creature its controller had.)
-     *
-     * [strippedAt] is when [entityId] last lost all abilities: a provider older than that grants it
-     * nothing (CR 613.7).
+     * pre-computed battlefield providers — see [GroupGrantedTriggers].
      */
     private fun getStaticGrantedFromProviders(
         entityId: EntityId,
         state: GameState,
         grantProviders: List<TriggerIndex.GrantProviderEntry>,
         strippedAt: Long?,
-    ): List<TriggeredAbility> {
-        if (state.getEntity(entityId)?.has<CardComponent>() != true) return emptyList()
-        val projected = state.projectedState
-
-        return buildList {
-            for (entry in grantProviders) {
-                if (!GrantDurationGate.survivesAbilityLoss(LayerTimestamps.of(state, entry.sourceEntityId), strippedAt)) continue
-                val reaches = predicateEvaluator.matchesStaticGroup(
-                    state, projected, entry.sourceEntityId, entityId, entry.grant.filter, entry.sourceControllerId
-                )
-                if (reaches) {
-                    add(perGranter(state, entry.grant.ability, entry.sourceEntityId))
-                }
-            }
-        }
-    }
-
-    /**
-     * Give a firing-capped granted ability ("This ability triggers only twice each turn") an id of
-     * its own per granting permanent. The cap trackers are keyed by `(source, AbilityId)`, and every
-     * copy of the granting card prints the same id — so without this, two Nadus' grants on one
-     * creature would share one allowance. Per the Nadu, Winged Wisdom rulings each grant is a
-     * separate ability with its own count.
-     *
-     * The id also names the granter's object *generation*: an [EntityId] survives zone changes, but
-     * a permanent that leaves and returns is a new object (CR 400.7), and the ability the new object
-     * grants is a different ability from the old one's. So a Tyvar the Bellicose or Nadu that leaves
-     * and comes back the same turn grants a fresh "only once/twice each turn" allowance, even to a
-     * creature whose ability from the old object already triggered (the Tyvar rulings). Uncapped
-     * grants keep the printed id: nothing counts them.
-     */
-    private fun perGranter(state: GameState, ability: TriggeredAbility, granterId: EntityId): TriggeredAbility {
-        if (ability.perTurnTriggerCap == null && !ability.triggersOnce) return ability
-        val generation = state.objectRef(granterId)?.generation ?: 0
-        return ability.copy(id = AbilityId("granted_${granterId.value}_g${generation}_${ability.id.value}"))
-    }
+    ): List<TriggeredAbility> = GroupGrantedTriggers.of(state, entityId, grantProviders, predicateEvaluator, strippedAt)
 
     /**
      * The permanents whose `GrantTriggeredAbility` static granted the triggered ability [abilityId]
@@ -462,8 +424,8 @@ class TriggerAbilityResolver(
 
     /**
      * The departed permanent's own triggered abilities, plus the grants frozen on its exit snapshot
-     * ([LookBackGrants]) — its conditional self-grants and the triggered abilities its Auras and
-     * Equipment granted it — the ability set a dies / leaves-the-battlefield trigger looks back to
+     * ([LookBackGrants]) — its conditional self-grants and the triggered abilities its Auras,
+     * Equipment and lords granted it — the ability set a dies / leaves-the-battlefield trigger looks back to
      * (CR 603.10a). The live read can't supply those: the permanent is gone and has no controller to
      * evaluate a condition against, and its attachments may have left or changed by now.
      *
@@ -481,7 +443,8 @@ class TriggerAbilityResolver(
         val strippedAt = lastKnown?.abilitiesStrippedAt ?: Long.MIN_VALUE.takeIf { lastKnown?.wasFaceDown == true }
         if (lastKnown != null && strippedAt != null) {
             return (getResolvedGrants(event.entityId, state, strippedAt) +
-                getStaticGrantedFromProviders(event.entityId, state, statics.triggerGrantProviders, strippedAt) +
+                (lastKnown.lookBackGrants?.groupGrantedTriggers
+                    ?: getStaticGrantedFromProviders(event.entityId, state, statics.triggerGrantProviders, strippedAt)) +
                 lastKnown.lookBackGrants?.attachmentGrantedTriggers.orEmpty())
                 .applyTextReplacement(lastKnown.textChanges)
         }
@@ -494,6 +457,9 @@ class TriggerAbilityResolver(
             // This is the object that left; the state of whatever came back under its id says nothing.
             ownAbilities = true,
             attachmentGrants = event.lastKnown?.let { it.lookBackGrants?.attachmentGrantedTriggers.orEmpty() },
+            // The lord grants it had as it left, not those of whatever is on the battlefield now:
+            // a granter dying alongside it still granted them (CR 603.10a).
+            groupGrants = event.lastKnown?.lookBackGrants?.groupGrantedTriggers,
         ).filterNot { it.id in currentCopyAbilityIds } + event.lastKnown?.copyTriggeredAbilities.orEmpty() +
             // A blitzed permanent's draw trigger, looked back to off the snapshot (CR 603.10a).
             listOfNotNull(com.wingedsheep.sdk.scripting.Blitz.diesDrawAbility.takeIf { event.lastKnown?.wasBlitzed == true })

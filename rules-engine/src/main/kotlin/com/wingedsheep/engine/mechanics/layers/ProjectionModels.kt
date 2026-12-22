@@ -262,6 +262,13 @@ data class ContinuousEffect(
      * [sourceId] being the holder. Null for every other effect.
      */
     val grantedBy: EntityId? = null,
+    /**
+     * With [grantedBy], the very grant ([Modification.GrantStaticAbility] instance) this holder
+     * effect comes from — compared by identity, so [StateProjector] can tell the holder effects of
+     * one grant from those of another grant on the same granter when it re-derives them after
+     * Layers 2 and 4 have moved the grant's holders. Null for every other effect.
+     */
+    val grantedThrough: Modification.GrantStaticAbility? = null,
     /** The granting static's own condition ("as long as enchanted permanent is an Equipment"), read with [grantedBy] as source. */
     val grantCondition: Condition? = null
 ) {

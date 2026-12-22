@@ -678,9 +678,8 @@ class ZoneTransitionService(
                 },
                 chosenCreature = container.chosenCreatureChoice(),
                 copyTriggeredAbilities = com.wingedsheep.engine.state.components.stack.captureCopyTriggeredAbilities(state, entityId),
-                lookBackGrants = (options.lookBackGrants
-                    ?: LookBackGrants.of(state, entityId, cardRegistry, conditionEvaluator))
-                    .takeUnless { it.isEmpty },
+                lookBackGrants = options.lookBackGrants
+                    ?: LookBackGrants.of(state, entityId, cardRegistry, conditionEvaluator),
             )
         } else null
 
@@ -1086,10 +1085,11 @@ class ZoneTransitionService(
             // Stash the battlefield-exit snapshot on the entity so resolution-time reads that
             // outlive the permanent use last-known information (CR 608.2h) — e.g. TargetController
             // after an earlier step of the same effect destroyed the target. Skipped when a
-            // redirect keeps the object on the battlefield (it stays live there).
+            // redirect keeps the object on the battlefield (it stays live there). The look-back
+            // grants are trigger-time facts read off the ZoneChangeEvent alone; the stash drops them.
             if (lastKnownSnapshot != null && actualDestZone != Zone.BATTLEFIELD) {
                 newState = newState.updateEntity(entityId) { c ->
-                    c.with(LastKnownPermanentComponent(lastKnownSnapshot))
+                    c.with(LastKnownPermanentComponent(lastKnownSnapshot.copy(lookBackGrants = null)))
                 }
             }
             if (preStripDamageMemory != null && actualDestZone != Zone.BATTLEFIELD) {
@@ -1744,7 +1744,16 @@ class ZoneTransitionService(
     }
 
     /**
-     * Move multiple entities to a zone. For library destinations, defers
+     * [LookBackGrants.frozen] for entities that leave as one simultaneous event but move one call at a
+     * time — hand each its entry through [ZoneEntryOptions.lookBackGrants]. Without it every move names
+     * its own look-back event, and the trigger detectors read the group as successive instructions (a
+     * watcher sacrificed first wouldn't see the others die). [moveToZoneBatch] does this itself.
+     */
+    fun freezeLookBack(state: GameState, entityIds: Collection<EntityId>): Map<EntityId, LookBackGrants> =
+        if (entityIds.size < 2) emptyMap() else LookBackGrants.frozen(state, entityIds, cardRegistry, conditionEvaluator)
+
+    /**
+     * Move multiple entities to a zone, as one simultaneous event. For library destinations, defers
      * shuffling until all cards are placed.
      */
     fun moveToZoneBatch(

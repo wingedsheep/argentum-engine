@@ -944,8 +944,7 @@
                 "id": "Blaze Commando:1",
                 "trigger": {
                     "type": "DealsDamageEvent",
-                    "sourceFilter": "instant|sorcery ctrl:you",
-                    "perInstruction": true
+                    "sourceFilter": "instant|sorcery ctrl:you"
                 },
                 "binding": "ANY",
                 "effect": {

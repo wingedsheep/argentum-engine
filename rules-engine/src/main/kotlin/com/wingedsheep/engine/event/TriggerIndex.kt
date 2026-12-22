@@ -193,7 +193,16 @@ class TriggerIndex(
         val grant: GrantTriggeredAbility,
         val sourceControllerId: EntityId,
         val sourceEntityId: EntityId,
+        /**
+         * A granter that has left the battlefield since: its layer timestamp and object generation
+         * as it left, which its entity no longer carries ([LookBackGrants.providedTriggerGrants]).
+         * Null for one on the battlefield, which is read live.
+         */
+        val departed: DepartedGranter? = null,
     )
+
+    /** The look-back identity of a [GrantProviderEntry] whose granter has left the battlefield. */
+    data class DepartedGranter(val layerTimestamp: Long, val generation: Long?)
 
     companion object {
         /**

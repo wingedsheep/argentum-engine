@@ -162,7 +162,7 @@ class EffectProgramInterpreter(
             var path = start
             var descending = descend
             // Resuming starts at the leaf that paused, which has finished now.
-            if (!descend) pollStateTriggers(path)
+            if (!descend) pollStateTriggers()
             while (true) {
                 if (descending) {
                     val parent = scopes.lastOrNull()
@@ -190,14 +190,18 @@ class EffectProgramInterpreter(
                         // An empty composite has finished as soon as it starts.
                         leave(aborted = false)?.let { return it }
                     } else {
-                        when (runLeaf(node, path)) {
+                        // Adjacent damage steps of one sentence are one leaf, finished at the last of them.
+                        val damageSteps = damageInstructionAt(scopes.last().composite.effects, path.last())
+                        val leaf = if (damageSteps.size < 2) node else CompositeEffect(damageSteps)
+                        if (damageSteps.size > 1) path = path.dropLast(1) + (path.last() + damageSteps.size - 1)
+                        when (runLeaf(leaf, path)) {
                             LeafOutcome.EXIT -> return exitResult
                             LeafOutcome.ABANDON_SCOPE -> {
-                                pollStateTriggers(path)
+                                pollStateTriggers()
                                 path = scopes.last().path
                                 leave(aborted = true)?.let { return it }
                             }
-                            LeafOutcome.CONTINUE -> pollStateTriggers(path)
+                            LeafOutcome.CONTINUE -> pollStateTriggers()
                         }
                     }
                 }
@@ -221,8 +225,7 @@ class EffectProgramInterpreter(
             val inner = scopes.last()
             val cursor = ProgramCursor(inner.prefix + CursorStep.Child(path.last(), inner.delta))
             val frame = EffectProgram(root, origin, cursor, context)
-            val leafContext = if (continuesDamageInstruction(leaf, path)) context.copy(continuesDamageInstruction = true) else context
-            val result = effectExecutor(state.pushContinuation(frame), leaf, leafContext)
+            val result = effectExecutor(state.pushContinuation(frame), leaf, context)
             if (result.outcome is Outcome.Paused) {
                 // The frame waits beneath the leaf's own frames.
                 exitResult = EffectResult.propagatePause(result.state, events + result.events)
@@ -256,32 +259,13 @@ class EffectProgramInterpreter(
         }
 
         /**
-         * Queue the state triggers the state after the leaf at [path] sets off, unless that state
-         * is still inside one event: a replacement's addition to it, or a damage instruction the
-         * next step continues.
+         * Queue the state triggers the state after a leaf sets off, unless that state is still
+         * inside one event: a replacement's addition to it.
          */
-        private fun pollStateTriggers(path: List<Int>) {
+        private fun pollStateTriggers() {
             // A replacement still owes the rest of its event.
             if (context.withinReplacedEvent || state.pendingReplacementRiders.isNotEmpty()) return
-            val next = path.last() + 1
-            val following = scopes.last().composite.effects.getOrNull(next)
-            if (following != null && continuesDamageInstruction(following, path.dropLast(1) + next)) return
             state = stateTriggerPoller.queueTriggered(state)
-        }
-
-        /**
-         * "Deals 4 damage to target creature and 2 damage to that creature's controller" is one
-         * damage instruction authored as two adjacent damage steps: a damage step directly after
-         * a damage step with the same source in the same sequence continues it. A step is a damage
-         * effect or a simultaneous damage loop ("2 damage to each creature and each player",
-         * Volcanic Fallout's two loops).
-         */
-        private fun continuesDamageInstruction(leaf: Effect, path: List<Int>): Boolean {
-            val damage = simultaneousDamageOf(leaf) ?: return false
-            val index = path.lastOrNull() ?: return false
-            if (index == 0) return false
-            val previous = simultaneousDamageOf(scopes.last().composite.effects[index - 1]) ?: return false
-            return previous.damageSource == damage.damageSource
         }
 
         /**

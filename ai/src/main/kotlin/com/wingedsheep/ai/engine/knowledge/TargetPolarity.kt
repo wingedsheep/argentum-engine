@@ -1237,6 +1237,16 @@ object TargetPolarityAnalyzer {
                 // longer need cashed in for life or bodies on ourselves — which side it serves is the
                 // board's to say.
                 sacrificeRepaid(slot, readings, leaves, requirements, definitions, source) -> TargetPolarity.FLEXIBLE
+                // "You gain control of target opponent during that player's next turn. After that
+                // turn, that player takes an extra turn" (Emrakul, the Promised End): the extra turn
+                // only gives back the turn the hijack took, so the slot is the hijack's victim.
+                readings.toSet() == setOf(TargetPolarity.HARMFUL, TargetPolarity.BENEFICIAL) &&
+                    leaves.filter { leaf -> classify(leaf, definitions, source).any { (target, _) -> slotOf(target, requirements) == slot } }
+                        .let { acting ->
+                            acting.any { it is HijackNextTurnEffect } &&
+                                acting.all { it is HijackNextTurnEffect || it is TakeExtraTurnEffect }
+                        } ->
+                    TargetPolarity.HARMFUL
                 // "Prevent all damage that would be dealt to and dealt by target permanent an opponent
                 // controls" (Kiora, the Crashing Wave; Dovin's −1): shielding a permanent and silencing
                 // it takes it out of combat altogether. Which side that helps is the board's to say —
@@ -3010,6 +3020,9 @@ object TargetPolarityAnalyzer {
             // `PlayerRef(ContextPlayer(i))` inside its loop: the same gift (or curse) as a slot.
             is GainLifeEffect -> leaf.target.asPlayerSlot()?.let { it to TargetPolarity.BENEFICIAL } ?: return emptyList()
             is LoseLifeEffect -> leaf.target.asPlayerSlot()?.let { it to TargetPolarity.HARMFUL } ?: return emptyList()
+            // "Target player takes an extra turn after this one" (Time Warp, Walk the Aeons): a whole
+            // extra turn is the biggest gift a slot can get, so it goes to the caster's side.
+            is TakeExtraTurnEffect -> leaf.target.asPlayerSlot()?.let { it to TargetPolarity.BENEFICIAL } ?: return emptyList()
             // "Target player loses the game" (Door to Nothingness): only ever aimed at an opponent.
             is LoseGameEffect -> if (leaf.target.isSlot()) leaf.target to TargetPolarity.HARMFUL else return emptyList()
             // "Target player can't cast spells this turn" (Orim's Chant, Xanathar): a ban is only ever
@@ -3617,6 +3630,15 @@ object TargetPolarityAnalyzer {
                 prices += TargetPolarity.HARMFUL
                 continue
             }
+            // "Enchanted creature gets +2/+2 and can't block" (Maniacal Rage, Undying Rage): the
+            // host keeps its body and its attacks and loses only its blocks, which a power boost
+            // says it was never meant for — the aggressive pump put on our own attacker, priced like
+            // the "attacks each combat" above. Beside anything but a power boost ([pumpsHostPower])
+            // it stays the curse it reads as alone.
+            if (static is CantBlock && static.filter.scope == Scope.AttachedTo && pumpsHostPower(card.script.staticAbilities)) {
+                prices += TargetPolarity.HARMFUL
+                continue
+            }
             if (hostIs != null && static is ConditionalStaticAbility) {
                 val holds = when (static.condition) {
                     is NotCondition -> !hostIs
@@ -3881,6 +3903,16 @@ object TargetPolarityAnalyzer {
         return harmful.isNotEmpty() && harmful.all { leaf ->
             leaf is DealDamageEffect || (leaf is AddCountersEffect && (leaf.counterType.ptDelta?.second ?: 0) < 0)
         }
+    }
+
+    /**
+     * Whether [statics] hold a plain, unconditional "enchanted/equipped creature gets +N/+M" with
+     * N > 0 and M ≥ 0 — a power boost to the host that costs it no toughness, the gift a
+     * combat-only drawback ("can't block") is the price of. [CardIntentAnalyzer] asks it too, so
+     * the price never reads as the Aura's plan.
+     */
+    internal fun pumpsHostPower(statics: List<StaticAbility>): Boolean = statics.any {
+        it is ModifyStats && it.filter.scope == Scope.AttachedTo && it.powerBonus > 0 && it.toughnessBonus >= 0
     }
 
     private fun choosesOwnBranchSomewhere(effect: Effect): Boolean =
@@ -4778,6 +4810,11 @@ object TargetPolarityAnalyzer {
         }
         is CantAttack -> if (static.filter.scope != Scope.AttachedTo) null else TargetPolarity.HARMFUL
         is CantBlock -> if (static.filter.scope != Scope.AttachedTo) null else TargetPolarity.HARMFUL
+        // "Enchanted creature's activated abilities can't be activated" (Detainment Spell, Arrest's
+        // ability half): the host's controller loses every ability it has — the activation lock
+        // [CardIntentAnalyzer] reads as neutralizing it, and a curse on whatever wears it.
+        is PreventActivatedAbilities ->
+            if (StatePredicate.IsAttachedToBySource in static.filter.statePredicates) TargetPolarity.HARMFUL else null
         // "Enchanted creature can't attack unless its controller pays {3}" (Brainwash): a price on
         // the host's every attack. No filter: on an Aura it only ever reads the host. On a creature's
         // own script (Qal Sisma Behemoth) it reads HARMFUL too, which only matters to [cursesHost],

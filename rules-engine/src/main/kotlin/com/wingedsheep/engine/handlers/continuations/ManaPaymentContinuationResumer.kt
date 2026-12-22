@@ -501,11 +501,9 @@ class ManaPaymentContinuationResumer(
         events.add(PermanentsSacrificedEvent(continuation.payingPlayerId, selectedPermanents, permanentNames))
         newState = ZoneTransitionService.trackPermanentSacrifice(newState, selectedPermanents, continuation.payingPlayerId)
 
-        for (permanentId in selectedPermanents) {
-            val transitionResult = services.zones.moveToZone(newState, permanentId, Zone.GRAVEYARD)
-            newState = transitionResult.state
-            events.addAll(transitionResult.events)
-        }
+        val transitionResult = services.zones.moveToZoneBatch(newState, selectedPermanents, Zone.GRAVEYARD)
+        newState = transitionResult.state
+        events.addAll(transitionResult.events)
 
         chargeNextWardPartOrNull(
             newState, events.toList(),

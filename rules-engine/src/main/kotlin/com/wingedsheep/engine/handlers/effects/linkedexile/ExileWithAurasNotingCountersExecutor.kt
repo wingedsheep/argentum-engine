@@ -67,10 +67,12 @@ class ExileWithAurasNotingCountersExecutor(private val zones: ZoneTransitionServ
 
         // Exile the creature, then its Auras. Auras after the creature so the creature is the
         // principal recorded first.
-        for (id in listOf(creatureId) + auraIds) {
+        val exiling = listOf(creatureId) + auraIds
+        val lookBack = zones.freezeLookBack(newState, exiling)
+        for (id in exiling) {
             if (id !in newState.getBattlefield()) continue
             val transition = zones.moveToZone(
-                newState, id, Zone.EXILE, ZoneEntryOptions(skipZoneChangeRedirect = true)
+                newState, id, Zone.EXILE, ZoneEntryOptions(skipZoneChangeRedirect = true, lookBackGrants = lookBack[id])
             )
             newState = transition.state
             events.addAll(transition.events)

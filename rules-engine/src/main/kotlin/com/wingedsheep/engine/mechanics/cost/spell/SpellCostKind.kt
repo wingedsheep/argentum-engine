@@ -267,6 +267,18 @@ class SpellCostLedger(
     val costPipelineCollections = mutableMapOf<String, List<EntityId>>()
 
     /**
+     * Sacrifices each of [permIds] still in the game as one cost payment: their look-back grants
+     * are frozen before the first leaves ([ZoneTransitionService.freezeLookBack]).
+     */
+    fun sacrificeEach(permIds: List<EntityId>) {
+        val lookBack = zones.freezeLookBack(state, permIds)
+        for (permId in permIds) {
+            if (state.getEntity(permId) == null) continue
+            sacrifice(permId, ZoneEntryOptions(lookBackGrants = lookBack[permId]))
+        }
+    }
+
+    /**
      * Sacrifices [permId] as a cost: the sacrifice record (for "whenever you sacrifice"), the
      * sacrifice event, and the move to the graveyard with its leave-the-battlefield events.
      */

@@ -141,11 +141,14 @@ class TriggerDetector(
      * - Damage observer trigger lists for specialized detection methods
      *
      * [graveyardAbilitiesLostAt] builds the index as of before a source of "Cards in graveyards lose
-     * all abilities" (Yixlid Jailer) with that timestamp left the battlefield — see [detectTriggers].
+     * all abilities" (Yixlid Jailer) with that timestamp left the battlefield, and
+     * [departedTriggerGrants] lends the battlefield the trigger grants of granters that have left
+     * since — see [detectTriggers].
      */
     private fun buildTriggerIndex(
         state: GameState,
         graveyardAbilitiesLostAt: Long? = state.projectedState.graveyardAbilitiesLostAt,
+        departedTriggerGrants: List<TriggerIndex.GrantProviderEntry> = emptyList(),
     ): TriggerIndex {
         val projected = state.projectedState
 
@@ -154,6 +157,7 @@ class TriggerDetector(
         // and attachments-by-target that each of the N calls used to re-scan for individually
         // (see BattlefieldStaticsIndex).
         val statics = BattlefieldStaticsIndex.build(state, cardRegistry, predicateEvaluator = predicateEvaluator)
+            .withTriggerGrantProviders(departedTriggerGrants)
 
         // Phase 2: Index each battlefield entity by trigger categories
         val categoryMap = HashMap<TriggerCategory, MutableList<TriggerIndex.IndexedEntity>>()
@@ -189,7 +193,9 @@ class TriggerDetector(
 
                     val trigger = ability.trigger
                     // Index creature-dealt-damage-dies triggers
-                    if (trigger is EventPattern.CreatureDealtDamageBySourceDiesEvent) {
+                    // Once per permanent: the consumer walks every ability on the entry, so two
+                    // copies of the ability (two Vampiric Slivers' grants) must not file it twice.
+                    if (trigger is EventPattern.CreatureDealtDamageBySourceDiesEvent && deathTrackers.none { it === entry }) {
                         deathTrackers.add(entry)
                     }
                 }
@@ -265,6 +271,57 @@ class TriggerDetector(
     }
 
     /**
+     * The battlefield-wide trigger grants a granter that [eventIndex]'s departure took off the
+     * battlefield was handing out ([LookBackGrants.providedTriggerGrants]), as provider entries.
+     * [event] is the simultaneous event it left in ([LookBackGrants.event]).
+     */
+    private class DepartedTriggerGrants(
+        val eventIndex: Int,
+        val event: Long?,
+        val grants: List<TriggerIndex.GrantProviderEntry>,
+    ) {
+        /**
+         * Whether the granter was still on the battlefield for [other], the batch's event at
+         * [otherIndex]: it happened before the granter left, or it is a departure in the same
+         * simultaneous event, which looks back to before both (CR 603.10a).
+         */
+        fun presentAt(otherIndex: Int, other: EngineGameEvent): Boolean {
+            if (otherIndex <= eventIndex) return true
+            if (other !is ZoneChangeEvent || !other.isBattlefieldDeparture) return false
+            // A departure that doesn't say which event it was part of is taken as simultaneous.
+            val otherEvent = other.lastKnown?.lookBackGrants?.event ?: return true
+            return event == null || otherEvent == event
+        }
+    }
+
+    private fun departedTriggerGrants(state: GameState, events: List<EngineGameEvent>): List<DepartedTriggerGrants> {
+        var result: MutableList<DepartedTriggerGrants>? = null
+        for ((i, event) in events.withIndex()) {
+            if (event !is ZoneChangeEvent || !event.isBattlefieldDeparture) continue
+            val lastKnown = event.lastKnown ?: continue
+            val lookBack = lastKnown.lookBackGrants ?: continue
+            if (lookBack.providedTriggerGrants.isEmpty()) continue
+            // Back on the battlefield already (a blink): the returned object's grants are live.
+            if (event.entityId in state.getBattlefield()) continue
+            val controllerId = lastKnown.controllerId ?: event.ownerId
+            val departed = TriggerIndex.DepartedGranter(
+                layerTimestamp = lookBack.providedAt ?: continue,
+                generation = event.oldObject?.generation,
+            )
+            (result ?: mutableListOf<DepartedTriggerGrants>().also { result = it }).add(
+                DepartedTriggerGrants(
+                    eventIndex = i,
+                    event = lookBack.event,
+                    grants = lookBack.providedTriggerGrants.map {
+                        TriggerIndex.GrantProviderEntry(it, controllerId, event.entityId, departed)
+                    },
+                )
+            )
+        }
+        return result ?: emptyList()
+    }
+
+    /**
      * Detect all triggers that should fire based on the given events.
      *
      * @param state The current game state
@@ -280,6 +337,8 @@ class TriggerDetector(
         // Slot in [triggers] of each trigger a later simultaneous event of this batch folds into,
         // keyed by ability instance — see [foldSimultaneousEvents].
         val foldedSlots = mutableMapOf<List<Any?>, Int>()
+        // Which simultaneous damage event of this batch the current event belongs to.
+        var damageInstruction = 0
         // Permanents this batch took off the battlefield, by entity: a damage source killed by the
         // same combat damage it dealt (the turn manager applies that step's state-based actions
         // before triggers are detected) is read as it last existed there (CR 603.10, 608.2h).
@@ -290,13 +349,34 @@ class TriggerDetector(
         // [indexBefore] is the index as it stood: it answers for events that came before the Jailer
         // left, and for triggers that look back at permanents leaving (CR 603.10a), itself included.
         val removalLeftAt = events.indexOfLast { (it as? ZoneChangeEvent)?.removedGraveyardAbilitiesAt != null }
-        val indexBefore = if (removalLeftAt < 0) index else buildTriggerIndex(
-            state,
-            listOfNotNull(
-                state.projectedState.graveyardAbilitiesLostAt,
-                battlefieldDepartures.values.mapNotNull { it.removedGraveyardAbilitiesAt }.maxOrNull(),
-            ).maxOrNull(),
-        )
+        val graveyardAbilitiesLostBefore = listOfNotNull(
+            state.projectedState.graveyardAbilitiesLostAt,
+            battlefieldDepartures.values.mapNotNull { it.removedGraveyardAbilitiesAt }.maxOrNull(),
+        ).maxOrNull()
+        val indexBefore = if (removalLeftAt < 0) index else buildTriggerIndex(state, graveyardAbilitiesLostBefore)
+
+        // A lord that left in this batch was still granting its triggered abilities ("All Slivers
+        // have '…'") when the events before its departure happened (it was there just after them,
+        // CR 603.10 — the batch is only read after SBAs removed it), and when the permanents leaving
+        // with it left (CR 603.10a) — Fungus Sliver killed by the combat damage that also hit
+        // another Sliver, Vampiric Sliver dying alongside another Sliver's victim. The index built
+        // from the battlefield as it is now can't see it, so those events get one that lends the
+        // departed granter's grants back ([departedGrantIndex]).
+        val departedGrants = departedTriggerGrants(state, events)
+        val departedGrantIndexes = HashMap<Pair<Boolean, List<Int>>, TriggerIndex>()
+        fun departedGrantIndex(base: TriggerIndex, present: List<DepartedTriggerGrants>): TriggerIndex {
+            if (present.isEmpty()) return base
+            val jailerBefore = base !== index
+            return departedGrantIndexes.getOrPut(jailerBefore to present.map { it.eventIndex }) {
+                buildTriggerIndex(
+                    state,
+                    if (jailerBefore) graveyardAbilitiesLostBefore else state.projectedState.graveyardAbilitiesLostAt,
+                    present.flatMap { it.grants },
+                )
+            }
+        }
+        // The batch-wide look-back detectors below read every granter the batch took away.
+        val lookBackIndex = departedGrantIndex(indexBefore, departedGrants)
 
         for ((eventIndex, event) in events.withIndex()) {
             // DrawEvent firing counts are derived from CardsDrawnThisTurnComponent, which `state`
@@ -310,10 +390,14 @@ class TriggerDetector(
                     .filter { it.playerId == event.playerId }
                     .sumOf { it.count }
             } else 0
+            if (event is DamageDealtEvent && !event.continuesInstruction) damageInstruction++
             val departure = event is ZoneChangeEvent && event.isBattlefieldDeparture
-            val eventIndexed = if (event is PermanentsSacrificedEvent || (eventIndex < removalLeftAt && !departure)) indexBefore else index
+            val eventIndexed = departedGrantIndex(
+                if (event is PermanentsSacrificedEvent || (eventIndex < removalLeftAt && !departure)) indexBefore else index,
+                departedGrants.filter { it.presentAt(eventIndex, event) },
+            )
             val detected = detectTriggersForEvent(state, event, eventIndexed, samePlayerDrawsLaterInBatch, battlefieldDepartures, indexBefore)
-                .let { foldSimultaneousEvents(it, event, triggers, foldedSlots) }
+                .let { foldSimultaneousEvents(it, event, triggers, foldedSlots, damageInstruction) }
             triggers.addAll(detected.mapNotNull { pending ->
                 val selfZoneEvent = event is ZoneChangeEvent && event.entityId == pending.sourceId
                 val attachedDeparture = selfZoneEvent && pending.ability.binding == TriggerBinding.ATTACHED &&
@@ -437,7 +521,7 @@ class TriggerDetector(
         // Detect "whenever you sacrifice one or more [permanents]" batching triggers
         // (e.g., Camellia, the Seedmiser). Groups sacrifice events per controller
         // and fires the trigger at most once per controller.
-        detectSacrificeBatchTriggers(state, events, triggers, indexBefore)
+        detectSacrificeBatchTriggers(state, events, triggers, lookBackIndex)
 
         // Detect "whenever one or more [filtered] permanents become tapped" batching triggers
         // (e.g., Deeproot Pilgrimage). Fires the trigger at most once per source regardless of how
@@ -470,25 +554,25 @@ class TriggerDetector(
         // Detect "whenever one or more [creatures] you control deal combat damage to a player"
         // batching triggers (e.g., Kastral, the Windcrested). Groups combat damage events
         // and fires the trigger at most once per observer.
-        detectCombatDamageBatchTriggers(state, events, triggers, state.projectedState, indexBefore)
+        detectCombatDamageBatchTriggers(state, events, triggers, state.projectedState, lookBackIndex)
 
         // Detect recipient-side "whenever one or more [creatures] are dealt [excess] damage"
         // batching triggers (DealsDamageEvent(batch = true), e.g. Magmatic Galleon). Fires the
         // trigger at most once per observer regardless of how many recipients were damaged
         // simultaneously; the per-event observer path skips batch triggers.
-        damageDetector.detectDamageObserverBatchTriggers(state, events, triggers, indexBefore)
+        damageDetector.detectDamageObserverBatchTriggers(state, events, triggers, lookBackIndex)
 
         // Detect "whenever one or more creatures you control leave the battlefield without dying"
         // batching triggers (e.g., Dour Port-Mage). Groups zone changes from battlefield to
         // non-graveyard zones and fires the trigger at most once per observer.
-        detectLeaveBattlefieldWithoutDyingBatchTriggers(state, events, triggers, indexBefore)
+        detectLeaveBattlefieldWithoutDyingBatchTriggers(state, events, triggers, lookBackIndex)
 
         // Detect "whenever one or more [other] creatures you control die" batching triggers
         // (e.g., Vengeful Townsfolk). Groups battlefield→graveyard zone changes by each dying
         // creature's last-known controller and fires the trigger at most once per controller —
         // so a board wipe that kills several of a player's creatures fires the trigger once,
         // not once per creature (the over-counting a per-creature death trigger would suffer).
-        detectCreaturesDiedBatchTriggers(state, events, triggers, indexBefore)
+        detectCreaturesDiedBatchTriggers(state, events, triggers, lookBackIndex)
 
         // Detect "whenever one or more [filtered] permanents you control enter the battlefield"
         // batching triggers (e.g., Builder's Talent). Groups zone changes to battlefield
@@ -1230,10 +1314,12 @@ class TriggerDetector(
         // once even if several events in this batch match it — track which ids have already
         // produced a pending trigger this pass.
         val firedOnceIds = mutableSetOf<String>()
-        // Simultaneous combat damage folds here as on the battlefield path ("whenever either of
-        // those creatures deals combat damage" — Tamiyo, Field Researcher — triggers once on trample).
+        // Simultaneous damage folds here as on the battlefield path ("whenever either of those
+        // creatures deals combat damage" — Tamiyo, Field Researcher — triggers once on trample).
         val foldedSlots = mutableMapOf<List<Any?>, Int>()
+        var damageInstruction = 0
         for ((eventIndex, event) in events.withIndex()) {
+            if (event is DamageDealtEvent && !event.continuesInstruction) damageInstruction++
             for (delayed in eventBased) {
                 fun referencesFor(id: EntityId?): com.wingedsheep.engine.handlers.ObjectReferenceEnvironment {
                     fun asOfEvent(entity: EntityId) = events.drop(eventIndex + 1).filterIsInstance<ZoneChangeEvent>()
@@ -1431,7 +1517,7 @@ class TriggerDetector(
                     consumesDelayedTriggerId = if (delayed.fireOnce) delayed.id else null,
                     carriedPipeline = delayed.carriedPipelineFor(state)
                 )
-                triggers.addAll(foldSimultaneousEvents(listOf(pending), event, triggers, foldedSlots))
+                triggers.addAll(foldSimultaneousEvents(listOf(pending), event, triggers, foldedSlots, damageInstruction))
             }
         }
     }
@@ -4052,23 +4138,28 @@ class TriggerDetector(
     }
 
     /**
-     * "Whenever this is dealt damage" triggers once per damage *event* (CR 603.2c), and combat
-     * damage is dealt simultaneously (CR 510.2): two blockers hitting Fungusaur are one event,
-     * one +1/+1 counter, and Boros Reckoner's "that much damage" is the total. The engine emits
-     * one [DamageDealtEvent] per source, so the recipient form ([EventPattern.DamageReceivedEvent]
-     * with no `source` filter) folds a combat event's triggers into the one this batch already
-     * raised for the same ability and recipient, summing the damage. Returns the triggers still
-     * to add. The per-source form ("a source deals damage to this") is untouched — it triggers
-     * once per source by its own wording (Nested Ghoul's ruling).
+     * Damage triggers fire once per damage *event* (CR 603.2c). A combat damage step deals all of
+     * its damage simultaneously (CR 510.2), and so does one noncombat damage instruction ("2
+     * damage to any target and 3 damage to itself"); the engine emits one [DamageDealtEvent] per
+     * source and recipient, all but the first marked [DamageDealtEvent.continuesInstruction], so
+     * [damageInstruction] — the running count of events that don't continue one — names the event.
+     * A trigger this batch already raised for the same ability and damage event takes the new
+     * damage into its total instead of firing again. Returns the triggers still to add.
      *
-     * The source side folds the same way: "whenever this deals [combat] damage" with no recipient
-     * restriction ([EventPattern.DealsDamageEvent] with [Recipient.Any]) triggers once when its
-     * creature deals combat damage to several recipients at once — trample, or several blockers
-     * (Vessel of the All-Consuming's and Umezawa's Jitte's rulings) — with "that much" the total.
-     * A recipient-restricted form ("deals damage to a player / to a creature") stays per recipient,
-     * since its effect may name the damaged one — unless it is the batch spelling
-     * ([EventPattern.DealsDamageEvent.batch], "deals damage to one or more creatures"), which folds
-     * every matching damage event of the batch, combat or noncombat, into one trigger.
+     * What one ability counts as "the same" follows its wording:
+     * - "whenever this is dealt damage" ([EventPattern.DamageReceivedEvent] with no `source`): once
+     *   per recipient. Two blockers hitting Fungusaur are one +1/+1 counter, and Boros Reckoner's
+     *   "that much damage" is the total.
+     * - "whenever a source deals damage to this" (`source` set): once per source and recipient
+     *   (Nested Ghoul's ruling).
+     * - "whenever this deals [combat] damage" with no recipient restriction
+     *   ([EventPattern.DealsDamageEvent] with [Recipient.Any]): once per source, however many
+     *   recipients it hits — trample, several blockers (Vessel of the All-Consuming's and Umezawa's
+     *   Jitte's rulings), or both halves of one sentence (Blaze Commando's ruling: once per "deals").
+     * - "whenever this deals damage to a player / to a creature": once per source and recipient,
+     *   since its effect may name the damaged one.
+     * - the source-side batch spelling ([EventPattern.DealsDamageEvent.batch], "deals damage to one
+     *   or more creatures"): once for every matching damage event of the batch.
      *
      * Counter placements fold per *recipient*: "whenever one or more counters are put on a
      * permanent/player" triggers once for each, with `counterCount` ("that many") the sum. The
@@ -4086,13 +4177,14 @@ class TriggerDetector(
         detected: List<PendingTrigger>,
         event: EngineGameEvent,
         triggers: MutableList<PendingTrigger>,
-        slots: MutableMap<List<Any?>, Int>
+        slots: MutableMap<List<Any?>, Int>,
+        damageInstruction: Int
     ): List<PendingTrigger> {
         if (detected.isEmpty() || (event !is DamageDealtEvent && event !is CountersAddedEvent)) return detected
         val kept = mutableListOf<PendingTrigger>()
         val instancesSeen = mutableMapOf<List<Any?>, Int>()
         for (pending in detected) {
-            val foldsBy = simultaneousFoldKey(pending, event)
+            val foldsBy = simultaneousFoldKey(pending, event, damageInstruction)
             if (foldsBy == null) {
                 kept.add(pending)
                 continue
@@ -4119,7 +4211,7 @@ class TriggerDetector(
     }
 
     /** What [foldSimultaneousEvents] folds [pending] by, or null when each [event] is its own trigger. */
-    private fun simultaneousFoldKey(pending: PendingTrigger, event: EngineGameEvent): List<Any?>? {
+    private fun simultaneousFoldKey(pending: PendingTrigger, event: EngineGameEvent, damageInstruction: Int): List<Any?>? {
         val trigger = pending.ability.trigger
         return when {
             event is CountersAddedEvent ->
@@ -4128,9 +4220,8 @@ class TriggerDetector(
                 else null
             event !is DamageDealtEvent -> null
             trigger is EventPattern.DamageReceivedEvent ->
-                if (event.isCombatDamage && trigger.source == null)
-                    listOf(pending.sourceId, pending.ability.id, pending.granterId, event.targetId)
-                else null
+                listOf(pending.sourceId, pending.ability.id, pending.granterId, damageInstruction, event.targetId,
+                    event.sourceId.takeIf { trigger.source != null })
             trigger is EventPattern.DealsDamageEvent -> when {
                 // "Whenever this deals damage to one or more creatures" (Briarbridge Patrol): the
                 // source-side batch fires once for the whole batch, combat or not, however many
@@ -4138,11 +4229,11 @@ class TriggerDetector(
                 // through here — the per-event path skips it for detectDamageObserverBatchTriggers.
                 trigger.batch ->
                     listOf(pending.sourceId, pending.ability.id, pending.granterId, "batch-dealt-by", event.sourceId)
-                // Only the unrestricted spelling folds; "a permanent or player" (Recipient.PermanentOrPlayer)
-                // reaches the same recipients but stays one trigger per recipient (Ghyrson Starn).
-                event.isCombatDamage && trigger.recipient == Recipient.Any ->
-                    listOf(pending.sourceId, pending.ability.id, pending.granterId, "dealt-by", event.sourceId)
-                else -> null
+                // Only the unrestricted spelling folds across recipients; "a permanent or player"
+                // (Recipient.PermanentOrPlayer) reaches the same ones but stays per recipient (Ghyrson Starn).
+                else ->
+                    listOf(pending.sourceId, pending.ability.id, pending.granterId, damageInstruction, "dealt-by", event.sourceId,
+                        event.targetId.takeIf { trigger.recipient != Recipient.Any })
             }
             else -> null
         }
