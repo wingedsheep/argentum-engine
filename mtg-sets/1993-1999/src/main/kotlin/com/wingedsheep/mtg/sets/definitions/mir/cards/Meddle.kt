@@ -13,8 +13,8 @@ val Meddle = card("Meddle") {
         "another creature."
 
     spell {
-        val spell = target(TargetFilter.SpellOnStack)
-        effect = Effects.ChangeTarget(spell = spell, requireCreatureTargets = true)
+        target(TargetFilter.SpellOnStack)
+        effect = Effects.ChangeSpellTarget()
     }
 
     metadata {

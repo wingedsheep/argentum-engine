@@ -117,7 +117,7 @@ private fun ManaPool.matchFloating(
             null -> false
         })
     fun accepts(unit: PoolUnits, pip: PoolPip): Boolean {
-        if (pip.isX) return unit.paysGeneric && (xColors.isEmpty() || unit.color in spendingColors.payableColors(xColors))
+        if (pip.isX) return unit.paysGeneric && (xColors.isEmpty() || unit.color in spendingColors.allowedForX(xColors))
         return when (val symbol = pip.symbol) {
             is ManaSymbol.Colored -> acceptsColor(unit, symbol.color)
             is ManaSymbol.Colorless -> unit.color == null || unit.color in spendingColors[null].orEmpty()

@@ -695,7 +695,7 @@ data class ManaPool(
      */
     fun xCoveragePlan(xAmount: Int, xManaRestriction: Set<Color>): List<Color?> {
         if (xAmount <= 0) return emptyList()
-        val allowed = if (xManaRestriction.isEmpty()) Color.entries else spendingColors.payableColors(xManaRestriction)
+        val allowed = if (xManaRestriction.isEmpty()) Color.entries else spendingColors.allowedForX(xManaRestriction)
         val plan = ArrayList<Color?>(xAmount)
         var remaining = xAmount
         // Colorless pays generic X, but never a color-restricted X.
@@ -726,7 +726,7 @@ data class ManaPool(
         val eligibleRestricted = restrictedMana.count { entry ->
             entry.restriction.isEligibleForPayment(spellContext) && entry.restriction.paysGeneric &&
                 // A color-restricted X can't be paid with off-color or colorless restricted mana.
-                (xManaRestriction.isEmpty() || (entry.color != null && entry.color in spendingColors.payableColors(xManaRestriction)))
+                (xManaRestriction.isEmpty() || (entry.color != null && entry.color in spendingColors.allowedForX(xManaRestriction)))
         }
         val fromRestricted = minOf(xAmount, eligibleRestricted)
         val fromUnrestricted = xCoveragePlan(xAmount - fromRestricted, xManaRestriction).size

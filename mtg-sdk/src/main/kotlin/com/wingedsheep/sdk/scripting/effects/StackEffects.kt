@@ -841,15 +841,12 @@ data class ChangeTargetEffect(
      * `targetsOnly(…)` targeting filter, whose spell can name its one object several times.
      */
     val changes: ChangedTargets = ChangedTargets.ONE,
-    /** Both the old and replacement targets must be creatures at resolution (Meddle). */
-    val requireCreatureTargets: Boolean = false,
 ) : Effect {
     override val description: String = buildString {
         val spellText = if (spell == EffectTarget.ContextTarget(0)) "target spell or ability" else spell.description
         if (changes == ChangedTargets.ALL) append("Change the target of $spellText")
         else if (newTarget != null) append("Change a target of $spellText")
         else append("Change the target of $spellText with a single target")
-        if (requireCreatureTargets) append(" from one creature to another")
         if (onlyIfCurrentTargetIsController) append(" if that target is you")
         if (newTarget != null) append(" to ${newTarget.description}")
         if (newTargetMustBePlayer) append(". The new target must be a player")

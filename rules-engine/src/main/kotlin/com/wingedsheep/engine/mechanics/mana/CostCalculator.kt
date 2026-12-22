@@ -424,9 +424,6 @@ class CostCalculator(
      */
     private fun scanModifySpellCost(state: GameState, castCardId: EntityId? = null): List<Pair<EntityId, ModifySpellCost>> {
         val results = mutableListOf<Pair<EntityId, ModifySpellCost>>()
-        state.forEachStackStatic<ModifySpellCost>(cardRegistry) { id, _, modifier ->
-            if (id != castCardId) results += id to modifier
-        }
         val holders = state.projectedState.staticAbilityHolders(state, cardRegistry)
         if (holders.isNotEmpty()) for (playerId in state.turnOrder) {
             for (entityId in state.getBattlefield(playerId)) {
@@ -471,6 +468,9 @@ class CostCalculator(
                 if (state.projectedState.hasLostAbilitiesInGraveyard(entityId)) continue
                 zoneStatics.costModifiersByZone[zone]?.forEach { results += entityId to it }
             }
+        }
+        state.forEachStackStatic<ModifySpellCost>(cardRegistry) { id, _, modifier ->
+            if (id != castCardId) results += id to modifier
         }
         return results
     }

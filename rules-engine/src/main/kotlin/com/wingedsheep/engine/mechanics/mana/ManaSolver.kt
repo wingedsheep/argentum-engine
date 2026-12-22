@@ -1120,7 +1120,7 @@ class ManaSolver private constructor(
         //     payment path can expose it via DynamicAmount.ManaSpentOnX.
         val xRestrictedSpent = mutableMapOf<Color, Int>()
         if (xManaRestriction.isNotEmpty() && xValue > 0) {
-            val allowedOnX = spendingColors.payableColors(xManaRestriction)
+            val allowedOnX = spendingColors.allowedForX(xManaRestriction)
             // Spend bonus mana of an allowed color (or an any-color bonus) toward X.
             fun spendBonusManaOnX(): Color? {
                 val idx = bonusManaPool.indexOfFirst {

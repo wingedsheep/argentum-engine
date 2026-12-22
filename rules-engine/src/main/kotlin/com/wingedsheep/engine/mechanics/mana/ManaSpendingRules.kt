@@ -112,3 +112,7 @@ internal fun Map<Color?, Set<Color?>>.payableColors(required: Collection<Color>)
     required.flatMap { color ->
         listOf(color) + this[color].orEmpty().filterNotNull()
     }.distinct().filterNot { it in this[null].orEmpty() }
+
+/** A color restriction on X inspects the mana spent, independently of colored pip substitutions. */
+internal fun Map<Color?, Set<Color?>>.allowedForX(required: Set<Color>): Set<Color> =
+    if (null !in this) required else required.filterNotTo(mutableSetOf()) { it in this[null].orEmpty() }
