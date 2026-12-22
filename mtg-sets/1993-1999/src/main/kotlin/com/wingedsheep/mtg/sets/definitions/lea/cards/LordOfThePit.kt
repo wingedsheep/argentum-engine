@@ -2,12 +2,12 @@ package com.wingedsheep.mtg.sets.definitions.lea.cards
 
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -18,10 +18,10 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * At the beginning of your upkeep, sacrifice a creature other than this creature. If you can't,
  * this creature deals 7 damage to you.
  *
- * The "if you can't" fork is checked as the trigger resolves (the Rust Elemental shape): if you
- * control another creature you must sacrifice one — the damage is never an option you can choose —
- * and only with no other creature does Lord of the Pit deal 7 damage to you. Both `excludeSelf` and
- * `excludeSource` are load-bearing: the Lord is itself a creature and must not feed itself.
+ * The sacrifice is mandatory, so "if you can't" is exactly "nothing was sacrificed" (the Liege of
+ * the Pit shape): the damage is never an option you can choose, and it is dealt both with no other
+ * creature and when the others can't be sacrificed. `excludeSource` is load-bearing: the Lord is
+ * itself a creature and must not feed itself.
  */
 val LordOfThePit = card("Lord of the Pit") {
     manaCost = "{4}{B}{B}{B}"
@@ -37,11 +37,14 @@ val LordOfThePit = card("Lord of the Pit") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        effect = Effects.If(
-            condition = Conditions.YouControl(GameObjectFilter.Creature, excludeSelf = true),
-            then = Effects.SacrificeOwn(GameObjectFilter.Creature, excludeSource = true),
-            otherwise = Effects.DealDamage(7, EffectTarget.Controller)
+        effect = Effects.IfYouDo(
+            action = Effects.SacrificeOwn(GameObjectFilter.Creature, excludeSource = true),
+            then = Effects.Nothing,
+            otherwise = Effects.DealDamage(7, EffectTarget.Controller),
+            successCriterion = SuccessCriterion.PermanentsSacrificed,
         )
+        description = "At the beginning of your upkeep, sacrifice a creature other than this creature. " +
+            "If you can't, this creature deals 7 damage to you."
     }
 
     metadata {

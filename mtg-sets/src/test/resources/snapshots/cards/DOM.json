@@ -9374,15 +9374,21 @@
                             },
                             "binding": "ANY",
                             "effect": {
-                                "type": "PayOrSuffer",
-                                "cost": {
-                                    "type": "PayAtom",
-                                    "atom": {
-                                        "type": "AtomSacrifice",
-                                        "filter": "creature"
-                                    }
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.DoAction",
+                                    "action": {
+                                        "type": "Sacrifice",
+                                        "filter": "creature",
+                                        "excludeSource": true
+                                    },
+                                    "successCriterion": "SuccessCriterion.PermanentsSacrificed"
                                 },
-                                "suffer": {
+                                "then": {
+                                    "type": "Composite",
+                                    "effects": []
+                                },
+                                "otherwise": {
                                     "type": "DealDamage",
                                     "amount": {
                                         "type": "Fixed",
@@ -9390,7 +9396,8 @@
                                     },
                                     "target": "Controller"
                                 }
-                            }
+                            },
+                            "descriptionOverride": "At the beginning of your upkeep, sacrifice another creature. If you can't, this creature deals 6 damage to you."
                         }
                     ]
                 }
