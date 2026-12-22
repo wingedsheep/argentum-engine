@@ -1,0 +1,1 @@
+- The AI can select sacrifices by total power for Phyrexian Dreadnought, aim Early Harvest at itself and recognize Sirocco as a discard threat.
