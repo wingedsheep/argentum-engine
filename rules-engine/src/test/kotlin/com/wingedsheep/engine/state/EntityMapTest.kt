@@ -87,7 +87,7 @@ class EntityMapTest : FunSpec({
         var map = EntityMap.of(emptyMap())
         repeat(2_000) {
             val key = id(random.nextInt(4))
-            val next = pieces.filter { random.nextInt(3) == 0 }.fold(ComponentContainer.EMPTY) { made, piece -> made.with(piece) }
+            val next = pieces.filter { random.nextInt(3) == 0 }.fold(ComponentContainer.EMPTY) { made, piece -> made.withComponent(piece) }
             val earlier = map
             map = when (random.nextInt(5)) {
                 0 -> map.without(key)
