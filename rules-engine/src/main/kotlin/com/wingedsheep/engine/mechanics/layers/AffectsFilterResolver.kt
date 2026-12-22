@@ -1291,7 +1291,7 @@ private fun readsAbilityPresence(filter: GameObjectFilter): Boolean {
  * subtypes, keywords — is a layer dependency of the group exactly as if the group read it itself:
  * "Auras attached to permanents you control" has to be re-resolved once control is settled.
  */
-private fun nestedFilters(filter: GameObjectFilter): List<GameObjectFilter> {
+internal fun nestedFilters(filter: GameObjectFilter): List<GameObjectFilter> {
     val out = mutableListOf<GameObjectFilter>()
     fun visitFilter(f: GameObjectFilter) {
         out += f

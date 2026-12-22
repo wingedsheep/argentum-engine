@@ -41,6 +41,8 @@ tasks.withType<Test>().configureEach {
 
     // Forward benchmark flags so benchmark tests can check them
     systemProperty("benchmark", System.getProperty("benchmark") ?: "false")
+    // Check every reused projection against a fresh one (see ProjectionReuse). Not while measuring.
+    systemProperty("argentum.verifyProjectionReuse", System.getProperty("benchmark") != "true")
     systemProperty("benchmarkGames", System.getProperty("benchmarkGames") ?: "10")
     systemProperty("benchmarkMaxTurns", System.getProperty("benchmarkMaxTurns") ?: "50")
     systemProperty("benchmarkOutputDir", System.getProperty("benchmarkOutputDir") ?: System.getProperty("java.io.tmpdir"))

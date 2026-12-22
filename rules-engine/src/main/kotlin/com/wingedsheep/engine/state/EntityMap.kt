@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.state
 
+import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.components.identity.EmblemActivatedAbilityComponent
 import com.wingedsheep.engine.state.components.identity.EmblemOwnedActivatedAbilityComponent
 import com.wingedsheep.engine.state.components.identity.EmblemSourceComponent
@@ -46,7 +47,16 @@ internal class EntityMap private constructor(
     @Volatile
     private var knownEmblems: List<EntityId>? = null
 
-    private fun keepingEmblemsOf(previous: EntityMap, vararg changed: ComponentContainer): EntityMap = apply {
+    /**
+     * The last projection made from these entities or from the ones they were derived from, for
+     * [com.wingedsheep.engine.mechanics.layers.ProjectionReuse] to carry on from. Each new
+     * projection replaces it, so versions never chain further back than one.
+     */
+    @Volatile
+    var lastProjection: ProjectedState? = null
+
+    private fun succeeding(previous: EntityMap, vararg changed: ComponentContainer): EntityMap = apply {
+        lastProjection = previous.lastProjection
         val known = previous.knownEmblems ?: return@apply
         if (changed.none { it.isEmblem() }) knownEmblems = known
     }
@@ -59,14 +69,14 @@ internal class EntityMap private constructor(
         if (at >= 0) {
             val replaced = slots.copyOf()
             replaced[at] = entry(id, container)
-            return EntityMap(ids, replaced, index).keepingEmblemsOf(this, slots[at]!!.value, container)
+            return EntityMap(ids, replaced, index).succeeding(this, slots[at]!!.value, container)
         }
         val newIds = ids.copyOf(size + 1)
         val newSlots = slots.copyOf(size + 1)
         newIds[size] = id
         newSlots[size] = entry(id, container)
         val newIndex = if (index.size >= 2 * newIds.size) index.copyOf().also { insert(it, id, size) } else indexOf(newIds)
-        return EntityMap(newIds, newSlots, newIndex).keepingEmblemsOf(this, container)
+        return EntityMap(newIds, newSlots, newIndex).succeeding(this, container)
     }
 
     /** This map without [id]; the other entities keep their order. */
@@ -79,7 +89,7 @@ internal class EntityMap private constructor(
         ids.copyInto(newIds, at, at + 1, size)
         slots.copyInto(newSlots, 0, 0, at)
         slots.copyInto(newSlots, at, at + 1, size)
-        return EntityMap(newIds, newSlots, indexOf(newIds)).keepingEmblemsOf(this, slots[at]!!.value)
+        return EntityMap(newIds, newSlots, indexOf(newIds)).succeeding(this, slots[at]!!.value)
     }
 
     private fun positionOf(id: EntityId): Int = positionOf(id, ids, index)
