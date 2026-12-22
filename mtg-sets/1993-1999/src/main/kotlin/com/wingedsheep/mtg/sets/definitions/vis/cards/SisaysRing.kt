@@ -32,7 +32,7 @@ val SisaysRing = card("Sisay's Ring") {
         rarity = Rarity.COMMON
         collectorNumber = "154"
         artist = "Donato Giancola"
-        flavorText = "\"With this ring, you have friends in worlds you've never heard of.\"\n—Sisay, Captain of the Weatherlight"
+        flavorText = "\"With this ring, you have friends in worlds you've never heard of.\"\n—Sisay, Captain of the *Weatherlight*"
         imageUri = "https://cards.scryfall.io/normal/front/a/0/a08becd3-ca5e-4150-8d28-52436a3eaffd.jpg"
     }
 }

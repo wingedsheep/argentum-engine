@@ -40,5 +40,6 @@ val Nekrataal = card("Nekrataal") {
         artist = "Adrian Smith"
         flavorText = "\"I have seen the horrors Kaervek has freed. My betrayal is certain—but of Kaervek or of Jamuraa, I cannot say.\"\n—Jolrael"
         imageUri = "https://cards.scryfall.io/normal/front/d/b/dba3e342-88b7-4692-a3f7-a3f56c0cf6b5.jpg"
+        ruling("2016-06-08", "Nothing happens if there are no nonartifact, nonblack creatures on the battlefield when Nekrataal enters the battlefield, but if there is one, you must target it, even if it’s a creature you control.")
     }
 }

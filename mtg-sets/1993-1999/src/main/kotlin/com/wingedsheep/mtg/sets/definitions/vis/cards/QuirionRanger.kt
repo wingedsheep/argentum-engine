@@ -46,5 +46,8 @@ val QuirionRanger = card("Quirion Ranger") {
         artist = "Tom Kyffin"
         flavorText = "\"Respect the earth, for it will one day be your shield and another day your blanket.\"\n—Liefellen, Quirion exarch"
         imageUri = "https://cards.scryfall.io/normal/front/5/6/56efe72c-6d7f-44f6-ac74-01af9305c4b6.jpg?1783946981"
+        ruling("2021-06-18", "Returning the Forest you control to its owner's hand is the cost to activate the ability. Once you activate the ability, no one can try to do anything to the Forest to stop you from activating the ability.")
+        ruling("2021-06-18", "You may return any land you control with the subtype Forest. It doesn't have to be one named Forest.")
+        ruling("2021-06-18", "You can target any creature with Quirion Ranger's ability, not just a tapped creature.")
     }
 }

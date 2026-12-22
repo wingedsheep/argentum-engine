@@ -22,6 +22,7 @@ val ElvenCache = card("Elven Cache") {
     manaCost = "{2}{G}{G}"
     colorIdentity = "G"
     typeLine = "Sorcery"
+    oracleText = "Return target card from your graveyard to your hand."
     spell {
         val t = target(TargetFilter(GameObjectFilter.Any.ownedByYou(), zone = Zone.GRAVEYARD))
         effect = Effects.Move(t, Zone.HAND)

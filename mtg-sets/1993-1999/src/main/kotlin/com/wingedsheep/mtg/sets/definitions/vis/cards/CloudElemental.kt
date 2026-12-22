@@ -34,7 +34,7 @@ val CloudElemental = card("Cloud Elemental") {
         rarity = Rarity.COMMON
         collectorNumber = "29"
         artist = "Adam Rex"
-        flavorText = "\"You know you've angered the gods when the clouds turn against you.\"\n—Sisay, Captain of the Weatherlight"
+        flavorText = "\"You know you've angered the gods when the clouds turn against you.\"\n—Sisay, Captain of the *Weatherlight*"
         imageUri = "https://cards.scryfall.io/normal/front/4/f/4f2a5146-cf2e-40c0-b498-06e611343196.jpg"
     }
 }

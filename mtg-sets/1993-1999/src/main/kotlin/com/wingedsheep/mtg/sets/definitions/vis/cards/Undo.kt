@@ -35,5 +35,6 @@ val Undo = card("Undo") {
         artist = "Terese Nielsen"
         flavorText = "\"Oft have I wished to undo past deeds, but never did I imagine they would be undone for me.\"\n—Naimah, Femeref philosopher"
         imageUri = "https://cards.scryfall.io/normal/front/2/b/2bef942e-9d17-4d40-a4c9-8be715e73a08.jpg"
+        ruling("2004-10-04", "The two creatures may have different owners and return to their respective owner’s hands.")
     }
 }

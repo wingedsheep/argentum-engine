@@ -27,8 +27,7 @@ val StampedingWildebeests = card("Stampeding Wildebeests") {
     typeLine = "Creature — Antelope Beast"
     power = 5
     toughness = 4
-    oracleText = "Trample\n" +
-        "At the beginning of your upkeep, return a green creature you control to its owner's hand."
+    oracleText = "Trample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)\nAt the beginning of your upkeep, return a green creature you control to its owner's hand."
 
     keywords(Keyword.TRAMPLE)
 
@@ -57,5 +56,7 @@ val StampedingWildebeests = card("Stampeding Wildebeests") {
         artist = "Randy Gallegos"
         flavorText = "Prayers for rain are answered with the thunder of hooves."
         imageUri = "https://cards.scryfall.io/normal/front/d/d/ddb5f524-fad6-4a63-b20f-3348a844fefa.jpg?1783946980"
+        ruling("2004-10-04", "The ability that returns a creature doesn’t target anything. You can return a creature with shroud or protection from green, for example. You don’t decide which creature to return until the ability resolves. If you control no other green creatures, you must return Stampeding Wildebeests itself.")
+        ruling("2004-10-04", "You choose a creature and return it all during resolution of the triggered ability. This means that if you have two Wildebeests, there is no way to end up returning only one creature.")
     }
 }

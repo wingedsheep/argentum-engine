@@ -35,5 +35,6 @@ val WarriorsHonor = card("Warrior's Honor") {
         artist = "D. Alexander Gregory"
         flavorText = "\"We are to be bound together as the reeds of a basket.\"\n—Asmira, Rashida, and Jabari, unity chant"
         imageUri = "https://cards.scryfall.io/normal/front/7/b/7babd273-3e20-4cf9-bf21-c602eb729fc5.jpg"
+        ruling("2007-07-15", "Warrior’s Honor affects creatures you control that are on the battlefield at the time it resolves. If you put a creature onto the battlefield later in the turn, that creature won’t get the bonus.")
     }
 }

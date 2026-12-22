@@ -20,6 +20,7 @@ val HulkingCyclops = card("Hulking Cyclops") {
     manaCost = "{3}{R}{R}"
     colorIdentity = "R"
     typeLine = "Creature — Cyclops"
+    oracleText = "This creature can't block."
     power = 5
     toughness = 5
     staticAbility {
@@ -29,7 +30,7 @@ val HulkingCyclops = card("Hulking Cyclops") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "84"
         artist = "DiTerlizzi"
-        flavorText = "\"Some say a great cyclops turns the world in its hands, looking down upon it with its one bright eye.\"\n—Afari, Tales"
+        flavorText = "\"Some say a great cyclops turns the world in its hands, looking down upon it with its one bright eye.\"\n—Afari, *Tales*"
         imageUri = "https://cards.scryfall.io/normal/front/a/3/a3ee5ea8-7023-4dde-ab51-d3ba234d74b9.jpg"
     }
 }

@@ -32,7 +32,7 @@ val UktabiOrangutan = card("Uktabi Orangutan") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "123"
         artist = "Una Fricker"
-        flavorText = "\"Is it true that the apes wear furs of gold when they marry?\" —Rana, Suq'Ata market fool"
+        flavorText = "\"Is it true that the apes wear furs of gold when they marry?\"\n—Rana, Suq'Ata market fool"
         imageUri = "https://cards.scryfall.io/normal/front/1/0/101c7d58-43cc-4ebd-87f1-2016fbff56dd.jpg?1783946979"
     }
 }
