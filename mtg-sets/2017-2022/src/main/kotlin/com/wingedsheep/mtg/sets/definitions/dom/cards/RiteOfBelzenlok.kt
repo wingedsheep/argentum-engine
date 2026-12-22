@@ -8,8 +8,8 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.TriggeredAbility
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.core.Step
 
 /**
@@ -61,10 +61,15 @@ val RiteOfBelzenlok = card("Rite of Belzenlok") {
             triggeredAbilities = listOf(
                 TriggeredAbility.create(
                     trigger = Triggers.you.beginningOf(Step.UPKEEP),
-                    effect = Effects.PayOrSuffer(
-                        cost = Costs.pay.Sacrifice(GameObjectFilter.Creature),
-                        suffer = Effects.DealDamage(6, EffectTarget.Controller)
-                    )
+                    // Mandatory, and "another": the Lord of the Pit shape.
+                    effect = Effects.IfYouDo(
+                        action = Effects.SacrificeOwn(GameObjectFilter.Creature, excludeSource = true),
+                        then = Effects.Nothing,
+                        otherwise = Effects.DealDamage(6, EffectTarget.Controller),
+                        successCriterion = SuccessCriterion.PermanentsSacrificed,
+                    ),
+                    descriptionOverride = "At the beginning of your upkeep, sacrifice another creature. " +
+                        "If you can't, this creature deals 6 damage to you.",
                 )
             ),
             imageUri = "https://cards.scryfall.io/normal/front/7/3/73b858b5-803b-4bcf-99d6-8c20c8b37f07.jpg?1562702129"

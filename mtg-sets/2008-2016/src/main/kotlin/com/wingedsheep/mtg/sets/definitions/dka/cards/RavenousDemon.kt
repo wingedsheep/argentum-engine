@@ -77,6 +77,8 @@ private val ArchdemonOfGreed = card("Archdemon of Greed") {
                 Effects.DealDamage(9, EffectTarget.Controller),
             successCriterion = SuccessCriterion.PermanentsSacrificed,
         )
+        description = "At the beginning of your upkeep, sacrifice a Human. If you can't, tap this creature and it " +
+            "deals 9 damage to you."
     }
 
     metadata {

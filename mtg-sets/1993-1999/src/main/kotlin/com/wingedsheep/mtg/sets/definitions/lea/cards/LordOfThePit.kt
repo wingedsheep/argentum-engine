@@ -43,6 +43,8 @@ val LordOfThePit = card("Lord of the Pit") {
             otherwise = Effects.DealDamage(7, EffectTarget.Controller),
             successCriterion = SuccessCriterion.PermanentsSacrificed,
         )
+        description = "At the beginning of your upkeep, sacrifice a creature other than this creature. " +
+            "If you can't, this creature deals 7 damage to you."
     }
 
     metadata {

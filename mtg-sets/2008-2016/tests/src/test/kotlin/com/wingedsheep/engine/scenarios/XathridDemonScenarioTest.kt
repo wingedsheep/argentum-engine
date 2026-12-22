@@ -81,6 +81,19 @@ class XathridDemonScenarioTest : ScenarioTestBase() {
             }
         }
 
+        test("the only other creature is sacrificed unasked and still drains for its power") {
+            val game = board("Hill Giant")
+            val demon = game.findPermanent("Xathrid Demon")!!
+
+            game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
+            game.resolveStack()
+
+            game.isInGraveyard(1, "Hill Giant") shouldBe true
+            game.getLifeTotal(2) shouldBe 17
+            game.getLifeTotal(1) shouldBe 20
+            game.isTapped(demon) shouldBe false
+        }
+
         test("another creature that can't be sacrificed doesn't spare you the penalty") {
             val game = board("Hill Giant", "Xathrid Test Lock")
             val demon = game.findPermanent("Xathrid Demon")!!

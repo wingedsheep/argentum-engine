@@ -7307,7 +7307,8 @@
                                 }
                             ]
                         }
-                    }
+                    },
+                    "descriptionOverride": "At the beginning of your upkeep, sacrifice a Human. If you can't, tap this creature and it deals 9 damage to you."
                 }
             ]
         },

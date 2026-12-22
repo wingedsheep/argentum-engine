@@ -50,6 +50,9 @@ val XathridDemon = card("Xathrid Demon") {
                 Effects.LoseLife(7, EffectTarget.Controller),
             successCriterion = SuccessCriterion.PermanentsSacrificed,
         )
+        description = "At the beginning of your upkeep, sacrifice a creature other than this creature, then each " +
+            "opponent loses life equal to the sacrificed creature's power. If you can't sacrifice a " +
+            "creature, tap this creature and you lose 7 life."
     }
 
     metadata {

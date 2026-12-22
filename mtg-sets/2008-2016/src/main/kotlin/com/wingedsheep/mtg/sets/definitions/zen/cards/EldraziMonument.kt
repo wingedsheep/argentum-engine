@@ -52,6 +52,8 @@ val EldraziMonument = card("Eldrazi Monument") {
             otherwise = Effects.SacrificeTarget(EffectTarget.Self),
             successCriterion = SuccessCriterion.PermanentsSacrificed,
         )
+        description = "At the beginning of your upkeep, sacrifice a creature. " +
+            "If you can't, sacrifice this artifact."
     }
 
     metadata {

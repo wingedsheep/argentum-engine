@@ -11386,7 +11386,8 @@
                             }
                         ]
                     }
-                }
+                },
+                "descriptionOverride": "At the beginning of your upkeep, sacrifice another artifact. If you can't, tap this creature and you lose 4 life."
             }
         ]
     },

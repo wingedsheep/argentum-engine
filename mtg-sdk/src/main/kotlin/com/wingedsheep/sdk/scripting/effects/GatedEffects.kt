@@ -166,8 +166,8 @@ data class GatedEffect(
             }
             is Gate.DoAction -> buildString {
                 append(textOf(g.action).trim().removeSuffix(".").replaceFirstChar { it.uppercase() })
-                append(". If you do, ")
-                append(thenText.lowercaseFirst())
+                // "Sacrifice a creature. If you can't, …" has an empty `then`, as in MayPay above.
+                if (thenText.isNotBlank()) append(". If you do, ${thenText.lowercaseFirst()}")
                 if (otherwiseText != null) append(". If you don't, ${otherwiseText.lowercaseFirst()}")
             }
             is Gate.MayPayX -> buildString {

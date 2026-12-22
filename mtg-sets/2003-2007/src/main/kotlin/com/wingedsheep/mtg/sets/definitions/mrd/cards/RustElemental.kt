@@ -51,6 +51,8 @@ val RustElemental = card("Rust Elemental") {
                 Effects.LoseLife(4, EffectTarget.PlayerRef(Player.You)),
             successCriterion = SuccessCriterion.PermanentsSacrificed,
         )
+        description = "At the beginning of your upkeep, sacrifice another artifact. If you can't, tap this " +
+            "creature and you lose 4 life."
     }
 
     metadata {
