@@ -77,6 +77,73 @@ class MagicLinkServiceTest : FunSpec({
         shouldThrow<IllegalArgumentException> { service.requestLogin("not-an-email") }
     }
 
+    /**
+     * requestLogin with a chosen allow-list, returning the link that was emailed — the whole point
+     * of `accounts.link-origins` is *which origin the link points at*, so that's what these assert.
+     */
+    fun linkForHost(origins: List<String>, host: String?, baseUrl: String = "https://app.test/"): String {
+        val svc = MagicLinkService(
+            users, loginTokens, email, authToken,
+            AccountsProperties(
+                enabled = true,
+                auth = AuthProperties(baseUrl = baseUrl, loginTokenTtlMinutes = 15, linkOrigins = origins),
+            ),
+        )
+        every { users.findByEmail("e@example.com") } returns UserRow(id = u3, email = "e@example.com", displayName = "e")
+        val link = slot<String>()
+        svc.requestLogin("e@example.com", requestHost = host)
+        verify { email.sendMagicLink(eq("e@example.com"), capture(link)) }
+        return link.captured
+    }
+
+    test("link-origins: an allow-listed Host mints the link against that origin — the LAN door keeps its own sign-in") {
+        linkForHost(listOf("https://lan.test"), "lan.test") shouldStartWith "https://lan.test/login/verify?token="
+    }
+
+    test("link-origins: Host and origin match port-for-port") {
+        linkForHost(listOf("http://lan.test:5173"), "lan.test:5173") shouldStartWith "http://lan.test:5173/login/verify?token="
+    }
+
+    test("link-origins: a Host that isn't allow-listed falls back to base-url — Host is never trusted raw") {
+        linkForHost(listOf("https://lan.test"), "attacker.example.com") shouldStartWith "https://app.test/login/verify?token="
+    }
+
+    test("link-origins: no Host header falls back to base-url") {
+        linkForHost(listOf("https://lan.test"), null) shouldStartWith "https://app.test/login/verify?token="
+    }
+
+    test("link-origins: an empty allow-list keeps single-origin behavior for any Host") {
+        linkForHost(emptyList(), "lan.test") shouldStartWith "https://app.test/login/verify?token="
+    }
+
+    test("link-origins: the request matching base-url's own host uses base-url even when others are listed") {
+        linkForHost(listOf("https://lan.test"), "app.test") shouldStartWith "https://app.test/login/verify?token="
+    }
+
+    test("link-origins: matching is case- and whitespace-insensitive; the configured origin is used verbatim") {
+        linkForHost(listOf("https://LAN.test"), "  Lan.Test  ") shouldStartWith "https://LAN.test/login/verify?token="
+    }
+
+    listOf("https://lan.test:443", "http://lan.test:80").forEach { entry ->
+        test("link-origins: '$entry' matches the port-less Host browsers send for a default port") {
+            linkForHost(listOf("$entry/"), "lan.test") shouldStartWith "$entry/login/verify?token="
+        }
+    }
+
+    test("link-origins: a Host on another port of a listed host falls back to base-url") {
+        linkForHost(listOf("https://lan.test"), "lan.test:8443") shouldStartWith "https://app.test/login/verify?token="
+    }
+
+    test("link-origins: blank entries are ignored") {
+        linkForHost(listOf("", " "), "") shouldStartWith "https://app.test/login/verify?token="
+    }
+
+    listOf("lan.test", "lan.test:5173", "ftp://lan.test", "https://lan.test/app", "https://user@lan.test", "https://").forEach { entry ->
+        test("link-origins: '$entry' is not a bare origin and is rejected at startup") {
+            shouldThrow<IllegalArgumentException> { linkForHost(listOf(entry), "lan.test") }
+        }
+    }
+
     test("verify consumes a valid token and issues an auth token") {
         val raw = "raw-login-token"
         val now = Instant.parse("2026-01-01T00:00:00Z")

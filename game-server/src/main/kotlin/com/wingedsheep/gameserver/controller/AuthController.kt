@@ -85,9 +85,13 @@ class AuthController(
     }
 
     @PostMapping("/request-login")
-    fun requestLogin(@RequestBody body: RequestLoginBody): ResponseEntity<Any> {
+    fun requestLogin(
+        @RequestBody body: RequestLoginBody,
+        @RequestHeader(HttpHeaders.HOST, required = false) host: String?,
+    ): ResponseEntity<Any> {
         return try {
-            val path = magicLinkService.requestLogin(body.email)
+            // The Host decides which allow-listed origin (if any) the link is minted against.
+            val path = magicLinkService.requestLogin(body.email, requestHost = host)
             if (devEndpointsEnabled && !emailService.canSend) {
                 ResponseEntity.ok(mapOf("status" to "sent", "devLoginPath" to path))
             } else {

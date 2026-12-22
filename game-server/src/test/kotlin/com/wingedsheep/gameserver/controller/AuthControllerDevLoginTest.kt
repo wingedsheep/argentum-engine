@@ -17,14 +17,14 @@ class AuthControllerDevLoginTest : FunSpec({
 
     fun controller(devEndpoints: Boolean, canSend: Boolean): AuthController {
         val magicLinks = mockk<MagicLinkService>()
-        every { magicLinks.requestLogin(any(), any()) } returns "/login/verify?token=abc"
+        every { magicLinks.requestLogin(any(), any(), any()) } returns "/login/verify?token=abc"
         val email = mockk<EmailService>()
         every { email.canSend } returns canSend
         return AuthController(magicLinks, mockk<AuthSupport>(), email, SessionRegistry(), mockk(), devEndpoints)
     }
 
     fun devPath(c: AuthController): Any? =
-        (c.requestLogin(AuthController.RequestLoginBody("a@b.co")).body as Map<*, *>)["devLoginPath"]
+        (c.requestLogin(AuthController.RequestLoginBody("a@b.co"), host = null).body as Map<*, *>)["devLoginPath"]
 
     test("dev server without mail returns the link path") {
         devPath(controller(devEndpoints = true, canSend = false)) shouldBe "/login/verify?token=abc"

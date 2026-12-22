@@ -24,6 +24,15 @@ data class AuthProperties(
     val loginTokenTtlMinutes: Long = 15,
     /** Public base URL the magic link points at (the web client's origin). */
     val baseUrl: String = "http://localhost:5173",
+    /**
+     * Extra origins (e.g. `https://lan.example.com`) for servers reachable under several names. A login
+     * request whose `Host` matches an entry gets its link on that origin instead of [baseUrl], because
+     * the session is stored in the localStorage of whichever origin the link opens.
+     *
+     * `Host` is client-supplied: anyone can request a link for any address on any origin listed here,
+     * so list only origins you control.
+     */
+    val linkOrigins: List<String> = emptyList(),
     /** From address used on the magic-link email. */
     val fromEmail: String = "no-reply@wingedsheep.com",
 )
