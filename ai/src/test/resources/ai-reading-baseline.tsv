@@ -4558,6 +4558,7 @@ Curse of Surveillance	polarity: Aura>ForEachEffect
 Curse of Thirst
 Curse of Wizardry
 Curse of the Bloody Tome
+Curse of the Cabal
 Curse of the Nightly Hunt
 Curse of the Pierced Heart
 Curse of the Swine
@@ -4601,6 +4602,7 @@ Cyclone
 Cyclone Sire
 Cyclone Summoner
 Cyclonic Rift
+Cyclopean Giant
 Cyclopean Mummy
 Cyclopean Snare
 Cyclopean Tomb	intent: ForEach>RecordSourceObjectsEffect; intent: Pipeline(ChosenTargets→?); intent: Pipeline(SourceLinkedBattlefield→?); intent: RecordSourceObjectsEffect
@@ -5132,6 +5134,7 @@ Demon's Horn
 Demonic Appetite
 Demonic Attorney	intent: ForEach>Pipeline(TopOfLibrary→ante)
 Demonic Bargain
+Demonic Collusion
 Demonic Counsel
 Demonic Dread
 Demonic Embrace
@@ -6807,6 +6810,7 @@ Evershrike's Gift
 Everything Pizza
 Evidence Examiner	intent: CollectEvidenceEffect
 Evil Eye of Orms-by-Gore
+Evil Eye of Urborg
 Evil Presence
 Evil Reawakened
 Evil Twin
@@ -6980,6 +6984,7 @@ Fabrication Foundry
 Fabrication Module
 Face Yourself
 Face of Fear
+Faceless Devourer
 Faceless Haven
 Faces of the Past
 Facet Reader
@@ -7065,6 +7070,7 @@ Fallaji Wayfarer
 Fallen Angel
 Fallen Cleric
 Fallen Ferromancer
+Fallen Ideal
 Fallen Shinobi
 Faller's Faithful
 Falling Star
@@ -8995,6 +9001,7 @@ Gorex, the Tombshell
 Gorger Wurm
 Gorging Vulture
 Gorgon Flail
+Gorgon Recluse
 Gorgon's Head
 Gorilla Warrior
 Goring Ceratops
@@ -9648,6 +9655,7 @@ Haunted Screen
 Haunter of Nightveil
 Haunting Echoes
 Haunting Figment
+Haunting Hymn
 Haunting Voyage
 Haunting Wind
 Hauntwoods Shrieker	intent: RevealFaceDownPermanentEffect; intent: TurnFaceUpEffect; polarity: RevealFaceDownPermanentEffect; polarity: TurnFaceUpEffect
@@ -12238,6 +12246,7 @@ Lich's Relic
 Lich-Knights' Conquest
 Lie in Wait
 Liege of the Axe
+Liege of the Pit
 Liege of the Tangle
 Lier, Disciple of the Drowned
 Liesa, Forgotten Archangel
@@ -12825,6 +12834,7 @@ Magus of the Coffers
 Magus of the Future
 Magus of the Jar
 Magus of the Library
+Magus of the Mirror
 Magus of the Moat
 Magus of the Moon
 Magus of the Order
@@ -12920,6 +12930,7 @@ Mana Reflection
 Mana Sculpt
 Mana Seism
 Mana Short	polarity: LoseUnspentManaEffect
+Mana Skimmer
 Mana Tithe
 Mana Vapors
 Mana Vault
@@ -14482,6 +14493,7 @@ Nightpack Ambusher
 Nightscape Apprentice	polarity: MoveToZoneEffect
 Nightscape Familiar
 Nightscape Master
+Nightshade Assassin
 Nightshade Dryad
 Nightshade Harvester
 Nightshade Peddler
@@ -15573,6 +15585,7 @@ Phoenix of Ash
 Phosphorescent Feast
 Photon Blast Barrage
 Photosynthetic Physician
+Phthisis
 Phylactery Lich
 Phylath, World Sculptor
 Phyresis
@@ -16210,6 +16223,7 @@ Psychic Venom
 Psychic Whorl
 Psychogenic Probe
 Psychosis Crawler
+Psychotic Episode
 Psychotrope Thallid
 Pterafractyl
 Pteramander
@@ -18032,6 +18046,7 @@ Sandwurm Convergence
 Sangrite Backlash
 Sangrite Surge
 Sangromancer
+Sangrophage
 Sanguimancy
 Sanguinary Mage
 Sanguine Bond
@@ -19938,7 +19953,7 @@ Spectacular Skywhale
 Spectacular Spider-Man
 Spectacular Tactics
 Spectator Seating
-Specter of Mortality	intent: ForEach>ModifyStatsEffect
+Specter of Mortality
 Specter of the Fens
 Specter's Shriek
 Spectra Ward
