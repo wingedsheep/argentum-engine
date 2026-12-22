@@ -1,1 +1,1 @@
-- #PRNUM Drafting, the AI reads a choice of modes or an inner loop inside "each opponent …" as happening to that opponent, so damage or life loss there counts for the card instead of against it, and an opponent who chooses is assumed to take the option worst for the AI.
+- #5345 Drafting, the AI reads a choice of modes or an inner loop inside "each opponent …" as happening to that opponent, so damage or life loss there counts for the card instead of against it, and an opponent who chooses is assumed to take the option worst for the AI.
