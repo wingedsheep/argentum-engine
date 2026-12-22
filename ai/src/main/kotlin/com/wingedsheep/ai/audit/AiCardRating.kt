@@ -198,7 +198,7 @@ object AiCardRating {
                         IntentTag.DAMAGE_AMPLIFIER in inPlayIntent.tags -> "Damage amplification"
                         IntentTag.REMOVAL in inPlayIntent.tags || IntentTag.EXILE_REMOVAL in inPlayIntent.tags -> "Repeatable removal"
                         IntentTag.GRAVEYARD_HATE in inPlayIntent.tags -> "Repeatable graveyard hate"
-                        IntentTag.PROTECTION in inPlayIntent.tags -> "Counters what targets it"
+                        card.script.triggeredAbilities.any(CardIntentAnalyzer::countersWhatTargetsIt) -> "Counters what targets it"
                         else -> "Ability value"
                     }
                     add(Part(label, abilityValue))

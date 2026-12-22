@@ -455,6 +455,15 @@ data class EntersWithCharacteristics(
      * add on top.
      */
     val creatureSubtypes: Set<Subtype>? = null,
+    /**
+     * When set, the card gets these characteristics only if it matches this filter as it enters —
+     * "If it's a creature, it's a Zombie in addition to its other creature types" (Lim-Dûl the
+     * Necromancer), where the returned card may be a land that was only animated when it died. Asked
+     * once, of the card as it would exist on the battlefield (CR 614.12: its own statics and entry
+     * copy, the board's continuous effects) without these characteristics; "you control" in the
+     * filter reads the player it enters under. The same gate as [EntryCounter.onlyIf].
+     */
+    val onlyIf: GameObjectFilter? = null,
 ) {
     init {
         require((power == null) == (toughness == null)) { "power and toughness are set together" }
@@ -464,15 +473,20 @@ data class EntersWithCharacteristics(
     fun applyTextReplacement(replacer: TextReplacer): EntersWithCharacteristics {
         val colors = addedColors.replaceColorWords(replacer)
         val types = if (addedSubtypes.isEmpty()) addedSubtypes else addedSubtypes.mapTo(linkedSetOf(), replacer::replaceSubtype)
-        return if (colors == addedColors && types == addedSubtypes) this
-        else copy(addedColors = colors, addedSubtypes = types)
+        val gate = onlyIf?.applyTextReplacement(replacer)
+        return if (colors == addedColors && types == addedSubtypes && gate == onlyIf) this
+        else copy(addedColors = colors, addedSubtypes = types, onlyIf = gate)
     }
 
     companion object {
-        /** Add a subtype and optionally a color, keeping the card's existing types and colors. */
-        fun adding(subtype: Subtype, color: Color? = null) = EntersWithCharacteristics(
+        /**
+         * Add a subtype and optionally a color, keeping the card's existing types and colors —
+         * [onlyIf] gates it on the card as it enters ("if it's a creature, it's a Zombie …").
+         */
+        fun adding(subtype: Subtype, color: Color? = null, onlyIf: GameObjectFilter? = null) = EntersWithCharacteristics(
             addedSubtypes = setOf(subtype),
             addedColors = setOfNotNull(color),
+            onlyIf = onlyIf,
         )
 
         /**
@@ -550,6 +564,9 @@ data class MoveToZoneEffect(
         }
         require(attackDefender == EnteringAttackDefender.JOIN_SOURCE || placement == ZonePlacement.TappedAndAttacking) {
             "attackDefender needs placement = TappedAndAttacking"
+        }
+        require(faceDown == null || entersWith?.onlyIf == null) {
+            "a face-down entry's characteristics are what the effect specifies (CR 708.2a); they take no onlyIf"
         }
     }
 

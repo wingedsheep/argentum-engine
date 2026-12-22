@@ -1299,6 +1299,7 @@ data class EntersAs(
 ) : ReplacementEffect {
     init {
         require(!(selfOnly && otherOnly)) { "EntersAs can't be both selfOnly and otherOnly" }
+        require(characteristics.onlyIf == null) { "gate EntersAs with appliesTo or condition, not characteristics.onlyIf" }
     }
 
     override val description: String = buildString {
