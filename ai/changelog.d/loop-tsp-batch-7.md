@@ -1,1 +1,2 @@
 - #5364 The AI reads a card put onto the battlefield under "target player's control" (Yavimaya Dryad) as a gift to that player, so it names itself.
+- #5364 The AI drafts and builds with creatures that enter with +1/+1 counters (Phantom Wurm, Spike Tiller) as the body they really are, and values "prevent that damage, remove a counter" shields.
