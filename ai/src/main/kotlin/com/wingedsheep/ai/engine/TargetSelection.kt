@@ -986,7 +986,7 @@ object TargetSelection {
      * The heuristic picks for one requirement: the best-ranked candidate, or — when the requirement
      * demands several ("two target creatures") — the best [TargetInfo.minTargets] of them, each
      * from a controller not already used when [TargetInfo.differentControllers] is set. Returns
-     * fewer than required when [available] can't supply them; empty when it is empty.
+     * fewer than required when [available] can't supply them; empty when it is empty or [info] takes none.
      */
     fun pick(
         state: GameState,
@@ -994,6 +994,8 @@ object TargetSelection {
         available: List<EntityId>,
         rankTarget: (EntityId) -> Double,
     ): List<EntityId> {
+        // "X target lands" at X = 0 takes none.
+        if (info.maxTargets == 0) return emptyList()
         if (info.exclusiveGroups != null || info.distinctCategories != null) return com.wingedsheep.engine.core.constrainedTargetSelection(
             available, info.minTargets, minOf(info.maxTargets, maxOf(1, info.minTargets)), info.selectionGroups,
             info.exclusiveGroups, rankTarget, info.distinctCategories)

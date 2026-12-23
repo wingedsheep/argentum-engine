@@ -3337,7 +3337,9 @@ class Strategist(
         // "Sacrifice X creatures" (Eliminate the Competition) is paid once X is bound — the
         // cheapest X permanents, in [SelectionCostPayment.plain].
         val payableCost = info == null || info.costType == "DiscardCard" ||
-            (info.countIsX && (info.costType == "SacrificeVariable" || info.costType == "BouncePermanent"))
+            (info.countIsX && (info.costType == "SacrificeVariable" || info.costType == "BouncePermanent")) ||
+            // Runed Arch sacrifices itself: nothing to select, so X can be bound with its X targets.
+            (info.costType == "SacrificeSelf" && action.xConstrainsTargetCountExactly)
         // The Momir avatar is expanded before the generic affordability guard below, because for it
         // "not worth activating" must mean *dropped*, not "fall through to the bare action". The
         // bare action carries `xValue = 0`, and with no mana available (`maxX == 0`) that is exactly
