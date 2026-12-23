@@ -153,6 +153,27 @@ whole-corpus gate (snapshots, lint, facade boundary) and has to stay runnable wi
 `<module>/build/reports/kotlin-build/`. A source set growing back to the point where it needs its own
 module should be visible before it OOMs again.
 
+### Test and class-loading cost
+
+Found by reading the CI logs per test class (December 2026): the engine suite was mostly many small
+classes at ~100 ms each, i.e. setup rather than testing.
+
+- **One corpus index per test JVM.** `GameTestDriver.registerCards(TestCards.all)` and every
+  `ScenarioTestBase` spec used to index all ~27,000 cards into a fresh `CardRegistry` (~15 ms, plus
+  ~6 ms for token art) — for nearly every test. They now layer an empty registry over the shared
+  `TestCards.corpusRegistry`. `TestCards.all + myCard` stays recognisable (`TestCardPool`), so tests
+  need no change. A test that builds its own `CardRegistry().apply { register(TestCards.all) }` still
+  pays the full price; prefer the driver.
+- **Kover only when asked.** Its agent used to instrument every test run of the covered modules. It is
+  now attached only when a `kover*` task is requested.
+- **`-PtestForks=N`** sets test JVMs per test task. It is 1 locally on purpose and raised per group in
+  `ci.yml`, where nothing else shares the machine.
+- **`-PquickTestJvm=true`** (passed by `scripts/test-class`) runs the test JVM with C1 only and the
+  serial collector. Loading the corpus costs a test JVM ~35-40 s of CPU, half of it C2 compiling code
+  that a single test class never runs again; this brings it to ~18-25 s.
+- *Tried and dropped:* making the card DSL builders `inline`. It removes 42 % of the loaded classes but
+  only ~10-15 % of the load CPU, and any edit to a builder body would recompile the whole corpus.
+
 ## 4. Finding things after the split
 
 Nobody should have to remember which year a set shipped:

@@ -58,6 +58,14 @@ dependencies {
     testImplementation(libs.testcontainersJunit)
 }
 
+// The baked AI history changes with every commit and no test reads its content, so keep it out of the
+// test inputs: otherwise each local commit throws away the cached `:game-server:test` result.
+normalization {
+    runtimeClasspath {
+        ignore("engine-ai-history.tsv")
+    }
+}
+
 /**
  * Bakes the engine AI changelog into `engine-ai-history.tsv` on the classpath, for
  * the admin "AI vs humans" view: each entry becomes a marker on the win-rate timeline, and is

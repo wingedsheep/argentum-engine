@@ -61,21 +61,17 @@ import java.util.concurrent.atomic.AtomicLong
  */
 abstract class ScenarioTestBase : FunSpec() {
 
-    protected val cardRegistry = CardRegistry().apply {
-        register(TestCards.all)
+    /** This spec's own layer over the shared corpus index; registering here affects no other spec. */
+    protected val cardRegistry = CardRegistry(parent = TestCards.corpusRegistry).apply {
         register(PredefinedTokens.allTokens)
     }
 
     /**
      * Per-set token art, so a scenario test sees the same token images a real game would. Scenario
      * entities are keyed by bare card name (not `Name#SET-CN`), which the registry resolves through
-     * its card-name index — see [TokenArtRegistry].
+     * its card-name index — see [TokenArtRegistry]. One instance for the whole test JVM; read-only.
      */
-    protected val tokenArtRegistry = TokenArtRegistry().apply {
-        for (set in MtgSetCatalog.all) {
-            register(set.code, TokenArtData.forSet(set), set.cards.map { it.name })
-        }
-    }
+    protected val tokenArtRegistry get() = sharedTokenArt
     protected val services = EngineServices(cardRegistry, tokenArtRegistry = tokenArtRegistry)
     protected val actionProcessor = ActionProcessor(services)
 
@@ -580,6 +576,14 @@ abstract class ScenarioTestBase : FunSpec() {
     protected fun scenario(): ScenarioBuilder = ScenarioBuilder()
 
     companion object {
+        private val sharedTokenArt by lazy {
+            TokenArtRegistry().apply {
+                for (set in MtgSetCatalog.all) {
+                    register(set.code, TokenArtData.forSet(set), set.cards.map { it.name })
+                }
+            }
+        }
+
         /**
          * System property that pins every [ScenarioBuilder]'s default RNG seed (a `Long`). Unset,
          * each build draws a fresh seed from the clock. A test module sets it on its `Test` tasks.

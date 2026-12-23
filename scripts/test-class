@@ -80,7 +80,7 @@ def main(argv: list[str]) -> int:
 
     print(f"test-class: {pattern} -> {' '.join(projects)}", file=sys.stderr)
     return subprocess.call(
-        [str(REPO_ROOT / "scripts" / "gradle-locked"), *tasks, *gradle_args],
+        [str(REPO_ROOT / "scripts" / "gradle-locked"), *tasks, "-PquickTestJvm=true", *gradle_args],
         cwd=REPO_ROOT,
     )
 

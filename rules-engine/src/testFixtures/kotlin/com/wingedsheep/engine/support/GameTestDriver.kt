@@ -55,10 +55,14 @@ import com.wingedsheep.sdk.model.EntityId
  * ```
  */
 class GameTestDriver {
-    val cardRegistry: CardRegistry = CardRegistry()
+    // The registry, and the services built on it, are created on first use so that [registerCards]
+    // can put the shared corpus index underneath first.
+    private var registryParent: CardRegistry? = null
+    private val lazyRegistry = lazy { CardRegistry(registryParent) }
+    val cardRegistry: CardRegistry by lazyRegistry
     /** This driver's engine graph — reach for its services instead of constructing new ones. */
-    val services = com.wingedsheep.engine.core.EngineServices(cardRegistry)
-    private val processor: ActionProcessor = ActionProcessor(services)
+    val services by lazy { com.wingedsheep.engine.core.EngineServices(cardRegistry) }
+    private val processor: ActionProcessor by lazy { ActionProcessor(services) }
 
     /** The engine's zone service — for tests that move a card the way an effect would. */
     val zones get() = services.zones
@@ -110,10 +114,16 @@ class GameTestDriver {
     }
 
     /**
-     * Register multiple card definitions.
+     * Register multiple card definitions. Starting from [TestCards.all] (alone or `+` a test's own
+     * cards) is cheap: the corpus comes from the shared index and only the extras are registered.
      */
     fun registerCards(cards: Iterable<CardDefinition>) {
-        cardRegistry.register(cards)
+        if (cards is TestCardPool && !lazyRegistry.isInitialized()) {
+            registryParent = TestCards.corpusRegistry
+            cardRegistry.register(cards.extras)
+        } else {
+            cardRegistry.register(cards)
+        }
     }
 
     /**
