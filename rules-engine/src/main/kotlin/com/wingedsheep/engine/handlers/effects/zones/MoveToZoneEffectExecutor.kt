@@ -17,6 +17,7 @@ import com.wingedsheep.engine.handlers.effects.ZoneEntryOptions
 import com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
 import com.wingedsheep.engine.handlers.effects.ZoneMovementUtils.destroyPermanent
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
+import com.wingedsheep.engine.handlers.effects.library.LibraryRevealUtils
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.ReturnDuringUntapComponent
@@ -426,6 +427,7 @@ class MoveToZoneEffectExecutor(
                 cardNames = listOf(cardName),
                 imageUris = listOf(imageUri),
                 source = sourceName,
+                cardOwnerIds = LibraryRevealUtils.revealedCardOwners(state, listOf(targetId), controllerId),
                 // The controller performed the move themselves — they already know what/where
                 // it is. Only the other player needs the reveal overlay to surface the
                 // transition (e.g. their card being reanimated onto their opponent's board).
