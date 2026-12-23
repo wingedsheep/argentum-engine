@@ -128,6 +128,7 @@ export function RevealedCardsUI() {
         transitionLabel: zoneTransitionLabel(revealedCardsInfo!.fromZone, revealedCardsInfo!.toZone),
         isYourReveal: revealedCardsInfo!.isYourReveal,
         revealingPlayerId: revealedCardsInfo!.revealingPlayerId,
+        multipleRevealers: revealedCardsInfo!.multipleRevealers ?? false,
         cardOwnerIds,
         cardOwnerIsYours,
         opponentLabel,

@@ -60,6 +60,8 @@ export interface AnimationSliceState {
     cardOwnerIds?: readonly EntityId[]
     /** Player whose effect revealed the cards, not necessarily their owner; absent for locally-triggered reveals. */
     revealingPlayerId?: EntityId
+    /** Reveals by several players were merged; [revealingPlayerId] is only the first of them. */
+    multipleRevealers?: boolean
     fromZone?: string | null
     toZone?: string | null
   } | null

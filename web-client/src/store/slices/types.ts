@@ -1396,6 +1396,8 @@ export type GameStore = {
     cardOwnerIds?: readonly EntityId[]
     /** Player whose effect revealed the cards, not necessarily their owner; absent for locally-triggered reveals. */
     revealingPlayerId?: EntityId
+    /** Reveals by several players were merged; [revealingPlayerId] is only the first of them. */
+    multipleRevealers?: boolean
     /** Zone the card came from (e.g., 'Graveyard', 'Exile') when this reveal is a zone transition. */
     fromZone?: string | null
     /** Zone the card moved to (e.g., 'Hand', 'Library') when this reveal is a zone transition. */

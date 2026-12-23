@@ -10,12 +10,14 @@ const names: Record<string, string> = { bob: 'Bob', cara: 'Cara' }
 const attribute = (
   revealer: typeof me,
   owners: readonly (typeof me)[] | undefined,
-  transitionLabel: string | null = null
+  transitionLabel: string | null = null,
+  multipleRevealers = false
 ) =>
   revealAttribution({
     transitionLabel,
     isYourReveal: revealer === me,
     revealingPlayerId: revealer,
+    multipleRevealers,
     cardOwnerIds: owners,
     cardOwnerIsYours: owners?.map((o) => o === me),
     opponentLabel: (id) => (id && names[id]) ?? 'Opponent',
@@ -46,6 +48,12 @@ describe('revealAttribution', () => {
   it('heads a zone transition with the player who moved the card and badges its owner', () => {
     const label = 'Returned to battlefield from graveyard'
     expect(attribute(bob, [me], label)).toEqual({ heading: `Bob ${label}`, showOwnerBadges: true })
+    expect(attribute(bob, [me, bob], label)).toEqual({ heading: `Bob ${label}`, showOwnerBadges: true })
     expect(attribute(bob, undefined, label)).toEqual({ heading: `Bob ${label}`, showOwnerBadges: false })
+  })
+
+  it('names no one when several players each moved their own card', () => {
+    const label = 'Returned to hand from graveyard'
+    expect(attribute(bob, [bob, me], label, true)).toEqual({ heading: label, showOwnerBadges: true })
   })
 })
