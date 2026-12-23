@@ -3092,6 +3092,7 @@ Candelabra of Tawnos
 Candlegrove Witch
 Candlelight Vigil
 Candlelit Cavalry
+Candles of Leng
 Candles' Glow
 Candlestick
 Candletrap
@@ -3693,6 +3694,7 @@ Chromeshell Crab
 Chromium
 Chromium, the Mutable	timing: RemoveAllAbilitiesEffect; timing: SetCreatureSubtypesEffect
 Chronatog
+Chronatog Totem
 Chronic Flooding
 Chronicle of Victory
 Chronicler of Heroes
@@ -8007,6 +8009,7 @@ Font of Return
 Font of Vigor
 Food Coma
 Food Fight
+Fool's Demise
 Fool's Tome
 Foolish Fate
 Foot Elite
@@ -11552,6 +11555,7 @@ Jhessian Thief
 Jhessian Zombies
 Jhoira of the Ghitu
 Jhoira's Familiar
+Jhoira's Timebug
 Jhoira, Ageless Innovator
 Jhoira, Weatherlight Captain
 Jhovall Queen
@@ -13284,6 +13288,7 @@ Magosi, the Waterveil
 Magus of the Abyss
 Magus of the Arena
 Magus of the Bazaar
+Magus of the Candelabra
 Magus of the Coffers
 Magus of the Disk
 Magus of the Future
@@ -15847,6 +15852,7 @@ Papalymo Totolymo
 Papercraft Decoy
 Paperfin Rascal
 Paradise Druid
+Paradise Plume
 Paradox Engine
 Paradox Gardens
 Paradox Haze	intent: AddAdditionalUpkeepStepsEffect; polarity: Aura>AddAdditionalUpkeepStepsEffect
@@ -18530,6 +18536,7 @@ Safehold Elite
 Safehold Sentry
 Safewright Cavalry
 Safewright Quest
+Saffi Eriksdotter
 Sage Aven
 Sage Owl
 Sage of Ancient Lore
@@ -18734,6 +18741,7 @@ Sarkhan, Dragonsoul
 Sarkhan, Fireblood
 Sarkhan, Soul Aflame
 Sarkhan, the Dragonspeaker
+Sarpadian Empires, Vol. VII
 Sarpadian Simulacrum
 Saru, Unthreatened
 Sarulf's Packmate
@@ -22694,6 +22702,7 @@ The Wrath of Khan
 The Wretched
 Theater of Horrors
 Theft of Dreams
+Thelon of Havenwood
 Thelon's Chant
 Thelon's Curse	intent: GatedEffect
 Thelonite Druid
@@ -22933,6 +22942,7 @@ Thunder Magic
 Thunder Salvo
 Thunder Spirit
 Thunder Strike
+Thunder Totem
 Thunder Wall
 Thunder of Hooves
 Thunder of Unity
@@ -23483,6 +23493,7 @@ Triple Triad
 Triplicate Spirits
 Triskaidekaphile
 Triskaidekaphobia
+Triskelavus
 Triskelion
 Triton Cavalry
 Triton Fortune Hunter
@@ -23550,6 +23561,7 @@ Trusty Companion
 Trusty Machete
 Trusty Packbeast
 Trusty Retriever
+Truth or Tale
 Trygon Predator
 Trystan's Command
 Trystan, Callous Cultivator
@@ -25104,6 +25116,7 @@ Weatherlight
 Weatherlight Compleated
 Weatherseed Elf
 Weatherseed Faeries
+Weatherseed Totem
 Weatherseed Treefolk
 Weave Fate
 Weaver of Blossoms
