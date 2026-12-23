@@ -684,7 +684,7 @@ sealed interface ClientEvent {
         val cardNames: List<String>,
         val imageUris: List<String?> = emptyList(),
         val source: String? = null,
-        /** Owner of each revealed card (parallel to [cardIds]); set for multi-player reveals. */
+        /** Owner of each revealed card (parallel to [cardIds]); set when any card isn't the revealing player's own. */
         val cardOwnerIds: List<EntityId> = emptyList(),
         /** Zone the card came from, when the reveal represents a zone transition. */
         val fromZone: com.wingedsheep.sdk.core.Zone? = null,

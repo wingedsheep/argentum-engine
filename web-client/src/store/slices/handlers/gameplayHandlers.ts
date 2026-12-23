@@ -421,9 +421,9 @@ function processStateUpdate(
   // instead of taking the first and silently dropping the rest.
   const cardsRevealedEventRaw = mergeCardsRevealedEvents(cardsRevealedEvents)
 
-  // A single effect can reveal cards from more than one player at once (Psychic Battle: each
-  // player reveals their top card). The event carries per-card owners in that case; derive a
-  // "revealed by the viewing player?" flag per card so the overlay can tag each one.
+  // The event carries per-card owners when any card isn't the revealing player's own (Psychic
+  // Battle, "target player reveals a card"); derive a "belongs to the viewing player?" flag per
+  // card so the overlay can say whose cards they are.
   const cardsRevealedEvent = cardsRevealedEventRaw
     ? {
         ...cardsRevealedEventRaw,

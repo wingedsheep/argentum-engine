@@ -4,6 +4,7 @@ import type { EntityId, PendingDecision } from '@/types'
 import { useResponsive, calculateFittingCardWidth } from '@/hooks/useResponsive.ts'
 import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { DecisionCardPreview } from './DecisionComponents'
+import { revealAttribution } from './revealAttribution'
 import styles from './RevealedCardsUI.module.css'
 
 /**
@@ -109,15 +110,11 @@ export function RevealedCardsUI() {
 
   const onDismiss = isHandReveal ? dismissRevealedHand : dismissRevealedCards
 
-  // Per-card revealer attribution — present when one effect revealed cards from more than one
-  // player at once (e.g. Psychic Battle, clash). When the reveal mixes owners, the group title
-  // stays neutral and each card gets its own badge. With more than one opponent, "Opponent" is
+  // Card owners — present when the revealed cards aren't all the revealing player's own (clash,
+  // Psychic Battle, "target player reveals"). With more than one opponent, "Opponent" is
   // ambiguous, so badges and the title name the player instead.
   const cardOwnerIsYours = isCardReveal ? revealedCardsInfo!.cardOwnerIsYours : undefined
   const cardOwnerIds = isCardReveal ? revealedCardsInfo!.cardOwnerIds : undefined
-  const isMixedReveal = cardOwnerIds
-    ? new Set(cardOwnerIds).size > 1
-    : !!cardOwnerIsYours && cardOwnerIsYours.some(Boolean) && cardOwnerIsYours.some((v) => !v)
   const isMultiplayer = gameState.players.length > 2
   const opponentLabel = (ownerId: EntityId | undefined): string =>
     (isMultiplayer && ownerId
@@ -125,17 +122,19 @@ export function RevealedCardsUI() {
       : undefined) ?? 'Opponent'
 
   // Title and subtitle
-  const isYourReveal = !isHandReveal && revealedCardsInfo!.isYourReveal
-  const transitionLabel = isHandReveal
+  const attribution = isHandReveal
     ? null
-    : zoneTransitionLabel(revealedCardsInfo!.fromZone ?? null, revealedCardsInfo!.toZone ?? null)
-  const actionWord = transitionLabel ?? 'Revealed'
-  const whoPrefix = isMixedReveal || isYourReveal
-    ? ''
-    : `${opponentLabel(revealedCardsInfo?.revealingPlayerId)} `
-  const title = isHandReveal
+    : revealAttribution({
+        transitionLabel: zoneTransitionLabel(revealedCardsInfo!.fromZone, revealedCardsInfo!.toZone),
+        isYourReveal: revealedCardsInfo!.isYourReveal,
+        revealingPlayerId: revealedCardsInfo!.revealingPlayerId,
+        cardOwnerIds,
+        cardOwnerIsYours,
+        opponentLabel,
+      })
+  const title = attribution === null
     ? "Opponent's Hand"
-    : `${whoPrefix}${actionWord}${revealedCardsInfo!.source ? ` — ${revealedCardsInfo!.source}` : ''}`
+    : `${attribution.heading}${revealedCardsInfo!.source ? ` — ${revealedCardsInfo!.source}` : ''}`
 
   const subtitle = isHandReveal
     ? cards.length === 0
@@ -206,7 +205,7 @@ export function RevealedCardsUI() {
           {cards.map((card, index) => {
             const isHovered = hoveredCardId === card.id
             const cardImageUrl = getCardImageUrl(card.name, card.imageUri)
-            const ownerIsYours = cardOwnerIsYours ? cardOwnerIsYours[index] : undefined
+            const ownerIsYours = attribution?.showOwnerBadges ? cardOwnerIsYours?.[index] : undefined
 
             return (
               <div

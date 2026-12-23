@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.CardsRevealedEvent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -45,6 +46,11 @@ class ReanimateScenarioTest : FunSpec({
         d.state.projectedState.getController(force) shouldBe me
         d.getLifeTotal(me) shouldBe 15
         d.getLifeTotal(opp) shouldBe 20
+
+        // The reveal overlay heads the move with the caster and badges the card with its owner.
+        val shown = d.events.filterIsInstance<CardsRevealedEvent>().single { force in it.cardIds }
+        shown.revealingPlayerId shouldBe me
+        shown.cardOwnerIds shouldBe listOf(opp)
     }
 
     test("reanimates from your own graveyard") {

@@ -115,6 +115,9 @@ class IgniteMemoriesScenarioTest : ScenarioTestBase() {
             withClue("the copy resolves first") {
                 revealed.map { it.cardNames.single() } shouldBe listOf("Grizzly Bears", "Hill Giant")
             }
+            withClue("only the opponent's card needs an owner other than the caster") {
+                revealed.map { it.cardOwnerIds } shouldBe listOf(emptyList(), listOf(game.player2Id))
+            }
             game.getLifeTotal(1) shouldBe casterLife - 2
             game.getLifeTotal(2) shouldBe opponentLife - 4
         }

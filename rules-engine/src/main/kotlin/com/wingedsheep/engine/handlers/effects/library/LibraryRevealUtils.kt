@@ -2,6 +2,8 @@ package com.wingedsheep.engine.handlers.effects.library
 
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
+import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.OwnerComponent
 import com.wingedsheep.engine.state.components.identity.RevealedToComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
@@ -24,6 +26,20 @@ object LibraryRevealUtils {
      * [com.wingedsheep.engine.mechanics.RevealedInHandTracker].
      */
     private val PUBLIC_SOURCE_ZONES = setOf(Zone.BATTLEFIELD, Zone.GRAVEYARD, Zone.STACK)
+
+    /**
+     * [com.wingedsheep.engine.core.CardsRevealedEvent.cardOwnerIds] for a reveal of [cards] that
+     * [revealerId]'s spell or ability causes: each card's owner, or empty when every card is the
+     * revealer's own. The owner is what lets the UI say *whose* card was shown when the two
+     * differ — "target player reveals a card" is the caster's effect but the target's card.
+     */
+    fun revealedCardOwners(state: GameState, cards: List<EntityId>, revealerId: EntityId): List<EntityId> {
+        val owners = cards.map { cardId ->
+            val card = state.getEntity(cardId)
+            card?.get<OwnerComponent>()?.playerId ?: card?.get<CardComponent>()?.ownerId ?: revealerId
+        }
+        return if (owners.any { it != revealerId }) owners else emptyList()
+    }
 
     /**
      * Who legitimately knows the identity of a card placed into a library at a *known* position.
