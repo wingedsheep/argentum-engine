@@ -1,0 +1,1 @@
+- #5364 The AI reads a card put onto the battlefield under "target player's control" (Yavimaya Dryad) as a gift to that player, so it names itself.
