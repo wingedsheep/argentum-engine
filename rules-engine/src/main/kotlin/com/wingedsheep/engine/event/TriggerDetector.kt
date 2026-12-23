@@ -434,9 +434,8 @@ class TriggerDetector(
                 val attachedDeparture = selfZoneEvent && pending.ability.binding == TriggerBinding.ATTACHED &&
                     pending.triggerContext.triggeringEntityId != pending.sourceId
                 val triggeringZoneEvent = if (event is ZoneChangeEvent && pending.triggerContext.triggeringEntityId == event.entityId) event
-                    else if (attachedDeparture) events.take(eventIndex).filterIsInstance<ZoneChangeEvent>().lastOrNull {
-                        it.entityId == pending.triggerContext.triggeringEntityId && it.isBattlefieldDeparture
-                    } else null
+                    else if (attachedDeparture) deathAndLeaveDetector.hostDeparture(event, battlefieldDepartures)
+                    else null
                 val eventContext = (triggeringZoneEvent?.let(TriggerContext::fromEvent) ?: pending.triggerContext)
                     .let { ctx ->
                         // "When this enters, if it was kicked, …" — freeze the source's own
@@ -2630,7 +2629,8 @@ class TriggerDetector(
             // ATTACHED zone-change triggers on auras that left with their creature, to any zone —
             // after it in an SBA, or alongside it (Farewell exiling both, CR 603.10a). Detected on
             // the AURA's zone change event using lastKnownAttachedTo.
-            deathAndLeaveDetector.detectDeadAuraAttachmentTriggers(state, index.statics, event, triggers)
+            deathAndLeaveDetector.detectDeadAuraAttachmentTriggers(
+                state, index.statics, event, triggers, battlefieldDepartures)
         }
 
         // A card returning to hand is absent from the graveyard's resident-source pass.
