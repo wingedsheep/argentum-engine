@@ -7,6 +7,7 @@ import { getCardImageUrl } from '@/utils/cardImages.ts'
 import { totalCapSum, totalCapsFor, wouldExceedTotalCaps } from '@/utils/targeting.ts'
 import { DecisionCardPreview } from './DecisionComponents'
 import { DraggableBanner } from './DraggableBanner'
+import { handleImageError } from '@/components/game/board/shared.ts'
 import styles from './DecisionUI.module.css'
 
 /**
@@ -76,10 +77,12 @@ export function BattlefieldTargetingUI({
     ? targetReq?.maxTargets ?? 1
     : Math.min(targetReq?.maxTargets ?? 1, selectableTargets.length)
 
-  // Look up source card image from game state
+  // The source may be a card this player can't see: a spell still in the caster's hand while its
+  // targets are chosen (Evangelize asks an opponent). The prompt names it, so show it by name.
   const sourceId = decision.context.sourceId
   const sourceCard = sourceId ? gameState?.cards[sourceId] : undefined
-  const sourceImageUrl = sourceCard ? getCardImageUrl(sourceCard.name, sourceCard.imageUri) : undefined
+  const sourceName = sourceCard?.name ?? decision.context.sourceName
+  const sourceImageUrl = sourceName ? getCardImageUrl(sourceName, sourceCard?.imageUri) : undefined
 
   // Start decision selection state when this component mounts or requirement changes
   useEffect(() => {
@@ -150,16 +153,26 @@ export function BattlefieldTargetingUI({
           src={sourceImageUrl}
           alt={`Source: ${decision.context.sourceName ?? 'card'}`}
           className={styles.bannerCardImage}
+          onError={(e) => {
+            const triedByName = e.currentTarget.src.includes('api.scryfall.com')
+            if (sourceName && !triedByName) handleImageError(e, sourceName)
+            else e.currentTarget.style.display = 'none'
+          }}
           onMouseEnter={() => setIsHoveringSource(true)}
           onMouseLeave={() => setIsHoveringSource(false)}
         />
       )}
-      {isHoveringSource && sourceCard && !responsive.isMobile && (
-        <DecisionCardPreview cardName={sourceCard.name} imageUri={sourceCard.imageUri} />
+      {isHoveringSource && sourceName && !responsive.isMobile && (
+        <DecisionCardPreview cardName={sourceName} imageUri={sourceCard?.imageUri} />
       )}
       <div className={styles.bannerTitleSelection}>
         {requirementLabel}
       </div>
+      {!sourceCard && sourceName && (
+        <div className={styles.sourceLabel}>
+          {`for ${sourceName}`}
+        </div>
+      )}
       {decision.context.effectHint && (
         <div className={styles.effectHint}>
           {decision.context.effectHint}

@@ -52,6 +52,7 @@ import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.targets.TargetChooser
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import java.util.concurrent.ConcurrentHashMap
@@ -949,7 +950,7 @@ object LimitedCardRater {
                 if (effect.ability.let { it is com.wingedsheep.sdk.scripting.PreventActivatedAbilities &&
                         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsSource in it.filter.statePredicates }
                 ) 0.1 else tagValue(CardIntentAnalyzer.leafTags(effect))
-            is ForceSacrificeEffect -> 1.2                  // edict
+            is ForceSacrificeEffect -> EDICT_SCORE
             is PutOnLibraryPositionOfChoiceEffect -> 1.0    // tuck
 
             // "Destroy that creature at end of combat" (Gorgon Recluse, Thicket Basilisk): the creature it
@@ -1120,7 +1121,14 @@ object LimitedCardRater {
             is GrantKeywordEffect -> 0.2
 
             // Control effects — premium
-            is GainControlEffect -> if (effect.duration == Duration.EndOfTurn) 0.6 else 1.5
+            is GainControlEffect -> when {
+                effect.duration == Duration.EndOfTurn -> 0.6
+                // "Target creature of an opponent's choice" (Evangelize): they give up their worst one,
+                // so it answers a board the way an edict does.
+                TargetPolarityAnalyzer.slotOf(effect.target, targets)?.let { targets[it].chooser } in
+                    setOf(TargetChooser.Opponent, TargetChooser.ControllingOpponent) -> EDICT_SCORE
+                else -> 1.5
+            }
 
             // "Until end of turn, creatures target player controls lose all abilities and have base power
             // and toughness 0/2" (Sudden Spoiling, Turn to Frog): a creature shut off for one fight,
@@ -1161,6 +1169,10 @@ object LimitedCardRater {
     }
 
     private const val DYNAMIC_STAT_GUESS = 2
+
+    /** They lose a creature, but pick which: the edict, and a steal whose target they choose. */
+    private const val EDICT_SCORE = 1.2
+
     private const val DESTROY_SCORE = 1.5
     /** A reveal-until mill: past a fixed mill's 0.4 cap only in depth, which Limited rarely cashes in. */
     private const val REVEAL_UNTIL_MILL_SCORE = 0.4

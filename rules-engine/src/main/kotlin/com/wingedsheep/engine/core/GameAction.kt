@@ -263,6 +263,14 @@ data class CastSpell(
     val topLibraryCastRider: com.wingedsheep.sdk.scripting.effects.ManaSpellRider? = null,
     /** Use this card's flash permission with delayed sacrifice. Null prefers a free timing grant. */
     val useFlashSacrifice: Boolean? = null,
+    /**
+     * Internal resume marker: the opponent who picked this spell's targets "of an opponent's choice"
+     * (Evangelize), now merged into [targets]. Until it is set, [targets] holds only the caster's own
+     * and the cast pauses for the opponent's; a target that opponent has to control is then bound to
+     * them. Only the engine's resumer sets it, re-entering via execute(); validate() rejects a
+     * client action that carries it, as for [ActivateAbility.opponentTargetChooserId].
+     */
+    val opponentTargetChooserId: EntityId? = null,
 ) : GameAction
 
 /**

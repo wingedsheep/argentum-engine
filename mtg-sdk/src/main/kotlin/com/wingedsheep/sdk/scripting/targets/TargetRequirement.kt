@@ -83,9 +83,9 @@ enum class TargetChooser {
      * The one case that also narrows legality: only an opponent controlling a legal target can be
      * the one to choose, and the target has to stay under that opponent's control — at resolution,
      * and for any new target an effect gives it. Only a [TargetObject] with a single mandatory
-     * target and an `opponentControls()` filter takes it, and only the activated- and
-     * triggered-ability announcement paths honor it: at most one on an activated ability, the only
-     * target of a triggered one, never on a mode.
+     * target and an `opponentControls()` filter takes it, and only a non-modal spell's
+     * own targets and the activated- and triggered-ability announcement paths honor it: at most one
+     * on a spell or an activated ability, the only target of a triggered one, never on a mode.
      */
     ControllingOpponent,
 
@@ -144,8 +144,8 @@ sealed interface TargetRequirement : TextReplaceable<TargetRequirement> {
     /**
      * Who selects this requirement's target(s). Defaults to [TargetChooser.Controller]; set to
      * [TargetChooser.Opponent] for "… of an opponent's choice" wording. See [TargetChooser].
-     * Honored at announcement by the activated-ability path (Cuombajj Witches) and the
-     * triggered-ability path (Mausoleum Turnkey); a requirement whose chooser is an opponent should
+     * Honored at announcement by the activated-ability path (Cuombajj Witches), the triggered-ability
+     * path (Mausoleum Turnkey) and a non-modal spell's own targets (Evangelize); a requirement whose chooser is an opponent should
      * appear after the controller-chosen requirements in a script.
      */
     val chooser: TargetChooser get() = TargetChooser.Controller
@@ -700,7 +700,7 @@ data class TargetObject(
      * (and [TargetChooser.ControllingOpponent] also binds [filter] to the chosen opponent).
      * [TargetChooser.TriggeringPlayer] and [TargetChooser.ControllerOfTriggeringEntity] are honored
      * on triggered abilities, [TargetChooser.Opponent] and [TargetChooser.ControllingOpponent] on
-     * triggered and activated ones; `CardLinter` fails a card that puts one in a context the engine
+     * triggered and activated ones and on a non-modal spell's own targets; `CardLinter` fails a card that puts one in a context the engine
      * doesn't route.
      */
     override val chooser: TargetChooser = TargetChooser.Controller

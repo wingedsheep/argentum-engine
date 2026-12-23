@@ -326,10 +326,11 @@ sealed interface CardValidationError {
 
     /**
      * A `TargetChooser` target requirement in a context that doesn't route the selection to the
-     * named player. `Opponent` and `ControllingOpponent` are honored by the activated- and triggered-ability announcement
-     * paths (both pin the deciding opponent before raising the decision), and so is `Random` (both
-     * draw the target); `TriggeringPlayer` and `ControllerOfTriggeringEntity` by triggered ones only. Anywhere else (a spell, a kicker
-     * target, a saga chapter) the controller would silently pick the target instead. Fail at card
+     * named player. `Opponent` and `ControllingOpponent` are honored on activated and triggered
+     * abilities and on a non-modal spell's printed targets (each pins the deciding opponent before
+     * raising the decision), `Random` on abilities only (the engine draws the target),
+     * `TriggeringPlayer` and `ControllerOfTriggeringEntity` on triggered ones only. Anywhere else (a
+     * mode, a kicker target, a saga chapter) the controller would silently pick the target instead. Fail at card
      * load rather than mis-resolve.
      */
     data class UnsupportedOpponentChooser(

@@ -792,17 +792,6 @@ class ActivateAbilityHandler(
         return currentState
     }
 
-    internal fun pauseForOpponentChosenTargetsForDecider(
-        state: GameState,
-        action: ActivateAbility,
-        sourceName: String,
-        fullTargetReqs: List<TargetRequirement>,
-        opponentReqs: List<TargetRequirement>,
-        deciderId: EntityId
-    ): ExecutionResult = choicePauses.pauseForOpponentChosenTargetsForDecider(
-        state, action, sourceName, fullTargetReqs, opponentReqs, deciderId
-    )
-
     companion object {
         fun create(services: EngineServices): ActivateAbilityHandler {
             return ActivateAbilityHandler(

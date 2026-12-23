@@ -299,7 +299,7 @@ data class MayTriggerContinuation(
  *
  * The multiplayer-only half of the flow: with a single opponent `TriggerProcessor` pins the decider
  * outright and never raises this frame, exactly as `ActivateAbilityHandler` does for the activated
- * twin ([ActivateAbilityOpponentChooserContinuation]). The resumer pins the chosen opponent onto
+ * twin ([OpponentTargetChooserContinuation]). The resumer pins the chosen opponent onto
  * the trigger and re-enters target selection, so the target decision itself is raised by the one
  * ordinary code path.
  *
