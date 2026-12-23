@@ -926,8 +926,7 @@ class ActivatedAbilityEnumerator(
                 }
                 is CostAtom.ExileFrom -> {
                     val targets = context.costUtils.findExileTargets(
-                        state, playerId, atom.filter, atom.zone,
-                        atom.anyPlayersZone, atom.singleZone, atom.count,
+                        state, playerId, atom,
                         excludeSelfId = if (atom.excludeSelf) entityId else null
                     )
                     if (targets.size < atom.count) return null
@@ -1219,8 +1218,7 @@ class ActivatedAbilityEnumerator(
                                 // activating player's graveyard — an opponent's cards were
                                 // legal payment the UI never offered.
                                 val targets = context.costUtils.findExileTargets(
-                                    state, playerId, atom.filter, atom.zone,
-                                    atom.anyPlayersZone, atom.singleZone, atom.count,
+                                    state, playerId, atom,
                                     excludeSelfId = if (atom.excludeSelf) entityId else null
                                 )
                                 if (targets.size < atom.count || (atom.distinctNames &&

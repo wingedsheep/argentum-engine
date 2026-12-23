@@ -47,6 +47,8 @@ class CounterTypeTest : DescribeSpec({
             CounterType.AGE.printed shouldBe "age"
             CounterType.DEATH.printed shouldBe "death"
             CounterType.RUST.printed shouldBe "rust"
+            CounterType.SHELL.printed shouldBe "shell"
+            CounterType.MINING.printed shouldBe "mining"
             CounterType.INFECTION.printed shouldBe "infection"
             CounterType.WAGE.printed shouldBe "wage"
             CounterType.MINUS_TWO_MINUS_ONE.printed shouldBe "-2/-1"
@@ -155,6 +157,7 @@ class CounterTypeTest : DescribeSpec({
             CounterType.CRYSTAL, CounterType.MANIFESTATION, CounterType.BLAZE, CounterType.EON,
             CounterType.FILIBUSTER, CounterType.EYEBALL, CounterType.AWAKENING,
             CounterType.BRIBERY, CounterType.DEATH, CounterType.RUST,
+            CounterType.SHELL, CounterType.MINING,
             CounterType.INFECTION, CounterType.WAGE, CounterType.MINUS_TWO_MINUS_ONE,
             CounterType.ECHO, CounterType.VORTEX, CounterType.FUNGUS,
             CounterType.CURRENCY, CounterType.POLYP, CounterType.ORE, CounterType.ARROWHEAD)

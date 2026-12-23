@@ -1,5 +1,8 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.state.components.identity.PlayerComponent
+import com.wingedsheep.engine.replacement.OptionalReplacementQuestion
+import com.wingedsheep.engine.replacement.OptionalReplacements
 import com.wingedsheep.engine.state.components.identity.TextReplacementComponent
 import com.wingedsheep.engine.core.CountersAddedEvent
 import com.wingedsheep.engine.core.EffectResult
@@ -1636,9 +1639,9 @@ object ZoneMovementUtils {
 
     /**
      * Whether [entityId] regenerates instead of being destroyed, and the state afterwards: a static
-     * "if it would be destroyed, regenerate it" (CR 701.19b) applies without being spent, and is
-     * preferred over a shield (CR 616.1 lets the controller order them, and keeping the shield costs
-     * nothing); otherwise one regeneration shield is consumed. "Can't be regenerated" stops both.
+     * "if it would be destroyed, regenerate it" (CR 701.19b) applies without being spent. The
+     * controller can choose a shield with an additional effect instead (CR 616.1). Without static
+     * regeneration, one shield is consumed. "Can't be regenerated" stops both.
      * Returns null if destruction proceeds. Otherwise the caller must propagate the result's
      * tap event and any trigger bound to the shield that actually regenerated the permanent.
      *
@@ -1651,11 +1654,9 @@ object ZoneMovementUtils {
         predicateEvaluator: PredicateEvaluator,
         lookupState: GameState = state
     ): EffectResult? {
-        if (isRegenerationPrevented(state, entityId)) return null
-        if (hasStaticRegeneration(lookupState, entityId, predicateEvaluator)) {
-            return applyRegenerationReplacement(state, entityId)
-        }
-        return applyRegenerationShields(state, entityId)
+        return applyRegenerationShields(
+            state, entityId, staticRegeneration = hasStaticRegeneration(lookupState, entityId, predicateEvaluator)
+        )
     }
 
     private fun isRegenerationPrevented(state: GameState, entityId: EntityId): Boolean =
@@ -1690,21 +1691,29 @@ object ZoneMovementUtils {
      * @param entityId The entity being destroyed
      * @return Regeneration result including events, or null if no shield applied.
      */
-    fun applyRegenerationShields(state: GameState, entityId: EntityId): EffectResult? {
+    fun applyRegenerationShields(
+        state: GameState, entityId: EntityId, staticRegeneration: Boolean = false
+    ): EffectResult? {
         if (isRegenerationPrevented(state, entityId)) return null
 
-        // Find the first regeneration shield targeting this entity
-        val shieldIndex = state.floatingEffects.indexOfFirst { effect ->
-            effect.effect.modification is SerializableModification.RegenerationShield &&
-                entityId in effect.effect.affectedEntities
+        val shields = state.floatingEffects.filter {
+            it.effect.modification is SerializableModification.RegenerationShield &&
+                entityId in it.effect.affectedEntities
         }
-        if (shieldIndex == -1) return null
+        if (shields.isEmpty()) return if (staticRegeneration) applyRegenerationReplacement(state, entityId) else null
 
-        val updatedEffects = state.floatingEffects.toMutableList()
-        val shield = updatedEffects.removeAt(shieldIndex)
-        val result = applyRegenerationReplacement(state.copy(floatingEffects = updatedEffects), entityId)
-        val followUp = (shield.effect.modification as SerializableModification.RegenerationShield)
-            .whenRegenerated ?: return result
+        val (chosenState, shield) = chooseRegenerationShield(state, entityId, shields, staticRegeneration)
+        if (shield == null) return applyRegenerationReplacement(chosenState, entityId)
+        val result = applyRegenerationReplacement(
+            chosenState.copy(floatingEffects = chosenState.floatingEffects - shield), entityId
+        )
+        val regeneration = shield.effect.modification as SerializableModification.RegenerationShield
+        val followUp = regeneration.whenRegenerated ?: return result
+        if (regeneration.riderTiming == ReplacementRiderTiming.WITH_REPLACEMENT) {
+            return result.copy(state = queueReplacementRider(
+                result.state, followUp, shield.controllerId, entityId, shield.sourceId
+            ))
+        }
         // The shield carries its own delayed trigger. As for other replacement riders, route it
         // through the trigger queue so opponents receive priority before the follow-up resolves.
         val source = shield.sourceId ?: entityId
@@ -1719,10 +1728,60 @@ object ZoneMovementUtils {
             ),
             carriedTriggerContext = com.wingedsheep.engine.event.TriggerContext(
                 triggeringEntityId = entityId, triggeringObject = triggering,
-                triggeringPlayerId = (shield.effect.modification as SerializableModification.RegenerationShield).chosenPlayer,
+                triggeringPlayerId = regeneration.chosenPlayer,
             )
         )
         return result.copy(events = result.events + trigger)
+    }
+
+    /**
+     * Ordinary shields are interchangeable. If consuming a particular shield also draws a card,
+     * transfers control, etc., its order matters. Ask the permanent's controller at destruction,
+     * using the same action replay as other replacements so lethal damage works too.
+     */
+    private fun chooseRegenerationShield(
+        state: GameState, entityId: EntityId, shields: List<ActiveFloatingEffect>, staticRegeneration: Boolean
+    ): Pair<GameState, ActiveFloatingEffect?> {
+        if (!staticRegeneration && shields.size == 1) return state to shields.first()
+        // A static regeneration effect (null) is never spent. Prefer it over an ordinary
+        // shield, but let the controller choose a shield with a rider instead (CR 616.1).
+        val options = buildList<ActiveFloatingEffect?> {
+            if (staticRegeneration) add(null)
+            addAll(shields)
+        }.distinctBy {
+            val shield = it?.effect?.modification as? SerializableModification.RegenerationShield
+            if (it == null || shield?.whenRegenerated == null) null else shield to it.controllerId
+        }
+        if (options.size == 1) return state to options.first()
+        val ref = state.objectRef(entityId) ?: return state to options.first()
+        val controller = state.projectedState.getController(entityId) ?: return state to options.first()
+        fun label(shield: ActiveFloatingEffect?): String {
+            if (shield == null) return "its static ability"
+            val owner = state.getEntity(shield.controllerId)?.get<PlayerComponent>()?.name
+            val chosen = (shield.effect.modification as SerializableModification.RegenerationShield).chosenPlayer
+                ?.let { state.getEntity(it)?.get<PlayerComponent>()?.name }
+            return listOfNotNull(owner, shield.sourceName ?: "regeneration shield", chosen).joinToString(" — ")
+        }
+        for (index in 0 until options.lastIndex) {
+            val candidate = options[index]
+            val instead = "regenerate it using ${label(candidate)}"
+            when (state.replacementChoices.answerFor(ref, instead)) {
+                true -> return state to candidate
+                false -> continue
+                null -> {
+                    val question = OptionalReplacementQuestion(
+                        objectRef = ref, chooserId = controller, sourceId = candidate?.sourceId ?: entityId,
+                        originalDestination = Zone.GRAVEYARD, instead = instead,
+                        event = state.nextObjectGeneration,
+                        alternative = if (index + 1 == options.lastIndex) {
+                            "Regenerate it using ${label(options.last())}"
+                        } else "Use a different regeneration shield"
+                    )
+                    return OptionalReplacements.ask(state, question) to options.last()
+                }
+            }
+        }
+        return state to options.last()
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.layers
 
+import com.wingedsheep.sdk.scripting.ReplacementRiderTiming
 import com.wingedsheep.engine.core.GameLimits
 import com.wingedsheep.engine.handlers.CapturedObjectBinding
 import com.wingedsheep.engine.handlers.EffectContext
@@ -456,6 +457,7 @@ sealed interface SerializableModification {
     data class RegenerationShield(
         val whenRegenerated: Effect? = null,
         val chosenPlayer: EntityId? = null,
+        val riderTiming: ReplacementRiderTiming = ReplacementRiderTiming.WHEN_YOU_DO,
     ) : SerializableModification
 
     /**
@@ -932,7 +934,8 @@ sealed interface SerializableModification {
          * creature would deal damage this turn, prevent that damage" — Dazzling Reflection); the
          * [linkId] then routes to no delayed trigger.
          */
-        val hasReaction: Boolean = true
+        val hasReaction: Boolean = true,
+        val chosenSourceRef: com.wingedsheep.engine.state.ObjectRef? = null
     ) : SerializableModification
 
     /**
@@ -992,6 +995,7 @@ sealed interface SerializableModification {
         val bonus: Int,
         val appliesTo: EventPattern.DamageEvent,
         val multiplier: Int = 1,
+        val nextInstanceOf: com.wingedsheep.engine.state.ObjectRef? = null,
     ) : SerializableModification {
         fun apply(amount: Int): Int = GameLimits.scaleClamped(amount, multiplier, bonus)
     }

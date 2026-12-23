@@ -29,6 +29,9 @@ import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.CounterDestination
+import com.wingedsheep.sdk.scripting.effects.ForEachEffect
+import com.wingedsheep.sdk.scripting.effects.IterationSpace
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.engine.handlers.effects.stack.counterSpellToLibrary
 import com.wingedsheep.engine.handlers.effects.stack.counteredThisWay
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -1312,6 +1315,9 @@ class ManaPaymentContinuationResumer(
         checkForMore: CheckForMore
     ): ExecutionResult {
         if (response is YesNoResponse && continuation.maxX == null) {
+            if (!response.choice && continuation.remainingPayers != null) {
+                return runMayPayXEffect(state, continuation, 0, emptyList(), checkForMore)
+            }
             if (!response.choice) {
                 val otherwise = continuation.otherwise ?: return checkForMore(state, emptyList())
                 val branchResult = services.effectExecutorRegistry
@@ -1455,6 +1461,31 @@ class ManaPaymentContinuationResumer(
         paymentEvents: List<GameEvent>,
         checkForMore: CheckForMore
     ): ExecutionResult {
+        val remaining = continuation.remainingPayers
+        if (remaining != null) {
+            val payments = if (paidX == 0) continuation.payments else
+                continuation.payments + ForEachItem.OfPlayer(continuation.playerId, paidX = paidX)
+            val next = remaining.firstOrNull()
+            if (next != null) {
+                return state.suspendForDecision(
+                    question = { id -> YesNoDecision(
+                        id, next, checkNotNull(continuation.paymentPrompt), checkNotNull(continuation.decisionContext),
+                        yesText = "Pay {X}", noText = "Don't pay"
+                    ) },
+                    answer = continuation.copy(
+                        playerId = next, remainingPayers = remaining.drop(1), payments = payments, maxX = null
+                    ),
+                    events = paymentEvents
+                )
+            }
+            if (payments.isEmpty()) return checkForMore(state, paymentEvents)
+            // The normal player loop preserves each paid amount even if a payoff pauses.
+            return checkForMore(state.pushContinuation(ForEachContinuation(
+                remainingItems = payments,
+                effect = ForEachEffect(space = IterationSpace.Players(Player.Each), body = continuation.effect),
+                effectContext = continuation.effectContext
+            )), paymentEvents)
+        }
         val context = continuation.effectContext.copy(xValue = paidX)
         val branchResult = services.effectExecutorRegistry.execute(state, continuation.effect, context)
         val effectResult = branchResult.toExecutionResult()

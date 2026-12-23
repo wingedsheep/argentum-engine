@@ -1110,6 +1110,21 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         return slot
     }
 
+    /** Select a source before another instruction determines how to change its damage. */
+    fun chooseDamageSource(filter: GameObjectFilter = GameObjectFilter.Any): CollectionSlot {
+        val slot = CollectionSlot(slotKey("damageSource", nextIndex(), null))
+        steps += SelectTargetEffect(
+            requirement = com.wingedsheep.sdk.scripting.targets.TargetObject(
+                filter = com.wingedsheep.sdk.scripting.filters.unified.TargetFilter(filter)
+            ),
+            storeAs = slot.key,
+            nonTargeting = true,
+            damageSource = true,
+            prompt = "Choose a source of damage"
+        )
+        return slot
+    }
+
     /**
      * Create a copy of the card [source] refers to (CR 707.12) and store the copy
      * ([CopyCardIntoCollectionEffect]) — pair with a cast-from-collection effect.
@@ -1706,6 +1721,22 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     fun run(effect: Effect) {
         nextIndex()
         steps += effect
+    }
+
+    /**
+     * Wrap a nested pipeline in [wrap] and return the collection it writes when that branch runs.
+     * The nested step allocates its own slot, so no second key is needed to collect the result.
+     * For example, `runCollecting({ Effects.May(it) }) { storePlayer() }` records only players
+     * who accept the choice inside [collectFrom].
+     */
+    fun runCollecting(
+        wrap: (Effect) -> Effect,
+        block: PipelineBuilder.() -> CollectionSlot
+    ): CollectionSlot {
+        val inner = PipelineBuilder(shared)
+        val output = inner.block()
+        steps += wrap(inner.asBody("runCollecting { }"))
+        return output
     }
 
     /**

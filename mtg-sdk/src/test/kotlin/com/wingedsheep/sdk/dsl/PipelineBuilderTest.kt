@@ -217,6 +217,22 @@ class PipelineBuilderTest : DescribeSpec({
     }
 
     describe("collecting pipeline results") {
+        it("collects an optional branch using the slot allocated inside it") {
+            val effect = Effects.Pipeline {
+                collectFrom(Player.ActivePlayerFirst) {
+                    runCollecting({ Effects.May(it) }) { storePlayer() }
+                }
+            }
+            val expected = CompositeEffect(listOf(
+                ForEachEffect(
+                    space = IterationSpace.Players(Player.ActivePlayerFirst),
+                    body = Effects.May(StorePlayerEffect(storeAs = "players1")),
+                    collectCollections = mapOf("players1" to "collected2")
+                )
+            ))
+            jsonOf(effect) shouldBe jsonOf(expected)
+        }
+
         it("collects one choice from each player without changing the generated slots") {
             val concise = Effects.Pipeline {
                 val choices = collectFrom(Player.ActivePlayerFirst) {

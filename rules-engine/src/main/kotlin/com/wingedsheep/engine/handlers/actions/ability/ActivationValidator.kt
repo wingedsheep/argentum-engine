@@ -674,7 +674,11 @@ internal class ActivationValidator(
         ) {
             return "Choose the card to discard before the targets: its mana value is X"
         }
-        if (controllerTargetReqs.isNotEmpty() && action.targets.isNotEmpty()) {
+        // An exact X has a static minimum of zero until X is announced. Even an empty
+        // selection needs the resolved bounds once X is known (e.g. Orcish Settlers).
+        val checkDynamicMinimum = effectiveXValue != null && !effectiveCost.targetsFollowCostChoice() &&
+            controllerTargetReqs.any { it.dynamicMinCount != null }
+        if (controllerTargetReqs.isNotEmpty() && (action.targets.isNotEmpty() || checkDynamicMinimum)) {
             return targetValidator.validateTargets(
                 state,
                 action.targets,

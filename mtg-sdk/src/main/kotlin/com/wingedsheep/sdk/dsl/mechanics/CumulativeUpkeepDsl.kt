@@ -10,6 +10,7 @@ import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /**
  * Add Cumulative upkeep [cost] (CR 702.24) — the display keyword plus the triggered ability it
@@ -33,17 +34,32 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *
  * The full mana cost is paid at once, including mixed costs such as {U}{R}.
  */
-fun CardBuilder.cumulativeUpkeep(cost: ManaCost) {
-    triggeredAbilities += cumulativeUpkeepAbility(cost)
+fun CardBuilder.cumulativeUpkeep(
+    cost: ManaCost,
+    whenUnpaid: (TargetedEffectBuilder.(ageCounters: DynamicAmount) -> Unit)? = null
+) {
+    triggeredAbilities += cumulativeUpkeepAbility(cost, whenUnpaid)
     keywordSet.add(Keyword.CUMULATIVE_UPKEEP)
 }
 
 /** The same cumulative upkeep trigger for a token's copiable abilities. */
-fun cumulativeUpkeepAbility(cost: ManaCost): TriggeredAbility {
+fun cumulativeUpkeepAbility(
+    cost: ManaCost,
+    whenUnpaid: (TargetedEffectBuilder.(ageCounters: DynamicAmount) -> Unit)? = null
+): TriggeredAbility {
     require(cost.cmc > 0 && cost.symbols.all { it is ManaSymbol.Generic || it is ManaSymbol.Colored }) {
         "Cumulative upkeep requires a positive generic or colored mana cost"
     }
     val age = DynamicAmounts.countersOn(EffectTarget.Self, CounterType.AGE)
+    val sacrifice = Effects.SacrificeTarget(EffectTarget.Self)
+    // Capture the count before the sacrifice takes the source off the battlefield.
+    // The unpaid trigger chooses its own targets on the stack after upkeep resolves.
+    val unpaid = if (whenUnpaid == null) sacrifice else Effects.Pipeline {
+        val count = storeNumber(age)
+        run(Effects.ReflexiveTrigger(action = sacrifice, optional = false) {
+            whenUnpaid(count.amount)
+        })
+    }
     return grantedTriggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
         interveningIf = Conditions.SourceInZone(Zone.BATTLEFIELD)
@@ -51,7 +67,7 @@ fun cumulativeUpkeepAbility(cost: ManaCost): TriggeredAbility {
             Effects.MayPay(
                 cost = Effects.PayDynamicMana(age, costPerUnit = cost),
                 then = Effects.Nothing,
-                otherwise = Effects.SacrificeTarget(EffectTarget.Self),
+                otherwise = unpaid,
                 descriptionOverride = "Pay cumulative upkeep ($cost for each age counter), or sacrifice this permanent?",
             )
         description = "Cumulative upkeep $cost (At the beginning of your upkeep, put an age counter on " +

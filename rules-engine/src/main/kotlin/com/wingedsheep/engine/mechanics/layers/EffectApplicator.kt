@@ -49,7 +49,7 @@ internal class EffectApplicator(
      * renown 1 twice is two triggers, CR 702.112c, not one renown 2; each absorb applies
      * separately, CR 702.64c), so distinct Ns sit side by side. Renown and absorb grants are also tallied in [MutableProjectedValues.grantedKeywordInstances],
      * because the set alone can't tell one "has renown 1" grant from two — and unlike crew, the
-     * number of those instances matters. Bare exalted and bare vanishing are tallied the same way:
+     * number of those instances matters. Exalted, flanking and vanishing are tallied the same way:
      * each grant of one is its own triggered ability, so two "other creatures you control have
      * exalted" statics give a creature two instances, and a Maelstrom Djinn turned face up twice
      * has two vanishing countdowns (CR 702.63c).
@@ -64,7 +64,7 @@ internal class EffectApplicator(
         val tallied = keyword.startsWith(RENOWN_PREFIX) || keyword.startsWith(ABSORB_PREFIX)
         if (n == null || tallied || keyword.startsWith(CREW_PREFIX)) {
             keywords.add(keyword)
-            if (tallied || keyword == EXALTED_KEYWORD || keyword == VANISHING_KEYWORD) {
+            if (tallied || keyword == EXALTED_KEYWORD || keyword == VANISHING_KEYWORD || keyword == FLANKING_KEYWORD) {
                 values.grantedKeywordInstances.merge(keyword, 1, Int::plus)
             }
             return
@@ -690,3 +690,4 @@ private val RENOWN_PREFIX = "${com.wingedsheep.sdk.core.Keyword.RENOWN.name}_"
 private val ABSORB_PREFIX = "${com.wingedsheep.sdk.core.Keyword.ABSORB.name}_"
 private val EXALTED_KEYWORD = com.wingedsheep.sdk.core.Keyword.EXALTED.name
 private val VANISHING_KEYWORD = com.wingedsheep.sdk.core.Keyword.VANISHING.name
+private val FLANKING_KEYWORD = com.wingedsheep.sdk.core.Keyword.FLANKING.name

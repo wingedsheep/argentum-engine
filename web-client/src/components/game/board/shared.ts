@@ -937,6 +937,8 @@ export const PASSIVE_COUNTER_TYPES: readonly CounterType[] = [
   CounterType.PREY,
   CounterType.DEATH,
   CounterType.RUST,
+  CounterType.SHELL,
+  CounterType.MINING,
   CounterType.ECHO,
   CounterType.VORTEX,
   CounterType.FUNGUS,

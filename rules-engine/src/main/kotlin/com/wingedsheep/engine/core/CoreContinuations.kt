@@ -339,7 +339,8 @@ sealed interface ForEachItem {
     data class OfPlayer(
         val playerId: EntityId,
         val boundNumbers: Map<String, Int> = emptyMap(),
-        val keptCollections: Set<String>? = emptySet()
+        val keptCollections: Set<String>? = emptySet(),
+        val paidX: Int? = null
     ) : ForEachItem
 
     @Serializable

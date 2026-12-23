@@ -171,7 +171,8 @@ data class GatedEffect(
                 if (otherwiseText != null) append(". If you don't, ${otherwiseText.lowercaseFirst()}")
             }
             is Gate.MayPayX -> buildString {
-                append("You may pay {X}${g.additionalManaCost}. If you do, ${thenText.lowercaseFirst()}")
+                if (g.eachPlayer) append("Each player may pay any amount of mana. Then each player ${thenText.lowercaseFirst()}")
+                else append("You may pay {X}${g.additionalManaCost}. If you do, ${thenText.lowercaseFirst()}")
                 if (otherwiseText != null) append(". Otherwise, ${otherwiseText.lowercaseFirst()}")
             }
             is Gate.MayPayAnyAmountOfLife -> buildString {
@@ -336,7 +337,11 @@ sealed interface Gate {
      */
     @SerialName("Gate.MayPayX")
     @Serializable
-    data class MayPayX(val additionalManaCost: ManaCost = ManaCost.ZERO) : Gate {
+    data class MayPayX(
+        val additionalManaCost: ManaCost = ManaCost.ZERO,
+        /** Gather each player's optional X payment before running any of the outcomes. */
+        val eachPlayer: Boolean = false
+    ) : Gate {
         override fun applyTextReplacement(replacer: TextReplacer): Gate = this
     }
 

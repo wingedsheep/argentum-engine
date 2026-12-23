@@ -269,6 +269,8 @@ export const counterManaClass: Record<string, string> = {
   WAGE: 'counter-gold',
   EYEBALL: 'counter-skull',
   BRIBERY: 'counter-charge',
+  SHELL: 'counter-shield',
+  MINING: 'counter-charge',
   CURRENCY: 'counter-gold',
   POLYP: 'counter-flood',
   ORE: 'counter-charge',

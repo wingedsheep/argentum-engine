@@ -114,6 +114,7 @@ data class SelectTargetPipelineContinuation(
     val storeAs: String,
     val storedCollections: Map<String, List<EntityId>> = emptyMap(),
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
+    val damageSources: List<com.wingedsheep.engine.handlers.effects.combat.ChosenDamageSource> = emptyList(),
 ) : AnswerContinuation
 
 /**

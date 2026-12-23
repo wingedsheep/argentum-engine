@@ -135,7 +135,7 @@ class TriggerAbilityResolver(
             TRIGGERED_KEYWORDS.any { keyword.startsWith(it) }
         }
         val flankingAbilities =
-            if (hasTriggeredKeyword) getFlankingTriggeredAbilities(entityId, state) else emptyList()
+            if (hasTriggeredKeyword) getFlankingTriggeredAbilities(entityId, cardDefinitionId, state, ownAbilities) else emptyList()
 
         val ringBearerAbilities =
             if (container?.has<RingBearerComponent>() == true) getRingBearerAbilities(entityId, state) else emptyList()
@@ -683,12 +683,22 @@ class TriggerAbilityResolver(
      * grants flanking. The trigger's own "becomes blocked by a creature without flanking" filter
      * excludes flanking blockers (CR 702.25c).
      */
-    private fun getFlankingTriggeredAbilities(entityId: EntityId, state: GameState): List<TriggeredAbility> =
-        if (state.projectedState.hasKeyword(entityId, com.wingedsheep.sdk.core.Keyword.FLANKING)) {
-            listOf(com.wingedsheep.sdk.scripting.Flanking.blockedByNonFlankerTrigger)
-        } else {
-            emptyList()
+    private fun getFlankingTriggeredAbilities(
+        entityId: EntityId,
+        cardDefinitionId: String,
+        state: GameState,
+        ownAbilities: Boolean
+    ): List<TriggeredAbility> {
+        val keyword = com.wingedsheep.sdk.core.Keyword.FLANKING
+        val projected = state.projectedState
+        if (!projected.hasKeyword(entityId, keyword)) return emptyList()
+        val printed = if (ownAbilities && cardRegistry.getCard(cardDefinitionId)?.keywords?.contains(keyword) == true) 1 else 0
+        val grants = projected.keywordGrantCount(entityId, keyword.name)
+        val trigger = com.wingedsheep.sdk.scripting.Flanking.blockedByNonFlankerTrigger
+        return List(maxOf(printed + grants, 1)) { index ->
+            if (index == 0) trigger else trigger.copy(id = com.wingedsheep.sdk.scripting.AbilityId("flanking-$index"))
         }
+    }
 
     /**
      * Vanishing N (CR 702.63) as two keyword-derived triggered abilities: the upkeep countdown

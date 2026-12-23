@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.handlers.effects.combat.chosenDamageReference
 import com.wingedsheep.engine.mechanics.layers.Layer
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
@@ -45,9 +46,13 @@ class AmplifyDamageThisTurnExecutor(
         // X may be 0 — installing a ×1 +0 shield is a harmless no-op, but skip it to avoid clutter.
         if (bonus == 0 && effect.multiplier <= 1) return EffectResult.success(state)
 
+        val nextInstance = effect.nextInstanceOf?.let { target ->
+            val id = context.resolveTarget(target, state) ?: return EffectResult.success(state)
+            context.chosenDamageReference(target, id) ?: state.objectRef(id) ?: return EffectResult.success(state)
+        }
         val newState = state.addFloatingEffect(
             layer = Layer.ABILITY,
-            modification = SerializableModification.AmplifyDamage(bonus, effect.appliesTo, effect.multiplier),
+            modification = SerializableModification.AmplifyDamage(bonus, effect.appliesTo, effect.multiplier, nextInstance),
             // affectedEntities is unused for this read-at-damage-time modification; the controller
             // (ActiveFloatingEffect.controllerId, set from context.controllerId) is what scopes it.
             affectedEntities = setOf(context.controllerId),

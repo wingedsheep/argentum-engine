@@ -1,6 +1,8 @@
 package com.wingedsheep.engine.handlers.effects.library
 
 import com.wingedsheep.engine.core.EffectResult
+import com.wingedsheep.engine.mechanics.mana.LandManaColorInspector
+import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -23,7 +25,8 @@ import kotlin.reflect.KClass
  * one. A purely automatic filter with no player choice.
  */
 class FilterCollectionExecutor(
-    private val predicateEvaluator: PredicateEvaluator
+    private val predicateEvaluator: PredicateEvaluator,
+    private val cardRegistry: CardRegistry? = null
 ) : EffectExecutor<FilterCollectionEffect> {
     private val amountEvaluator = predicateEvaluator.amounts
 
@@ -41,6 +44,7 @@ class FilterCollectionExecutor(
         val predicateContext = PredicateContext.fromEffectContext(context)
         val unknown = context.pipeline.storedCollections[EffectDiscardDestinations.UNDEFINED + ":" + effect.from].orEmpty().toSet()
         val readsCharacteristics = when (effect.collectionFilter) {
+            is CollectionFilter.SharesManaTypeWith,
             is CollectionFilter.SharesSubtypeWithSacrificed, is CollectionFilter.GreatestPower,
             is CollectionFilter.LeastToughness, is CollectionFilter.GreatestManaValue -> true
             else -> false
@@ -117,6 +121,22 @@ class FilterCollectionExecutor(
             }
 
             is CollectionFilter.LastAdded -> cards.takeLast(1)
+            is CollectionFilter.SharesManaTypeWith -> {
+                val registry = checkNotNull(cardRegistry)
+                val land = TargetResolutionUtils.resolveEntity(filter.land, context, state) ?: return emptyList()
+                // Compare every ability, not just the mana actually made. Colorless is a type too.
+                fun colors(id: EntityId) = LandManaColorInspector.colorsLandCouldProduce(
+                    state, projected, id, registry, predicateEvaluator
+                )
+                fun colorless(id: EntityId) = LandManaColorInspector.landCouldProduceColorless(
+                    state, projected, id, registry, predicateEvaluator
+                )
+                val types = colors(land)
+                val producesColorless = colorless(land)
+                cards.filter { id ->
+                    (producesColorless && colorless(id)) || (types.isNotEmpty() && colors(id).any { it in types })
+                }
+            }
         }
     }
 }

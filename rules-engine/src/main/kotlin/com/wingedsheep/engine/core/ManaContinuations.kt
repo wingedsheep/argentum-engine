@@ -167,6 +167,10 @@ data class MayPayXContinuation(
     val otherwise: Effect? = null,
     val maxX: Int? = null,
     val decisionContext: DecisionContext? = null,
+    /** Non-null for a shared offer. No player gets the payoff before the last payment. */
+    val remainingPayers: List<EntityId>? = null,
+    val payments: List<ForEachItem.OfPlayer> = emptyList(),
+    val paymentPrompt: String? = null,
     val effectContext: EffectContext
 ) : AnswerContinuation
 

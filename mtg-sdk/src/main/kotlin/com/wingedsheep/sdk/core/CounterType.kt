@@ -1024,6 +1024,10 @@ value class CounterType(val name: String) {
         /** Corrosion compares the number of rust counters with each artifact's mana value. */
         val RUST = CounterType("RUST")
 
+        /** Weatherlight counters for Roc Hatchling and Gemstone Mine. */
+        val SHELL = CounterType("SHELL")
+        val MINING = CounterType("MINING")
+
         /** Homelands counters spent by Trade Caravan, Coral Reef, Orcish Mine and Serrated Arrows. */
         val CURRENCY = CounterType("CURRENCY")
         val POLYP = CounterType("POLYP")
@@ -1284,6 +1288,8 @@ value class CounterType(val name: String) {
             PREY,
             DEATH,
             RUST,
+            SHELL,
+            MINING,
             CURRENCY,
             POLYP,
             ORE,

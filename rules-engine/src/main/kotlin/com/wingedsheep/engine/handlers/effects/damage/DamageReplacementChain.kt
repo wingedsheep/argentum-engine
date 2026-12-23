@@ -634,7 +634,18 @@ object DamageReplacementChain {
             when (mod) {
                 is SerializableModification.AmplifyDamage -> if (matches(mod.appliesTo, floating.sourceId ?: floating.controllerId, floating.controllerId)) {
                     val next = mod.apply(d.amount)
-                    if (mod.multiplier == 1) amount("add ${mod.bonus} damage ($next)", next, "add")
+                    if (mod.nextInstanceOf != null) {
+                        if (mod.nextInstanceOf != (d.sourceRef ?: d.sourceId?.let(state::objectRef))) continue
+                        // One simultaneous damage event can hit several recipients. Spend the
+                        // replacement once and change every matching part of that event.
+                        out += Candidate(key, "$hostName — multiply damage ($next)", floating.sourceId,
+                            batch = Batch(key) { incoming ->
+                                BatchStep(Step(replace(floating, null), emptyList()),
+                                    incoming.map { listOf(it.copy(amount = mod.apply(it.amount))) })
+                            }) {
+                            Step(replace(floating, null), listOf(d.copy(amount = next)))
+                        }
+                    } else if (mod.multiplier == 1) amount("add ${mod.bonus} damage ($next)", next, "add")
                     else amount("${if (mod.multiplier == 2) "double" else "multiply"} damage ($next)", next, "multiply")
                 }
                 is SerializableModification.DoubleDamageToPlayer -> if (d.targetId == mod.playerId || projected.getController(d.targetId) == mod.playerId) {
@@ -726,6 +737,7 @@ object DamageReplacementChain {
                     }
                 }
                 is SerializableModification.PreventNextDamageFromSourceShield -> if (d.sourceId != null &&
+                    (mod.chosenSourceRef == null || mod.chosenSourceRef == (d.sourceRef ?: state.objectRef(d.sourceId))) &&
                     (!mod.combatOnly || d.isCombatDamage) && (!mod.playersOnly || d.targetId in state.turnOrder) &&
                     (floating.effect.affectedEntities.isEmpty() || targetMatches) &&
                     (d.sourceId == mod.damageSourceId || originOf(state, d.sourceId) == mod.damageSourceId)) {
