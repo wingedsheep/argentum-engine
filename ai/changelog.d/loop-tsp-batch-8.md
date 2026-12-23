@@ -1,0 +1,2 @@
+- #5367 The AI no longer drafts a creature that exiles itself (Norin the Wary) as removal, and values cards every player draws (Wheel of Fate) at a fraction of cards only it draws.
+- #5367 The AI reads a drain (Urborg Syphon-Mage) as damage to the opponent as well as life gain.

@@ -41,7 +41,7 @@ val Eureka = card("Eureka") {
     spell {
         var putThisRound: CollectionSlot? = null
         val round = Effects.Pipeline {
-            val put = collectFrom(Player.EachStartingWithYou) {
+            putThisRound = collectFrom(Player.EachStartingWithYou) {
                 val permanents = gather(CardSource.FromZone(Zone.HAND, Player.You, GameObjectFilter.Permanent))
                 val chosen = chooseUpTo(
                     1,
@@ -50,9 +50,9 @@ val Eureka = card("Eureka") {
                     prompt = "You may put a permanent card from your hand onto the battlefield"
                 )
                 move(chosen, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
-                chosen
+                // An Aura with nothing to enchant stays in hand, so it doesn't keep the process going.
+                filter(chosen, GameObjectFilter.Any.onBattlefield())
             }
-            putThisRound = put
         }
         effect = Effects.RepeatWhile(
             body = round,
