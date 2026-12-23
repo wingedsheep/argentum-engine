@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 840" width="600" height="840">
+  <title>Kelp · Blue token creature · 0/1</title>
+  <defs>
+    <radialGradient id="sky" cy=".37" r=".68">
+      <stop stop-color="#8be8fc"/><stop offset=".57" stop-color="#135285"/><stop offset="1" stop-color="#081937"/>
+    </radialGradient>
+    <linearGradient id="metal" x2=".86" y2=".7">
+      <stop stop-color="#8be8fc"/><stop offset=".42" stop-color="#135285"/><stop offset="1" stop-color="#081937"/>
+    </linearGradient>
+    <clipPath id="art"><rect x="38" y="103" width="524" height="542" rx="9"/></clipPath>
+  </defs>
+  <rect width="600" height="840" rx="32" fill="#111217"/>
+  <rect x="21" y="21" width="558" height="798" rx="18" fill="#135285" stroke="#8be8fc" stroke-width="3"/>
+  <rect x="34" y="34" width="532" height="772" rx="12" fill="#081937"/>
+  <g clip-path="url(#art)" stroke="#8be8fc" fill="#081937" stroke-width="3" stroke-linejoin="round">
+    <path fill="url(#sky)" d="M35 100H570V656H35Z"/>
+    <circle cx="308" cy="304" r="156" fill="#8be8fc" opacity=".48"/>
+    <path opacity=".45" d="M0 394L95 299L156 375L235 275L358 431L466 260L516 338L600 247V680H0Z"/>
+    <path stroke="none" d="M0 480L76 398L262 499L354 416L445 437L553 368L610 399V653H0Z"/>
+    <path fill="url(#metal)" d="M0 531Q270 479 600 539V660H0Z"/>
+    <path fill="none" opacity=".47" d="M4 565Q320 520 586 568M59 608L240 596M250 622L539 590"/>
+    <path d="M32 130Q245 193 598 120M15 169Q235 207 532 162M0 213Q245 192 658 226" fill="none" opacity=".6"/>
+    <path d="M47 100L120 636L276 564L197 107M283 95L342 482L499 114" fill="#8be8fc" stroke="none" opacity=".17"/>
+    <g transform="translate(55 640) scale(0.78 0.7)" fill="url(#metal)">
+    <path d="M0 15Q49 -96 -8 -205Q-78 -302 31 -452Q-8 -295 39 -214Q99 -82 14 15Z"/>
+    <path d="M21 -65Q-43 -74 -58 -190Q-12 -171 21 -65M2 -189Q95 -226 91 -329Q15 -283 2 -189M-26 -271Q-83 -299 -77 -397Q-25 -371 -26 -271Z"/>
+    </g>
+    <g transform="translate(121 640) scale(-0.78 0.98)" fill="url(#metal)">
+    <path d="M0 15Q49 -96 -8 -205Q-78 -302 31 -452Q-8 -295 39 -214Q99 -82 14 15Z"/>
+    <path d="M21 -65Q-43 -74 -58 -190Q-12 -171 21 -65M2 -189Q95 -226 91 -329Q15 -283 2 -189M-26 -271Q-83 -299 -77 -397Q-25 -371 -26 -271Z"/>
+    </g>
+    <g transform="translate(187 640) scale(0.78 0.79)" fill="url(#metal)">
+    <path d="M0 15Q49 -96 -8 -205Q-78 -302 31 -452Q-8 -295 39 -214Q99 -82 14 15Z"/>
+    <path d="M21 -65Q-43 -74 -58 -190Q-12 -171 21 -65M2 -189Q95 -226 91 -329Q15 -283 2 -189M-26 -271Q-83 -299 -77 -397Q-25 -371 -26 -271Z"/>
+    </g>
+    <g transform="translate(253 640) scale(-0.78 1)" fill="url(#metal)">
+    <path d="M0 15Q49 -96 -8 -205Q-78 -302 31 -452Q-8 -295 39 -214Q99 -82 14 15Z"/>
+    <path d="M21 -65Q-43 -74 -58 -190Q-12 -171 21 -65M2 -189Q95 -226 91 -329Q15 -283 2 -189M-26 -271Q-83 -299 -77 -397Q-25 -371 -26 -271Z"/>
+    </g>
+    <g transform="translate(319 640) scale(0.78 0.89)" fill="url(#metal)">
+    <path d="M0 15Q49 -96 -8 -205Q-78 -302 31 -452Q-8 -295 39 -214Q99 -82 14 15Z"/>
+    <path d="M21 -65Q-43 -74 -58 -190Q-12 -171 21 -65M2 -189Q95 -226 91 -329Q15 -283 2 -189M-26 -271Q-83 -299 -77 -397Q-25 -371 -26 -271Z"/>
+    </g>
+    <g transform="translate(385 640) scale(-0.78 0.68)" fill="url(#metal)">
+    <path d="M0 15Q49 -96 -8 -205Q-78 -302 31 -452Q-8 -295 39 -214Q99 -82 14 15Z"/>
+    <path d="M21 -65Q-43 -74 -58 -190Q-12 -171 21 -65M2 -189Q95 -226 91 -329Q15 -283 2 -189M-26 -271Q-83 -299 -77 -397Q-25 -371 -26 -271Z"/>
+    </g>
+    <g transform="translate(451 640) scale(0.78 0.87)" fill="url(#metal)">
+    <path d="M0 15Q49 -96 -8 -205Q-78 -302 31 -452Q-8 -295 39 -214Q99 -82 14 15Z"/>
+    <path d="M21 -65Q-43 -74 -58 -190Q-12 -171 21 -65M2 -189Q95 -226 91 -329Q15 -283 2 -189M-26 -271Q-83 -299 -77 -397Q-25 -371 -26 -271Z"/>
+    </g>
+    <g transform="translate(517 640) scale(-0.78 0.6)" fill="url(#metal)">
+    <path d="M0 15Q49 -96 -8 -205Q-78 -302 31 -452Q-8 -295 39 -214Q99 -82 14 15Z"/>
+    <path d="M21 -65Q-43 -74 -58 -190Q-12 -171 21 -65M2 -189Q95 -226 91 -329Q15 -283 2 -189M-26 -271Q-83 -299 -77 -397Q-25 -371 -26 -271Z"/>
+    </g><circle cx="61" cy="130" r="4" fill="none"/><circle cx="98" cy="172" r="5" fill="none"/><circle cx="135" cy="298" r="6" fill="none"/><circle cx="172" cy="172" r="7" fill="none"/><circle cx="209" cy="130" r="8" fill="none"/><circle cx="246" cy="172" r="9" fill="none"/><circle cx="283" cy="298" r="10" fill="none"/><circle cx="320" cy="172" r="11" fill="none"/><circle cx="357" cy="130" r="4" fill="none"/><circle cx="394" cy="172" r="5" fill="none"/><circle cx="431" cy="298" r="6" fill="none"/><circle cx="468" cy="172" r="7" fill="none"/><circle cx="505" cy="130" r="8" fill="none"/>
+  </g>
+  <g fill="#8be8fc" font-family="serif">
+    <text x="54" y="81" font-size="40" font-weight="bold">Kelp</text>
+    <text x="55" y="693" font-size="26" letter-spacing="2">TOKEN CREATURE</text>
+    <text x="55" y="760" font-size="21">Plant Wall · Defender</text>
+    <path stroke="#8be8fc" d="M50 710H550"/>
+    <text x="535" y="769" font-size="44" text-anchor="end" font-weight="bold">0/1</text>
+  </g>
+</svg>
