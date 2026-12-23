@@ -65,6 +65,7 @@ class CathedralMembraneScenarioTest : FunSpec({
         driver.declareAttackers(you, listOf(courser), opponent).outcome shouldBe Outcome.Done
         driver.passPriorityUntil(Step.DECLARE_BLOCKERS)
         driver.declareBlockers(opponent, mapOf(membrane to listOf(courser))).outcome shouldBe Outcome.Done
+        driver.passPriority(you)
         // The attacker has passed; the defender kills its own wall with a Bolt.
         driver.state.priorityPlayerId shouldBe opponent
 

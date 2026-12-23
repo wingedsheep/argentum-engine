@@ -72,11 +72,7 @@ class CombatContinuationResumer(
 
     private fun finishPileDeclaration(result: ExecutionResult): ExecutionResult {
         if (result.error != null || result.pendingDecision != null) return result
-        val next = CombatDefenders.defendingPlayersInApnapOrder(result.state).firstOrNull {
-            result.state.getEntity(it)?.has<com.wingedsheep.engine.state.components.combat.BlockersDeclaredThisCombatComponent>() != true
-        }
-        val priorityPlayer = next ?: result.state.activePlayerId ?: return result
-        return ExecutionResult.success(result.state.withPriority(priorityPlayer), result.events)
+        return ExecutionResult.success(CombatDefenders.handOnAfterBlockDeclaration(result.state), result.events)
     }
 
     /**

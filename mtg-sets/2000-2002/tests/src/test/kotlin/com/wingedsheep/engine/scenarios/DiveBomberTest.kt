@@ -61,10 +61,7 @@ class DiveBomberTest : FunSpec({
         // Opponent blocks with Grizzly Bears
         driver.declareBlockers(opponent, mapOf(blocker to listOf(ourAttacker)))
 
-        // After declaring blockers, defending player (opponent) still has priority — pass it
-        driver.passPriority(opponent)
-
-        // Now active player has priority — activate Dive Bomber on the blocker
+        // After blockers are declared the active player has priority — activate Dive Bomber on the blocker
         val result = driver.submit(
             ActivateAbility(
                 playerId = activePlayer,

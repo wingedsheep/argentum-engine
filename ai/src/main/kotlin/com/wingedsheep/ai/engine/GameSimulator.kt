@@ -25,10 +25,10 @@ class GameSimulator(
      * Carry a simulation past the empty stack to the end of the combat damage step, when blockers
      * are already declared.
      *
-     * A quiet state is "the stack is empty", which inside combat is *before damage*. Three puzzles
-     * fail on exactly that gap — `instants-05` (Fog), `activate-05` (firebreathing) and their
-     * relatives all pay mana now for something that only materialises when damage is dealt, so the
-     * post-simulation board is strictly worse than passing and the AI passes. Phase 7 answers this
+     * A quiet state is "the stack is empty", which inside combat is *before damage*. Fog and
+     * firebreathing (`instants-05`, `activate-05`) and their relatives all pay mana now for
+     * something that only materialises when damage is dealt, so whenever passing is scored on the
+     * same side of the damage, the post-simulation board can look strictly worse than passing. Phase 7 answers this
      * with full playouts; this answers only the case where the answer is already determined, which
      * is why it costs one step rather than two turns.
      *

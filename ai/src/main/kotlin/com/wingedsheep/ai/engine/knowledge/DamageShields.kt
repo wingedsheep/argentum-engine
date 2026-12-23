@@ -1,8 +1,10 @@
 package com.wingedsheep.ai.engine.knowledge
 
+import com.wingedsheep.sdk.scripting.CounterRemovalAmount
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.PreventDamage
+import com.wingedsheep.sdk.scripting.PreventDamageByRemovingCounter
 import com.wingedsheep.sdk.scripting.RedirectDamage
 import com.wingedsheep.sdk.scripting.ReplaceDamageWith
 import com.wingedsheep.sdk.scripting.ReplacementEffect
@@ -64,8 +66,19 @@ internal object DamageShields {
      * the draft heuristic prices it: [SELF_COMBAT_SHIELD_VALUE] against combat damage only,
      * [SELF_SHIELD_VALUE] against all damage, 0 when it isn't such a shield. A partial, gated or
      * source-limited prevention is not.
+     *
+     * One that spends a single counter per damage event — "prevent that damage. Remove a +1/+1
+     * counter from this creature" (Phantom Wurm) — is the same shield with a clock on it,
+     * [COUNTER_SHIELD_VALUE]. One that spends as many counters as the damage (Magma Pummeler) is
+     * only the toughness those counters already give.
      */
     fun selfShieldValue(replacement: ReplacementEffect): Double {
+        if (replacement is PreventDamageByRemovingCounter) {
+            val event = replacement.appliesTo as? EventPattern.DamageEvent ?: return 0.0
+            val everyDamage = event.recipient == Recipient.Self && event.source == GameObjectFilter.Any &&
+                event.amount == AmountFilter.Any && event.damageType is DamageType.Any
+            return if (everyDamage && replacement.removalAmount == CounterRemovalAmount.One) COUNTER_SHIELD_VALUE else 0.0
+        }
         val prevent = replacement as? PreventDamage ?: return 0.0
         if (prevent.amount != null || prevent.half || prevent.allBut != null || prevent.restrictions.isNotEmpty()) return 0.0
         val event = prevent.appliesTo as? EventPattern.DamageEvent ?: return 0.0
@@ -88,6 +101,9 @@ internal object DamageShields {
 
     /** Never dies in combat and kills what it blocks over time — about a strong keyword's worth. */
     private const val SELF_COMBAT_SHIELD_VALUE = 0.6
+
+    /** Survives several fights, shrinking each time. */
+    private const val COUNTER_SHIELD_VALUE = 0.5
 
     /** Also proof against burn: only destroy/exile effects and -X/-X answer it. */
     private const val SELF_SHIELD_VALUE = 0.8

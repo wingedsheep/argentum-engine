@@ -1793,10 +1793,11 @@ object TargetPolarityAnalyzer {
             is CreateTokenEffect -> leaf.controller?.takeIf { it.isSlot() }?.let { slotOf(it, requirements) }
             // A card put onto the battlefield under a target player's control is the same body on
             // their side: "Target opponent may choose one of the exiled cards and put it onto the
-            // battlefield under their control" (Dubious Challenge).
+            // battlefield under their control" (Dubious Challenge), "search your library for a Forest
+            // card, put it onto the battlefield tapped under target player's control" (Yavimaya Dryad).
             is MoveCollectionEffect -> (leaf.destination as? CardDestination.ToZone)
                 ?.takeIf { it.zone == Zone.BATTLEFIELD }
-                ?.player?.takeIf { it is Player.BoundVariable || it is Player.ContextPlayer }
+                ?.player?.takeIf { it is Player.BoundVariable || it is Player.ContextPlayer || it == Player.TargetPlayer }
                 ?.let { playerSlotOf(it, requirements) }
             else -> null
         } ?: return null

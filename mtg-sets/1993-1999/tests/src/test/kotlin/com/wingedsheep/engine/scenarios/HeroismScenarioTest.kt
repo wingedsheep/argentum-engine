@@ -47,6 +47,7 @@ class HeroismScenarioTest : FunSpec({
         driver.declareAttackers(alice, listOf(attacker), bob)
         driver.passPriorityUntil(Step.DECLARE_BLOCKERS)
         driver.declareNoBlockers(bob)
+        driver.passPriority(alice) // the active player passes first (CR 509.2)
 
         driver.submitSuccess(
             ActivateAbility(
@@ -85,6 +86,7 @@ class HeroismScenarioTest : FunSpec({
         driver.declareAttackers(alice, listOf(attacker), bob)
         driver.passPriorityUntil(Step.DECLARE_BLOCKERS)
         driver.declareNoBlockers(bob)
+        driver.passPriority(alice) // the active player passes first (CR 509.2)
 
         driver.submitSuccess(
             ActivateAbility(

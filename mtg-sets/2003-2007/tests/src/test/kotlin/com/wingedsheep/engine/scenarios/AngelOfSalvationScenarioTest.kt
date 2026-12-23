@@ -34,6 +34,7 @@ class AngelOfSalvationScenarioTest : ScenarioTestBase() {
         game.declareAttackers(mapOf("Hill Giant" to 1, "Craw Wurm" to 1)).error shouldBe null
         game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
         game.declareBlockers(mapOf("Grizzly Bears" to listOf("Hill Giant"))).error shouldBe null
+        game.passPriority() // the active player passes first (CR 509.2)
         game.castSpell(1, "Angel of Salvation").error shouldBe null
         game.resolveStack()
         return game

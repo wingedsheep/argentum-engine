@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.scripting.effects.IterationSpace
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.ai.draftsim.DraftsimData
 import com.wingedsheep.ai.engine.knowledge.ChosenBody
+import com.wingedsheep.ai.engine.knowledge.EntryCounters
 import com.wingedsheep.ai.engine.knowledge.AmountSign
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.DamageAmplifiers
@@ -351,8 +352,9 @@ object LimitedCardRater {
     } ?: when {
         card.typeLine.isCreature -> {
             val chosen = ChosenBody.of(card)
-            val p = chosen?.power ?: card.creatureStats?.basePower
-            val t = chosen?.toughness ?: card.creatureStats?.baseToughness
+            val (addedPower, addedToughness) = EntryCounters.statChange(card)
+            val p = chosen?.power ?: card.creatureStats?.basePower?.plus(addedPower)
+            val t = chosen?.toughness ?: card.creatureStats?.baseToughness?.plus(addedToughness)
             if (p == null || t == null) "creature with variable stats"
             else "creature, ${p + t} stats for ${card.cmc.coerceAtLeast(1)} mana"
         }
@@ -419,7 +421,9 @@ object LimitedCardRater {
             if (toughness <= 0 && card.script.replacementEffects.isEmpty() && card.script.staticAbilities.isEmpty()) {
                 return DIES_AS_IT_ENTERS_BASE
             }
-            return statEfficiencyRating(power, toughness, card.cmc)
+            // "Enters with four +1/+1 counters" (Phantom Wurm's 2/0) is a 6/4 body.
+            val (addedPower, addedToughness) = EntryCounters.statChange(card)
+            return statEfficiencyRating(power + addedPower, toughness + addedToughness, card.cmc)
         }
 
         // A planeswalker is a repeatable engine that has to be attacked to be answered — in limited
@@ -670,7 +674,8 @@ object LimitedCardRater {
         LossShields.reads(replacement) -> LOSS_SHIELD_VALUE
         // Future creatures only, so discount the immediate benefit of a team-wide anthem.
         CardIntentAnalyzer.growsAllEntrants(replacement) -> TAG_VALUE.getValue(IntentTag.ANTHEM) * 0.5
-        // A creature's "prevent all damage that would be dealt to this creature" (Gloom Surgeon).
+        // A creature's "prevent all damage that would be dealt to this creature" (Gloom Surgeon), or
+        // the same at a counter each time (Phantom Wurm).
         DamageShields.selfShieldValue(replacement) > 0.0 -> DamageShields.selfShieldValue(replacement)
         // "If an effect causes you to discard a card, you may put it on top of your library
         // instead" (Library of Leng, Nephalia Academy): undoes discard spells, which are rare.

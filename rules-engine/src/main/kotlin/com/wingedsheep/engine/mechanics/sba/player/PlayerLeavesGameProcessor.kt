@@ -13,6 +13,8 @@ import com.wingedsheep.engine.mechanics.initiative.InitiativeService
 import com.wingedsheep.engine.mechanics.monarch.MonarchService
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.isResolving
+import com.wingedsheep.engine.mechanics.combat.CombatDeclarationControl
+import com.wingedsheep.engine.mechanics.combat.CombatDefenders
 import com.wingedsheep.engine.mechanics.combat.CombatRemovalHelper
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.combat.BlockedComponent
@@ -24,6 +26,7 @@ import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComp
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.effects.CombatDeclaration
 
 /**
  * Applies the "leaving the game" processing for a player who has lost (CR 800.4a–c).
@@ -38,7 +41,8 @@ import com.wingedsheep.sdk.scripting.Duration
  * - **CR 800.4a (stack)** — the leaver's stack objects not represented by cards (their
  *   triggered/activated abilities) cease to exist.
  * - **CR 800.4a (priority)** — if the leaver held priority, it passes to the next player
- *   still in the game (the redirect lives in [GameState.withPriority]).
+ *   still in the game (the redirect lives in [GameState.withPriority]). While blockers are being
+ *   declared it goes to the next defending player who owes blocks, else to the active player.
  *
  * The leaver's *player entity* itself is kept (marked [PlayerLostComponent] +
  * [PlayerLeftGameComponent]) so it remains in [GameState.turnOrder] for history and the
@@ -176,6 +180,16 @@ object PlayerLeavesGameProcessor {
             s.getEntity(priorityHolder)?.has<PlayerLostComponent>() == true
         ) {
             s = s.withPriority(priorityHolder)
+        }
+        //    While defenders still owe blocks the baton marks who declares next, not a priority
+        //    window: whether the leaver owed them or left while another defender did (abandoning
+        //    a trigger's choice, say), the round moves on to the next defender who owes blocks, or
+        //    to the active player (CR 802.4, 509.2).
+        if (listOfNotNull(leaver, state.priorityPlayerId).any {
+                CombatDeclarationControl.owedDeclaration(state, it) == CombatDeclaration.BLOCKERS
+            }
+        ) {
+            s = CombatDefenders.handOnAfterBlockDeclaration(s)
         }
 
         // 8. Mark the leave processing done so the SBA loop never re-applies it.

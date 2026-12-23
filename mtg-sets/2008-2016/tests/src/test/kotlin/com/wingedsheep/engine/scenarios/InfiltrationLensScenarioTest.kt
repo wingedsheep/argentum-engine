@@ -41,7 +41,6 @@ class InfiltrationLensScenarioTest : ScenarioTestBase() {
                 game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
                 val before = game.handSize(1)
                 game.declareBlockers(mapOf("Wind Drake" to listOf("Hill Giant"), "Grizzly Bears" to listOf("Hill Giant"))).error shouldBe null
-                if (game.state.pendingDecision == null) game.passPriority()
                 val order = game.state.pendingDecision
                 if (order is OrderObjectsDecision) {
                     game.execute(SubmitDecision(order.playerId, OrderedResponse(order.id, order.objects))).error shouldBe null

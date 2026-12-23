@@ -39,6 +39,7 @@ class WillOfTheAllHunterScenarioTest : ScenarioTestBase() {
         game.declareAttackers(mapOf("Grizzly Bears" to 2)).error shouldBe null
         game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
         game.declareBlockers(mapOf("Hill Giant" to listOf("Grizzly Bears"))).error shouldBe null
+        game.passPriority() // the active player passes first (CR 509.2)
         return game
     }
 

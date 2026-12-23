@@ -54,6 +54,7 @@ class DividedPreventionShieldAiTest : ScenarioTestBase() {
         game.declareAttackers(attackers.associateWith { 1 }).error shouldBe null
         game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
         game.declareBlockers(mapOf("Grizzly Bears" to listOf(blocked))).error shouldBe null
+        game.passPriority() // the active player passes first (CR 509.2)
         game.castSpell(1, "Angel of Salvation").error shouldBe null
         game.resolveStack()
         return game

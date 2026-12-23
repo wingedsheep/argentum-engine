@@ -30,7 +30,7 @@ class GazeOfTheGorgonScenarioTest : FunSpec({
     }
 
     fun GameTestDriver.castGaze(caster: EntityId, target: EntityId) {
-        // After blocks the defending player may hold priority; hand it to the caster.
+        // The active player has priority first after blocks (CR 509.2); hand it to the caster.
         state.priorityPlayerId?.let { holder -> if (holder != caster) passPriority(holder) }
         val gaze = putCardInHand(caster, "Gaze of the Gorgon")
         giveMana(caster, Color.BLACK, 1)

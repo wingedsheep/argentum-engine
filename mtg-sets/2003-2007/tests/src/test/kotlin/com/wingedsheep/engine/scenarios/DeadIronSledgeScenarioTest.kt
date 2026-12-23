@@ -83,7 +83,6 @@ class DeadIronSledgeScenarioTest : ScenarioTestBase() {
 
                 // Put the trigger on the stack and resolve it, still in declare-blockers —
                 // before combat damage could account for either death.
-                game.passPriority()
                 game.resolveStack()
 
                 withClue("Both the equipped creature and the blocker are destroyed") {
@@ -113,8 +112,6 @@ class DeadIronSledgeScenarioTest : ScenarioTestBase() {
                 game.declareAttackers(mapOf("Grizzly Bears" to 1)).error shouldBe null
                 game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
                 game.declareBlockers(mapOf("Hill Giant" to listOf("Grizzly Bears"))).error shouldBe null
-
-                game.passPriority()
                 game.resolveStack()
 
                 withClue("Blocking triggers the Sledge just as becoming blocked does") {
@@ -139,8 +136,6 @@ class DeadIronSledgeScenarioTest : ScenarioTestBase() {
                 game.declareAttackers(mapOf("Hill Giant" to 2)).error shouldBe null
                 game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
                 game.declareBlockers(mapOf("Wind Drake" to listOf("Hill Giant"))).error shouldBe null
-
-                game.passPriority()
                 game.resolveStack()
 
                 withClue("No creature is equipped, so both survive the block") {
@@ -176,7 +171,6 @@ class DeadIronSledgeScenarioTest : ScenarioTestBase() {
                     it.castSpell(1, "Turn to Frog", it.findPermanent("Hill Giant")!!).error shouldBe null
                     it.resolveStack()
                 }
-                game.passPriority()
                 game.resolveStack()
                 game.isOnBattlefield("Hill Giant") shouldBe false
                 game.isOnBattlefield("Wind Drake") shouldBe false
@@ -184,7 +178,6 @@ class DeadIronSledgeScenarioTest : ScenarioTestBase() {
 
             test("moving the Sledge in response doesn't change which creatures are destroyed") {
                 val game = blockedWhileEquipped(moveSledge.name, islands = 0)
-                game.passPriority()
                 game.state.stack.size shouldBe 1
                 val bears = game.findPermanent("Grizzly Bears")!!
                 game.castSpell(1, moveSledge.name, bears).error shouldBe null

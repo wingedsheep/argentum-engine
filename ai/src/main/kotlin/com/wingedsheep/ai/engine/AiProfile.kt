@@ -1763,12 +1763,12 @@ data class AiProfile(
          * The two targeted fixes for the suite's remaining failures, without rollouts:
          * the combat-damage horizon and the concave hand curve, on top of what already ships.
          *
-         * Between them they aim at four of `PuzzleSuiteTest.KNOWN_FAILURES` — `instants-05` and
-         * `activate-05` from the horizon, `sequencing-02` and `noncreature-02` from the curve —
-         * and they cost essentially nothing: one extra step of simulation inside combat, and a
-         * different constant. That makes this the control that says whether
-         * [PRODUCTION_CANDIDATE]'s rollouts are still paying for themselves once the cheap fixes
-         * are in, rather than being credited for what a constant would have bought.
+         * Between them they aimed at four of `PuzzleSuiteTest.KNOWN_FAILURES` — `instants-05` and
+         * `activate-05` from the horizon (both have since left that set), `sequencing-02` and
+         * `noncreature-02` from the curve — and they cost essentially nothing: one extra step of
+         * simulation inside combat, and a different constant. That makes this the control that says
+         * whether [PRODUCTION_CANDIDATE]'s rollouts are still paying for themselves once the cheap
+         * fixes are in, rather than being credited for what a constant would have bought.
          */
         val PRODUCTION_TUNED = PRODUCTION.copy(
             id = "production-tuned",

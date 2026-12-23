@@ -1072,10 +1072,10 @@ class TurnManager(
                     return advanceStep(newState.copy(step = Step.DECLARE_BLOCKERS))
                 }
                 // Each defending player declares blockers for the attackers aimed at them,
-                // in APNAP order (CR 509.1 / 101.4). Hand priority to the first defender; as
-                // each declares and passes, the priority round walks to the next defender
-                // (a defending player who hasn't declared can't pass — see PassPriorityHandler),
-                // and the step only advances to combat damage once every defender has declared.
+                // in APNAP order (CR 802.4 / 101.4). Hand the baton to the first defender; each
+                // declaration passes it to the next one, and the last gives the active player
+                // priority (CombatDefenders.handOnAfterBlockDeclaration). A defending player who
+                // hasn't declared can't pass — see PassPriorityHandler.
                 val firstDefender = CombatDefenders
                     .defendingPlayersInApnapOrder(newState).firstOrNull()
                     ?: newState.turnOrder.firstOrNull { it != activePlayer }

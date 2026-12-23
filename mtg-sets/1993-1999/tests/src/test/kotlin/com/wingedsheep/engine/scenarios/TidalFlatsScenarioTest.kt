@@ -50,6 +50,7 @@ class TidalFlatsScenarioTest : FunSpec({
         driver.declareAttackers(alice, listOf(attacker), bob)
         driver.passPriorityUntil(Step.DECLARE_BLOCKERS)
         driver.declareBlockers(bob, mapOf(blocker to listOf(attacker)))
+        driver.passPriority(alice) // the active player passes first (CR 509.2)
 
         driver.giveMana(bob, Color.BLUE, 2)
         driver.submitSuccess(
@@ -80,6 +81,7 @@ class TidalFlatsScenarioTest : FunSpec({
         driver.declareAttackers(alice, listOf(attacker), bob)
         driver.passPriorityUntil(Step.DECLARE_BLOCKERS)
         driver.declareBlockers(bob, mapOf(blocker to listOf(attacker)))
+        driver.passPriority(alice) // the active player passes first (CR 509.2)
 
         driver.giveMana(bob, Color.BLUE, 2)
         driver.submitSuccess(
@@ -115,6 +117,7 @@ class TidalFlatsScenarioTest : FunSpec({
         driver.declareAttackers(alice, listOf(attacker), bob)
         driver.passPriorityUntil(Step.DECLARE_BLOCKERS)
         driver.declareBlockers(bob, mapOf(blocker to listOf(attacker)))
+        driver.passPriority(alice) // the active player passes first (CR 509.2)
 
         driver.giveMana(bob, Color.BLUE, 2)
         driver.submitSuccess(

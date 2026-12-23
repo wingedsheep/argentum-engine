@@ -91,6 +91,7 @@ class IbHalfheartGoblinTacticianScenarioTest : ScenarioTestBase() {
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
             game.declareBlockers(mapOf("Craw Wurm" to listOf("Raging Goblin")))
 
+            game.passPriority() // the active player passes first (CR 509.2)
             // With the trigger on the stack, the defender Bolts the Goblin in response.
             game.castSpell(2, "Lightning Bolt", game.findPermanent("Raging Goblin")!!).outcome shouldBe Outcome.Done
             game.state.stack.size shouldBe 2

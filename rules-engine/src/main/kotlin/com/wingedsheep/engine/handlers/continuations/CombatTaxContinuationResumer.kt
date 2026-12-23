@@ -10,6 +10,7 @@ import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.ManaSourceOption
 import com.wingedsheep.engine.core.ManaSourcesSelectedResponse
+import com.wingedsheep.engine.mechanics.combat.CombatDefenders
 import com.wingedsheep.engine.mechanics.mana.ManaPool
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.LifePaymentPurpose
@@ -246,12 +247,14 @@ class CombatTaxContinuationResumer(
                 state, continuation.blockingPlayer, continuation.blockers,
                 continuation.remainingTaxes, selections)
         }
-        return services.combatManager.blockPhase.commitBlockDeclaration(
-            state = paidState.withPriority(continuation.blockingPlayer),
+        val declared = services.combatManager.blockPhase.commitBlockDeclaration(
+            state = paidState,
             blockingPlayer = continuation.blockingPlayer,
             blockers = continuation.blockers,
             taxEvents = events,
         )
+        if (declared.error != null || declared.pendingDecision != null) return declared
+        return ExecutionResult.success(CombatDefenders.handOnAfterBlockDeclaration(declared.state), declared.events)
     }
 
     private data class TaxPayment(val state: GameState, val events: List<GameEvent>)

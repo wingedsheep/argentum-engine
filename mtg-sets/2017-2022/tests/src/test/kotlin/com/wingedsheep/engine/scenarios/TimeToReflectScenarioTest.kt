@@ -53,7 +53,6 @@ class TimeToReflectScenarioTest : ScenarioTestBase() {
             game.declareAttackers(mapOf("Grizzly Bears" to 2))
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
             game.declareBlockers(mapOf("Scathe Zombies" to listOf("Grizzly Bears")))
-            game.passPriority()
 
             game.castSpell(1, "Time to Reflect", game.findPermanent("Grizzly Bears")!!).error shouldBe null
             game.resolveStack()
@@ -76,7 +75,6 @@ class TimeToReflectScenarioTest : ScenarioTestBase() {
             game.declareAttackers(mapOf("Grizzly Bears" to 2))
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
             game.declareBlockers(mapOf("Hill Giant" to listOf("Grizzly Bears")))
-            game.passPriority()
 
             game.castSpell(1, "Time to Reflect", game.findPermanent("Hill Giant")!!).error shouldNotBe null
         }

@@ -89,9 +89,6 @@ class HedronBladeScenarioTest : ScenarioTestBase() {
             val game = game("Ornithopter")
             game.attackAndBlock("Ornithopter")
             game.state.stack.size shouldBe 1
-            // The defending player holds priority after declaring blocks; pass it back.
-            if (game.state.priorityPlayerId != game.player1Id) game.passPriority()
-            game.state.stack.size shouldBe 1
             game.castSpell(1, "Shatter", game.findPermanent("Hedron Blade")!!).error shouldBe null
             game.resolveStack()
             game.findPermanent("Hedron Blade") shouldBe null

@@ -55,8 +55,6 @@ class ExcruciatorScenarioTest : FunSpec({
                 blockingPiker to listOf(piker)
             )
         )
-        // The defender may hold priority after blockers are declared.
-        if (d.state.priorityPlayerId != attacker) d.passPriority(defender)
 
         d.passPriorityUntil(Step.END)
 

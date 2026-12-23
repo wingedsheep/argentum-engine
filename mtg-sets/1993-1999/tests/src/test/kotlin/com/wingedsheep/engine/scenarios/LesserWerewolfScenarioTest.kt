@@ -47,7 +47,6 @@ class LesserWerewolfScenarioTest : ScenarioTestBase() {
                 game.declareAttackers(mapOf("Lesser Werewolf" to 2)).error shouldBe null
                 game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
                 game.declareBlockers(mapOf("Hill Giant" to listOf("Lesser Werewolf"))).error shouldBe null
-                game.passPriority() // defender passes; attacker gets priority in the same step
 
                 val werewolf = game.findPermanent("Lesser Werewolf")!!
                 val giant = game.findPermanent("Hill Giant")!!
