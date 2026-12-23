@@ -1,18 +1,9 @@
 package com.wingedsheep.mtg.sets.definitions.wth.cards
 
-import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.Step
-import com.wingedsheep.sdk.core.Zone
-import com.wingedsheep.sdk.dsl.Conditions
-import com.wingedsheep.sdk.dsl.Costs
-import com.wingedsheep.sdk.dsl.DynamicAmounts
-import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.cumulativeUpkeepLife
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.effects.SacrificeSelfEffect
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val Gallowbraid = card("Gallowbraid") {
     manaCost = "{3}{B}{B}"
@@ -24,18 +15,8 @@ val Gallowbraid = card("Gallowbraid") {
         "Cumulative upkeep—Pay 1 life. (At the beginning of your upkeep, put an age counter on this " +
         "permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
 
-    keywords(Keyword.TRAMPLE, Keyword.CUMULATIVE_UPKEEP)
-
-    triggeredAbility {
-        trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        interveningIf = Conditions.SourceInZone(Zone.BATTLEFIELD)
-        effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
-            Effects.PayOrSuffer(
-                cost = Costs.pay.PayDynamicLife(DynamicAmounts.countersOnSelf(CounterType.AGE)),
-                suffer = SacrificeSelfEffect
-            )
-        description = "Cumulative upkeep—Pay 1 life."
-    }
+    keywords(Keyword.TRAMPLE)
+    cumulativeUpkeepLife(life = 1)
 
     metadata {
         rarity = Rarity.RARE

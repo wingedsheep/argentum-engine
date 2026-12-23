@@ -603,7 +603,8 @@
                                             "type": "CounterCount",
                                             "counterType": "AGE"
                                         }
-                                    }
+                                    },
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
@@ -882,7 +883,8 @@
                                             "counterType": "AGE"
                                         }
                                     },
-                                    "costPerUnit": "{2}"
+                                    "costPerUnit": "{2}",
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
@@ -4246,19 +4248,34 @@
                             "target": "Self"
                         },
                         {
-                            "type": "PayOrSuffer",
-                            "cost": {
-                                "type": "PayDynamicLife",
-                                "amount": {
-                                    "type": "EntityProperty",
-                                    "entity": "Self",
-                                    "numericProperty": {
-                                        "type": "CounterCount",
-                                        "counterType": "AGE"
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicLife",
+                                    "amount": {
+                                        "type": "Multiply",
+                                        "amount": {
+                                            "type": "EntityProperty",
+                                            "entity": "Self",
+                                            "numericProperty": {
+                                                "type": "CounterCount",
+                                                "counterType": "AGE"
+                                            }
+                                        },
+                                        "multiplier": 1
                                     }
                                 }
                             },
-                            "suffer": "SacrificeSelf"
+                            "then": {
+                                "type": "Composite",
+                                "effects": []
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay 1 life for each age counter, or sacrifice this permanent?"
                         }
                     ]
                 },
@@ -4909,7 +4926,8 @@
                                             "counterType": "AGE"
                                         }
                                     },
-                                    "costPerUnit": "{2}"
+                                    "costPerUnit": "{2}",
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
@@ -5371,23 +5389,34 @@
                             "target": "Self"
                         },
                         {
-                            "type": "PayOrSuffer",
-                            "cost": {
-                                "type": "PayDynamicLife",
-                                "amount": {
-                                    "type": "Multiply",
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicLife",
                                     "amount": {
-                                        "type": "EntityProperty",
-                                        "entity": "Self",
-                                        "numericProperty": {
-                                            "type": "CounterCount",
-                                            "counterType": "AGE"
-                                        }
-                                    },
-                                    "multiplier": 2
+                                        "type": "Multiply",
+                                        "amount": {
+                                            "type": "EntityProperty",
+                                            "entity": "Self",
+                                            "numericProperty": {
+                                                "type": "CounterCount",
+                                                "counterType": "AGE"
+                                            }
+                                        },
+                                        "multiplier": 2
+                                    }
                                 }
                             },
-                            "suffer": "SacrificeSelf"
+                            "then": {
+                                "type": "Composite",
+                                "effects": []
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay 2 life for each age counter, or sacrifice this permanent?"
                         }
                     ]
                 },
@@ -6069,7 +6098,8 @@
                                                 "type": "CounterCount",
                                                 "counterType": "AGE"
                                             }
-                                        }
+                                        },
+                                        "cumulativeUpkeep": true
                                     }
                                 },
                                 "then": {
@@ -6682,19 +6712,34 @@
                             "target": "Self"
                         },
                         {
-                            "type": "PayOrSuffer",
-                            "cost": {
-                                "type": "PayDynamicLife",
-                                "amount": {
-                                    "type": "EntityProperty",
-                                    "entity": "Self",
-                                    "numericProperty": {
-                                        "type": "CounterCount",
-                                        "counterType": "AGE"
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicLife",
+                                    "amount": {
+                                        "type": "Multiply",
+                                        "amount": {
+                                            "type": "EntityProperty",
+                                            "entity": "Self",
+                                            "numericProperty": {
+                                                "type": "CounterCount",
+                                                "counterType": "AGE"
+                                            }
+                                        },
+                                        "multiplier": 1
                                     }
                                 }
                             },
-                            "suffer": "SacrificeSelf"
+                            "then": {
+                                "type": "Composite",
+                                "effects": []
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            },
+                            "descriptionOverride": "Pay 1 life for each age counter, or sacrifice this permanent?"
                         }
                     ]
                 },
@@ -6801,7 +6846,8 @@
                                             "counterType": "AGE"
                                         }
                                     },
-                                    "costPerUnit": "{2}"
+                                    "costPerUnit": "{2}",
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
@@ -7982,7 +8028,8 @@
                                             "type": "CounterCount",
                                             "counterType": "AGE"
                                         }
-                                    }
+                                    },
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
@@ -9933,7 +9980,8 @@
                                             "counterType": "AGE"
                                         }
                                     },
-                                    "costPerUnit": "{G}"
+                                    "costPerUnit": "{G}",
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
@@ -10361,7 +10409,8 @@
                                             "type": "CounterCount",
                                             "counterType": "AGE"
                                         }
-                                    }
+                                    },
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
@@ -10460,7 +10509,8 @@
                                             "type": "CounterCount",
                                             "counterType": "AGE"
                                         }
-                                    }
+                                    },
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
