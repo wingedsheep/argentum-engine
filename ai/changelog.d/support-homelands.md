@@ -1,1 +1,1 @@
-- Homelands draft ratings and allied-color strategies guide picks. The AI recognizes temporary banding, delayed damage, split sacrifices and Aura penalties, and waits for a beneficial spell before spending mana to target its own shrouded creature.
+- #5362 Homelands draft ratings and allied-color strategies guide picks. The AI recognizes temporary banding, delayed damage, split sacrifices and Aura penalties, and waits for a beneficial spell before spending mana to target its own shrouded creature.
