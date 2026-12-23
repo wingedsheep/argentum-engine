@@ -16,8 +16,12 @@ import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.ModifyStats
 import com.wingedsheep.sdk.scripting.RedirectZoneChange
+import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.effects.MoveType
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetObject
@@ -95,11 +99,46 @@ class AttachedHostDepartureTriggerTest : FunSpec({
         spell { effect = Effects.DestroyAll(GameObjectFilter.Creature or GameObjectFilter.Enchantment) }
     }
 
+    // The pump keeps a damaged host alive until the Aura falls off for no longer being on a green creature.
+    val greenAura = card("Test Green Dies Aura") {
+        manaCost = "{0}"
+        typeLine = "Enchantment — Aura"
+        auraTarget = TargetObject(filter = TargetFilter(GameObjectFilter.Creature.withColor(Color.GREEN)))
+        staticAbility { ability = ModifyStats(2, 2) }
+        triggeredAbility {
+            trigger = Triggers.attached.dies()
+            effect = Effects.GainLife(1)
+        }
+    }
+    val turnBlue = targeted("Test Turn Blue", TargetFilter.Creature) { Effects.ChangeColor(it, setOf(Color.BLUE)) }
+    val returnAura = card("Test Return Aura") {
+        manaCost = "{0}"
+        typeLine = "Enchantment — Aura"
+        auraTarget = TargetObject(filter = TargetFilter.Creature)
+        triggeredAbility {
+            trigger = Triggers.attached.dies()
+            effect = Effects.GainLife(1) then Effects.ReturnToHand(EffectTarget.TriggeringEntity)
+        }
+    }
+    val destroyAndReanimate = card("Test Destroy And Reanimate") {
+        manaCost = "{0}"
+        typeLine = "Sorcery"
+        spell {
+            target(TargetFilter.Creature)
+            effect = Effects.Pipeline {
+                val died = moveTracked(
+                    gather(CardSource.ChosenTargets), CardDestination.ToZone(Zone.GRAVEYARD), moveType = MoveType.Destroy
+                )
+                move(died, CardDestination.ToZone(Zone.BATTLEFIELD))
+            }
+        }
+    }
+
     fun driver() = GameTestDriver().also {
         it.registerCards(
             TestCards.all + listOf(
                 diesAura, leavesAura, tokenMaker, exileInstead, destroy, burn, exile, bounce, steal,
-                destroyEnchantment, sweep,
+                destroyEnchantment, sweep, greenAura, turnBlue, returnAura, destroyAndReanimate,
             )
         )
         it.initMirrorMatch(Deck.of("Mountain" to 40))
@@ -190,6 +229,40 @@ class AttachedHostDepartureTriggerTest : FunSpec({
         d.play(destroyEnchantment, leaves)
         d.getCreatures(d.activePlayer!!) shouldBe listOf(token)
         d.lives() shouldBe (20 to 20)
+    }
+
+    listOf("token" to true, "card" to false).forEach { (kind, isToken) ->
+        test("an Aura that fell off a $kind host just before it died doesn't see it die") {
+            val d = driver()
+            val host = if (isToken) d.token() else d.putCreatureOnBattlefield(d.activePlayer!!, "Centaur Courser")
+            d.play(greenAura, host)
+            d.play(burn, host)
+            withClue("5/5 with 3 damage") { d.getCreatures(d.activePlayer!!) shouldBe listOf(host) }
+            // One state-based-action batch: the Aura goes, then the 3/3 dies to its damage.
+            d.play(turnBlue, host)
+            d.getCreatures(d.activePlayer!!) shouldBe emptyList()
+            d.lives() shouldBe (20 to 20)
+        }
+    }
+
+    test("the dead creature's card is returned to hand from the graveyard") {
+        val d = driver()
+        val host = d.putCreatureOnBattlefield(d.activePlayer!!, "Centaur Courser")
+        d.play(returnAura, host)
+        d.play(destroy, host)
+        d.lives() shouldBe (21 to 20)
+        d.getHand(d.activePlayer!!).contains(host) shouldBe true
+    }
+
+    test("a host reanimated before its Aura followed it did die, but is a new object") {
+        val d = driver()
+        val host = d.putCreatureOnBattlefield(d.activePlayer!!, "Centaur Courser")
+        d.play(returnAura, host)
+        d.play(destroyAndReanimate, host)
+        d.lives() shouldBe (21 to 20)
+        withClue("the returned creature isn't the card that died (CR 400.7)") {
+            d.getCreatures(d.activePlayer!!) shouldBe listOf(host)
+        }
     }
 
     test("a stolen token host counts its last controller, not its owner") {

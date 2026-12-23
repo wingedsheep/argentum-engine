@@ -726,12 +726,15 @@ data class TriggerContext(
         // Branches of [fromEvent], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT
         // compilation (see MethodSizeTest).
 
+        /** The public zones an ability can follow a moved card into (CR 400.7e). */
+        private val FOLLOWED_ZONES = setOf(Zone.BATTLEFIELD, Zone.GRAVEYARD, Zone.EXILE, Zone.STACK, Zone.COMMAND)
+
         private fun fromZoneChangeEvent(
             event: ZoneChangeEvent,
         ): TriggerContext {
             return fromSnapshot(event.entityId, event.lastKnown).copy(
                 triggeringOrigin = if (event.toZone == Zone.BATTLEFIELD) event.newObject else event.oldObject,
-                triggeringObject = if (event.toZone in setOf(Zone.BATTLEFIELD, Zone.GRAVEYARD, Zone.EXILE, Zone.STACK, Zone.COMMAND)) event.newObject else event.oldObject,
+                triggeringObject = if (event.toZone in FOLLOWED_ZONES) event.newObject else event.oldObject,
                 triggeringBattlefieldTimestamp = event.lastKnown?.battlefieldEntryTimestamp
                     ?: event.enteredBattlefieldTimestamp,
                 // The player associated with a zone change is the object's controller as it
@@ -751,11 +754,21 @@ data class TriggerContext(
         /**
          * A departed permanent as the triggering object, read from its last-known snapshot alone:
          * "enchanted creature" for an Aura that followed its host in a later batch, when the host's
-         * own zone-change event is no longer at hand. Its "that player" is its last controller.
+         * own zone-change event is no longer at hand. Its "that player" is its last controller, and
+         * "that card" is the object it became in the public zone it left for. Once that card has
+         * moved again, the reference stays on the departed permanent and names nothing (CR 400.7).
          */
-        fun ofDepartedPermanent(snapshot: com.wingedsheep.engine.state.components.stack.EntitySnapshot): TriggerContext =
+        fun ofDepartedPermanent(
+            snapshot: com.wingedsheep.engine.state.components.stack.EntitySnapshot,
+            state: com.wingedsheep.engine.state.GameState,
+        ): TriggerContext =
             fromSnapshot(snapshot.entityId, snapshot).copy(
                 triggeringOrigin = snapshot.objectRef,
+                triggeringObject = snapshot.objectRef?.let { departed ->
+                    if (snapshot.leftTo in FOLLOWED_ZONES && state.successorZone(departed) != null) {
+                        state.objectRef(snapshot.entityId)
+                    } else departed
+                },
                 triggeringBattlefieldTimestamp = snapshot.battlefieldEntryTimestamp,
                 triggeringPlayerId = snapshot.controllerId ?: snapshot.ownerId,
             )

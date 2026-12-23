@@ -297,8 +297,9 @@ class DeathAndLeaveTriggerDetector(
 
     /**
      * The departure, in this batch, of the host the attachment [event] took off the battlefield was
-     * attached to — before the attachment or alongside it, whichever event comes first. A host that
-     * came back and left again is a new object (CR 400.7), not that host.
+     * attached to: before the attachment (which then kept the host's snapshot) or in the same event
+     * (CR 603.10a). An attachment gone before its host left didn't see it leave, even in one batch.
+     * A host that came back and left again is a new object (CR 400.7), not that host.
      */
     fun hostDeparture(
         event: ZoneChangeEvent,
@@ -306,6 +307,7 @@ class DeathAndLeaveTriggerDetector(
     ): ZoneChangeEvent? {
         val attachment = event.lastKnown ?: return null
         val departure = battlefieldDepartures[attachment.attachedTo ?: return null] ?: return null
+        if (attachment.attachedHost == null && !sameEvent(event, departure)) return null
         val sameObject = attachment.attachedToRef == null || departure.oldObject == null ||
             attachment.attachedToRef == departure.oldObject
         return departure.takeIf { sameObject }
@@ -340,7 +342,7 @@ class DeathAndLeaveTriggerDetector(
         // The triggering player is the host's last-known controller (CR 608.2h), as for an
         // Equipment's dies trigger.
         val triggerContext = hostDeparture?.let(TriggerContext::fromEvent)
-            ?: departedHost?.let(TriggerContext::ofDepartedPermanent) ?: return
+            ?: departedHost?.let { TriggerContext.ofDepartedPermanent(it, state) } ?: return
 
         for (ability in abilities) {
             if (ability.binding != TriggerBinding.ATTACHED) continue

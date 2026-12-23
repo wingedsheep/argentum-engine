@@ -331,9 +331,10 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
                 // checks that the captured reference preserves the old object's power across a blink.
                 // Snapshot names were captured later; DepartedSourceCounterPaymentTest pins the
                 // actual departure metadata and masked prompts. Keep historical input fixtures intact.
+                // The zone it left for postdates them too; AttachedHostDepartureTriggerTest pins it.
                 key == "snapshot" && value["type"] == JsonPrimitive(
                     "com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent"
-                ) -> normalizeRouting(JsonObject(child.jsonObject - "objectRef" - "name" - "ownerId"))
+                ) -> normalizeRouting(JsonObject(child.jsonObject - "objectRef" - "name" - "ownerId" - "leftTo"))
                 root && key == "nextRoutingId" -> JsonPrimitive(0)
                 key == "question" && "answer" in value -> {
                     val question = child.jsonObject
