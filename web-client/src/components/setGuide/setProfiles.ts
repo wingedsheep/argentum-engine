@@ -202,6 +202,24 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Enemy-colour pairs', inPlay: 'Gold commons like Marsh Goblins and Scarwood Goblins reward unusual pairs such as black-red and red-green.' },
     ],
   },
+  MIR: {
+    tagline: 'A Knight can win a fight before damage. A Dragon can disappear just when you need it.',
+    setting: "Three powerful mages are drawn to Teferi’s island off the coast of Jamuraa. Kaervek brings an army, and the cities of the mainland rally to resist him.",
+    gameplay: 'Flanking Knights make small blockers a risky defense. Phasing creates openings on alternating turns, so plan your attacks around which creatures will be present. The long games reward saving a removal spell for a big flier or a repeatable source of damage.',
+    tips: [
+      'A 1/1 without flanking usually dies as soon as it blocks a flanker. Use another Knight or a blocker with toughness to spare.',
+      'When you play a land like Bad River, count on waiting a turn before you can use it. Sacrifice it at the end of the opposing turn if you can.',
+      'Keep a creature back when you suspect Tidal Wave. Its 5/5 Wall disappears at the next end step.',
+    ],
+    tryIf: 'combat tricks, multicolor decks and planning attacks a turn ahead',
+    power: 2, speed: 3, complexity: 4,
+    themes: ['aggro', 'flyers', 'multicolor'],
+    mechanics: [
+      { name: 'Flanking', inPlay: 'Each creature without flanking that blocks a flanker gets -1/-1 until end of turn.' },
+      { name: 'Phasing', inPlay: 'Permanents with phasing disappear and return on alternating untap steps. They keep their counters and attachments.' },
+      { name: 'Rampage', inPlay: 'A creature with rampage gets a bonus for each blocker beyond the first.' },
+    ],
+  },
   VIS: {
     tagline: 'Flanking punishes small blockers. Phasing opens a gap in the air every other turn.',
     setting: 'As the war against Kaervek spreads across Jamuraa, a vision from Teferi brings old rivals together.',

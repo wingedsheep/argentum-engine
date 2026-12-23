@@ -575,14 +575,14 @@ object PermanentEntryReplacements {
                 ?.let { ChoiceSlot.CREATURE to ChoiceValue.EntityChoice(it, state.objectRef(it)?.generation) }
             ChoiceType.MODE -> option(question.modeOptionIds)
                 ?.let { ChoiceSlot.MODE to ChoiceValue.TextChoice(it) }
-            ChoiceType.BASIC_LAND_TYPE -> option(question.landTypes)
+            ChoiceType.BASIC_LAND_TYPE, ChoiceType.LAND_TYPE -> option(question.landTypes)
                 ?.let { ChoiceSlot.LAND_TYPE to ChoiceValue.TextChoice(it) }
             ChoiceType.OPPONENT -> option(question.playerIds)
                 ?.let { ChoiceSlot.OPPONENT to ChoiceValue.EntityChoice(it) }
             ChoiceType.PLAYER -> option(question.playerIds)
                 ?.let { ChoiceSlot.PLAYER to ChoiceValue.EntityChoice(it) }
-            ChoiceType.CARD_NAME -> option(question.cardNames)
-                ?.let { ChoiceSlot.CARD_NAME to ChoiceValue.TextChoice(it) }
+            ChoiceType.CARD_NAME, ChoiceType.SECOND_CARD_NAME -> option(question.cardNames)
+                ?.let { question.choiceType.cardNameSlot to ChoiceValue.TextChoice(it) }
             ChoiceType.NUMBER -> (response as? NumberChosenResponse)
                 ?.let { ChoiceSlot.CHOSEN_NUMBER to ChoiceValue.NumberChoice(it.number) }
         }
@@ -598,7 +598,7 @@ object PermanentEntryReplacements {
         when (question.choiceType) {
             ChoiceType.CREATURE_ON_BATTLEFIELD -> (response as? CardsSelectedResponse)?.selectedCards?.isEmpty() == true
             // A revealed-hands name choice with nothing to name only asked to acknowledge.
-            ChoiceType.CARD_NAME -> question.cardNames.isEmpty() && (response as? OptionChosenResponse)?.optionIndex == 0
+            ChoiceType.CARD_NAME, ChoiceType.SECOND_CARD_NAME -> question.cardNames.isEmpty() && (response as? OptionChosenResponse)?.optionIndex == 0
             else -> false
         }
 
@@ -871,13 +871,14 @@ object PermanentEntryReplacements {
                 )
             }
 
-            ChoiceType.BASIC_LAND_TYPE -> {
-                val options = Subtype.ALL_BASIC_LAND_TYPES.toList()
+            ChoiceType.BASIC_LAND_TYPE, ChoiceType.LAND_TYPE -> {
+                val basic = choice.choiceType == ChoiceType.BASIC_LAND_TYPE
+                val options = if (basic) Subtype.ALL_BASIC_LAND_TYPES.toList() else Subtype.ALL_LAND_TYPES.sorted()
                 pause(
                     { id -> ChooseOptionDecision(
                         id = id,
                         playerId = chooserId,
-                        prompt = "Choose a basic land type",
+                        prompt = if (basic) "Choose a basic land type" else "Choose a land type",
                         context = context(),
                         options = options,
                         defaultSearch = ""
@@ -885,7 +886,7 @@ object PermanentEntryReplacements {
                     EntersWithChoiceOnBattlefieldContinuation(
                         entityId = entityId,
                         controllerId = controllerId,
-                        choiceType = ChoiceType.BASIC_LAND_TYPE,
+                        choiceType = choice.choiceType,
                         landTypes = options,
                         fromZone = fromZone
                     )
@@ -934,7 +935,7 @@ object PermanentEntryReplacements {
                 )
             }
 
-            ChoiceType.CARD_NAME -> {
+            ChoiceType.CARD_NAME, ChoiceType.SECOND_CARD_NAME -> {
                 // The option list (land names, or every card name for a CardNamePool.ANY choice) is
                 // supplied by the caller, which has the registry in scope. If empty, there is nothing
                 // to name — complete entry normally.
@@ -955,7 +956,7 @@ object PermanentEntryReplacements {
                 val continuation = EntersWithChoiceOnBattlefieldContinuation(
                     entityId = entityId,
                     controllerId = controllerId,
-                    choiceType = ChoiceType.CARD_NAME,
+                    choiceType = choice.choiceType,
                     cardNames = options,
                     fromZone = fromZone
                 )

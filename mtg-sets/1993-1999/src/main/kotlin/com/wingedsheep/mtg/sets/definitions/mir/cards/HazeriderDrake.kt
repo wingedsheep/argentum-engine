@@ -32,7 +32,7 @@ val HazeriderDrake = card("Hazerider Drake") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "268"
         artist = "Zina Saunders"
-        flavorText = "\"The hazerider danced in the thunderstorm and sang to its music.\"\n—Afari, Tales"
+        flavorText = "\"The hazerider danced in the thunderstorm and sang to its music.\"\n—Afari, *Tales*"
         imageUri = "https://cards.scryfall.io/normal/front/6/8/68d2ae5c-58b9-4690-8039-d50cca9ef6cf.jpg"
     }
 }

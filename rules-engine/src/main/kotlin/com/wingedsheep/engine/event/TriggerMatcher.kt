@@ -219,7 +219,7 @@ class TriggerMatcher(
             is EventPattern.SpellCopiedEvent -> {
                 event is com.wingedsheep.engine.core.SpellCopiedEvent &&
                     matchesPlayer(state, trigger.player, event.controllerId, controllerId, sourceId) &&
-                    matchesSpellFilter(trigger.spellFilter, event.copyEntityId, event.controllerId, state, sourceId)
+                    matchesSpellFilter(trigger.spellFilter, event.copyEntityId, event.controllerId, state, sourceId, controllerId)
             }
             is EventPattern.NthSpellCastEvent -> matchesNthSpellCastEvent(trigger, event, sourceId, controllerId, state)
             is EventPattern.CastThisSpellEvent -> {
@@ -405,6 +405,7 @@ class TriggerMatcher(
                     )
                 } else true
             }
+            EventPattern.PhasesOutEvent -> event is PhasedOutEvent && event.entityId == sourceId
             is EventPattern.PhasesInEvent -> {
                 if (event !is PhasedInEvent) return false
                 if (binding == TriggerBinding.SELF && event.entityId != sourceId) return false
@@ -922,7 +923,7 @@ class TriggerMatcher(
     ): Boolean {
         return event is SpellCastEvent &&
             matchesPlayer(state, trigger.player, event.casterId, controllerId, sourceId) &&
-            matchesSpellFilter(trigger.spellFilter, event, state, sourceId) &&
+            matchesSpellFilter(trigger.spellFilter, event, state, sourceId, controllerId) &&
             trigger.requires.all { matchesSpellCastPredicate(it, event, state, sourceId, controllerId) }
     }
 
@@ -2729,8 +2730,9 @@ class TriggerMatcher(
         spellFilter: GameObjectFilter,
         event: SpellCastEvent,
         state: GameState,
-        triggerSourceId: EntityId? = null
-    ): Boolean = matchesSpellFilter(spellFilter, event.spellEntityId, event.casterId, state, triggerSourceId)
+        triggerSourceId: EntityId?,
+        observerId: EntityId
+    ): Boolean = matchesSpellFilter(spellFilter, event.spellEntityId, event.casterId, state, triggerSourceId, observerId)
 
     /** [matchesSpellFilter] over a spell on the stack by id — a cast spell or a copy alike. */
     fun matchesSpellFilter(
@@ -2738,17 +2740,18 @@ class TriggerMatcher(
         spellEntityId: EntityId,
         spellControllerId: EntityId,
         state: GameState,
-        triggerSourceId: EntityId? = null
+        triggerSourceId: EntityId?,
+        observerId: EntityId
     ): Boolean {
-        // No card predicates = match any spell (equivalent to old SpellTypeFilter.ANY)
-        if (spellFilter.cardPredicates.isEmpty()) return true
+        if (spellFilter == GameObjectFilter.Any) return true
 
         // A spell cast face down is judged as the 2/2 creature it is (CR 708.2), by the evaluator.
-        // Use base-state matching (spells on the stack don't get continuous effects)
-        // Pass sourceId so HasChosenSubtype can read the trigger source's CastChoicesComponent
-        val context = com.wingedsheep.engine.handlers.PredicateContext(
+        // A spell filter reads the caster's zones (Dragonlord Kolaghan). Only a predicate
+        // about what the spell targets uses the observing ability's controller (Reparations).
+        val context = PredicateContext(
             controllerId = spellControllerId,
-            sourceId = triggerSourceId
+            sourceId = triggerSourceId,
+            spellTargetObserverId = observerId
         )
         return predicateEvaluator.matches(state, state.projectedState, spellEntityId, spellFilter, context)
     }
@@ -2968,7 +2971,7 @@ class TriggerMatcher(
                     it is com.wingedsheep.engine.state.components.stack.ChosenTarget.Player &&
                         state.isOpponentOf(it.playerId, controllerId)
                 }
-        is SpellCastPredicate.SpellMatches -> matchesSpellFilter(predicate.filter, event, state, sourceId)
+        is SpellCastPredicate.SpellMatches -> matchesSpellFilter(predicate.filter, event, state, sourceId, controllerId)
         is SpellCastPredicate.AnyOf ->
             predicate.options.any { matchesSpellCastPredicate(it, event, state, sourceId, controllerId) }
     }
@@ -3533,6 +3536,7 @@ class TriggerMatcher(
         is com.wingedsheep.sdk.scripting.predicates.StatePredicate.WasDealtDamageThisTurnBy,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.DealtDamageToSourceControllerThisTurn,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedThisTurn,
+        com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedYouThisTurn,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedABattleThisTurn,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.CouldNotHaveAttackedThisTurn,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedLastTurn,

@@ -531,6 +531,42 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  MIR: {
+    setCode: 'MIR',
+    setName: 'Mirage',
+    archetypes: [
+      {
+        name: 'Air Patrol',
+        colors: ['W', 'U'],
+        keyCard: 'Hazerider Drake',
+        description: 'Use Femeref Healer to protect your blockers while Hazerider Drake attacks overhead. Keep Tidal Wave ready for a big ground attacker.',
+      },
+      {
+        name: 'Vanishing Fliers',
+        colors: ['U', 'B'],
+        keyCard: 'Haunting Apparition',
+        description: 'Remove key blockers with Dark Banishing. Use Haunting Apparition and Merfolk Raiders to attack while the coast is clear.',
+      },
+      {
+        name: 'Burn and Flanking',
+        colors: ['B', 'R'],
+        keyCard: "Kaervek's Purge",
+        description: "Put the opponent on the defensive with flanking Knights. Kaervek's Purge turns their most expensive blocker into a final burst of damage.",
+      },
+      {
+        name: 'Survive the Twister',
+        colors: ['R', 'G'],
+        keyCard: 'Savage Twister',
+        description: 'Draft sturdy creatures and hold back a threat. Regenerate Jungle Troll before casting Savage Twister.',
+      },
+      {
+        name: 'Life Races',
+        colors: ['G', 'W'],
+        keyCard: 'Zebra Unicorn',
+        description: 'Attack with Zebra Unicorn to gain life, then untap it with Alarum to block. Bring in larger green creatures as the ground fills up.',
+      },
+    ],
+  },
   FUT: {
     setCode: 'FUT',
     setName: 'Future Sight',

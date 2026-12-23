@@ -1661,7 +1661,7 @@ data class GameState(
     fun withLifeTotal(playerId: EntityId, newLife: Int): GameState =
         updateEntity(teamLifeOwnerOf(playerId)) { container ->
             container.with(
-                com.wingedsheep.engine.state.components.identity.LifeTotalComponent(newLife)
+                com.wingedsheep.engine.state.components.identity.LifeTotalComponent(com.wingedsheep.engine.core.GameLimits.clamp(newLife))
             )
         }
 
@@ -1670,7 +1670,7 @@ data class GameState(
      * state. Equivalent to `withLifeTotal(playerId, lifeTotal(playerId) + delta)`.
      */
     fun adjustLife(playerId: EntityId, delta: Int): GameState =
-        withLifeTotal(playerId, lifeTotal(playerId) + delta)
+        withLifeTotal(playerId, com.wingedsheep.engine.core.GameLimits.addClamped(lifeTotal(playerId), delta))
 
     /**
      * Returns the player who currently has *input authority* for [playerId] — that is,

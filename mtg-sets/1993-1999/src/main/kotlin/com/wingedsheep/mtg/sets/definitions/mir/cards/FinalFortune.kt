@@ -29,5 +29,7 @@ val FinalFortune = card("Final Fortune") {
         artist = "D. Alexander Gregory"
         flavorText = "Want all, lose all.\n—Zhalfirin aphorism"
         imageUri = "https://cards.scryfall.io/normal/front/8/3/83589c25-58a2-4172-8f60-6033a61f34c6.jpg"
+        ruling("2022-12-08", "If multiple \"extra turn\" effects resolve in the same turn, take them in the reverse of the order that the effects resolved. In other words, the most recently created extra turn is taken first.")
+        ruling("2004-10-04", "If you end up skipping the extra turn that is gained, you do not lose the game.")
     }
 }

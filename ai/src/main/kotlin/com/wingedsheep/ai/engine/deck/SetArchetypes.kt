@@ -288,6 +288,22 @@ object SetArchetypes {
                     "Attack with Scalebane's Elite, then return a tapped Forest with Quirion Ranger to untap it for defence. The Ranger can also let Jamuraan Lion stop a second blocker."),
             )
         ),
+        "MIR" to SetSynergies(
+            setCode = "MIR",
+            setName = "Mirage",
+            archetypes = listOf(
+                Archetype("Air Patrol", listOf(Color.WHITE, Color.BLUE),
+                    "Use Femeref Healer to protect your blockers while Hazerider Drake attacks overhead. Keep Tidal Wave ready for a big ground attacker."),
+                Archetype("Vanishing Fliers", listOf(Color.BLUE, Color.BLACK),
+                    "Remove key blockers with Dark Banishing. Use Haunting Apparition and Merfolk Raiders to attack while the coast is clear."),
+                Archetype("Burn and Flanking", listOf(Color.BLACK, Color.RED),
+                    "Put the opponent on the defensive with flanking Knights. Kaervek's Purge turns their most expensive blocker into a final burst of damage."),
+                Archetype("Survive the Twister", listOf(Color.RED, Color.GREEN),
+                    "Draft sturdy creatures and hold back a threat. Regenerate Jungle Troll before casting Savage Twister."),
+                Archetype("Life Races", listOf(Color.GREEN, Color.WHITE),
+                    "Attack with Zebra Unicorn to gain life, then untap it with Alarum to block. Bring in larger green creatures as the ground fills up."),
+            )
+        ),
         "FUT" to SetSynergies(
             setCode = "FUT",
             setName = "Future Sight",

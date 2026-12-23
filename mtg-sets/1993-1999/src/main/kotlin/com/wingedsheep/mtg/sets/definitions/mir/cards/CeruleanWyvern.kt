@@ -32,7 +32,7 @@ val CeruleanWyvern = card("Cerulean Wyvern") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "57"
         artist = "Gerry Grace"
-        flavorText = "\"Once, a Quirion asked why I was so cautious when the day was clear. I told him of the sky-blue hide of the cerluean wyvern, and he offered me double if I could conjure a strong tailwind!\"\n—Sisay, Captain of the Weatherlight"
+        flavorText = "\"Once, a Quirion asked why I was so cautious when the day was clear. I told him of the sky-blue hide of the cerulean wyvern, and he offered me double if I could conjure a strong tailwind!\"\n—Sisay, Captain of the *Weatherlight*"
         imageUri = "https://cards.scryfall.io/normal/front/5/c/5c599f95-c0dd-4dd8-a8d7-9481df0cf649.jpg"
     }
 }

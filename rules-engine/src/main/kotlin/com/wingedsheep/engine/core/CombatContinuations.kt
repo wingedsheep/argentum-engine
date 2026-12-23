@@ -247,9 +247,9 @@ data class OptionalRedirectEffectContinuation(
 data class RedirectDamageSourceContinuation(
     val controllerId: EntityId,
     val sourceId: EntityId?,
-    val protectedId: EntityId,
+    val protectedId: EntityId?,
     val protectedRef: com.wingedsheep.engine.state.ObjectRef?,
-    val redirectToId: EntityId,
+    val redirectToId: EntityId?,
     val redirectToRef: com.wingedsheep.engine.state.ObjectRef?,
     val duration: com.wingedsheep.sdk.scripting.Duration,
     val choices: List<com.wingedsheep.engine.handlers.effects.combat.ChosenDamageSource>,

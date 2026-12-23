@@ -1788,6 +1788,10 @@ class ActivatedAbilityBuilder(declaredTargets: TargetList = TargetList()) : Card
      * sorcery, and never mid-payment (the spell or ability being paid for is already on the stack).
      */
     var manaAbility: Boolean = false
+
+    /** Explicit instant timing on a mana ability, e.g. Lion's Eye Diamond (CR 602.5e). */
+    var requiresPriority: Boolean = false
+
     /**
      * When true, this is an equip ability (CR 702.6): it attaches an Equipment to a creature and
      * participates in equip-specific rules — sorcery-speed by default, eligible for equip-cost
@@ -1903,6 +1907,7 @@ class ActivatedAbilityBuilder(declaredTargets: TargetList = TargetList()) : Card
             restrictions = effectiveRestrictions,
             activateFromZone = activateFromZone,
             trackActivations = trackActivations,
+            requiresPriority = requiresPriority,
             descriptionOverride = description,
             hasConvoke = hasConvoke,
             hasWaterbend = hasWaterbend,

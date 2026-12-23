@@ -193,7 +193,9 @@ internal class ActivationValidator(
         ability: ActivatedAbility,
         manaPaymentWindow: SelectManaSourcesDecision?,
     ): String? =
-        if (manaPaymentWindow != null && !state.hasPriority(action.playerId) && !ability.isManaAbility) {
+        if (ability.requiresPriority && (manaPaymentWindow != null || !state.hasPriority(action.playerId))) {
+            "Activate only as an instant"
+        } else if (manaPaymentWindow != null && !state.hasPriority(action.playerId) && !ability.isManaAbility) {
             "Only mana abilities can be activated while paying a cost"
         } else null
 

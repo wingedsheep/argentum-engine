@@ -3201,6 +3201,10 @@ object Effects {
         expiry: com.wingedsheep.sdk.scripting.effects.ManaExpiry = com.wingedsheep.sdk.scripting.effects.ManaExpiry.END_OF_TURN,
     ): Effect = AddColorlessManaEffect(DynamicAmount.Fixed(amount), restriction, riders, expiry)
 
+    /** A payment for [MayPay] based on the object's actual mana cost, preserving colored symbols. */
+    fun PayManaCostOf(target: EffectTarget, genericReduction: Int = 0): Effect =
+        PayManaCostEffect(ManaCost.ZERO, manaCostOf = target, genericReduction = genericReduction)
+
     /**
      * Pay a mana cost at resolution — the payment inside a gate or a reflexive trigger ("you may
      * pay {U}. When you do, …"). The cost-position spelling is `Costs.Mana` / `Costs.pay.Mana`.
@@ -6024,8 +6028,12 @@ object Effects {
      * the targeted spell's controller and counter it — pair with a `TargetSpell` requirement:
      * `Effects.OpenLifeBid(Effects.CounterSpell(), Player.ControllerOf("target spell"))`.
      */
-    fun OpenLifeBid(onWin: Effect, participant: Player = Player.AnOpponent): Effect =
-        OpenLifeBidEffect(onWin = onWin, participant = participant)
+    fun OpenLifeBid(
+        onWin: Effect,
+        participant: Player = Player.AnOpponent,
+        openingBid: Int = 1,
+        anyWinner: Boolean = false
+    ): Effect = OpenLifeBidEffect(onWin, participant, openingBid, anyWinner)
 
     /**
      * Counter target spell or activated/triggered ability. Used by cards like
@@ -7542,10 +7550,12 @@ object Effects {
      * damage to [protectedTarget] (and every permanent matching [protectedFilter]) to [redirectTo]:
      * its next instance (Beacon of Destiny), with [amount] the next [amount] damage it would deal
      * (Harm's Way), or with [scope] `CONTINUOUS` all of it for the [duration] (Kor Dirge).
+     * A null [protectedTarget] covers any recipient. A null [redirectTo] redirects damage to
+     * the chosen source's controller at damage time (Reflect Damage).
      */
     fun RedirectDamageFromChosenSource(
-        protectedTarget: EffectTarget,
-        redirectTo: EffectTarget,
+        protectedTarget: EffectTarget?,
+        redirectTo: EffectTarget?,
         duration: Duration = Duration.EndOfTurn,
         amount: Int? = null,
         protectedFilter: GameObjectFilter? = null,
@@ -7599,6 +7609,10 @@ object Effects {
      */
     fun BecomeBlocking(blocker: EffectTarget, attacker: EffectTarget, entering: Boolean = false): Effect =
         com.wingedsheep.sdk.scripting.effects.BecomeBlockingEffect(blocker, attacker, entering)
+
+    /** Mark an attacker as blocked without a blocking creature (CR 509.1h). */
+    fun BecomeBlocked(attacker: EffectTarget): Effect =
+        com.wingedsheep.sdk.scripting.effects.BecomeBlockedEffect(attacker)
 
     /**
      * Remove a creature from combat.

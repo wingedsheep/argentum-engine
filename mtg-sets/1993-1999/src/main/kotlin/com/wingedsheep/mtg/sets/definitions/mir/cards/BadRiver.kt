@@ -37,5 +37,6 @@ val BadRiver = card("Bad River") {
         collectorNumber = "324"
         artist = "Terese Nielsen"
         imageUri = "https://cards.scryfall.io/normal/front/7/a/7a78abdb-d1ac-49cb-a74b-9de21c06364a.jpg"
+        ruling("2004-10-04", "Because the “search” requires you to find a card with certain characteristics, you don't have to find the card if you don't want to.")
     }
 }

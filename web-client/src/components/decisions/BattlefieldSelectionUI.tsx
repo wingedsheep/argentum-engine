@@ -54,7 +54,12 @@ export function BattlefieldSelectionUI({
   const requiredMinimum = conditionalMinimums.length > 0
     ? Math.max(...conditionalMinimums.map((minimum) => minimum.requiredSelections))
     : minSelections
+  const totalPower = decision.minTotalPower == null ? 0 : selectedOptions.reduce(
+    (sum, id) => sum + (decision.cardInfo?.[id]?.power ?? cards?.[id]?.power ?? 0),
+    0,
+  )
   const canConfirm = (decision.selectionLimits == null || selectedCount === maxSelections) &&
+    (decision.minTotalPower == null || selectedCount === 0 || totalPower >= decision.minTotalPower) &&
     selectedCount >= minSelections &&
     selectedCount <= maxSelections &&
     (selectedCount >= requiredMinimum || satisfiesConditionalMinimum)
@@ -66,7 +71,8 @@ export function BattlefieldSelectionUI({
   const unconstrained = decision.selectionLimits == null && conditionalMinimums.length === 0 &&
     !decision.onePerCardType && !decision.onePerColor && !decision.onePerCardName &&
     !decision.onePerBasicLandType && !decision.onePerPower && !decision.onePerManaValue &&
-    decision.maxTotalManaValue == null && decision.minTotalManaValue == null && decision.maxTotalPower == null
+    decision.maxTotalManaValue == null && decision.minTotalManaValue == null &&
+    decision.maxTotalPower == null && decision.minTotalPower == null
   const recommended = decision.recommendedSelection ?? null
   const showSelectAll = unconstrained && minSelections === 0 &&
     maxSelections >= decision.options.length && decision.options.length > 1
@@ -107,6 +113,9 @@ export function BattlefieldSelectionUI({
           </>
         )}
       </div>
+      {decision.minTotalPower != null && (
+        <div className={styles.hint}>Total power: {totalPower} / {decision.minTotalPower}</div>
+      )}
       {conditionalMinimums.map((minimum) => (
         <div key={`${minimum.requiredSelections}-${minimum.minimumSelections}-${minimum.requiredMatches}`} className={styles.hint}>
           {minimum.description ?? `You may select ${minimum.minimumSelections} if it matches the requirement.`}

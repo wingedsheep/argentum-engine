@@ -26,7 +26,7 @@ val SavageTwister = card("Savage Twister") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "280"
         artist = "Bob Eggleton"
-        flavorText = "\"Frozen, we watched the funnel pluck up three of the goats—pook! pook! pook!—before we ran for the wadi.\"\n—Travelogue of Najat"
+        flavorText = "\"Frozen, we watched the funnel pluck up three of the goats—pook! pook! pook!—before we ran for the wadi.\"\n—*Travelogue of Najat*"
         imageUri = "https://cards.scryfall.io/normal/front/e/b/eb73313b-d39a-46ab-abfc-76f94a75dfca.jpg?1677281659"
     }
 }

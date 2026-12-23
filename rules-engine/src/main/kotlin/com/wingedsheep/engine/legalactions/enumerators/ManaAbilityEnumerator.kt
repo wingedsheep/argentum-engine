@@ -151,6 +151,8 @@ class ManaAbilityEnumerator(
                 // mana source that `ActivateAbilityHandler.validate` would then reject.
                 if (context.castPermissionUtils.isPowerUpActivationRestricted(state, ability)) continue
 
+                if (ability.requiresPriority && (!state.hasPriority(playerId) || state.pendingDecision != null)) continue
+
                 // "Activate only as a sorcery" on a mana ability (Grinning Ignus, CR 602.5d) — still a
                 // mana ability, but offered only when its controller could cast a sorcery. Asks the
                 // same TurnManager check as ActivationValidator.checkSorcerySpeedTiming, whose

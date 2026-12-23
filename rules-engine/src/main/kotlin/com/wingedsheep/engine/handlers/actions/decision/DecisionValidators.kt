@@ -343,6 +343,11 @@ object DecisionValidators {
                 return "Selected cards total mana value $totalManaValue, need at least $manaFloor"
             }
         }
+        val powerFloor = decision.minTotalPower?.takeIf { response.selectedCards.isNotEmpty() }
+        if (powerFloor != null && state != null) {
+            val totalPower = response.selectedCards.distinct().sumOf { state.projectedState.getPower(it) ?: 0 }
+            if (totalPower < powerFloor) return "Selected creatures total power $totalPower, need at least $powerFloor"
+        }
         val unmetConditionalMinimums = decision.conditionalMinimums.filter {
             response.selectedCards.size < it.requiredSelections
         }

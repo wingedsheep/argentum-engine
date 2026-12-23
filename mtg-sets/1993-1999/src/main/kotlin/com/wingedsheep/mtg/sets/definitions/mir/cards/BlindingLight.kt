@@ -32,5 +32,6 @@ val BlindingLight = card("Blinding Light") {
         artist = "Hannibal King"
         flavorText = "\"My shield will bear a shining sun so you will always be with me. / Inlaid with gold, it will shine like glowing embers.\"\n—\"Love Song of Night and Day\""
         imageUri = "https://cards.scryfall.io/normal/front/9/9/99b2192a-78a5-4579-94ce-cccf773a809d.jpg?1587912357"
+        ruling("2004-10-04", "Will not tap a creature that is both white and another color.")
     }
 }

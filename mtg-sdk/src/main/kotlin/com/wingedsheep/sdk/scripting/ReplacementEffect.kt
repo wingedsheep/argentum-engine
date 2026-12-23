@@ -3048,6 +3048,8 @@ enum class ChoiceType {
      * and read by [com.wingedsheep.sdk.scripting.SetEnchantedLandTypeFromChosen].
      */
     BASIC_LAND_TYPE,
+    /** Any land subtype, including nonbasic ones such as Desert and Gate. */
+    LAND_TYPE,
     /**
      * Choose an opponent (e.g., Jihad: "As this enchantment enters, choose a color
      * and an opponent"). Stored on the permanent in a
@@ -3088,7 +3090,17 @@ enum class ChoiceType {
      * [com.wingedsheep.sdk.scripting.effects.ChooseNumberForSourceEffect] (used for a later upkeep
      * re-choice into the same slot). Set [EntersWithChoice.minValue] / [EntersWithChoice.maxValue].
      */
-    NUMBER
+    NUMBER,
+
+    /** A second card name. Its own ordinal lets chained entry choices resume independently. */
+    SECOND_CARD_NAME;
+
+    val isCardName: Boolean get() = this == CARD_NAME || this == SECOND_CARD_NAME
+    val cardNameSlot: ChoiceSlot get() = when (this) {
+        CARD_NAME -> ChoiceSlot.CARD_NAME
+        SECOND_CARD_NAME -> ChoiceSlot.SECOND_CARD_NAME
+        else -> error("$this is not a card name choice")
+    }
 }
 
 /**
@@ -3119,6 +3131,7 @@ enum class CardNamePool {
     LAND,
     NONLAND,
     NONBASIC_LAND,
+    EXCEPT_BASIC_LAND,
     ARTIFACT,
     NONARTIFACT_NONLAND,
     NONCREATURE_NONLAND,
@@ -3131,6 +3144,7 @@ enum class CardNamePool {
             LAND -> "a land card name"
             NONLAND -> "a nonland card name"
             NONBASIC_LAND -> "a nonbasic land card name"
+            EXCEPT_BASIC_LAND -> "a card name other than a basic land card name"
             ARTIFACT -> "an artifact card name"
             NONARTIFACT_NONLAND -> "a nonartifact, nonland card name"
             NONCREATURE_NONLAND -> "a noncreature, nonland card name"
@@ -3415,6 +3429,7 @@ data class EntersWithChoice(
                 "As this permanent enters, choose $labels"
             }
         }
+        ChoiceType.LAND_TYPE -> "As this permanent enters, choose a land type"
         ChoiceType.BASIC_LAND_TYPE -> if (chooser == Player.AnOpponent) {
             "As this permanent enters, an opponent chooses a basic land type"
         } else {
@@ -3432,7 +3447,7 @@ data class EntersWithChoice(
         } else {
             "As this permanent enters, choose a player"
         }
-        ChoiceType.CARD_NAME -> if (cardNameSource == CardNameSource.OPPONENTS_REVEALED_HANDS) {
+        ChoiceType.CARD_NAME, ChoiceType.SECOND_CARD_NAME -> if (cardNameSource == CardNameSource.OPPONENTS_REVEALED_HANDS) {
             val chooses = if (chooser == Player.AnOpponent) "An opponent chooses" else "You choose"
             val kind = cardNamePool.nounPhrase.removeSuffix(" name") // "a nonland card name" -> "a nonland card"
             "As this permanent enters, each opponent reveals their hand. $chooses the name of $kind revealed this way"

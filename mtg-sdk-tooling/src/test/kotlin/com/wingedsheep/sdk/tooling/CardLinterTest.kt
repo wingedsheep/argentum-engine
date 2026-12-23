@@ -371,6 +371,25 @@ class CardLinterTest : DescribeSpec({
                 .message shouldContain "KICKED"
         }
 
+        it("accepts a land type chosen as the permanent enters, while catching a missing choice") {
+            fun enchantment(chooseLandType: Boolean) = card("Land phasing") {
+                manaCost = "{2}{U}{U}"
+                typeLine = "Enchantment"
+                if (chooseLandType) {
+                    replacementEffect(com.wingedsheep.sdk.scripting.EntersWithChoice(
+                        com.wingedsheep.sdk.scripting.ChoiceType.LAND_TYPE
+                    ))
+                }
+                staticAbility {
+                    ability = com.wingedsheep.sdk.scripting.GrantKeyword(
+                        Keyword.PHASING, GroupFilter(GameObjectFilter.Land, chosenSubtypeKey = "chosenLandType")
+                    )
+                }
+            }
+            CardLinter.lint(enchantment(true)).shouldBeEmpty()
+            CardLinter.lint(enchantment(false)).single().message shouldContain "chosenLandType"
+        }
+
         it("reads a chosen-card-type predicate from its explicit slot") {
             val card = card("Mode-Typed Reducer") {
                 manaCost = "{W}{U}"

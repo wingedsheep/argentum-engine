@@ -29,5 +29,7 @@ val Dissipate = card("Dissipate") {
         artist = "Richard Kane Ferguson"
         flavorText = "\"If you weren't born with it, you don't need it.\"\n—Grahilah, former trader of Amiqat"
         imageUri = "https://cards.scryfall.io/normal/front/3/6/36d9271d-6dbf-4640-9222-721a7a3ccc08.jpg?1783947110"
+        ruling("2004-10-04", "The card does not go to the graveyard before being exiled.")
+        ruling("2004-10-04", "If the spell is not countered (because the spell it targets can't be countered), then it does not get exiled.")
     }
 }

@@ -160,11 +160,11 @@ fun ComponentContainer.chosenPlaneswalkerType(): String? =
 
 /**
  * The subtype [com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasChosenSubtype] matches:
- * the creature type chosen as this object entered, else its chosen planeswalker type.
+ * the creature type chosen as this object entered, else its chosen planeswalker or land type.
  */
-fun ComponentContainer.chosenSubtype(): String? = chosenCreatureType() ?: chosenPlaneswalkerType()
+fun ComponentContainer.chosenSubtype(): String? = chosenCreatureType() ?: chosenPlaneswalkerType() ?: chosenLandType()
 
-/** The basic land type chosen as this object entered, or null. */
+/** The land type chosen as this object entered, or null. */
 fun ComponentContainer.chosenLandType(): String? =
     (get<CastChoicesComponent>()?.chosen?.get(ChoiceSlot.LAND_TYPE) as? ChoiceValue.TextChoice)?.text
 
@@ -175,6 +175,12 @@ fun ComponentContainer.chosenModeId(): String? =
 /** The card name chosen as this object entered (e.g. Petrified Hamlet), or null. */
 fun ComponentContainer.chosenCardName(): String? =
     (get<CastChoicesComponent>()?.chosen?.get(ChoiceSlot.CARD_NAME) as? ChoiceValue.TextChoice)?.text
+
+/** Every card name chosen as this object entered, in the order asked (Null Chamber has two). */
+fun ComponentContainer.chosenCardNames(): List<String> =
+    listOf(ChoiceSlot.CARD_NAME, ChoiceSlot.SECOND_CARD_NAME).mapNotNull {
+        (get<CastChoicesComponent>()?.chosen?.get(it) as? ChoiceValue.TextChoice)?.text
+    }
 
 /** The card type chosen as this object entered (e.g. Arachne, Psionic Weaver), or null. */
 fun ComponentContainer.chosenCardType(): String? =

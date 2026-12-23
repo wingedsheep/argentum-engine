@@ -37,5 +37,6 @@ val InfernalContract = card("Infernal Contract") {
         artist = "Roger Raupp"
         flavorText = "\"But I signed nothing!\"\n—Taraneh, Suq'Ata mage"
         imageUri = "https://cards.scryfall.io/normal/front/e/6/e62c43bd-59fe-46e3-83f8-c4b37cbc4931.jpg"
+        ruling("2007-02-01", "If you attempt to halve a negative life total, you halve 0. This means that the life total stays the same. A life total of -10 would remain -10.")
     }
 }

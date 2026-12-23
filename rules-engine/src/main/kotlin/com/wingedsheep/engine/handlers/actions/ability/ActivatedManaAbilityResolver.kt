@@ -27,6 +27,7 @@ import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.engine.mechanics.mana.replaceColoredMana
 import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.MultiplyManaOnSourceTap
@@ -143,8 +144,14 @@ internal class ActivatedManaAbilityResolver(
         // is subject to applies in turn, each to the previous one's output — fixed ones in
         // battlefield order, free-choice ones last (ManaSolver.replacedLandMana folds the same way),
         // so Pulse of Llanowar over a Gnomes-hit Plains still offers every colour.
-        for (colorReplacement in manaColorReplacementsFor(currentState, action.sourceId).sortedBy { it.produces == null }) {
-            finalEffect = replaceProducedMana(finalEffect, colorReplacement)
+        if (costsTap) {
+            val replacements = manaColorReplacementsFor(stateBeforeActivation, action.sourceId)
+            for (replacement in replacements.sortedBy { it.produces == null }) {
+                val symbol = replacement.produces
+                finalEffect = if (replacement.coloredOnly && symbol is ManaSymbol.Colored) {
+                    finalEffect.replaceColoredMana(symbol.color)
+                } else replaceProducedMana(finalEffect, replacement)
+            }
         }
         // Multiplicative mana replacement (Virtue of Strength: "If you tap a basic land for
         // mana, it produces three times as much of that mana instead"). Scaling the resolving
@@ -463,7 +470,7 @@ internal class ActivatedManaAbilityResolver(
         landId: EntityId
     ): List<ReplaceLandManaColor> {
         var matched: MutableList<ReplaceLandManaColor>? = null
-        for (entityId in state.getBattlefield()) {
+        for (entityId in state.getBattlefield() + state.turnOrder) {
             val printed = state.functioningPrintedStatics(entityId, cardRegistry)
             // Granted statics too — a durational "{U}: … until end of turn" mana rule (Deep Water)
             // or an indefinite one on a targeted land (Quarum Trench Gnomes) lives only in
@@ -471,7 +478,8 @@ internal class ActivatedManaAbilityResolver(
             val granted = state.projectedState.liveStaticGrantsOn(entityId)
             for (staticAbility in if (granted.isEmpty()) printed else printed + granted) {
                 val replacement = staticAbility as? ReplaceLandManaColor ?: continue
-                val staticController = state.projectedState.getController(entityId) ?: continue
+                val staticController = state.projectedState.getController(entityId)
+                    ?: entityId.takeIf { it in state.turnOrder } ?: continue
                 val filterContext = PredicateContext(controllerId = staticController, sourceId = entityId)
                 if (predicateEvaluator.matches(state, state.projectedState, landId, replacement.filter, filterContext)) {
                     (matched ?: mutableListOf<ReplaceLandManaColor>().also { matched = it }).add(replacement)

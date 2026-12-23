@@ -942,7 +942,7 @@ class ZoneTransitionService(
         }
 
         // 8b. Track creature deaths inline so subsequent effects can see counts
-        if (leavingBattlefield && actualDestZone == Zone.GRAVEYARD && cardComponent.typeLine.isCreature) {
+        if (leavingBattlefield && actualDestZone == Zone.GRAVEYARD && (lastKnownTypeLine ?: cardComponent.typeLine).isCreature) {
             val isToken = container.has<TokenComponent>()
             // Track all creature deaths (including tokens)
             newState = newState.updateEntity(controllerId) { playerContainer ->

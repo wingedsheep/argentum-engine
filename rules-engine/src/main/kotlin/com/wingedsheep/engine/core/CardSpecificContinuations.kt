@@ -36,24 +36,7 @@ enum class OpenLifeBidStage {
     AWAITING_BID_AMOUNT
 }
 
-/**
- * Resume an open life-bidding auction (Mages' Contest).
- *
- * The two bidders — [casterId] and the resolved participant — alternate topping the high bid.
- * The player currently deciding is [bidderToAsk]; [highBidder] holds the current [highBid].
- * When [bidderToAsk] declines to top, the auction ends, the high bidder loses [highBid] life,
- * and (only if the caster won) [onWin] runs against [targets].
- *
- * @property casterId The player who cast the auction spell (the "you" who wins to apply [onWin])
- * @property highBidder The player currently holding the high bid
- * @property highBid The current high bid in life
- * @property bidderToAsk The player whose decision we are waiting for
- * @property stage Whether we await a top yes/no or a bid amount
- * @property onWin Effect run if the caster is the high bidder
- * @property targets Original targets, propagated so [onWin] can reference the spell
- * @property sourceId The auction spell entity (for prompt context)
- * @property sourceName Name of the auction spell (for prompts)
- */
+/** A pending offer to top the high bid, retaining the original targets and turn order. */
 @Serializable
 data class OpenLifeBidContinuation(
     val casterId: EntityId,
@@ -66,7 +49,9 @@ data class OpenLifeBidContinuation(
     val sourceId: EntityId?,
     val sourceName: String?,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
-    val effectContext: com.wingedsheep.engine.handlers.EffectContext? = null
+    val effectContext: com.wingedsheep.engine.handlers.EffectContext? = null,
+    val bidders: List<EntityId> = listOf(casterId, bidderToAsk),
+    val anyWinner: Boolean = false
 ) : AnswerContinuation
 
 /**

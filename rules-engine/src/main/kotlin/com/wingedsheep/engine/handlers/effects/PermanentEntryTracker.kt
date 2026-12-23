@@ -57,6 +57,14 @@ object PermanentEntryTracker {
             ?.includes(entityId, entry.timestamp) == true
     }
 
+    /** A blink or reanimation keeps the card ID, but not the resolving spell's cast marker. */
+    fun castThisTurnBy(state: GameState, entityId: EntityId, playerId: EntityId?): Boolean {
+        if (playerId == null || state.logicalZone(entityId)?.zoneType != Zone.BATTLEFIELD) return false
+        val permanent = state.getEntity(entityId) ?: return false
+        return permanent.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.castBy == playerId &&
+            state.spellsCastThisTurnByPlayer[playerId].orEmpty().any { it.sourceEntityId == entityId }
+    }
+
     /**
      * The turn the battlefield permanent [container] entered, or null when it carries no record (an
      * imported board, or a permanent put there before the game began). The stamped turn wins over the

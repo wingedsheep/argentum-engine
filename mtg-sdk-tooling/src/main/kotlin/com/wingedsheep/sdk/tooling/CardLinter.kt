@@ -1060,6 +1060,7 @@ object CardLinter {
         "CREATURE_TYPE" to "CREATURE_TYPE",
         "PLANESWALKER_TYPE" to "PLANESWALKER_TYPE",
         "BASIC_LAND_TYPE" to "LAND_TYPE",
+        "LAND_TYPE" to "LAND_TYPE",
         "MODE" to "MODE",
         "CREATURE_ON_BATTLEFIELD" to "CREATURE",
         "OPPONENT" to "OPPONENT",
@@ -1632,12 +1633,13 @@ object CardLinter {
          * choice slot: statics like Cover of Darkness pair `EntersWithChoice(CREATURE_TYPE)` with
          * a `chosenSubtypeKey = "chosenCreatureType"` group filter, no pipeline write involved.
          * A planeswalker-type choice reads back the same way under `chosenPlaneswalkerType`
-         * (Deification).
+         * (Deification), as does a land type under `chosenLandType` (Shimmer).
          */
         fun satisfiedBySlot(read: Access): Boolean =
             read.space == Space.CHOSEN && (
                 (read.name == "chosenCreatureType" && "CREATURE_TYPE" in slots.declared) ||
-                    (read.name == "chosenPlaneswalkerType" && "PLANESWALKER_TYPE" in slots.declared)
+                    (read.name == "chosenPlaneswalkerType" && "PLANESWALKER_TYPE" in slots.declared) ||
+                    (read.name == "chosenLandType" && "LAND_TYPE" in slots.declared)
                 )
 
         /**

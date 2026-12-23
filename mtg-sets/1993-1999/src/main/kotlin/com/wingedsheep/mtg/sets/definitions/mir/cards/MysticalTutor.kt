@@ -33,7 +33,8 @@ val MysticalTutor = card("Mystical Tutor") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "80"
         artist = "David O'Connor"
-        flavorText = "\"To the tutors, a 'poem of sand' was of little account, a 'poem of ivory,' priceless.\"\n—Afari, Tales"
+        flavorText = "\"To the tutors, a 'poem of sand' was of little account, a 'poem of ivory,' priceless.\"\n—Afari, *Tales*"
         imageUri = "https://cards.scryfall.io/normal/front/5/d/5d98101f-e32a-4a4a-a649-faa920d111ee.jpg"
+        ruling("2016-06-08", "The \"shuffle and put the card on top\" is a single action. If an effect causes the top card of the library to be face up, the second card down is not revealed.")
     }
 }
