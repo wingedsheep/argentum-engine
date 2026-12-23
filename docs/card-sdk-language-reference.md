@@ -10454,6 +10454,8 @@ in the repo today):
   `Triggers.attached.dies()`
 - *Enchanted/equipped creature leaves the battlefield* (Curator's Ward):
   `Triggers.attached.leaves()`
+  Both ask where the host *went*, so they fire for a token host too, and for an Aura that leaves
+  with its host. An Aura that leaves alone triggers neither.
 - *Enchanted/equipped creature attacks* (Extra Arms, Heart-Piercer Bow, Ordeal of Nylea,
   Chorale of the Void, Atomic Microsizer, Sorcerer Role token):
   `Triggers.attached.attacks()`

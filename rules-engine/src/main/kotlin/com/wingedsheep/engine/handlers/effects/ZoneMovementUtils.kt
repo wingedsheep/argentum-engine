@@ -500,6 +500,8 @@ object ZoneMovementUtils {
      */
     fun cleanupReverseAttachmentLink(state: GameState, entityId: EntityId): GameState {
         val attachedTo = state.getEntity(entityId)?.get<AttachedToComponent>() ?: return state
+        // A token host has already ceased to exist (CR 704.5d); updating it would mint an empty entity.
+        if (state.getEntity(attachedTo.targetId) == null) return state
         return state.updateEntity(attachedTo.targetId) { container ->
             val attachments = container.get<AttachmentsComponent>()
             if (attachments != null) {
