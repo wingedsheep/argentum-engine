@@ -459,7 +459,9 @@ data class CantBeBlockedUnlessDefenderSharesCreatureType(
 data class CantBeBlockedIfDefenderControls(
     val permanentFilter: GameObjectFilter,
     val minCount: Int = 1,
-    val filter: GroupFilter = GroupFilter.source()
+    val filter: GroupFilter = GroupFilter.source(),
+    /** A chosen land subtype, including types without a dedicated keyword such as Gate. */
+    val landwalk: Boolean = false
 ) : StaticAbility {
     override val description: String = if (minCount == 1) {
         "can't be blocked as long as defending player controls ${permanentFilter.description}"
@@ -552,7 +554,7 @@ data class SuppressLandwalkForGroup(
     }
 
     override val description: String = run {
-        val walks = landwalks.joinToString(" or ") { it.displayName.lowercase() }
+        val walks = if (landwalks == Keyword.LANDWALK) "landwalk" else landwalks.joinToString(" or ") { it.displayName.lowercase() }
         when (filter.scope) {
             is Scope.Self -> "can be blocked as though it didn't have $walks"
             is Scope.AttachedTo -> "Enchanted creature can be blocked as though it didn't have $walks"

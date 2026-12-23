@@ -49,7 +49,7 @@ fun cumulativeUpkeepAbility(cost: ManaCost): TriggeredAbility {
         interveningIf = Conditions.SourceInZone(Zone.BATTLEFIELD)
         effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
             Effects.MayPay(
-                cost = Effects.PayDynamicMana(age, costPerUnit = cost),
+                cost = Effects.PayDynamicMana(age, costPerUnit = cost, cumulativeUpkeep = true),
                 then = Effects.Nothing,
                 otherwise = Effects.SacrificeTarget(EffectTarget.Self),
                 descriptionOverride = "Pay cumulative upkeep ($cost for each age counter), or sacrifice this permanent?",
@@ -86,5 +86,31 @@ fun CardBuilder.cumulativeUpkeep(
         effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
             (canPay?.let { Effects.If(it, offer, unpaid) } ?: offer)
         description = "Cumulative upkeep—$costText."
+    }
+}
+
+/**
+ * Pay [life] life, optionally together with [mana], for each age counter. Use one may-pay
+ * gate so the player must be able to afford both parts before either one is collected.
+ */
+fun CardBuilder.cumulativeUpkeepLife(life: Int, mana: ManaCost? = null) {
+    require(life > 0)
+    val age = DynamicAmounts.countersOn(EffectTarget.Self, CounterType.AGE)
+    val lifeCost = Effects.PayDynamicLife(age * life)
+    val total = if (mana == null) lifeCost else
+        Effects.PayDynamicMana(age, costPerUnit = mana, cumulativeUpkeep = true) then lifeCost
+    val text = (mana?.let { "$it and " } ?: "") + "$life life"
+    keywordSet.add(Keyword.CUMULATIVE_UPKEEP)
+    triggeredAbility {
+        trigger = Triggers.you.beginningOf(Step.UPKEEP)
+        interveningIf = Conditions.SourceInZone(Zone.BATTLEFIELD)
+        effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
+            Effects.MayPay(
+                cost = total,
+                then = Effects.Nothing,
+                otherwise = Effects.SacrificeTarget(EffectTarget.Self),
+                descriptionOverride = "Pay $text for each age counter, or sacrifice this permanent?"
+            )
+        description = "Cumulative upkeep—Pay $text."
     }
 }

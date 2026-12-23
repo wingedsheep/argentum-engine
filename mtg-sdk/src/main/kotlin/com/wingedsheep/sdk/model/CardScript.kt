@@ -439,6 +439,8 @@ data class CardScript(
      * `spell { xMaximum = ... }`.
      */
     val xMaximum: DynamicAmount? = null,
+    /** X is defined at announcement by a value for an opponent chosen by the caster. */
+    val xDefinedByOpponent: DynamicAmount? = null,
 
     /**
      * "X can't be 0." — the smallest X this spell may be cast with (Mind Grind: `xMinimum = 1`),

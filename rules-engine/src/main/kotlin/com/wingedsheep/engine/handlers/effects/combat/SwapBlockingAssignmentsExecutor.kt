@@ -10,6 +10,8 @@ import com.wingedsheep.engine.mechanics.combat.rules.defaultBlockEvasionRules
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.combat.BlockedComponent
+import com.wingedsheep.sdk.scripting.effects.CombatDeclaration
 import com.wingedsheep.engine.state.components.combat.BlockingComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -50,6 +52,9 @@ class SwapBlockingAssignmentsExecutor(
         val second = context.resolveTarget(com.wingedsheep.sdk.scripting.targets.EffectTarget.ContextTarget(1), state)
             ?: return EffectResult.success(state)
         if (first == second) return EffectResult.success(state)
+        if (effect.targets == CombatDeclaration.ATTACKERS) {
+            return switchAttackers(state, first, second)
+        }
 
         val firstBlocking = state.getEntity(first)?.get<BlockingComponent>()?.blockedAttackerIds
             ?: return EffectResult.success(state)
@@ -110,6 +115,45 @@ class SwapBlockingAssignmentsExecutor(
             mapOf(first to secondBlocking.size, second to firstBlocking.size),
             added.keys.associateWith { nameVisibleToAll(state, it, state.getEntity(it)?.get<CardComponent>()?.name ?: "Creature") },
             added.values.flatten().distinct().associateWith { nameVisibleToAll(state, it, state.getEntity(it)?.get<CardComponent>()?.name ?: "Creature") })
+        return EffectResult.success(swapped, listOf(event))
+    }
+
+    private fun switchAttackers(state: GameState, first: EntityId, second: EntityId): EffectResult {
+        val a = state.getEntity(first)?.get<BlockedComponent>()?.blockerIds ?: return EffectResult.success(state)
+        val b = state.getEntity(second)?.get<BlockedComponent>()?.blockerIds ?: return EffectResult.success(state)
+        // Check even the creatures already on both. The printed condition tests every pair.
+        val projected = state.projectedState
+        fun legal(blocker: EntityId, attacker: EntityId): Boolean {
+            val player = projected.getController(blocker) ?: return false
+            return canBlockAll(state, blocker, listOf(attacker), player)
+        }
+        if (!a.all { legal(it, second) } || !b.all { legal(it, first) }) return EffectResult.success(state)
+
+        val added = buildMap {
+            for (id in a) if (id !in b) put(id, listOf(second))
+            for (id in b) if (id !in a) put(id, listOf(first))
+        }
+        if (added.isEmpty()) return EffectResult.success(state)
+        var swapped = state
+            .updateEntity(first) { it.with(BlockedComponent(b)) }
+            .updateEntity(second) { it.with(BlockedComponent(a)) }
+        val counts = mutableMapOf<EntityId, Int>()
+        for ((id, attackers) in added) {
+            val blocking = state.getEntity(id)?.get<BlockingComponent>() ?: return EffectResult.success(state)
+            counts[id] = blocking.blockedAttackerIds.size
+            swapped = swapped.updateEntity(id) { c ->
+                c.with(BlockingComponent(blocking.blockedAttackerIds.map {
+                    if (it == first || it == second) attackers.single() else it
+                }))
+            }
+        }
+        swapped = BlockingRelationships.establish(swapped, added)
+        fun name(id: EntityId) = nameVisibleToAll(state, id, state.getEntity(id)?.get<CardComponent>()?.name ?: "Creature")
+        // New pairs record block history. Neither a blocker nor an attacker changed its blocked status.
+        val event = BlocksCreatedEvent(
+            added, emptySet(), emptySet(), counts, counts,
+            added.keys.associateWith(::name), listOf(first, second).associateWith(::name)
+        )
         return EffectResult.success(swapped, listOf(event))
     }
 

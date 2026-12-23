@@ -675,7 +675,8 @@ internal class BlockPhaseManager(
             attackers.filter { attacker ->
                 val block = mapOf(blocker to listOf(attacker))
                 validateBlocker(state, blockingPlayer, blocker, listOf(attacker)) == null &&
-                    taxes.mana(block) == 0 && taxes.life(block).isEmpty()
+                    CombatTaxes.blockTax(state, cardRegistry, block, state.projectedState, predicateEvaluator, taxes) == 0 &&
+                    taxes.life(block).isEmpty()
             }
         }.filterValues { it.isNotEmpty() })
         val capacities = candidates.keys.associateWith(rules::maxBlocks)
@@ -1300,10 +1301,10 @@ internal class BlockPhaseManager(
             }.map { it.ability }
             for (restriction in restrictions) {
                 val context = PredicateContext(controllerId = projected.getController(blockerId) ?: blockerId)
-                val satisfied = blockerIds.any { otherId ->
+                val satisfied = blockerIds.count { otherId ->
                     otherId != blockerId &&
                         predicateEvaluator.matches(state, projected, otherId, restriction.coBlockerFilter, context)
-                }
+                } >= restriction.minimum
                 if (!satisfied) {
                     return "${publicName(state, blockerId)} ${restriction.description}"
                 }

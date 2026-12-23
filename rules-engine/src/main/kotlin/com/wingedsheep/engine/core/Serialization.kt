@@ -731,6 +731,7 @@ val engineSerializersModule = SerializersModule {
         subclass(LinkedExileComponent::class)
         subclass(ChosenLinkedExileComponent::class)
         subclass(NotedExileComponent::class)
+        subclass(NotedManaComponent::class)
         subclass(CraftedFromExiledComponent::class)
         subclass(MayCastFromLinkedExileUsedThisTurnComponent::class)
         subclass(MayCastWithoutPayingCostUsedThisTurnComponent::class)

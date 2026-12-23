@@ -15,7 +15,9 @@ import com.wingedsheep.engine.handlers.effects.BattlefieldFilterUtils
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.effects.AnyPlayerMayPayEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.costs.CostAtom
@@ -79,6 +81,23 @@ class AnyPlayerMayPayExecutor(
                 .let { teammates -> apnapOrder.filter { it in teammates } }
             Player.You -> apnapOrder.filter { it == context.controllerId }
             else -> apnapOrder
+        }
+
+        // Offer a mana payment by chaining the normal source-selection prompts.
+        // Each decline (including unaffordability) advances to the next player in
+        // APNAP order. A payment ends the chain without asking the remaining players.
+        val cost = effect.cost
+        if (cost is PayCost.Atom && cost.atom is CostAtom.Mana) {
+            val offers = eligible.foldRight(effect.consequenceIfNonePaid ?: Effects.Nothing) { player, next ->
+                Effects.PayOrSuffer(
+                    cost = cost,
+                    suffer = next,
+                    player = EffectTarget.SpecificEntity(player),
+                    consequenceDescription = effect.consequenceIfNonePaid?.description,
+                    onPaid = effect.consequence
+                )
+            }
+            return runConsequence(state, offers, context)
         }
 
         return askNextPlayer(state, effect, context, sourceId, sourceCard.name, eligible, 0)

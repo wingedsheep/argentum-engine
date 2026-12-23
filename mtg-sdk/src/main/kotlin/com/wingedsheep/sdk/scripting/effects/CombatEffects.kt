@@ -979,14 +979,23 @@ enum class RedirectScope {
  * handed one here either. When the check fails the effect does nothing, which is the printed
  * behaviour and most of this card's reputation.
  *
- * Targets are read from the ability's chosen targets, so this effect carries no fields.
+ * [CombatDeclaration.ATTACKERS] instead exchanges which of two blocked attackers each
+ * blocker is blocking (General Jarkeld). Blockers already on both stay on both. Neither
+ * creature stops attacking or blocking and no second declaration takes place.
  */
 @SerialName("SwapBlockingAssignments")
 @Serializable
-data object SwapBlockingAssignmentsEffect : Effect {
-    override val description: String =
-        "If each of those creatures could block all creatures that the other is blocking, remove " +
-            "both of them from combat. Each one then blocks all creatures the other was blocking"
+data class SwapBlockingAssignmentsEffect(
+    val targets: CombatDeclaration = CombatDeclaration.BLOCKERS
+) : Effect {
+    override val description: String = when (targets) {
+        CombatDeclaration.BLOCKERS ->
+            "If each of those creatures could block all creatures that the other is blocking, remove " +
+                "both of them from combat. Each one then blocks all creatures the other was blocking"
+        CombatDeclaration.ATTACKERS ->
+            "If each of those creatures could be blocked by all creatures blocking the other, each creature " +
+                "blocking exactly one of them stops blocking it and is blocking the other"
+    }
 }
 
 /**

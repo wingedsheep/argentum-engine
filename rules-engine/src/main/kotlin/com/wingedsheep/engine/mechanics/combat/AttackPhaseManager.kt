@@ -614,8 +614,9 @@ internal class AttackPhaseManager(
         val (payingAttacker, requirement) = costs.first()
         return pauseForNextAttackPermanentCost(
             state, attackingPlayer, attackers, payingAttacker, requirement.count,
+            fixedRequirement = requirement,
             remaining = costs.drop(1).map { (id, req) ->
-                com.wingedsheep.engine.core.PendingAttackPermanentCost(id, req.count)
+                com.wingedsheep.engine.core.PendingAttackPermanentCost(id, req.count, req)
             },
             bands = bands,
             carryEvents = carryEvents,
@@ -638,8 +639,9 @@ internal class AttackPhaseManager(
         remaining: List<com.wingedsheep.engine.core.PendingAttackPermanentCost>,
         bands: List<Set<EntityId>>,
         carryEvents: List<com.wingedsheep.engine.core.GameEvent>,
+        fixedRequirement: com.wingedsheep.sdk.scripting.CantAttackUnlessPermanentCost? = null,
     ): ExecutionResult {
-        val requirement = AttackPermanentCosts.requirementFor(state, payingAttacker, cardRegistry)
+        val requirement = fixedRequirement ?: AttackPermanentCosts.requirementFor(state, payingAttacker, cardRegistry)
             ?.takeIf { payingAttacker in state.getBattlefield() }
         if (requirement == null) {
             val next = remaining.firstOrNull()
@@ -647,7 +649,7 @@ internal class AttackPhaseManager(
                     state, attackingPlayer, attackers, state.projectedState, carryEvents, bands
                 )
             return pauseForNextAttackPermanentCost(
-                state, attackingPlayer, attackers, next.attackerId, next.count, remaining.drop(1), bands, carryEvents
+                state, attackingPlayer, attackers, next.attackerId, next.count, remaining.drop(1), bands, carryEvents, next.requirement
             )
         }
         val options = AttackPermanentCosts.payableOptions(
@@ -660,6 +662,7 @@ internal class AttackPhaseManager(
             payingAttacker = payingAttacker,
             count = count,
             action = requirement.action,
+            requirement = requirement,
             remaining = remaining,
             bands = bands,
         )
@@ -823,10 +826,10 @@ internal class AttackPhaseManager(
         candidates: Collection<EntityId>
     ): Boolean {
         val context = PredicateContext(controllerId = projected.getController(attackerId) ?: attackerId)
-        return candidates.any { otherId ->
+        return candidates.count { otherId ->
             otherId != attackerId &&
                 predicateEvaluator.matches(state, projected, otherId, restriction.coAttackerFilter, context)
-        }
+        } >= restriction.minimum
     }
 
     /**

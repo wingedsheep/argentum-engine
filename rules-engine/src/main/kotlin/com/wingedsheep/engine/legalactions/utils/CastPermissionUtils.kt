@@ -1,8 +1,11 @@
 package com.wingedsheep.engine.legalactions.utils
 
+import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
 import com.wingedsheep.engine.mechanics.forEachStackStatic
 import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
+import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.engine.state.components.battlefield.liveStaticAbilities
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.state.manaAbilitySourceAllowed
@@ -466,6 +469,12 @@ class CastPermissionUtils(
         when (affected) {
             is Player.You -> castingPlayerId == controllerId
             is Player.EachOpponent -> state.areOpponents(castingPlayerId, controllerId)
+            is Player.ControllerOf -> when (affected.entity) {
+                EffectTarget.EnchantedCreature, EffectTarget.EnchantedPermanent ->
+                    state.getEntity(sourcePermanentId)?.get<AttachedToComponent>()?.targetId
+                        ?.let(state.projectedState::getController) == castingPlayerId
+                else -> false
+            }
             is Player.EnchantedPlayer ->
                 TargetResolutionUtils.enchantedPlayer(sourcePermanentId, state) == castingPlayerId
             // The player the source creature is attacking (a planeswalker's controller, a battle's
@@ -1035,8 +1044,9 @@ class CastPermissionUtils(
         isLoyaltyAbility: Boolean = false,
     ): AbilityCost {
         if (sourceId == null) return cost
+        val taxed = ManaSymbolCosts.activation(state, cost)
         val reduced =
-            if (onceOnlyKind == OnceOnlyAbilityKind.POWER_UP) applyPowerUpSelfReduction(cost, state, sourceId) else cost
+            if (onceOnlyKind == OnceOnlyAbilityKind.POWER_UP) applyPowerUpSelfReduction(taxed, state, sourceId) else taxed
         val (net, manaFloor) =
             sumActivatedAbilityCostModifications(
                 state, sourceId, activatorId, onceOnlyKind, isManaAbility, chosenTargetIds,

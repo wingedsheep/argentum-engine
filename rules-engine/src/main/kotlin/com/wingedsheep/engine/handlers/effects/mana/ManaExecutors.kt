@@ -17,6 +17,8 @@ class ManaExecutors(
 ) : ExecutorModule {
     override fun executors(): List<EffectExecutor<*>> = listOf(
         AddManaExecutor(amountEvaluator),
+        NoteManaSpentExecutor(),
+        AddNotedManaExecutor(amountEvaluator),
         AddColorlessManaExecutor(amountEvaluator),
         AddManaOfChoiceExecutor(cardRegistry, amountEvaluator),
         AddDynamicManaExecutor(amountEvaluator = amountEvaluator),

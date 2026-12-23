@@ -949,6 +949,12 @@ sealed interface StatePredicate {
         override val description: String = "blocked this turn"
     }
 
+    @SerialName("BlockedOrWasBlockedSinceLastUpkeep")
+    @Serializable
+    data object BlockedOrWasBlockedSinceLastUpkeep : History {
+        override val description: String = "blocked or was blocked since your last upkeep"
+    }
+
     /**
      * This card is currently in a graveyard *and* was put there during the current turn,
      * from any zone — the battlefield, but equally the library (mill), the hand (discard),

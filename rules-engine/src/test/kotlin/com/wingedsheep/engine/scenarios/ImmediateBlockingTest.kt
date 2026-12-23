@@ -222,7 +222,7 @@ class ImmediateBlockingTest : FunSpec({
         val second = d.putCreatureOnBattlefield(opp, blockerCard.name)
         d.block(first, a); d.block(second, b)
         val result = d.services.effectExecutorRegistry.execute(d.state,
-            com.wingedsheep.sdk.scripting.effects.SwapBlockingAssignmentsEffect,
+            com.wingedsheep.sdk.scripting.effects.SwapBlockingAssignmentsEffect(),
             EffectContext(sourceId = null, controllerId = d.activePlayer!!,
                 targets = listOf(ChosenTarget.Permanent(first), ChosenTarget.Permanent(second))))
         result.error shouldBe null; d.replaceState(result.state)

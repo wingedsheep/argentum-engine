@@ -1024,6 +1024,12 @@ value class CounterType(val name: String) {
         /** Corrosion compares the number of rust counters with each artifact's mana value. */
         val RUST = CounterType("RUST")
 
+        /** Ice Age counters for Fylgja, Dread Wight, Chromatic Armor and Musician. */
+        val HEALING = CounterType("HEALING")
+        val PARALYZATION = CounterType("PARALYZATION")
+        val SLEIGHT = CounterType("SLEIGHT")
+        val MUSIC = CounterType("MUSIC")
+
         /**
          * Unity counter (AER — Call for Unity). A tally with no inherent rule: the revolt end-step
          * trigger puts one on the enchantment, and its static anthem gives creatures you control
@@ -1278,6 +1284,10 @@ value class CounterType(val name: String) {
             PREY,
             DEATH,
             RUST,
+            HEALING,
+            PARALYZATION,
+            SLEIGHT,
+            MUSIC,
             UNITY,
             VELOCITY,
             FEEDING,

@@ -121,6 +121,9 @@ value class CollectionSlot(val key: String) {
 value class NumberSlot(val key: String) {
     /** Read this number as a [DynamicAmount] (`DynamicAmount.VariableReference`). */
     val amount: DynamicAmount get() = DynamicAmount.VariableReference(key)
+
+    /** Update a running value, for example the stake carried from one coin flip to the next. */
+    fun assign(value: DynamicAmount): Effect = StoreNumberEffect(name = key, amount = value)
 }
 
 /** Handle to a named entry in `EffectContext.chosenValues` (a chosen name/type/color). */

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.mechanics.cost.spell.AnyNumberForCostReductionCostKind
 import com.wingedsheep.engine.legalactions.surfacedRequirements
@@ -285,7 +286,7 @@ class CastSpellEnumerator(
 
             // Check additional cost payability — each cost kind contributes its candidates to one
             // combined offer and says whether it can be paid.
-            val additionalCosts = cardDef.script.additionalCosts
+            val additionalCosts = cardDef.script.additionalCosts + ManaSymbolCosts.spell(state, cardDef.manaCost)
             val offer = SpellCostOffer()
             val costEnv = SpellCostEnumeration(context, cardId)
             if (!SpellCosts.enumerateAll(costEnv, additionalCosts, offer)) continue
@@ -730,6 +731,7 @@ class CastSpellEnumerator(
                 )
             }
             val requiresDamageDistribution = division != null && (AnnouncedDivision.mustBeAnnouncedAtCast(division) ||
+                cardDef.script.xDefinedByOpponent != null ||
                 (!cardDef.manaCost.hasX && (totalDamageToDistribute ?: 0) > 0))
             val minDamagePerTarget = division?.takeIf { requiresDamageDistribution }?.let(AnnouncedDivision::minPerTarget)
             val distributionUnit = division?.takeIf { requiresDamageDistribution }?.let(AnnouncedDivision::unit)
@@ -2202,8 +2204,11 @@ class CastSpellEnumerator(
         actions: List<LegalAction>
     ): List<LegalAction> = actions.map { la ->
         val cs = la.action as? CastSpell
-        val maxX = la.maxAffordableX
-        if (cs == null || !la.hasXCost || !la.requiresDamageDistribution || maxX == null || cs.xValue != null) {
+        // The cost of a division can also be life (Fire Covenant). Its own picker announces
+        // X before targeting and reads these totals in exactly the same way as a mana-paid X.
+        val maxX = if (la.hasXCost) la.maxAffordableX else
+            la.additionalCostInfo?.takeIf { it.costType == "PayXLife" }?.payXLifeMaxX
+        if (cs == null || !la.requiresDamageDistribution || maxX == null || cs.xValue != null) {
             return@map la
         }
         val cardDef = context.state.getEntity(cs.cardId)?.get<CardComponent>()?.name

@@ -38,6 +38,7 @@ fun payManaCostFromPool(
     cardRegistry: CardRegistry,
     predicateEvaluator: PredicateEvaluator,
     effectExecutor: (GameState, Effect, EffectContext) -> EffectResult,
+    cumulativeUpkeep: Boolean = false,
 ): EffectResult {
     val playerEntity = state.getEntity(player)
         ?: return EffectResult.error(state, "Paying player not found")
@@ -58,7 +59,7 @@ fun payManaCostFromPool(
         snowColorless = manaPoolComponent.snowColorless
     ).withSpendingColors(state, player)
 
-    val paymentContext = SpellPaymentContext.forResolutionCost(cost)
+    val paymentContext = SpellPaymentContext.forResolutionCost(cost, cumulativeUpkeep)
     val partialResult = manaPool.payPartial(cost, paymentContext)
     val remainingCost = partialResult.remainingCost
     var currentPool = manaPool

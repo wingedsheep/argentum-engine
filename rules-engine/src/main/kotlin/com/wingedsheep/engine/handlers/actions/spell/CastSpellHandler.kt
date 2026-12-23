@@ -511,7 +511,7 @@ class CastSpellHandler(
         if (targets.size < 2) return null
         val total = com.wingedsheep.engine.handlers.effects.AnnouncedDivision.total(
             state, division,
-            EffectContext(sourceId = action.cardId, controllerId = action.playerId, xValue = action.xValue),
+            EffectContext(sourceId = action.cardId, controllerId = action.playerId, xValue = castValidator.announcedX(action, cardDef)),
             predicateEvaluator.amounts, cardDef.script.castTimeCaptures,
         )
         val minPerTarget = com.wingedsheep.engine.handlers.effects.AnnouncedDivision.minPerTarget(division)

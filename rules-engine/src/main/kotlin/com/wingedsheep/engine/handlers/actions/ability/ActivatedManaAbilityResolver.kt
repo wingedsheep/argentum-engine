@@ -37,6 +37,7 @@ import com.wingedsheep.sdk.scripting.effects.AddColorlessManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddDynamicManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddManaOfChoiceEffect
+import com.wingedsheep.sdk.scripting.effects.AddNotedManaEffect
 import com.wingedsheep.sdk.scripting.effects.Mode
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.engine.mechanics.mana.LandManaColorInspector
@@ -240,7 +241,8 @@ internal class ActivatedManaAbilityResolver(
                 completed, frame, activationEvents + result.events, manaPipeline,
             )
         }
-        if (currentState.activeManaSpendingScope(action.playerId) != null) return runScoped()
+        // A remembered payment can mix restricted colored and colorless mana. Measure the whole production.
+        if (finalEffect is AddNotedManaEffect || currentState.activeManaSpendingScope(action.playerId) != null) return runScoped()
         val stateBeforeEffect = currentState
         val effectResult = effectExecutorRegistry.execute(currentState, finalEffect, context).toExecutionResult()
         // A pause (a color for "add one mana of any color", a split for "add X mana in any

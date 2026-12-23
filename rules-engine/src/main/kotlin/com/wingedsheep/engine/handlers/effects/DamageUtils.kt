@@ -2184,7 +2184,7 @@ object DamageUtils {
         }
 
         // Projected colors for a permanent source, the spell's own colors on the stack.
-        val sourceColors = state.projectedState.colorsOf(sourceId)
+        val sourceColors = state.projectedState.damageColors(state.projectedState.colorsOf(sourceId))
         if (sourceColors.none { it in mod.gainLifeFromColors }) {
             return EffectResult.success(state)
         }
@@ -2266,7 +2266,7 @@ object DamageUtils {
         projected: ProjectedState,
         filter: GameObjectFilter,
         sourceId: EntityId?,
-        hostId: EntityId,
+        hostId: EntityId?,
         hostControllerId: EntityId,
         recipientId: EntityId,
         predicateEvaluator: PredicateEvaluator,
@@ -2274,9 +2274,15 @@ object DamageUtils {
     ): Boolean {
         if (filter == GameObjectFilter.Any) return true
         if (sourceId == null) return false
-        val context = PredicateContext(controllerId = hostControllerId, sourceId = hostId, recipientId = recipientId)
-        return if (sourceSnapshot != null) predicateEvaluator.matchesSnapshot(state, sourceSnapshot, filter, context, zone = com.wingedsheep.sdk.core.Zone.BATTLEFIELD)
-        else predicateEvaluator.matches(state, projected, sourceId, filter, context)
+        val context = PredicateContext(
+            controllerId = hostControllerId, sourceId = hostId, recipientId = recipientId, damageColorSource = sourceId
+        )
+        if (sourceSnapshot == null) return predicateEvaluator.matches(state, projected, sourceId, filter, context)
+        val colors = sourceSnapshot.colors?.let(projected::damageColors)
+        val asDamageSource = if (colors == sourceSnapshot.colors) sourceSnapshot else sourceSnapshot.copy(colors = colors)
+        return predicateEvaluator.matchesSnapshot(
+            state, asDamageSource, filter, context, zone = com.wingedsheep.sdk.core.Zone.BATTLEFIELD
+        )
     }
 
     /**

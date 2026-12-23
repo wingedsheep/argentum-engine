@@ -102,10 +102,13 @@ object ControlHistory {
      */
     fun endUpkeep(state: GameState, players: List<EntityId>): GameState {
         val upkeeps = state.controlAtUpkeepStart
-        if (players.none { upkeeps[it]?.previous != null }) return state
-        return state.copy(controlAtUpkeepStart = upkeeps.mapValues { (player, record) ->
-            if (player in players && record.previous != null) record.copy(previous = null) else record
-        })
+        if (players.none { upkeeps[it]?.previous != null || it in state.blocksSinceUpkeep }) return state
+        return state.copy(
+            controlAtUpkeepStart = upkeeps.mapValues { (player, record) ->
+                if (player in players && record.previous != null) record.copy(previous = null) else record
+            },
+            blocksSinceUpkeep = state.blocksSinceUpkeep - players.toSet()
+        )
     }
 
     /**
@@ -126,6 +129,22 @@ object ControlHistory {
     }
 
     fun record(state: GameState, events: List<GameEvent>): GameState {
+        val updated = if (events.any { it is BlockingRelationshipsEvent }) {
+            // Both a declared block and a block created by an effect count. A creature
+            // put into combat blocking does not itself "block" (CR 509.4).
+            val ids = events.filterIsInstance<BlockingRelationshipsEvent>()
+                .flatMap { it.newBlockers + it.newlyBlockedAttackers }
+            val paired = ids.mapNotNull { id -> state.objectRef(id)?.let { id to it } }.toMap()
+            if (paired.isEmpty()) state else state.copy(
+                blocksSinceUpkeep = state.activePlayers.associateWith { player ->
+                    state.blocksSinceUpkeep[player].orEmpty() + paired
+                }
+            )
+        } else state
+        return retainControl(updated, events)
+    }
+
+    private fun retainControl(state: GameState, events: List<GameEvent>): GameState {
         val history = state.controlAtTurnStart
         val upkeeps = state.controlAtUpkeepStart
         if (history.isNullOrEmpty() && upkeeps.isEmpty()) return state

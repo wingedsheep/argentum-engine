@@ -465,6 +465,7 @@ internal class CastCostPayer(
         } else if (cardComponent != null) {
             spellPaymentContextFor(cardComponent, colors = state.projectedState.colorSetOf(action.cardId),
                 isKicked = action.declaredCostSlot == ChoiceSlot.KICKED,
+                spellCard = state.objectRef(action.cardId),
                 isFromExile = isCastFrom(state, action.cardId, Zone.EXILE),
                 isFromHand = isCastFrom(state, action.cardId, Zone.HAND),
                 // "your graveyard" — the caster's own, not an opponent's (CastFromGraveyardOnly).

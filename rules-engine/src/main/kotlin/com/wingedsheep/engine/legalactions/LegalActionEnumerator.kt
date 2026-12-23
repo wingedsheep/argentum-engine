@@ -138,7 +138,7 @@ class LegalActionEnumerator(
             offers
         }
         return com.wingedsheep.engine.legalactions.enumerators.AdditionalManaForCountersOffer
-            .annotate(context, flashChoices(context, permitted).map { boundXAtSpellLimits(context, capXAtExactTargetCount(it)) }, predicateEvaluator = predicateEvaluator)
+            .annotate(context, flashChoices(context, permitted).flatMap { boundXAtSpellLimits(context, capXAtExactTargetCount(it)) }, predicateEvaluator = predicateEvaluator)
     }
 
     /** Preserve both timing choices if another effect also grants flash. */
@@ -218,23 +218,41 @@ class LegalActionEnumerator(
      *   cast paying no X at all (without paying its mana cost, CR 107.3b: X must be 0) can't be
      *   cast either.
      */
-    private fun boundXAtSpellLimits(context: EnumerationContext, action: LegalAction): LegalAction {
-        val cast = action.action as? com.wingedsheep.engine.core.CastSpell ?: return action
+    private fun boundXAtSpellLimits(context: EnumerationContext, action: LegalAction): List<LegalAction> {
+        val cast = action.action as? com.wingedsheep.engine.core.CastSpell ?: return listOf(action)
         val component = context.state.getEntity(cast.cardId)
-            ?.get<com.wingedsheep.engine.state.components.identity.CardComponent>() ?: return action
-        val script = cardRegistry.getCard(component.cardDefinitionId)?.script ?: return action
+            ?.get<com.wingedsheep.engine.state.components.identity.CardComponent>() ?: return listOf(action)
+        val script = cardRegistry.getCard(component.cardDefinitionId)?.script ?: return listOf(action)
         var bounded = action
         val maxX = bounded.maxAffordableX
         if (maxX != null) {
             val cap = context.legality.spellXMaximum(context.state, cast.playerId, cast.cardId, script)
             if (cap != null && cap < maxX) bounded = bounded.copy(maxAffordableX = cap)
         }
+        context.legality.definedSpellXValues(context.state, cast.playerId, cast.cardId, script)?.let { choices ->
+            // A chosen opponent fixes X (CR 107.3c), including when the spell is free. Emit
+            // a complete offer for each distinct value, not a slider admitting values in between.
+            return choices.sorted().map { x ->
+                val canPay = !bounded.hasXCost || x <= (bounded.maxAffordableX ?: 0)
+                val canTarget = x == 0 || !bounded.xConstrainsTargetCount || !bounded.validTargets.isNullOrEmpty()
+                bounded.copy(
+                    action = cast.copy(xValue = x),
+                    description = "${bounded.description} (X=$x)",
+                    hasXCost = false,
+                    minX = x,
+                    maxAffordableX = x,
+                    affordable = bounded.affordable && canPay && canTarget,
+                    totalDamageToDistribute = bounded.totalDamageByX?.get(x) ?: bounded.totalDamageToDistribute,
+                    requiresTargets = bounded.requiresTargets && (x != 0 || !bounded.xConstrainsTargetCount)
+                )
+            }
+        }
         if (script.xMinimum > 0) {
             val minX = maxOf(bounded.minX, script.xMinimum)
             val reachable = bounded.hasXCost && (bounded.maxAffordableX ?: 0) >= minX
             bounded = bounded.copy(minX = minX, affordable = bounded.affordable && reachable)
         }
-        return bounded
+        return listOf(bounded)
     }
 
     /**

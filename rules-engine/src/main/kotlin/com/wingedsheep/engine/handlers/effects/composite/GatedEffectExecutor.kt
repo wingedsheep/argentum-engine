@@ -821,7 +821,7 @@ class GatedEffectExecutor(
                     .resolvePlayerTarget(EffectTarget.PlayerRef(cost.payer), context, state)
                     ?: playerId
                 amount <= 0 || PayDynamicManaCostExecutor.dynamicManaCost(amount, cost).let { dynamicCost ->
-                    manaSolver.canPay(state, payerId, dynamicCost, spellContext = SpellPaymentContext.forResolutionCost(dynamicCost))
+                    manaSolver.canPay(state, payerId, dynamicCost, spellContext = SpellPaymentContext.forResolutionCost(dynamicCost, cost.cumulativeUpkeep))
                 }
             }
             is PayExactCountersEffect -> {

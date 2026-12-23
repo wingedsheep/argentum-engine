@@ -291,6 +291,13 @@ sealed interface ManaRestriction {
         }
     }
 
+    /** The recorded exile visit, so moving out of exile and back does not refresh eligibility. */
+    @SerialName("SpecificCard")
+    @Serializable
+    data class SpecificCard(val cardId: com.wingedsheep.sdk.model.EntityId?, val generation: Long?) : ManaRestriction {
+        override val description: String = "Spend this mana only to cast the linked exiled card"
+    }
+
     @SerialName("CastFromExileOnly")
     @Serializable
     data object CastFromExileOnly : ManaRestriction {
@@ -466,6 +473,16 @@ sealed interface ManaRestriction {
     @Serializable
     data object SpellsOnly : ManaRestriction {
         override val description: String = "Spend this mana only to cast spells"
+    }
+
+    /**
+     * [AbilityActivationOnly] applies during activation, [CostsContainingSymbolOnly] inspects
+     * symbols. Neither identifies the resolution-time cost of a cumulative upkeep trigger.
+     */
+    @SerialName("CumulativeUpkeepOnly")
+    @Serializable
+    data object CumulativeUpkeepOnly : ManaRestriction {
+        override val description: String = "Spend this mana only to pay cumulative upkeep costs"
     }
 
     /**

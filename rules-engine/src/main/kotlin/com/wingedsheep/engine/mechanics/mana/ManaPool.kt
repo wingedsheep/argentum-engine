@@ -66,6 +66,7 @@ data class SpellPaymentContext(
     val colors: Set<Color> = emptySet(),
     val subtypes: Set<String> = emptySet(),
     val isFromExile: Boolean = false,
+    val spellCard: com.wingedsheep.engine.state.ObjectRef? = null,
     /** True when the spell being cast is legendary (has the Legendary supertype). */
     val isLegendary: Boolean = false,
     /** Card types of the spell being cast (empty for non-spell contexts). */
@@ -182,6 +183,8 @@ data class SpellPaymentContext(
      * [ManaPool.payPartialExactly].
      */
     val spendAsAnyColor: ManaSpentAsAnyColor? = null,
+    /** A resolving cumulative upkeep payment, independently of the source’s printed keywords. */
+    val isCumulativeUpkeep: Boolean = false,
 ) {
     init {
         require(!isEquipAbilityActivation || isAbilityActivation) {
@@ -227,8 +230,8 @@ data class SpellPaymentContext(
          * plus [ManaRestriction.CostsContainingSymbolOnly] mana when [cost] carries its symbol,
          * which Cultivator Drone's ruling spells out for Bearer of Silence's cast trigger.
          */
-        fun forResolutionCost(cost: ManaCost): SpellPaymentContext =
-            SpellPaymentContext(costSymbols = cost.symbols.toSet())
+        fun forResolutionCost(cost: ManaCost, cumulativeUpkeep: Boolean = false): SpellPaymentContext =
+            SpellPaymentContext(costSymbols = cost.symbols.toSet(), isCumulativeUpkeep = cumulativeUpkeep)
 
         /**
          * [forResolutionCost] for "you may pay {X}[additionalManaCost]": the payment is generic
@@ -300,6 +303,8 @@ fun ManaRestriction.isSatisfiedBy(context: SpellPaymentContext): Boolean = when 
     is ManaRestriction.OfChosenType -> false
     // Bound to SpellsWithExactColorCount when the mana is made, like OfChosenType above.
     is ManaRestriction.SpellsOfChosenColor -> false
+    is ManaRestriction.SpecificCard -> context.isSpellCast && context.isFromExile && cardId != null &&
+        context.spellCard?.entityId == cardId && context.spellCard?.generation == generation
     is ManaRestriction.CastFromExileOnly -> !context.isAbilityActivation && context.isFromExile
     is ManaRestriction.CastFromGraveyardOnly -> !context.isAbilityActivation &&
         (context.isFromGraveyard || (anyGraveyard && context.isFromAnyGraveyard))
@@ -312,6 +317,7 @@ fun ManaRestriction.isSatisfiedBy(context: SpellPaymentContext): Boolean = when 
     is ManaRestriction.ForetellOnly -> context.isForetellAction
     is ManaRestriction.SpellsWithKeywordOnly -> context.isSpellCast && keyword in context.keywords
     is ManaRestriction.AbilityActivationOnly -> context.isAbilityActivation
+    is ManaRestriction.CumulativeUpkeepOnly -> context.isCumulativeUpkeep
     is ManaRestriction.EquipAbilityActivationOnly -> context.isEquipAbilityActivation
     is ManaRestriction.ClassLevelUpOnly -> context.isClassLevelUpActivation
     is ManaRestriction.AnyOf -> restrictions.any { it.isSatisfiedBy(context) }

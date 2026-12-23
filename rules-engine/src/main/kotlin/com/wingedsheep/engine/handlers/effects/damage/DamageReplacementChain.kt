@@ -44,7 +44,10 @@ object DamageReplacementChain {
         val sourceRef: ObjectRef? = null,
         @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-        val sourceSnapshot: EntitySnapshot? = null
+        val sourceSnapshot: EntitySnapshot? = null,
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val cantBeRedirected: Boolean = false
     )
     sealed interface Result {
         data class Ask(val state: GameState, val question: (String) -> PendingDecision,
@@ -384,7 +387,7 @@ object DamageReplacementChain {
         val projected = viewState.projectedState
         val evaluator = zones.predicateEvaluator
         val disabled = d.cantBePrevented || DamageUtils.isDamagePreventionDisabled(viewState, d.targetId, d.sourceId, d.isCombatDamage, evaluator, sourceSnapshot = d.sourceSnapshot)
-        val redirectDisabled = state.getEntity(d.targetId)?.has<DamageUnpreventableThisTurnComponent>() == true
+        val redirectDisabled = d.cantBeRedirected || state.getEntity(d.targetId)?.has<DamageUnpreventableThisTurnComponent>() == true
         fun matches(pattern: EventPattern.DamageEvent, host: EntityId, controller: EntityId): Boolean =
             (pattern.damageType == DamageType.Any || (pattern.damageType == DamageType.Combat) == d.isCombatDamage) &&
                 pattern.amount.matches(d.amount) &&
@@ -404,7 +407,7 @@ object DamageReplacementChain {
 
         if (!disabled && d.sourceId != null) {
             val source = d.sourceId
-            val colors = d.sourceSnapshot?.colors ?: if (d.sourceSnapshot == null) projected.colorsOf(source) else emptySet()
+            val colors = projected.damageColors(d.sourceSnapshot?.colors ?: if (d.sourceSnapshot == null) projected.colorsOf(source) else emptySet())
             val types = d.sourceSnapshot?.typeLine?.cardTypes?.map { it.name } ?: if (d.sourceSnapshot == null) projected.getTypes(source) else emptySet()
             val color = (d.sourceSnapshot != null || state.getEntity(source)?.get<CardComponent>() != null || colors.isNotEmpty()) && ColorProtection.isProtected(projected, d.targetId, colors)
             val quality = (d.sourceSnapshot?.let { TypeQualityProtection.matchedQuality(projected, d.targetId, it.subtypes, it.supertypes, types) }
@@ -570,10 +573,10 @@ object DamageReplacementChain {
         val evaluator = zones.predicateEvaluator
         val projected = viewState.projectedState
         fun sourceMatches(floating: ActiveFloatingEffect, filter: GameObjectFilter): Boolean =
-            d.sourceId != null && (d.sourceSnapshot?.let {
-                evaluator.matchesSnapshot(viewState, it, filter, PredicateContext(controllerId = floating.controllerId, sourceId = floating.sourceId), zone = com.wingedsheep.sdk.core.Zone.BATTLEFIELD)
-            } ?: evaluator.matches(viewState, projected, d.sourceId, filter,
-                PredicateContext(controllerId = floating.controllerId, sourceId = floating.sourceId)))
+            d.sourceId != null && DamageUtils.damageSourceMatches(
+                viewState, projected, filter, d.sourceId, floating.sourceId, floating.controllerId,
+                d.targetId, evaluator, d.sourceSnapshot
+            )
         // A shield keyed to one source covers that *object* (CR 400.7): once the source has left
         // and returned it is a new object the shield never saw. The damage's own identity (its
         // source as it last existed, for a departed source) is compared with the one the shield
@@ -670,7 +673,7 @@ object DamageReplacementChain {
                         riderNamedTargets = mod.onPreventedNamedTargets, riderBound = mod.onPreventedBound)
                 is SerializableModification.PreventNextDamageFromMatching -> if (targetMatches && sourceMatches(floating, mod.filter)) preventAll(consume = true)
                 is SerializableModification.PreventAllDamageFromSource -> if (targetMatches && fromShieldSource(floating, mod.damageSourceId)) {
-                    val gains = d.sourceId != null && (d.sourceSnapshot?.colors ?: if (d.sourceSnapshot == null) projected.colorsOf(d.sourceId) else emptySet()).any { it in mod.gainLifeFromColors }
+                    val gains = d.sourceId != null && projected.damageColors((d.sourceSnapshot?.colors ?: if (d.sourceSnapshot == null) projected.colorsOf(d.sourceId) else emptySet())).any { it in mod.gainLifeFromColors }
                     preventAll(gainTo = if (gains) d.targetId else null)
                 }
                 is SerializableModification.PreventAllDamageFromGroup -> if ((!mod.combatOnly || d.isCombatDamage) && sourceMatches(floating, mod.filter)) {
@@ -691,7 +694,7 @@ object DamageReplacementChain {
                         // shield once for the entire event, including trample damage to the player.
                         fun preventTogether(incoming: List<Instance>): Step {
                             val total = incoming.sumOf { damage ->
-                                val colors = damage.sourceSnapshot?.colors ?: projected.colorsOf(mod.damageSourceId)
+                                val colors = projected.damageColors(damage.sourceSnapshot?.colors ?: projected.colorsOf(mod.damageSourceId))
                                 if (colors.any { it in mod.gainLifeFromColors }) damage.amount else 0
                             }
                             val gains = if (total == 0) emptyMap() else mapOf(floating.controllerId to total)
@@ -805,8 +808,10 @@ object DamageReplacementChain {
             val controller = DamageUtils.damageSourceController(state, projected, d.sourceId, sourceSnapshot = d.sourceSnapshot)
             if (controller != null) {
                 state.getEntity(controller)?.get<DamageBonusComponent>()?.let { bonus ->
-                    if (d.sourceSnapshot?.let { evaluator.matchesSnapshot(viewState, it, bonus.sourceFilter, PredicateContext(controllerId = controller), zone = com.wingedsheep.sdk.core.Zone.BATTLEFIELD) }
-                        ?: evaluator.matches(viewState, projected, d.sourceId, bonus.sourceFilter, PredicateContext(controllerId = controller))) {
+                    if (DamageUtils.damageSourceMatches(
+                            viewState, projected, bonus.sourceFilter, d.sourceId, null, controller,
+                            d.targetId, evaluator, d.sourceSnapshot
+                        )) {
                         out += Candidate("player-bonus:$controller", "Damage bonus — add ${bonus.bonusAmount} damage", commute = "add") {
                             Step(state, listOf(d.copy(amount = (d.amount + bonus.bonusAmount).coerceAtLeast(0))))
                         }

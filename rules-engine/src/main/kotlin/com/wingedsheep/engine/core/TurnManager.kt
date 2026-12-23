@@ -475,7 +475,9 @@ class TurnManager(
     ): ExecutionResult {
         val skippers = untapStepSkippers(state, activePlayer)
         val pendingSkips = pendingUntapSkipsToConsume(state, activePlayer, skippers)
-        val untapResult = beginningPhaseManager.performUntapStep(state)
+        val untapResult = beginningPhaseManager.performUntapStep(
+            cleanupPhaseManager.expireAffectedControllersNextUntapEffects(state, activePlayer, skippers, beforeUntap = true)
+        )
         if (untapResult.error != null) return untapResult
         fun afterUntap(s: GameState) = consumeUntapStepSkips(
             cleanupPhaseManager.expireAffectedControllersNextUntapEffects(s, activePlayer, skippers),
@@ -952,7 +954,9 @@ class TurnManager(
             Step.UNTAP -> {
                 val skippers = untapStepSkippers(newState, activePlayer)
                 val pendingSkips = pendingUntapSkipsToConsume(newState, activePlayer, skippers)
-                val untapResult = beginningPhaseManager.performUntapStep(newState)
+                val untapResult = beginningPhaseManager.performUntapStep(
+                    cleanupPhaseManager.expireAffectedControllersNextUntapEffects(newState, activePlayer, skippers, beforeUntap = true)
+                )
                 if (untapResult.error != null) return untapResult
                 if (untapResult.outcome is Outcome.Paused) {
                     val consumed = untapResult.copy(state = consumeUntapStepSkips(untapResult.state, pendingSkips))
@@ -1480,7 +1484,9 @@ class TurnManager(
         }
         val skippers = untapStepSkippers(current, playerId)
         val pendingSkips = pendingUntapSkipsToConsume(current, playerId, skippers)
-        val untapResult = beginningPhaseManager.performUntapStep(current)
+        val untapResult = beginningPhaseManager.performUntapStep(
+            cleanupPhaseManager.expireAffectedControllersNextUntapEffects(current, playerId, skippers, beforeUntap = true)
+        )
         if (untapResult.error != null) return untapResult
         if (untapResult.outcome is Outcome.Paused) {
             return parkRestOfTurn(untapResult, current, FinishUntapStepContinuation(playerId, skippers, pendingSkips), events + untapResult.events)

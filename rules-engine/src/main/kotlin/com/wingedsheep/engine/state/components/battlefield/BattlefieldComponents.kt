@@ -2060,3 +2060,11 @@ data class DevouredComponent(
 ) : Component {
     val count: Int get() = devoured.size
 }
+
+/** The most recent payment survives charge removal and is scoped to this permanent's visit. */
+@Serializable
+data class NotedManaComponent(
+    val source: ObjectRef,
+    val payment: com.wingedsheep.engine.mechanics.mana.SpentMana,
+    val linkedCard: ObjectRef?
+) : Component

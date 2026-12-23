@@ -47,7 +47,12 @@ class PayDynamicManaCostExecutor(
             .resolvePlayerTarget(EffectTarget.PlayerRef(effect.payer), context, state)
             ?: context.controllerId
 
-        return payManaCostFromPool(state, playerId, dynamicManaCost(amount, effect), cardRegistry, predicateEvaluator = dynamicAmountEvaluator.predicates, effectExecutor = effectExecutor)
+        return payManaCostFromPool(
+            state, playerId, dynamicManaCost(amount, effect), cardRegistry,
+            predicateEvaluator = dynamicAmountEvaluator.predicates,
+            effectExecutor = effectExecutor,
+            cumulativeUpkeep = effect.cumulativeUpkeep
+        )
     }
 
     companion object {

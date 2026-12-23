@@ -61,7 +61,8 @@ class ManaAbilityResolutionPipeline(
 
     private data class AdditionalManaResult(
         val state: GameState,
-        val events: List<GameEvent>
+        val events: List<GameEvent>,
+        val choices: List<com.wingedsheep.engine.core.AnyColorTapBonus> = emptyList()
     )
 
     /**
@@ -142,7 +143,7 @@ class ManaAbilityResolutionPipeline(
         }
 
         val anyColorBonuses = tappedForManaBonusResolver.collect(onSourceTap.state, sourceId, tapperId)
-        return tappedForManaBonusResolver.drive(onSourceTap.state, anyColorBonuses, allManaEvents)
+        return tappedForManaBonusResolver.drive(onSourceTap.state, onSourceTap.choices + anyColorBonuses, allManaEvents)
     }
 
     /**
@@ -260,6 +261,7 @@ class ManaAbilityResolutionPipeline(
             }
         }
         val producedColorless = manaEvent != null && producedColor == null && manaEvent.colorless > 0
+        val choices = mutableListOf<com.wingedsheep.engine.core.AnyColorTapBonus>()
 
         var currentState = state
         val events = existingEvents.toMutableList()
@@ -329,6 +331,13 @@ class ManaAbilityResolutionPipeline(
                 // This static's permanent is the mana's source (CR 106.3): snow if it is snow.
                 val snowSource = ManaProvenanceTracker.isSnowSource(currentState, entityId)
                 repeat(firings) {
+                    if (onSourceTap.optionalMana != null && bonusColor != null) {
+                        choices += com.wingedsheep.engine.core.AnyColorTapBonus(
+                            entityId, tappingPlayerId, bonusAmount,
+                            fixedColor = bonusColor, restriction = onSourceTap.optionalMana
+                        )
+                        return@repeat
+                    }
                     currentState = currentState.updateEntity(tappingPlayerId) { c ->
                         val pool = c.get<ManaPoolComponent>() ?: ManaPoolComponent()
                         val newPool = if (bonusColor != null) pool.add(bonusColor, bonusAmount)
@@ -364,7 +373,7 @@ class ManaAbilityResolutionPipeline(
             }
         }
 
-        return AdditionalManaResult(currentState, events)
+        return AdditionalManaResult(currentState, events, choices)
     }
 
     /**

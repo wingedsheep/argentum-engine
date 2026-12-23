@@ -119,7 +119,9 @@ data class RemoveAllAbilitiesEffect(
 data class GrantTriggeredAbilityEffect(
     val ability: TriggeredAbility,
     val target: EffectTarget,
-    val duration: Duration = Duration.EndOfTurn
+    val duration: Duration = Duration.EndOfTurn,
+    /** When true, repeated grants of this ability share one trigger, even across copies of the source. */
+    val onlyIfAbsent: Boolean = false
 ) : Effect, SelfReferentialDescription {
     override val descriptionTemplate: String = buildString {
         append("${target.selfNounToken} gains \"${ability.description}\"")

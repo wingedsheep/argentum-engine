@@ -81,6 +81,7 @@ class LegalActionEnricher(
             } else state.getEntity(gameAction.cardId)?.get<CardComponent>()?.let { card ->
                 spellPaymentContextFor(card, colors = state.projectedState.colorSetOf(gameAction.cardId),
                     isKicked = gameAction.declaredCostSlot == ChoiceSlot.KICKED,
+                    spellCard = state.objectRef(gameAction.cardId),
                     isFromExile = action.sourceZone == "EXILE",
                     // Null sourceZone means the standard hand cast.
                     isFromHand = action.sourceZone == null || action.sourceZone == "HAND",

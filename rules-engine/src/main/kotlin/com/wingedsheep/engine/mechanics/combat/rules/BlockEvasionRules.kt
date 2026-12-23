@@ -5,6 +5,7 @@ import com.wingedsheep.engine.mechanics.targeting.TypeQualityProtection
 import com.wingedsheep.engine.mechanics.targeting.OpponentCardTypeProtection
 import com.wingedsheep.engine.mechanics.targeting.SourceKindProtection
 import com.wingedsheep.engine.mechanics.targeting.ColorProtection
+import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
@@ -13,6 +14,7 @@ import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.CantBeBlockedBy
 import com.wingedsheep.sdk.scripting.CantBeBlockedExceptBy
 import com.wingedsheep.sdk.scripting.CantBeBlockedIfCastSpellType
@@ -181,6 +183,11 @@ class LandwalkRule(
     private val predicateEvaluator: PredicateEvaluator
 ) : BlockEvasionRule {
     private val landwalkToSubtype = mapOf(
+        Keyword.SNOW_PLAINSWALK to Subtype.PLAINS,
+        Keyword.SNOW_ISLANDWALK to Subtype.ISLAND,
+        Keyword.SNOW_SWAMPWALK to Subtype.SWAMP,
+        Keyword.SNOW_MOUNTAINWALK to Subtype.MOUNTAIN,
+        Keyword.SNOW_FORESTWALK to Subtype.FOREST,
         Keyword.FORESTWALK to Subtype.FOREST,
         Keyword.SWAMPWALK to Subtype.SWAMP,
         Keyword.ISLANDWALK to Subtype.ISLAND,
@@ -197,7 +204,7 @@ class LandwalkRule(
         val attackerName = { ctx.publicName(ctx.attackerId) }
         for ((landwalkKeyword, landSubtype) in landwalkToSubtype) {
             if (ctx.projected.hasKeyword(ctx.attackerId, landwalkKeyword) &&
-                playerControlsLandWithSubtype(ctx, landSubtype) &&
+                playerControlsLandWithSubtype(ctx, landSubtype, landwalkKeyword.name.startsWith("SNOW_")) &&
                 landwalkKeyword !in suppressed
             ) {
                 return "${attackerName()} has ${landwalkKeyword.displayName} and cannot be blocked"
@@ -232,9 +239,10 @@ class LandwalkRule(
             ctx.projected.hasType(entityId, "LAND") && !ctx.projected.hasType(entityId, "BASIC")
         }
 
-    private fun playerControlsLandWithSubtype(ctx: BlockCheckContext, landSubtype: Subtype): Boolean =
+    private fun playerControlsLandWithSubtype(ctx: BlockCheckContext, landSubtype: Subtype, snow: Boolean): Boolean =
         ctx.projected.getBattlefieldControlledBy(ctx.defendingPlayer).any { entityId ->
-            ctx.projected.hasType(entityId, "LAND") && ctx.projected.hasSubtype(entityId, landSubtype.value)
+            ctx.projected.hasType(entityId, "LAND") && ctx.projected.hasSubtype(entityId, landSubtype.value) &&
+                (!snow || ctx.projected.isSnow(entityId))
         }
 
 }
@@ -251,8 +259,20 @@ class CantBeBlockedByRule(
         // Printed restrictions — none while the attacker is face down or has lost all its
         // abilities, or for tokens/copies without a registered definition; the granted form
         // below still applies.
+        val attackerController = ctx.projected.getController(ctx.attackerId) ?: return null
         val printed = ctx.printedStatics(ctx.attackerId)
-            .filterIsInstance<CantBeBlockedBy>()
+            .mapNotNull { static ->
+                when {
+                    static is CantBeBlockedBy -> static
+                    static is ConditionalStaticAbility && static.ability is CantBeBlockedBy -> {
+                        val context = EffectContext(sourceId = ctx.attackerId, controllerId = attackerController)
+                        (static.ability as CantBeBlockedBy).takeIf {
+                            predicateEvaluator.conditions.evaluate(ctx.state, static.condition, context, ctx.projected)
+                        }
+                    }
+                    else -> null
+                }
+            }
             .filter { it.filter.scope is Scope.Self }
         // Granted (floating) restrictions land in state.grantedStaticAbilities keyed to the
         // attacker — e.g. Cavern Stomper's "{3}{G}: this creature can't be blocked by creatures
@@ -263,7 +283,6 @@ class CantBeBlockedByRule(
         val restrictions = printed + granted + hostScopedRestrictions(ctx)
         if (restrictions.isEmpty()) return null
 
-        val attackerController = ctx.projected.getController(ctx.attackerId) ?: return null
         val predicateContext = PredicateContext(controllerId = attackerController, sourceId = ctx.attackerId)
 
         for (restriction in restrictions) {
@@ -486,6 +505,10 @@ class CantBeBlockedIfDefenderControlsRule(
             sourceId = ctx.attackerId
         )
         for (ability in abilities) {
+            if (ability.landwalk && LandwalkSuppression.suppressedLandwalks(
+                    ctx.state, ctx.attackerId, ctx.cardRegistry, predicateEvaluator
+                ).containsAll(Keyword.LANDWALK)
+            ) continue
             val matches = ctx.projected.getBattlefieldControlledBy(ctx.defendingPlayer).count { entityId ->
                 predicateEvaluator.matches(
                     ctx.state, ctx.projected, entityId, ability.permanentFilter, predicateContext

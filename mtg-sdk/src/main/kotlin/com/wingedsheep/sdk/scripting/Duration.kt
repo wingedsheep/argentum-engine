@@ -318,13 +318,14 @@ sealed interface Duration {
      */
     @SerialName("UntilAfterAffectedControllersNextUntap")
     @Serializable
-    data class UntilAfterAffectedControllersNextUntap(val count: Int = 1) : Duration {
+    data class UntilAfterAffectedControllersNextUntap(val count: Int = 1, val beforeUntap: Boolean = false) : Duration {
         init {
             require(count >= 1) { "count must be at least 1, was $count" }
         }
 
         override val description =
-            if (count == 1) "doesn't untap during its controller's next untap step"
+            if (beforeUntap) "until its controller's next untap step"
+            else if (count == 1) "doesn't untap during its controller's next untap step"
             else "during its controller's next ${numberToWord(count)} untap steps"
     }
 

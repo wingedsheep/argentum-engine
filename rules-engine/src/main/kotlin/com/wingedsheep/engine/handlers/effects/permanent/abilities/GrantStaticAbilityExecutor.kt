@@ -9,6 +9,11 @@ import com.wingedsheep.engine.handlers.effects.ResolutionFilterBaker
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.scripting.CantBeBlockedIfDefenderControls
+import com.wingedsheep.sdk.scripting.GrantKeyword
+import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.CantBeBlockedBy
 import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
 import com.wingedsheep.sdk.scripting.LookAtTopOfLibrary
@@ -112,6 +117,23 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
         context: EffectContext,
         state: GameState
     ): StaticAbility = when (ability) {
+        is CantBeBlockedIfDefenderControls -> {
+            // Capture the pipeline choice before it leaves scope. Use a regular keyword
+            // whenever one exists so type-specific suppression and keyword loss work too.
+            val filter = ability.permanentFilter
+            val predicates = filter.cardPredicates.map {
+                if (it is CardPredicate.HasSubtypeFromVariable) {
+                    context.pipeline.chosenValues[it.variableName]?.let { name -> CardPredicate.HasSubtype(Subtype(name)) } ?: it
+                } else it
+            }
+            val type = predicates.filterIsInstance<CardPredicate.HasSubtype>().singleOrNull()?.subtype
+            val prefix = if (CardPredicate.IsSnow in predicates) "SNOW_" else ""
+            val keyword = if (ability.landwalk && type != null) Keyword.LANDWALK.firstOrNull {
+                it.name == "$prefix${type.value.uppercase()}WALK"
+            } else null
+            if (keyword != null) GrantKeyword(keyword, ability.filter)
+            else ability.copy(permanentFilter = filter.copy(cardPredicates = predicates))
+        }
         is com.wingedsheep.sdk.scripting.ReplaceLandManaColor -> {
             val chosen = context.chosenColor
             if (ability.coloredOnly && ability.produces == null && chosen != null) {

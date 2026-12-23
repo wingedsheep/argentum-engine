@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.mana
 
+import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
 import com.wingedsheep.engine.handlers.actions.ability.hasTapCost
 import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.handlers.costs.CostAtomAmounts
@@ -1904,6 +1905,9 @@ class ManaSolver private constructor(
                     continue
                 }
 
+                // An extra sacrifice must be selected by an explicit activation, never auto-paid.
+                if (ManaSymbolCosts.activation(state, ability.cost) !== ability.cost) continue
+
                 // Detect pain cost and mana activation cost in mana abilities
                 var abilityHasPainCost = false
                 var abilityPainAmount = 0
@@ -2715,6 +2719,9 @@ class ManaSolver private constructor(
 
         for (entry in manaStatics.sourceTapBonuses) {
             val onSourceTap = entry.static
+            // A player can explicitly tap to choose this bonus. Do not count the optional,
+            // restricted payment as guaranteed unrestricted mana when planning auto-taps.
+            if (onSourceTap.optionalMana != null) continue
 
             // Gate on the produced-mana type. At solve time the produced type is inferred from
             // what the source can supply: COLORLESS applies only to a source that produces {C},

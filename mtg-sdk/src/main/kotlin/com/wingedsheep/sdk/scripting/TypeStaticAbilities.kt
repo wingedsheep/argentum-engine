@@ -705,3 +705,19 @@ data class TransformPermanent(
             copy(filter = newFilter, setCreatureSubtypes = newCreatureSubtypes) else this
     }
 }
+
+/**
+ * A matching source deals damage as though it were colorless (Ghostly Flame). This is a rule
+ * about damage, not a layer-5 change to the source's characteristics.
+ */
+@SerialName("ColorlessDamageSources")
+@Serializable
+data class ColorlessDamageSources(val colors: Set<Color>) : StaticAbility {
+    override val description: String =
+        "${colors.joinToString(" and/or ") { it.name.lowercase() }} permanents and spells are colorless sources of damage"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val changed = colors.mapTo(linkedSetOf()) { replacer.replaceColor(it) }
+        return if (changed == colors) this else copy(colors = changed)
+    }
+}

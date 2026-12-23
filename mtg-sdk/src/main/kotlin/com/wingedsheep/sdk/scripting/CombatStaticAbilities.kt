@@ -474,8 +474,13 @@ data class CantAttackUnlessPermanentCost(
     val filter: GameObjectFilter,
     val count: Int = 1,
     val action: AttackPermanentCostAction = AttackPermanentCostAction.SACRIFICE,
+    /** If present, every creature of this color owes the cost, regardless of defender. */
+    val attackerColor: com.wingedsheep.sdk.core.Color? = null,
 ) : StaticAbility {
-    override val description: String = when (action) {
+    override val description: String = if (attackerColor != null) {
+        "${attackerColor.displayName} creatures can't attack unless their controller sacrifices " +
+            "$count ${filter.description} for each such attacker"
+    } else when (action) {
         AttackPermanentCostAction.SACRIFICE ->
             "can't attack unless you sacrifice $count ${filter.description}"
         AttackPermanentCostAction.RETURN_TO_HAND ->
@@ -484,7 +489,8 @@ data class CantAttackUnlessPermanentCost(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newColor = attackerColor?.let(replacer::replaceColor)
+        return if (newFilter !== filter || newColor != attackerColor) copy(filter = newFilter, attackerColor = newColor) else this
     }
 }
 
@@ -553,9 +559,11 @@ data class CantAttackUnless(
 @Serializable
 data class CantAttackUnlessCoAttacker(
     val coAttackerFilter: com.wingedsheep.sdk.scripting.GameObjectFilter,
-    val filter: GroupFilter = GroupFilter.source()
+    val filter: GroupFilter = GroupFilter.source(),
+    val minimum: Int = 1
 ) : StaticAbility {
-    override val description: String = "can't attack unless ${coAttackerFilter.description} also attacks"
+    override val description: String = if (minimum == 1) "can't attack unless ${coAttackerFilter.description} also attacks"
+        else "can't attack unless at least $minimum other creatures also attack"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         return if (newFilter !== filter) copy(filter = newFilter) else this
@@ -634,9 +642,11 @@ data class CantBlockUnless(
 @Serializable
 data class CantBlockUnlessCoBlocker(
     val coBlockerFilter: com.wingedsheep.sdk.scripting.GameObjectFilter,
-    val filter: GroupFilter = GroupFilter.source()
+    val filter: GroupFilter = GroupFilter.source(),
+    val minimum: Int = 1
 ) : StaticAbility {
-    override val description: String = "can't block unless ${coBlockerFilter.description} also blocks"
+    override val description: String = if (minimum == 1) "can't block unless ${coBlockerFilter.description} also blocks"
+        else "can't block unless at least $minimum other creatures also block"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         return if (newFilter !== filter) copy(filter = newFilter) else this
@@ -737,11 +747,21 @@ data class CantAttackOrBlockUnlessPay(
      * evaluation source.
      */
     val appliesToBlocking: Boolean = true,
+    val appliesToAttacking: Boolean = true,
+    /** Only charge for blocking if at least one assigned attacker matches (Hipparion). */
+    val blockedAttackers: GameObjectFilter? = null,
 ) : StaticAbility {
     override val description: String = buildString {
-        append("can't attack")
-        if (appliesToBlocking) append(" or block")
+        append("can't ")
+        if (appliesToAttacking) append("attack")
+        if (appliesToAttacking && appliesToBlocking) append(" or ")
+        if (appliesToBlocking) append("block")
+        blockedAttackers?.let { append(" ${it.description}") }
         append(" unless you pay {${amount.description}}")
+    }
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val filter = blockedAttackers?.applyTextReplacement(replacer)
+        return if (filter === blockedAttackers) this else copy(blockedAttackers = filter)
     }
 }
 

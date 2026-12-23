@@ -1371,21 +1371,13 @@ class TriggerDetector(
                 // through the atom that matched, so the per-event shaping below reads that atom.
                 val specEvent = matchedDelayedAtom(spec, event, delayed, state) ?: continue
 
-                // A filter-scoped attack delayed trigger ("this turn, whenever a creature you control
-                // attacks alone, do X to it" — The Last Ronin III) must fan out one trigger per
-                // declared attacker so EffectTarget.TriggeringEntity resolves to each attacker.
-                // AttackersDeclaredEvent carries no single triggering entity (fromEvent returns none),
-                // so mirror the non-delayed per-attacker path (Rule 603.2c).
-                if (specEvent is com.wingedsheep.sdk.scripting.EventPattern.AttackEvent &&
-                    event is AttackersDeclaredEvent && delayed.watchedEntityId == null
-                ) {
-                    val attackFilter = specEvent.filter
-                    for (attackerId in event.attackers) {
-                        if (attackFilter != null && !predicateEvaluator.matches(
-                                state, state.projectedState, attackerId, attackFilter,
-                                PredicateContext(controllerId = delayed.controllerId, sourceId = delayed.sourceId)
-                            )
-                        ) continue
+                // Attack- and unblocked-attacker events each represent an entire declaration.
+                // As for printed triggers, make one stack object per matching creature (CR 603.2c).
+                val attackers = if (delayed.watchedEntityId == null) {
+                    matcher.perAttackerFanOut(specEvent, spec.binding, event, delayed.sourceId, delayed.controllerId, state)
+                } else null
+                if (attackers != null) {
+                    for (attackerId in attackers) {
                         if (delayed.fireOnce && delayed.id in firedOnceIds) continue
                         if (delayed.fireOnce) firedOnceIds.add(delayed.id)
                         triggers.add(
@@ -1399,7 +1391,7 @@ class TriggerDetector(
                                     additionalTargetRequirements = delayed.additionalTargetRequirements
                                 ),
                                 sourceId = delayed.sourceId,
-                objectReferences = referencesFor(attackerId),
+                                objectReferences = referencesFor(attackerId),
                                 sourceName = delayed.sourceName,
                                 controllerId = delayed.controllerId,
                                 triggerContext = TriggerContext.fromEvent(event).copy(
@@ -1653,6 +1645,10 @@ class TriggerDetector(
     ): Boolean {
         val specEvent = spec.event
         return when (specEvent) {
+            is com.wingedsheep.sdk.scripting.EventPattern.UntapEvent ->
+                if (watchedEntityId != null) event is UntappedEvent && event.entityId == watchedEntityId &&
+                    isWatchedObject(watchedEntityId, watchedObject, state)
+                else matcher.matchesTrigger(specEvent, spec.binding, event, sourceId, controllerId, state)
             // Attack-declaration triggers are player-/filter-scoped, not entity-scoped, so they
             // reuse the canonical matcher rather than the watched-entity narrowing above.
             // Powers "when you next attack this turn, …" (YouAttackEvent) and the general
@@ -1825,8 +1821,8 @@ class TriggerDetector(
             // runs against it rather than against the artifact that created the trigger.
             is com.wingedsheep.sdk.scripting.EventPattern.BecomesUnblockedEvent -> {
                 if (event !is com.wingedsheep.engine.core.BlockersDeclaredEvent) return false
-                val watched = watchedEntityId ?: return false
-                matcher.isUnblockedBy(event, watched, state)
+                if (watchedEntityId != null) matcher.isUnblockedBy(event, watchedEntityId, state)
+                else matcher.matchesTrigger(specEvent, spec.binding, event, sourceId, controllerId, state)
             }
             else -> false
         }

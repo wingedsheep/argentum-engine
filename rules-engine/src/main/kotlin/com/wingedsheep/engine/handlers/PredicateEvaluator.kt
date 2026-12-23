@@ -364,6 +364,8 @@ class PredicateEvaluator(
     ): Boolean? =
         when (predicate) {
             StatePredicate.IsAttacking -> snapshot.wasAttacking
+            StatePredicate.WasDealtDamageBySourceThisTurn ->
+                matchesWasDealtDamageBySourceThisTurn(state, snapshot.entityId, context)
             StatePredicate.IsBlocking -> snapshot.wasBlocking
             is StatePredicate.BlockPairedWithMatchingThisTurn ->
                 if (predicate.direction == BlockDirection.BLOCKED_BY && predicate.partner == GameObjectFilter.Any)
@@ -891,8 +893,11 @@ class PredicateEvaluator(
             card.typeLine.cardTypes.map { it.name } + card.typeLine.supertypes.map { it.name } +
                 projected.crossZoneGrantedCardTypes(entityId)
         ).toSet()
-        fun colors(): Set<String> = projectedValues?.colors ?: projected.offBattlefieldColors(entityId)
-            ?: card.colors.map { it.name }.toSet()
+        fun colors(): Set<String> {
+            val colors = projectedValues?.colors ?: projected.offBattlefieldColors(entityId)
+                ?: card.colors.map { it.name }.toSet()
+            return if (context?.damageColorSource == entityId) projected.damageColors(colors) else colors
+        }
         // A graveyard card under "Cards in graveyards lose all abilities" (Yixlid Jailer) has none.
         fun lostInGraveyard() = projectedValues == null && projected.hasLostAbilitiesInGraveyard(entityId)
         fun keywords(): Set<String> = projectedValues?.keywords
@@ -2423,6 +2428,8 @@ class PredicateEvaluator(
                 container.has<AttackedThisCombatComponent>()
             }
 
+            StatePredicate.BlockedOrWasBlockedSinceLastUpkeep ->
+                state.blocksSinceUpkeep[context?.controllerId ?: return false]?.get(entityId)?.let { state.isCurrentObject(it) } == true
             StatePredicate.BlockedThisTurn -> {
                 container.has<BlockedThisTurnComponent>()
             }
@@ -3557,6 +3564,8 @@ data class PredicateContext(
      * relative to what's being damaged (Well-Laid Plans).
      */
     val recipientId: EntityId? = null,
+    /** The source whose colors are being queried by a damage replacement (Ghostly Flame). */
+    val damageColorSource: EntityId? = null,
     /**
      * Last-known information for [sourceId] when the source has left the battlefield, threaded into
      * the [EffectContext] that [PredicateEvaluator.evaluateDynamicCap] reconstructs so a

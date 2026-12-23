@@ -8,7 +8,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.SwapBlockingAssignmentsEffect
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -56,7 +55,7 @@ val SorrowsPath = card("Sorrow's Path") {
         // cost, so the becomes-tapped trigger had already dealt its 2 damage across your board by
         // the time the ability fizzled for naming the same blocker twice.
         targets(TargetFilter(opponentsBlockingCreature), count = 2, sameController = true)
-        effect = SwapBlockingAssignmentsEffect
+        effect = Effects.SwapBlockingAssignments()
         description = "{T}: Choose two target blocking creatures controlled by the same opponent. " +
             "If each of those creatures could block all creatures that the other is blocking, " +
             "remove both of them from combat. Each one then blocks all creatures the other was " +

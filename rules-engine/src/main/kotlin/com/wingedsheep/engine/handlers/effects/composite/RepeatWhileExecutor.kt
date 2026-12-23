@@ -239,7 +239,15 @@ class RepeatWhileExecutor(
                         executeIteration(
                             state = state,
                             loop = folded.copy(
-                                effectContext = context.copy(resolutionDepth = context.resolutionDepth + 1)
+                                // A loop can update a number initialized by its caller, e.g. doubling
+                                // a stake on each pass. Keep pass-local outputs scoped to that pass.
+                                effectContext = context.copy(
+                                    resolutionDepth = context.resolutionDepth + 1,
+                                    pipeline = context.pipeline.copy(
+                                        storedNumbers = context.pipeline.storedNumbers +
+                                            bodyOutputs.numbers.filterKeys { it in context.pipeline.storedNumbers }
+                                    )
+                                )
                             ),
                             effectExecutor = effectExecutor,
                             priorEvents = priorEvents,

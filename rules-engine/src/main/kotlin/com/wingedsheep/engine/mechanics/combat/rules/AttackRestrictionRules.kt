@@ -493,17 +493,13 @@ class CantAttackUnlessPermanentCostRule(
     private val predicateEvaluator: PredicateEvaluator
 ) : AttackRestrictionRule {
     override fun check(ctx: AttackCheckContext): String? {
+        if (AttackPermanentCosts.unaffordableAttacker(
+                ctx.state, ctx.attackingPlayer, listOf(ctx.attackerId), ctx.cardRegistry, predicateEvaluator
+            ) == null
+        ) return null
+        val name = ctx.state.getEntity(ctx.attackerId)?.get<CardComponent>()?.name ?: "Creature"
         val requirement = AttackPermanentCosts.requirementFor(ctx.state, ctx.attackerId, ctx.cardRegistry)
-            ?: return null
-        val available = AttackPermanentCosts.eligiblePermanents(
-            ctx.state, ctx.attackingPlayer, ctx.attackerId, requirement,
-            predicateEvaluator = predicateEvaluator
-        )
-        if (available.size < requirement.count) {
-            val name = ctx.state.getEntity(ctx.attackerId)?.get<CardComponent>()?.name ?: "Creature"
-            return "$name ${requirement.description}"
-        }
-        return null
+        return if (requirement != null) "$name ${requirement.description}" else "Cannot pay the costs to attack with $name"
     }
 }
 
