@@ -25,7 +25,7 @@ val FoolsDemise = card("Fool's Demise") {
 
     triggeredAbility {
         trigger = Triggers.self.dies()
-        effect = Effects.ReturnToHand(EffectTarget.Self)
+        effect = Effects.ReturnToHandFromGraveyard(EffectTarget.Self)
     }
 
     metadata {

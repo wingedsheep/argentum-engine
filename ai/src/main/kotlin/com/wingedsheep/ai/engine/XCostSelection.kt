@@ -99,11 +99,11 @@ object XCostSelection {
      *
      * Returns [action] unchanged when it has no X to bind, or when no candidate X survives
      * narrowing — the caller has already committed to this action, so an unbound X (which the
-     * engine reads as 0) beats returning nothing.
+     * engine reads as 0) beats returning nothing. The one exception is [atZero]'s.
      */
     fun bindBestX(state: GameState, action: LegalAction): LegalAction {
         if (!action.hasXCost) return action
-        return narrowedCandidates(state, action).firstOrNull() ?: action
+        return narrowedCandidates(state, action).firstOrNull() ?: atZero(state, action)
     }
 
     /**
@@ -121,7 +121,7 @@ object XCostSelection {
     fun sampleX(state: GameState, action: LegalAction, rng: GameRng): Pair<LegalAction, GameRng> {
         if (!action.hasXCost) return action to rng
         val candidates = expandToX(state, action)
-        if (candidates.isEmpty()) return action to rng
+        if (candidates.isEmpty()) return atZero(state, action) to rng
         return rng.pick(candidates)
     }
 
@@ -133,6 +133,16 @@ object XCostSelection {
         candidateXValues(state, action).asSequence().mapNotNull { x ->
             narrowToX(state, action, x)?.withXValue(x)
         }
+
+    /**
+     * What a committed caller gets when no X is worth choosing. An activation with exactly X targets
+     * ("untap X target lands") is bound to X = 0 and no targets: left bare it would be aimed at one,
+     * which announces an X of 1 the caller can't pay. Anything else stays as it was offered.
+     */
+    private fun atZero(state: GameState, action: LegalAction): LegalAction =
+        if (action.action is ActivateAbility && action.xConstrainsTargetCountExactly) {
+            narrowToX(state, action, 0)?.withXValue(0) ?: action
+        } else action
 
     /** This action with [x] written into whichever X-carrying `GameAction` shape it wraps. */
     private fun LegalAction.withXValue(x: Int): LegalAction = when (val base = action) {

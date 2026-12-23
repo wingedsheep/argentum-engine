@@ -663,7 +663,7 @@ internal class ActivationValidator(
             // "Discard a card with mana value X" pre-filled with its discard: the pick announces X.
             action.xValue ?: com.wingedsheep.engine.mechanics.cost.CostDefinedX.announcedByDiscard(
                 state, effectiveCost.extractDiscardXCost(), action.costPayment?.discardedCards
-            )
+            ) ?: effectiveCost.xFixedByTargets(action, controllerTargetReqs)
         }
         // "Discard a card with mana value X" announces X with its pick, and the targets are asked
         // for after it. Targets sent before any pick or X would validate against an unbound X —

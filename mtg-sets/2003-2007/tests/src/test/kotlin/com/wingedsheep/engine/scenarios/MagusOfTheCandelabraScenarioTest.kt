@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.core.ChooseNumberDecision
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
@@ -12,6 +13,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.types.shouldBeInstanceOf
 
 /**
  * Magus of the Candelabra — {G} Creature — Human Wizard 1/2 (Time Spiral #203).
@@ -84,6 +86,26 @@ class MagusOfTheCandelabraScenarioTest : ScenarioTestBase() {
             game.activate(1, islands.take(2)).error shouldNotBe null
             game.activate(3, islands).error shouldNotBe null
             withClue("a rejected activation pays nothing") { game.isTapped(game.magus()) shouldBe false }
+        }
+
+        test("with no X announced, the targets chosen fix it") {
+            val game = game(myForests = 2, theirTappedIslands = 3)
+            val islands = game.findAllPermanents("Island")
+            fun unannounced(lands: List<EntityId>) = game.execute(
+                (game.magusOffer().action as ActivateAbility).copy(targets = lands.map { ChosenTarget.Permanent(it) })
+            )
+
+            withClue("three targets would cost more than there is") { unannounced(islands).error shouldNotBe null }
+            game.isTapped(game.magus()) shouldBe false
+
+            unannounced(islands.take(2)).error shouldBe null
+            val question = game.getPendingDecision().shouldBeInstanceOf<ChooseNumberDecision>()
+            question.minValue shouldBe 2
+            question.maxValue shouldBe 2
+            game.chooseNumber(2)
+            game.resolveStack()
+            islands.count { !game.isTapped(it) } shouldBe 2
+            game.findAllPermanents("Forest").all { game.isTapped(it) } shouldBe true
         }
 
         test("only lands can be targeted") {
