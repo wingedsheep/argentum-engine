@@ -5,6 +5,21 @@ import io.kotest.matchers.shouldBe
 
 class ReparationsScenarioTest : ScenarioTestBase() {
     init {
+        test("targeting the caster's own creature gives the opponent no draw") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Mountain")
+                .withCardOnBattlefield(1, "Grizzly Bears")
+                .withCardInHand(1, "Lightning Bolt")
+                .withCardOnBattlefield(2, "Reparations")
+                .withCardInLibrary(2, "Plains")
+                .build()
+            game.castSpell(1, "Lightning Bolt", game.findPermanent("Grizzly Bears")!!).error shouldBe null
+            game.resolveStack()
+            game.getPendingDecision() shouldBe null
+            game.isInHand(2, "Plains") shouldBe false
+            game.isInGraveyard(1, "Grizzly Bears") shouldBe true
+        }
+
         for (targetPlayer in listOf(true, false)) {
             test("trigger when the opponent targets you or your creature, player = $targetPlayer") {
                 val game = scenario().withPlayers()

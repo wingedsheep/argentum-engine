@@ -1350,7 +1350,7 @@ class PredicateEvaluator(
         val chosenTargets = container.get<TargetsComponent>() ?: return false
         val targets = chosenTargets.targets
         if (targets.isEmpty()) return false
-        val subContext = context ?: return false
+        val subContext = context?.forSpellTargets() ?: return false
         // "Targets only …" counts the different objects and players chosen, legal now or not
         // (CR 115.9c), before reading the one left.
         if (predicate.only && targets.distinctBy { it.entityId() }.size != 1) return false
@@ -1376,7 +1376,7 @@ class PredicateEvaluator(
         context: PredicateContext?,
     ): Boolean {
         val targets = container.get<TargetsComponent>()?.targets ?: return false
-        val subContext = context ?: return false
+        val subContext = context?.forSpellTargets() ?: return false
         return targets.any { chosen ->
             chosen is ChosenTarget.Player &&
                 matchesPlayer(state, projected, predicate.player, chosen.playerId, subContext)
@@ -3574,7 +3574,13 @@ data class PredicateContext(
      * the creature it was chosen for (Plasma Caster's rulings).
      */
     val targetingAttachmentHost: EntityId? = null,
+    /** In a cast trigger, “targets you” refers to the observer, even when the caster is an opponent. */
+    val spellTargetObserverId: EntityId? = null,
 ) {
+    fun forSpellTargets(): PredicateContext =
+        if (spellTargetObserverId == null || spellTargetObserverId == controllerId) this
+        else copy(controllerId = spellTargetObserverId, spellTargetObserverId = null)
+
     /**
      * The entity an enclosing `ForEachInGroup` is currently iterating over, carried in
      * [objectReferences]. Lets a filter inside such a loop talk about *that* creature — Tidal

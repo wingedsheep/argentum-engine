@@ -2744,11 +2744,12 @@ class TriggerMatcher(
         if (spellFilter == GameObjectFilter.Any) return true
 
         // A spell cast face down is judged as the 2/2 creature it is (CR 708.2), by the evaluator.
-        // “Targets you” and “a creature you control” refer to the controller of the observing
-        // ability, even when an opponent cast the spell (Reparations).
+        // A spell filter reads the caster's zones (Dragonlord Kolaghan). Only a predicate
+        // about what the spell targets uses the observing ability's controller (Reparations).
         val context = PredicateContext(
-            controllerId = triggerSourceId?.let { state.projectedState.getController(it) } ?: spellControllerId,
-            sourceId = triggerSourceId
+            controllerId = spellControllerId,
+            sourceId = triggerSourceId,
+            spellTargetObserverId = triggerSourceId?.let { state.projectedState.getController(it) }
         )
         return predicateEvaluator.matches(state, state.projectedState, spellEntityId, spellFilter, context)
     }
