@@ -652,6 +652,7 @@ object ZoneMovementUtils {
             // are forgotten when the object changes zones (CR 400.7). The cast X is captured as
             // last-known info on the leave ZoneChangeEvent so dies/leaves triggers can still read it.
             .without<com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent>()
+            .without<com.wingedsheep.engine.state.components.battlefield.NotedOpponentComponent>()
             .without<com.wingedsheep.engine.state.components.battlefield.CastForImpendingComponent>()
             .without<com.wingedsheep.engine.state.components.battlefield.SuspendedComponent>()
             .without<com.wingedsheep.engine.state.components.battlefield.ParadigmComponent>()

@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.handlers.continuations
 
+import com.wingedsheep.engine.core.playerChoice
+import com.wingedsheep.engine.core.playerPairs
 import com.wingedsheep.engine.mechanics.targeting.withTargetConstraints
 import com.wingedsheep.engine.mechanics.targeting.withTotalCap
 import com.wingedsheep.engine.state.components.identity.copiableCardComponent
@@ -205,6 +207,15 @@ class ModalAndCloneContinuationResumer(
         checkForMore: CheckForMore,
     ): ExecutionResult {
         if (response !is CardsSelectedResponse) return ExecutionResult.error(state, "Expected copy selection")
+        continuation.exilePair?.advance(services, state, response, { continuation.copy(exilePair = it) }) {
+            exiled, copied, counters ->
+            val replacement = continuation.replacement.copy(
+                additionalExileCounters = null, exileCopiedCard = false,
+                entersWithCounters = continuation.replacement.entersWithCounters + counters,
+            )
+            resumeEffectCopyEntry(exiled, continuation.copy(exilePair = null, replacement = replacement),
+                copied, checkForMore)
+        }?.let { return it }
         val selected = response.selectedCards.firstOrNull()
         val choice = com.wingedsheep.engine.handlers.effects.copy.EntryCopyChoice(
             continuation.replacement, selected?.let { state.getEntity(it)?.copiableCardComponent() }, selected)
@@ -261,6 +272,9 @@ class ModalAndCloneContinuationResumer(
         response: DecisionResponse,
         checkForMore: CheckForMore,
     ): ExecutionResult {
+        continuation.question.playerModes?.askNext(state, response) {
+            continuation.copy(question = continuation.question.copy(playerModes = it))
+        }?.let { return it }
         val decoded = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
             .decodeEntersChoice(state, continuation.question, response)
         if (decoded == null && !com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
@@ -700,6 +714,13 @@ class ModalAndCloneContinuationResumer(
         if (response !is CardsSelectedResponse) {
             return ExecutionResult.error(state, "Expected card selection response for clone")
         }
+        continuation.exilePair?.advance(services, state, response, { continuation.copy(exilePair = it) }) {
+            exiled, copied, counters ->
+            resumeCloneEnters(exiled, continuation.copy(
+                exilePair = null, exileCopiedCard = false,
+                entersWithCounters = continuation.entersWithCounters + counters,
+            ), copied, checkForMore)
+        }?.let { return it }
 
         return finishCloneEnters(state, continuation, response.selectedCards, checkForMore)
     }
@@ -806,6 +827,13 @@ class ModalAndCloneContinuationResumer(
         // amplify / devour / pay-life-or-tapped, then the move itself and any OnEnterRun. Each
         // of those resumers completes entry — and emits the resolved event — if it pauses.
         val entry = services.stackResolver.resolvePermanentSpellAfterEntryCopy(newState, spellId)
+        if (copyApplied && selectedCreatureId != null) {
+            continuation.whenCopied?.let { effect ->
+                events += com.wingedsheep.engine.handlers.effects.copy.copyChosenEvent(
+                    entry.state, spellId, finalCardComponent.name, controllerId, selectedCreatureId, effect
+                )
+            }
+        }
         if (entry.outcome is Outcome.Paused) return ExecutionResult.propagatePause(entry.state, events + entry.events)
         if (entry.outcome !is Outcome.Done) return entry
         events.addAll(entry.events)
@@ -830,6 +858,13 @@ class ModalAndCloneContinuationResumer(
         if (response !is CardsSelectedResponse) {
             return ExecutionResult.error(state, "Expected card selection response for clone-enters-on-battlefield")
         }
+        continuation.exilePair?.advance(services, state, response, { continuation.copy(exilePair = it) }) {
+            exiled, copied, counters ->
+            resumeCloneEntersOnBattlefield(exiled, continuation.copy(
+                exilePair = null, exileCopiedCard = false,
+                entersWithCounters = continuation.entersWithCounters + counters,
+            ), copied, checkForMore)
+        }?.let { return it }
 
         val entityId = continuation.entityId
         val entityContainer = state.getEntity(entityId)
@@ -893,6 +928,13 @@ class ModalAndCloneContinuationResumer(
         }
 
         val finalCardComponent = newState.getEntity(entityId)?.get<CardComponent>() ?: originalCardComponent
+        if (copyApplied && selectedId != null) {
+            continuation.whenCopied?.let { effect ->
+                outEvents += com.wingedsheep.engine.handlers.effects.copy.copyChosenEvent(
+                    newState, entityId, finalCardComponent.name, continuation.controllerId, selectedId, effect
+                )
+            }
+        }
         val copyOfOriginalName = if (copyApplied && finalCardComponent.name != originalCardComponent.name) {
             originalCardComponent.name
         } else null
@@ -1008,7 +1050,11 @@ class ModalAndCloneContinuationResumer(
                     ?: return ExecutionResult.error(state, "Invalid mode option index: ${response.optionIndex}")
                 // A granted-riot answer is applied directly below; recording it would overwrite the
                 // printed MODE choice (printed riot's counter/haste) that the card's statics read.
-                if (continuation.syntheticRiot) state else state.updateEntity(spellId) { c ->
+                val playerModes = continuation.playerModes
+                if (playerModes != null) {
+                    playerModes.askNext(state, response) { continuation.copy(playerModes = it) }?.let { return it }
+                    state.updateEntity(spellId) { it.withCastChoice(ChoiceSlot.MODE, playerModes.finish(modeId)) }
+                } else if (continuation.syntheticRiot) state else state.updateEntity(spellId) { c ->
                     com.wingedsheep.engine.state.components.identity.EntryCharacteristicsBaking.bake(
                         c.withCastChoice(ChoiceSlot.MODE, ChoiceValue.TextChoice(modeId)), modeId, services.cardRegistry
                     )
@@ -1039,11 +1085,12 @@ class ModalAndCloneContinuationResumer(
                 if (response !is OptionChosenResponse) {
                     return ExecutionResult.error(state, "Expected option chosen response for player choice")
                 }
-                val chosenPlayer = continuation.playerIds.getOrNull(response.optionIndex)
-                    ?: return ExecutionResult.error(state, "Invalid player index: ${response.optionIndex}")
-                state.updateEntity(spellId) { c ->
-                    c.withCastChoice(ChoiceSlot.PLAYER, ChoiceValue.EntityChoice(chosenPlayer))
-                }
+                val answer = if (continuation.playerPairs.isNotEmpty()) {
+                    continuation.playerPairs.getOrNull(response.optionIndex)?.playerChoice()
+                } else {
+                    continuation.playerIds.getOrNull(response.optionIndex)?.let { ChoiceValue.EntityChoice(it) }
+                } ?: return ExecutionResult.error(state, "Invalid player index: ${response.optionIndex}")
+                state.updateEntity(spellId) { c -> c.withCastChoice(ChoiceSlot.PLAYER, answer) }
             }
             com.wingedsheep.sdk.scripting.ChoiceType.CARD_NAME,
             com.wingedsheep.sdk.scripting.ChoiceType.SECOND_CARD_NAME -> {
@@ -1216,6 +1263,7 @@ class ModalAndCloneContinuationResumer(
         checkForMore: CheckForMore
     ): ExecutionResult {
         val entityId = continuation.entityId
+        continuation.playerModes?.askNext(state, response) { continuation.copy(playerModes = it) }?.let { return it }
         // Store the chosen value into the unified cast-choices bag.
         val decoded = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
             .decodeEntersChoice(state, continuation, response)

@@ -28,12 +28,13 @@ class AddColorlessManaExecutor(
         effect: AddColorlessManaEffect,
         context: EffectContext
     ): EffectResult {
+        val recipient = context.resolvePlayerTarget(effect.recipient, state) ?: return EffectResult.success(state)
         val amount = amountEvaluator.evaluate(state, effect.amount, context)
         if (amount <= 0) {
             return EffectResult.success(state)
         }
 
-        var newState = state.updateEntity(context.controllerId) { container ->
+        var newState = state.updateEntity(recipient) { container ->
             val manaPool = container.get<ManaPoolComponent>() ?: ManaPoolComponent()
             // Duration and riders travel on individual entries. AnySpend keeps tagged mana
             // spendable on any cost without retaining unrelated mana (mirrors AddManaExecutor).
@@ -48,11 +49,11 @@ class AddColorlessManaExecutor(
         }
 
         newState = if (effect.restriction == null && effect.riders.isEmpty() && effect.expiry == ManaExpiry.END_OF_TURN) {
-            ManaProvenanceTracker.tagAddedMana(newState, context.controllerId, context.sourceId, amount, null, context)
+            ManaProvenanceTracker.tagAddedMana(newState, recipient, context.sourceId, amount, null, context)
         } else {
-            ManaProvenanceTracker.tagAddedRestrictedMana(newState, context.controllerId, context.sourceId, amount, context)
+            ManaProvenanceTracker.tagAddedRestrictedMana(newState, recipient, context.sourceId, amount, context)
         }
 
-        return EffectResult.success(newState, listOf(ManaPoolChangedEvent(context.controllerId)))
+        return EffectResult.success(newState, listOf(ManaPoolChangedEvent(recipient)))
     }
 }

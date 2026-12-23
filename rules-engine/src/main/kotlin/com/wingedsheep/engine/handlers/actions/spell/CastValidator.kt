@@ -530,6 +530,9 @@ internal class CastValidator(
                 ?: permissions.firstNotNullOfOrNull { it.castColorCount }?.let { "spells with exactly $it colors" }
                 ?: permissions.firstNotNullOfOrNull { it.castSpellTypes }
                     ?.joinToString(" or ") { it.displayName.lowercase() }?.let { "$it spells" }
+            if (required == null && permissions.any { it.castTypeHistory != null }) {
+                return "Each spell cast with this permission must use a different nonland card type"
+            }
             return "You may only cast $required from there"
         }
         return null
@@ -623,7 +626,9 @@ internal class CastValidator(
         val selfAltCostFlash = action.useAlternativeCost && cardDef != null &&
             action.alternativeCostType == AlternativeCostType.SELF_ALTERNATIVE &&
             cardDef.script.selfAlternativeCost?.asThoughFlash == true
-        if (!grantedFlash && !mayPlayFlash && !flashTimingKicker && !grantedAltCostFlash && !selfAltCostFlash &&
+        val offering = action.useAlternativeCost && action.alternativeCostType == AlternativeCostType.EMERGE &&
+            EmergeCasts.printedEmerge(cardDef)?.offeringType != null
+        if (!offering && !grantedFlash && !mayPlayFlash && !flashTimingKicker && !grantedAltCostFlash && !selfAltCostFlash &&
             !isCastingForSneak(state, action, cardDef) &&
             !turnManager.canPlaySorcerySpeed(state, action.playerId)
         ) {
@@ -736,6 +741,11 @@ internal class CastValidator(
         if (cardDef.script.castRestrictions.isNotEmpty()) {
             legality.castRestrictionsFailure(state, action.playerId, cardDef.script.castRestrictions)?.let { return it }
         }
+        // CR 107.3b: a granted alternative cost with no X symbol leaves no choice of X.
+        if (action.useAlternativeCost && action.alternativeCostType == AlternativeCostType.GRANTED &&
+            (action.xValue ?: 0) > 0 && cardDef.manaCost.hasX && cardDef.script.xDefinedByOpponent == null &&
+            costCalculator.findAlternativeCastingCosts(state, action.playerId, cardDef).firstOrNull()?.manaCost?.hasX == false
+        ) return "X must be 0 when the alternative cost contains no X"
         if (action.xValue != null && action.xValue != announcedX(action, cardDef)) {
             return "X must match the amount of life paid"
         }

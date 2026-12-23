@@ -1,5 +1,6 @@
 package com.wingedsheep.ai.engine
 
+import com.wingedsheep.engine.mechanics.targeting.ControllerProtection
 import com.wingedsheep.engine.mechanics.AbsorbInstances
 import com.wingedsheep.engine.core.doesntUntapDuringUntapStep
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
@@ -257,11 +258,7 @@ object CombatMath {
                 state, projected, attacker, projected.getTypes(blocker), projected.getController(blocker)
             ) != null
         ) return true
-        if (projected.hasKeyword(attacker, "PROTECTION_FROM_EACH_OPPONENT")) {
-            val attackerController = projected.getController(attacker)
-            val blockerController = projected.getController(blocker)
-            if (attackerController != null && blockerController != null && attackerController != blockerController) return true
-        }
+        if (ControllerProtection.matchedQuality(state, projected, attacker, projected.getController(blocker)) != null) return true
         return SourceKindProtection.isProtectedFromObject(state, attacker, blocker)
     }
 

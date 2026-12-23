@@ -192,9 +192,15 @@ data class GrantProtectionFromColorlessOrChosenColorEffect(
 data class GrantPlayerProtectionEffect(
     val target: EffectTarget = EffectTarget.Controller,
     val scope: ProtectionScope = ProtectionScope.Everything,
-    val duration: Duration = Duration.UntilYourNextTurn
+    val duration: Duration = Duration.UntilYourNextTurn,
+    val fromPlayer: EffectTarget? = null,
+    val alsoProtect: com.wingedsheep.sdk.scripting.filters.unified.GroupFilter? = null,
+    val alsoProtectTarget: EffectTarget.SingleEntity? = null,
 ) : Effect {
     init {
+        require(fromPlayer == null || scope == ProtectionScope.Everything)
+        require(alsoProtect == null || fromPlayer != null)
+        require(alsoProtectTarget == null || (fromPlayer != null && alsoProtect == null))
         // A one-shot grant has no permanent whose entry choice it could read.
         require(scope !is ProtectionScope.ChosenCardType) { "GrantPlayerProtection can't take a chosen card type" }
         require(scope !is ProtectionScope.ChosenSubtype) { "GrantPlayerProtection can't take a chosen subtype" }
@@ -202,8 +208,11 @@ data class GrantPlayerProtectionEffect(
     }
 
     override val description: String = buildString {
-        append("${target.description} gains protection from ")
-        append(scope.protectionDescription())
+        append(target.description)
+        val other = alsoProtect?.description ?: alsoProtectTarget?.description
+        if (other == null) append(" gains") else append(" and $other gain")
+        append(" protection from ")
+        append(fromPlayer?.description ?: scope.protectionDescription())
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
     }
 }

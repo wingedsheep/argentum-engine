@@ -3827,6 +3827,174 @@
     ]
 }
 
+// Karmic Justice
+{
+    "name": "Karmic Justice",
+    "manaCost": "{2}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a spell or ability an opponent controls destroys a noncreature permanent you control, you may destroy target permanent that opponent controls.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Karmic Justice:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "noncreature permanent ctrl:you",
+                    "from": "Battlefield",
+                    "to": "Graveyard",
+                    "destroyedByOpponent": true
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Graveyard",
+                        "byDestruction": true
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "permanent ctrl:triggering-player"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "26",
+        "rarity": "RARE",
+        "artist": "Ray Lago",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/2/c2ffb8e7-7ae3-4846-b3da-ca6b4598eb7c.jpg?1783945278",
+        "rulings": [
+            {
+                "date": "2023-09-01",
+                "text": "If a spell or ability an opponent controls destroys Karmic Justice, Karmic Justice's ability will trigger."
+            },
+            {
+                "date": "2023-09-01",
+                "text": "Spells and abilities that cause you to sacrifice permanents will not cause Karmic Justice's ability to trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Kirtar's Wrath
+{
+    "name": "Kirtar's Wrath",
+    "manaCost": "{4}{W}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Destroy all creatures. They can't be regenerated.\nThreshold — If there are seven or more cards in your graveyard, instead destroy all creatures, then create two 1/1 white Spirit creature tokens with flying. Creatures destroyed this way can't be regenerated.",
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "AggregateZone",
+                        "player": "You",
+                        "zone": "Graveyard"
+                    },
+                    "operator": "GTE",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 7
+                    }
+                }
+            },
+            "then": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "GatherCards",
+                        "source": {
+                            "type": "BattlefieldMatching",
+                            "group": {
+                                "baseFilter": "creature"
+                            }
+                        },
+                        "storeAs": "destroyAll_gathered"
+                    },
+                    {
+                        "type": "MoveCollection",
+                        "from": "destroyAll_gathered",
+                        "destination": {
+                            "type": "ToZone",
+                            "zone": "Graveyard"
+                        },
+                        "moveType": "Destroy",
+                        "noRegenerate": true
+                    },
+                    {
+                        "type": "CreateToken",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "power": 1,
+                        "toughness": 1,
+                        "colors": [
+                            "WHITE"
+                        ],
+                        "creatureTypes": [
+                            "Spirit"
+                        ],
+                        "keywords": [
+                            "FLYING"
+                        ]
+                    }
+                ]
+            },
+            "otherwise": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "GatherCards",
+                        "source": {
+                            "type": "BattlefieldMatching",
+                            "group": {
+                                "baseFilter": "creature"
+                            }
+                        },
+                        "storeAs": "destroyAll_gathered"
+                    },
+                    {
+                        "type": "MoveCollection",
+                        "from": "destroyAll_gathered",
+                        "destination": {
+                            "type": "ToZone",
+                            "zone": "Graveyard"
+                        },
+                        "moveType": "Destroy",
+                        "noRegenerate": true
+                    }
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "28",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/5/b5a0c4e6-d50e-42e8-b062-8f6ef5950ab7.jpg?1783945277"
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Krosan Archer
 {
     "name": "Krosan Archer",
@@ -4315,6 +4483,88 @@
     "colorIdentityOverride": [
         "RED"
     ]
+}
+
+// Mirari
+{
+    "name": "Mirari",
+    "manaCost": "{5}",
+    "typeLine": "Legendary Artifact",
+    "oracleText": "Whenever you cast an instant or sorcery spell, you may pay {3}. If you do, copy that spell. You may choose new targets for the copy.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Mirari:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    "IsInstant",
+                                    "IsSorcery"
+                                ]
+                            }
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{3}"
+                        }
+                    },
+                    "then": {
+                        "type": "CopyTargetSpell",
+                        "target": "TriggeringEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "303",
+        "rarity": "RARE",
+        "artist": "Donato Giancola",
+        "flavorText": "\"It offers you what you want, not what you need.\"\n—Braids, dementia summoner",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/c/3cbaad4f-fb66-4e56-b383-32f55552c8b2.jpg?1783945203",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "If the spell is countered before the triggered ability resolves, then the ability will make a copy of how the spell looked right before it was countered."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "You are not required to choose new targets. If you do choose, then the targets must be legal. If you don’t change them, the spell is placed on the stack whether or not the targets are legal. The legality of the targets is always checked on resolution of the spell, so the spell may be countered at that time if all of its targets are illegal."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "It triggers once per spell, so you can’t get multiple copies of a spell using this card. And since this card is legendary, you can’t control more than one."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "The copy is not “cast” so it will not trigger anything that triggers on a spell being cast."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "Everything about the original spell is copied, including any decisions made on announcement, such as whether it was kicked or its Buyback cost was paid. Effects on the spell, such as Sleight of Mind or Flashback, are not copied."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "You choose whether or not to pay when the triggered ability resolves."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "If the copied spell requires a target and there are no legal targets, then the copy has the same target (which should be illegal) as the original."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
 }
 
 // Moment's Peace
@@ -5229,6 +5479,107 @@
     ]
 }
 
+// Predict
+{
+    "name": "Predict",
+    "manaCost": "{1}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Choose a card name, then target player mills a card. If a card with the chosen name was milled this way, you draw two cards. Otherwise, you draw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ChooseOption",
+                    "optionType": "CARD_NAME",
+                    "storeAs": "cardName0",
+                    "prompt": "Choose a card name"
+                },
+                {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "isMill": true
+                            },
+                            "storeAs": "milled"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "milled",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard",
+                                "player": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            }
+                        }
+                    ]
+                },
+                {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "CollectionContainsMatch",
+                            "collection": "milled",
+                            "filter": {
+                                "cardPredicates": [
+                                    {
+                                        "type": "NameEqualsChosen",
+                                        "variableName": "cardName0"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 2
+                        }
+                    },
+                    "otherwise": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "94",
+        "rarity": "UNCOMMON",
+        "artist": "Rebecca Guay",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/4/04dc842c-3250-44ed-906c-38f14bf1f0e2.jpg?1783945259"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Primal Frenzy
 {
     "name": "Primal Frenzy",
@@ -5960,6 +6311,45 @@
     },
     "colorIdentityOverride": [
         "BLUE",
+        "BLACK"
+    ]
+}
+
+// Skeletal Scrying
+{
+    "name": "Skeletal Scrying",
+    "manaCost": "{X}{B}",
+    "typeLine": "Instant",
+    "oracleText": "As an additional cost to cast this spell, exile X cards from your graveyard.\nYou draw X cards and you lose X life.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DrawCards",
+                    "count": "XValue"
+                },
+                {
+                    "type": "LoseLife",
+                    "amount": "XValue",
+                    "target": "Controller"
+                }
+            ]
+        },
+        "additionalCosts": [
+            {
+                "type": "VariableCards",
+                "minCount": 0
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "161",
+        "rarity": "UNCOMMON",
+        "artist": "Bob Petillo",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/e/ee49bae4-b53f-4d62-9ba6-6105b0087bcf.jpg?1783945239"
+    },
+    "colorIdentityOverride": [
         "BLACK"
     ]
 }

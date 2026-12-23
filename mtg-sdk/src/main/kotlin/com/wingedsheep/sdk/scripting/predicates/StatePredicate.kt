@@ -385,9 +385,11 @@ sealed interface StatePredicate {
     @SerialName("IsBlockingEntity")
     @Serializable
     data class IsBlockingEntity(
-        val reference: com.wingedsheep.sdk.scripting.targets.EffectTarget.SingleEntity
+        val reference: com.wingedsheep.sdk.scripting.targets.EffectTarget.SingleEntity,
+        val eitherDirection: Boolean = false
     ) : Entity {
-        override val description: String = "blocking ${reference.description}"
+        override val description: String = if (eitherDirection) "blocking or blocked by ${reference.description}"
+            else "blocking ${reference.description}"
     }
 
     /**

@@ -1632,6 +1632,10 @@ object Conditions {
     fun SourceAttackedPlayerThisTurn(player: Player = Player.You): ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.SourceAttackedPlayerThisTurn(player)
 
+    /** Whether this permanent attacked [player] during [attacker]'s previous combat. */
+    fun SourceAttackedDuringLastCombat(player: Player, attacker: Player = Player.You): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.SourceAttackedPlayerThisTurn(player, lastCombatOf = attacker)
+
     /**
      * If any of the creatures this "whenever [player] attack(s) with …" trigger counted were
      * declared attacking [player] directly — frozen as the trigger fired. "They draw a card if none
@@ -1916,6 +1920,10 @@ object Conditions {
         defender: Player = Player.You
     ): ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayerThisTurn(attacker, defender)
+
+    /** During the attacker's most recent completed turn, including any extra combats. */
+    fun PlayerAttackedDuringLastTurn(attacker: Player, defender: Player = Player.You): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayerThisTurn(attacker, defender, lastOwnTurn = true)
 
     /**
      * As long as you've cast [atLeast] or more spells matching [filter] this turn.
@@ -2380,6 +2388,9 @@ object Conditions {
      * cast the spell. A trigger's targeting binds `Player.TriggeringPlayer` both when targets are
      * chosen and when they're re-checked at resolution.
      */
+    fun candidateIsOpponentOf(player: Player): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.PlayerIs(Player.Candidate, player, opponentOf = true)
+
     fun candidateIs(player: Player): ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.PlayerIs(Player.Candidate, player)
 

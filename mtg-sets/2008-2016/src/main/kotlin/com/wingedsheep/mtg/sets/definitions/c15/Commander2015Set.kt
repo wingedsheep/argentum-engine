@@ -5,12 +5,6 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
 
-/**
- * Commander 2015
- *
- * Set Code: C15
- * Release Date: November 13, 2015
- */
 object Commander2015Set : MtgSet {
 
     override val code = "C15"

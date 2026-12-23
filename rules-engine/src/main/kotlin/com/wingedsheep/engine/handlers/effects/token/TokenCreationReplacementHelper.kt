@@ -591,6 +591,7 @@ object TokenCreationReplacementHelper {
     private const val SUBSTITUTION_CHOICE_PREFIX = "__tokenSubstitution:"
 
     /** Records an accepted attached-copy offer across a token-substitution question's re-run. */
+    internal const val CHOSEN_MODEL = "__chosenCopyModel"
     private const val ATTACHED_COPY_ACCEPTED = "__attachedCopyAccepted"
 
     /** The answer recorded for a declined optional substitution. */
@@ -668,6 +669,10 @@ object TokenCreationReplacementHelper {
         pauseState: GameState = state,
     ): EffectResult? {
         if (count <= 0) return null
+        if (ATTACHED_COPY_ACCEPTED !in context.pipeline.chosenValues && !TokenCreationBatch.active(context)) {
+            checkReplacement(pauseState, rootEffect, context, count, tokenControllerId, cardRegistry,
+                staticAbilityHandler, predicateEvaluator)?.let { return it }
+        }
         val lookup = findTokenSubstitution(
             state, tokenControllerId, prospective,
             predicateEvaluator = predicateEvaluator,
@@ -722,8 +727,7 @@ object TokenCreationReplacementHelper {
 
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
-            val entityController = container.get<ControllerComponent>()?.playerId ?: continue
-            if (entityController != controllerId) continue
+            if (state.projectedState.getController(entityId) != controllerId) continue
 
             val replacementComponent = state.activeReplacementSource(entityId) ?: continue
 
@@ -732,6 +736,33 @@ object TokenCreationReplacementHelper {
 
                 // Check once-per-turn
                 if (re.oncePerTurn && container.has<TokenReplacementOfferedThisTurnComponent>()) continue
+
+                val source = EffectContext(entityId, controllerId)
+                if (re.restrictions.any { !predicateEvaluator.conditions.evaluate(state, it, source) }) continue
+
+                val chooseCopy = re.chooseCopy
+                if (chooseCopy != null) {
+                    val projected = state.projectedState
+                    val filterContext = PredicateContext(controllerId = controllerId, sourceId = entityId)
+                    val options = state.getBattlefield().filter {
+                        predicateEvaluator.matches(state, projected, it, chooseCopy, filterContext)
+                    }
+                    if (options.isEmpty()) continue
+                    val name = container.get<CardComponent>()?.name ?: "Replacement"
+                    val decision = { id: String -> com.wingedsheep.engine.core.SelectCardsDecision(
+                        id = id, playerId = controllerId,
+                        prompt = "Choose a permanent to copy instead of creating the original tokens" +
+                            if (re.optional) ", or choose none" else "",
+                        context = DecisionContext(sourceId = entityId, sourceName = name, phase = DecisionPhase.RESOLUTION),
+                        options = options, minSelections = if (re.optional) 0 else 1, maxSelections = 1,
+                        useTargetingUI = true,
+                    ) }
+                    val continuation = TokenCreationReplacementContinuation(
+                        entityId, null, effect, tokenCount, context, controllerId,
+                    )
+                    val offered = state.withEntity(entityId, container.with(TokenReplacementOfferedThisTurnComponent))
+                    return EffectResult.from(offered.suspendForDecision(decision, continuation, emptyList()))
+                }
 
                 // Check the source is attached to something (Aura/Equipment that fell off
                 // or never attached can't fire). Attachment-type validation is enforced at
@@ -820,6 +851,42 @@ object TokenCreationReplacementHelper {
             state, attachedCard.copy(ownerId = controllerId, isDoubleFaced = false), controllerId, count,
             remembered, rootEffect, predicateEvaluator, staticAbilityHandler, cardRegistry,
         )?.let { return it }
+
+        // A chosen model can be any matching permanent, including a token with copiable abilities.
+        // Delegate entry to the ordinary copy executor, without reapplying the count replacements.
+        if (context.pipeline.chosenValues.containsKey(CHOSEN_MODEL)) {
+            val slot = "__copyModel"
+            val target = com.wingedsheep.sdk.scripting.targets.EffectTarget.PipelineTarget(slot)
+            val copy = com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfTargetEffect(target)
+            val instruction = when (rootEffect) {
+                is CreateTokenEffect -> copy.copy(
+                    tapped = rootEffect.tapped, attacking = rootEffect.attacking,
+                    attackDefender = rootEffect.attackDefender, attackedPlayer = rootEffect.attackedPlayer,
+                    sacrificeAtStep = rootEffect.sacrificeAtStep, exileAtStep = rootEffect.exileAtStep,
+                    stampCreator = rootEffect.stampCreator,
+                    initialCounters = rootEffect.initialCounters.mapValues {
+                        com.wingedsheep.sdk.scripting.values.DynamicAmount.Fixed(it.value)
+                    },
+                )
+                is com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect -> copy.copy(tapped = rootEffect.tapped)
+                is com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfTargetEffect -> copy.copy(
+                    tapped = rootEffect.tapped, attacking = rootEffect.attacking,
+                    attackDefender = rootEffect.attackDefender, attackedPlayer = rootEffect.attackedPlayer,
+                    sacrificeAtStep = rootEffect.sacrificeAtStep, exileAtStep = rootEffect.exileAtStep,
+                    initialCounters = rootEffect.initialCounters,
+                )
+                is com.wingedsheep.sdk.scripting.effects.CreateTokenCopyOfSourceEffect ->
+                    copy.copy(exileAtStep = rootEffect.exileAtStep)
+                else -> copy
+            }
+            val bound = context.copy(pipeline = context.pipeline.copy(
+                storedCollections = context.pipeline.storedCollections + (slot to listOf(attachedPermanentId))
+            ))
+            return CreateTokenCopyOfTargetExecutor(
+                predicateEvaluator.amounts, staticAbilityHandler, cardRegistry,
+                com.wingedsheep.engine.handlers.TargetFinder(predicateEvaluator)
+            ).createTokens(state, instruction, bound, controllerId, count, auraHostId = null)
+        }
 
         var newState = state
         val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()

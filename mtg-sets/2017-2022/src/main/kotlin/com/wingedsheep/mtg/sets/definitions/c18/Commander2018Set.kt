@@ -10,7 +10,6 @@ object Commander2018Set : MtgSet {
     override val displayName = "Commander 2018"
     override val releaseDate = "2018-08-10"
     override val sealedSupported = false
-    override val incomplete = true
     override val cards: List<CardDefinition> by lazy { CardDiscovery.findIn(CARDS_PACKAGE) }
     override val basicLands: List<CardDefinition> by lazy {
         CardDiscovery.findBasicLandsIn(CARDS_PACKAGE, code)

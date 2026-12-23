@@ -267,6 +267,8 @@ export interface CycleCardAction {
   readonly type: 'CycleCard'
   readonly playerId: EntityId
   readonly cardId: EntityId
+  /** Decline an available {0} alternative and pay the ordinary cycling cost. */
+  readonly payPrintedCost?: boolean
   readonly paymentStrategy?: PaymentStrategy
   /**
    * Chosen X for an `{X}` cycling cost (Webstrike Elite's "Cycling {X}{G}{G}"), set by the
@@ -287,6 +289,8 @@ export interface TypecycleCardAction {
   readonly type: 'TypecycleCard'
   readonly playerId: EntityId
   readonly cardId: EntityId
+  /** Decline an available {0} alternative and pay the ordinary cycling cost. */
+  readonly payPrintedCost?: boolean
   readonly paymentStrategy?: PaymentStrategy
   /**
    * Which of the card's typecycling abilities (0-based, printed order) — a card may print several

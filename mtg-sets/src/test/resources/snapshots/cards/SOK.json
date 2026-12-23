@@ -1,3 +1,92 @@
+// Arashi, the Sky Asunder
+{
+    "name": "Arashi, the Sky Asunder",
+    "manaCost": "{3}{G}{G}",
+    "typeLine": "Legendary Creature — Spirit",
+    "oracleText": "{X}{G}, {T}: Arashi deals X damage to target creature with flying.\nChannel — {X}{G}{G}, Discard this card: It deals X damage to each creature with flying.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Arashi, the Sky Asunder:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{X}{G}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": "XValue",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature kw:flying"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            },
+            {
+                "id": "Arashi, the Sky Asunder:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{X}{G}{G}"
+                            }
+                        },
+                        "CostDiscardSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature kw:flying"
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": "XValue",
+                        "target": "IterationEntity"
+                    }
+                },
+                "activateFromZone": "Hand"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "121",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/7/27d627b2-5298-45f5-acd2-56de59209820.jpg?1783944141"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Freed from the Real
 {
     "name": "Freed from the Real",
@@ -263,6 +352,205 @@
     ]
 }
 
+// Mikokoro, Center of the Sea
+{
+    "name": "Mikokoro, Center of the Sea",
+    "manaCost": "",
+    "typeLine": "Legendary Land",
+    "oracleText": "{T}: Add {C}.\n{2}, {T}: Each player draws a card.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Mikokoro, Center of the Sea:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Mikokoro, Center of the Sea:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "Each"
+                    },
+                    "body": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "162",
+        "rarity": "RARE",
+        "artist": "John Avon",
+        "flavorText": "\"Center of the Sea, Eye of the World, Shrine of Enlightenment. Seek it for answers. Seek it for healing. Seek it and return transformed.\"\n—Scroll fragment from the ruins of Minamo",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/e/7ef72797-328e-4303-8ffb-9686086648b8.jpg?1783944129"
+    },
+    "colorIdentityOverride": []
+}
+
+// Murmurs from Beyond
+{
+    "name": "Murmurs from Beyond",
+    "manaCost": "{2}{U}",
+    "typeLine": "Instant — Arcane",
+    "oracleText": "Reveal the top three cards of your library. An opponent chooses one of them. Put that card into your graveyard and the rest into your hand.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "TopOfLibrary",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 3
+                        }
+                    },
+                    "storeAs": "gathered0",
+                    "revealed": true
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "gathered0",
+                    "selection": {
+                        "type": "ChooseExactly",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "chooser": "Opponent",
+                    "storeSelected": "selected1",
+                    "storeRemainder": "remainder1"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "selected1",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "remainder1",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Hand"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "47",
+        "artist": "Paolo Parente",
+        "flavorText": "Like pools of fog that hid treacherous rocks from sailors' eyes, so too were the hands of the kami.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/a/aa70562c-8e1e-44d0-b46c-ccd791be6644.jpg?1783944162"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Oni of Wild Places
+{
+    "name": "Oni of Wild Places",
+    "manaCost": "{5}{R}",
+    "typeLine": "Creature — Demon Spirit",
+    "oracleText": "Haste\nAt the beginning of your upkeep, return a red creature you control to its owner's hand.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 5
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Oni of Wild Places:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "ControlledPermanents",
+                                "filter": "creature red"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1"
+                        },
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "PipelineTarget",
+                                "collectionName": "selected1"
+                            },
+                            "destination": "Hand"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "108",
+        "rarity": "UNCOMMON",
+        "artist": "Mark Tedin",
+        "flavorText": "The oni leapt easily from peak to peak, toying with its victims, its voice a purr from the rumbling depths of nightmare.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/0/70bf61b5-cb7e-4303-a6b4-4abc8332fd58.jpg?1783944145"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Pithing Needle
 {
     "name": "Pithing Needle",
@@ -297,6 +585,38 @@
         "imageUri": "https://cards.scryfall.io/normal/front/7/8/78eb9e1d-113e-45ff-8435-32ee42fa5631.jpg?1783944130"
     },
     "colorIdentityOverride": []
+}
+
+// Razorjaw Oni
+{
+    "name": "Razorjaw Oni",
+    "manaCost": "{3}{B}",
+    "typeLine": "Creature — Demon Spirit",
+    "oracleText": "Black creatures can't block.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 5
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CantBlock",
+                "filter": {
+                    "baseFilter": "creature black"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "87",
+        "rarity": "UNCOMMON",
+        "artist": "Carl Critchlow",
+        "flavorText": "It gnashed its teeth, and the battlefield filled with the screech of blade striking blade.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/2/92a44255-2f3e-4e0b-aeab-9d2385b2afcd.jpg?1783944151"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
 }
 
 // Reki, the History of Kamigawa

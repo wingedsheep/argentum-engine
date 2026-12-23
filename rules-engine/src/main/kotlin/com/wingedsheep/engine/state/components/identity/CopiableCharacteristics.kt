@@ -26,7 +26,8 @@ fun ComponentContainer.copiableCardComponent(): CardComponent? {
         val specified = modeComponent?.characteristics
         val typeLine = TypeLine(
             // Printed order: "Artifact Creature".
-            cardTypes = specified?.addedCardTypes.orEmpty().filterNotTo(linkedSetOf()) { it == CardType.CREATURE } + CardType.CREATURE,
+            cardTypes = specified?.faceDownCardTypes
+                ?: (specified?.addedCardTypes.orEmpty().filterNotTo(linkedSetOf()) { it == CardType.CREATURE } + CardType.CREATURE),
             subtypes = specified?.creatureSubtypes.orEmpty() + specified?.addedSubtypes.orEmpty(),
         )
         return CardComponent(
@@ -34,7 +35,7 @@ fun ComponentContainer.copiableCardComponent(): CardComponent? {
             name = "",
             manaCost = ManaCost.ZERO,
             typeLine = typeLine,
-            baseStats = CreatureStats(specified?.power ?: 2, specified?.toughness ?: 2),
+            baseStats = if (typeLine.isCreature) CreatureStats(specified?.power ?: 2, specified?.toughness ?: 2) else null,
             colors = specified?.addedColors.orEmpty(),
             baseKeywords = if (ward == null) emptySet() else setOf(Keyword.WARD),
             copyWardCosts = listOfNotNull(ward),

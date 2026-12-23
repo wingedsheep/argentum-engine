@@ -44,6 +44,7 @@ object SpellCosts {
         put(CostAtom.PutCountersOnSelf::class, AbilityOnlyAtomCostKind)
         put(CostAtom.PutCountersOnPermanent::class, PutCountersOnPermanentCostKind)
         put(CostAtom.RevealNotedCreatureType::class, AbilityOnlyAtomCostKind)
+        put(CostAtom.RevealChosenOpponent::class, AbilityOnlyAtomCostKind)
         put(CostAtom.Unattach::class, AbilityOnlyAtomCostKind)
         put(CostAtom.PutFromHandOnTopOfLibrary::class, AbilityOnlyAtomCostKind)
 

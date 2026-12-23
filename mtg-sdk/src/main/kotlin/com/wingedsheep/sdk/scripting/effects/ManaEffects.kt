@@ -223,7 +223,8 @@ data class AddColorlessManaEffect(
      */
     val riders: Set<ManaSpellRider> = emptySet(),
     /** When the produced mana expires, independently of its spending restriction and riders. */
-    val expiry: ManaExpiry = ManaExpiry.END_OF_TURN
+    val expiry: ManaExpiry = ManaExpiry.END_OF_TURN,
+    val recipient: EffectTarget = EffectTarget.Controller
 ) : Effect {
     constructor(amount: Int, restriction: ManaRestriction? = null, expiry: ManaExpiry = ManaExpiry.END_OF_TURN) :
         this(DynamicAmount.Fixed(amount), restriction, expiry = expiry)

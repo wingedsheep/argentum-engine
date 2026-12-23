@@ -282,6 +282,9 @@ class CastFromZoneEnumerator(
                 card = form.printed ?: cardDef,
             )
             val owed = owedCosts(context, form, listedPricing.min)
+            if (owed.payable) offerLifePayment(
+                context, result, Zone.COMMAND, CastSpell(playerId, cardId, faceIndex = form.faceIndex), cardDef, owed.info,
+            )
             val pricing = listedPricing.reducedBy(owed.maxReduction)
             val effectiveCost = pricing.min
             val costByTargetCount = pricing.byCountStrings()
@@ -360,6 +363,54 @@ class CastFromZoneEnumerator(
                 )
             }
         }
+    }
+
+
+    /**
+     * An alternative cost from another effect doesn't itself authorize casting a card from this
+     * zone. Only add this option after the zone's normal timing, permission and additional cost
+     * checks. The life payment replaces the base mana cost, leaving taxes and other costs intact.
+     */
+    private fun offerLifePayment(
+        context: EnumerationContext,
+        result: MutableList<LegalAction>,
+        zone: Zone,
+        cast: CastSpell,
+        spell: CardDefinition,
+        otherCosts: AdditionalCostData?,
+    ) {
+        if (cast.useAlternativeCost || cast.useWithoutPayingManaCost || spell.script.xMinimum > 0) return
+        val grant = context.alternativeCastingCosts.firstOrNull {
+            context.costCalculator.alternativeCastingCostCovers(context.state, it, spell)
+        } ?: return
+        if (grant.additionalCosts.singleOrNull() !is AdditionalCost.PayLifeEqualToManaValueOfSpell ||
+            grant.manaCost != ManaCost.ZERO || !context.canPayLife(spell.manaCost.cmc + cast.graveyardLifeCost)
+        ) return
+        val action = cast.copy(useAlternativeCost = true, alternativeCostType = AlternativeCostType.GRANTED)
+        if (result.any { it.action == action }) return
+        val price = context.freeCastCost(spell, zone, cast.cardId)
+        if (!context.canPayMana(price)) return
+        val requirements = spell.script.targetRequirements + listOfNotNull(spell.script.castAuraTarget)
+        val targets = context.targetUtils.buildTargetInfos(
+            context.state, context.playerId, requirements, sourceId = cast.cardId, targetingSourceType = TargetingSourceType.SPELL,
+        )
+        if (!context.targetUtils.allRequirementsSatisfied(targets)) return
+        val first = targets.firstOrNull()
+        result.add(LegalAction(
+            actionType = "CastWithAlternativeCost",
+            description = "Cast ${spell.name} (pay ${spell.manaCost.cmc} life)",
+            action = action,
+            sourceZone = zone.name,
+            validTargets = first?.validTargets,
+            requiresTargets = first != null,
+            targetCount = first?.maxTargets ?: 0,
+            minTargets = first?.minTargets ?: 0,
+            targetDescription = requirements.firstOrNull()?.description,
+            targetRequirements = targets.surfacedRequirements(),
+            manaCostString = freeCostString(price),
+            autoTapPreview = freeCostPreview(context, price),
+            additionalCostInfo = payLifeData(spell.manaCost.cmc, otherCosts),
+        ))
     }
 
     // =========================================================================
@@ -483,6 +534,12 @@ class CastFromZoneEnumerator(
                         )
                     }
                     val owed = owedCosts(context, form, listedTopPricing?.min, topGrantAdditionalCost)
+                    if (owed.payable && topAltCost == null && topCardDef != null && !context.cantCastSpell(topCardId)) {
+                        offerLifePayment(
+                            context, result, Zone.LIBRARY,
+                            CastSpell(playerId, topCardId, faceIndex = form.faceIndex), topCardDef, owed.info,
+                        )
+                    }
                     val grantCostInfo = owed.info
                     val canPayGrantCost = owed.payable
                     val topAltAdditionalCostInfo = if (payLifeMv) {
@@ -896,6 +953,9 @@ class CastFromZoneEnumerator(
                         // (Warped Space) lets this exile spell be cast for {0}. Offered as its own
                         // variant (CR 118.9a) alongside the pay path; X is treated as 0 (CR 107.3b).
                         // Excludes prepare-spell copies and cards already granted a free play.
+                        if (!playForFree && runtimeFixedAltCost == null && hasCorrectTiming && meetsRestrictions &&
+                            canPayAdditionalCost && castDef != null
+                        ) offerLifePayment(context, result, castZone, castAction(), castDef, exileAdditionalCostInfo)
                         val freeFromExileCost by lazy { context.freeCastCost(castDef, Zone.EXILE, cardId) }
                         val freeCastFromExile = !playForFree &&
                             (prepareCopyFaceIndex == null || cardDef?.isSplit == true) && option.modalBack == null &&
@@ -1175,6 +1235,12 @@ class CastFromZoneEnumerator(
                 )
             // The spell's own additional costs plus the granter's ("remove three counters from your creatures").
             val owed = owedCosts(context, form, listedPricing?.min, grantAbility.additionalCost)
+            if (!freeCastFromGranter && hasCorrectTiming && meetsRestrictions && owed.payable && exiledCardDef != null) {
+                offerLifePayment(
+                    context, result, Zone.EXILE,
+                    CastSpell(playerId, exiledId, faceIndex = form.faceIndex), exiledCardDef, owed.info,
+                )
+            }
             val pricing = listedPricing?.reducedBy(owed.maxReduction)
             // "…and mana of any type can be spent to cast that spell" (Null Summoner,
             // CR 609.4b) — the same relaxation CastCostPayer applies at payment.
@@ -1468,6 +1534,9 @@ class CastFromZoneEnumerator(
                         zonePermissionModification = zoneCastAbility.costModification,
                     )
                     val owed = owed(listedPricing.min)
+                    if (hasCorrectTiming && meetsRestrictions && owed.payable) {
+                        offerLifePayment(context, result, zone, zoneCast, cardDef, owed.info)
+                    }
                     val pricing = listedPricing.reducedBy(owed.maxReduction)
                     val effectiveCost = pricing.min
                     val costString = effectiveCost.toString()
@@ -1595,6 +1664,12 @@ class CastFromZoneEnumerator(
                     state, cardDef, playerId, cardId, withTable = !context.skipAutoTapPreview, fromZone = Zone.GRAVEYARD, card = form.printed ?: cardDef,
                 )
                 val owed = owedCosts(context, form, listedPricing.min)
+                if (hasCorrectTiming && meetsRestrictions && owed.payable) {
+                    offerLifePayment(
+                        context, result, Zone.GRAVEYARD,
+                        CastSpell(playerId, cardId, faceIndex = form.faceIndex), cardDef, owed.info,
+                    )
+                }
                 val pricing = listedPricing.reducedBy(owed.maxReduction)
                 val effectiveCost = pricing.min
                 val costString = effectiveCost.toString()
@@ -3208,6 +3283,11 @@ class CastFromZoneEnumerator(
                 // land card") — unpayable means no action, like an unaffordable life cost.
                 val owed = owedCosts(context, form, listedPricing.min, permission.additionalCost)
                 if (!owed.payable) continue
+                offerLifePayment(
+                    context, result, Zone.GRAVEYARD,
+                    CastSpell(playerId, cardId, graveyardLifeCost = lifeCost, graveyardCastRider = riderSelection, faceIndex = form.faceIndex),
+                    cardDef, owed.info,
+                )
 
                 // Collapse permissions indistinguishable to the player (same card, life cost, rider, extra cost).
                 if (!emitted.add("$cardId|${form.faceIndex}|$lifeCost|${permission.entersWithCounter}|${permission.addedSubtypeOnEntry}|${permission.exileCastThisWay}|${permission.additionalCost}|${permission.grantedAbilityOnEntry}")) continue

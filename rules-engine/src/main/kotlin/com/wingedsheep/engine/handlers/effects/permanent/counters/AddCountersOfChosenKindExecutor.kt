@@ -59,11 +59,15 @@ class AddCountersOfChosenKindExecutor(
 
         if (effect.kindFrom == CounterKindSource.ITERATION) {
             val kind = context.chosenCounterType ?: return EffectResult.success(state, emptyList())
-            return addCounters.execute(
+            val result = addCounters.execute(
                 state,
                 AddCountersEffect(kind, effect.count, EffectTarget.SpecificEntity(recipientId)),
                 context
             )
+            val key = effect.storePlacementsAs ?: return result
+            val count = result.events.filterIsInstance<com.wingedsheep.engine.core.CountersAddedEvent>()
+                .sumOf { it.amount }
+            return result.copy(updatedCollections = mapOf(key to List(count) { recipientId }))
         }
 
         val present = state.getEntity(recipientId)?.get<CountersComponent>()?.counters

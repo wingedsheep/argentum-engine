@@ -7,6 +7,7 @@ import com.wingedsheep.engine.handlers.effects.mana.ManaAbilityResolutionPipelin
 import com.wingedsheep.engine.handlers.effects.mana.manaColorsAdded
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ChoiceValue
+import com.wingedsheep.engine.state.components.battlefield.NotedOpponentComponent
 import com.wingedsheep.engine.state.components.battlefield.withCastChoice
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.scripting.ChoiceSlot
@@ -130,7 +131,8 @@ class ColorChoiceContinuationResumer(
         val newState = if (state.getEntity(continuation.sourceId) != null &&
             continuation.objectReferences.isCurrent(continuation.objectReferences.source, state)) {
             state.updateEntity(continuation.sourceId) { container ->
-                container.withCastChoice(ChoiceSlot.OPPONENT, ChoiceValue.EntityChoice(chosen))
+                if (continuation.secret) container.with(NotedOpponentComponent(chosen, continuation.controllerId))
+                else container.withCastChoice(ChoiceSlot.OPPONENT, ChoiceValue.EntityChoice(chosen))
             }
         } else state
         val withChoice = exposeCollectionsToNextFrame(newState, mapOf(

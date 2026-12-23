@@ -48,10 +48,19 @@ data class CantAttack(
 @Serializable
 data class CantAttackYou(
     val filter: GroupFilter = GroupFilter.source(),
-    val coversPlaneswalkers: Boolean = false
+    val coversPlaneswalkers: Boolean = false,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val protectedPlayer: Player = Player.You,
 ) : StaticAbility {
+    init {
+        require(protectedPlayer == Player.You || protectedPlayer == Player.OwnerOfSource)
+    }
     override val description: String =
-        "${filter.description} can't attack you${if (coversPlaneswalkers) " or planeswalkers you control" else ""}"
+        if (protectedPlayer == Player.OwnerOfSource)
+            "${filter.description} can't attack its owner" +
+                if (coversPlaneswalkers) " or planeswalkers its owner controls" else ""
+        else "${filter.description} can't attack you${if (coversPlaneswalkers) " or planeswalkers you control" else ""}"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         return if (newFilter !== filter) copy(filter = newFilter) else this
@@ -535,7 +544,9 @@ data class CantAttackUnless(
      * "can't attack **a player** unless …" wording, which leaves planeswalkers and battles free
      * to attack (Arboria). Same axis as [CantAttackYou.coversPlaneswalkers].
      */
-    val coversPlaneswalkers: Boolean = true
+    val coversPlaneswalkers: Boolean = true,
+    /** Permanent types excluded even when the defending player satisfies [condition]. */
+    val excludedDefenderTypes: Set<com.wingedsheep.sdk.core.CardType> = emptySet(),
 ) : StaticAbility {
     override val description: String =
         if (coversPlaneswalkers) "can't attack unless ${condition.description}"

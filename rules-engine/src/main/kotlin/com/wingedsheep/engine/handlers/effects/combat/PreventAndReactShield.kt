@@ -53,7 +53,7 @@ internal fun GameState.installPreventAndReactShield(
                 sourceId = reactionSourceId,
                 sourceName = sourceName,
                 controllerId = controllerId,
-                trigger = TriggerSpec(event = EventPattern.DamagePreventedEvent),
+                trigger = TriggerSpec(event = EventPattern.DamagePreventedEvent()),
                 watchedEntityId = damageSourceId,
                 expiry = DelayedTriggerExpiry.EndOfTurn
             )

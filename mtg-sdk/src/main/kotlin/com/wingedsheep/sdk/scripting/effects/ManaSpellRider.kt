@@ -200,20 +200,30 @@ sealed interface ManaSpellRider {
         override val spellFilter: GameObjectFilter,
         val counterType: CounterType = CounterType.PLUS_ONE_PLUS_ONE,
         val count: Int = 1,
+        val scale: EntryCounterScale = EntryCounterScale.ONCE,
     ) : ManaSpellRider {
         init {
             require(count > 0) { "EntersWithCountersWhenSpent needs a positive count, got $count" }
         }
 
+        val counterText: String
+            get() = (if (count == 1) "an additional ${counterType.printed} counter" else "$count additional ${counterType.printed} counters") +
+                " on it" + when (scale) {
+                    EntryCounterScale.ONCE -> ""
+                    EntryCounterScale.COMMAND_ZONE_CASTS -> " for each time it's been cast from the command zone this game"
+                }
+
         override val outcome: String
-            get() = "that creature enters with " +
-                (if (count == 1) "an additional ${counterType.printed} counter" else "$count additional ${counterType.printed} counters") +
-                " on it"
+            get() = "that creature enters with $counterText"
 
         override val description: String =
             "If that mana is spent on ${article(spellFilter.description)} spell, $outcome"
     }
 }
+
+/** Number of times each payment applies its counter grant, evaluated when the spell is cast. */
+@Serializable
+enum class EntryCounterScale { ONCE, COMMAND_ZONE_CASTS }
 
 /** "an instant or sorcery", "a creature" — the article a rider description puts before a filter. */
 private fun article(noun: String): String =

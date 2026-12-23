@@ -573,7 +573,7 @@ class TargetValidator(
         }
 
         // Check protection from each opponent (Rule 702.16e)
-        val protectionFromOpponentError = checkProtectionFromEachOpponent(state, target, casterId)
+        val protectionFromOpponentError = checkProtectionFromPlayer(state, target, casterId)
         if (protectionFromOpponentError != null) return protectionFromOpponentError
 
         // Protection from a card type your opponents control (Crypsis)
@@ -767,11 +767,7 @@ class TargetValidator(
         return "$cardName has hexproof from $quality"
     }
 
-    /**
-     * Check if a target has protection from each of the controller's opponents (Rule 702.16e).
-     * Prevents being targeted by any spell or ability controlled by an opponent of the target's controller.
-     */
-    private fun checkProtectionFromEachOpponent(
+    private fun checkProtectionFromPlayer(
         state: GameState,
         target: ChosenTarget,
         casterId: EntityId
@@ -782,15 +778,9 @@ class TargetValidator(
         }
         if (entityId !in state.getBattlefield()) return null
 
-        val projected = state.projectedState
-        if (!projected.hasKeyword(entityId, "PROTECTION_FROM_EACH_OPPONENT")) return null
-
-        val entityController = projected.getController(entityId)
-            ?: state.getEntity(entityId)?.get<ControllerComponent>()?.playerId
-        if (entityController == null || !state.isOpponentOf(casterId, entityController)) return null
-
+        val quality = ControllerProtection.matchedQuality(state, state.projectedState, entityId, casterId) ?: return null
         val cardName = state.getEntity(entityId)?.get<CardComponent>()?.name ?: "target"
-        return "$cardName has protection from each of your opponents"
+        return "$cardName has protection from $quality"
     }
 
     /**

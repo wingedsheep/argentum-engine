@@ -1356,6 +1356,129 @@
     ]
 }
 
+// Veteran Explorer
+{
+    "name": "Veteran Explorer",
+    "manaCost": "{G}",
+    "typeLine": "Creature — Human Soldier Scout",
+    "oracleText": "When this creature dies, each player may search their library for up to two basic land cards, put them onto the battlefield, then shuffle.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Veteran Explorer:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.MayDecide",
+                                    "prompt": "Search your library for up to two basic lands?"
+                                },
+                                "then": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "Composite",
+                                            "effects": [
+                                                {
+                                                    "type": "GatherCards",
+                                                    "source": {
+                                                        "type": "FromZone",
+                                                        "zone": "Library",
+                                                        "filter": "basicland"
+                                                    },
+                                                    "storeAs": "searchable",
+                                                    "search": true
+                                                },
+                                                {
+                                                    "type": "SelectFromCollection",
+                                                    "from": "searchable",
+                                                    "selection": {
+                                                        "type": "ChooseUpTo",
+                                                        "count": {
+                                                            "type": "Fixed",
+                                                            "amount": 2
+                                                        }
+                                                    },
+                                                    "storeSelected": "found",
+                                                    "prompt": "Search your library for up to two basic land cards to put onto the battlefield",
+                                                    "selectedLabel": "Put onto the battlefield"
+                                                },
+                                                {
+                                                    "type": "MoveCollection",
+                                                    "from": "found",
+                                                    "destination": {
+                                                        "type": "ToZone",
+                                                        "zone": "Battlefield"
+                                                    }
+                                                },
+                                                "EmitLibrarySearchedEvent"
+                                            ]
+                                        },
+                                        {
+                                            "type": "StorePlayer",
+                                            "storeAs": "players2"
+                                        }
+                                    ]
+                                }
+                            },
+                            "collectCollections": {
+                                "players2": "collected3"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": {
+                                    "type": "InCollection",
+                                    "collection": "collected3"
+                                },
+                                "readsCollections": [
+                                    "players2",
+                                    "collected3"
+                                ]
+                            },
+                            "body": "ShuffleLibrary"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "144",
+        "rarity": "UNCOMMON",
+        "artist": "David A. Cherry",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/d/bdac36f2-99ce-4d48-90fa-aa7439778ffc.jpg?1783946716",
+        "rulings": [
+            {
+                "date": "2008-04-01",
+                "text": "The player whose turn it is searches their library (or chooses not to), then each other player in turn order does the same. Then the player whose turn it is shuffles their library (if that player searched), then each other player in turn order does the same."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Vitalize
 {
     "name": "Vitalize",

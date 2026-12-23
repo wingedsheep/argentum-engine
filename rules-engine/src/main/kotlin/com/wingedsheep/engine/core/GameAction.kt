@@ -612,7 +612,9 @@ data class CycleCard(
     val paymentStrategy: PaymentStrategy = PaymentStrategy.AutoPay,
     val xValue: Int? = null,
     val grantedBy: EntityId? = null,
-    val costPayment: AdditionalCostPayment? = null
+    val costPayment: AdditionalCostPayment? = null,
+    /** Decline an available {0} alternative and pay the ordinary cycling cost. */
+    val payPrintedCost: Boolean = false
 ) : GameAction
 
 /**
@@ -770,7 +772,9 @@ data class TypecycleCard(
     val paymentStrategy: PaymentStrategy = PaymentStrategy.AutoPay,
     val variantIndex: Int = 0,
     val grantedBy: EntityId? = null,
-    val costPayment: AdditionalCostPayment? = null
+    val costPayment: AdditionalCostPayment? = null,
+    /** Decline an available {0} alternative and pay the ordinary cycling cost. */
+    val payPrintedCost: Boolean = false
 ) : GameAction
 
 // =============================================================================

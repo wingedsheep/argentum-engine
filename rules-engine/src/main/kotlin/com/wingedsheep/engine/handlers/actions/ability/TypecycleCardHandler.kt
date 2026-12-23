@@ -238,7 +238,7 @@ class TypecycleCardHandler(
         val firstCycleThisTurn = currentState.getEntity(action.playerId)?.has<CycledThisTurnComponent>() != true
         currentState = currentState.updateEntity(action.playerId) { player ->
             player.with((player.get<CardsCycledThisGameComponent>() ?: CardsCycledThisGameComponent()).record(cardComponent.name))
-                .with(CycledThisTurnComponent)
+                .with(CycledThisTurnComponent((player.get<CycledThisTurnComponent>()?.count ?: 0) + 1))
         }
 
         // Emit cycling event (typecycling triggers cycling abilities per MTG rules)
@@ -321,8 +321,8 @@ class TypecycleCardHandler(
         val utils = castPermissionUtils ?: return cost
         // Typecycling is cycling (CR 702.29e): a free-cycling grant (New Perspectives) swaps the
         // printed cost for {0} before the reductions apply.
-        val base = utils.cyclingBaseCost(cost, null, state, action.playerId)
-        return utils.applyActivatedAbilityCostReduction(base, state, action.cardId, action.playerId)
+        val base = utils.cyclingBaseCost(cost, null, state, action.playerId, action.payPrintedCost)
+        return utils.applyActivatedAbilityCostReduction(base, state, action.cardId, action.playerId, isCycling = true)
     }
 
     /** What the board adds to a typecycling cost besides mana (Drought's Swamps); null when nothing. */

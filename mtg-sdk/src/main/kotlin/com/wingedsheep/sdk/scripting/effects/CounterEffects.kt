@@ -146,11 +146,16 @@ data class AddCountersOfChosenKindEffect(
     val count: Int = 1,
     val kindFrom: CounterKindSource = CounterKindSource.RECIPIENT,
     val kinds: List<CounterType> = emptyList(),
-    val atRandom: Boolean = false
+    val atRandom: Boolean = false,
+    /** For an iterated kind, record the recipient once per counter actually placed. */
+    val storePlacementsAs: String? = null
 ) : Effect {
     init {
         require((kindFrom == CounterKindSource.LISTED_ABSENT) == kinds.isNotEmpty()) {
             "kinds lists the candidates of LISTED_ABSENT, and only of it"
+        }
+        require(storePlacementsAs == null || kindFrom == CounterKindSource.ITERATION) {
+            "Only an iterated counter kind can record its placements"
         }
         require(!atRandom || kindFrom != CounterKindSource.ITERATION) {
             "ITERATION places the loop's kind; there is no choice to make at random"
@@ -231,10 +236,12 @@ enum class CounterKindSource {
 @SerialName("MoveAllLastKnownCounters")
 @Serializable
 data class MoveAllLastKnownCountersEffect(
-    val target: EffectTarget = EffectTarget.ContextTarget(0)
+    val target: EffectTarget = EffectTarget.ContextTarget(0),
+    val fromPlacement: Boolean = false,
 ) : Effect {
-    override val description: String =
-        "Put its counters on ${target.description}"
+    override val description: String = if (fromPlacement)
+        "Put the same number and kind of counters on ${target.description}"
+    else "Put its counters on ${target.description}"
 }
 
 /**

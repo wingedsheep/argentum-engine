@@ -79,6 +79,14 @@ object OffspringGrants {
         grants: List<GrantOffspringToOwnSpells> = grants(state, casterId, cardRegistry, predicateEvaluator),
     ): List<KeywordAbility.OptionalAdditionalCost> {
         val printed = cardDef?.keywordAbilities?.filterIsInstance<KeywordAbility.OptionalAdditionalCost>().orEmpty()
+        // A granted replicate cost is the spell's mana cost. Feed the same declaration
+        // to the cast enumerators, validator and payer as for printed replicate.
+        if (cardDef != null && (cardDef.typeLine.isInstant || cardDef.typeLine.isSorcery) &&
+            com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry)
+                .findGrant(state, casterId, cardDef, Keyword.REPLICATE, cardId) != null
+        ) {
+            return printed + (KeywordAbility.replicate(cardDef.manaCost.toString()) as KeywordAbility.OptionalAdditionalCost)
+        }
         // Offspring only does anything on a permanent spell; granting it to an instant would let
         // the declared slot pick kicker-only effects, which key off any declared slot.
         if (grants.isEmpty() || cardDef?.typeLine?.isPermanent != true) return printed

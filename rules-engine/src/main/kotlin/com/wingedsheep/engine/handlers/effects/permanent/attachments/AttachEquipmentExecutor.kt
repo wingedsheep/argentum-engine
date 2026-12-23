@@ -41,7 +41,9 @@ class AttachEquipmentExecutor(
         val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.error(state, "No valid target for attach equipment")
 
-        if (!AttachmentMover.equipRestrictionAllows(state, predicateEvaluator, cardRegistry, equipmentId, targetId)) {
+        // A creature named by an enter trigger isn't a target. Check whether the source can
+        // legally attach as the move resolves, including the Aura's enchant restriction.
+        if (!AttachmentMover.canAttach(state, predicateEvaluator, cardRegistry, equipmentId, targetId)) {
             return EffectResult.success(state)
         }
         val (newState, events) = AttachmentMover.attach(state, equipmentId, targetId, context.controllerId)

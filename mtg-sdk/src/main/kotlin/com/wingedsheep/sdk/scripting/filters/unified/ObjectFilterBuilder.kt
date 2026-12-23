@@ -128,8 +128,8 @@ interface ObjectFilterBuilder<out Self> {
      * that targets only a single creature" (Muck Drubb), `targetsOnly(GameObjectFilter.Permanent.sourceItself())`
      * "… that targets only this creature" (Torchling). See [CardPredicate.TargetsMatching.only].
      */
-    fun targetsOnly(subfilter: GameObjectFilter) =
-        withCardPredicate(CardPredicate.TargetsMatching(subfilter, only = true))
+    fun targetsOnly(subfilter: GameObjectFilter, includePlayers: Boolean = false) =
+        withCardPredicate(CardPredicate.TargetsMatching(subfilter, only = true, includePlayers = includePlayers))
 
     /**
      * Restrict to spells/abilities on the stack that target at least one player [player] names —
@@ -957,6 +957,9 @@ interface ObjectFilterBuilder<out Self> {
      * when "it" is a role such as the triggering creature (Ib Halfheart, Goblin Tactician). Gather
      * before a removal in the same resolution to hold the group across it.
      */
+    fun blockingOrBlockedBy(reference: EffectTarget.SingleEntity) =
+        withStatePredicate(StatePredicate.IsBlockingEntity(reference, eitherDirection = true))
+
     fun blockingEntity(reference: EffectTarget.SingleEntity) =
         withStatePredicate(StatePredicate.IsBlockingEntity(reference))
 

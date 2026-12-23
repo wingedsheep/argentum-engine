@@ -487,6 +487,13 @@ internal class EffectApplicator(
                                 state.getEntity(it)?.get<CardComponent>()?.typeLine?.isCreature == true
                             }
                         }
+                        KeywordCardPool.CREATURE_CARDS_IN_EXILE -> state.turnOrder.flatMap { playerId ->
+                            state.getExile(playerId).filter { id ->
+                                val card = state.getEntity(id) ?: return@filter false
+                                !card.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>() &&
+                                    card.get<CardComponent>()?.typeLine?.isCreature == true
+                            }
+                        }
                         KeywordCardPool.CARDS_EXILED_WITH_SOURCE ->
                             LinkedExileLookup.exiledCards(state, effect.sourceId)
                         // Soulflayer: the payment record, wherever those cards are now ("was
@@ -502,6 +509,8 @@ internal class EffectApplicator(
                     val hexproof = KeywordFamily.HEXPROOF in mod.families
                     for (cardId in pool) {
                         val container = state.getEntity(cardId) ?: continue
+                        val required = mod.requiredCounter
+                        if (required != null && (container.get<CountersComponent>()?.getCount(required) ?: 0) == 0) continue
                         val card = container.get<CardComponent>() ?: continue
                         for (keyword in card.baseKeywords) {
                             if (keyword.name in mod.keywords ||

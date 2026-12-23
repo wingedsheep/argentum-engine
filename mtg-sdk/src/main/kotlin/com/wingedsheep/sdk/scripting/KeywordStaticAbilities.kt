@@ -66,7 +66,11 @@ data class GainKeywordsOfCards(
     val keywords: List<Keyword>,
     val families: Set<KeywordFamily> = emptySet(),
     val cards: KeywordCardPool = KeywordCardPool.CREATURE_CARDS_IN_GRAVEYARDS,
-    val filter: GroupFilter = GroupFilter.source()
+    val filter: GroupFilter = GroupFilter.source(),
+    /** Restrict the live pool to objects bearing this counter. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val requiredCounter: com.wingedsheep.sdk.core.CounterType? = null,
 ) : StaticAbility {
     override val description: String = buildString {
         val names = keywords.map { it.displayName.lowercase() } +
@@ -75,6 +79,8 @@ data class GainKeywordsOfCards(
         when (cards) {
             KeywordCardPool.CREATURE_CARDS_IN_GRAVEYARDS ->
                 append("As long as a creature card with $first is in a graveyard, ")
+            KeywordCardPool.CREATURE_CARDS_IN_EXILE ->
+                append("As long as a creature card in exile has $first, ")
             KeywordCardPool.CARDS_EXILED_WITH_SOURCE ->
                 append("As long as a card exiled with this permanent has $first, ")
             KeywordCardPool.CREATURE_CARDS_EXILED_WITH_DELVE ->
@@ -99,6 +105,9 @@ data class GainKeywordsOfCards(
 enum class KeywordCardPool {
     /** Every creature card in every graveyard (Cairn Wanderer). */
     CREATURE_CARDS_IN_GRAVEYARDS,
+
+    /** All face-up creature cards in exile, including ones exiled by other sources. */
+    CREATURE_CARDS_IN_EXILE,
 
     /**
      * The source's linked-exile pile (CR 607 — "cards exiled with this permanent"), only the ones

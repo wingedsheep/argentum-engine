@@ -1717,6 +1717,16 @@ class TurnManager(
             events.addAll(moveEvents)
         }
 
+        // End combat by leaving its last step without *beginning* that step. The normal phase
+        // transition expires combat-scoped effects and honors any scheduled additional combat.
+        if (request?.scope == com.wingedsheep.sdk.scripting.effects.EndingScope.COMBAT_PHASE) {
+            if (newState.phase != Phase.COMBAT) return ExecutionResult.success(newState, events)
+            val onward = advanceStepFromEndedStep(newState.copy(
+                step = Step.END_COMBAT, priorityPlayerId = null, priorityPassedBy = emptySet(),
+            ))
+            return onward.copy(events = events + onward.events)
+        }
+
         // CR 724.1d: remove all creatures from combat.
         if (newState.phase == Phase.COMBAT) {
             val endCombatResult = combatManager.endCombat(newState)

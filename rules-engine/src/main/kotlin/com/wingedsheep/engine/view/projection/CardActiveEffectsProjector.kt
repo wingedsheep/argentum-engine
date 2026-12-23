@@ -175,6 +175,23 @@ internal class CardActiveEffectsProjector(
         return ClientToughnessCombatDamage(amount = amount, sourceName = sourceName)
     }
 
+    fun opponentChoiceBadges(
+        state: GameState,
+        container: ComponentContainer,
+        viewingPlayerId: EntityId,
+        isSpectator: Boolean,
+    ): List<ClientCardEffect> {
+        val note = container.get<NotedOpponentComponent>() ?: return emptyList()
+        if (!note.revealed && (isSpectator || !note.canReveal(viewingPlayerId))) return emptyList()
+        val player = state.getEntity(note.opponentId)?.get<PlayerComponent>() ?: return emptyList()
+        return listOf(ClientCardEffect(
+            effectId = "chosen_opponent",
+            name = if (note.revealed) "Revealed opponent" else "Secret opponent",
+            description = player.name,
+            icon = "creature-type",
+        ))
+    }
+
     /**
      * Badge the creature types this permanent has noted — Long List of the Ents' running list, and
      * A Killer Among Us's single secret choice.
@@ -835,14 +852,19 @@ internal class CardActiveEffectsProjector(
 
         // Directed mark (encore tokens, Gideon, Battle-Forged): "attacks <defender> this turn if able".
         state.getEntity(entityId)?.get<MustAttackDefendersThisTurnComponent>()?.let { mark ->
-            effects.add(
-                ClientCardEffect(
-                    effectId = "must_attack_player_this_turn",
-                    name = "Must Attack",
-                    description = "This creature must attack ${defenderNames(state, mark.defenders.current(state))} this turn if able",
-                    icon = "must-attack"
+            fun addRequirement(defenders: NamedAttackDefenders, window: String) {
+                if (defenders.isEmpty()) return
+                effects.add(
+                    ClientCardEffect(
+                        effectId = "must_attack_player_this_$window",
+                        name = "Must Attack",
+                        description = "This creature must attack ${defenderNames(state, defenders.current(state))} this $window if able",
+                        icon = "must-attack"
+                    )
                 )
-            )
+            }
+            addRequirement(mark.defenders, "turn")
+            addRequirement(mark.thisCombat, "combat")
         }
 
         // Waiting for its controller's next turn (Gideon, Battle-Forged).

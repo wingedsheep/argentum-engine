@@ -52,19 +52,26 @@ class TokenContinuationResumer(
         response: DecisionResponse,
         checkForMore: CheckForMore
     ): ExecutionResult {
-        if (response !is YesNoResponse) {
-            return ExecutionResult.error(state, "Expected yes/no response for token creation replacement")
+        val model = when {
+            continuation.attachedPermanentId != null && response is YesNoResponse ->
+                continuation.attachedPermanentId.takeIf { response.choice }
+            continuation.attachedPermanentId == null && response is com.wingedsheep.engine.core.CardsSelectedResponse ->
+                response.selectedCards.singleOrNull()
+            else -> return ExecutionResult.error(state, "Expected a token replacement choice")
         }
+        val original = continuation.effectContext
+        val context = if (model != null && continuation.attachedPermanentId == null) original.copy(
+            pipeline = original.pipeline.copy(chosenValues = original.pipeline.chosenValues +
+                (TokenCreationReplacementHelper.CHOSEN_MODEL to model.value))
+        ) else original
 
-        val context = continuation.effectContext
-
-        if (response.choice) {
+        if (model != null) {
             // Player chose to replace: create copies of the attached permanent.
             // Pass cardRegistry so the token applies the attached permanent's printed
             // "enters with N counters" replacement effects (per Mirrormind Crown rulings).
             val created = TokenCreationReplacementHelper.createAttachedPermanentCopies(
                 state,
-                continuation.attachedPermanentId,
+                model,
                 continuation.tokenControllerId ?: context.controllerId,
                 continuation.tokenCount,
                 cardRegistry = services.cardRegistry,
@@ -77,7 +84,7 @@ class TokenContinuationResumer(
                 com.wingedsheep.engine.handlers.effects.token.TokenEntryGroups.group(context),
                 services.cardRegistry, services.predicateEvaluator)
             if (result.outcome is Outcome.Paused) return result.toExecutionResult()
-            return checkForMore(result.state, result.events)
+            return checkForMore(exposeCollectionsToNextFrame(result.state, result.updatedCollections), result.events)
         } else {
             // Player declined: execute original token creation effect
             // The source is already marked as "offered this turn" so the replacement
@@ -88,7 +95,7 @@ class TokenContinuationResumer(
                 context
             )
             if (effectResult.outcome is Outcome.Paused) return effectResult.toExecutionResult()
-            return checkForMore(effectResult.state, effectResult.events)
+            return checkForMore(exposeCollectionsToNextFrame(effectResult.state, effectResult.updatedCollections), effectResult.events)
         }
     }
 }

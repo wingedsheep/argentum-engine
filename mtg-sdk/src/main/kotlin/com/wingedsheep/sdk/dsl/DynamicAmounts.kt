@@ -56,6 +56,10 @@ object DynamicAmounts {
      */
     fun fixed(amount: Int): DynamicAmount = DynamicAmount.Fixed(amount)
 
+    /** Number of times this player actually searched their own library this turn. */
+    fun librarySearchesThisTurn(player: Player = Player.You): DynamicAmount =
+        DynamicAmount.TurnTracking(player, TurnTracker.LIBRARY_SEARCHES)
+
     /** X — the value chosen for X as this spell was cast or this ability was activated. */
     fun xValue(): DynamicAmount = DynamicAmount.XValue
 
@@ -529,6 +533,13 @@ object DynamicAmounts {
     fun commanderColorIdentityCount(player: Player = Player.You): DynamicAmount =
         DynamicAmount.CommanderColorIdentityCount(player)
 
+    fun commanderCastCount(player: Player = Player.You): DynamicAmount =
+        DynamicAmount.CommanderCastCount(player)
+
+    /** Count this one commander across zone changes, independently of any partner. */
+    fun commanderCastCount(commander: EffectTarget.SingleEntity): DynamicAmount =
+        DynamicAmount.CommanderCastCount(commander = commander)
+
     fun creaturesYouControl(): DynamicAmount =
         battlefield(Player.You, GameObjectFilter.Creature).count()
 
@@ -940,6 +951,10 @@ object DynamicAmounts {
     fun damageDealtBySourceThisTurn(player: Player = Player.TriggeringPlayer): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.DAMAGE_RECEIVED_FROM_SOURCE)
 
+    /** Damage to several recipients is compared separately, even if dealt simultaneously. */
+    fun greatestDamageDealtThisTurn(player: Player = Player.Each): DynamicAmount =
+        DynamicAmount.TurnTracking(player, TurnTracker.GREATEST_DAMAGE_DEALT)
+
     /**
      * Nontoken creatures that died under [player]'s control this turn (Vile Redeemer). "Put into
      * your graveyard" is by owner instead: [creaturesDiedThisTurnMatching] over
@@ -962,6 +977,10 @@ object DynamicAmounts {
      */
     fun tokensCreatedThisTurn(player: Player = Player.You): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.TOKENS_CREATED)
+
+    /** Includes every variant of cycling, including typecycling. */
+    fun cardsCycledThisTurn(player: Player = Player.You): DynamicAmount =
+        DynamicAmount.TurnTracking(player, TurnTracker.CARDS_CYCLED)
 
     fun creaturesDiedThisTurn(player: Player = Player.You): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.CREATURES_DIED)
@@ -1050,6 +1069,9 @@ object DynamicAmounts {
         DynamicAmount.TurnTracking(player, TurnTracker.PERMANENTS_PUT_INTO_GRAVEYARD_FROM_BATTLEFIELD)
 
     /** Counts directly attacked opponents once each, including opponents who subsequently left. */
+    fun opponentsAttackedThisCombat(player: Player = Player.You): DynamicAmount =
+        DynamicAmount.TurnTracking(player, TurnTracker.OPPONENTS_ATTACKED_THIS_COMBAT)
+
     fun opponentsAttackedThisTurn(player: Player = Player.You): DynamicAmount =
         DynamicAmount.TurnTracking(player, TurnTracker.OPPONENTS_ATTACKED)
 
@@ -1063,6 +1085,10 @@ object DynamicAmounts {
 
     fun opponentsWhoLostLifeThisTurn(): DynamicAmount =
         DynamicAmount.TurnTracking(Player.You, TurnTracker.OPPONENTS_WHO_LOST_LIFE)
+
+    /** Count distinct recipients, including opponents who later left the game. */
+    fun playersDealtCombatDamageThisTurn(players: Player = Player.Each): DynamicAmount =
+        DynamicAmount.TurnTracking(players, TurnTracker.PLAYERS_DEALT_COMBAT_DAMAGE)
 
     fun opponentCreaturesExiledThisTurn(): DynamicAmount =
         DynamicAmount.TurnTracking(Player.You, TurnTracker.OPPONENT_CREATURES_EXILED)

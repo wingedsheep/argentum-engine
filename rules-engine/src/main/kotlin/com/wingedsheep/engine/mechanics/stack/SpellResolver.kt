@@ -74,6 +74,7 @@ internal class SpellResolver(
                 sourceId = spellId,
                 targetingSourceType = TargetingSourceType.SPELL,
                 xValue = spellComponent.xValue,
+                requiredControllers = targetsComponent.requiredControllers,
                 targetEntryStamps = targetsComponent.targetEntryStamps
             )
             if (validTargets.isEmpty()) {
@@ -270,7 +271,7 @@ internal class SpellResolver(
                     destZone,
                     ownerId, oldObject = state.objectRef(spellId), newObject = destinationObject
                 )
-            ) + listOfNotNull(LibraryShuffledEvent(ownerId).takeIf { shuffledIn }) + riderEvents
+            ) + listOfNotNull(LibraryShuffledEvent(ownerId, causeControllerId = fizzleRedirect.effectControllerId).takeIf { shuffledIn }) + riderEvents
         )
     }
 }

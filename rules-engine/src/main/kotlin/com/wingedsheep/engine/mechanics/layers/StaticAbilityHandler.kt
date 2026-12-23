@@ -984,7 +984,8 @@ class StaticAbilityHandler(
                     modification = Modification.GrantKeywordsOfCards(
                         keywords = ability.keywords.mapTo(linkedSetOf()) { it.name },
                         families = ability.families,
-                        cards = ability.cards
+                        cards = ability.cards,
+                        requiredCounter = ability.requiredCounter,
                     ),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
@@ -1627,6 +1628,8 @@ class StaticAbilityHandler(
      */
     private fun isRuntimeReplacementEffect(it: com.wingedsheep.sdk.scripting.ReplacementEffect): Boolean =
         when (it) {
+            is com.wingedsheep.sdk.scripting.OnEnterRun ->
+                it.appliesTo is com.wingedsheep.sdk.scripting.EventPattern.BecomesAttachedEvent
             // Damage replacement/modification:
             is PreventDamage,
             is com.wingedsheep.sdk.scripting.PreventDamageByRemovingCounter,
@@ -1670,6 +1673,7 @@ class StaticAbilityHandler(
             is com.wingedsheep.sdk.scripting.ScaleCounterPlacement,
             is com.wingedsheep.sdk.scripting.CapCounterPlacementThisTurn,
             is com.wingedsheep.sdk.scripting.EntersWithCounters,
+            is com.wingedsheep.sdk.scripting.EntersRemovingCounters,
             is com.wingedsheep.sdk.scripting.EntersWithDynamicCounters,
             is com.wingedsheep.sdk.scripting.EntersWithKeywords,
             is com.wingedsheep.sdk.scripting.EntersAs,

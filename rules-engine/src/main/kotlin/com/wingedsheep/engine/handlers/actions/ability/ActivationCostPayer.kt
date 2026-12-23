@@ -53,6 +53,7 @@ internal data class ActivationCostSnapshots(
     val lastKnownSourceSnapshot: EntitySnapshot?,
     val lastKnownSourceAttachments: List<EntityId>,
     val revealedNotedCreatureType: String?,
+    val revealedOpponent: EntityId?,
 )
 
 /** What paying an activation's costs produced, for the stack / mana-ability stage to use. */
@@ -639,6 +640,8 @@ internal class ActivationCostPayer(
             lastKnownSourceSnapshot = lastKnownSourceSnapshot,
             lastKnownSourceAttachments = lastKnownSourceAttachments,
             revealedNotedCreatureType = revealedNotedCreatureType,
+            revealedOpponent = if (effectiveCost.revealsChosenOpponent()) state.getEntity(action.sourceId)
+                ?.get<com.wingedsheep.engine.state.components.battlefield.NotedOpponentComponent>()?.opponentId else null,
         )
     }
 

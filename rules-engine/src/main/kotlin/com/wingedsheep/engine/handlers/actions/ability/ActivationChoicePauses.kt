@@ -411,7 +411,7 @@ internal class ActivationChoicePauses(
         // in the pool, and a graveyard holding fewer than `count` matches is dropped because
         // it can't legally supply the whole payment on its own.
         val exileCandidatesByOwner = costHandler
-            .exileCandidatesByOwner(state, exileCost, action.playerId, action.sourceId)
+            .exileCandidatesByOwner(state, exileCost, action.playerId, action.sourceId, activation.effectiveXValue)
             .values
         val matchingCandidates =
             if (exileCost.singleZone) {

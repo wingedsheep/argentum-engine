@@ -187,7 +187,11 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
          * only that one — any other sacrifice leaves it `false`). Leave [to] null: the sacrifice
          * still happened when a replacement sends the creature somewhere other than the graveyard.
          */
-        val requireEmergeSacrifice: Boolean = false
+        val requireEmergeSacrifice: Boolean = false,
+        /** Require destruction by a resolving spell or ability controlled by an opponent. */
+        val destroyedByOpponent: Boolean = false,
+        /** Require the departing battlefield object to match a record on this source. */
+        val recordedAs: String? = null
     ) : EventPattern {
         override val description: String = buildString {
             append(describeObjectForEvent(filter))
@@ -292,7 +296,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     @Serializable
     data class TokenCreationEvent(
         val controller: Player = Player.You,
-        val tokenFilter: GameObjectFilter? = null
+        val tokenFilter: GameObjectFilter? = null,
+        val firstTimeEachTurn: Boolean = false
     ) : EventPattern {
         override val description: String = buildString {
             append("one or more ")
@@ -307,6 +312,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                 Player.EachOpponent -> append(" under an opponent's control")
                 else -> append(" under ${controller.description}'s control")
             }
+            if (firstTimeEachTurn) append(" for the first time each turn")
         }
 
         override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
@@ -1235,7 +1241,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val player: Player = Player.Any
     ) : EventPattern {
         override val description: String =
-            "a spell or ability causes ${player.description} to shuffle their library"
+            if (player == Player.ControllerOfCause) "a spell or ability causes its controller to shuffle their library"
+            else "a spell or ability causes ${player.description} to shuffle their library"
     }
 
     // =========================================================================
@@ -1315,6 +1322,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
      * which attacked players count, relative to the trigger's controller: [Player.Each] is any
      * player, [Player.EachOpponent] is "whenever a player attacks **one of your opponents**"
      * (Breena, the Demagogue — where "that attacking player" is then `Player.ActivePlayer`).
+     * With [includePlaneswalkers], each planeswalker controlled by a matching player is also a
+     * separate defender. Each firing captures only the attackers declared against that defender.
      *
      * Without [attackedPlayer] (null), every firing — battlefield, delayed (Basri Ket's −2) or emblem —
      * captures the declared attackers it counted
@@ -1329,7 +1338,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val minAttackers: Int = 1,
         val attackerFilter: GameObjectFilter? = null,
         val player: Player = Player.You,
-        val attackedPlayer: Player? = null
+        val attackedPlayer: Player? = null,
+        val includePlaneswalkers: Boolean = false
     ) : EventPattern {
         override val description: String = buildString {
             val count = if (minAttackers <= 1) "one or more " else "$minAttackers or more "
@@ -1344,6 +1354,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                 player == Player.EachOtherPlayer -> append("another player attacks with ").append(count).append(attackers)
                 else -> append("you attack with ").append(count).append(attackers)
             }
+            if (includePlaneswalkers) append(" or a planeswalker they control")
         }
     }
 
@@ -1832,15 +1843,15 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     }
 
     /**
-     * When a "prevent the next damage from a chosen source" shield prevents damage this way
-     * (Deflecting Palm, New Way Forward). Only used as the spec of an event-based delayed
-     * triggered ability that the shield links to via id — the engine scopes it to the shield's
-     * own prevention, exposing the prevented amount and the source's controller to the effect.
+     * Observe actual prevention for [player] across all shields. With no player, watch only
+     * the linked shield's reaction (including reactions that let the damage through).
      */
     @SerialName("DamagePreventedEvent")
     @Serializable
-    data object DamagePreventedEvent : EventPattern {
-        override val description: String = "when damage is prevented this way"
+    data class DamagePreventedEvent(val player: Player? = null) : EventPattern {
+        override val description: String = player?.let {
+            "whenever damage that would be dealt to ${it.description} is prevented"
+        } ?: "when damage is prevented this way"
     }
 
     /**

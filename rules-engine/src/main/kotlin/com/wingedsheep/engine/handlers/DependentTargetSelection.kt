@@ -50,7 +50,8 @@ object DependentTargetSelection {
         // "target cards from target player's graveyard" (Drafna's Restoration, Quandrix Command):
         // the card slot can't be offered until the player slot is chosen.
         ControllerPredicate.OwnedByTargetPlayer -> true
-        is ControllerPredicate.OwnedByReferencedPlayer -> isTargetReference(predicate.target)
+        is ControllerPredicate.OwnedByReferencedPlayer ->
+            predicate.target == EffectTarget.TargetController || isTargetReference(predicate.target)
         else -> false
     }
 

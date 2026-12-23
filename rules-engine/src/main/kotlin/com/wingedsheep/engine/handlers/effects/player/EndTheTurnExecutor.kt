@@ -36,8 +36,25 @@ class EndTheTurnExecutor : EffectExecutor<EndTheTurnEffect> {
             ?: return EffectResult.success(state)
 
         val newState = state.updateEntity(activePlayer) { container ->
-            container.with(EndTheTurnRequestedComponent(sourceId = context.sourceId))
+            container.with(EndTheTurnRequestedComponent(sourceId = context.sourceId, scope = effect.scope))
         }
         return EffectResult.success(newState)
+    }
+}
+
+/** Keep seat zero stable and invert the cyclic order. Queued extra turns are untouched. */
+class ReverseTurnOrderExecutor : EffectExecutor<com.wingedsheep.sdk.scripting.effects.ReverseTurnOrderEffect> {
+    override val effectType = com.wingedsheep.sdk.scripting.effects.ReverseTurnOrderEffect::class
+
+    override fun execute(
+        state: GameState,
+        effect: com.wingedsheep.sdk.scripting.effects.ReverseTurnOrderEffect,
+        context: EffectContext,
+    ): EffectResult {
+        val order = state.turnOrder.take(1) + state.turnOrder.drop(1).asReversed()
+        return EffectResult.success(
+            state.copy(turnOrder = order, turnOrderReversed = !state.turnOrderReversed),
+            listOf(com.wingedsheep.engine.core.TurnOrderReversedEvent(order)),
+        )
     }
 }

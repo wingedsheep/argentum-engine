@@ -247,6 +247,17 @@ sealed interface DamagePredicate {
     data object SourceSoleTargetIsRecipient : DamagePredicate {
         override val description = "and its only target is the damage recipient"
     }
+
+    /**
+     * The recipient belongs to the source's chosen player pair. Like SourceSoleTargetIsRecipient
+     * this relates the recipient to another fact. Recipient.AnyPlayer cannot test pair membership.
+     * The other member is recorded in the trigger's captured collection at trigger time.
+     */
+    @SerialName("DamageRecipientInChosenPair")
+    @Serializable
+    data object RecipientInChosenPair : DamagePredicate {
+        override val description = "and the recipient is one of the two chosen players"
+    }
 }
 
 // =============================================================================

@@ -71,6 +71,92 @@
     ]
 }
 
+// Archon of Valor's Reach
+{
+    "name": "Archon of Valor's Reach",
+    "manaCost": "{4}{G}{W}",
+    "typeLine": "Creature — Archon",
+    "oracleText": "Flying, vigilance, trample\nAs this creature enters, choose artifact, enchantment, instant, sorcery, or planeswalker.\nPlayers can't cast spells of the chosen type.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 6
+    },
+    "keywords": [
+        "FLYING",
+        "VIGILANCE",
+        "TRAMPLE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "PlayersCantCastSpells",
+                "affected": "Each",
+                "spellFilter": {
+                    "cardPredicates": [
+                        {
+                            "type": "CardTypeEqualsChosenComponent",
+                            "slot": "MODE"
+                        }
+                    ]
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "MODE",
+                "modeOptions": [
+                    {
+                        "id": "Artifact",
+                        "label": "Artifact",
+                        "description": "Players can't cast Artifact spells."
+                    },
+                    {
+                        "id": "Enchantment",
+                        "label": "Enchantment",
+                        "description": "Players can't cast Enchantment spells."
+                    },
+                    {
+                        "id": "Instant",
+                        "label": "Instant",
+                        "description": "Players can't cast Instant spells."
+                    },
+                    {
+                        "id": "Sorcery",
+                        "label": "Sorcery",
+                        "description": "Players can't cast Sorcery spells."
+                    },
+                    {
+                        "id": "Planeswalker",
+                        "label": "Planeswalker",
+                        "description": "Players can't cast Planeswalker spells."
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "74",
+        "rarity": "RARE",
+        "artist": "Gabor Szikszai",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/4/c43f47e3-ebb8-4d6e-a00c-4c190e2d3daf.jpg?1783934853",
+        "rulings": [
+            {
+                "date": "2018-06-08",
+                "text": "Whether it’s legal to cast a spell is determined before its costs are paid. This means that if Archon of Valor’s Reach has sorcery as the chosen type, you can’t cast Morbid Curiosity, even if you wish to sacrifice Archon of Valor’s Reach to do so."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The enters-the-battlefield effect of Archon of Valor’s Reach is a replacement effect that doesn’t use the stack. No player can cast spells or activate abilities after it has entered the battlefield but before you choose a card type."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "GREEN"
+    ]
+}
+
 // Bountiful Promenade
 {
     "name": "Bountiful Promenade",
@@ -1123,4 +1209,192 @@
     "colorIdentityOverride": [
         "RED"
     ]
+}
+
+// Together Forever
+{
+    "name": "Together Forever",
+    "manaCost": "{W}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "When this enchantment enters, support 2. (Put a +1/+1 counter on each of up to two target creatures.)\n{1}: Choose target creature with a counter on it. When that creature dies this turn, return that card to its owner's hand.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Together Forever:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": {
+                            "type": "ContextTarget",
+                            "index": 0
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "count": 2,
+                    "optional": true,
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Together Forever:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}"
+                    }
+                },
+                "effect": {
+                    "type": "CreateDelayedTrigger",
+                    "effect": {
+                        "type": "MoveToZone",
+                        "target": "TriggeringEntity",
+                        "destination": "Hand",
+                        "fromZone": "Graveyard"
+                    },
+                    "trigger": {
+                        "event": {
+                            "type": "ZoneChangeEvent",
+                            "from": "Battlefield",
+                            "to": "Graveyard"
+                        }
+                    },
+                    "watchedTarget": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    "HasAnyCounter"
+                                ]
+                            }
+                        },
+                        "id": "t1"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "32",
+        "rarity": "RARE",
+        "artist": "Aaron Miller",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/a/baef97c2-9b1e-470f-8aeb-a64ef0e66eaa.jpg?1783934867",
+        "rulings": [
+            {
+                "date": "2018-06-08",
+                "text": "Together Forever's activated ability checks whether the target creature has a counter on it as the ability is activated and as the ability resolves. If the creature loses its counters later in the turn, the delayed triggered ability will still return it to its owner's hand when it dies."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "You can't put more than one +1/+1 counter on any one target using the support action."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If a creature without counters receives enough -1/-1 counters to reduce its toughness to 0 or less, Together Forever's ability can't be activated before state-based actions put that creature into its owner's graveyard."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If some, but not all, targets for a spell become illegal, the remaining targets are affected as appropriate. If all of a spell's targets become illegal, that spell doesn't resolve."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "Support can target a creature another player controls."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "If a spell with support has other abilities that target creatures, those abilities and the support ability can target the same creature."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Victory Chimes
+{
+    "name": "Victory Chimes",
+    "manaCost": "{3}",
+    "typeLine": "Artifact",
+    "oracleText": "Untap this artifact during each other player's untap step.\n{T}: A player of your choice adds {C}.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Victory Chimes:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "SelectTarget",
+                            "requirement": {
+                                "type": "TargetPlayer",
+                                "descriptionOverride": "a player"
+                            },
+                            "storeAs": "target0",
+                            "nonTargeting": true
+                        },
+                        {
+                            "type": "AddColorlessMana",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "recipient": {
+                                "type": "PipelineTarget",
+                                "collectionName": "target0"
+                            }
+                        }
+                    ]
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ],
+        "staticAbilities": [
+            "UntapSelfDuringOtherUntapSteps"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "80",
+        "rarity": "RARE",
+        "artist": "Uriah Voth",
+        "flavorText": "The favored noisemaker of goblins ever since the wardens cracked down on explosives.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/f/9f24a267-ae8d-4889-8875-7c7cb901d36d.jpg?1783934849",
+        "rulings": [
+            {
+                "date": "2018-06-08",
+                "text": "Victory Chimes also untaps as normal during your untap step."
+            },
+            {
+                "date": "2018-06-08",
+                "text": "The activated ability of Victory Chimes is a mana ability and doesn’t use the stack. However, you can’t normally activate mana abilities when another player is asked to pay mana. If you’d like to give someone else mana, you must give them mana before they need it."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
 }

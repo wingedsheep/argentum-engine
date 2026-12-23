@@ -605,7 +605,8 @@ internal class CastCostTotaller(
         AlternativeCostType.EMERGE to {
             EmergeCasts.effectiveEmerge(state, cardId, cardDef, playerId, cardRegistry, predicateEvaluator)?.let {
                 EmergeCasts.reduceForSacrifice(
-                    priced(it.cost), state, action.additionalCostPayment?.sacrificedPermanents?.firstOrNull()
+                    priced(it.cost), state, action.additionalCostPayment?.sacrificedPermanents?.firstOrNull(),
+                    offering = it.offeringType != null
                 )
             }
         },
@@ -675,7 +676,7 @@ internal class CastCostTotaller(
         // is priced here; the grant's non-mana half (Conspiracy Unraveler's "collect evidence 10") is
         // paid with the other additional costs.
         AlternativeCostType.GRANTED to {
-            calc.findAlternativeCastingCosts(state, playerId, cardDef).firstOrNull()?.let { priced(it.manaCost) }
+            calc.findAlternativeCastingCosts(state, playerId, spell).firstOrNull()?.let { priced(it.manaCost) }
         },
     )
 
@@ -767,6 +768,7 @@ internal class CastCostTotaller(
     private companion object {
         /** The alternative costs a split half can be cast for besides escape, which prices its face itself. */
         val FACE_ALTERNATIVES = setOf(
+            AlternativeCostType.GRANTED,
             AlternativeCostType.FLASHBACK, AlternativeCostType.BEAM_ME_UP, AlternativeCostType.HARMONIZE, AlternativeCostType.MAYHEM,
         )
         val GRAVEYARD_ROUTES = setOf(

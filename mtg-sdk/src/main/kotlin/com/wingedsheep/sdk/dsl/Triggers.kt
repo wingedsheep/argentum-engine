@@ -217,8 +217,11 @@ class ObjectTriggerSubject internal constructor(
      * "dies" — put into a graveyard from the battlefield (CR 700.4). Also the wording for a
      * noncreature permanent "put into a graveyard from the battlefield": same event.
      */
-    fun dies(): TriggerSpec =
-        spec(ZoneChangeEvent(filter = filterOrAny, from = Zone.BATTLEFIELD, to = Zone.GRAVEYARD))
+    fun dies(recordedAs: String? = null, destroyedByOpponent: Boolean = false): TriggerSpec =
+        spec(ZoneChangeEvent(
+            filter = filterOrAny, from = Zone.BATTLEFIELD, to = Zone.GRAVEYARD,
+            recordedAs = recordedAs, destroyedByOpponent = destroyedByOpponent
+        ))
 
     /**
      * A zone change that doesn't touch the battlefield — "is put into a graveyard from anywhere"
@@ -1177,14 +1180,18 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
     fun attacksAPlayer(
         with: GameObjectFilter? = null,
         minAttackers: Int = 1,
-        attacked: Player = Player.Each
+        attacked: Player = Player.Each,
+        includePlaneswalkers: Boolean = false
     ): TriggerSpec {
         only("attacksAPlayer", Player.You, Player.Each)
         require(attacked in setOf(Player.Each, Player.EachOpponent, Player.EachOtherPlayer)) {
             "Triggers.<player>.attacksAPlayer(attacked) supports Each, EachOpponent, EachOtherPlayer, not $attacked"
         }
         return spec(
-            YouAttackEvent(minAttackers = minAttackers, attackerFilter = with, player = player, attackedPlayer = attacked)
+            YouAttackEvent(
+                minAttackers = minAttackers, attackerFilter = with, player = player,
+                attackedPlayer = attacked, includePlaneswalkers = includePlaneswalkers,
+            )
         )
     }
 
@@ -1222,6 +1229,9 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
         }
         else -> throw IllegalArgumentException("Triggers.<player>.isAttacked() supports you, anOpponent and player(EnchantedPlayer), not $player")
     }
+
+    /** Whenever damage that would be dealt to this player is prevented. */
+    fun damagePrevented(): TriggerSpec = spec(DamagePreventedEvent(player))
 
     /**
      * "is dealt damage [by a [by] source]" — [Triggers.you] only: any source, creature, burn spell
@@ -1404,8 +1414,10 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
         spec(PermanentTappedForMana(player = player, permanentFilter = permanent))
 
     /** "creates a [token] token". */
-    fun createsToken(token: GameObjectFilter? = null): TriggerSpec =
-        spec(TokenCreationEvent(controller = player, tokenFilter = token))
+    fun createsToken(token: GameObjectFilter? = null, firstTimeEachTurn: Boolean = false): TriggerSpec {
+        require(!firstTimeEachTurn || token == null) { "First token creation counts tokens of every kind" }
+        return spec(TokenCreationEvent(controller = player, tokenFilter = token, firstTimeEachTurn = firstTimeEachTurn))
+    }
 
     /** "exploits a creature" — [nontoken] is "exploits a nontoken creature". */
     fun exploits(nontoken: Boolean = false): TriggerSpec =

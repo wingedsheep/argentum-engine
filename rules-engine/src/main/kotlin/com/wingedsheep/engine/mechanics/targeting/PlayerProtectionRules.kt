@@ -42,7 +42,14 @@ object PlayerProtectionRules {
         //  1. A one-shot [PlayerProtectionComponent] on the player (e.g. The One Ring).
         //  2. Continuous statics ([GrantProtectionToController]) on permanents the player
         //     controls, stamped as [GrantsControllerProtectionComponent] (Absolute Virtue).
-        val ownScopes = state.getEntity(playerId)?.get<PlayerProtectionComponent>()?.scopes.orEmpty()
+        val protection = state.getEntity(playerId)?.get<PlayerProtectionComponent>()
+        if (protection != null && protection.grants.any { it.fromPlayer != null }) {
+            val controller = sourceSnapshot?.controllerId ?: casterId
+                ?: sourceId?.let { state.projectedState.getController(it)
+                    ?: state.getEntity(it)?.get<com.wingedsheep.engine.state.components.identity.OwnerComponent>()?.playerId }
+            if (controller != null && protection.grants.any { it.fromPlayer == controller }) return true
+        }
+        val ownScopes = protection?.scopes.orEmpty()
         if (ownScopes.any { scopeMatchesSource(state, playerId, it, sourceId, casterId, sourceSnapshot = sourceSnapshot) }) return true
 
         return state.getBattlefield().any { entityId ->

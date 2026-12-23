@@ -2,6 +2,12 @@ package com.wingedsheep.ai.engine.knowledge
 
 import com.wingedsheep.engine.handlers.effects.composite.asConditional
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.BlockTax
+import com.wingedsheep.sdk.scripting.MayCastFromGraveyard
+import com.wingedsheep.sdk.scripting.RedirectZoneChange
+import com.wingedsheep.sdk.scripting.RemoveKeywordStatic
+import com.wingedsheep.sdk.scripting.effects.GiveControlToTargetPlayerEffect
+import com.wingedsheep.sdk.scripting.effects.GrantPlayerProtectionEffect
 import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
 import com.wingedsheep.sdk.scripting.effects.GrantFlashbackEffect
 import com.wingedsheep.sdk.scripting.effects.GrantSpellsCantBeCounteredEffect
@@ -228,6 +234,27 @@ internal object ExpiringGrantWindow {
         readBorrows: Boolean = false,
     ): Boolean {
         if (ability.isManaAbility) return false
+        if (refuseUnspendable) {
+            when (groupActivationWindow(ability.effect)) {
+                // The price of a block is paid at declaration. Wait to see the attackers.
+                GroupWindow.BLOCK_TAX -> return !state.isActiveTurnFor(playerId) ||
+                    state.step != Step.DECLARE_ATTACKERS ||
+                    state.getBattlefield().none { state.getEntity(it)?.has<AttackingComponent>() == true }
+                GroupWindow.TARGETING -> {
+                    val board = state.projectedState
+                    return state.getBattlefield().none {
+                        board.isCreature(it) && board.getController(it)?.let { id -> state.isOpponentOf(playerId, id) } == true &&
+                            (board.hasKeyword(it, Keyword.SHROUD) || board.hasKeyword(it, Keyword.HEXPROOF))
+                    }
+                }
+                // Wait for a threat or combat before spending a one-use protection ability.
+                GroupWindow.PROTECTION -> return state.stack.isEmpty() &&
+                    state.getBattlefield().none { inFightNow(state, it) }
+                GroupWindow.GRAVEYARD -> return !state.isActiveTurnFor(playerId) ||
+                    state.step !in MAIN_STEPS || state.stack.isNotEmpty() || state.getGraveyard(playerId).isEmpty()
+                null -> Unit
+            }
+        }
 
         // Opening a shrouded source for this turn only earns its cost if we can follow up.
         // Never offer it to an opponent or pay again while our permission is still live.
@@ -692,6 +719,29 @@ internal object ExpiringGrantWindow {
         /** The spell is an instant: a hexproof grant can wait for a target — see [nothingCanSpend]. */
         canWaitForATarget: Boolean = false,
     ): Boolean = effects.isNotEmpty() && effects.all { effect ->
+        if (effect is CantBlockGroupEffect && effect.duration == Duration.EndOfTurn &&
+            isPlainBattlefieldGroup(effect.filter)
+        ) {
+            if (!state.isActiveTurnFor(playerId) || state.step !in BEFORE_BLOCKS) return@all true
+            val board = state.projectedState
+            val candidates = groupMembers(state, board, playerId, effect.filter, null, intents) ?: return@all false
+            return@all candidates.none {
+                board.getController(it) != playerId && opposingCanStillBeBlockedOut(state, it)
+            }
+        }
+        if (readBorrows) {
+            when (combatTransfer(effect)) {
+                // Borrow an army in our first main phase, or in time to declare our blockers.
+                Transfer.SWAP -> return@all if (state.isActiveTurnFor(playerId)) {
+                    state.step !in BEFORE_THEIR_ATTACK
+                } else {
+                    state.step != Step.DECLARE_ATTACKERS
+                }
+                Transfer.FORCE_BLOCKS -> return@all state.step != Step.DECLARE_ATTACKERS ||
+                    state.getBattlefield().none { state.getEntity(it)?.has<AttackingComponent>() == true }
+                null -> Unit
+            }
+        }
         // A free redirection granted until cleanup can wait until a fight is underway
         // or there's a spell or ability to answer. The recipient need not be in combat.
         if (readKeywordGrants && grantsDamageRedirection(effect)) {
@@ -1150,7 +1200,60 @@ internal object ExpiringGrantWindow {
      *
      * Read only by the AI card-reading audit (`just ai-reading-audit`); nothing decides on it.
      */
+    private enum class GroupWindow { BLOCK_TAX, TARGETING, PROTECTION, GRAVEYARD }
+    private val MAIN_STEPS = setOf(Step.PRECOMBAT_MAIN, Step.POSTCOMBAT_MAIN)
+
+    // Read a permission and the accompanying replacement as a unit. The exile
+    // rider on Magus of the Will is spent on the same turn as the permission.
+    private fun groupActivationWindow(effect: Effect): GroupWindow? {
+        if (effect is GrantPlayerProtectionEffect && effect.duration == Duration.EndOfTurn &&
+            effect.fromPlayer != null && effect.alsoProtectTarget != null
+        ) return GroupWindow.PROTECTION
+        if (effect is GrantStaticAbilityEffect && effect.duration == Duration.EndOfTurn &&
+            effect.ability is BlockTax
+        ) return GroupWindow.BLOCK_TAX
+        if (effect is ForEachEffect) {
+            val keys = EffectWalker.leaves(effect.body).map { leaf ->
+                if (leaf !is GrantStaticAbilityEffect || leaf.duration != Duration.EndOfTurn) return null
+                (leaf.ability as? RemoveKeywordStatic)?.keyword ?: return null
+            }
+            if (Keyword.SHROUD.name in keys && Keyword.HEXPROOF.name in keys) return GroupWindow.TARGETING
+        }
+        if (effect !is CompositeEffect) return null
+        val leaves = EffectWalker.leaves(effect)
+        if (leaves.size == 2 && leaves.any {
+                it is GrantStaticAbilityEffect && it.duration == Duration.EndOfTurn && it.ability is MayCastFromGraveyard
+            } && leaves.any {
+                it is GrantReplacementEffectEffect && it.duration == Duration.EndOfTurn &&
+                    (it.replacement as? RedirectZoneChange)?.newDestination == Zone.EXILE
+            }) return GroupWindow.GRAVEYARD
+        return null
+    }
+
+    fun readsGroupActivationWindow(effect: Effect): Boolean = groupActivationWindow(effect) != null
+
+    private enum class Transfer { SWAP, FORCE_BLOCKS }
+
+    // Individual iterations of the same exchange must share a timing decision.
+    private fun combatTransfer(effect: Effect): Transfer? {
+        if (effect !is CompositeEffect) return null
+        val groups = EffectWalker.leaves(effect).filterIsInstance<ForEachEffect>()
+        if (groups.size < 2) return null
+        val body = groups.flatMap { EffectWalker.leaves(it.body) }
+        if (body.none { it is GiveControlToTargetPlayerEffect && it.duration == Duration.EndOfTurn }) return null
+        return when {
+            body.any { it is MarkMustBlockEffect && it.duration == Duration.EndOfTurn } -> Transfer.FORCE_BLOCKS
+            body.any { it is GainControlEffect && it.duration == Duration.EndOfTurn } &&
+                body.any { it is GrantKeywordEffect && it.keyword == Keyword.HASTE.name } -> Transfer.SWAP
+            else -> null
+        }
+    }
+
     fun hasExpiringReading(effect: Effect, creatureGrants: Boolean, source: CardDefinition? = null): Boolean {
+        if (!creatureGrants && effect is CantBlockGroupEffect && effect.duration == Duration.EndOfTurn &&
+            isPlainBattlefieldGroup(effect.filter)
+        ) return true
+        if (!creatureGrants && combatTransfer(effect) != null) return true
         if (creatureGrants && permitsTargetingSource(effect)) return true
         val payoffs = expiringPayoffs(effect, readShrinks = true, readBorrows = true, source = source) ?: return false
         // A spell's shield is not read either: [castBuysNothing] asks only about shrinks.

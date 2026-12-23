@@ -34,8 +34,10 @@ import kotlinx.serialization.Serializable
 data class PlayerIs(
     val subject: Player = Player.TriggeringPlayer,
     val player: Player,
+    val opponentOf: Boolean = false,
 ) : Condition {
-    override val description: String = "if ${subject.description} is ${player.description}"
+    override val description: String = if (opponentOf) "if ${subject.description} is an opponent of ${player.description}"
+        else "if ${subject.description} is ${player.description}"
 }
 
 /**

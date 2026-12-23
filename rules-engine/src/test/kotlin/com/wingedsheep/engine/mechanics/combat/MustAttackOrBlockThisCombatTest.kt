@@ -3,6 +3,7 @@ package com.wingedsheep.engine.mechanics.combat
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.combat.MarkMustAttackExecutor
 import com.wingedsheep.engine.handlers.effects.combat.MarkMustBlockExecutor
+import com.wingedsheep.engine.state.components.combat.MustAttackDefendersThisTurnComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.Step
@@ -113,9 +114,30 @@ class MustAttackOrBlockThisCombatTest : FunSpec({
         driver.state.projectedState.mustBlock(blocker) shouldBe true
     }
 
-    test("the this-combat window names no defender, and block marks default to this turn") {
+    test("combat and turn marks can coexist and expire independently") {
+        val driver = newDriver()
+        val mine = driver.putCreatureOnBattlefield(driver.player1, "Centaur Courser")
+        driver.removeSummoningSickness(mine)
+        driver.passPriorityUntil(Step.BEGIN_COMBAT)
+        val context = EffectContext(sourceId = mine, controllerId = driver.player2)
+        for (window in listOf(MustAttackWindow.ThisCombat, MustAttackWindow.ThisTurn)) {
+            val effect = MarkMustAttackEffect(EffectTarget.Self, window, defender = EffectTarget.Controller)
+            driver.replaceState(MarkMustAttackExecutor().execute(driver.state, effect, context).state)
+        }
+        fun marks() = driver.state.getEntity(mine)!!.get<MustAttackDefendersThisTurnComponent>()!!
+        marks().thisCombat.playerIds shouldBe setOf(driver.player2)
+        marks().defenders.playerIds shouldBe setOf(driver.player2)
+        driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
+        driver.declareAttackers(driver.player1, emptyMap()).error shouldNotBe null
+        driver.declareAttackers(driver.player1, mapOf(mine to driver.player2)).error shouldBe null
+        driver.passPriorityUntil(Step.POSTCOMBAT_MAIN)
+        marks().thisCombat.isEmpty() shouldBe true
+        marks().defenders.playerIds shouldBe setOf(driver.player2)
+    }
+
+    test("the next-combat window names no defender, and block marks default to this turn") {
         shouldThrow<IllegalArgumentException> {
-            MarkMustAttackEffect(EffectTarget.Self, MustAttackWindow.ThisCombat, defender = EffectTarget.Controller)
+            MarkMustAttackEffect(EffectTarget.Self, MustAttackWindow.ControllersNextCombat, defender = EffectTarget.Controller)
         }
         MarkMustBlockEffect(EffectTarget.Self).duration shouldBe Duration.EndOfTurn
     }

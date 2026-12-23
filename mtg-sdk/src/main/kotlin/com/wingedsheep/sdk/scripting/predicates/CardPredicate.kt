@@ -1553,9 +1553,14 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
      */
     @SerialName("TargetsMatching")
     @Serializable
-    data class TargetsMatching(val subfilter: GameObjectFilter, val only: Boolean = false) : CardPredicate {
+    data class TargetsMatching(
+        val subfilter: GameObjectFilter,
+        val only: Boolean = false,
+        val includePlayers: Boolean = false,
+    ) : CardPredicate {
         override val description: String =
-            if (only) "that targets only ${subfilter.description}" else "that targets ${subfilter.description}"
+            (if (only) "that targets only ${subfilter.description}" else "that targets ${subfilter.description}") +
+                if (includePlayers) " or player" else ""
         override fun applyTextReplacement(replacer: TextReplacer): CardPredicate {
             val newSubfilter = subfilter.applyTextReplacement(replacer)
             return if (newSubfilter !== subfilter) copy(subfilter = newSubfilter) else this

@@ -420,10 +420,12 @@ class CastSpellEnumerator(
             // halves of the grant must be payable — a `{0}` mana half is trivially affordable, so
             // the non-mana half is the whole gate for a purely non-mana grant.
             val grantedAltCost = coveringAltGrant?.takeIf { grant ->
+                if (cardDef.manaCost.hasX && cardDef.script.xMinimum > 0 && !grant.manaCost.hasX) return@takeIf false
                 val altEffective = context.costCalculator.calculateMinPossibleCost(state, cardDef, playerId, cardId, baseCost = grant.manaCost)
                 context.manaSolver.canPay(state, playerId, altEffective, precomputedSources = cachedSources) &&
                     grant.additionalCosts.all { cost ->
-                        canPayAdditionalCostForAlternative(context, state, playerId, cardId, cost)
+                        if (cost is AdditionalCost.PayLifeEqualToManaValueOfSpell) context.canPayLife(cardDef.manaCost.cmc)
+                        else canPayAdditionalCostForAlternative(context, state, playerId, cardId, cost)
                     }
             }
             val canAffordAlternative = grantedAltCost != null
@@ -749,7 +751,11 @@ class CastSpellEnumerator(
             // try to pay, "{0}". The human-facing half lives here instead, naming the non-mana cost
             // ("collect evidence 10") the way the picker does.
             val altCostLabel = grantedAltCost
-                ?.takeIf { altCostInfo?.additionalCostInfo != null && it.manaCost.cmc == 0 && !it.manaCost.hasX }
+                ?.takeIf { grant ->
+                    (altCostInfo?.additionalCostInfo != null ||
+                        grant.additionalCosts.any { it is AdditionalCost.PayLifeEqualToManaValueOfSpell }) &&
+                        grant.manaCost.cmc == 0 && !grant.manaCost.hasX
+                }
                 ?.additionalCosts
                 ?.joinToString(", ") { it.description.replaceFirstChar { c -> c.lowercaseChar() } }
                 ?: altCostInfo?.manaCostString

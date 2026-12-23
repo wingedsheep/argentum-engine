@@ -1371,8 +1371,10 @@ class PredicateEvaluator(
                 } ?: return@any false
                 is ChosenTarget.Card -> chosen.cardId
                 is ChosenTarget.Spell -> chosen.spellEntityId
-                is ChosenTarget.Player -> return@any false
+                is ChosenTarget.Player -> return@any predicate.includePlayers
             }
+            if (predicate.includePlayers && predicate.subfilter == GameObjectFilter.Permanent &&
+                chosen !is ChosenTarget.Permanent) return@any false
             matchesChosenTarget(state, projected, targetEntityId, predicate.subfilter, subContext)
         }
     }
@@ -2251,8 +2253,11 @@ class PredicateEvaluator(
             // Goblin). Live like IsBlockingSource; a reference resolving to nothing matches nothing.
             is StatePredicate.IsBlockingEntity -> {
                 val referenced = resolveEntity(state, predicate.reference, context, projected)
-                referenced != null &&
-                    container.get<BlockingComponent>()?.blockedAttackerIds?.contains(referenced) == true
+                referenced != null && (
+                    container.get<BlockingComponent>()?.blockedAttackerIds?.contains(referenced) == true ||
+                        (predicate.eitherDirection &&
+                            state.getEntity(referenced)?.get<BlockingComponent>()?.blockedAttackerIds?.contains(entityId) == true)
+                )
             }
 
             // Identity with a named reference — negated, "another … other than its target"
@@ -3276,12 +3281,21 @@ class PredicateEvaluator(
         context: PredicateContext? = null,
         state: GameState? = null
     ): Boolean {
-        if (filter.cardPredicates.isEmpty() && filter.anyOf.isEmpty()) return true
+        if (filter == GameObjectFilter.Any) return true
         val judged = if (record.isFaceDown) com.wingedsheep.engine.mechanics.FaceDownSpell.characteristics(record) else record
 
-        // A cast record can answer only the card predicates in each branch.
+        // Test the zone and face at announcement, even when the card has since changed zones.
         return filter.matchesFilterTree { node ->
-            node.cardPredicates.all { matchesRecordPredicate(judged, it, context, state) }
+            node.cardPredicates.all { matchesRecordPredicate(judged, it, context, state) } &&
+                node.statePredicates.all { predicate ->
+                    when (predicate) {
+                        StatePredicate.IsFaceDown -> record.isFaceDown
+                        StatePredicate.IsFaceUp -> !record.isFaceDown
+                        is StatePredicate.WasCast -> predicate.fromZone == null || predicate.fromZone == record.castFromZone
+                        else -> true
+                    }
+                } && (node.controllerPredicate != ControllerPredicate.OwnedByYou ||
+                    context == null || record.sourceEntityId?.let { state?.getEntity(it)?.get<CardComponent>()?.ownerId } == context.controllerId)
         }
     }
 

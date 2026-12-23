@@ -101,7 +101,7 @@ class CostPaymentContinuationResumer(
                 resumeSelection(state, continuation, cost, response, checkForMore)
             // Ability-scoped only (it reads a note on the source permanent), and it takes no
             // selection — never reaches a PayCost prompt.
-            is CostAtom.RevealNotedCreatureType ->
+            is CostAtom.RevealChosenOpponent, is CostAtom.RevealNotedCreatureType ->
                 resumeYesNo(state, continuation, cost, response, checkForMore)
             // Ability-scoped only (it reads the source's own attachment), and it takes no
             // selection — never reaches a PayCost prompt.

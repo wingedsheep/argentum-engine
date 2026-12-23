@@ -1671,6 +1671,106 @@
     ]
 }
 
+// Crater Hellion
+{
+    "name": "Crater Hellion",
+    "manaCost": "{4}{R}{R}",
+    "typeLine": "Creature — Hellion Beast",
+    "oracleText": "Echo {4}{R}{R} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nWhen this creature enters, it deals 4 damage to each other creature.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "ECHO"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Crater Hellion:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
+                            "cost": "{4}{R}{R}"
+                        }
+                    },
+                    "suffer": "SacrificeSelf",
+                    "keyword": "ECHO"
+                },
+                "interveningIf": {
+                    "type": "All",
+                    "conditions": [
+                        {
+                            "type": "SourceInZone",
+                            "zones": [
+                                "Battlefield"
+                            ]
+                        },
+                        {
+                            "type": "Not",
+                            "condition": {
+                                "type": "EntityMatches",
+                                "entity": "Self",
+                                "filter": {
+                                    "statePredicates": [
+                                        {
+                                            "type": "ControlledContinuouslySince",
+                                            "since": "YOUR_LAST_UPKEEP"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Echo {4}{R}{R} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
+            },
+            {
+                "id": "Crater Hellion:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature",
+                            "excludeSelf": true
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 4
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "179",
+        "rarity": "RARE",
+        "artist": "Daren Bader",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/3/2382e525-1750-484a-bf95-dbb42bbb30ae.jpg?1783946333"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Crazed Skirge
 {
     "name": "Crazed Skirge",
@@ -1725,6 +1825,65 @@
     "colorIdentityOverride": [
         "GREEN"
     ]
+}
+
+// Crystal Chimes
+{
+    "name": "Crystal Chimes",
+    "manaCost": "{3}",
+    "typeLine": "Artifact",
+    "oracleText": "{3}, {T}, Sacrifice this artifact: Return all enchantment cards from your graveyard to your hand.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Crystal Chimes:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{3}"
+                            }
+                        },
+                        "CostTap",
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Graveyard",
+                                "filter": "enchantment"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "292",
+        "rarity": "UNCOMMON",
+        "artist": "Donato Giancola",
+        "flavorText": "As Serra was to learn, the peace and sanctity of her realm were as fragile as glass.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/5/d5d03d54-7aa4-4586-bb4b-8a5d269fe289.jpg?1783946307"
+    },
+    "colorIdentityOverride": []
 }
 
 // Dark Hatchling
@@ -1792,6 +1951,132 @@
         "rarity": "RARE",
         "artist": "Mark A. Nelson",
         "imageUri": "https://cards.scryfall.io/normal/front/8/7/87a538c1-8539-4955-ae3e-27312ce9e800.jpg"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Diabolic Servitude
+{
+    "name": "Diabolic Servitude",
+    "manaCost": "{3}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "When this enchantment enters, return target creature card from your graveyard to the battlefield.\nWhen the creature put onto the battlefield with this enchantment dies, exile it and return this enchantment to its owner's hand.\nWhen this enchantment leaves the battlefield, exile the creature put onto the battlefield with this enchantment.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Diabolic Servitude:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "Entity",
+                                "entity": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            },
+                            "storeMovedAs": "moved1"
+                        },
+                        {
+                            "type": "RecordSourceObjects",
+                            "from": "moved1",
+                            "key": "returned"
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature own:you",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Diabolic Servitude:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature",
+                    "from": "Battlefield",
+                    "to": "Graveyard",
+                    "recordedAs": "returned"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "MoveToZone",
+                            "target": "TriggeringEntity",
+                            "destination": "Exile"
+                        },
+                        {
+                            "type": "MoveToZone",
+                            "target": "Self",
+                            "destination": "Hand"
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "Diabolic Servitude:3",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "SourceLinkedBattlefield",
+                                "key": "returned"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "130",
+        "rarity": "UNCOMMON",
+        "artist": "Scott M. Fischer",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/c/0cb1e0c9-9041-44cd-9e96-87cf14c67068.jpg?1783946346",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "If the creature is on the battlefield and is returned to its owner’s hand or is exiled, this card loses track of the creature and has no further effects in the future."
+            }
+        ]
     },
     "colorIdentityOverride": [
         "BLACK"
@@ -2620,6 +2905,57 @@
     ]
 }
 
+// Fecundity
+{
+    "name": "Fecundity",
+    "manaCost": "{2}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever a creature dies, that creature's controller may draw a card.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Fecundity:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        },
+                        "target": "ControllerOfTriggeringEntity"
+                    },
+                    "decisionMaker": "ControllerOfTriggeringEntity"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "251",
+        "rarity": "UNCOMMON",
+        "artist": "Rebecca Guay",
+        "flavorText": "Life is eternal. A lifetime is ephemeral.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/4/54c93c11-448c-402d-ac55-8d5ab4c83d7b.jpg?1783946316",
+        "rulings": [
+            {
+                "date": "2018-12-07",
+                "text": "In a multiplayer game, if a player loses the game, triggered abilities that player controls are removed from the stack and no more from that player can be added. This means that if a creature an opponent controls dies while you control Fecundity, and you lose the game before Fecundity’s triggered ability resolves (perhaps because you lost the game at the same time that the creature died), that player won’t draw a card."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Fertile Ground
 {
     "name": "Fertile Ground",
@@ -2709,6 +3045,38 @@
     "colorIdentityOverride": [
         "RED"
     ]
+}
+
+// Fluctuator
+{
+    "name": "Fluctuator",
+    "manaCost": "{2}",
+    "typeLine": "Artifact",
+    "oracleText": "Cycling abilities you activate cost {2} less to activate.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ReduceActivatedAbilityCost",
+                "filter": {
+                    "baseFilter": {}
+                },
+                "amount": {
+                    "type": "Fixed",
+                    "amount": 2
+                },
+                "reach": "ACTIVATED_BY_YOU",
+                "cyclingOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "295",
+        "rarity": "RARE",
+        "artist": "John Matson",
+        "flavorText": "Fiko summoned only atogs for three straight sessions. The tutor couldn't decide whether to punish his failure or praise his consistency.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/2/92078408-e0e4-443e-b0fd-aac0ac651f46.jpg?1783946305"
+    },
+    "colorIdentityOverride": []
 }
 
 // Fog Bank
@@ -2954,6 +3322,51 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Goblin Cadets
+{
+    "name": "Goblin Cadets",
+    "manaCost": "{R}",
+    "typeLine": "Creature — Goblin",
+    "oracleText": "Whenever this creature blocks or becomes blocked, target opponent gains control of it. (This removes this creature from combat.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Goblin Cadets:1",
+                "trigger": {
+                    "type": "BlocksOrBecomesBlockedByEvent",
+                    "oncePerCombat": true
+                },
+                "effect": {
+                    "type": "GiveControlToTargetPlayer",
+                    "permanent": "Self",
+                    "newController": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetOpponent",
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "189",
+        "rarity": "UNCOMMON",
+        "artist": "Jerry Tiritilli",
+        "flavorText": "\"If you kids don't stop that racket, I'm turning this expedition around *right now!*\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/0/60081115-16bc-4924-b76d-7cfc0ad2287c.jpg?1783946330"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -5914,6 +6327,40 @@
     ]
 }
 
+// Stroke of Genius
+{
+    "name": "Stroke of Genius",
+    "manaCost": "{X}{2}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Target player draws X cards.",
+    "script": {
+        "spellEffect": {
+            "type": "DrawCards",
+            "count": "XValue",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "100",
+        "rarity": "RARE",
+        "artist": "Stephen Daniele",
+        "flavorText": "After a hundred failed experiments, Urza was stunned to find that common silver passed through the portal undamaged. He immediately designed a golem made of the metal.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/e/5e977755-8ea4-4a8b-90c4-dd175321e05d.jpg?1783946354"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Telepathy
 {
     "name": "Telepathy",
@@ -5959,6 +6406,54 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Titania's Chosen
+{
+    "name": "Titania's Chosen",
+    "manaCost": "{2}{G}",
+    "typeLine": "Creature — Elf Archer",
+    "oracleText": "Whenever a player casts a green spell, put a +1/+1 counter on this creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Titania's Chosen:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "HasColor",
+                                "color": "GREEN"
+                            }
+                        ]
+                    },
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "277",
+        "rarity": "UNCOMMON",
+        "artist": "Mark Zug",
+        "flavorText": "\"What do a hero and an arrow have in common? In times of war are many more made.\"\n—Elvish riddle",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/9/d9450340-2c29-4573-8da2-0d3cae9759c1.jpg?1783946311"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 
@@ -6289,6 +6784,115 @@
             {
                 "date": "2020-11-10",
                 "text": "As Victimize resolves, you must sacrifice a creature if able. You can't change your mind and choose not to sacrifice anything."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Vile Requiem
+{
+    "name": "Vile Requiem",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of your upkeep, you may put a verse counter on this enchantment.\n{1}{B}, Sacrifice this enchantment: Destroy up to X target nonblack creatures, where X is the number of verse counters on this enchantment. They can't be regenerated.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Vile Requiem:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddCounters",
+                        "counterType": "VERSE",
+                        "count": 1,
+                        "target": "Self"
+                    }
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Vile Requiem:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{B}"
+                            }
+                        },
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "CantBeRegenerated",
+                                "target": {
+                                    "type": "ContextTarget",
+                                    "index": 0
+                                }
+                            },
+                            {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "ContextTarget",
+                                    "index": 0
+                                },
+                                "destination": "Graveyard",
+                                "byDestruction": true
+                            }
+                        ]
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "optional": true,
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "NotColor",
+                                        "color": "BLACK"
+                                    }
+                                ]
+                            }
+                        },
+                        "dynamicMaxCount": {
+                            "type": "LastKnownSourceCounters",
+                            "counterType": "VERSE"
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "167",
+        "rarity": "UNCOMMON",
+        "artist": "Carl Critchlow",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/b/2be44b37-2383-4bf4-ba30-d8d4e2cb8939.jpg?1783946335",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "Adding a counter is optional. If you forget to add one during your upkeep, you cannot back up and add one later."
             }
         ]
     },

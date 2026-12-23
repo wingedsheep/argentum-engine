@@ -87,6 +87,7 @@ data class ZoneChangeEvent(
      * for non-sacrifice deaths (destruction, lethal damage, state-based actions).
      */
     val wasSacrificed: Boolean = false,
+    val destroyedBy: EntityId? = null,
     /**
      * True when this battlefield exit was the exile of a material chosen to pay a Craft cost
      * (CR 702.167). Lets a SELF exile trigger ("When this creature is exiled from the battlefield
@@ -252,31 +253,20 @@ data class DamageDealtEvent(
 ) : GameEvent
 
 /**
- * A "next damage from a chosen source" shield fired on an instance of damage (Deflecting Palm,
- * New Way Forward, Eye for an Eye). Carries [linkId] so the shield's own delayed triggered ability
- * ("When damage is prevented this way, …") fires on the stack and reads [amount] (the captured
- * amount) and [sourceId] (whose controller to hit).
- *
- * NOTE: despite the name, this fires even when the damage is NOT prevented — a `preventDamage = false`
- * shield (Eye for an Eye) still emits this to fire its reaction while letting the damage proceed in
- * full. It is internal (no client event, no generic trigger matches it — only the linked delayed
- * trigger keyed by [linkId]), so the misnomer has no observable effect.
- *
- * @property sourceId The source whose damage triggered the shield
- * @property recipientId The protected player the shield was attached to
- * @property amount The captured damage amount
- * @property linkId The id of the delayed triggered ability linked to this shield
+ * Reports the portion of incoming damage prevented. [linkId] also routes a particular shield's
+ * reaction to its delayed ability. A shield that merely reflects damage reports the captured
+ * amount with [prevented] false so an observer of actual prevention ignores the reaction.
  */
 @Serializable
 @SerialName("DamagePreventedEvent")
 data class DamagePreventedEvent(
-    val sourceId: EntityId,
+    val sourceId: EntityId?,
     val recipientId: EntityId,
     val amount: Int,
-    val linkId: String,
+    val linkId: String? = null,
     val sourceName: String? = null,
-    /** Controller when damage met the shield, retained after the source leaves its zone. */
-    val sourceControllerId: EntityId? = null
+    val sourceControllerId: EntityId? = null,
+    val prevented: Boolean = true,
 ) : GameEvent
 
 /**
@@ -2156,7 +2146,9 @@ enum class ShuffleCause {
 @SerialName("LibraryShuffledEvent")
 data class LibraryShuffledEvent(
     val playerId: EntityId,
-    val cause: ShuffleCause = ShuffleCause.SPELL_OR_ABILITY
+    val cause: ShuffleCause = ShuffleCause.SPELL_OR_ABILITY,
+    /** Controller of the effect instructing the shuffle, independent of whose library it is. */
+    val causeControllerId: EntityId? = null
 ) : GameEvent
 
 /**
@@ -3007,6 +2999,11 @@ data class BlocksCreatedEvent(
 @SerialName("RemovedFromCombatEvent")
 data class RemovedFromCombatEvent(val entityId: EntityId) : GameEvent
 
+/** The live attack assignment changed independently of the declaration. */
+@Serializable
+@SerialName("AttackDefenderChangedEvent")
+data class AttackDefenderChangedEvent(val attackerId: EntityId, val defenderId: EntityId) : GameEvent
+
 /** Internal notification; the shield itself is exposed through state projection. */
 @Serializable
 @SerialName("DamagePreventionShieldCreatedEvent")
@@ -3087,3 +3084,8 @@ data class DiceRolledEvent(
 @Serializable
 @SerialName("TeamBlockerChoiceEvent")
 data class TeamBlockerChoiceEvent(val playerId: EntityId, val description: String) : GameEvent
+
+/** Priority and subsequent turns follow the new order immediately. */
+@Serializable
+@SerialName("TurnOrderReversedEvent")
+data class TurnOrderReversedEvent(val newOrder: List<EntityId>) : GameEvent

@@ -632,7 +632,8 @@ object AiReadingAudit {
             if (ability.timing == TimingRule.InstantSpeed) {
                 // A pure can't-attack / can't-block activation is judged whole by the restriction
                 // window (ExpiringGrantWindow.restrictionHasNoWindow), not leaf by leaf.
-                val restriction = ExpiringGrantWindow.readsRestriction(ability.effect)
+                val restriction = ExpiringGrantWindow.readsRestriction(ability.effect) ||
+                    ExpiringGrantWindow.readsGroupActivationWindow(ability.effect)
                 timing(ability.effect, sink) {
                     restriction || ExpiringGrantWindow.hasExpiringReading(it, creatureGrants = true, source = card) ||
                         // An entry-exile shield needs no hold (Mistcaller) — see exilesEntriesThisTurn.
@@ -670,6 +671,10 @@ object AiReadingAudit {
                 (!movesToHand(trigger.effect) || script.additionalCosts.any(::exilesAsCost) || opponentsPile)
             ) {
                 sink += Finding(Check.INTENT, read = true, reason = "needs no intent: it only hands back what this permanent exiled, when it leaves")
+            } else if ((trigger.trigger as? EventPattern.ZoneChangeEvent)?.recordedAs == null &&
+                TargetlessEntry.dependsOnReanimation(trigger, script.triggeredAbilities)
+            ) {
+                sink += Finding(Check.INTENT, read = true, reason = "Leaving ends the entry's reanimation by exiling only the creature it returned.")
             } else {
                 // Read as the slots readers see it: a captured collection spelled as what it holds.
                 intent(

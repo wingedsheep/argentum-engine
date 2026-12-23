@@ -58,7 +58,7 @@ class EmergeCastEnumerator : ActionEnumerator {
 
             // Normal timing (CR 702.119 adds no permission of its own).
             val isInstant = cardComponent.typeLine.isInstant
-            val hasFlash = cardDef.keywords.contains(Keyword.FLASH) ||
+            val hasFlash = emerge.offeringType != null || cardDef.keywords.contains(Keyword.FLASH) ||
                 context.castPermissionUtils.hasGrantedFlash(state, cardId, context.playerId)
             if (!isInstant && !hasFlash && !context.canPlaySorcerySpeed) continue
 
@@ -79,7 +79,7 @@ class EmergeCastEnumerator : ActionEnumerator {
             // will actually cost, since the generic-only reduction is a rule, not client math.
             val costByCandidate = LinkedHashMap<EntityId, ManaCost>()
             for (creatureId in candidates.sortedBy { EmergeCasts.manaValueOf(state, it) }) {
-                val reduced = EmergeCasts.reduceForSacrifice(baseCost, state, creatureId)
+                val reduced = EmergeCasts.reduceForSacrifice(baseCost, state, creatureId, offering = emerge.offeringType != null)
                 if (context.manaSolver.canPay(state, playerId, reduced, precomputedSources = cachedSources)) {
                     costByCandidate[creatureId] = reduced
                 }
@@ -121,7 +121,7 @@ class EmergeCastEnumerator : ActionEnumerator {
                     // `additionalCostInfo.costAfterSacrifice` let the client render it as live
                     // arithmetic ("{5}{U} → as low as {2}{U}"), which a sentence inside the button
                     // label can only restate less clearly.
-                    description = "Emerge ${cardComponent.name}",
+                    description = "${emerge.keyword.displayName} ${cardComponent.name}",
                     action = CastSpell(
                         playerId = playerId,
                         cardId = cardId,
@@ -136,7 +136,8 @@ class EmergeCastEnumerator : ActionEnumerator {
                     targetRequirements = targetReqInfos.surfacedRequirements(),
                     manaCostString = baseCost.toString(),
                     additionalCostInfo = AdditionalCostData(
-                        description = "${sacrificeNoun(emerge)} to sacrifice (its mana value reduces the emerge cost)",
+                        description = emerge.offeringType?.let { "$it to sacrifice (subtract its mana cost)" }
+                            ?: "${sacrificeNoun(emerge)} to sacrifice (its mana value reduces the emerge cost)",
                         costType = "SacrificePermanent",
                         validSacrificeTargets = payableCandidates,
                         sacrificeCount = 1,

@@ -808,6 +808,8 @@ data class OpponentTargetAnnouncement(
     val action: GameAction,
     val sourceName: String,
     val requirements: List<com.wingedsheep.sdk.scripting.targets.TargetRequirement>,
+    val previousChoices: List<List<ChosenTarget>> = emptyList(),
+    val controllingOpponent: EntityId? = null,
 )
 
 /**

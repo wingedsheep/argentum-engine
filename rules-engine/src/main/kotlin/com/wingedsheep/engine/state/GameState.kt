@@ -19,6 +19,7 @@ import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
+import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
 import com.wingedsheep.engine.state.components.battlefield.GraveyardEntryTurnComponent
@@ -157,6 +158,9 @@ data class GameState(
 
     /** Player IDs in turn order */
     val turnOrder: List<EntityId> = emptyList(),
+
+    /** Whether the next player in turn order is seated to the right. */
+    val turnOrderReversed: Boolean = false,
 
     /** ID of the player who won (null if game ongoing) */
     val winnerId: EntityId? = null,
@@ -983,7 +987,12 @@ data class GameState(
         }
         val unenchanted = if (old == null || old.logicalZone.zoneType == Zone.BATTLEFIELD) this
             else unattachFromDepartedCard(entityId)
-        return unenchanted.copy(
+        // A countered or returned spell can go straight to a hand or library without passing
+        // through the battlefield transition service. No counter survives either destination.
+        val cleaned = if (old != null && (key.zoneType == Zone.HAND || key.zoneType == Zone.LIBRARY) &&
+            unenchanted.getEntity(entityId)?.has<CountersComponent>() == true
+        ) unenchanted.updateEntity(entityId) { it.without<CountersComponent>() } else unenchanted
+        return cleaned.copy(
             objectIdentities = objectIdentities + (entityId to ObjectIdentity(nextObjectGeneration, key, old?.generation)),
             nextObjectGeneration = nextObjectGeneration + 1
         )

@@ -75,20 +75,29 @@ fun GameState.removeMayPlayPermissionsForCard(cardId: EntityId): GameState =
  * and spending the scarce one would never be their choice. A conditional grant doesn't shield it:
  * its gate isn't re-evaluated here, so it may not have authorized the play.
  */
-fun GameState.spendCappedMayPlayFor(cardId: EntityId, playerId: EntityId): GameState {
+fun GameState.spendCappedMayPlayFor(
+    cardId: EntityId,
+    playerId: EntityId,
+    castTypes: Set<com.wingedsheep.sdk.core.CardType> = emptySet(),
+): GameState {
     fun covers(permission: MayPlayPermission) = permission.controllerId == playerId && cardId in permission.cardIds
-    if (mayPlayPermissions.none { it.playsRemaining != null && covers(it) }) return this
-    if (mayPlayPermissions.any { it.playsRemaining == null && it.condition == null && covers(it) }) return this
+    fun capped(permission: MayPlayPermission) = permission.playsRemaining != null || permission.castTypeHistory != null
+    if (mayPlayPermissions.none { capped(it) && covers(it) }) return this
+    if (mayPlayPermissions.any { !capped(it) && it.condition == null && covers(it) }) return this
     val spent = mayPlayPermissions
-        .filter { it.playsRemaining != null && covers(it) }
-        .minWith(compareBy<MayPlayPermission>({ it.cardIds.size }, { it.timestamp }))
-    val plays = spent.playsRemaining!!
+        .filter { capped(it) && covers(it) && (it.castTypeHistory == null || castTypes.isNotEmpty()) }
+        .minWithOrNull(compareBy<MayPlayPermission>({ it.cardIds.size }, { it.timestamp })) ?: return this
+    val plays = spent.playsRemaining
     return copy(
         mayPlayPermissions = mayPlayPermissions.mapNotNull { permission ->
             when {
                 permission !== spent -> permission
-                plays <= 1 -> null
-                else -> permission.copy(playsRemaining = plays - 1, cardIds = permission.cardIds - cardId)
+                plays != null && plays <= 1 -> null
+                else -> permission.copy(
+                    playsRemaining = plays?.minus(1),
+                    cardIds = permission.cardIds - cardId,
+                    castTypeHistory = permission.castTypeHistory?.plus(listOf(permission.nonlandTypes(castTypes))),
+                )
             }
         }
     )

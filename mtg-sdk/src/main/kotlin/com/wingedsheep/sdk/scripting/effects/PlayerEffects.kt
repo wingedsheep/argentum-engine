@@ -495,8 +495,25 @@ data class TakeExtraTurnEffect(
  */
 @SerialName("EndTheTurn")
 @Serializable
-data object EndTheTurnEffect : Effect {
-    override val description: String = "End the turn"
+data class EndTheTurnEffect(
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val scope: EndingScope = EndingScope.TURN,
+) : Effect {
+    override val description: String = if (scope == EndingScope.TURN) "End the turn" else "End the combat phase"
+}
+
+@Serializable
+enum class EndingScope { TURN, COMBAT_PHASE }
+
+/**
+ * Reverse the order of play. TakeExtraTurnEffect inserts a turn and SkipStepOrPhaseEffect
+ * removes a turn part, neither changes the order for priority or future turns.
+ */
+@SerialName("ReverseTurnOrder")
+@Serializable
+data object ReverseTurnOrderEffect : Effect {
+    override val description: String = "Reverse the game's turn order"
 }
 
 /**
@@ -1948,9 +1965,16 @@ data class NoteNumberForSourceEffect(
 @SerialName("ChooseOpponentForSource")
 @Serializable
 data class ChooseOpponentForSourceEffect(
-    val prompt: String = "Choose an opponent"
+    val prompt: String = "Choose an opponent",
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val random: Boolean = false,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val secret: Boolean = false,
 ) : Effect {
-    override val description: String = "choose an opponent"
+    override val description: String = (if (secret) "secretly " else "") +
+        if (random) "choose an opponent at random" else "choose an opponent"
 }
 
 /**

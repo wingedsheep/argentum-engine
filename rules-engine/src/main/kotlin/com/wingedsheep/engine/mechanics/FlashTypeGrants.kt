@@ -18,6 +18,8 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ConditionalStaticAbility
 import com.wingedsheep.sdk.scripting.GrantFlashToSpellType
+import com.wingedsheep.sdk.scripting.CastSpellTypesFromTopOfLibrary
+import com.wingedsheep.engine.state.components.battlefield.CastFromTopOfLibraryUsesThisTurnComponent
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.effects.FlashGrantScope
 import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
@@ -162,6 +164,16 @@ object FlashTypeGrants {
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             val classLevel = state.getEntity(entityId)?.get<ClassLevelComponent>()?.currentLevel
             for (raw in cardDef.script.effectiveStaticAbilities(classLevel)) {
+                val top = (if (raw is ConditionalStaticAbility) raw.ability else raw) as? CastSpellTypesFromTopOfLibrary
+                if (top?.asThoughFlash == true && controllerId == casterId &&
+                    state.getLibrary(casterId).firstOrNull() == spellCardId &&
+                    (top.maxCastsPerTurn ?: Int.MAX_VALUE) >
+                        (state.getEntity(entityId)?.get<CastFromTopOfLibraryUsesThisTurnComponent>()?.uses ?: 0) &&
+                    (raw !is ConditionalStaticAbility || conditionEvaluator.evaluate(
+                        state, raw.condition, EffectContext(sourceId = entityId, controllerId = casterId)
+                    )) &&
+                    predicateEvaluator.matches(judged, state.projectedState, spellCardId, top.filter, context)
+                ) return true
                 val ability = activeGrant(state, raw, entityId, controllerId, conditionEvaluator)
                     ?: continue
                 // If controllerOnly, only the permanent's controller benefits.

@@ -43,6 +43,7 @@ data class ChooseOpponentForSourceContinuation(
     val sourceId: EntityId,
     val controllerId: EntityId,
     val opponentIds: List<EntityId>,
+    val secret: Boolean = false,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
 ) : AnswerContinuation
 

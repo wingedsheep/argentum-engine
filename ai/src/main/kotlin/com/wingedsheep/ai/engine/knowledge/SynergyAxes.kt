@@ -1274,6 +1274,7 @@ object SynergyAxes {
     /** An as-enters replacement that puts +1/+1 counters on the entering permanent. */
     private fun entersWithPlusCounters(effect: ReplacementEffect): Boolean = when (effect) {
         is EntersWithCounters -> effect.counterType == CounterType.PLUS_ONE_PLUS_ONE && effect.count > 0
+        is com.wingedsheep.sdk.scripting.EntersRemovingCounters -> effect.counterType == CounterType.PLUS_ONE_PLUS_ONE
         is EntersWithDynamicCounters -> effect.counterType == CounterType.PLUS_ONE_PLUS_ONE
         is EntersWithRevealCounters -> effect.counterType == CounterType.PLUS_ONE_PLUS_ONE
         is EntersWithDevour -> effect.counterType == CounterType.PLUS_ONE_PLUS_ONE

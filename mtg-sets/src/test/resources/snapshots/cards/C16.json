@@ -1,3 +1,291 @@
+// Akiri, Line-Slinger
+{
+    "name": "Akiri, Line-Slinger",
+    "manaCost": "{R}{W}",
+    "typeLine": "Legendary Creature — Kor Soldier Ally",
+    "oracleText": "First strike, vigilance\nAkiri gets +1/+0 for each artifact you control.\nPartner (You can have two commanders if both have partner.)",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 3
+    },
+    "keywords": [
+        "FIRST_STRIKE",
+        "VIGILANCE"
+    ],
+    "keywordAbilities": [
+        "Partner"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "Self"
+                },
+                "powerBonus": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "artifact"
+                },
+                "toughnessBonus": {
+                    "type": "Fixed",
+                    "amount": 0
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "26",
+        "rarity": "RARE",
+        "artist": "David Gaillet",
+        "flavorText": "Her bold movements are anchored in the careful precision of each rope.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/b/3b951e0c-a4dd-4a20-87c6-eaa947e33aa4.jpg?1783937085",
+        "rulings": [
+            {
+                "date": "2020-11-10",
+                "text": "If something refers to your commander while you have two commanders, it refers to one of them of your choice. If you are instructed to perform an action on your commander (e.g. put it from the command zone into your hand due to Command Beacon), you choose one of your commanders at the time the effect happens."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "To have two commanders, both must have the partner ability as the game begins. Losing the ability during the game doesn't cause either to cease to be your commander."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Both commanders start in the command zone, and the remaining 98 cards (or 58 cards in a Commander Draft game) of your deck are shuffled to become your library."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "An effect that checks whether you control your commander is satisfied if you control one or both of your two commanders."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "You can choose two commanders with partner that are the same color or colors. In Commander Draft, you can even choose two of the same commander with partner if you drafted them. If you do this, make sure you keep the number of times you've cast each from the command zone clear for \"commander tax\" purposes."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Once the game begins, your two commanders are tracked separately. If you cast one, you won't have to pay an additional {2} the first time you cast the other. A player loses the game after having been dealt 21 damage from any one of them, not from both of them combined."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If your Commander deck has two commanders, you can only include cards whose own color identities are also found in your commanders' combined color identities. If Falthis and Kediss are your commanders, your deck may contain cards with black and/or red in their color identity, but not cards with green, white, or blue."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "RED"
+    ]
+}
+
+// Ancient Excavation
+{
+    "name": "Ancient Excavation",
+    "manaCost": "{2}{U}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Draw cards equal to the number of cards in your hand, then discard a card for each card drawn this way.\nBasic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "cost": "{2}",
+            "searchFilter": {
+                "cardPredicates": [
+                    "IsBasicLand"
+                ]
+            },
+            "displayPrefix": "Basic landcycling"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "StoreNumber",
+                    "name": "number0",
+                    "amount": {
+                        "type": "TurnTracking",
+                        "player": "You",
+                        "tracker": "CARDS_DRAWN"
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "AggregateZone",
+                        "player": "You",
+                        "zone": "Hand"
+                    }
+                },
+                {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand"
+                            },
+                            "storeAs": "hand"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "hand",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Subtract",
+                                    "left": {
+                                        "type": "TurnTracking",
+                                        "player": "You",
+                                        "tracker": "CARDS_DRAWN"
+                                    },
+                                    "right": {
+                                        "type": "VariableReference",
+                                        "variableName": "number0"
+                                    }
+                                }
+                            },
+                            "storeSelected": "discarded",
+                            "prompt": "Choose cards to discard"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "discarded",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "27",
+        "rarity": "UNCOMMON",
+        "artist": "James Paick",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/9/191f2e4f-2441-472a-b660-d20c07aeec20.jpg?1783937085",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "The number of cards drawn this way might not be equal to the number of cards in your hand (for example, if you apply Necroplasm’s dredge ability instead of drawing one of those cards). The number of cards that you actually drew is what determines how many cards you discard."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "The number of cards in your hand is counted only as Ancient Excavation resolves. Ancient Excavation is on the stack at this time, so it’s not counted."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
+    ]
+}
+
+// Armory Automaton
+{
+    "name": "Armory Automaton",
+    "manaCost": "{3}",
+    "typeLine": "Artifact Creature — Construct",
+    "oracleText": "Whenever this creature enters or attacks, you may attach any number of target Equipment to it. (Control of the Equipment doesn't change.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Armory Automaton:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "ForEach",
+                        "space": "IterationSpace.Targets",
+                        "body": {
+                            "type": "AttachTargetEquipmentToCreature",
+                            "creatureTarget": "Self"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "unlimited": true,
+                    "filter": {
+                        "baseFilter": "artifact Equipment"
+                    },
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Armory Automaton:2",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "ForEach",
+                        "space": "IterationSpace.Targets",
+                        "body": {
+                            "type": "AttachTargetEquipmentToCreature",
+                            "creatureTarget": "Self"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "unlimited": true,
+                    "filter": {
+                        "baseFilter": "artifact Equipment"
+                    },
+                    "id": "t1"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "51",
+        "rarity": "RARE",
+        "artist": "James Paick",
+        "flavorText": "With no flesh to tire or resolve to falter, the machines soon became the Academy's preferred trainers.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/c/cc0be4ff-c346-4c22-8357-9a2383a53469.jpg?1783937081",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "An ability of an Equipment that triggers \"whenever equipped creature attacks\" triggers only if the Equipment was attached to a creature at the moment that creature was declared as an attacker, and any references to \"that creature\" in the effect refer to the creature the Equipment was attached to when the ability triggered."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If an Equipment an opponent controls is attached to a creature you control, any ability of that Equipment that says \"you\" refers to that opponent. However, if the Equipment says that the equipped creature has an ability, the word \"you\" in that ability refers to you, the controller of the creature."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "You can choose to target no Equipment if you don't want to attach any to Armory Automaton. Because the ability is optional, you also don't have to attach the Equipment it targets as you resolve the ability. However, you must either attach all of the target Equipment or attach none of them."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "The triggered ability triggers both when Armory Automaton enters the battlefield and whenever it attacks. You don't have to choose only one."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Armory Automaton's ability can cause an Equipment one player controls to become attached to a creature another player controls. The controller of the Equipment can pay the equip cost to attach that Equipment to a creature they control, but only any time that player could cast a sorcery. The controller of Armory Automaton can't activate equip abilities of Equipment they don't control."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If Armory Automaton leaves the battlefield before its ability resolves, nothing happens to any of the Equipment it targeted. If they were already attached to other creatures, they remain attached to those creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
 // Ash Barrens
 {
     "name": "Ash Barrens",
@@ -82,6 +370,143 @@
         "BLACK",
         "GREEN"
     ]
+}
+
+// Benefactor's Draught
+{
+    "name": "Benefactor's Draught",
+    "manaCost": "{1}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Untap all creatures. Until end of turn, whenever a creature an opponent controls blocks, draw a card.\nDraw a card.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature"
+                        }
+                    },
+                    "body": {
+                        "type": "TapUntap",
+                        "target": "IterationEntity",
+                        "tap": false
+                    }
+                },
+                {
+                    "type": "CreateDelayedTrigger",
+                    "effect": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "trigger": {
+                        "event": {
+                            "type": "BlockEvent",
+                            "filter": "creature ctrl:opponent"
+                        },
+                        "binding": "ANY"
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "21",
+        "rarity": "RARE",
+        "artist": "Scott Murphy",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/4/e40f3dfb-3c5d-468a-9e0e-610ad3e11787.jpg?1783937087",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "You must cast Benefactor’s Draught before blockers are declared in order to draw any cards from its delayed triggered ability."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If multiple copies of Benefactor’s Draught resolve in one turn, each creates a delayed triggered ability and each will trigger when its condition is met."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Each player will have a chance to cast instants and activate abilities after Benefactor’s Draught’s delayed triggered abilities have resolved, before combat damage is dealt."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Boompile
+{
+    "name": "Boompile",
+    "manaCost": "{4}",
+    "typeLine": "Artifact",
+    "oracleText": "{T}: Flip a coin. If you win the flip, destroy all nonland permanents.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Boompile:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "FlipCoin",
+                    "wonEffect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "BattlefieldMatching",
+                                    "group": {
+                                        "baseFilter": "nonland permanent"
+                                    }
+                                },
+                                "storeAs": "destroyAll_gathered"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "destroyAll_gathered",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard"
+                                },
+                                "moveType": "Destroy"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "52",
+        "rarity": "RARE",
+        "artist": "Filip Burburan",
+        "flavorText": "\"Fuses? We have more than enough! Now . . . which one was it?\"\n—Flearan One-Eye, goblin engineer",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/2/e27c6a13-d19f-44c5-9e68-0153a627b343.jpg?1783937081",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "If you win the flip, Boompile is destroyed along with all the other nonland permanents."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "You flip a coin as Boompile’s ability resolves. No player may take actions between seeing the result of the flip and all nonland permanents being destroyed."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
 }
 
 // Breya, Etherium Shaper
@@ -228,6 +653,738 @@
     ]
 }
 
+// Bruse Tarl, Boorish Herder
+{
+    "name": "Bruse Tarl, Boorish Herder",
+    "manaCost": "{2}{R}{W}",
+    "typeLine": "Legendary Creature — Human Ally",
+    "oracleText": "Whenever Bruse Tarl enters or attacks, target creature you control gains double strike and lifelink until end of turn.\nPartner (You can have two commanders if both have partner.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywordAbilities": [
+        "Partner"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Bruse Tarl, Boorish Herder:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "DOUBLE_STRIKE",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "LIFELINK",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:you"
+                    },
+                    "id": "t0"
+                }
+            },
+            {
+                "id": "Bruse Tarl, Boorish Herder:2",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "DOUBLE_STRIKE",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            }
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "LIFELINK",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:you"
+                    },
+                    "id": "t1"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "30",
+        "rarity": "MYTHIC",
+        "artist": "Anthony Palumbo",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/2/125b552b-45ea-4e0b-94a9-8131c97a04c0.jpg?1783937085",
+        "rulings": [
+            {
+                "date": "2020-11-10",
+                "text": "You can choose two commanders with partner that are the same color or colors. In Commander Draft, you can even choose two of the same commander with partner if you drafted them. If you do this, make sure you keep the number of times you've cast each from the command zone clear for \"commander tax\" purposes."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "The triggered ability triggers both when Bruse Tarl enters the battlefield and whenever it attacks. You don't have to choose only one."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If your Commander deck has two commanders, you can only include cards whose own color identities are also found in your commanders' combined color identities. If Falthis and Kediss are your commanders, your deck may contain cards with black and/or red in their color identity, but not cards with green, white, or blue."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "An effect that checks whether you control your commander is satisfied if you control one or both of your two commanders."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Once the game begins, your two commanders are tracked separately. If you cast one, you won't have to pay an additional {2} the first time you cast the other. A player loses the game after having been dealt 21 damage from any one of them, not from both of them combined."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Both commanders start in the command zone, and the remaining 98 cards (or 58 cards in a Commander Draft game) of your deck are shuffled to become your library."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "To have two commanders, both must have the partner ability as the game begins. Losing the ability during the game doesn't cause either to cease to be your commander."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If something refers to your commander while you have two commanders, it refers to one of them of your choice. If you are instructed to perform an action on your commander (e.g. put it from the command zone into your hand due to Command Beacon), you choose one of your commanders at the time the effect happens."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "RED"
+    ]
+}
+
+// Charging Cinderhorn
+{
+    "name": "Charging Cinderhorn",
+    "manaCost": "{3}{R}",
+    "typeLine": "Creature — Elemental Ox",
+    "oracleText": "Haste\nAt the beginning of each player's end step, if no creatures attacked this turn, put a fury counter on this creature. Then this creature deals damage equal to the number of fury counters on it to that player.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 2
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Charging Cinderhorn:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "FURY",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "EntityProperty",
+                                "entity": "Self",
+                                "numericProperty": {
+                                    "type": "CounterCount",
+                                    "counterType": "FURY"
+                                }
+                            },
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": "TriggeringPlayer"
+                            }
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "Not",
+                    "condition": {
+                        "type": "PlayerAttackedWithCreaturesThisTurn",
+                        "player": "Each",
+                        "filter": "creature",
+                        "atLeast": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "16",
+        "rarity": "RARE",
+        "artist": "Lius Lasahido",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/c/fc0b61f2-4bb7-4dfa-907c-71787930d58f.jpg?1783937089",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "If a player loses the game during that player’s own turn, the turn continues to completion. If no creatures attacked, Charging Cinderhorn will get a fury counter even though it won’t deal damage to any player."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Charging Cinderhorn’s triggered ability doesn’t trigger at all if a creature attacked this turn. It won’t get a fury counter or deal damage."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If Charging Cinderhorn leaves the battlefield in response to its triggered ability, it won’t get a new fury counter, but it will deal damage equal to the number of fury counters it had before leaving the battlefield."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Charging Cinderhorn’s triggered ability triggers at the beginning of each player’s end step if no creatures attacked, including yours, and even if it wasn’t on the battlefield during combat."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Coastal Breach
+{
+    "name": "Coastal Breach",
+    "manaCost": "{6}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Undaunted (This spell costs {1} less to cast for each opponent.)\nReturn all nonland permanents to their owners' hands.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "group": {
+                            "baseFilter": "nonland permanent"
+                        }
+                    },
+                    "storeAs": "returnAllToHand_gathered"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "returnAllToHand_gathered",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Hand"
+                    }
+                }
+            ]
+        },
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": "SelfCast",
+                "modification": {
+                    "type": "ReduceGenericBy",
+                    "source": {
+                        "type": "Dynamic",
+                        "amount": "PlayerCount"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "6",
+        "rarity": "RARE",
+        "artist": "Titus Lunter",
+        "flavorText": "The sea filled the villagers' nets until the day it cast its own.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/f/bf8b550a-c86f-4684-a4f6-14e75172324f.jpg?1796730400",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "Effects that reduce what you pay to cast a spell don’t affect its mana value."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Causing an opponent to lose the game after you’ve announced that you’re casting a spell with undaunted and determined its total cost won’t cause you to have to pay more mana."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Conqueror's Flail
+{
+    "name": "Conqueror's Flail",
+    "manaCost": "{2}",
+    "typeLine": "Artifact — Equipment",
+    "oracleText": "Equipped creature gets +1/+1 for each color among permanents you control.\nAs long as this Equipment is attached to a creature, your opponents can't cast spells during your turn.\nEquip {2}",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Conqueror's Flail:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                },
+                "powerBonus": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "permanent",
+                    "aggregation": "DISTINCT_COLORS"
+                },
+                "toughnessBonus": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "permanent",
+                    "aggregation": "DISTINCT_COLORS"
+                }
+            },
+            {
+                "type": "PlayersCantCastSpells",
+                "condition": {
+                    "type": "All",
+                    "conditions": [
+                        "IsYourTurn",
+                        {
+                            "type": "EntityMatches",
+                            "entity": "EquippedCreature",
+                            "filter": "creature"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "equipCost": "{2}",
+    "metadata": {
+        "collectorNumber": "53",
+        "rarity": "RARE",
+        "artist": "Franz Vohwinkel",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/6/1644f535-9281-4a88-8fac-916bc0021d1d.jpg?1783937081",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "The five colors are white, blue, black, red, and green. Conqueror's Flail can't give a creature more than +5/+5. (Gold, artifact, and colorless aren't colors.)"
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If Conquerer's Flail is attached to a creature you control and you activate its equip ability targeting another creature you control, there's no time in between activating that ability and the resolution of that ability during which it's not attached to a creature. Assuming it's your turn, your opponents won't be able to cast spells."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "The first ability of Conqueror's Flail constantly updates as the number of colors among permanents you control changes. If the number of colors decreases and the damage that was marked on the equipped creature earlier in the turn is now lethal damage, that creature is destroyed. Similarly, if its toughness becomes 0, that creature is put into its owner's graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
+// Cruel Entertainment
+{
+    "name": "Cruel Entertainment",
+    "manaCost": "{6}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Choose target player and another target player. The first player controls the second player during the second player's next turn, and the second player controls the first player during the first player's next turn.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": {
+                            "type": "BoundVariable",
+                            "name": "t0[0]"
+                        }
+                    },
+                    "body": {
+                        "type": "HijackNextTurn",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0[1]"
+                        }
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": {
+                            "type": "BoundVariable",
+                            "name": "t0[1]"
+                        }
+                    },
+                    "body": {
+                        "type": "HijackNextTurn",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0[0]"
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetPlayer",
+                "count": 2,
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "11",
+        "rarity": "RARE",
+        "artist": "David Palumbo",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/e/3e304424-4a50-43bb-aee0-e9f960583aac.jpg?1796730377",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "The controlling player can’t make any illegal decisions or illegal choices—that player can’t do anything that the player being controlled couldn’t do. The controlling player can’t make choices or decisions for that player that aren’t called for by the game rules or by any cards, permanents, spells, abilities, and so on. If an effect causes another player to make decisions that the player being controlled would normally make (as Master Warcraft does), that effect takes precedence. In other words, if the player being controlled wouldn’t make a decision, the controlling player can’t make that decision on their behalf."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If a player who would be controlled skips their next turn, the other player will control the next turn the affected player actually takes."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "While controlling another player, the controlling player makes all choices and decisions that the player being controlled is allowed to make or is told to make during that turn. This includes choices about what spells to cast or what abilities to activate, as well as any decisions called for by a triggered ability or anything else."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "The controlling player can’t make the player being controlled concede. A player may choose to concede at any time, even while under another player’s control."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "The controlling player only controls the player. The controlling player doesn’t control any of that player’s permanents, spells, or abilities."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Cruel Entertainment’s controller may be one of its targets, even if it’s less entertaining this way."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Multiple player-controlling effects that affect the same player overwrite each other. The last one to be created is the one that works."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "While controlling another player, the controlling player also continues to make their own choices and decisions."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "The controlling player can use only the resources of the player being controlled (cards, mana, and so on) to pay costs for that player; the controlling player can’t use their own resources to pay costs for the player being controlled. Similarly, the controlling player can’t spend the resources of the player being controlled on any of the controlling player’s own costs."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "While controlling another player, the controlling player can see all cards in the game that the player being controlled can see. This includes cards in that player’s hand, face-down cards that player controls, and any cards in that player’s library that they may look at."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "The controlling player also can’t make any choices or decisions for the player being controlled that would be called for by the tournament rules (such as whether to take an intentional draw or whether to call a judge)."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "The player being controlled is still the active player during their turn."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Controlling a player doesn’t allow the controlling player to look at the controlled player’s sideboard. If an effect instructs that player to choose a card from outside the game, the controlling player can’t have that player choose a card."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If one player loses the game before controlling the other player, the other player takes their turn normally."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Crystalline Crawler
+{
+    "name": "Crystalline Crawler",
+    "manaCost": "{4}",
+    "typeLine": "Artifact Creature — Construct",
+    "oracleText": "Converge — This creature enters with a +1/+1 counter on it for each color of mana spent to cast it.\nRemove a +1/+1 counter from this creature: Add one mana of any color.\n{T}: Put a +1/+1 counter on this creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Crystalline Crawler:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomRemoveCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "self": true
+                    }
+                },
+                "effect": "AddManaOfChoice",
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Crystalline Crawler:2",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": "Self"
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithDynamicCounters",
+                "count": "DistinctColorsManaSpent"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "54",
+        "rarity": "RARE",
+        "artist": "Jason Felix",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/1/414d65f0-36a3-42af-997c-af752898c74c.jpg?1783937080",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "If there are any alternative or additional costs to cast a spell with a converge ability, the mana spent to pay those costs will count. For example, if an effect makes Crystalline Crawler cost {1} more to cast, you could pay {W}{U}{B}{R}{G} to cast it and have it enter the battlefield with five +1/+1 counters."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "The colors of mana are white, blue, black, red, and green. Colorless is not a color."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If you cast a spell with converge without spending any mana to cast it (perhaps because an effect allowed you to cast it without paying its mana cost), then the number of colors spent to cast it will be zero."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Unless a spell or ability allows you to, you can't choose to pay more mana for a spell with a converge ability just to spend more colors of mana. Likewise, if a spell or ability reduces the amount of mana it costs you to cast a spell with converge, you can't ignore that cost reduction in order to spend more colors of mana."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
+// Curse of Vengeance
+{
+    "name": "Curse of Vengeance",
+    "manaCost": "{B}",
+    "typeLine": "Enchantment — Aura Curse",
+    "oracleText": "Enchant player\nWhenever enchanted player casts a spell, put a spite counter on this Aura.\nWhen enchanted player loses the game, you gain X life and draw X cards, where X is the number of spite counters on this Aura.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Curse of Vengeance:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "player": "EnchantedPlayer"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "SPITE",
+                    "count": 1,
+                    "target": "Self"
+                }
+            },
+            {
+                "id": "Curse of Vengeance:2",
+                "trigger": {
+                    "type": "PlayerLostGameEvent",
+                    "player": "EnchantedPlayer"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "StoreNumber",
+                            "name": "number0",
+                            "amount": {
+                                "type": "EntityProperty",
+                                "entity": "Self",
+                                "numericProperty": {
+                                    "type": "CounterCount",
+                                    "counterType": "SPITE"
+                                }
+                            }
+                        },
+                        {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "VariableReference",
+                                "variableName": "number0"
+                            }
+                        },
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "VariableReference",
+                                "variableName": "number0"
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "auraTarget": "TargetPlayer"
+    },
+    "metadata": {
+        "collectorNumber": "12",
+        "rarity": "RARE",
+        "artist": "Bastien L. Deharme",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/2/22e7d0e3-a87c-414f-8f12-314083539a2a.jpg?1783937089",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "Curse of Vengeance's first triggered ability resolves before the spell that caused it to trigger. The ability will resolve even if that spell is countered."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If you and the enchanted player both reach 0 or less life at the same time, you'll lose the game before Curse of Vengeance's second triggered ability gives you more life."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Curtains' Call
+{
+    "name": "Curtains' Call",
+    "manaCost": "{5}{B}",
+    "typeLine": "Instant",
+    "oracleText": "Undaunted (This spell costs {1} less to cast for each opponent.)\nDestroy two target creatures.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": "IterationSpace.Targets",
+            "body": {
+                "type": "MoveToZone",
+                "target": {
+                    "type": "ContextTarget",
+                    "index": 0
+                },
+                "destination": "Graveyard",
+                "byDestruction": true
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 2,
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": "SelfCast",
+                "modification": {
+                    "type": "ReduceGenericBy",
+                    "source": {
+                        "type": "Dynamic",
+                        "amount": "PlayerCount"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "13",
+        "rarity": "RARE",
+        "artist": "James Ryman",
+        "flavorText": "\"We give the audience what they want.\"\n—Juri, proprietor of the Juri Revue",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/d/dd71fd53-5c84-4d08-a7f5-16657413ac4c.jpg?1783937089",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "You can't cast Curtains' Call without two creatures to target. If one becomes an illegal target after you've cast Curtains' Call, the other will still be destroyed."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Causing an opponent to lose the game after you've announced that you're casting a spell with undaunted and determined its total cost won't cause you to have to pay more mana."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Effects that reduce what you pay to cast a spell don't affect its mana value."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Deepglow Skate
 {
     "name": "Deepglow Skate",
@@ -285,6 +1442,202 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Divergent Transformations
+{
+    "name": "Divergent Transformations",
+    "manaCost": "{6}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Undaunted (This spell costs {1} less to cast for each opponent.)\nExile two target creatures. For each of those creatures, its controller reveals cards from the top of their library until they reveal a creature card, puts that card onto the battlefield, then shuffles the rest into their library.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": "ChosenTargets",
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "CaptureControllers",
+                    "from": "gathered0",
+                    "storeAs": "controllers1"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "gathered0",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Exile"
+                    }
+                },
+                {
+                    "type": "ForEachCapturedController",
+                    "collection": "gathered0",
+                    "originalCollection": "gathered0",
+                    "controllerSnapshot": "controllers1",
+                    "countVariable": "count3",
+                    "effects": [
+                        {
+                            "type": "RepeatDynamicTimes",
+                            "amount": {
+                                "type": "VariableReference",
+                                "variableName": "count3"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherUntilMatch",
+                                        "filter": "creature",
+                                        "storeMatch": "matched4",
+                                        "storeRevealed": "revealed4"
+                                    },
+                                    {
+                                        "type": "RevealCollection",
+                                        "from": "revealed4",
+                                        "fromZone": "Library",
+                                        "toZone": "Battlefield"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "matched4",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Battlefield"
+                                        }
+                                    },
+                                    "ShuffleLibrary"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 2,
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": "SelfCast",
+                "modification": {
+                    "type": "ReduceGenericBy",
+                    "source": {
+                        "type": "Dynamic",
+                        "amount": "PlayerCount"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "17",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/f/2fb220db-604d-4779-9f57-fbcaf5c92cbf.jpg?1783937088",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "The two creatures that are put onto the battlefield are put onto the battlefield sequentially. Triggered abilities of the second won't see the first enter the battlefield."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Causing an opponent to lose the game after you've announced that you're casting a spell with undaunted and determined its total cost won't cause you to have to pay more mana."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Effects that reduce what you pay to cast a spell don't affect its mana value."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "You can't cast Divergent Transformations without two target creatures. If a targeted creature becomes an illegal target for Divergent Transformations after it's been cast, its controller won't exile or replace that creature, but the other creature is still affected."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If one player's creatures are exiled this way, that player repeats this process twice."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Any abilities that trigger during the resolution of Divergent Transformations will wait to be put onto the stack until Divergent Transformations finishes resolving. An ability that triggers on the first creature entering the battlefield may target the second creature and vice versa."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If the controller of a creature exiled this way has no creature cards left in their library, that player reveals the cards in their library, then shuffles it."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If two players' creatures are exiled this way, start with the player whose turn it is. If that player controlled a creature exiled this way, that player follows the process on Divergent Transformations to replace it. If not, proceed to the next player in turn order. Repeat until the players who controlled the exiled creatures have each replaced those creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Duelist's Heritage
+{
+    "name": "Duelist's Heritage",
+    "manaCost": "{2}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "Whenever one or more creatures attack, you may have target attacking creature gain double strike until end of turn.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Duelist's Heritage:1",
+                "trigger": {
+                    "type": "YouAttackEvent",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "GrantKeyword",
+                        "keyword": "DOUBLE_STRIKE",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature attacking"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "1",
+        "rarity": "RARE",
+        "artist": "Lake Hurwitz",
+        "flavorText": "The best techniques outlive their creators.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/0/003db299-c62b-405e-9833-5ebaef9c8301.jpg?1783937091",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "The ability of Duelist's Heritage triggers whenever any player attacks with one or more creatures, not just when you do. You know which players and planeswalkers the creatures are attacking before you choose the target creature."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -354,6 +1707,580 @@
     ]
 }
 
+// Evolutionary Escalation
+{
+    "name": "Evolutionary Escalation",
+    "manaCost": "{1}{G}",
+    "typeLine": "Enchantment",
+    "oracleText": "At the beginning of your upkeep, put three +1/+1 counters on target creature you control and three +1/+1 counters on target creature an opponent controls.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Evolutionary Escalation:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "count": 3,
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "AddCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "count": 3,
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:you"
+                    },
+                    "id": "t0"
+                },
+                "additionalTargetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:opponent"
+                        },
+                        "id": "t1"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "22",
+        "rarity": "UNCOMMON",
+        "artist": "Kev Walker",
+        "flavorText": "Survival is a constant competition from which both sides can benefit.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/9/399d4b05-d671-4462-9d5d-4cfe3457727e.jpg?1783937087",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "You choose two targets for Evolutionary Escalation’s ability as it’s put onto the stack. No player may cast spells or activate abilities during your turn before this happens."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If one target becomes illegal before Evolutionary Escalation’s ability resolves, you’ll put three +1/+1 counters on the target that’s still legal."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If there aren’t two legal targets for Evolutionary Escalation’s ability as it’s put onto the stack, it’s taken off the stack and no creature gets +1/+1 counters."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Faerie Artisans
+{
+    "name": "Faerie Artisans",
+    "manaCost": "{3}{U}",
+    "typeLine": "Creature — Faerie Artificer",
+    "oracleText": "Flying\nWhenever a nontoken creature an opponent controls enters, create a token that's a copy of that creature except it's an artifact in addition to its other types. Then exile all other tokens created with this creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Faerie Artisans:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature nontoken ctrl:opponent",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "BattlefieldMatching",
+                                "group": {
+                                    "baseFilter": {
+                                        "statePredicates": [
+                                            "CreatedBySource"
+                                        ]
+                                    }
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "CreateTokenCopyOfTarget",
+                            "target": "TriggeringEntity",
+                            "addCardTypes": [
+                                "ARTIFACT"
+                            ],
+                            "stampCreator": true
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "8",
+        "rarity": "RARE",
+        "artist": "Tony Foti",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/f/ff05c503-2536-48f5-a639-480614a2e5f8.jpg?1783937090",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "If the copied permanent has {X} in its mana cost, X is considered to be 0."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If the copied permanent is copying something else (for example, if the copied creature is a Clone), then the token enters the battlefield as whatever that permanent copied."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "The token is an artifact in addition to its other types. This is a copiable value of the token that other effects may copy."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If you control multiple Faerie Artisans, each one’s ability only exiles tokens created with the ability of that specific Faerie Artisans."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If the permanent copied by the token had any “when [this permanent] enters the battlefield” abilities, then the token also has those abilities and will trigger them when it’s created. Similarly, any “as [this permanent] enters the battlefield” or “[this permanent] enters the battlefield with” abilities that the token has copied will also work."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "A token creature that’s a copy of a player’s commander isn’t a commander."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "The token copies exactly what was printed on the original permanent and nothing else (unless that permanent is copying something else; see below). It doesn’t copy whether that permanent is tapped or untapped, whether it has any counters on it or Auras and Equipment attached to it, or any non-copy effects that have changed its power, toughness, types, color, or so on."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Frenzied Fugue
+{
+    "name": "Frenzied Fugue",
+    "manaCost": "{3}{R}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant permanent\nWhen this Aura enters and at the beginning of your upkeep, gain control of enchanted permanent until end of turn. Untap that permanent. It gains haste until end of turn.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Frenzied Fugue:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GainControl",
+                            "target": "EnchantedPermanent",
+                            "duration": "EndOfTurn"
+                        },
+                        {
+                            "type": "TapUntap",
+                            "target": "EnchantedPermanent",
+                            "tap": false
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "HASTE",
+                            "target": "EnchantedPermanent"
+                        }
+                    ]
+                }
+            },
+            {
+                "id": "Frenzied Fugue:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GainControl",
+                            "target": "EnchantedPermanent",
+                            "duration": "EndOfTurn"
+                        },
+                        {
+                            "type": "TapUntap",
+                            "target": "EnchantedPermanent",
+                            "tap": false
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "HASTE",
+                            "target": "EnchantedPermanent"
+                        }
+                    ]
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "permanent"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "18",
+        "rarity": "UNCOMMON",
+        "artist": "Tony Foti",
+        "flavorText": "Forever after, she lived in fear of the madness reclaiming her.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/0/d095412d-874b-4d5d-9672-6074bbc4fcf5.jpg?1783937088",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "The triggered ability triggers both when Frenzied Fugue enters the battlefield and at the beginning of your upkeep. You don't have to choose only one."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "You won't control the enchanted permanent as your upkeep begins. Any \"at the beginning of your upkeep\" abilities it has won't trigger during your upkeep (unless you already controlled the permanent). Similarly, if you have an \"at the beginning of your upkeep\" ability that targets a permanent you control, that ability can't target it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Goblin Spymaster
+{
+    "name": "Goblin Spymaster",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Goblin Rogue",
+    "oracleText": "First strike\nAt the beginning of each opponent's end step, that player creates a 1/1 red Goblin creature token with \"Creatures you control attack each combat if able.\"",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 1
+    },
+    "keywords": [
+        "FIRST_STRIKE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Goblin Spymaster:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "RED"
+                    ],
+                    "creatureTypes": [
+                        "Goblin"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/9/9/99a6ebce-f391-4642-857a-4dc1466895f3.jpg?1783937012",
+                    "controller": {
+                        "type": "PlayerRef",
+                        "player": "TriggeringPlayer"
+                    },
+                    "staticAbilities": [
+                        {
+                            "type": "MustAttack",
+                            "filter": {
+                                "baseFilter": "creature ctrl:you"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "19",
+        "rarity": "RARE",
+        "artist": "Wayne Reynolds",
+        "flavorText": "\"Infiltrate and infuriate!\"\n—Goblin Espionage League motto",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/c/bca3cf0f-8c86-4454-bfe5-d2d3bf952550.jpg?1783937088",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "If, during your declare attackers step, a creature you control is tapped or is affected by a spell or ability that says it can't attack, then it doesn't attack, even if you control one of Goblin Spymaster's tokens. If there's a cost associated with having a creature attack, you aren't forced to pay that cost, so it doesn't have to attack in that case either."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Grave Upheaval
+{
+    "name": "Grave Upheaval",
+    "manaCost": "{4}{B}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Put target creature card from a graveyard onto the battlefield under your control. It gains haste.\nBasic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "cost": "{2}",
+            "searchFilter": {
+                "cardPredicates": [
+                    "IsBasicLand"
+                ]
+            },
+            "displayPrefix": "Basic landcycling"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Battlefield",
+                    "controllerOverride": "Controller"
+                },
+                {
+                    "type": "GrantKeyword",
+                    "keyword": "HASTE",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "duration": "Permanent"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature",
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "31",
+        "rarity": "UNCOMMON",
+        "artist": "Vincent Proce",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/2/32b25bb5-723d-4af0-8661-60178f00f92b.jpg?1783937085"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Grip of Phyresis
+{
+    "name": "Grip of Phyresis",
+    "manaCost": "{2}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Gain control of target Equipment, then create a 0/0 black Phyrexian Germ creature token and attach that Equipment to it.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GainControl",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "CreateToken",
+                    "power": 0,
+                    "toughness": 0,
+                    "colors": [
+                        "BLACK"
+                    ],
+                    "creatureTypes": [
+                        "Phyrexian",
+                        "Germ"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/d/1/d197efaf-4c60-460a-81d2-651e2914b82b.jpg?1783937013"
+                },
+                {
+                    "type": "AttachTargetEquipmentToCreature",
+                    "equipmentTarget": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "creatureTarget": {
+                        "type": "PipelineTarget",
+                        "collectionName": "createdTokens"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "artifact Equipment"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "9",
+        "rarity": "UNCOMMON",
+        "artist": "Lake Hurwitz",
+        "flavorText": "\"Even your blade knows who will triumph here.\"\n—Atraxa, Praetors' Voice",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/5/d523ec16-46d0-4f80-8df4-30c6c32f3386.jpg?1783937089",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "If the Equipment doesn’t provide a toughness boost, your Germ token will have 0 toughness and die. You’ll still control the Equipment."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "The Germ token exists on the battlefield as a 0/0 for a brief moment before the Equipment becomes attached to it. Abilities that trigger when a creature enters the battlefield will trigger based on its natural characteristics, not the characteristics it has immediately after becoming equipped."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Ikra Shidiqi, the Usurper
+{
+    "name": "Ikra Shidiqi, the Usurper",
+    "manaCost": "{3}{B}{G}",
+    "typeLine": "Legendary Creature — Snake Wizard",
+    "oracleText": "Menace\nWhenever a creature you control deals combat damage to a player, you gain life equal to that creature's toughness.\nPartner (You can have two commanders if both have partner.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 7
+    },
+    "keywords": [
+        "MENACE"
+    ],
+    "keywordAbilities": [
+        "Partner"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ikra Shidiqi, the Usurper:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    },
+                    "sourceFilter": "creature ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": "TriggeringEntity",
+                        "numericProperty": "Toughness"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "32",
+        "rarity": "MYTHIC",
+        "artist": "Josu Hernaiz",
+        "flavorText": "\"Now the scaled ones rule Tarkir.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/6/460165df-32db-4773-805e-edd6f18af5d6.jpg?1783937085",
+        "rulings": [
+            {
+                "date": "2020-11-10",
+                "text": "You can choose two commanders with partner that are the same color or colors. In Commander Draft, you can even choose two of the same commander with partner if you drafted them. If you do this, make sure you keep the number of times you've cast each from the command zone clear for \"commander tax\" purposes."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Both commanders start in the command zone, and the remaining 98 cards (or 58 cards in a Commander Draft game) of your deck are shuffled to become your library."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If something refers to your commander while you have two commanders, it refers to one of them of your choice. If you are instructed to perform an action on your commander (e.g. put it from the command zone into your hand due to Command Beacon), you choose one of your commanders at the time the effect happens."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If your Commander deck has two commanders, you can only include cards whose own color identities are also found in your commanders' combined color identities. If Falthis and Kediss are your commanders, your deck may contain cards with black and/or red in their color identity, but not cards with green, white, or blue."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "The amount of life you gain is determined as Ikra Shidiqi's triggered ability resolves. If that creature is no longer on the battlefield, use its toughness as it last existed on the battlefield to determine how much life to gain."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "To have two commanders, both must have the partner ability as the game begins. Losing the ability during the game doesn't cause either to cease to be your commander."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "An effect that checks whether you control your commander is satisfied if you control one or both of your two commanders."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Once the game begins, your two commanders are tracked separately. If you cast one, you won't have to pay an additional {2} the first time you cast the other. A player loses the game after having been dealt 21 damage from any one of them, not from both of them combined."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "GREEN"
+    ]
+}
+
 // Ishai, Ojutai Dragonspeaker
 {
     "name": "Ishai, Ojutai Dragonspeaker",
@@ -398,6 +2325,2179 @@
     "colorIdentityOverride": [
         "WHITE",
         "BLUE"
+    ]
+}
+
+// Kraum, Ludevic's Opus
+{
+    "name": "Kraum, Ludevic's Opus",
+    "manaCost": "{3}{U}{R}",
+    "typeLine": "Legendary Creature — Zombie Horror",
+    "oracleText": "Flying, haste\nWhenever an opponent casts their second spell each turn, draw a card.\nPartner (You can have two commanders if both have partner.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING",
+        "HASTE"
+    ],
+    "keywordAbilities": [
+        "Partner"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kraum, Ludevic's Opus:1",
+                "trigger": {
+                    "type": "NthSpellCastEvent",
+                    "nthSpell": 2,
+                    "player": "EachOpponent"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "34",
+        "rarity": "RARE",
+        "artist": "Aaron Miller",
+        "flavorText": "\"It lives . . . IT LIVES!\"\n—Ludevic, necro-alchemist",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/5/557fcd17-6cb3-414a-b2b1-ea9ae32e5aec.jpg?1783937084",
+        "rulings": [
+            {
+                "date": "2020-11-10",
+                "text": "An effect that checks whether you control your commander is satisfied if you control one or both of your two commanders."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "One opponent must cast two spells for Kraum's triggered ability to trigger. Two spells from different opponents won't cause it to trigger."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "You can choose two commanders with partner that are the same color or colors. In Commander Draft, you can even choose two of the same commander with partner if you drafted them. If you do this, make sure you keep the number of times you've cast each from the command zone clear for \"commander tax\" purposes."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Both commanders start in the command zone, and the remaining 98 cards (or 58 cards in a Commander Draft game) of your deck are shuffled to become your library."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If something refers to your commander while you have two commanders, it refers to one of them of your choice. If you are instructed to perform an action on your commander (e.g. put it from the command zone into your hand due to Command Beacon), you choose one of your commanders at the time the effect happens."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If your Commander deck has two commanders, you can only include cards whose own color identities are also found in your commanders' combined color identities. If Falthis and Kediss are your commanders, your deck may contain cards with black and/or red in their color identity, but not cards with green, white, or blue."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Kraum's triggered ability can trigger only once each turn for each opponent."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "To have two commanders, both must have the partner ability as the game begins. Losing the ability during the game doesn't cause either to cease to be your commander."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Once the game begins, your two commanders are tracked separately. If you cast one, you won't have to pay an additional {2} the first time you cast the other. A player loses the game after having been dealt 21 damage from any one of them, not from both of them combined."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Kraum's triggered ability will resolve regardless of whether the first or second spell that a given opponent cast that turn has resolved, was countered, or is still on the stack. Notably, the ability will always resolve before the second spell resolves."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Kraum's ability looks at the entire turn to determine which spell is a player's second spell. It doesn't matter whether Kraum was on the battlefield when the first spell was cast."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "RED"
+    ]
+}
+
+// Kydele, Chosen of Kruphix
+{
+    "name": "Kydele, Chosen of Kruphix",
+    "manaCost": "{2}{G}{U}",
+    "typeLine": "Legendary Creature — Human Wizard",
+    "oracleText": "{T}: Add {C} for each card you've drawn this turn.\nPartner (You can have two commanders if both have partner.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 3
+    },
+    "keywordAbilities": [
+        "Partner"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Kydele, Chosen of Kruphix:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddColorlessMana",
+                    "amount": {
+                        "type": "TurnTracking",
+                        "player": "You",
+                        "tracker": "CARDS_DRAWN"
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "35",
+        "rarity": "MYTHIC",
+        "artist": "Bastien L. Deharme",
+        "flavorText": "She bears the greatest burden of all: that of knowing.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/f/0f961cec-2f1f-4cd5-bcc3-72e1deb8779e.jpg?1783937084",
+        "rulings": [
+            {
+                "date": "2020-11-10",
+                "text": "To have two commanders, both must have the partner ability as the game begins. Losing the ability during the game doesn't cause either to cease to be your commander."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "You can choose two commanders with partner that are the same color or colors. In Commander Draft, you can even choose two of the same commander with partner if you drafted them. If you do this, make sure you keep the number of times you've cast each from the command zone clear for \"commander tax\" purposes."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If your Commander deck has two commanders, you can only include cards whose own color identities are also found in your commanders' combined color identities. If Falthis and Kediss are your commanders, your deck may contain cards with black and/or red in their color identity, but not cards with green, white, or blue."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Kydele's ability counts every card you've drawn this turn, whether or not they're still in your hand and whether or not Kydele was on the battlefield or under your control at the time they were drawn."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If you haven't drawn any cards this turn, you can activate Kydele's mana ability, but it won't produce any mana."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Both commanders start in the command zone, and the remaining 98 cards (or 58 cards in a Commander Draft game) of your deck are shuffled to become your library."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Cards put into your hand without using the word \"draw\" don't count as cards drawn for Kydele's ability."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If something refers to your commander while you have two commanders, it refers to one of them of your choice. If you are instructed to perform an action on your commander (e.g. put it from the command zone into your hand due to Command Beacon), you choose one of your commanders at the time the effect happens."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "An effect that checks whether you control your commander is satisfied if you control one or both of your two commanders."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Once the game begins, your two commanders are tracked separately. If you cast one, you won't have to pay an additional {2} the first time you cast the other. A player loses the game after having been dealt 21 damage from any one of them, not from both of them combined."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "GREEN"
+    ]
+}
+
+// Kynaios and Tiro of Meletis
+{
+    "name": "Kynaios and Tiro of Meletis",
+    "manaCost": "{R}{G}{W}{U}",
+    "typeLine": "Legendary Creature — Human Soldier",
+    "oracleText": "At the beginning of your end step, draw a card. Each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 8
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kynaios and Tiro of Meletis:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachStartingWithYou"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand",
+                                            "filter": "land"
+                                        },
+                                        "storeAs": "gathered2"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered2",
+                                        "selection": {
+                                            "type": "ChooseUpTo",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected3",
+                                        "prompt": "Put a land from your hand onto the battlefield?"
+                                    },
+                                    {
+                                        "type": "Gated",
+                                        "gate": {
+                                            "type": "Gate.WhenCondition",
+                                            "condition": {
+                                                "type": "CollectionContainsMatch",
+                                                "collection": "selected3"
+                                            }
+                                        },
+                                        "then": {
+                                            "type": "StorePlayer",
+                                            "storeAs": "players4"
+                                        }
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected3": "collected5",
+                                "players4": "collected6"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected5",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            },
+                            "underOwnersControl": true
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent",
+                                "readsCollections": [
+                                    "gathered2",
+                                    "selected3",
+                                    "players4",
+                                    "collected5",
+                                    "collected6"
+                                ]
+                            },
+                            "body": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.WhenCondition",
+                                    "condition": {
+                                        "type": "Not",
+                                        "condition": {
+                                            "type": "PlayerIs",
+                                            "subject": "You",
+                                            "player": {
+                                                "type": "InCollection",
+                                                "collection": "collected6"
+                                            }
+                                        }
+                                    }
+                                },
+                                "then": {
+                                    "type": "DrawCards",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "36",
+        "rarity": "MYTHIC",
+        "artist": "Willian Murai",
+        "flavorText": "\"Look what we fought for. Look what we built together.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/7/97fa8615-2b6c-445a-bcaf-44a7e847bf65.jpg?1783937085",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "If the card you draw is a land card, you may choose it to put onto the battlefield."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Starting with you and proceeding in turn order, each player chooses a land card from their hand or chooses not to choose one, but doesn’t reveal any chosen lands yet. Once all players have made this choice, all chosen lands are revealed and enter the battlefield simultaneously."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "RED",
+        "GREEN"
+    ]
+}
+
+// Ludevic, Necro-Alchemist
+{
+    "name": "Ludevic, Necro-Alchemist",
+    "manaCost": "{1}{U}{R}",
+    "typeLine": "Legendary Creature — Human Wizard",
+    "oracleText": "At the beginning of each player's end step, that player may draw a card if a player other than you lost life this turn.\nPartner (You can have two commanders if both have partner.)",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 4
+    },
+    "keywordAbilities": [
+        "Partner"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ludevic, Necro-Alchemist:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "TurnTracking",
+                                "player": "EachOtherPlayer",
+                                "tracker": "LIFE_LOST"
+                            },
+                            "operator": "GTE",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "Gated",
+                        "gate": "Gate.MayDecide",
+                        "then": {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "target": {
+                                "type": "PlayerRef",
+                                "player": "TriggeringPlayer"
+                            }
+                        },
+                        "decisionMaker": {
+                            "type": "PlayerRef",
+                            "player": "TriggeringPlayer"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "37",
+        "rarity": "MYTHIC",
+        "artist": "Aaron Miller",
+        "flavorText": "\"How does one become a self-taught genius? Naturally, it requires brains.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/3/f3e7a886-2593-4e6e-b9da-d7cb417cba08.jpg?1783937084",
+        "rulings": [
+            {
+                "date": "2020-11-10",
+                "text": "Ludevic's ability checks only if another player lost life during the turn, not whether that player's life total decreased over the course of the turn. For example, if a player other than Ludevic's controller lost 2 life and then gained 8 life this turn, the player whose turn it is may draw a card."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "To have two commanders, both must have the partner ability as the game begins. Losing the ability during the game doesn't cause either to cease to be your commander."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Only one card may be drawn no matter how much life was lost or how many players lost life."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "You can choose two commanders with partner that are the same color or colors. In Commander Draft, you can even choose two of the same commander with partner if you drafted them. If you do this, make sure you keep the number of times you've cast each from the command zone clear for \"commander tax\" purposes."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Once the game begins, your two commanders are tracked separately. If you cast one, you won't have to pay an additional {2} the first time you cast the other. A player loses the game after having been dealt 21 damage from any one of them, not from both of them combined."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If a player lost life and subsequently lost the game, the player whose turn it is may draw a card."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Ludevic's triggered ability will allow the player to draw a card if any player other than Ludevic's controller, including the player whose turn it is, lost life this turn."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "An effect that checks whether you control your commander is satisfied if you control one or both of your two commanders."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Damage dealt to a player causes that player to lose that much life."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Ludevic's ability looks at the entire turn to determine whether the player may draw a card or not. It doesn't matter whether Ludevic was on the battlefield when the opponent lost life."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If your Commander deck has two commanders, you can only include cards whose own color identities are also found in your commanders' combined color identities. If Falthis and Kediss are your commanders, your deck may contain cards with black and/or red in their color identity, but not cards with green, white, or blue."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Both commanders start in the command zone, and the remaining 98 cards (or 58 cards in a Commander Draft game) of your deck are shuffled to become your library."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If something refers to your commander while you have two commanders, it refers to one of them of your choice. If you are instructed to perform an action on your commander (e.g. put it from the command zone into your hand due to Command Beacon), you choose one of your commanders at the time the effect happens."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Ludevic's triggered ability triggers at the beginning of each player's end step, including yours, even if no player has lost life that turn. Whether or not a player has lost life is checked only as the triggered ability resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "RED"
+    ]
+}
+
+// Magus of the Will
+{
+    "name": "Magus of the Will",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "{2}{B}, {T}, Exile this creature: Until end of turn, you may play lands and cast spells from your graveyard. If a card would be put into your graveyard from anywhere this turn, exile that card instead.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Magus of the Will:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}{B}"
+                            }
+                        },
+                        "CostTap",
+                        "CostExileSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GrantStaticAbility",
+                            "ability": {
+                                "type": "MayCastFromGraveyard",
+                                "filter": {},
+                                "playsLands": true
+                            },
+                            "target": "Controller"
+                        },
+                        {
+                            "type": "GrantReplacementEffect",
+                            "replacement": {
+                                "type": "RedirectZoneChange",
+                                "newDestination": "Exile",
+                                "appliesTo": {
+                                    "type": "ZoneChangeEvent",
+                                    "filter": "nontoken own:you",
+                                    "to": "Graveyard"
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "14",
+        "rarity": "RARE",
+        "artist": "Vincent Proce",
+        "flavorText": "\"These eyes have shown me the flaws of flesh.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/a/3a66dce4-3582-44f0-bb5d-3d94044b32e9.jpg?1783937088",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "Magus of the Will doesn't change when you can play the cards in your graveyard. For example, if you have a creature card without flash in your graveyard, you can cast it only during your main phase while the stack is empty."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "You pay the costs for a card in your graveyard if you cast it. You may pay alternative costs such as overload rather than the card's mana cost."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "You may play a land card from your graveyard only if you have an available land play."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "Cards that would be put into your graveyard are exiled even if you didn't play them this turn, such as a nontoken creature that would die."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "Tokens are put into your graveyard as normal (and cease to exist soon after). Abilities that trigger when a creature dies can trigger on token creatures being put into your graveyard but won't trigger on nontoken creatures being exiled instead of being put into your graveyard."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "If another effect tries to change where a spell is put as it resolves, such as that of a rebound or buyback ability, you may choose whether to exile the card to Magus of the Will's effect or to apply the other effect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Manifold Insights
+{
+    "name": "Manifold Insights",
+    "manaCost": "{2}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Reveal the top ten cards of your library. Starting with the next opponent in turn order, each opponent chooses a different nonland card from among them. Put the chosen cards into your hand and the rest on the bottom of your library in a random order.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "TopOfLibrary",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 10
+                        }
+                    },
+                    "storeAs": "gathered0",
+                    "revealed": true
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "EachOpponent"
+                    },
+                    "body": {
+                        "type": "StorePlayer",
+                        "storeAs": "players2"
+                    },
+                    "collectCollections": {
+                        "players2": "collected3"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "EachStartingWithNextOpponent",
+                        "readsCollections": [
+                            "gathered0",
+                            "players2",
+                            "collected3",
+                            "collected5"
+                        ]
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "FilterCollection",
+                                "from": "gathered0",
+                                "collectionFilter": {
+                                    "type": "ExcludeOtherCollection",
+                                    "otherCollectionName": "collected5"
+                                },
+                                "storeMatching": "matching6"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "matching6",
+                                "selection": {
+                                    "type": "ChooseExactly",
+                                    "count": {
+                                        "type": "Conditional",
+                                        "condition": {
+                                            "type": "PlayerIs",
+                                            "subject": "You",
+                                            "player": {
+                                                "type": "InCollection",
+                                                "collection": "collected3"
+                                            }
+                                        },
+                                        "ifTrue": {
+                                            "type": "Fixed",
+                                            "amount": 1
+                                        },
+                                        "ifFalse": {
+                                            "type": "Fixed",
+                                            "amount": 0
+                                        }
+                                    }
+                                },
+                                "filter": "nonland",
+                                "storeSelected": "selected7",
+                                "prompt": "Choose a nonland card for the caster's hand"
+                            }
+                        ]
+                    },
+                    "collectCollections": {
+                        "selected7": "collected5"
+                    }
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "collected5",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Hand"
+                    }
+                },
+                {
+                    "type": "FilterCollection",
+                    "from": "gathered0",
+                    "collectionFilter": {
+                        "type": "ExcludeOtherCollection",
+                        "otherCollectionName": "collected5"
+                    },
+                    "storeMatching": "matching9"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "matching9",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Library",
+                        "placement": "Bottom"
+                    },
+                    "order": "Random"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "10",
+        "rarity": "RARE",
+        "artist": "Tommy Arnold",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/e/ae9b2617-4910-4bde-b07f-dff2ac1f19d6.jpg?1796730355",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "If there aren’t enough nonland cards for each opponent to choose one, all of the nonland cards are put into your hand."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Once the top ten cards of your library are revealed, no player may take any other actions until Manifold Insights has been completely resolved."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "After Manifold Insights resolves, if it’s your turn, you may play one of the cards if it’s legal to do so before any other player can take any action."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Migratory Route
+{
+    "name": "Migratory Route",
+    "manaCost": "{3}{W}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Create four 1/1 white Bird creature tokens with flying.\nBasic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "cost": "{2}",
+            "searchFilter": {
+                "cardPredicates": [
+                    "IsBasicLand"
+                ]
+            },
+            "displayPrefix": "Basic landcycling"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "CreateToken",
+            "count": {
+                "type": "Fixed",
+                "amount": 4
+            },
+            "power": 1,
+            "toughness": 1,
+            "colors": [
+                "WHITE"
+            ],
+            "creatureTypes": [
+                "Bird"
+            ],
+            "keywords": [
+                "FLYING"
+            ],
+            "imageUri": "https://cards.scryfall.io/normal/front/c/6/c6e6d6a1-4a05-4b6f-9a80-81a0ac6f2b34.jpg?1783937017"
+        }
+    },
+    "metadata": {
+        "collectorNumber": "38",
+        "rarity": "UNCOMMON",
+        "artist": "Winona Nelson",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/0/9006ff3d-446d-411d-948d-9baee8ea9691.jpg?1783937083"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
+// Orzhov Advokist
+{
+    "name": "Orzhov Advokist",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Human Advisor",
+    "oracleText": "At the beginning of your upkeep, each player may put two +1/+1 counters on a creature they control. If a player does, creatures that player controls can't attack you or planeswalkers you control until your next turn.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Orzhov Advokist:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachStartingWithYou"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "BattlefieldMatching",
+                                            "group": {
+                                                "baseFilter": "creature ctrl:you"
+                                            }
+                                        },
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered1",
+                                        "selection": {
+                                            "type": "ChooseUpTo",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected2",
+                                        "prompt": "Choose a creature to receive two +1/+1 counters, or decline"
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected2": "collected3"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Collection",
+                                "collection": "collected3"
+                            },
+                            "body": {
+                                "type": "GrantStaticAbility",
+                                "ability": {
+                                    "type": "CantAttackYou",
+                                    "filter": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsCreature"
+                                            ],
+                                            "controllerPredicate": {
+                                                "type": "ControlledByReferencedPlayer",
+                                                "target": {
+                                                    "type": "PlayerRef",
+                                                    "player": "ControllerOfIterationEntity"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "coversPlaneswalkers": true
+                                },
+                                "target": "Controller",
+                                "duration": "UntilYourNextTurn"
+                            }
+                        },
+                        {
+                            "type": "AddCountersToCollection",
+                            "collectionName": "collected3",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "count": 2
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "3",
+        "rarity": "UNCOMMON",
+        "artist": "Jason A. Engle",
+        "flavorText": "The Orzhov care not for repentance, only repayment.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/0/00464232-2594-405a-95bb-f9b2a3287871.jpg?1783937091",
+        "rulings": [
+            {
+                "date": "2020-11-10",
+                "text": "Orzhov Advokist's ability doesn't target the creatures that receive +1/+1 counters. Their controllers choose them as the ability resolves. Players can't take actions between making their choices and the +1/+1 counters being placed."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If a player chooses to accept Orzhov Advokist's gift, that player can't attack you or a planeswalker you control with any creatures during their next turn, even creatures that weren't on the battlefield as Orzhov Advokist's ability resolved."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Orzhov Advokist's effect keeps creatures from attacking you even if Orzhov Advokist leaves the battlefield, if the creature that received counters is no longer on the battlefield, or if an effect has moved those counters off of the creature that received them and put them onto another creature."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "While resolving Orzhov Advokist's ability, you choose a creature you control or choose not to put any counters on a creature, then each other player in turn order does the same. Each player will know the choices made by players who chose before them. Then simultaneously each player who chose a creature puts two +1/+1 counters on the creature they chose."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Parting Thoughts
+{
+    "name": "Parting Thoughts",
+    "manaCost": "{2}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Destroy target creature. You draw X cards and you lose X life, where X is the number of counters on that creature.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "StoreNumber",
+                    "name": "number0",
+                    "amount": {
+                        "type": "EntityProperty",
+                        "entity": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "numericProperty": {
+                            "type": "CounterCount",
+                            "counterType": null
+                        }
+                    }
+                },
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "VariableReference",
+                        "variableName": "number0"
+                    }
+                },
+                {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "VariableReference",
+                        "variableName": "number0"
+                    },
+                    "target": "Controller"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "15",
+        "rarity": "UNCOMMON",
+        "artist": "Seb McKinnon",
+        "flavorText": "\"To spend your life seeking, only to find regret upon achieving . . . this is the most delicious irony of all.\"\n—Leshrac, Walker of Night",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/e/2e60b5a1-923c-4c67-ae06-2a498dc46506.jpg?1783937088",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "Parting Thoughts counts every kind of counter on that creature. Effects such as that of Giant Growth, Auras, and Equipment aren’t counters."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Parting Thoughts can target a creature without any counters on it. You’ll lose no life and draw no cards."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If a creature has +1/+1 counters and -1/-1 counters on it, state-based actions remove the same number of each so that it has only one of those kinds of counters on it. There won’t be any counters of the other kind for Parting Thoughts to count."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Primeval Protector
+{
+    "name": "Primeval Protector",
+    "manaCost": "{10}{G}",
+    "typeLine": "Creature — Avatar",
+    "oracleText": "This spell costs {1} less to cast for each creature your opponents control.\nWhen this creature enters, put a +1/+1 counter on each other creature you control.",
+    "creatureStats": {
+        "power": 10,
+        "toughness": 10
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Primeval Protector:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you",
+                            "excludeSelf": true
+                        }
+                    },
+                    "body": {
+                        "type": "AddCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "count": 1,
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": "SelfCast",
+                "modification": {
+                    "type": "ReduceGenericBy",
+                    "source": {
+                        "type": "Dynamic",
+                        "amount": {
+                            "type": "AggregateBattlefield",
+                            "player": "EachOpponent",
+                            "filter": "creature"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "23",
+        "rarity": "RARE",
+        "artist": "Jaime Jones",
+        "flavorText": "The earth shook in support of their cause, offering a champion of its own.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/a/4a492479-07d7-4b17-8f72-b8d2ef6bd1a4.jpg?1783937087",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "Primeval Protector's ability can't reduce its cost below {G}."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Once a player has announced that they are casting Primeval Protector, no player may take actions to try to change the number of creatures your opponents control in order to increase its cost."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Prismatic Geoscope
+{
+    "name": "Prismatic Geoscope",
+    "manaCost": "{5}",
+    "typeLine": "Artifact",
+    "oracleText": "This artifact enters tapped.\nDomain — {T}: Add X mana in any combination of colors, where X is the number of basic land types among lands you control.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Prismatic Geoscope:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddDynamicMana",
+                    "amountSource": {
+                        "type": "AggregateBattlefield",
+                        "player": "You",
+                        "filter": "land",
+                        "aggregation": "DISTINCT_BASIC_LAND_SUBTYPES"
+                    },
+                    "allowedColors": [
+                        "WHITE",
+                        "BLUE",
+                        "BLACK",
+                        "RED",
+                        "GREEN"
+                    ]
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ],
+        "replacementEffects": [
+            "EntersTapped"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "55",
+        "rarity": "RARE",
+        "artist": "Steven Belledin",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/2/02a992ad-8f34-41c5-b66e-d4ca659d0e27.jpg?1783937080",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "You can activate Prismatic Geoscope's mana ability if you have no basic land types among lands you control, but it won't produce any mana."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "The colors of mana that Prismatic Geoscope can produce aren't related to the specific basic land types among lands you control. For example, if you control a Plains and an Island, you can activate Prismatic Geoscope's ability to add {R}{G}."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "To determine the number of basic land types among lands you control, look for the Plains, Island, Swamp, Mountain, and Forest subtypes among the lands you control. Count each subtype that appears one or more times toward the number of basic land types among lands you control. This number can't exceed five."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "How many lands you control of a particular basic land type is irrelevant to a domain ability, as long as that number is greater than zero. As far as domain is concerned, ten Forests are the same as one Forest."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Prismatic Geoscope can't produce colorless mana."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Most nonbasic lands don't have basic land types, even if they produce colored mana. For example, Caves of Koilos is neither a Plains nor a Swamp."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Some nonbasic lands do have basic land types. Domain abilities don't count the number of lands you control—they count the number of basic land types among lands you control, even if that means checking the same land twice. For example, if you control a Tundra, a Blood Crypt, and a Forest, you'll have a Plains, Island, Swamp, Mountain, and Forest among the lands you control. Your domain abilities will be maxed out."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
+// Ravos, Soultender
+{
+    "name": "Ravos, Soultender",
+    "manaCost": "{3}{W}{B}",
+    "typeLine": "Legendary Creature — Human Cleric",
+    "oracleText": "Flying\nOther creatures you control get +1/+1.\nAt the beginning of your upkeep, you may return target creature card from your graveyard to your hand.\nPartner (You can have two commanders if both have partner.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "keywordAbilities": [
+        "Partner"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ravos, Soultender:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Hand"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature own:you",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 1,
+                "filter": {
+                    "baseFilter": "creature ctrl:you",
+                    "excludeSelf": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "39",
+        "rarity": "MYTHIC",
+        "artist": "Zezhou Chen",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/2/f2725635-8f90-4d17-9568-51218ba663c1.jpg?1783937083",
+        "rulings": [
+            {
+                "date": "2020-11-10",
+                "text": "You can choose two commanders with partner that are the same color or colors. In Commander Draft, you can even choose two of the same commander with partner if you drafted them. If you do this, make sure you keep the number of times you've cast each from the command zone clear for \"commander tax\" purposes."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Because damage remains marked on a creature until the damage is removed as the turn ends, nonlethal damage dealt to creatures you control may become lethal if Ravos leaves the battlefield during that turn."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Both commanders start in the command zone, and the remaining 98 cards (or 58 cards in a Commander Draft game) of your deck are shuffled to become your library."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Once the game begins, your two commanders are tracked separately. If you cast one, you won't have to pay an additional {2} the first time you cast the other. A player loses the game after having been dealt 21 damage from any one of them, not from both of them combined."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "To have two commanders, both must have the partner ability as the game begins. Losing the ability during the game doesn't cause either to cease to be your commander."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "An effect that checks whether you control your commander is satisfied if you control one or both of your two commanders."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If your Commander deck has two commanders, you can only include cards whose own color identities are also found in your commanders' combined color identities. If Falthis and Kediss are your commanders, your deck may contain cards with black and/or red in their color identity, but not cards with green, white, or blue."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If something refers to your commander while you have two commanders, it refers to one of them of your choice. If you are instructed to perform an action on your commander (e.g. put it from the command zone into your hand due to Command Beacon), you choose one of your commanders at the time the effect happens."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLACK"
+    ]
+}
+
+// Reyhan, Last of the Abzan
+{
+    "name": "Reyhan, Last of the Abzan",
+    "manaCost": "{1}{B}{G}",
+    "typeLine": "Legendary Creature — Human Warrior",
+    "oracleText": "Reyhan enters with three +1/+1 counters on it.\nWhenever a creature you control dies or is put into the command zone, if it had one or more +1/+1 counters on it, you may put that many +1/+1 counters on target creature.\nPartner (You can have two commanders if both have partner.)",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 0
+    },
+    "keywordAbilities": [
+        "Partner"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Reyhan, Last of the Abzan:1",
+                "trigger": {
+                    "type": "AnyOfEvents",
+                    "events": [
+                        {
+                            "type": "ZoneChangeEvent",
+                            "filter": "creature ctrl:you",
+                            "from": "Battlefield",
+                            "to": "Graveyard"
+                        },
+                        {
+                            "type": "ZoneChangeEvent",
+                            "filter": "creature ctrl:you",
+                            "from": "Battlefield",
+                            "to": "Command"
+                        }
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AddDynamicCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "amount": {
+                            "type": "ContextProperty",
+                            "key": "LAST_KNOWN_PLUS_ONE_COUNTER_COUNT"
+                        },
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature"
+                    },
+                    "id": "t0"
+                },
+                "interveningIf": {
+                    "type": "Compare",
+                    "left": {
+                        "type": "ContextProperty",
+                        "key": "LAST_KNOWN_PLUS_ONE_COUNTER_COUNT"
+                    },
+                    "operator": "GT",
+                    "right": {
+                        "type": "Fixed",
+                        "amount": 0
+                    }
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "count": 3,
+                "selfOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "40",
+        "rarity": "RARE",
+        "artist": "Chris Rallis",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/6/564e116b-4ef0-40a7-bd05-59a667373e43.jpg?1783937083",
+        "rulings": [
+            {
+                "date": "2020-11-10",
+                "text": "If your Commander deck has two commanders, you can only include cards whose own color identities are also found in your commanders' combined color identities. If Falthis and Kediss are your commanders, your deck may contain cards with black and/or red in their color identity, but not cards with green, white, or blue."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Once the game begins, your two commanders are tracked separately. If you cast one, you won't have to pay an additional {2} the first time you cast the other. A player loses the game after having been dealt 21 damage from any one of them, not from both of them combined."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If something refers to your commander while you have two commanders, it refers to one of them of your choice. If you are instructed to perform an action on your commander (e.g. put it from the command zone into your hand due to Command Beacon), you choose one of your commanders at the time the effect happens."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If enough -1/-1 counters are put on a creature at the same time to make its toughness 0 or less, the number of +1/+1 counters on it before it got any -1/-1 counters will be used to determine how many counters you put on target creature. For example, if there are three +1/+1 counters on Reyhan and it gets six -1/-1 counters, the target creature gets three +1/+1 counters."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "To have two commanders, both must have the partner ability as the game begins. Losing the ability during the game doesn't cause either to cease to be your commander."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "An effect that checks whether you control your commander is satisfied if you control one or both of your two commanders."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Both commanders start in the command zone, and the remaining 98 cards (or 58 cards in a Commander Draft game) of your deck are shuffled to become your library."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "You can choose two commanders with partner that are the same color or colors. In Commander Draft, you can even choose two of the same commander with partner if you drafted them. If you do this, make sure you keep the number of times you've cast each from the command zone clear for \"commander tax\" purposes."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "GREEN"
+    ]
+}
+
+// Runehorn Hellkite
+{
+    "name": "Runehorn Hellkite",
+    "manaCost": "{5}{R}",
+    "typeLine": "Creature — Dragon",
+    "oracleText": "Flying\n{5}{R}, Exile this card from your graveyard: Each player discards their hand, then draws seven cards.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Runehorn Hellkite:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{5}{R}"
+                            }
+                        },
+                        "CostExileSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "Each"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand"
+                                        },
+                                        "storeAs": "gathered0"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "gathered0",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Graveyard"
+                                        },
+                                        "moveType": "Discard"
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "Each"
+                            },
+                            "body": {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 7
+                                }
+                            }
+                        }
+                    ]
+                },
+                "activateFromZone": "Graveyard"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "20",
+        "rarity": "RARE",
+        "artist": "Karl Kopinski",
+        "flavorText": "Inscribed with runes that predate the dragon, its horns possess their own ancient magic.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/5/f5fd8668-900c-48d1-aac3-8355cfc0bb74.jpg?1783937087",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "If a player has no cards in hand, that player discards no cards, then draws seven cards."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Exiling Runehorn Hellkite from your graveyard is part of the cost of its activated ability. An opponent can't remove Runehorn Hellkite from your graveyard in response to you activating the ability."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Saskia the Unyielding
+{
+    "name": "Saskia the Unyielding",
+    "manaCost": "{B}{R}{G}{W}",
+    "typeLine": "Legendary Creature — Human Soldier",
+    "oracleText": "Vigilance, haste\nAs Saskia enters, choose a player.\nWhenever a creature you control deals combat damage to a player, it deals that much damage to the chosen player.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "keywords": [
+        "VIGILANCE",
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Saskia the Unyielding:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    },
+                    "sourceFilter": "creature ctrl:you"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "ContextProperty",
+                        "key": "TRIGGER_DAMAGE_AMOUNT"
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": "ChosenPlayer"
+                    },
+                    "damageSource": "TriggeringEntity"
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "PLAYER"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "41",
+        "rarity": "MYTHIC",
+        "artist": "Greg Opalinski",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/b/5b483db6-b614-4af1-820a-42a4ee0c8707.jpg?1783937083",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "The damage that Saskia's ability causes a creature to deal isn't combat damage."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If Saskia leaves the battlefield and returns, you choose a player again. It doesn't remember the previously chosen player."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If a creature you control deals combat damage to the chosen player, it deals that much damage to that player again."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Once the chosen player has left the game, Saskia's triggered ability will have no effect."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLACK",
+        "RED",
+        "GREEN"
+    ]
+}
+
+// Seeds of Renewal
+{
+    "name": "Seeds of Renewal",
+    "manaCost": "{6}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Undaunted (This spell costs {1} less to cast for each opponent.)\nReturn up to two target cards from your graveyard to your hand. Exile Seeds of Renewal.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": "IterationSpace.Targets",
+            "body": {
+                "type": "MoveToZone",
+                "target": {
+                    "type": "ContextTarget",
+                    "index": 0
+                },
+                "destination": "Hand"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 2,
+                "optional": true,
+                "filter": {
+                    "baseFilter": "own:you",
+                    "zone": "Graveyard"
+                },
+                "id": "t0"
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": "SelfCast",
+                "modification": {
+                    "type": "ReduceGenericBy",
+                    "source": {
+                        "type": "Dynamic",
+                        "amount": "PlayerCount"
+                    }
+                }
+            }
+        ],
+        "selfExileOnResolve": true
+    },
+    "metadata": {
+        "collectorNumber": "24",
+        "rarity": "RARE",
+        "artist": "Jesper Ejsing",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/a/ba13b3ba-c36e-4c79-aaa6-2c2619a2d999.jpg?1783937086",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "Causing an opponent to lose the game after you've announced that you're casting a spell with undaunted and determined its total cost won't cause you to have to pay more mana."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If each target is illegal as Seeds of Renewal resolves, Seeds of Renewal doesn't resolve and is put into its owner's graveyard. It's not exiled."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Effects that reduce what you pay to cast a spell don't affect its mana value."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "If one target becomes illegal before Seeds of Renewal resolves, you'll still return the legal target from your graveyard to your hand."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Selfless Squire
+{
+    "name": "Selfless Squire",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Human Soldier",
+    "oracleText": "Flash\nWhen this creature enters, prevent all damage that would be dealt to you this turn.\nWhenever damage that would be dealt to you is prevented, put that many +1/+1 counters on this creature.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLASH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Selfless Squire:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": "PreventDamageShield"
+            },
+            {
+                "id": "Selfless Squire:2",
+                "trigger": {
+                    "type": "DamagePreventedEvent",
+                    "player": "You"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "AddDynamicCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "amount": {
+                        "type": "ContextProperty",
+                        "key": "TRIGGER_DAMAGE_AMOUNT"
+                    },
+                    "target": "Self"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "4",
+        "rarity": "RARE",
+        "artist": "Tony Foti",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/d/0d7bc9a0-bbc9-406d-83c1-ad7c06891463.jpg?1783937092",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "Selfless Squire's first triggered ability prevents all damage that would be dealt to you this turn after the triggered ability resolves, even if Selfless Squire leaves the battlefield."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Selfless Squire's second triggered ability doesn't trigger only when damage is prevented by its first triggered ability's effect. Any effect that uses the word \"prevent\" will cause it to trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Sidar Kondo of Jamuraa
+{
+    "name": "Sidar Kondo of Jamuraa",
+    "manaCost": "{2}{G}{W}",
+    "typeLine": "Legendary Creature — Human Knight",
+    "oracleText": "Flanking (Whenever a creature without flanking blocks this creature, the blocking creature gets -1/-1 until end of turn.)\nCreatures your opponents control without flying or reach can't block creatures with power 2 or less.\nPartner (You can have two commanders if both have partner.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLANKING"
+    ],
+    "keywordAbilities": [
+        "Partner"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "CantBeBlockedBy",
+                "blockerFilter": {
+                    "cardPredicates": [
+                        "IsCreature",
+                        {
+                            "type": "NotKeyword",
+                            "keyword": "FLYING"
+                        },
+                        {
+                            "type": "NotKeyword",
+                            "keyword": "REACH"
+                        }
+                    ],
+                    "controllerPredicate": "ControlledByOpponent"
+                },
+                "filter": {
+                    "baseFilter": "creature pow<=2"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "42",
+        "rarity": "MYTHIC",
+        "artist": "Ryan Alexander Lee",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/9/19d2671c-39bd-4dd7-ac97-9cdf5c2cb149.jpg?1783937082",
+        "rulings": [
+            {
+                "date": "2020-11-10",
+                "text": "Once an attacking creature has been blocked by a creature without flying or reach, reducing its power to 2 or less won't change or undo that block."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Sidar Kondo's blocking restriction applies to creatures your opponents control even when an opponent is being attacked by a player other than you."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "You can choose two commanders with partner that are the same color or colors. In Commander Draft, you can even choose two of the same commander with partner if you drafted them. If you do this, make sure you keep the number of times you've cast each from the command zone clear for \"commander tax\" purposes."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "To have two commanders, both must have the partner ability as the game begins. Losing the ability during the game doesn't cause either to cease to be your commander."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If your Commander deck has two commanders, you can only include cards whose own color identities are also found in your commanders' combined color identities. If Falthis and Kediss are your commanders, your deck may contain cards with black and/or red in their color identity, but not cards with green, white, or blue."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "An effect that checks whether you control your commander is satisfied if you control one or both of your two commanders."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Once the game begins, your two commanders are tracked separately. If you cast one, you won't have to pay an additional {2} the first time you cast the other. A player loses the game after having been dealt 21 damage from any one of them, not from both of them combined."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Both commanders start in the command zone, and the remaining 98 cards (or 58 cards in a Commander Draft game) of your deck are shuffled to become your library."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If something refers to your commander while you have two commanders, it refers to one of them of your choice. If you are instructed to perform an action on your commander (e.g. put it from the command zone into your hand due to Command Beacon), you choose one of your commanders at the time the effect happens."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "GREEN"
+    ]
+}
+
+// Silas Renn, Seeker Adept
+{
+    "name": "Silas Renn, Seeker Adept",
+    "manaCost": "{1}{U}{B}",
+    "typeLine": "Legendary Artifact Creature — Human",
+    "oracleText": "Deathtouch\nWhenever Silas Renn deals combat damage to a player, choose target artifact card in your graveyard. You may cast that card this turn.\nPartner (You can have two commanders if both have partner.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "DEATHTOUCH"
+    ],
+    "keywordAbilities": [
+        "Partner"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Silas Renn, Seeker Adept:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "Entity",
+                                "entity": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "GrantMayPlayFromExile",
+                            "from": "gathered0",
+                            "nonLandOnly": true
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "artifact own:you",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "43",
+        "rarity": "MYTHIC",
+        "artist": "Joseph Meehan",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/e/4e3fe912-1374-47c7-b73f-89ef55c479c1.jpg?1783937082",
+        "rulings": [
+            {
+                "date": "2020-11-10",
+                "text": "Once the game begins, your two commanders are tracked separately. If you cast one, you won't have to pay an additional {2} the first time you cast the other. A player loses the game after having been dealt 21 damage from any one of them, not from both of them combined."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If your Commander deck has two commanders, you can only include cards whose own color identities are also found in your commanders' combined color identities. If Falthis and Kediss are your commanders, your deck may contain cards with black and/or red in their color identity, but not cards with green, white, or blue."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "An effect that checks whether you control your commander is satisfied if you control one or both of your two commanders."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "An effect that instructs you to \"cast\" a card doesn't allow you to play lands."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "You may cast that card this turn even if Silas Renn leaves the battlefield."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "To have two commanders, both must have the partner ability as the game begins. Losing the ability during the game doesn't cause either to cease to be your commander."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "You can choose two commanders with partner that are the same color or colors. In Commander Draft, you can even choose two of the same commander with partner if you drafted them. If you do this, make sure you keep the number of times you've cast each from the command zone clear for \"commander tax\" purposes."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Silas Renn doesn't change when you can cast the target artifact card. For example, if you target an artifact card without flash, you can cast it only during your main phase when the stack is empty."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If you don't cast the card, it remains in your graveyard."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Casting the card causes it to leave your graveyard and become a new object. You can't cast it multiple times."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Both commanders start in the command zone, and the remaining 98 cards (or 58 cards in a Commander Draft game) of your deck are shuffled to become your library."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If something refers to your commander while you have two commanders, it refers to one of them of your choice. If you are instructed to perform an action on your commander (e.g. put it from the command zone into your hand due to Command Beacon), you choose one of your commanders at the time the effect happens."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "You pay the costs for the target artifact card if you cast it. You may pay alternative costs rather than the card's mana cost."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
+    ]
+}
+
+// Stonehoof Chieftain
+{
+    "name": "Stonehoof Chieftain",
+    "manaCost": "{7}{G}",
+    "typeLine": "Creature — Centaur Warrior",
+    "oracleText": "Trample, indestructible\nWhenever another creature you control attacks, it gains trample and indestructible until end of turn.",
+    "creatureStats": {
+        "power": 8,
+        "toughness": 8
+    },
+    "keywords": [
+        "TRAMPLE",
+        "INDESTRUCTIBLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Stonehoof Chieftain:1",
+                "trigger": {
+                    "type": "AttackEvent",
+                    "filter": "creature ctrl:you"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "TRAMPLE",
+                            "target": "TriggeringEntity"
+                        },
+                        {
+                            "type": "GrantKeyword",
+                            "keyword": "INDESTRUCTIBLE",
+                            "target": "TriggeringEntity"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "25",
+        "rarity": "RARE",
+        "artist": "Tomasz Jedruszek",
+        "flavorText": "The pounding of his followers' hearts matched the beat of his hooves, and their voices echoed his bellows.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/6/4670d196-9cd9-47b1-b3c6-f78fe0422707.jpg?1783937086"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Sublime Exhalation
+{
+    "name": "Sublime Exhalation",
+    "manaCost": "{6}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Undaunted (This spell costs {1} less to cast for each opponent.)\nDestroy all creatures.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "group": {
+                            "baseFilter": "creature"
+                        }
+                    },
+                    "storeAs": "destroyAll_gathered"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "destroyAll_gathered",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Destroy"
+                }
+            ]
+        },
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": "SelfCast",
+                "modification": {
+                    "type": "ReduceGenericBy",
+                    "source": {
+                        "type": "Dynamic",
+                        "amount": "PlayerCount"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "5",
+        "rarity": "RARE",
+        "artist": "Lake Hurwitz",
+        "flavorText": "Exhale, and let the winds carry your soul for all eternity.",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/c/ac6d4a9e-a7fd-480e-96cf-5cf6d2390189.jpg?1783937091",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "Causing an opponent to lose the game after you've announced that you're casting a spell with undaunted and determined its total cost won't cause you to have to pay more mana."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Effects that reduce what you pay to cast a spell don't affect its mana value."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Sylvan Reclamation
+{
+    "name": "Sylvan Reclamation",
+    "manaCost": "{3}{G}{W}",
+    "typeLine": "Instant",
+    "oracleText": "Exile up to two target artifacts and/or enchantments.\nBasic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "cost": "{2}",
+            "searchFilter": {
+                "cardPredicates": [
+                    "IsBasicLand"
+                ]
+            },
+            "displayPrefix": "Basic landcycling"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": "IterationSpace.Targets",
+            "body": {
+                "type": "MoveToZone",
+                "target": {
+                    "type": "ContextTarget",
+                    "index": 0
+                },
+                "destination": "Exile"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "count": 2,
+                "optional": true,
+                "filter": {
+                    "baseFilter": "artifact|enchantment"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "44",
+        "rarity": "UNCOMMON",
+        "artist": "Seb McKinnon",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/a/4a2f6fd8-8676-4e26-85d8-964bf3c84ca3.jpg?1783937082"
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "GREEN"
+    ]
+}
+
+// Tana, the Bloodsower
+{
+    "name": "Tana, the Bloodsower",
+    "manaCost": "{2}{R}{G}",
+    "typeLine": "Legendary Creature — Elf Druid",
+    "oracleText": "Trample\nWhenever Tana deals combat damage to a player, create that many 1/1 green Saproling creature tokens.\nPartner (You can have two commanders if both have partner.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "keywordAbilities": [
+        "Partner"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Tana, the Bloodsower:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "count": {
+                        "type": "ContextProperty",
+                        "key": "TRIGGER_DAMAGE_AMOUNT"
+                    },
+                    "power": 1,
+                    "toughness": 1,
+                    "colors": [
+                        "GREEN"
+                    ],
+                    "creatureTypes": [
+                        "Saproling"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/0/3/0302fa7d-2e34-4f4a-a84e-7a78febc77f5.jpg?1783937010"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "45",
+        "rarity": "MYTHIC",
+        "artist": "Magali Villeneuve",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/3/a3d8d64f-a403-42a7-881b-4f70e9fe15a2.jpg?1783937081",
+        "rulings": [
+            {
+                "date": "2020-11-10",
+                "text": "If something refers to your commander while you have two commanders, it refers to one of them of your choice. If you are instructed to perform an action on your commander (e.g. put it from the command zone into your hand due to Command Beacon), you choose one of your commanders at the time the effect happens."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "To have two commanders, both must have the partner ability as the game begins. Losing the ability during the game doesn't cause either to cease to be your commander."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "An effect that checks whether you control your commander is satisfied if you control one or both of your two commanders."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Once the game begins, your two commanders are tracked separately. If you cast one, you won't have to pay an additional {2} the first time you cast the other. A player loses the game after having been dealt 21 damage from any one of them, not from both of them combined."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "You can choose two commanders with partner that are the same color or colors. In Commander Draft, you can even choose two of the same commander with partner if you drafted them. If you do this, make sure you keep the number of times you've cast each from the command zone clear for \"commander tax\" purposes."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Both commanders start in the command zone, and the remaining 98 cards (or 58 cards in a Commander Draft game) of your deck are shuffled to become your library."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If your Commander deck has two commanders, you can only include cards whose own color identities are also found in your commanders' combined color identities. If Falthis and Kediss are your commanders, your deck may contain cards with black and/or red in their color identity, but not cards with green, white, or blue."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN"
     ]
 }
 
@@ -494,6 +4594,170 @@
     "colorIdentityOverride": [
         "GREEN",
         "BLUE"
+    ]
+}
+
+// Treacherous Terrain
+{
+    "name": "Treacherous Terrain",
+    "manaCost": "{6}{R}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Treacherous Terrain deals damage to each opponent equal to the number of lands that player controls.\nBasic landcycling {2} ({2}, Discard this card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.)",
+    "keywordAbilities": [
+        {
+            "type": "Cycling",
+            "cost": "{2}",
+            "searchFilter": {
+                "cardPredicates": [
+                    "IsBasicLand"
+                ]
+            },
+            "displayPrefix": "Basic landcycling"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Players",
+                "players": "EachOpponent"
+            },
+            "body": {
+                "type": "DealDamage",
+                "amount": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "land"
+                },
+                "target": "Controller"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "47",
+        "rarity": "UNCOMMON",
+        "artist": "Titus Lunter",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/2/12a439ea-4454-4178-b005-0ab254d369cd.jpg?1783937081"
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN"
+    ]
+}
+
+// Tymna the Weaver
+{
+    "name": "Tymna the Weaver",
+    "manaCost": "{1}{W}{B}",
+    "typeLine": "Legendary Creature — Human Cleric",
+    "oracleText": "Lifelink\nAt the beginning of each of your postcombat main phases, you may pay X life, where X is the number of opponents that were dealt combat damage this turn. If you do, draw X cards.\nPartner (You can have two commanders if both have partner.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "LIFELINK"
+    ],
+    "keywordAbilities": [
+        "Partner"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Tymna the Weaver:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "POSTCOMBAT_MAIN"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "StoreNumber",
+                            "name": "number0",
+                            "amount": {
+                                "type": "TurnTracking",
+                                "player": "EachOpponent",
+                                "tracker": "PLAYERS_DEALT_COMBAT_DAMAGE"
+                            }
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.MayPay",
+                                "cost": {
+                                    "type": "PayDynamicLife",
+                                    "amount": {
+                                        "type": "VariableReference",
+                                        "variableName": "number0"
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "DrawCards",
+                                "count": {
+                                    "type": "VariableReference",
+                                    "variableName": "number0"
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "48",
+        "rarity": "RARE",
+        "artist": "Winona Nelson",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/c/bc7cbe9b-324e-42b8-94e2-36e91cb32163.jpg?1783937081",
+        "rulings": [
+            {
+                "date": "2020-11-10",
+                "text": "If something refers to your commander while you have two commanders, it refers to one of them of your choice. If you are instructed to perform an action on your commander (e.g. put it from the command zone into your hand due to Command Beacon), you choose one of your commanders at the time the effect happens."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Both commanders start in the command zone, and the remaining 98 cards (or 58 cards in a Commander Draft game) of your deck are shuffled to become your library."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "You can choose two commanders with partner that are the same color or colors. In Commander Draft, you can even choose two of the same commander with partner if you drafted them. If you do this, make sure you keep the number of times you've cast each from the command zone clear for \"commander tax\" purposes."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "An effect that checks whether you control your commander is satisfied if you control one or both of your two commanders."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "Once the game begins, your two commanders are tracked separately. If you cast one, you won't have to pay an additional {2} the first time you cast the other. A player loses the game after having been dealt 21 damage from any one of them, not from both of them combined."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "You must pay exactly X life or none. You can't pay less life to draw fewer cards."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If an effect creates an additional combat phase in a turn, it may also create an additional main phase after that combat phase. Tymna's ability triggers at the beginning of each of these postcombat main phases."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "To have two commanders, both must have the partner ability as the game begins. Losing the ability during the game doesn't cause either to cease to be your commander."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If a player was dealt combat damage and subsequently lost the game, Tymna's triggered ability counts that player to determine the value of X."
+            },
+            {
+                "date": "2020-11-10",
+                "text": "If your Commander deck has two commanders, you can only include cards whose own color identities are also found in your commanders' combined color identities. If Falthis and Kediss are your commanders, your deck may contain cards with black and/or red in their color identity, but not cards with green, white, or blue."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLACK"
     ]
 }
 
@@ -620,5 +4884,103 @@
     "colorIdentityOverride": [
         "BLACK",
         "RED"
+    ]
+}
+
+// Yidris, Maelstrom Wielder
+{
+    "name": "Yidris, Maelstrom Wielder",
+    "manaCost": "{U}{B}{R}{G}",
+    "typeLine": "Legendary Creature — Ogre Wizard",
+    "oracleText": "Trample\nWhenever Yidris deals combat damage to a player, as you cast spells from your hand this turn, they gain cascade. (When you cast the spell, exile cards from the top of your library until you exile a nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards on the bottom in a random order.)",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 4
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Yidris, Maelstrom Wielder:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "GrantStaticAbility",
+                    "ability": {
+                        "type": "GrantKeywordToOwnSpells",
+                        "keyword": "CASCADE",
+                        "spellFilter": {},
+                        "fromZone": "Hand"
+                    },
+                    "target": "Controller"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "50",
+        "rarity": "MYTHIC",
+        "artist": "Karl Kopinski",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/2/c219dd22-433c-4f6a-a0c4-fae12239291c.jpg?1783937081",
+        "rulings": [
+            {
+                "date": "2016-11-08",
+                "text": "If Yidris's triggered ability resolves more than once in one turn, spells you cast from your hand will gain cascade that many times. Each instance of cascade triggers separately; resolve one cascade trigger and the spell you cast from it before resolving the next cascade trigger."
+            },
+            {
+                "date": "2016-11-08",
+                "text": "Spells you cast from your hand this turn will gain cascade even if Yidris leaves the battlefield."
+            },
+            {
+                "date": "2021-06-18",
+                "text": "When the cascade ability resolves, you must exile cards. The only optional part of the ability is whether or not you cast the last card exiled."
+            },
+            {
+                "date": "2021-06-18",
+                "text": "If you cast a card \"without paying its mana cost,\" you can't choose to cast it for any alternative costs. You can, however, pay additional costs. If the card has any mandatory additional costs, you must pay those to cast the card."
+            },
+            {
+                "date": "2021-06-18",
+                "text": "If a spell with cascade is countered, the cascade ability will still resolve normally."
+            },
+            {
+                "date": "2021-06-18",
+                "text": "If the card has {X} in its mana cost, you must choose 0 as the value of X when casting it without paying its mana cost."
+            },
+            {
+                "date": "2021-06-18",
+                "text": "You exile the cards face up. All players will be able to see them."
+            },
+            {
+                "date": "2021-06-18",
+                "text": "Due to a 2021 rules change to cascade, not only do you stop exiling cards if you exile a nonland card with lesser mana value than the spell with cascade, but the resulting spell you cast must also have lesser mana value. Previously, in cases where a card's mana value differed from the resulting spell, such as with some modal double-faced cards or cards with an Adventure, you could cast a spell with a higher mana value than the exiled card."
+            },
+            {
+                "date": "2021-06-18",
+                "text": "A spell's mana value is determined only by its mana cost. Ignore any alternative costs, additional costs, cost increases, or cost reductions."
+            },
+            {
+                "date": "2021-06-18",
+                "text": "The mana value of a split card is determined by the combined mana cost of its two halves. If cascade allows you to cast a split card, you may cast either half but not both halves."
+            },
+            {
+                "date": "2021-06-18",
+                "text": "Cascade triggers when you cast the spell, meaning that it resolves before that spell. If you end up casting the exiled card, it will go on the stack above the spell with cascade."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK",
+        "RED",
+        "GREEN"
     ]
 }

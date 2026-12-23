@@ -1779,7 +1779,7 @@ object ClientEventTransformer {
 
             // AttackersDeclaredEvent and BlockersDeclaredEvent are handled in transformEventToList()
             is AttackersDeclaredEvent,
-            is BlockersDeclaredEvent, is BlocksCreatedEvent, is RemovedFromCombatEvent -> null
+            is BlockersDeclaredEvent, is BlocksCreatedEvent, is RemovedFromCombatEvent, is AttackDefenderChangedEvent -> null
 
 is PermanentsSacrificedEvent -> {
                 val names = event.permanentNames.ifEmpty { event.permanentIds.map { "Permanent" } }
@@ -1930,6 +1930,7 @@ is PermanentsSacrificedEvent -> {
             is DamageAssignedEvent,
             is PhaseChangedEvent,
             is StepChangedEvent,
+            is TurnOrderReversedEvent,
             is TurnEndedByEffectEvent,
             is TurnSkippedEvent,
             is PriorityChangedEvent,

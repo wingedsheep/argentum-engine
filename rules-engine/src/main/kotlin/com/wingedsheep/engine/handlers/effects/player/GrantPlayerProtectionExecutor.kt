@@ -25,7 +25,9 @@ import kotlin.reflect.KClass
  * component via [com.wingedsheep.engine.mechanics.targeting.PlayerProtectionRules]. Each grant keeps
  * its own duration.
  */
-class GrantPlayerProtectionExecutor : EffectExecutor<GrantPlayerProtectionEffect> {
+class GrantPlayerProtectionExecutor(
+    private val predicateEvaluator: com.wingedsheep.engine.handlers.PredicateEvaluator,
+) : EffectExecutor<GrantPlayerProtectionEffect> {
 
     override val effectType: KClass<GrantPlayerProtectionEffect> = GrantPlayerProtectionEffect::class
 
@@ -40,7 +42,15 @@ class GrantPlayerProtectionExecutor : EffectExecutor<GrantPlayerProtectionEffect
         if (!state.turnOrder.contains(targetId)) {
             return EffectResult.error(state, "GrantPlayerProtection target must be a player")
         }
-        return grantPlayerProtection(state, targetId, effect.scope, effect.duration, context)
+        val sourcePlayer = effect.fromPlayer?.let {
+            context.resolvePlayerTarget(it, state) ?: return EffectResult.success(state)
+        }
+        val protected = effect.alsoProtect?.let {
+            com.wingedsheep.engine.handlers.effects.BattlefieldFilterUtils
+                .resolveGroup(state, it, context, predicateEvaluator)
+                .mapNotNull { id -> state.objectRef(id) }.toSet()
+        } ?: setOfNotNull(effect.alsoProtectTarget?.let { context.resolveTarget(it, state) }?.let(state::objectRef))
+        return grantPlayerProtection(state, targetId, effect.scope, effect.duration, context, sourcePlayer, protected)
     }
 }
 
@@ -55,7 +65,9 @@ internal fun grantPlayerProtection(
     playerId: EntityId,
     scope: ProtectionScope,
     duration: Duration,
-    context: EffectContext
+    context: EffectContext,
+    fromPlayer: EntityId? = null,
+    alsoProtected: Set<com.wingedsheep.engine.state.ObjectRef> = emptySet(),
 ): EffectResult {
     val removeOn = when (duration) {
         is Duration.Permanent -> PlayerEffectRemoval.Permanent
@@ -65,19 +77,19 @@ internal fun grantPlayerProtection(
 
     val newState = state.updateEntity(playerId) { container ->
         val existing = container.get<PlayerProtectionComponent>()?.grants.orEmpty()
-        val grant = PlayerProtectionComponent.Grant(scope, removeOn)
+        val grant = PlayerProtectionComponent.Grant(scope, removeOn, fromPlayer, alsoProtected)
         container.with(PlayerProtectionComponent(if (grant in existing) existing else existing + grant))
     }
 
     val playerName = state.getEntity(playerId)?.get<CardComponent>()?.name ?: "Player"
     val sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name } ?: "Unknown"
-    val events = listOf(
+    val events = (listOf(playerId) + alsoProtected.map { it.entityId }).map { recipient ->
         KeywordGrantedEvent(
-            targetId = playerId,
-            targetName = playerName,
-            keyword = "Protection from ${scope.protectionDescription()}",
+            targetId = recipient,
+            targetName = state.getEntity(recipient)?.get<CardComponent>()?.name ?: playerName,
+            keyword = "Protection from ${fromPlayer?.let { "player $it" } ?: scope.protectionDescription()}",
             sourceName = sourceName
         )
-    )
+    }
     return EffectResult.success(newState, events)
 }

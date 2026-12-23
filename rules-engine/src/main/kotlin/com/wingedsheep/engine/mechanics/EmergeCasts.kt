@@ -111,7 +111,11 @@ object EmergeCasts {
      * [cost] with the sacrificed creature's mana value taken off its **generic** portion
      * (CR 702.119a). Passing a null creature (no selection made yet) leaves the cost untouched.
      */
-    fun reduceForSacrifice(cost: ManaCost, state: GameState, sacrificedId: EntityId?): ManaCost {
+    fun reduceForSacrifice(cost: ManaCost, state: GameState, sacrificedId: EntityId?, offering: Boolean = false): ManaCost {
+        if (offering && sacrificedId != null) {
+            val reduction = state.getEntity(sacrificedId)?.get<CardComponent>()?.manaCost ?: return cost
+            return cost.subtract(reduction)
+        }
         val manaValue = sacrificedId?.let { manaValueOf(state, it) } ?: 0
         return if (manaValue > 0) cost.reduceGeneric(manaValue) else cost
     }

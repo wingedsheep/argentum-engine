@@ -43,8 +43,10 @@ internal object EnteringAttackDefenderChooser {
         controllerId: EntityId,
         count: Int,
         restrictTo: EntityId? = null,
+        attackedOnly: Boolean = false,
+        playersOnly: Boolean = false,
     ): List<EntityId?>? {
-        val legal = legalDefenders(state, controllerId, restrictTo)
+        val legal = legalDefenders(state, controllerId, restrictTo, attackedOnly).filter { !playersOnly || it in state.turnOrder }
         if (legal.size <= 1) return List(count) { legal.firstOrNull() }
         val chosen = context.entryAttackDefenders
         if (chosen.size < count) return null
@@ -62,16 +64,20 @@ internal object EnteringAttackDefenderChooser {
         count: Int,
         tokenName: String,
         restrictTo: EntityId? = null,
+        attackedOnly: Boolean = false,
+        playersOnly: Boolean = false,
+        chooserId: EntityId = controllerId,
     ): EffectResult {
-        val legal = legalDefenders(state, controllerId, restrictTo)
-        val restricted = restrictTo != null
+        val legal = legalDefenders(state, controllerId, restrictTo, attackedOnly).filter { !playersOnly || it in state.turnOrder }
+        val restricted = restrictTo != null || attackedOnly
         val ordinal = context.entryAttackDefenders.size + 1
         val subject = if (count == 1) tokenName else "$tokenName $ordinal of $count"
         val decision = { decisionId: String ->
             ChooseTargetsDecision(
                 id = decisionId,
-                playerId = controllerId,
-                prompt = if (restricted) "Choose the player or planeswalker $subject is attacking"
+                playerId = chooserId,
+                prompt = if (playersOnly) "Choose the player $subject is attacking"
+                    else if (restricted) "Choose the player or planeswalker $subject is attacking"
                     else "Choose the player, planeswalker or battle $subject is attacking",
                 context = DecisionContext(
                     sourceId = context.sourceId,
@@ -81,7 +87,8 @@ internal object EnteringAttackDefenderChooser {
                 targetRequirements = listOf(
                     TargetRequirementInfo(
                         index = 0,
-                        description = if (restricted) "player or planeswalker for $subject to attack"
+                        description = if (playersOnly) "player for $subject to attack"
+                            else if (restricted) "player or planeswalker for $subject to attack"
                             else "player, planeswalker or battle for $subject to attack",
                         minTargets = 1,
                         maxTargets = 1,
@@ -99,7 +106,19 @@ internal object EnteringAttackDefenderChooser {
      * The CR 508.4 choices for a token [controllerId] puts onto the battlefield attacking — all of
      * them, or with [restrictTo] only that player and the planeswalkers they control.
      */
-    private fun legalDefenders(state: GameState, controllerId: EntityId, restrictTo: EntityId?): List<EntityId> {
+    private fun legalDefenders(
+        state: GameState, controllerId: EntityId, restrictTo: EntityId?, attackedOnly: Boolean,
+    ): List<EntityId> {
+        if (attackedOnly) {
+            val projected = state.projectedState
+            return state.getBattlefield().mapNotNull { id ->
+                if (projected.getController(id) != controllerId) return@mapNotNull null
+                val attack = state.getEntity(id)?.get<com.wingedsheep.engine.state.components.combat.AttackingComponent>()
+                    ?: return@mapNotNull null
+                attack.defenderId.takeIf { !attack.attackTargetRemoved &&
+                    (it in state.activePlayers || projected.isPlaneswalker(it)) }
+            }.distinct()
+        }
         val legal = CombatDefenders.enteringAttackTargets(state, controllerId)
         if (restrictTo == null) return legal
         val projected = state.projectedState

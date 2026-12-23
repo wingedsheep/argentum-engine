@@ -71,15 +71,20 @@ class GrantKeywordExecutor : EffectExecutor<GrantKeywordEffect> {
         // rides along as the floating effect's source condition, so the keyword is live only while
         // the condition holds — the durational form of a printed "as long as …" clause, and how a
         // quoted conditional ability handed out by an animate effect is modelled (Restless Spire).
-        val newState = state.addFloatingEffect(
+        // A protection grant fixes the players as it resolves. A later change of control
+        // does not retroactively change which opponents the ability referred to.
+        val granted = if (effect.keyword == com.wingedsheep.sdk.core.Keyword.PROTECTION_FROM_EACH_OPPONENT.name) {
+            state.getOpponents(context.controllerId).map { "PROTECTION_FROM_PLAYER_${it.value}" }
+        } else listOf(effect.keyword)
+        val newState = granted.fold(state) { current, keyword -> current.addFloatingEffect(
             layer = Layer.ABILITY,
             modification = if (isEvasionRule) SerializableModification.SetCantBeBlocked
-                else SerializableModification.GrantKeyword(effect.keyword),
+                else SerializableModification.GrantKeyword(keyword),
             affectedEntities = setOf(targetId),
             duration = effect.duration,
             context = context,
             sourceCondition = effect.condition
-        )
+        ) }
 
         // Emit event for visualization
         val sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name } ?: "Unknown"

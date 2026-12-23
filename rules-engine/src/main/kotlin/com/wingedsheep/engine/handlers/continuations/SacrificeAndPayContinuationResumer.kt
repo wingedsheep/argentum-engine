@@ -75,7 +75,7 @@ class SacrificeAndPayContinuationResumer(
                 continuation.count, continuation.sourceId,
                 chosen = continuation.chosen + SacrificeChoice(playerId, selectedPermanents),
                 perPlayerCounts = continuation.perPlayerCounts,
-                chosenValues = continuation.chosenValues
+                filterContext = requireNotNull(continuation.filterContext)
             )
             if (result.outcome is Outcome.Paused) {
                 return ExecutionResult.propagatePause(result.state, result.events.toList())

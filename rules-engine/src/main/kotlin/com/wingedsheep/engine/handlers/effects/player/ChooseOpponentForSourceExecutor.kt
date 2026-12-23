@@ -10,6 +10,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.ChoiceValue
+import com.wingedsheep.engine.state.components.battlefield.NotedOpponentComponent
 import com.wingedsheep.engine.state.components.battlefield.withCastChoice
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
@@ -42,13 +43,18 @@ class ChooseOpponentForSourceExecutor : EffectExecutor<ChooseOpponentForSourceEf
         val opponents = state.getOpponents(context.controllerId)
         if (opponents.isEmpty()) return EffectResult.success(state)
 
-        // Sole opponent → forced choice, no prompt.
-        if (opponents.size == 1) {
-            val newState = if (source != null && context.objectReferences.isCurrent(context.objectReferences.source, state)) state.updateEntity(sourceId) { container ->
-                container.withCastChoice(ChoiceSlot.OPPONENT, ChoiceValue.EntityChoice(opponents.single()))
-            } else state
+        // A forced pick never advances the game RNG, even on a random choice.
+        if (opponents.size == 1 || effect.random) {
+            val (index, advanced) = if (opponents.size == 1) 0 to state else state.nextRandom { nextInt(opponents.size) }
+            val chosen = opponents[index]
+            val newState = if (source != null && context.objectReferences.isCurrent(context.objectReferences.source, state)) {
+                advanced.updateEntity(sourceId) { container ->
+                    if (effect.secret) container.with(NotedOpponentComponent(chosen, context.controllerId))
+                    else container.withCastChoice(ChoiceSlot.OPPONENT, ChoiceValue.EntityChoice(chosen))
+                }
+            } else advanced
             return EffectResult.success(newState).copy(updatedCollections = mapOf(
-                com.wingedsheep.engine.handlers.RESOLUTION_CHOSEN_OPPONENT to listOf(opponents.single()),
+                com.wingedsheep.engine.handlers.RESOLUTION_CHOSEN_OPPONENT to listOf(chosen),
             ))
         }
 
@@ -70,7 +76,8 @@ class ChooseOpponentForSourceExecutor : EffectExecutor<ChooseOpponentForSourceEf
             sourceId = sourceId,
             objectReferences = context.objectReferences,
             controllerId = context.controllerId,
-            opponentIds = opponents
+            opponentIds = opponents,
+            secret = effect.secret,
         )
 
         return EffectResult.from(state.suspendForDecision(decision, continuation, emptyList()))

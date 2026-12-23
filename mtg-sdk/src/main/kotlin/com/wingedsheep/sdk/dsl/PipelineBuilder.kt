@@ -57,6 +57,7 @@ import com.wingedsheep.sdk.scripting.effects.StoreNumberEffect
 import com.wingedsheep.sdk.scripting.effects.StorePlayerEffect
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.references.SeatDirection
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
@@ -305,6 +306,18 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         filter: GameObjectFilter = GameObjectFilter.Any,
         name: String? = null
     ): CollectionSlot = gather(CardSource.FromZone(zone, player, filter), name = name)
+
+    /**
+     * For each listed keyword present on one or more [cards], run a counter-kind
+     * iteration. Each distinct hexproof variant counts as its own kind.
+     */
+    fun collectForEachKeywordCounter(
+        cards: CollectionSlot,
+        keywords: List<com.wingedsheep.sdk.core.Keyword>,
+        block: PipelineBuilder.() -> CollectionSlot,
+    ): CollectionSlot = collecting("collectForEachKeywordCounter", { listOf(block()) }) { body, outputs, _ ->
+        ForEachEffect(IterationSpace.CounterKindsAmong(keywordCards = cards.key, keywords = keywords), body, outputs)
+    }.single()
 
     /** Gather the same group a for-each loop would visit, including its scope and exclusions. */
     fun gather(
@@ -971,10 +984,12 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     fun captureControllers(
         from: CollectionSlot,
         name: String? = null,
-        asLastBlockedBy: EffectTarget? = null
+        asLastBlockedBy: EffectTarget? = null,
+        capturePower: Boolean = false,
     ): CollectionSlot {
         val slot = CollectionSlot(slotKey("controllers", nextIndex(), name))
-        steps += CaptureControllersEffect(from = from.key, storeAs = slot.key, asLastBlockedBy = asLastBlockedBy)
+        steps += CaptureControllersEffect(from = from.key, storeAs = slot.key, asLastBlockedBy = asLastBlockedBy,
+            capturePower = capturePower)
         return slot
     }
 
@@ -1404,6 +1419,7 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         original: CollectionSlot,
         controllers: CollectionSlot,
         countName: String? = null,
+        includeEmpty: Boolean = false,
         block: PipelineBuilder.(count: NumberSlot) -> Unit
     ) {
         val count = NumberSlot(slotKey("count", nextIndex(), countName))
@@ -1412,6 +1428,7 @@ class PipelineBuilder private constructor(private val shared: Shared) {
             originalCollection = original.key,
             controllerSnapshot = controllers.key,
             countVariable = count.key,
+            includeEmpty = includeEmpty,
             effects = PipelineBuilder(shared).apply { block(count) }.steps.toList()
         )
     }
@@ -1461,6 +1478,15 @@ class PipelineBuilder private constructor(private val shared: Shared) {
      */
     fun collectFrom(players: Player, block: PipelineBuilder.() -> CollectionSlot): CollectionSlot =
         forEachPlayerCollecting(players) { listOf(block()) }.single()
+
+    /** Visit the same starting seat either way around the table. */
+    fun collectFrom(
+        players: Player,
+        direction: SeatDirection,
+        block: PipelineBuilder.() -> CollectionSlot,
+    ): CollectionSlot = collecting("collectFrom", { listOf(block()) }) { body, outputs, _ ->
+        ForEachEffect(IterationSpace.Players(players, direction = direction), body, outputs)
+    }.single()
 
     /** Standalone patterns can retain a published name for the combined result. */
     internal fun collectFrom(
@@ -1595,6 +1621,12 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     ): CollectionSlot =
         forEachAccumulating(IterationSpace.Collection(collection.key), "forEachInCollectionAccumulating", block)
 
+    /** Each player sees both the outer collections and earlier players' picks, then adds their own. */
+    fun forEachPlayerAccumulating(
+        players: Player,
+        block: PipelineBuilder.(soFar: CollectionSlot) -> CollectionSlot
+    ): CollectionSlot = forEachAccumulating(IterationSpace.Players(players), "forEachPlayerAccumulating", block)
+
     private fun forEachAccumulating(
         space: IterationSpace,
         verb: String,
@@ -1602,12 +1634,13 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     ): CollectionSlot {
         nextIndex()
         val aggregate = CollectionSlot(slotKey("collected", nextIndex(), null))
+        val readable = if (space is IterationSpace.Players) shared.usedKeys.toList() else emptyList()
         val inner = PipelineBuilder(shared)
         val each = inner.block(aggregate)
         val body = inner.asBody("$verb { }")
         require(each.key != aggregate.key) { "$verb { } must return this iteration's slot, not soFar" }
         steps += ForEachEffect(
-            space = space,
+            space = if (space is IterationSpace.Players) space.copy(readsCollections = readable) else space,
             body = body,
             collectCollections = mapOf(each.key to aggregate.key)
         )
@@ -1710,6 +1743,22 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     fun run(effect: Effect) {
         nextIndex()
         steps += effect
+    }
+
+    /**
+     * Wrap a nested pipeline in [wrap] and return the collection it writes when that branch runs.
+     * The nested step allocates its own slot, so no second key is needed to collect the result.
+     * For example, `runCollecting({ Effects.May(it) }) { storePlayer() }` records only players
+     * who accept the choice inside [collectFrom].
+     */
+    fun runCollecting(
+        wrap: (Effect) -> Effect,
+        block: PipelineBuilder.() -> CollectionSlot
+    ): CollectionSlot {
+        val inner = PipelineBuilder(shared)
+        val output = inner.block()
+        steps += wrap(inner.asBody("runCollecting { }"))
+        return output
     }
 
     /**

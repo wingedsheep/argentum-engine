@@ -438,6 +438,12 @@ class TriggerDetector(
                     else null
                 val eventContext = (triggeringZoneEvent?.let(TriggerContext::fromEvent) ?: pending.triggerContext)
                     .let { ctx ->
+                        // A destruction watcher names the player who controlled the destroying
+                        // spell or ability. Bind that player after rebuilding the departure
+                        // context so simultaneous departures and ordinary ones agree.
+                        if (triggeringZoneEvent?.destroyedBy != null &&
+                            (pending.ability.trigger as? EventPattern.ZoneChangeEvent)?.destroyedByOpponent == true
+                        ) return@let ctx.copy(triggeringPlayerId = triggeringZoneEvent.destroyedBy)
                         // "When this enters, if it was kicked, …" — freeze the source's own
                         // optional-cost choices at trigger time. The durable cast-choices bag is
                         // stripped when the permanent leaves (CR 400.7), but the intervening "if"
@@ -1718,7 +1724,9 @@ class TriggerDetector(
             // "When damage is prevented this way": fires only for this delayed trigger's own
             // shield, matched by the linkId echoed back on the DamagePreventedEvent.
             is com.wingedsheep.sdk.scripting.EventPattern.DamagePreventedEvent -> {
-                event is com.wingedsheep.engine.core.DamagePreventedEvent && event.linkId == delayedId
+                event is com.wingedsheep.engine.core.DamagePreventedEvent &&
+                    if (specEvent.player == null) event.linkId == delayedId
+                    else matcher.matchesTrigger(specEvent, spec.binding, event, sourceId, controllerId, state)
             }
             // "When you play a card this way": fires only for the may-play permission that this
             // delayed trigger is linked to, matched by the linkId echoed on the event.
@@ -2341,14 +2349,19 @@ class TriggerDetector(
             val attacked = matcher.attackedPlayersFor(
                 trigger, event, entityId, controllerId, state
             )
-            for (attackedPlayer in attacked) {
+            for ((defender, attackers) in attacked) {
                 triggers.add(
                     PendingTrigger(
                         ability = ability,
                         sourceId = entityId,
                         sourceName = cardComponent.name,
                         controllerId = controllerId,
-                        triggerContext = TriggerContext.fromEvent(event).copy(triggeringPlayerId = attackedPlayer)
+                        triggerContext = TriggerContext.fromEvent(event).copy(
+                            triggeringPlayerId = if (defender in state.turnOrder) defender
+                                else state.projectedState.getController(defender),
+                            capturedEntityIds = attackers,
+                            capturedAttackerDefenders = attackers.associateWith { defender },
+                        )
                     )
                 )
             }
@@ -2933,7 +2946,7 @@ class TriggerDetector(
      * many …" — Basri Ket's −2): freeze the declared attackers the trigger counted as its captured
      * collection, and whom each was declared attacking, so "that many" and "those creatures" read
      * the declaration even after an attacker leaves combat. The per-attacked-player form
-     * ([EventPattern.YouAttackEvent.attackedPlayer]) binds a player instead and captures nothing.
+     * ([EventPattern.YouAttackEvent.attackedPlayer]) binds a player and captures the attackers per defender separately.
      */
     private fun TriggerContext.withYouAttackAttackers(
         trigger: EventPattern,
@@ -4299,7 +4312,10 @@ class TriggerDetector(
                 damageAmount = (ctx.damageAmount ?: 0) + event.amount,
                 excessDamageAmount = ((ctx.excessDamageAmount ?: 0) + event.excessAmount).takeIf { it > 0 }
             ) else ctx.copy(
-                counterCount = (ctx.counterCount ?: 0) + (pending.triggerContext.counterCount ?: 0)
+                counterCount = (ctx.counterCount ?: 0) + (pending.triggerContext.counterCount ?: 0),
+                placedCounters = ctx.placedCounters.toMutableMap().apply {
+                    pending.triggerContext.placedCounters.forEach { (type, count) -> merge(type, count, Int::plus) }
+                },
             ))
         }
         return kept

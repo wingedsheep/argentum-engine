@@ -837,6 +837,12 @@ enum class IntentTag {
      * opponents-only entry tax — which would price it as pure upside. Priced like a hoser.
      */
     SYMMETRIC_RULE,
+
+    /**
+     * Redistributes permanents among players, restores them to their owners or lends a creature.
+     * The board determines who gains from the transfer. It need not take anything from an opponent.
+     */
+    CONTROL_TRANSFER,
 }
 
 /** When a card's payoff happens — the axis the hold policy reasons about. */
