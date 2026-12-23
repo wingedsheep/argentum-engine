@@ -1091,6 +1091,9 @@ sealed interface StatePredicate {
     ) : History {
         override val description: String
             get() {
+                if (direction == BlockDirection.BLOCKED_BY && partner == GameObjectFilter.Any) {
+                    return "that was blocked this turn"
+                }
                 val noun = partner.description
                 val partnerText = (if (noun.firstOrNull()?.lowercaseChar() in VOWELS) "an " else "a ") + noun
                 return when (direction) {

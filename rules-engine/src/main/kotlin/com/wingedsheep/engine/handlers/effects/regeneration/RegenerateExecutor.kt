@@ -36,7 +36,13 @@ class RegenerateExecutor : EffectExecutor<RegenerateEffect> {
 
         val newState = state.addFloatingEffect(
             layer = Layer.ABILITY,
-            modification = SerializableModification.RegenerationShield(effect.whenRegenerated),
+            modification = SerializableModification.RegenerationShield(
+                effect.whenRegenerated,
+                if (effect.whenRegenerated != null && context.targets.isNotEmpty()) {
+                    context.resolveTarget(com.wingedsheep.sdk.scripting.targets.EffectTarget.ContextTarget(0), state)
+                        ?.takeIf { it in state.turnOrder }
+                } else null,
+            ),
             affectedEntities = setOf(targetId),
             duration = Duration.EndOfTurn,
             context = context

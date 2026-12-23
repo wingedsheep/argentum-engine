@@ -35,6 +35,14 @@ sealed interface ManaColorSet {
             "any ${if (includeColorless) "type" else "color"} the sacrificed land could produce"
     }
 
+    /** The specific permanent chosen for an untap cost, still in play after the cost is paid. */
+    @Serializable
+    @SerialName("ManaColorSet.UntappedLand")
+    data class UntappedLand(val index: Int = 0, val includeColorless: Boolean = false) : ManaColorSet {
+        override val description: String =
+            "any ${if (includeColorless) "type" else "color"} the untapped land could produce"
+    }
+
     /** All five colors. The player picks any one. */
     @SerialName("ManaColorSet.AnyColor")
     @Serializable

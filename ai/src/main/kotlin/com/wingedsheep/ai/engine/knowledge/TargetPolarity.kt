@@ -220,6 +220,7 @@ import com.wingedsheep.sdk.scripting.effects.ProliferateEffect
 import com.wingedsheep.sdk.scripting.effects.PreventionDirection
 import com.wingedsheep.sdk.scripting.effects.HealDamageEffect
 import com.wingedsheep.sdk.scripting.effects.RegenerateEffect
+import com.wingedsheep.sdk.scripting.effects.ShuffleLibraryEffect
 import com.wingedsheep.sdk.scripting.effects.RedirectDamageFromChosenSourceEffect
 import com.wingedsheep.sdk.scripting.effects.RedirectNextDamageEffect
 import com.wingedsheep.sdk.scripting.effects.TapUntapCollectionEffect
@@ -1060,6 +1061,29 @@ object TargetPolarityAnalyzer {
         // the damage back to it and Burn Together sacrifices it — a price, not a free lend. An
         // unread leaf counts too: it leaves no reading in the slot, but it still names it.
         val leaves = targetLeaves(effect)
+        if (requirements.size == 1 && perSlot[0].isEmpty()) {
+            val filter = objectFilter(requirements.single())?.baseFilter
+            when {
+                // We can shuffle away a bad top card or disrupt an opponent's tutor.
+                leaves.singleOrNull() is ShuffleLibraryEffect && requirements.single() is TargetPlayer ->
+                    perSlot[0] += TargetPolarity.FLEXIBLE
+                requirements.single() is TargetOpponent && leaves.filterIsInstance<RegenerateEffect>().any { shield ->
+                    shield.whenRegenerated?.let { draw -> EffectWalker.payoffLeaves(draw).any { it is DrawCardsEffect } } == true
+                } -> perSlot[0] += TargetPolarity.BENEFICIAL
+                // The target supplies the opposing combat stats for a defensive adjustment.
+                filter?.statePredicates?.contains(StatePredicate.IsCombatPairedWithSource) == true &&
+                    leaves.any { it is SetBaseStatsEffect && it.target == EffectTarget.Self } ->
+                    perSlot[0] += TargetPolarity.HARMFUL
+                filter?.controllerPredicate == ControllerPredicate.OwnedByYou &&
+                    leaves.filterIsInstance<GatherCardsEffect>().any { gather ->
+                        gather.source is CardSource.AttachedTo && leaves.any { it is MoveCollectionEffect &&
+                            it.from == gather.storeAs && (it.destination as? CardDestination.ToZone)?.zone == Zone.HAND }
+                    } -> perSlot[0] += TargetPolarity.BENEFICIAL
+                CardIntentAnalyzer.recyclesChosenGraveyardTargets(effect, requirements) ->
+                    perSlot[0] += if (filter?.controllerPredicate == ControllerPredicate.OwnedByOpponent)
+                        TargetPolarity.HARMFUL else TargetPolarity.BENEFICIAL
+            }
+        }
         // "Target opponent looks at the top four cards of your library and separates them into a
         // face-down pile and a face-up pile" (Fortune's Favor, Sauron's Ransom), "target opponent
         // chooses two of those cards" (Gifts Ungiven): the slot only names who decides a split of our
@@ -4699,6 +4723,10 @@ object TargetPolarityAnalyzer {
         val dies = ability.trigger as? EventPattern.ZoneChangeEvent ?: return emptyList()
         if (dies.from != Zone.BATTLEFIELD || dies.to != Zone.GRAVEYARD) return emptyList()
         val leaves = EffectWalker.payoffLeaves(ability.effect)
+        val direct = leaves.singleOrNull() as? MoveToZoneEffect
+        if (direct?.target == EffectTarget.TriggeringEntity && direct.destination == Zone.BATTLEFIELD &&
+            direct.controllerOverride == EffectTarget.Controller
+        ) return listOf(TargetPolarity.FLEXIBLE)
         val dyingCard = leaves.filterIsInstance<GatherCardsEffect>()
             .filter { (it.source as? CardSource.Entity)?.entity == EffectTarget.TriggeringEntity }
             .map { it.storeAs }.toSet()
@@ -4725,7 +4753,12 @@ object TargetPolarityAnalyzer {
         if (ability.binding != TriggerBinding.ATTACHED) return emptyList()
         val dies = ability.trigger as? EventPattern.ZoneChangeEvent ?: return emptyList()
         if (dies.from != Zone.BATTLEFIELD || dies.to != Zone.GRAVEYARD) return emptyList()
-        if (!servesController(ability.effect) && !servesDeadHostController(ability.effect)) return emptyList()
+        // Drawing three and discarding one of them still rewards the Aura's controller.
+        val leaves = EffectWalker.payoffLeaves(ability.effect)
+        val drawsAndDiscards = leaves.filterIsInstance<DrawCardsEffect>().any {
+            it.target == EffectTarget.Controller && (it.count as? DynamicAmount.Fixed)?.amount == 3
+        } && leaves.filterIsInstance<MoveCollectionEffect>().singleOrNull()?.moveType == MoveType.Discard
+        if (!drawsAndDiscards && !servesController(ability.effect) && !servesDeadHostController(ability.effect)) return emptyList()
         return listOf(TargetPolarity.BENEFICIAL)
     }
 
@@ -4927,6 +4960,8 @@ object TargetPolarityAnalyzer {
     }
 
     private fun hostStaticPolarity(static: StaticAbility): TargetPolarity? = when (static) {
+        is com.wingedsheep.sdk.scripting.BlockTax ->
+            TargetPolarity.BENEFICIAL.takeIf { static.attackers?.let(::reachesHost) == true }
         is ModifyStats -> if (static.filter.scope != Scope.AttachedTo) null
             else statsPolarity(DynamicAmount.Fixed(static.powerBonus), DynamicAmount.Fixed(static.toughnessBonus))
                 ?: lastingTradePolarity(static.powerBonus, static.toughnessBonus)
@@ -5057,6 +5092,7 @@ object TargetPolarityAnalyzer {
     }
 
     private val BENEFICIAL_KEYWORDS = setOf(
+        Keyword.BANDING,
         Keyword.FLYING, Keyword.MENACE, Keyword.INTIMIDATE, Keyword.FEAR, Keyword.SHADOW,
         Keyword.HORSEMANSHIP, Keyword.SKULK, Keyword.SWAMPWALK, Keyword.FORESTWALK, Keyword.ISLANDWALK,
         Keyword.MOUNTAINWALK, Keyword.PLAINSWALK, Keyword.FIRST_STRIKE, Keyword.DOUBLE_STRIKE,

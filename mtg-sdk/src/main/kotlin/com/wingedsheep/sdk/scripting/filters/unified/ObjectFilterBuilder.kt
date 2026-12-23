@@ -1243,6 +1243,10 @@ interface ObjectFilterBuilder<out Self> {
     fun blockedOrWasBlockedByThisTurn(partner: GameObjectFilter) =
         withStatePredicate(StatePredicate.BlockPairedWithMatchingThisTurn(partner, BlockDirection.EITHER))
 
+    /** "Was blocked this turn" is attacker-side history, unlike [blockedThisTurn]. */
+    fun wasBlockedThisTurn() =
+        withStatePredicate(StatePredicate.BlockPairedWithMatchingThisTurn(GameObjectFilter.Any, BlockDirection.BLOCKED_BY))
+
     /**
      * Must have blocked, or been blocked by, the creature [reference] names this turn — "all
      * creatures that blocked or were blocked by it this turn" (Gaze of the Gorgon).

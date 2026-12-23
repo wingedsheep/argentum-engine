@@ -132,7 +132,7 @@ class ManaPaymentContinuationResumer(
 
         val paid = payManaCostFromPool(
             state, continuation.playerId, continuation.cost * times, services.cardRegistry,
-            predicateEvaluator = predicateEvaluator
+            predicateEvaluator = predicateEvaluator, effectExecutor = services.effectExecutorRegistry::execute
         )
         if (paid.error != null) return paid.toExecutionResult()
 
@@ -840,7 +840,7 @@ class ManaPaymentContinuationResumer(
                     ?: return ExecutionResult.error(state, "Cannot pay mana cost with auto-pay")
 
                 for (source in solution.sources) {
-                    val (tappedState, tapEvents) = ManaAbilityLifeCost.tapForManaPayingLife(services.zones, currentState, source.entityId, playerId, solution.manaProduced[source.entityId])
+                    val (tappedState, tapEvents) = services.manaAbilitySideEffectExecutor.tapForManaPayingLife(currentState, source.entityId, playerId, solution.manaProduced[source.entityId])
                     currentState = tappedState
                     events.addAll(tapEvents)
                 }
@@ -1243,7 +1243,7 @@ class ManaPaymentContinuationResumer(
                     ?: return ExecutionResult.error(state, "Cannot pay mana cost with auto-pay")
 
                 for (source in solution.sources) {
-                    val (tappedState, tapEvents) = ManaAbilityLifeCost.tapForManaPayingLife(services.zones, currentState, source.entityId, playerId, solution.manaProduced[source.entityId])
+                    val (tappedState, tapEvents) = services.manaAbilitySideEffectExecutor.tapForManaPayingLife(currentState, source.entityId, playerId, solution.manaProduced[source.entityId])
                     currentState = tappedState
                     events.addAll(tapEvents)
                 }
@@ -1413,7 +1413,7 @@ class ManaPaymentContinuationResumer(
                 ?: return ExecutionResult.error(state, "Cannot pay mana cost")
 
             for (source in solution.sources) {
-                val (tappedState, tapEvents) = ManaAbilityLifeCost.tapForManaPayingLife(services.zones, currentState, source.entityId, playerId, solution.manaProduced[source.entityId])
+                val (tappedState, tapEvents) = services.manaAbilitySideEffectExecutor.tapForManaPayingLife(currentState, source.entityId, playerId, solution.manaProduced[source.entityId])
                 currentState = tappedState
                 events.addAll(tapEvents)
             }
@@ -1599,7 +1599,7 @@ class ManaPaymentContinuationResumer(
                 events.add(PermanentsSacrificedEvent(sourceController, listOf(sourceId)))
                 events.addAll(transition.events)
             } else {
-                val (tappedState, tapEvents) = ManaAbilityLifeCost.tapForManaPayingLife(services.zones, currentState, sourceId, fallbackControllerId, ManaAbilityLifeCost.creditedProduction(source.producesColors, source.manaAmount))
+                val (tappedState, tapEvents) = services.manaAbilitySideEffectExecutor.tapForManaPayingLife(currentState, sourceId, fallbackControllerId, ManaAbilityLifeCost.creditedProduction(source.producesColors, source.manaAmount))
                 currentState = tappedState
                 events.addAll(tapEvents)
             }
@@ -1746,7 +1746,7 @@ class ManaPaymentContinuationResumer(
         // Tap the source and each chosen permanent, then credit the source's mana to the pool.
         var currentState = state
         val events = mutableListOf<GameEvent>()
-        val (headTappedState, headTapEvents) = ManaAbilityLifeCost.tapForManaPayingLife(services.zones, currentState, headSourceId, continuation.payingPlayerId, ManaAbilityLifeCost.creditedProduction(sourceOption.producesColors, sourceOption.manaAmount))
+        val (headTappedState, headTapEvents) = services.manaAbilitySideEffectExecutor.tapForManaPayingLife(currentState, headSourceId, continuation.payingPlayerId, ManaAbilityLifeCost.creditedProduction(sourceOption.producesColors, sourceOption.manaAmount))
         currentState = headTappedState
         events.addAll(headTapEvents)
         for (chosen in response.selectedCards) {

@@ -1459,7 +1459,9 @@ data class ChoosePileEffect(
     val prompt: String? = null,
     val additionalPiles: List<String> = emptyList(),
     val additionalPileLabels: List<String> = additionalPiles.indices.map { "Pile ${it + 3}" },
-    val atRandom: Boolean = false
+    val atRandom: Boolean = false,
+    /** Only pile sizes are public to the player choosing a face-down pile. */
+    val faceDown: Boolean = false,
 ) : Effect {
     init {
         require(additionalPileLabels.size == additionalPiles.size) {

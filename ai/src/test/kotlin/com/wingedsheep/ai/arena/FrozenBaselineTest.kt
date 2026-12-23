@@ -194,7 +194,11 @@ class FrozenBaselineTest : FunSpec({
          * **`LEGACY_V0` did not move.** With `", useFlashSacrifice=null"` stripped from the recorded
          * action text, this branch reproduces the previous golden `07be5628f897f558` exactly. Seat 1
          * still wins on turn 20 at life -8 / 16.
+         *
+         * Re-blessed 2026-12-23 for Alliances' split mana payments and opponent-chosen modes.
+         * Removing only `", declaredSecondCostTimes=0"` and `", modeChooserId=null"` from recorded
+         * casts reproduced `fbdeea9215ae7fa4` exactly. Seat 1 still wins on turn 20 at life -8 / 16.
          */
-        private const val GOLDEN_HASH = "fbdeea9215ae7fa4"
+        private const val GOLDEN_HASH = "6015e5ad7fa5247a"
     }
 }

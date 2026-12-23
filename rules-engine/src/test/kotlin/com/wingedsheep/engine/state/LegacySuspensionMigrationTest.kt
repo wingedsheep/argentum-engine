@@ -39,6 +39,7 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
                 manifest.getValue("verified") shouldBe JsonPrimitive(true)
                 var state = json.decodeFromString<GameState>(original.toString())
                 state.zoneReturns shouldBe emptyList()
+                state.regenerationsThisTurn shouldBe emptyList()
                 state.playerActionPermissions shouldBe emptyList()
                 state.damageReplacementChoices shouldBe emptyList()
                 state.damageReplacementRevealOriginals shouldBe emptyMap()
@@ -482,6 +483,7 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
 
         /** Fields introduced after these captures; decoding supplies their defaults. */
         private val POST_CAPTURE_FIELDS = setOf(
+            "regenerationsThisTurn",
             "playerActionPermissions", "pendingNextSpellRiders",
             "objectIdentities", "nextObjectGeneration", "zoneReturns", "pendingTriggers", "triggersBeingPlaced",
             "controlAtTurnStart", "untappedAtTurnStart", "controlAtUpkeepStart",

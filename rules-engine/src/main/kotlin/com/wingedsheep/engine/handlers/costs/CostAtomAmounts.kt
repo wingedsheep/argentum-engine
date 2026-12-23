@@ -92,6 +92,13 @@ object CostAtomAmounts {
             !hasCommander(state, payerId) -> UNPRICEABLE
             else -> predicateEvaluator.commanderColorIdentity(state, payerId)?.size ?: UNPRICEABLE
         }
+        // A counter-scaled price is evaluated as the ability is activated, before its own
+        // effects can change the counter total. A missing source cannot make the price free.
+        is DynamicAmount.EntityProperty, is DynamicAmount.Multiply -> when {
+            CostAtom.PayLife.sourceCounterPrice(amount) == null -> 0
+            sourceId == null || state.getEntity(sourceId) == null || payerId == null || predicateEvaluator == null -> UNPRICEABLE
+            else -> predicateEvaluator.amounts.evaluate(state, amount, EffectContext(sourceId = sourceId, controllerId = payerId))
+        }
         // "1 life for each card in your hand" (Hand of Vecna) — a count of the payer's own objects,
         // read now through the same evaluator an effect uses, with the payer as "you" and the cost's
         // source as "this". Only `Player.You` counts are admitted into a cost (CostAtom.PayLife's

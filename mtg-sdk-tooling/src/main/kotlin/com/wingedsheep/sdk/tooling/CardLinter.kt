@@ -1118,10 +1118,11 @@ object CardLinter {
         val modeIdReads = mutableListOf<String>()
         /** How many kicker costs the card lists — two ("Kicker [A] and/or [B]") declare FIRST/SECOND_KICKER. */
         var kickerCosts = 0
+        var repeatableManaCosts = 0
     }
 
     /** One pass over the whole card (all faces) collecting slot declarations and reads. */
-    private fun collectSlots(element: JsonElement, slots: SlotUsage, hasGiftRecipient: Boolean = false) {
+    private fun collectSlots(element: JsonElement, slots: SlotUsage, hasCastOpponent: Boolean = false) {
         when (element) {
             is JsonObject -> {
                 val type = element.typeName()
@@ -1137,7 +1138,7 @@ object CardLinter {
                 // A reader with an explicit `slot` field (the default is omitted from the JSON) reads
                 // that slot instead — Stenn's CardTypeEqualsChosenComponent(MODE).
                 slotReaders[type]?.let {
-                    if (type == "ChosenOpponent" && hasGiftRecipient) return@let
+                    if (type == "ChosenOpponent" && hasCastOpponent) return@let
                     val slot = (element["slot"] as? JsonPrimitive)?.contentOrNull ?: it
                     slots.reads.add(slot to type.orEmpty())
                 }
@@ -1163,6 +1164,16 @@ object CardLinter {
                         slots.declared.add("FIRST_KICKER")
                         slots.declared.add("SECOND_KICKER")
                     }
+                    // A pair of independently repeatable mana costs records both the total
+                    // and the portion paid at the second rate (Primitive Justice).
+                    if (declaredSlot == "ADDITIONAL_COST_PAID" &&
+                        (element["multi"] as? JsonPrimitive)?.booleanOrNull == true &&
+                        element["manaCost"] != null && element["manaCost"] !is JsonNull &&
+                        (element["additionalCost"] == null || element["additionalCost"] is JsonNull) &&
+                        ++slots.repeatableManaCosts == 2
+                    ) {
+                        slots.declared.add("SECOND_ADDITIONAL_COST_PAID")
+                    }
                 }
                 if (type == "SourceChosenModeIs") {
                     (element["modeId"] as? JsonPrimitive)?.contentOrNull
@@ -1175,11 +1186,17 @@ object CardLinter {
                 // Only the promised mode's effect can read the spell's cast-time recipient.
                 // Declaring OPPONENT card-wide would also bless a read in the no-gift branch.
                 val giftMode = (element["giftKind"] as? JsonPrimitive)?.contentOrNull != null
+                // "An opponent chooses one" binds that player for every offered mode,
+                // including its targets. The chooser field declares the binding itself.
+                val opponentChooses = type == "Modal" &&
+                    (element["modeChooser"] as? JsonObject)?.typeName() == "ChosenOpponent"
                 element.forEach { (key, child) ->
-                    collectSlots(child, slots, hasGiftRecipient || (giftMode && key == "effect"))
+                    val bound = hasCastOpponent || (giftMode && key == "effect") ||
+                        (opponentChooses && (key == "modeChooser" || key == "modes"))
+                    collectSlots(child, slots, bound)
                 }
             }
-            is JsonArray -> element.forEach { collectSlots(it, slots, hasGiftRecipient) }
+            is JsonArray -> element.forEach { collectSlots(it, slots, hasCastOpponent) }
             else -> {}
         }
     }

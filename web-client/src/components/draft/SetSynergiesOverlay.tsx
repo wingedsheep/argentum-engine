@@ -531,6 +531,42 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  ALL: {
+    setCode: 'ALL',
+    setName: 'Alliances',
+    archetypes: [
+      {
+        name: 'Air and Ambush',
+        colors: ['W', 'U'],
+        keyCard: 'Energy Arc',
+        description: 'Attack with Wild Aesthir and Storm Crow. Save Energy Arc to untap your team and stop a counterattack.',
+      },
+      {
+        name: 'Library Control',
+        colors: ['U', 'B'],
+        keyCard: "Lim-D\u00fbl's Vault",
+        description: 'Use Stench of Decay to clear small attackers. Find the answer you need with Lim-Dûl’s Vault and draw it with Soldevi Sage.',
+      },
+      {
+        name: 'Discard and Return',
+        colors: ['B', 'R'],
+        keyCard: "Lim-D\u00fbl's Paladin",
+        description: 'Discard Death Spark to keep Lim-Dûl’s Paladin in play. Arrange a creature above the Spark to get it back.',
+      },
+      {
+        name: 'Trample Rush',
+        colors: ['R', 'G'],
+        keyCard: 'Surge of Strength',
+        description: 'Send in Gorilla Berserkers and Yavimaya Ants. Save Surge of Strength until the opponent commits their blockers.',
+      },
+      {
+        name: 'Build a Band',
+        colors: ['G', 'W'],
+        keyCard: "Nature's Blessing",
+        description: 'Turn spare lands into counters with Nature’s Blessing. Give a creature banding so you can assign combat damage on defense.',
+      },
+    ],
+  },
   MIR: {
     setCode: 'MIR',
     setName: 'Mirage',

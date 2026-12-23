@@ -67,17 +67,6 @@ class ChoosePileExecutor : EffectExecutor<ChoosePileEffect> {
                 state.getEntity(entityId)?.get<CardComponent>()?.name ?: "Unknown")
         }
 
-        val cardInfo = allCards.associateWith { cardId ->
-            val cc = state.getEntity(cardId)?.get<CardComponent>()
-            SearchCardInfo(
-                name = cc?.name ?: "Unknown",
-                manaCost = cc?.manaCost?.toString() ?: "",
-                typeLine = cc?.typeLine?.toString() ?: "",
-                imageUri = null,
-                colors = cc?.colors?.map { it.name }?.toList() ?: emptyList()
-            )
-        }
-
         val decision = { decisionId: String -> ChooseOptionDecision(
             id = decisionId,
             playerId = deciderId,
@@ -87,8 +76,11 @@ class ChoosePileExecutor : EffectExecutor<ChoosePileEffect> {
                 sourceName = choiceSubjectName,
                 phase = DecisionPhase.RESOLUTION
             ),
-            options = effect.pileLabels,
-            optionCardIds = piles.withIndex().associate { (index, pile) -> index to pile }
+            options = if (effect.faceDown) effect.pileLabels.mapIndexed { i, label ->
+                "$label (${piles[i].size} cards)"
+            } else effect.pileLabels,
+            optionCardIds = if (effect.faceDown) emptyMap()
+                else piles.withIndex().associate { (index, pile) -> index to pile }
         ) }
 
         val continuation = ChoosePileContinuation(

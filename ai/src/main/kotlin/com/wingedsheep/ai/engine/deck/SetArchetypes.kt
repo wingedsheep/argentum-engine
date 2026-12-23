@@ -288,6 +288,22 @@ object SetArchetypes {
                     "Attack with Scalebane's Elite, then return a tapped Forest with Quirion Ranger to untap it for defence. The Ranger can also let Jamuraan Lion stop a second blocker."),
             )
         ),
+        "ALL" to SetSynergies(
+            setCode = "ALL",
+            setName = "Alliances",
+            archetypes = listOf(
+                Archetype("Air and Ambush", listOf(Color.WHITE, Color.BLUE),
+                    "Attack with Wild Aesthir and Storm Crow. Save Energy Arc to untap your team and stop a counterattack."),
+                Archetype("Library Control", listOf(Color.BLUE, Color.BLACK),
+                    "Use Stench of Decay to clear small attackers. Find the answer you need with Lim-Dûl’s Vault and draw it with Soldevi Sage."),
+                Archetype("Discard and Return", listOf(Color.BLACK, Color.RED),
+                    "Discard Death Spark to keep Lim-Dûl’s Paladin in play. Arrange a creature above the Spark to get it back."),
+                Archetype("Trample Rush", listOf(Color.RED, Color.GREEN),
+                    "Send in Gorilla Berserkers and Yavimaya Ants. Save Surge of Strength until the opponent commits their blockers."),
+                Archetype("Build a Band", listOf(Color.GREEN, Color.WHITE),
+                    "Turn spare lands into counters with Nature’s Blessing. Give a creature banding so you can assign combat damage on defense."),
+            )
+        ),
         "MIR" to SetSynergies(
             setCode = "MIR",
             setName = "Mirage",

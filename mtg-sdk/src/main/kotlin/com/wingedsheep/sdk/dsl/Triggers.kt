@@ -417,6 +417,10 @@ class ObjectTriggerSubject internal constructor(
      * `GameObjectFilter.sharingColorWithTriggeringMana()`.
      */
     fun tappedForMana(): TriggerSpec {
+        // The subject supplies the permanent filter for "whenever a land is tapped for mana".
+        if (binding == TriggerBinding.ANY) {
+            return spec(PermanentTappedForMana(player = Player.Each, permanentFilter = filter))
+        }
         only("tappedForMana", TriggerBinding.SELF, TriggerBinding.ATTACHED)
         unfiltered("tappedForMana")
         // ATTACHED is "enchanted / fortified land"; SELF is this permanent, land or not.

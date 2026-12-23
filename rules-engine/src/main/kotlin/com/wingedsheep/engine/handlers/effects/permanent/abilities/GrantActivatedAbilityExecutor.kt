@@ -52,7 +52,11 @@ class GrantActivatedAbilityExecutor : EffectExecutor<GrantActivatedAbilityEffect
             return EffectResult.error(state, ObjectGrantTarget.NOT_A_PERMANENT_OR_PERMANENT_SPELL)
         }
 
+        val activator = effect.restrictActivationTo?.let {
+            context.resolvePlayerTarget(it, state) ?: return EffectResult.success(state)
+        }
         val grant = GrantedActivatedAbility(
+            restrictedActivatorId = activator,
             entityId = targetId,
             ability = effect.ability,
             duration = effect.duration,

@@ -48,6 +48,7 @@ internal object BlockingRelationships {
                         .with(combatPartners.copy(blockedByIds = combatPartners.blockedByIds + blocker))
                         .with(
                             partners.copy(
+                                becameBlocked = true,
                                 blockedByIds = partners.blockedByIds + blocker,
                                 controllerWhenBlockedBy = if (controller == null) partners.controllerWhenBlockedBy
                                 else partners.controllerWhenBlockedBy + (blocker to controller),

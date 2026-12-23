@@ -4,6 +4,8 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.conditions.Condition
+import com.wingedsheep.sdk.scripting.costs.CostAtom
+import com.wingedsheep.sdk.scripting.costs.PayCost
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.core.CounterType
@@ -821,13 +823,12 @@ data class OnEnterRun(
  * wherever it was (the stack, a hand, exile, a library) to its owner's graveyard — or stays in the
  * graveyard it was being returned from — so no enters or leaves trigger and no as-enters choice
  * happens. Paid, the cost is paid first and the card then enters normally. With nothing to pay
- * with, nothing is asked and it goes to the graveyard. The payment is always optional ("you may").
+ * with, nothing is asked and it goes to the graveyard. [paymentOptional] distinguishes "you may" from a mandatory sacrifice.
  *
  * Read off the card as it would exist on the battlefield (CR 614.12), so a permanent entering as a
  * copy of Mox Diamond is asked too. Asked on every entry path that can meet it — a resolving spell,
  * an effect putting it onto the battlefield, a duration return ("until this leaves the
- * battlefield") — except a land being *played*, an open gap no printed card with this replacement
- * reaches today.
+ * battlefield"), and a land being played.
  *
  * Not [OnEnterRun]: that runs *after* the permanent is already on the battlefield, so "if you
  * don't" could only make it leave again — firing enters and leaves triggers that never happen.
@@ -841,13 +842,22 @@ data class OnEnterRun(
 @Serializable
 data class EntersOnlyIfPaid(
     val cost: com.wingedsheep.sdk.scripting.costs.PayCost,
+    val paymentOptional: Boolean = true,
     override val appliesTo: EventPattern = EventPattern.ZoneChangeEvent(
         filter = GameObjectFilter.Any,
         to = Zone.BATTLEFIELD
     )
 ) : ReplacementEffect {
-    override val description: String =
-        "If this permanent would enter, you may ${cost.description} instead. If you do, put it onto " +
+    companion object {
+        /** No choice and no failure branch. Sacrificing an empty set still allows entry. */
+        fun sacrificingAll(filter: GameObjectFilter) =
+            EntersOnlyIfPaid(PayCost.Atom(CostAtom.SacrificeAll(filter)), paymentOptional = false)
+    }
+
+    override val description: String = if ((cost as? PayCost.Atom)?.atom is CostAtom.SacrificeAll)
+        "If this permanent would enter, instead ${cost.description}, then put it onto the battlefield"
+    else
+        "If this permanent would enter, ${if (paymentOptional) "you may " else ""}${cost.description} instead. If you do, put it onto " +
             "the battlefield. If you don't, put it into its owner's graveyard"
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {

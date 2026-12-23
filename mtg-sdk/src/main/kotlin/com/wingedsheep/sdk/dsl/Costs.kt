@@ -100,7 +100,8 @@ object Costs {
      * `PayLife(DynamicAmounts.commanderColorIdentityCount())`; Hand of Vecna's "Pay 1 life for
      * each card in your hand" is `PayLife(DynamicAmounts.cardsInYourHand())`. Only
      * amounts [CostAtom.PayLife] admits (a [DynamicAmount.CommanderColorIdentityCount] or a
-     * `DynamicAmounts.count` for `Player.You`) are accepted.
+     * `DynamicAmounts.count` for `Player.You`, or a positive multiple of a counter
+     * count on the source) are accepted.
      */
     fun PayLife(amount: DynamicAmount): AbilityCost =
         AbilityCost.Atom(CostAtom.PayLife(amount))
@@ -318,7 +319,7 @@ object Costs {
 
     /**
      * Tap the creature this aura is attached to.
-     * Used by auras that grant activated abilities to enchanted creature (e.g., Lavamancer's Skill).
+     * The Aura activates this ability. A granted ability with the tap symbol uses [Tap] instead.
      */
     val TapAttachedCreature: AbilityCost = AbilityCost.TapAttachedCreature
 

@@ -111,6 +111,7 @@ export const counterManaClass: Record<string, string> = {
   MINUS_ONE_MINUS_ZERO: 'counter-minus',
   PLUS_ONE_PLUS_TWO: 'counter-plus',
   PLUS_TWO_PLUS_TWO: 'counter-plus',
+  MINUS_TWO_MINUS_ONE: 'counter-minus',
   MINUS_TWO_MINUS_TWO: 'counter-minus',
   MINUS_ZERO_MINUS_ONE: 'counter-minus',
   MINUS_ZERO_MINUS_TWO: 'counter-minus',
@@ -264,6 +265,8 @@ export const counterManaClass: Record<string, string> = {
   BLAZE: 'counter-flame',
   EON: 'counter-time',
   FILIBUSTER: 'counter-time',
+  INFECTION: 'counter-skull',
+  WAGE: 'counter-gold',
   EYEBALL: 'counter-skull',
   BRIBERY: 'counter-charge',
 }

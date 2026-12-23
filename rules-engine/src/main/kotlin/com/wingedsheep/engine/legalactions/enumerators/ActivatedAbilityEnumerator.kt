@@ -829,9 +829,6 @@ class ActivatedAbilityEnumerator(
                 if (attachedId == null) return null
                 val attachedEntity = state.getEntity(attachedId) ?: return null
                 if (attachedEntity.has<TappedComponent>()) return null
-                if (projected.isCreature(attachedId) &&
-                    SummoningSicknessRules.blocksTapOrUntapCost(attachedId, attachedEntity, projected)
-                ) return null
             }
             // "Tap <the granting Equipment>" — an already-tapped (or departed) granter makes
             // the whole granted ability unactivatable (Fishing Pole).
@@ -1372,12 +1369,6 @@ class ActivatedAbilityEnumerator(
                             }
                             val attachedEntity = state.getEntity(attachedId)
                             if (attachedEntity == null || attachedEntity.has<TappedComponent>()) {
-                                costCanBePaid = false
-                                break
-                            }
-                            if (projected.isCreature(attachedId) &&
-                                SummoningSicknessRules.blocksTapOrUntapCost(attachedId, attachedEntity, projected)
-                            ) {
                                 costCanBePaid = false
                                 break
                             }

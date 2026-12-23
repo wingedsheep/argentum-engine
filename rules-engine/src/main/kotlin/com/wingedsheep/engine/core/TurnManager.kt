@@ -204,6 +204,7 @@ class TurnManager(
                 state.activePlayerId?.let(state::sharedTurnTeam).orEmpty(),
             lastCastSpellColors = null,
             lastCardDrawnThisTurnByPlayer = emptyMap(),
+            regenerationsThisTurn = emptyList(),
             drawStepStartDrawCountByPlayer = emptyMap(),
             departedSpells = emptyMap(),
             departedAbilities = emptyMap(),

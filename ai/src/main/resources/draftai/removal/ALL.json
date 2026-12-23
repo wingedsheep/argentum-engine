@@ -1,0 +1,83 @@
+{
+  "Contagion": [
+    "removal",
+    "creature-removal"
+  ],
+  "Death Spark": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Exile": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fatal Lore": [
+    "removal",
+    "creature-removal"
+  ],
+  "Feast or Famine": [
+    "removal",
+    "creature-removal"
+  ],
+  "Gargantuan Gorilla": [
+    "removal",
+    "creature-removal"
+  ],
+  "Guerrilla Tactics": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Hail Storm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Krovikan Horror": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Krovikan Plague": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Phyrexian Boon": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pyrokinesis": [
+    "removal",
+    "creature-removal"
+  ],
+  "Reprisal": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ritual of the Machine": [
+    "removal",
+    "creature-removal"
+  ],
+  "Splintering Wind": [
+    "removal",
+    "creature-removal"
+  ],
+  "Stench of Decay": [
+    "removal",
+    "creature-removal"
+  ],
+  "Tornado": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Viscerid Drone": [
+    "removal",
+    "creature-removal"
+  ],
+  "Whirling Catapult": [
+    "removal",
+    "creature-removal"
+  ]
+}

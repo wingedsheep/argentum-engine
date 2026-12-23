@@ -3739,7 +3739,7 @@ class ManaSolver private constructor(
         }
         is AbilityCost.TapAttachedCreature -> {
             val attachedTo = state.getEntity(sourceId)?.get<AttachedToComponent>()?.targetId
-            attachedTo != null && canTapForCost(state, attachedTo)
+            attachedTo != null && state.getEntity(attachedTo)?.has<TappedComponent>() == false
         }
         // CR 701.59a — forage: exile three cards from your graveyard, or sacrifice a Food. The one
         // forage resolver also drops a Food no cost may sacrifice.

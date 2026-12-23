@@ -76,4 +76,5 @@ data class CastCostLegContinuation(
 data class CastGiftRecipientContinuation(
     val baseCastAction: CastSpell,
     val opponents: List<EntityId>,
+    val choosingMode: Boolean = false,
 ) : AnswerContinuation

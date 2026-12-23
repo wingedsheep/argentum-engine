@@ -111,7 +111,7 @@ Families:
 - `AbilityCost.SacrificeGrantingPermanent` — Sacrifice the permanent that granted this activated ability to the source.
 - `AbilityCost.SacrificeSelf` — Sacrifice self (the permanent with this ability)
 - `AbilityCost.Tap` — Tap the permanent ({T})
-- `AbilityCost.TapAttachedCreature` — Tap the creature this aura is attached to ({T} enchanted creature)
+- `AbilityCost.TapAttachedCreature` — Tap enchanted creature as a cost on the Aura itself.
 - `AbilityCost.TapGrantingPermanent` — Tap the permanent that granted this activated ability to the source — the third member of the granter-cost family alongside ExileGrantingPermanent and SacrificeGrantingPermanent, and the granter-sc…
 - `AbilityCost.TapXPermanents(filter: GameObjectFilter)` — Tap a variable number of permanents you control, where the count equals the ability's X value.
 - `AbilityCost.Untap` — Untap the permanent ({Q})
@@ -437,9 +437,9 @@ Families:
 - `SourceAttackedPlayerThisTurn(player: Player)` — Condition: the effect's source — a creature — was declared attacking player this turn (CR 508.1).
 - `SourceCastForImpending` — Condition: "If this permanent's impending cost was paid" (CR 702.176a).
 - `SourceChosenModeIs(modeId: String)` — Condition: "If the chosen mode is modeId".
-- `SourceDealtDamageToPlayerThisTurn(player: Player, damageType: DamageType)` — Condition: the effect's source dealt damage of damageType to player this turn — DamageType.Any (the default) for combat or noncombat alike, DamageType.Combat / DamageType.NonCombat for one kind.
+- `SourceDealtDamageToPlayer(player: Player, damageType: DamageType, thisTurnOnly: Boolean)`
 - `SourceForetoldOnPriorTurn` — Gate condition for the cast-from-exile permission granted by foretell (CR 702.143).
-- `SourceInZone(zones: Set<Zone>)` — Condition: "if this is in zones" — where the ability's source object sits *right now*.
+- `SourceInZone(zones: Set<Zone>, directlyAbove: GameObjectFilter?)` — Condition: "if this is in zones" — where the ability's source object sits *right now*.
 - `SourceIsBlockingOrBlockedBySubtype(subtypes: List<String>)` — Condition: "as long as it's blocking or blocked by a creature of one of subtypes".
 - `SourceIsModified` — Condition: "As long as this permanent is modified" Per CR 700.9, a permanent is modified if it has one or more counters on it, one or more Equipment attached, or is enchanted by one or more Auras i…
 - `SourceIsRingBearer` — Condition: "if this creature is your Ring-bearer" (CR 701.54e).
@@ -811,7 +811,7 @@ Families:
 - `ChooseOnePerCategoryEffect(from: String, categories: List<GameObjectFilter>, storeAs: String, purpose: CategoryPickPurpose, distinctPicks: Boolean)` — "…chooses a \<permanent of each category\> they control…" — each permanent's **controller** picks one member of from for every filter in categories, and all the picks land in storeAs.
 - `ChooseOpponentForSourceEffect(prompt: String)` — The controller chooses an opponent; the choice is written durably onto the source entity's cast-choices bag under com.wingedsheep.sdk.scripting.ChoiceSlot.OPPONENT, where downstream effects read it…
 - `ChooseOptionEffect(optionType: OptionType, storeAs: String, prompt: String?, excludedOptions: List<String>, cardNamePool: CardNamePool, chooser: Chooser, recordOnSource: Boolean)` — Generic pipeline step that presents a choice from a set of options and stores the result in a named variable (via EffectContext.chosenValues).
-- `ChoosePileEffect(pileA: String, pileB: String, pileALabel: String, pileBLabel: String, chooser: Chooser, storeChosenAs: String, storeOtherAs: String, prompt: String?, additionalPiles: List<String>, additionalPileLabels: List<String>, atRandom: Boolean)` — Present a binary choice between two named collections (piles) and route them to caller-specified destination collections.
+- `ChoosePileEffect(pileA: String, pileB: String, pileALabel: String, pileBLabel: String, chooser: Chooser, storeChosenAs: String, storeOtherAs: String, prompt: String?, additionalPiles: List<String>, additionalPileLabels: List<String>, atRandom: Boolean, faceDown: Boolean)` — Present a binary choice between two named collections (piles) and route them to caller-specified destination collections.
 - `ChooseSpellCastThisTurnEffect(caster: EffectTarget, spellFilter: GameObjectFilter, storeDamageDealtAs: String)` — "one of those spellFilter spells caster cast this turn" — the controller chooses one of the spells the player caster resolves to has cast this turn that match spellFilter, and the damage that spell…
 - `ClashEffect(storeWonAs: String)` — Clash with the chosen opponent (CR 701.30) as a single compact node.
 - `CollectEvidenceChosenAmountEffect(player: Player, storeAmountAs: String)` — Collect evidence **X**, where X is a number player chooses as this resolves — "you may collect evidence X.
@@ -852,7 +852,7 @@ Families:
 - `DestroyAllEquipmentOnTargetEffect(target: EffectTarget)` — Destroy all Equipment attached to the target permanent.
 - `DiscoverEffect(amount: DynamicAmount, storeDiscoveredAs: String?, thenEffect: Effect?)` — Discover N (CR 701.57).
 - `DistributeCountersAmongFilteredEffect(totalCounters: DynamicAmount, counterType: CounterType, filter: GameObjectFilter, minPerTarget: Int)` — Distribute a resolution-evaluated number of *new* counters among permanents matching filter, chosen at resolution (NOT the spell's declared targets).
-- `DistributeCountersAmongTargetsEffect(totalCounters: DynamicAmount, counterType: CounterType, minPerTarget: Int, upTo: Boolean)` — Distribute a number of counters among the targets from context.
+- `DistributeCountersAmongTargetsEffect(totalCounters: DynamicAmount, counterType: CounterType, minPerTarget: Int, upTo: Boolean, removeAtStep: Step?)` — Distribute a number of counters among the targets from context.
 - `DistributeCountersFromSelfEffect(counterType: CounterType)` — Distribute any number of counters from this creature onto other creatures.
 - `DistributeDamageAmongCollectionEffect(amount: DynamicAmount, collectionName: String, damageSource: EffectTarget, chooser: Chooser)` — damageSource deals amount damage divided among the permanents in pipeline collection collectionName — **not targets** — with the division made at resolution by chooser.
 - `DividedDamageEffect(totalDamage: Int, minTargets: Int, maxTargets: Int, dynamicTotal: DynamicAmount?, among: String?, storeDamagedAs: String?)` — Deal damage to multiple targets, dividing the total as you choose.
@@ -927,7 +927,7 @@ Families:
 - `GiftGivenEffect` — Signals that a gift was given (Bloomburrow gift mechanic).
 - `GiveControlToTargetPlayerEffect(permanent: EffectTarget, newController: EffectTarget, duration: Duration)` — Give control of a permanent to a targeted player.
 - `GoadEffect(target: EffectTarget)` — Goad a target creature (CR 701.15).
-- `GrantActivatedAbilityEffect(ability: ActivatedAbility, target: EffectTarget, duration: Duration)` — Grant an activated ability to a target until end of turn.
+- `GrantActivatedAbilityEffect(ability: ActivatedAbility, target: EffectTarget, duration: Duration, restrictActivationTo: EffectTarget?)` — Grant an activated ability to a target until end of turn.
 - `GrantActivatedAbilityToGroupEffect(ability: ActivatedAbility, filter: GroupFilter, duration: Duration)` — Grant an activated ability to a group of creatures.
 - `GrantAttackBlockTaxPerCreatureTypeEffect(target: EffectTarget, creatureType: String, manaCostPer: String, duration: Duration)` — Grant a creature "can't attack or block unless its controller pays {X} for each creature type on the battlefield" until end of turn.
 - `GrantCantBeBlockedByChosenColorEffect(target: EffectTarget, duration: Duration)` — Grant "can't be blocked by creatures of the chosen color" to a target.
@@ -1003,7 +1003,7 @@ Families:
 - `MassAnimateEffect(filter: GameObjectFilter, power: DynamicAmount, toughness: DynamicAmount, loseAllAbilities: Boolean, duration: Duration)` — One-shot: animate every permanent matching filter into a creature for duration, setting its base power and toughness to power/toughness (each a DynamicAmount evaluated per affected permanent — e.g.…
 - `MayRevealCardFromHandEffect(filter: GameObjectFilter, otherwise: Effect?)` — Atomic "you may reveal a card matching filter from your hand" choice.
 - `MeldEffect(partner: GameObjectFilter, into: String, tappedAndAttacking: Boolean)` — Meld (CR 701.42) — "If you both own and control this and a partner, exile them, then meld them into into." The ability lives on one card of a meld pair (CR 712.4a); its source is always the meld ca…
-- `ModalEffect(modes: List<Mode>, chooseCount: Int, minChooseCount: Int, allowRepeat: Boolean, additionalManaCostPerExtraMode: String?, additionalCostPerExtraMode: CostAtom?, chooseAllIfBlightPaid: Boolean, dynamicChooseCount: DynamicAmount?, dynamicMinChooseCount: DynamicAmount?, excludePreviouslyChosenModes: Boolean, excludeModesChosenThisTurn: Boolean, countsAsModalSpell: Boolean, mayChooseNone: Boolean, eachModeTargetsDifferent: Boolean, chooseAtRandom: Boolean)` — Modal spell effect - choose one or more of several modes.
+- `ModalEffect(modes: List<Mode>, chooseCount: Int, minChooseCount: Int, allowRepeat: Boolean, additionalManaCostPerExtraMode: String?, additionalCostPerExtraMode: CostAtom?, chooseAllIfBlightPaid: Boolean, dynamicChooseCount: DynamicAmount?, dynamicMinChooseCount: DynamicAmount?, excludePreviouslyChosenModes: Boolean, excludeModesChosenThisTurn: Boolean, countsAsModalSpell: Boolean, mayChooseNone: Boolean, eachModeTargetsDifferent: Boolean, chooseAtRandom: Boolean, modeChooser: Player)` — Modal spell effect - choose one or more of several modes.
 - `ModifySpellCostsEffect(spellFilter: GameObjectFilter, amount: DynamicAmount, duration: Duration, player: Player, increase: Boolean, nextSpellOnly: Boolean)` — "Spells player casts duration that match spellFilter cost {X} less — or, with increase, {X} more — to cast": a duration-bounded, player-scoped generic cost modifier installed when this effect resol…
 - `ModifyStatsEffect(powerModifier: DynamicAmount, toughnessModifier: DynamicAmount, target: EffectTarget, duration: Duration)` — Modify power/toughness effect.
 - `MoveAllCountersEffect(source: EffectTarget, destination: EffectTarget)` — Move every counter, of every kind, from a source permanent onto a destination permanent.
@@ -1169,6 +1169,7 @@ Families:
 - `EffectTarget.GrantingSource` — The permanent whose static ability granted the currently-resolving ability — the Equipment/Aura/permanent bearing the `GrantActivatedAbility` (or gained-abilities) static, as opposed to Self, which…
 - `EffectTarget.GroupRef(filter: GroupFilter)` — GROUP REFERENCE: Refers to a group of permanents for mass effects.
 - `EffectTarget.IterationEntity` — ITERATION ENTITY: the object a `ForEach` loop over a group or a collection is currently visiting — "each creature you control gets +2/+1" is `ForEachInGroup(creatures you control, ModifyStats(2, 1,…
+- `EffectTarget.LastDamageSourceController(filter: GameObjectFilter)` — Controller at damage time, selected on resolution without targeting that player.
 - `EffectTarget.LibraryTop(player: Player)` — The current top card of a player's library; absent when that library is empty.
 - `EffectTarget.LinkedExiledCard(index: Int)` — LINKED EXILED CARD: a card exiled *with* the source permanent — its `LinkedExileComponent`, the pile every imprint / "exiled with this" mechanic writes (CR 607 linked abilities), which on Mirrodin'…
 - `EffectTarget.PipelineTarget(collectionName: String, index: Int)` — PIPELINE TARGET: an entity recorded in the resolution pipeline's stored collections — a target selected mid-resolution by `SelectTargetEffect`, or an entity an additional-cost step recorded under i…
@@ -1204,6 +1205,7 @@ Families:
 - `EntityNumericProperty.ManaValue`
 - `EntityNumericProperty.PermanentsSacrificedToCast` — The number of permanents sacrificed to pay the costs of casting a spell on the stack — the snapshots recorded on its `SpellOnStackComponent` as the cost was paid.
 - `EntityNumericProperty.Power`
+- `EntityNumericProperty.RegenerationsThisTurn`
 - `EntityNumericProperty.SubtypeCount` — The number of distinct subtypes this entity has, read from projected state when available (so layer-4 type-changing effects, including Changeling, are honored).
 - `EntityNumericProperty.TimesAttackedThisTurn` — How many times this creature has been declared as an attacker this turn (CR 508.1) — "gets +1/+0 for each time it has attacked this turn" (Moraug, Fury of Akoum).
 - `EntityNumericProperty.TimesMutated` — How many times this permanent has mutated — the number of mutating creature spells that have merged with it (CR 702.140c), whether each went over or under.
@@ -1446,6 +1448,7 @@ Families:
 - `ManaColorSet.SourceChosenColor` — The single color recorded on the source permanent's `CastChoicesComponent` (set when it entered the battlefield, e.g., via `EntersWithChoice(COLOR)`).
 - `ManaColorSet.Specific(colors: Set<Color>)` — A fixed, hand-authored set of colors (e.g., `{R}{G}` for Mossfire Valley).
 - `ManaColorSet.Union(members: List<ManaColorSet>)` — The union of several pools — the player picks one color from any of them.
+- `ManaColorSet.UntappedLand(index: Int, includeColorless: Boolean)` — The specific permanent chosen for an untap cost, still in play after the cost is paid.
 
 ## ManaRestriction
 
@@ -1631,7 +1634,7 @@ Families:
 - `DoubleDamage(restrictions: List<Condition>, appliesTo: EventPattern, multiplier: Int)` — Double damage dealt.
 - `EntersAs(characteristics: EntersWithCharacteristics, condition: Condition?, selfOnly: Boolean, otherOnly: Boolean, appliesTo: EventPattern)` — Permanent enters the battlefield with added characteristics (CR 614.1c) — "each other creature you control enters … as a Mutant in addition to its other types" (Master Biomancer).
 - `EntersAsCopy(optional: Boolean, copyFilter: GameObjectFilter, copyFromZone: Zone, filterByTotalManaSpent: Boolean, additionalSubtypes: List<String>, additionalColors: Set<Color>, additionalKeywords: List<Keyword>, nameOverride: String?, powerOverride: Int?, toughnessOverride: Int?, exileCopiedCard: Boolean, tappedIfCopied: Boolean, entersWithCounters: List<CopyEntryCounters>, exceptions: CopyExceptions, duration: Duration, copyOf: EffectTarget?, condition: Condition?, conditionalExceptions: List<ConditionalCopyExceptions>, alsoAsTurnedFaceUp: Boolean, appliesTo: EventPattern)` — Enter the battlefield as a copy of a card or permanent.
-- `EntersOnlyIfPaid(cost: PayCost, appliesTo: EventPattern)` — Pay-or-graveyard self-replacement on this card's own entry (Mox Diamond).
+- `EntersOnlyIfPaid(cost: PayCost, paymentOptional: Boolean, appliesTo: EventPattern)` — Pay-or-graveyard self-replacement on this card's own entry (Mox Diamond).
 - `EntersTapped(unlessCondition: Condition?, payLifeCost: Int?, appliesTo: EventPattern)`
 - `EntersUntapped(appliesTo: EventPattern)` — "Permanents matching appliesTo enter the battlefield untapped" — the inverse of EntersTapped.
 - `EntersWithChoice(choiceType: ChoiceType, chooser: Player, allowedCreatureTypes: List<String>?, modeOptions: List<ModeOption>, minValue: Int, maxValue: Int, cardNamePool: CardNamePool, cardNameSource: CardNameSource, lookAtOpponentHand: Boolean, excludedColors: Set<Color>, colorCount: Int, permanentFilter: GameObjectFilter?, mayChooseNothing: Boolean, then: Effect?, atRandom: Boolean, chosenOpponentControls: Boolean, alsoAsTurnedFaceUp: Boolean, appliesTo: EventPattern)` — As this permanent enters, make a choice.

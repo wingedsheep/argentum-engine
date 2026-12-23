@@ -23,7 +23,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
 
 /**
- * `SourceDealtDamageToPlayerThisTurn(player, damageType)` — the source's per-recipient damage
+ * `SourceDealtDamageToPlayer(player, damageType)` — the source's per-recipient damage
  * memory split by kind: `Combat` answers only for combat damage (CR 510.2), `NonCombat` only for
  * the rest, and `Any` (the default, Wicked Akuba) for either. Each kind is stamped with its own
  * turn, so last turn's combat damage never answers a combat question this turn.

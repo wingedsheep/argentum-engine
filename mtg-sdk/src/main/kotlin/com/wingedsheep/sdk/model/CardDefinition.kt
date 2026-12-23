@@ -548,10 +548,21 @@ data class CardDefinition(
      */
     val readsGraveyardOrder: Boolean by lazy {
         var found = false
+        // A graveyard is stored oldest first. Reading the last item gathered from one
+        // therefore needs the same ordering as a relative position (Soldevi Digger).
+        val graveyards = mutableSetOf<String>()
+        val lastReads = mutableSetOf<String>()
         com.wingedsheep.sdk.serialization.ScriptTreeWalker.forEachNode(this) { node ->
             if (node is com.wingedsheep.sdk.scripting.values.ReadsGraveyardOrder) found = true
+            if (node is com.wingedsheep.sdk.scripting.conditions.SourceInZone && node.directlyAbove != null) found = true
+            if (node is com.wingedsheep.sdk.scripting.effects.GatherCardsEffect &&
+                (node.source as? com.wingedsheep.sdk.scripting.effects.CardSource.FromZone)?.zone == com.wingedsheep.sdk.core.Zone.GRAVEYARD
+            ) graveyards += node.storeAs
+            if (node is com.wingedsheep.sdk.scripting.effects.FilterCollectionEffect &&
+                node.collectionFilter == com.wingedsheep.sdk.scripting.effects.CollectionFilter.LastAdded
+            ) lastReads += node.from
         }
-        found
+        found || graveyards.any { it in lastReads }
     }
 
     /**

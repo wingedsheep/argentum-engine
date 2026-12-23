@@ -2357,8 +2357,11 @@ object Effects {
     fun GrantActivatedAbility(
         ability: ActivatedAbility,
         target: EffectTarget,
-        duration: Duration = Duration.EndOfTurn
-    ): Effect = com.wingedsheep.sdk.scripting.effects.GrantActivatedAbilityEffect(ability, target, duration)
+        duration: Duration = Duration.EndOfTurn,
+        restrictActivationTo: EffectTarget? = null
+    ): Effect = com.wingedsheep.sdk.scripting.effects.GrantActivatedAbilityEffect(
+        ability, target, duration, restrictActivationTo
+    )
 
     /** Every permanent matching [filter] gains an activated ability until [duration] ends (Song of Freyalise). */
     fun GrantActivatedAbilityToGroup(
@@ -2894,10 +2897,14 @@ object Effects {
      * Distribute counters among targets from context.
      * "Distribute N counters among one or more target creatures."
      */
-    fun DistributeCountersAmongTargets(totalCounters: Int, counterType: CounterType = CounterType.PLUS_ONE_PLUS_ONE, minPerTarget: Int = 1): Effect =
-        com.wingedsheep.sdk.scripting.effects.DistributeCountersAmongTargetsEffect(
-            DynamicAmount.Fixed(totalCounters), counterType, minPerTarget
-        )
+    fun DistributeCountersAmongTargets(
+        totalCounters: Int,
+        counterType: CounterType = CounterType.PLUS_ONE_PLUS_ONE,
+        minPerTarget: Int = 1,
+        removeAtStep: com.wingedsheep.sdk.core.Step? = null
+    ): Effect = DistributeCountersAmongTargets(
+        DynamicAmount.Fixed(totalCounters), counterType, minPerTarget, removeAtStep = removeAtStep
+    )
 
     /**
      * Distribute a dynamically-sized pool of counters among targets from context.
@@ -2911,8 +2918,10 @@ object Effects {
         counterType: CounterType = CounterType.PLUS_ONE_PLUS_ONE,
         minPerTarget: Int = 1,
         upTo: Boolean = false,
-    ): Effect =
-        com.wingedsheep.sdk.scripting.effects.DistributeCountersAmongTargetsEffect(totalCounters, counterType, minPerTarget, upTo)
+        removeAtStep: com.wingedsheep.sdk.core.Step? = null,
+    ): Effect = com.wingedsheep.sdk.scripting.effects.DistributeCountersAmongTargetsEffect(
+        totalCounters, counterType, minPerTarget, upTo, removeAtStep
+    )
 
     /**
      * Distribute [totalCounters] new counters among permanents matching [filter], chosen at
@@ -5206,12 +5215,13 @@ object Effects {
         countsAsModalSpell: Boolean = true,
         mayChooseNone: Boolean = false,
         eachModeTargetsDifferent: Boolean = false,
-        chooseAtRandom: Boolean = false
+        chooseAtRandom: Boolean = false,
+        modeChooser: Player = Player.You,
     ): Effect = ModalEffect(
         modes, chooseCount, minChooseCount, allowRepeat, additionalManaCostPerExtraMode,
         additionalCostPerExtraMode, chooseAllIfBlightPaid, dynamicChooseCount, dynamicMinChooseCount,
         excludePreviouslyChosenModes, excludeModesChosenThisTurn, countsAsModalSpell,
-        mayChooseNone, eachModeTargetsDifferent, chooseAtRandom
+        mayChooseNone, eachModeTargetsDifferent, chooseAtRandom, modeChooser
     )
 
     /**

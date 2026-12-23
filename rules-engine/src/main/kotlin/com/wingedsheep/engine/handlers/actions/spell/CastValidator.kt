@@ -398,6 +398,12 @@ internal class CastValidator(
         // Gift (CR 702.174a): the promise is an additional cost whose "payment" is choosing an
         // opponent, so the recipient must be an opponent of the caster and the card must actually
         // have gift.
+        // These choices are locked by the server-side decision, never by the initial declaration.
+        if (action.modeChooserId != null) return "The mode chooser is assigned while casting"
+        if ((cardDef?.script?.spellEffect as? ModalEffect)?.modeChooser == com.wingedsheep.sdk.scripting.references.Player.ChosenOpponent &&
+            (action.chosenModes.isNotEmpty() || action.targets.isNotEmpty())) {
+            return "An opponent chooses the mode before the caster chooses targets"
+        }
         action.giftRecipient?.let { recipient ->
             if (action.castFaceDown || (cardDef?.giftKeyword() == null && cardDef?.giftForModes(action.chosenModes) == null)) {
                 return "${cardComponent.name} has no gift cost to promise"
@@ -733,6 +739,13 @@ internal class CastValidator(
             }
             return "This card does not have $mechanic"
         }
+        // The declared total fixes the number of targets. Neither filtering out a rate nor
+        // moving more payments to the second rate than the total can change what is owed.
+        if (action.declaredSecondCostTimes !in 0..action.declaredCostTimes ||
+            (action.declaredSecondCostTimes > 0 &&
+                !slotOptionalCosts(action, optionalCosts(state, action, cardDef)).hasSplitManaCost()) ||
+            (action.declaredCostSlot == ChoiceSlot.ADDITIONAL_COST_PAID && action.declaredCostIndices.isNotEmpty())
+        ) return "Invalid split of optional mana costs"
         // Picking among a slot's costs ("Kicker [A] and/or [B]", CR 702.33b): each index must name
         // one of the costs the card lists under that slot.
         if (action.declaredCostSlot != null && action.declaredCostIndices.isNotEmpty() &&

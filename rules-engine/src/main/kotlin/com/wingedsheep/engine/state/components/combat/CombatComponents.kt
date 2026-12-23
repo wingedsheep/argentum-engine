@@ -73,13 +73,17 @@ data class BlockedComponent(
  * "blocked or was blocked by a legendary creature / a Zombie" of the partner as it was then —
  * after it has left the battlefield (an embalmed token included) or stopped matching
  * (You Cannot Pass!, Time to Reflect).
+ *
+ * [becameBlocked] is true once this attacker became blocked, including by an effect with no blocking
+ * creature (Dazzling Beauty), which leaves [blockedByIds] empty.
  */
 @Serializable
 data class CombatPartnersThisTurnComponent(
     val blockedIds: Set<EntityId> = emptySet(),
     val blockedByIds: Set<EntityId> = emptySet(),
     val controllerWhenBlockedBy: Map<EntityId, EntityId> = emptyMap(),
-    val partnerSnapshots: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList()
+    val partnerSnapshots: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList(),
+    val becameBlocked: Boolean = false,
 ) : Component {
     /** Every creature this one was paired with in a block this turn, either way round. */
     val partnerIds: Set<EntityId> get() = blockedIds + blockedByIds

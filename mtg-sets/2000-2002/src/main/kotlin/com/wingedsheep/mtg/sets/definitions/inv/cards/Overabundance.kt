@@ -19,9 +19,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * resolves the "deals 1 damage to the player" clause inline (controlled by the tapping player, so
  * `EffectTarget.Controller` is the tapper and `EffectTarget.Self` is this enchantment).
  *
- * Like all mana-ability side effects in the engine, the mirror mana and the damage apply when a
- * player manually taps a land; automatic cost payment adds the mirror mana via the mana solver but
- * skips the damage rider (the same limitation that applies to e.g. City of Brass during auto-pay).
+ * Both halves apply whether the land is tapped manually or to pay a cost automatically.
  */
 val Overabundance = card("Overabundance") {
     manaCost = "{1}{R}{G}"

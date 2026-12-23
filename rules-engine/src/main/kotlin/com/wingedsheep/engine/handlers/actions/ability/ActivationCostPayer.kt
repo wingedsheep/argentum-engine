@@ -286,10 +286,10 @@ internal class ActivationCostPayer(
         }
 
         currentState = costResult.newState!!
-        // What the exile atoms took — a self-exile is the source, not "the exiled card", and
-        // exiling from the top of a library (CostAtom.ExileTopOfLibrary) is no chosen exile pick.
+        // The top card of the library is also an exile cost, even though it required no choice.
+        // Leave self-exile out: it is the source, not "the exiled card".
         val costExiles = costResult.events.filterIsInstance<ZoneChangeEvent>().filter {
-            it.toZone == Zone.EXILE && it.fromZone != Zone.LIBRARY && it.entityId != action.sourceId
+            it.toZone == Zone.EXILE && it.entityId != action.sourceId
         }
         // Every card the cost payment actually moved. "The exiled card" is only ever one of these:
         // the submitted list is client-supplied, and a card padded onto it that the cost never

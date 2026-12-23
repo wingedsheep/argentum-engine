@@ -7,6 +7,7 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.combat.BlockedComponent
+import com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent
 import com.wingedsheep.sdk.scripting.effects.BecomeBlockedEffect
 import kotlin.reflect.KClass
 
@@ -34,7 +35,10 @@ class BecomeBlockedExecutor : EffectExecutor<BecomeBlockedEffect> {
             blockedCounts = emptyMap()
         )
         val blocked = newlyBlocked.fold(state) { current, attacker ->
-            current.updateEntity(attacker) { it.with(BlockedComponent(emptyList())) }
+            current.updateEntity(attacker) {
+                val history = it.get<CombatPartnersThisTurnComponent>() ?: CombatPartnersThisTurnComponent()
+                it.with(BlockedComponent(emptyList())).with(history.copy(becameBlocked = true))
+            }
         }
         return EffectResult.success(blocked, listOf(event))
     }

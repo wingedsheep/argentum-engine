@@ -1,0 +1,1 @@
+- #5355 The AI recognizes banding, Auras that tax blockers, and effects that put cards from a graveyard on top of a library. It distinguishes recovering your own cards from disrupting an opponent's next draws.

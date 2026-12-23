@@ -585,6 +585,7 @@ export enum CounterType {
   MINUS_ZERO_MINUS_TWO = 'MINUS_ZERO_MINUS_TWO',
   PLUS_ONE_PLUS_TWO = 'PLUS_ONE_PLUS_TWO',
   PLUS_TWO_PLUS_TWO = 'PLUS_TWO_PLUS_TWO',
+  MINUS_TWO_MINUS_ONE = 'MINUS_TWO_MINUS_ONE',
   MINUS_TWO_MINUS_TWO = 'MINUS_TWO_MINUS_TWO',
   LOYALTY = 'LOYALTY',
   CHARGE = 'CHARGE',
@@ -763,6 +764,8 @@ export enum CounterType {
   BLAZE = 'BLAZE',
   EON = 'EON',
   FILIBUSTER = 'FILIBUSTER',
+  INFECTION = 'INFECTION',
+  WAGE = 'WAGE',
   EYEBALL = 'EYEBALL',
 }
 
@@ -778,6 +781,7 @@ export const CounterTypeDisplayNames: Record<CounterType, string> = {
   [CounterType.MINUS_ZERO_MINUS_TWO]: '-0/-2',
   [CounterType.PLUS_ONE_PLUS_TWO]: '+1/+2',
   [CounterType.PLUS_TWO_PLUS_TWO]: '+2/+2',
+  [CounterType.MINUS_TWO_MINUS_ONE]: '-2/-1',
   [CounterType.MINUS_TWO_MINUS_TWO]: '-2/-2',
   [CounterType.LOYALTY]: 'Loyalty',
   [CounterType.CHARGE]: 'Charge',
@@ -954,6 +958,8 @@ export const CounterTypeDisplayNames: Record<CounterType, string> = {
   [CounterType.BLAZE]: 'Blaze',
   [CounterType.EON]: 'Eon',
   [CounterType.FILIBUSTER]: 'Filibuster',
+  [CounterType.INFECTION]: 'Infection',
+  [CounterType.WAGE]: 'Wage',
   [CounterType.EYEBALL]: 'Eyeball',
 }
 

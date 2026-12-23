@@ -3,6 +3,7 @@ package com.wingedsheep.sdk.scripting.conditions
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.events.DamageType
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.text.TextReplacer
@@ -18,7 +19,7 @@ import kotlinx.serialization.Serializable
 // =============================================================================
 
 /**
- * Condition: the effect's source dealt damage of [damageType] to [player] this turn —
+ * Condition: the effect's source dealt damage of [damageType] to [player], this turn or (with [thisTurnOnly] false) ever —
  * [DamageType.Any] (the default) for combat or noncombat alike, [DamageType.Combat] /
  * [DamageType.NonCombat] for one kind. Reads the source's per-recipient damage memory, so it
  * answers for the source *as the current object*: a permanent that left the battlefield and
@@ -30,14 +31,18 @@ import kotlinx.serialization.Serializable
  * this creature this turn" (Wicked Akuba) and, with [DamageType.Combat], "target player who was
  * dealt combat damage by this creature this turn" (Hope of Ghirapur).
  */
+// The wire name predates [SourceDealtDamageToPlayer.thisTurnOnly]; saved games and goldens carry it.
 @SerialName("SourceDealtDamageToPlayerThisTurn")
 @Serializable
-data class SourceDealtDamageToPlayerThisTurn(
+data class SourceDealtDamageToPlayer(
     val player: Player,
-    val damageType: DamageType = DamageType.Any
+    val damageType: DamageType = DamageType.Any,
+    /** False tests the current object's entire damage history (Diseased Vermin). */
+    val thisTurnOnly: Boolean = true
 ) : Condition {
     override val description: String =
-        "if this dealt ${damageType.description.let { if (it.isEmpty()) "" else "$it " }}damage to ${player.description} this turn"
+        "if this dealt ${damageType.description.let { if (it.isEmpty()) "" else "$it " }}damage to ${player.description}" +
+            if (thisTurnOnly) " this turn" else " this game"
 }
 
 /**
@@ -319,14 +324,25 @@ internal fun provenanceZoneText(zone: Zone): String = when (zone) {
  */
 @SerialName("SourceInZone")
 @Serializable
-data class SourceInZone(val zones: Set<Zone>) : Condition {
+data class SourceInZone(
+    val zones: Set<Zone>,
+    /** In an ordered graveyard, the card put there immediately after this one must match. */
+    val directlyAbove: GameObjectFilter? = null
+) : Condition {
     init {
+        require(directlyAbove == null || zones == setOf(Zone.GRAVEYARD))
         require(zones.isNotEmpty()) { "SourceInZone needs at least one zone" }
     }
 
     override val description: String =
         "this is " + zones.sortedBy { it.ordinal }
-            .joinToString(" or ") { if (it == Zone.BATTLEFIELD) "on the battlefield" else "in ${it.displayName}" }
+            .joinToString(" or ") { if (it == Zone.BATTLEFIELD) "on the battlefield" else "in ${it.displayName}" } +
+            (directlyAbove?.let { " with a ${it.description} card directly above it" } ?: "")
+
+    override fun applyTextReplacement(replacer: TextReplacer): Condition {
+        val changed = directlyAbove?.applyTextReplacement(replacer)
+        return if (changed === directlyAbove) this else copy(directlyAbove = changed)
+    }
 }
 
 /**

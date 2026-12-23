@@ -909,7 +909,8 @@ class DynamicAmountEvaluator(
         projectedState: ProjectedState?,
     ): Int {
         val entityId = TargetResolutionUtils.resolveEntity(amount.entity, context, state)
-        if (amount.numericProperty == EntityNumericProperty.EnlistmentsThisCombat) {
+        if (amount.numericProperty == EntityNumericProperty.EnlistmentsThisCombat ||
+            amount.numericProperty == EntityNumericProperty.RegenerationsThisTurn) {
             val reference = when (amount.entity) {
                 EffectTarget.Self -> if (context.objectReferences.captured) context.objectReferences.origin
                     else entityId?.let(state::objectRef)
@@ -919,7 +920,9 @@ class DynamicAmountEvaluator(
                     ?: if (context.objectReferences.iteration != null) null else entityId?.let(state::objectRef)
                 else -> entityId?.let { context.lkiSnapshotFor(amount.entity, it)?.objectRef ?: state.objectRef(it) }
             }
-            return if (reference == null) 0 else state.enlistmentsThisCombat.count { it == reference }
+            val records = if (amount.numericProperty == EntityNumericProperty.RegenerationsThisTurn)
+                state.regenerationsThisTurn else state.enlistmentsThisCombat
+            return if (reference == null) 0 else records.count { it == reference }
         }
         // Enchanted-creature power reads use last-known information when the source aura
         // has detached: the enchanted creature (and the aura) can leave the battlefield
@@ -1855,6 +1858,8 @@ class DynamicAmountEvaluator(
         explicitProjected: ProjectedState? = null
     ): Int {
         return when (property) {
+            is EntityNumericProperty.RegenerationsThisTurn ->
+                state.objectRef(entityId)?.let { ref -> state.regenerationsThisTurn.count { it == ref } } ?: 0
             is EntityNumericProperty.EnlistmentsThisCombat ->
                 state.objectRef(entityId)?.let { ref -> state.enlistmentsThisCombat.count { it == ref } } ?: 0
 

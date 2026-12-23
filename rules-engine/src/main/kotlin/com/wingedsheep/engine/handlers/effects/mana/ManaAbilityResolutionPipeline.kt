@@ -354,7 +354,9 @@ class ManaAbilityResolutionPipeline(
                     // enchantment. Riders here must not require player input (no stack).
                     val rider = onSourceTap.rider
                     if (rider != null) {
-                        val riderResult = effectExecutorRegistry.execute(currentState, rider, effectContext)
+                        val riderResult = effectExecutorRegistry.execute(
+                            currentState, rider, effectContext.copy(triggeringEntityId = sourceId)
+                        )
                         currentState = riderResult.state
                         events.addAll(riderResult.events)
                     }

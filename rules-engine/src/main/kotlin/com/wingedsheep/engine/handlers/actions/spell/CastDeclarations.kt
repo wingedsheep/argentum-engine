@@ -148,6 +148,22 @@ internal fun optionalCostDeclarations(
         }
     }
 
+/** Two unnamed, independently repeatable mana costs, e.g. "{1}{R} and/or {1}{G} any number of times". */
+internal fun List<KeywordAbility.OptionalAdditionalCost>.hasSplitManaCost(): Boolean =
+    size == 2 && all {
+        it.declaredSlot == ChoiceSlot.ADDITIONAL_COST_PAID && it.multi &&
+            it.manaCost != null && it.additionalCost == null
+    }
+
+/** Display the actual split rather than the sum, which cannot tell the caster which payoff applies. */
+internal fun splitManaLabel(
+    costs: List<KeywordAbility.OptionalAdditionalCost>,
+    times: Int,
+    second: Int
+): String = listOf(times - second, second).mapIndexedNotNull { index, count ->
+    if (count > 0) "${costs[index].manaCost} ×$count" else null
+}.joinToString(" + ")
+
 /**
  * The mana half of [costs] each paid [times] times over, summed — "kicked with both" pays both
  * kickers' mana (CR 702.33b). Null when none of them has a mana half.
@@ -155,8 +171,12 @@ internal fun optionalCostDeclarations(
 internal fun optionalCostsManaPaid(
     costs: List<KeywordAbility.OptionalAdditionalCost>,
     times: Int,
+    second: Int = 0,
 ): com.wingedsheep.sdk.core.ManaCost? =
-    costs.mapNotNull { it.manaCostPaid(times) }
+    costs.mapIndexedNotNull { index, cost ->
+        val count = if (!costs.hasSplitManaCost()) times else if (index == 0) times - second else second
+        if (count > 0) cost.manaCostPaid(count) else null
+    }
         .reduceOrNull { a, b -> com.wingedsheep.sdk.core.ManaCost(a.symbols + b.symbols) }
 
 /**

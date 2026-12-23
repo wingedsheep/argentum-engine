@@ -285,16 +285,23 @@ data class ModalEffect(
      * *triggered* ability announces its modes (`TriggerProcessor`), like [mayChooseNone]; every
      * printed card with this wording is a triggered ability. Use [chooseOneAtRandom].
      */
-    val chooseAtRandom: Boolean = false
+    val chooseAtRandom: Boolean = false,
+    /** For "An opponent chooses one", the caster picks that opponent before announcing targets. */
+    val modeChooser: Player = Player.You,
 ) : Effect {
     init {
+        require(modeChooser == Player.You || (modeChooser == Player.ChosenOpponent && !chooseAtRandom))
         require(!chooseAtRandom || (chooseCount == 1 && minChooseCount == 1 && dynamicChooseCount == null)) {
             "chooseAtRandom draws exactly one mode: chooseCount and minChooseCount must be 1, with no dynamicChooseCount"
         }
     }
 
     override val description: String = buildString {
-        append(if (mayChooseNone) "You may choose " else "Choose ")
+        append(when {
+            modeChooser == Player.ChosenOpponent -> "An opponent chooses "
+            mayChooseNone -> "You may choose "
+            else -> "Choose "
+        })
         when {
             chooseAtRandom -> append("one at random")
             excludeModesChosenThisTurn -> append("one that hasn't been chosen this turn")

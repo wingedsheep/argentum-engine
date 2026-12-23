@@ -33,7 +33,6 @@ import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.AbilityActivatedThisTurnComponent
-import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -137,7 +136,6 @@ internal class ActivationValidator(
             ?: checkExileXSelection(state, action, ability, effectiveCost)
             ?: checkLoyaltyAbilityTiming(state, action, container, ability)
             ?: checkSorcerySpeedTiming(state, action, ability)
-            ?: checkAttachedCreatureSummoningSickness(state, container, effectiveCost)
             ?: checkExplicitPaymentSources(state, action)
             ?: checkAlternativePayment(state, action, ability)
             ?: checkCostPayable(state, action, cardComponent, abilityLookup, effectiveCost)
@@ -503,28 +501,6 @@ internal class ActivationValidator(
         val instantSpeedEquip = ability.isEquipAbility && castPermissionUtils.canEquipAtInstantSpeed(state, action.playerId)
         return if (!instantSpeedEquip && !turnManager.canPlaySorcerySpeed(state, action.playerId)) {
             "This ability can only be activated as a sorcery"
-        } else null
-    }
-
-    /**
-     * Check summoning sickness for TapAttachedCreature cost (before general cost check
-     * to give a specific error message). Read creature-ness and haste from projected
-     * state so a Vehicle / animated land currently being a creature is gated correctly.
-     */
-    private fun checkAttachedCreatureSummoningSickness(
-        state: GameState,
-        container: ComponentContainer,
-        effectiveCost: AbilityCost,
-    ): String? {
-        if (!effectiveCost.hasTapAttachedCreatureCost()) return null
-        val attachedId = container.get<AttachedToComponent>()?.targetId ?: return null
-        val attachedContainer = state.getEntity(attachedId)
-        return if (attachedContainer != null && state.projectedState.isCreature(attachedId) &&
-            SummoningSicknessRules.blocksTapOrUntapCost(
-                attachedId, attachedContainer, state.projectedState
-            )
-        ) {
-            "Enchanted creature has summoning sickness"
         } else null
     }
 

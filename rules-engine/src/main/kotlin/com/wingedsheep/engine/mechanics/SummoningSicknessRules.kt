@@ -24,11 +24,8 @@ import com.wingedsheep.sdk.model.EntityId
  * own check in `AttackRestrictionRules`, which reads [Keyword.HASTE] directly and never consults
  * this object, so no as-though-hasty grant can leak into attack legality.
  *
- * Callers keep their own "is this a creature / is this a land" guard — the land carve-out differs
- * between call sites (a `{T}` cost on the source itself exempts lands; a `TapAttachedCreature` cost
- * does not) and folding it in here would silently change behaviour at half the sites. This answers
- * exactly one question: *given that this permanent's `{T}`/`{Q}` cost is subject to CR 302.6, is it
- * blocked right now?*
+ * Callers determine creature status. Written costs such as "Tap enchanted creature" have no
+ * tap symbol and can tap a creature with summoning sickness.
  *
  * Every `{T}`/`{Q}` activation gate in the engine routes through here;
  * `SummoningSicknessGateEnforcementTest` fails the build if a new direct
@@ -47,8 +44,7 @@ object SummoningSicknessRules {
      *
      * **Caller invariant:** [container] must be [entityId]'s *own* container. The pair is not
      * checked — passing a mismatched one reads the sickness marker off one permanent and haste off
-     * another, and mis-gates silently. Note that the `TapAttachedCreature` sites correctly pass the
-     * *attached creature's* id and container, not the Aura's.
+     * another, and mis-gates silently.
      */
     fun blocksTapOrUntapCost(
         entityId: EntityId,

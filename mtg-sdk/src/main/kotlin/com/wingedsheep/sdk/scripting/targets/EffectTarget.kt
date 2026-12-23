@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting.targets
 
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
@@ -663,6 +664,14 @@ sealed interface EffectTarget {
     @Serializable
     data object ControllerOfDamageSource : EffectTarget {
         override val description: String = "its controller"
+    }
+
+    /** Controller at damage time, selected on resolution without targeting that player. */
+    @SerialName("LastDamageSourceController")
+    @Serializable
+    data class LastDamageSourceController(val filter: GameObjectFilter) : EffectTarget {
+        override val description: String =
+            "the controller of the last ${filter.description} that dealt noncombat damage to you this turn"
     }
 }
 

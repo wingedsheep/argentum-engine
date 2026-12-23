@@ -96,13 +96,28 @@ class ManaAbilitySideEffectExecutor(
             )
             currentState = after
             events.addAll(sideEvents)
+
+            if (tapEvents.isNotEmpty()) {
+                val (ridden, riderEvents) = runTapRiders(currentState, source.entityId, controllerId, production)
+                currentState = ridden
+                events.addAll(riderEvents)
+            }
         }
         return currentState to events
     }
 
+    private fun runTapRiders(
+        state: GameState,
+        sourceId: EntityId,
+        tapperId: EntityId,
+        production: ManaProduction?,
+    ): Pair<GameState, List<GameEvent>> = TapForManaRiders.run(
+        state, sourceId, tapperId, production, cardRegistry, zones.predicateEvaluator, effectExecutor
+    )
+
     /**
-     * Tap [sourceId] for mana and charge the life its mana ability costs ([ManaAbilityLifeCost]) —
-     * for the auto-pay paths that tap a chosen source directly. [production] is the mana the tap
+     * Tap [sourceId] for mana and charge the life its mana ability costs ([ManaAbilityLifeCost]),
+     * then run the riders other permanents add to the tap ([TapForManaRiders]) — for the auto-pay paths that tap a chosen source directly. [production] is the mana the tap
      * is credited with, when known.
      */
     fun tapForManaPayingLife(
@@ -110,7 +125,12 @@ class ManaAbilitySideEffectExecutor(
         sourceId: EntityId,
         tapperId: EntityId,
         production: ManaProduction? = null,
-    ): Pair<GameState, List<GameEvent>> = ManaAbilityLifeCost.tapForManaPayingLife(zones, state, sourceId, tapperId, production)
+    ): Pair<GameState, List<GameEvent>> {
+        val (tapped, tapEvents) = ManaAbilityLifeCost.tapForManaPayingLife(zones, state, sourceId, tapperId, production)
+        if (tapEvents.isEmpty()) return tapped to tapEvents
+        val (ridden, riderEvents) = runTapRiders(tapped, sourceId, tapperId, production)
+        return ridden to (tapEvents + riderEvents)
+    }
 
     /**
      * The [AbilityActivatedEvent] for an auto-tapped mana source, or null if [sourceId] isn't a

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers
 
+import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 import com.wingedsheep.engine.handlers.predicates.matchesFilterTree
 import com.wingedsheep.engine.event.entityId
 import com.wingedsheep.engine.mechanics.ManaValues
@@ -364,6 +365,9 @@ class PredicateEvaluator(
         when (predicate) {
             StatePredicate.IsAttacking -> snapshot.wasAttacking
             StatePredicate.IsBlocking -> snapshot.wasBlocking
+            is StatePredicate.BlockPairedWithMatchingThisTurn ->
+                if (predicate.direction == BlockDirection.BLOCKED_BY && predicate.partner == GameObjectFilter.Any)
+                    snapshot.wasBlockedThisTurn else null
             StatePredicate.IsTapped -> snapshot.wasTapped
             StatePredicate.IsUntapped -> !snapshot.wasTapped
             StatePredicate.IsModified -> snapshot.wasModified
@@ -1955,6 +1959,7 @@ class PredicateEvaluator(
         // creature you control attacks, … target creature defending player controls" names that
         // creature's defender, whether or not the source is attacking too.
         is EffectTarget.PlayerRef -> when (val player = target.player) {
+            Player.ChosenOpponent -> context.sourceId?.let { state.getEntity(it)?.chosenOpponent() }
             Player.DefendingPlayer -> TargetResolutionUtils
                 .defendingPlayerOfTriggerOrSource(state, context.triggeringEntityId, context.sourceId)
             // "…deals combat damage to a player, [that player] …" (Balefire Dragon). A self-bound
@@ -2971,6 +2976,10 @@ class PredicateEvaluator(
         projected: ProjectedState,
     ): Boolean {
         val partners = container.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()
+        if (predicate.direction == BlockDirection.BLOCKED_BY && predicate.partner == GameObjectFilter.Any) {
+            return if (projected.getProjectedValues(entityId) != null) partners?.becameBlocked == true
+            else container.get<LastKnownPermanentComponent>()?.snapshot?.wasBlockedThisTurn == true
+        }
         // "You" in the partner filter is the asking ability's controller; without a context
         // the candidate's controller stands in (no current card asks it that way).
         val asking = context ?: projected.getController(entityId)?.let { PredicateContext(controllerId = it) }

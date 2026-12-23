@@ -454,7 +454,7 @@ class ChainSpellContinuationResumer(
         sourceId: EntityId?,
         checkForMore: CheckForMore
     ): ExecutionResult {
-        val paid = payManaCostFromPool(state, controllerId, manaCost, services.cardRegistry, services.predicateEvaluator)
+        val paid = payManaCostFromPool(state, controllerId, manaCost, services.cardRegistry, services.predicateEvaluator, services.effectExecutorRegistry::execute)
         if (paid.error != null) return checkForMore(state, priorEvents)
         return presentTargetSelection(
             paid.state, priorEvents + paid.events, controllerId, effect, sourceId, checkForMore
