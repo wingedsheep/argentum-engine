@@ -36,6 +36,7 @@ class SmiteScenarioTest : ScenarioTestBase() {
                 game.declareAttackers(mapOf("Centaur Courser" to 2)).error shouldBe null
                 game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
                 game.declareBlockers(mapOf("Grizzly Bears" to listOf("Centaur Courser"))).error shouldBe null
+                game.passPriority() // the active player passes first (CR 509.2)
 
                 val courser = game.findPermanent("Centaur Courser")!!
                 val cast = game.castSpell(2, "Smite", courser)
@@ -63,6 +64,7 @@ class SmiteScenarioTest : ScenarioTestBase() {
                 game.declareAttackers(mapOf("Centaur Courser" to 2)).error shouldBe null
                 game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
                 game.declareBlockers(emptyMap()).error shouldBe null
+                game.passPriority() // the active player passes first (CR 509.2)
 
                 val courser = game.findPermanent("Centaur Courser")!!
                 val cast = game.castSpell(2, "Smite", courser)
@@ -92,6 +94,7 @@ class SmiteScenarioTest : ScenarioTestBase() {
                 game.declareAttackers(mapOf("Centaur Courser" to 2)).error shouldBe null
                 game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
                 game.declareBlockers(mapOf("Grizzly Bears" to listOf("Centaur Courser"))).error shouldBe null
+                game.passPriority() // the active player passes first (CR 509.2)
 
                 // Blow up our own blocker: the attacker is no longer being blocked by anything,
                 // but it is still a blocked creature for the rest of combat.

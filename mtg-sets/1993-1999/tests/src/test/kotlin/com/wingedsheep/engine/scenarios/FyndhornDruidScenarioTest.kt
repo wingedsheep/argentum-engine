@@ -51,6 +51,7 @@ class FyndhornDruidScenarioTest : ScenarioTestBase() {
             game.declareAttackers(mapOf("Fyndhorn Druid" to 2)).error shouldBe null
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
             game.declareBlockers(emptyMap()).error shouldBe null
+            game.passPriority() // the active player passes first (CR 509.2)
             game.castSpell(2, "Dazzling Beauty", druid).error shouldBe null
             game.resolveStack()
             game.castSpell(1, "Lightning Bolt", druid).error shouldBe null

@@ -52,6 +52,7 @@ class IronclawBuzzardiersScenarioTest : ScenarioTestBase() {
             game.declareBlockers(mapOf("Ironclaw Buzzardiers" to listOf("Llanowar Elves"))).error shouldBe null
 
             val elves = game.findPermanent("Llanowar Elves")!!
+            game.passPriority() // the active player passes first (CR 509.2)
             game.castSpell(2, "Giant Growth", elves).error shouldBe null
             game.resolveStack()
             game.state.projectedState.getPower(elves) shouldBe 4

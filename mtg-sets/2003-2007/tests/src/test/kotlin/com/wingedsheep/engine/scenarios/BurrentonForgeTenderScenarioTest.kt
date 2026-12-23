@@ -50,6 +50,7 @@ class BurrentonForgeTenderScenarioTest : FunSpec({
         d.declareAttackers(d.player1, listOf(goblin, lions), d.player2).error shouldBe null
         d.passPriorityUntil(Step.DECLARE_BLOCKERS)
         d.declareNoBlockers(d.player2).error shouldBe null
+        d.passPriority(d.player1).error shouldBe null // the active player passes first (CR 509.2)
 
         return Triple(d, tender, goblin to lions)
     }

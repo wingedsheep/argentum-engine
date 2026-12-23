@@ -251,6 +251,7 @@ class LeaOracleFidelityFixesScenarioTest : ScenarioTestBase() {
                 game.declareBlockers(mapOf("Grizzly Bears" to listOf("Gray Ogre"))).error shouldBe null
 
                 val bears = game.findPermanent("Grizzly Bears")!!
+                game.passPriority() // the active player passes first (CR 509.2)
                 val result = game.castSpell(2, "Righteousness", bears)
                 withClue("A blocking creature should be a legal target: ${result.error}") {
                     result.error shouldBe null

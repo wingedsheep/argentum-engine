@@ -39,7 +39,6 @@ class OutflankScenarioTest : ScenarioTestBase() {
                     game.declareAttackers(mapOf("Grizzly Bears" to 2)).error shouldBe null
                     game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
                     game.declareBlockers(mapOf("Craw Wurm" to listOf("Grizzly Bears"))).error shouldBe null
-                    game.passPriority() // blocking player passes; active player gets priority
                 }
 
             test("with four creatures it deals 4 damage and kills a 6/4 blocker") {

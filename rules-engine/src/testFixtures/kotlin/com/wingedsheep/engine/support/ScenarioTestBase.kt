@@ -1415,7 +1415,8 @@ abstract class ScenarioTestBase : FunSpec() {
                     if (priorityPlayer != null) {
                         // During combat declaration steps, submit empty declarations before passing
                         autoSubmitCombatDeclarationIfNeeded(priorityPlayer)
-                        execute(PassPriority(priorityPlayer))
+                        // Declaring blockers hands priority to the active player (CR 509.2).
+                        execute(PassPriority(state.priorityPlayerId ?: priorityPlayer))
                     } else {
                         // No priority player - might be in a step transition, try advancing
                         break

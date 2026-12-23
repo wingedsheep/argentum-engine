@@ -39,7 +39,6 @@ class FireAtWillScenarioTest : ScenarioTestBase() {
             game.declareAttackers(mapOf("Craw Wurm" to 2)).error shouldBe null
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
             game.declareBlockers(mapOf("Grizzly Bears" to listOf("Craw Wurm"))).error shouldBe null
-            game.passPriority() // the defender passes; the attacker gets priority in the same step
 
             withClue("Hill Giant is neither attacking nor blocking") {
                 game.execute(

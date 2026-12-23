@@ -10,6 +10,7 @@ import io.kotest.assertions.withClue
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 
 /**
  * Scenario tests for Sorrow's Path (DRK #119).
@@ -62,7 +63,6 @@ class SorrowsPathScenarioTest : ScenarioTestBase() {
                         "Wall of Wood" to listOf("Craw Wurm"),
                     )
                 ).error shouldBe null
-                game.passPriority()
 
                 game.execute(
                     ActivateAbility(
@@ -118,6 +118,7 @@ class SorrowsPathScenarioTest : ScenarioTestBase() {
                         "Scryb Sprites" to listOf("Craw Wurm"),
                     )
                 ).error shouldBe null
+                game.passPriority() // the active player passes first (CR 509.2)
 
                 val result = game.execute(
                     ActivateAbility(
@@ -132,7 +133,7 @@ class SorrowsPathScenarioTest : ScenarioTestBase() {
                 )
 
                 withClue("your own blockers are not legal targets") {
-                    result.error.shouldNotBeNull()
+                    result.error.shouldNotBeNull() shouldNotBe "You don't have priority"
                 }
                 withClue("nothing moved, and the land never tapped") {
                     game.state.getEntity(wall)?.get<BlockingComponent>()
@@ -185,9 +186,7 @@ class SorrowsPathScenarioTest : ScenarioTestBase() {
                         ?.blockedAttackerIds?.toList() shouldContainExactly listOf(wurm)
                 }
 
-                // After blockers are declared the defender holds priority, so pass it to the
-                // active player — the one holding Sorrow's Path.
-                game.passPriority()
+                // After blockers are declared the active player has priority (CR 509.2).
                 game.state.priorityPlayerId shouldBe game.player1Id
 
                 val lifeBefore = game.getLifeTotal(1)
@@ -254,7 +253,6 @@ class SorrowsPathScenarioTest : ScenarioTestBase() {
                         "Grizzly Bears" to listOf("Craw Wurm"),
                     )
                 ).error shouldBe null
-                game.passPriority()
 
                 val lifeBefore = game.getLifeTotal(1)
                 val result = game.execute(

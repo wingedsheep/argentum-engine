@@ -47,6 +47,7 @@ class FeintScenarioTest : FunSpec({
         driver.passPriorityUntil(Step.DECLARE_BLOCKERS)
         driver.declareBlockers(bob, mapOf(feintedBlocker to listOf(feinted), otherBlocker to listOf(other))).error shouldBe null
 
+        driver.passPriority(alice) // the active player passes first (CR 509.2)
         driver.giveMana(bob, Color.RED, 1)
         driver.castSpell(bob, feint, listOf(feinted)).error shouldBe null
         driver.bothPass()

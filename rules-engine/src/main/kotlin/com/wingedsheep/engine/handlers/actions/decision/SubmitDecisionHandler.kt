@@ -73,7 +73,10 @@ class SubmitDecisionHandler(
         // priority (CR 117.3c).
         val finishedInStep = result.state.turnNumber == state.turnNumber && result.state.step == state.step
         val answer = (state.continuationStack.lastOrNull() as? Suspension)?.answer
-        val finishedBlockerPiles = answer is BlockerPilesContinuation || answer is BlockerPileRestrictionChoiceContinuation
+        // Declaring blockers is a turn-based action too: its resumers hand priority to the next
+        // defender who still owes a declaration, else to the active player (CR 802.4, 509.2).
+        val declaredBlocks = answer is BlockerPilesContinuation || answer is BlockerPileRestrictionChoiceContinuation ||
+            answer is BlockTaxManaSelectionContinuation
         val finishedResolution = state.continuationStack.any { it is EndResolutionControlContinuation }
         val finishedDrawStepDraw = answer.isDrawStepDraw() || state.continuationStack.any {
             it is DrawStepTeamDrawsContinuation || it is DrawStepOtherDrawsContinuation ||
@@ -95,7 +98,7 @@ class SubmitDecisionHandler(
             answer is OpponentChosenTargetsContinuation -> answer.announcement.action.playerId
             else -> action.playerId
         }
-        val settled = if (finishedInStep && !finishedBlockerPiles) result.state.withPriority(recipient) else result.state
+        val settled = if (finishedInStep && !declaredBlocks) result.state.withPriority(recipient) else result.state
         return ExecutionResult.success(settled, events)
     }
 

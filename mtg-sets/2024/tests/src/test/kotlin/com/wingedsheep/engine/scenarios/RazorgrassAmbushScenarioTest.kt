@@ -70,7 +70,6 @@ class RazorgrassAmbushScenarioTest : ScenarioTestBase() {
                 game.declareAttackers(mapOf("Grizzly Bears" to 2)).error shouldBe null
                 game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
                 game.declareBlockers(mapOf("Hill Giant" to listOf("Grizzly Bears"))).error shouldBe null
-                game.passPriority() // blocking player passes; active player gets priority
 
                 val giant = game.findPermanent("Hill Giant")!!
                 game.castSpell(1, "Razorgrass Ambush", targetId = giant).error shouldBe null

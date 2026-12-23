@@ -49,6 +49,16 @@ class PuzzleSuiteTest : ScenarioTestBase() {
             results.filterNot { it.passed }.map { it.puzzle.id }.toSet() shouldBe KNOWN_FAILURES
         }
 
+        // The attacker acts first after blocks (CR 509.2), so its pass alone no longer reaches the
+        // damage. The live agent must get all three right; the frozen baseline misses `instants-21`.
+        test("the live profile plays its own declare-blockers window") {
+            val afterBlocks = setOf("activate-05", "instants-21", "instants-22")
+            val results = runner.runAll(PuzzleCatalog.all.filter { it.id in afterBlocks }, AiProfile.LIVE)
+            withClue(PuzzleReport.summary(AiProfile.LIVE.id, results)) {
+                results.filter { it.passed }.map { it.puzzle.id }.toSet() shouldBe afterBlocks
+            }
+        }
+
         // The arena proved it discriminates by beating a zero-weight agent 200-0. Same argument,
         // same control: if an evaluator that scores every board identically solves as many
         // positions as the real one, these are not puzzles, they are coin flips.
@@ -77,10 +87,6 @@ class PuzzleSuiteTest : ScenarioTestBase() {
          * `docs/ai/baseline-metrics.md`.
          */
         val KNOWN_FAILURES: Set<String> = setOf(
-            // A one-ply evaluator cannot see a prevention effect: the state right after Fog
-            // resolves has the same life totals as passing, so Fog is only ever "-1 card".
-            // Needs the rollout evaluator (Phase 7) to play out the damage step.
-            "instants-05",
             // `CardAdvantage.cardValue(0) = -3.0` makes emptying your hand read as a disaster, so
             // the AI holds its last land rather than playing it. sequencing-04 is the same decision
             // with one card of slack and passes.
@@ -108,14 +114,9 @@ class PuzzleSuiteTest : ScenarioTestBase() {
 
             // ── Phase 2b ──
             // A regeneration shield is bought *before* the destruction it answers, so at the moment
-            // of the activation the board is unchanged and two mana are gone — the same shape as
-            // instants-05's Fog, and the same fix. Phase 7.
+            // of the activation the board is unchanged and two mana are gone — the shape
+            // instants-05's Fog had until passing after blocks reached the damage. Phase 7.
             "respond-05",
-            // Pumping an unblocked attacker pays now for damage that lands at the combat-damage
-            // step. `evaluate1Ply` simulates to the next quiet state, which is still inside
-            // declare-blockers, so the +1/+0 shows up as `attackPotential` on a creature that is
-            // already attacking and never as life off the opponent. Phase 7.
-            "activate-05",
 
             // ── Land order ──
             // The only signal the evaluator has about which land to drop is `BoardPresence`: an
@@ -261,11 +262,15 @@ class PuzzleSuiteTest : ScenarioTestBase() {
             // `instants-20` alone; the other two need the deferral floor it widens, so it is
             // `AiProfile.PRODUCTION_CANDIDATE_NOOP` that closes all three. Listed here because
             // [AiProfile.PRODUCTION] is the frozen baseline this set describes. `instants-21` (a trick
-            // on a creature out of the fight) passes on this baseline already — it is the live
-            // profile's rollouts that cast it — and `instants-22` is its control.
+            // on a creature out of the fight) used to pass on this baseline by accident: the
+            // attacker held priority last, so its pass alone dealt the combat damage and outscored
+            // the trick. Now that it acts first after blocks (CR 509.2), pass and cast are both
+            // scored before damage and the +1/+3 is overpaid like the others. `instants-22` is its
+            // control.
             "instants-18",
             "instants-19",
             "instants-20",
+            "instants-21",
 
             // ── Hoarding a castable permanent ──
             // sequencing-02's cliff, for a spell instead of a land: casting the last card costs 4.0
