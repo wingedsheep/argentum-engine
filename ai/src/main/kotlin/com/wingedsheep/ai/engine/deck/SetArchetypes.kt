@@ -336,6 +336,22 @@ object SetArchetypes {
                     "Attack with Zebra Unicorn to gain life, then untap it with Alarum to block. Bring in larger green creatures as the ground fills up."),
             )
         ),
+        "WTH" to SetSynergies(
+            setCode = "WTH",
+            setName = "Weatherlight",
+            archetypes = listOf(
+                Archetype("Air and Ground", listOf(Color.WHITE, Color.BLUE),
+                    "Hold off ground attacks with Foriysian Brigade while Duskrider Falcon and Cloud Djinn attack overhead."),
+                Archetype("Graveyard Fuel", listOf(Color.BLUE, Color.BLACK),
+                    "Stock the graveyard for Barrow Ghoul with Buried Alive. Send Ophidian through when blockers phase out."),
+                Archetype("Death Triggers", listOf(Color.BLACK, Color.RED),
+                    "Trade creatures with Abyssal Gatekeeper and Bogardan Firefiend. Dingus Staff makes each death hurt its controller."),
+                Archetype("Land Trades", listOf(Color.RED, Color.GREEN),
+                    "Discard a land to Fallow Wurm and return it with Harvest Wurm. Finish a race with Thunderbolt."),
+                Archetype("Combat Tricks", listOf(Color.GREEN, Color.WHITE),
+                    "Limit each attacker to one blocker with Familiar Ground. Use Briar Shield and Guided Strike to win those fights."),
+            )
+        ),
         "FUT" to SetSynergies(
             setCode = "FUT",
             setName = "Future Sight",
