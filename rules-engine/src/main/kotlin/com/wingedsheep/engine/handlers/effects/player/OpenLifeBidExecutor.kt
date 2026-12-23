@@ -58,6 +58,9 @@ class OpenLifeBidExecutor(
 object OpenLifeBidLogic {
     private val decisionHandler = DecisionHandler()
 
+    /** How far past the high bid and the bidder's life total a single raise may go. */
+    private const val MAX_RAISE_SPAN = 99
+
     /** A pass skips one bidder. A full circuit back to the current high bidder ends the auction. */
     fun advance(
         state: GameState,
@@ -66,7 +69,12 @@ object OpenLifeBidLogic {
         context: EffectContext
     ): ExecutionResult {
         val bidders = auction.bidders
-        val next = bidders[(bidders.indexOf(auction.bidderToAsk) + 1) % bidders.size]
+        var index = bidders.indexOf(auction.bidderToAsk)
+        do {
+            index = (index + 1) % bidders.size
+            // A bidder who left the game mid-auction is skipped; the high bidder always ends the circuit.
+        } while (bidders[index] != auction.highBidder && bidders[index] !in state.activePlayers)
+        val next = bidders[index]
         if (next == auction.highBidder || auction.highBid == Int.MAX_VALUE) {
             return resolve(state, auction, executeEffect, context)
         }
@@ -92,15 +100,18 @@ object OpenLifeBidLogic {
      * Ask [OpenLifeBidContinuation.bidderToAsk] for the amount to top the high bid by.
      */
     fun askAmount(state: GameState, continuation: OpenLifeBidContinuation): ExecutionResult {
-        // Life loss is not a payment. A player can bid more than their life total.
+        // Life loss is not a payment, so a player can bid more than their life total. One raise is
+        // still finite: every consumer of a number decision (prompt, AI, gym) walks its range.
+        val life = state.lifeTotal(continuation.bidderToAsk)
+        val maxBid = (maxOf(continuation.highBid, life).toLong() + MAX_RAISE_SPAN).coerceAtMost(Int.MAX_VALUE.toLong())
         val decisionResult = decisionHandler.createNumberDecision(
             state = state,
             playerId = continuation.bidderToAsk,
             sourceId = continuation.sourceId,
             sourceName = continuation.sourceName,
-            prompt = "Bid more than ${continuation.highBid} life",
+            prompt = "Bid more than ${continuation.highBid} life (you have $life)",
             minValue = continuation.highBid + 1,
-            maxValue = Int.MAX_VALUE,
+            maxValue = maxBid.toInt(),
             answer = continuation.copy(stage = OpenLifeBidStage.AWAITING_BID_AMOUNT)
         )
 
@@ -116,6 +127,8 @@ object OpenLifeBidLogic {
         executeEffect: (GameState, Effect, EffectContext) -> EffectResult,
         context: EffectContext
     ): ExecutionResult {
+        // The high bidder left the game: nobody loses life or gets the award.
+        if (auction.highBidder !in state.activePlayers) return ExecutionResult.success(state)
         val winner = context.copy(controllerId = auction.highBidder, targets = auction.targets)
         val loss = LoseLifeEffect(DynamicAmount.Fixed(auction.highBid), EffectTarget.PlayerRef(Player.You))
         val award = auction.anyWinner || auction.highBidder == auction.casterId

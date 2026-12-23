@@ -524,6 +524,7 @@ fun sourceChosenColors(
 val EntitySnapshot.chosenSubtype: String?
     get() = textChoices[com.wingedsheep.sdk.scripting.ChoiceSlot.CREATURE_TYPE]
         ?: textChoices[com.wingedsheep.sdk.scripting.ChoiceSlot.PLANESWALKER_TYPE]
+        ?: textChoices[com.wingedsheep.sdk.scripting.ChoiceSlot.LAND_TYPE]
 
 /**
  * How many mutating spells have merged with [entityId] (CR 702.140c): each merge adds exactly one

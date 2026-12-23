@@ -36,7 +36,7 @@ val ForbiddenCrypt = card("Forbidden Crypt") {
         RedirectZoneChange(
             newDestination = Zone.EXILE,
             appliesTo = EventPattern.ZoneChangeEvent(
-                filter = GameObjectFilter.Any.ownedByYou(),
+                filter = GameObjectFilter.Any.nontoken().ownedByYou(),
                 to = Zone.GRAVEYARD
             )
         )

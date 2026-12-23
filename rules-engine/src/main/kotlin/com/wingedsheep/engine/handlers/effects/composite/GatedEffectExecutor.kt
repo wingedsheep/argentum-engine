@@ -105,6 +105,11 @@ class GatedEffectExecutor(
         payment?.manaCostOf?.let { reference ->
             val id = context.resolveTarget(reference, state) ?: return EffectResult.success(state)
             val card = state.getEntity(id)?.get<CardComponent>() ?: return EffectResult.success(state)
+            // An object with no mana cost has an unpayable one, not a free one (CR 118.6) — Dryad Arbor.
+            val definition = cardRegistry.getCard(card.cardDefinitionId)
+            if (definition?.hasNoManaCost == true || definition?.typeLine?.isLand == true) {
+                return effect.otherwise?.let { effectExecutor(state, it, context) } ?: EffectResult.success(state)
+            }
             val cost = card.manaCost.withXAs(0).reduceGeneric(payment.genericReduction)
             return execute(state, effect.copy(gate = Gate.MayPay(PayManaCostEffect(cost))), context)
         }

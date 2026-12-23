@@ -3,6 +3,7 @@ package com.wingedsheep.mtg.sets.definitions.mir.cards
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
@@ -10,7 +11,10 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.ActivationRestriction
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val HakimLoreweaver = card("Hakim, Loreweaver") {
     manaCost = "{3}{U}{U}"
@@ -32,8 +36,10 @@ val HakimLoreweaver = card("Hakim, Loreweaver") {
             ActivationRestriction.OnlyDuringYourTurn,
             ActivationRestriction.OnlyIfCondition(Conditions.Not(Conditions.SourceMatches(GameObjectFilter.Any.enchanted())))
         )
-        val aura = target(TargetFilter.CardInGraveyard.ownedByYou().withSubtype(Subtype.AURA))
-        effect = Effects.PutOntoBattlefieldAttachedToChosen(aura, GameObjectFilter.Permanent.sourceItself())
+        target(TargetFilter.CardInGraveyard.ownedByYou().withSubtype(Subtype.AURA))
+        effect = Effects.Pipeline {
+            move(gather(CardSource.ChosenTargets), CardDestination.ToZone(Zone.BATTLEFIELD), attachTo = EffectTarget.Self)
+        }
     }
 
     activatedAbility {

@@ -407,7 +407,11 @@ class CombatAdvisor(
 
         // An attacker cap on the defenders (a tapped Mirri, Dueling Grounds) can make the seed
         // itself illegal, and local search gives up on an illegal starting plan — trim it first.
-        val seedMap = legalizeAttackerPlan(state, playerId, seed.attackers, mandatory.toSet()).toMutableMap()
+        val seedMap = legalizeAttackerPlan(
+            state, playerId,
+            AttackRequirementRepair.withJoiningAttackers(state, seed.attackers, validAttackers, canAttack),
+            mandatory.toSet(),
+        ).toMutableMap()
 
         // ── Local search: try add/remove mutations via simulation ──
         // Only run if we're at DECLARE_ATTACKERS (simulation needs to submit DeclareAttackers).

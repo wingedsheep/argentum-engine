@@ -27,7 +27,7 @@ val CatacombDragon = card("Catacomb Dragon") {
     triggeredAbility {
         trigger = Triggers.self.becomesBlocked(GameObjectFilter.Creature.nonartifact().notSubtype(Subtype.DRAGON))
         effect = Effects.ModifyStats(
-            -(DynamicAmounts.powerOf(EffectTarget.TriggeringEntity) / 2),
+            -DynamicAmounts.nonNegative(DynamicAmounts.powerOf(EffectTarget.TriggeringEntity) / 2),
             DynamicAmounts.fixed(0),
             EffectTarget.TriggeringEntity
         )

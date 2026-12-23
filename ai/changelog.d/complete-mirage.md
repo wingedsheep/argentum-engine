@@ -1,0 +1,1 @@
+- #5353 The AI can select sacrifices by total power for Phyrexian Dreadnought, aim Early Harvest at itself, recognize Sirocco as a discard threat, send Ekundu Cyclops along with any attack, and bid in life auctions without bidding itself to death

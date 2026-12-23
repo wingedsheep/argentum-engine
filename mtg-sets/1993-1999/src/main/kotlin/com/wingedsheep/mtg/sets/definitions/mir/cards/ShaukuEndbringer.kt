@@ -40,7 +40,7 @@ val ShaukuEndbringer = card("Shauku, Endbringer") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        effect = Effects.LoseLife(3)
+        effect = Effects.LoseLife(3, EffectTarget.Controller)
     }
 
     activatedAbility {

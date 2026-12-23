@@ -1353,22 +1353,9 @@ internal class AttackPhaseManager(
         val validAttackers = getValidAttackers(state, attackingPlayer)
 
         for (attackerId in validAttackers) {
-            if (!mustAttackThisCombat(state, attackerId)) {
-                // Conditional requirements only bind once this creature's controller actually
-                // declares an attacker. In particular they never preselect an attacker in the UI.
-                val projected = state.projectedState
-                if (attackerId in attackers ||
-                    !projected.hasKeyword(attackerId, com.wingedsheep.sdk.core.AbilityFlag.MUST_ATTACK_WITH_OTHERS) ||
-                    attackers.keys.none { projected.getController(it) == projected.getController(attackerId) }
-                ) continue
-                val together = attackers.keys + attackerId
-                if (LoneAttackers.of(state, together, cardRegistry, projected).isNotEmpty()) continue
-                val able = CombatDefenders.attackTargets(state, projected, attackingPlayer).any { defender ->
-                    attacksFreely(state, projected, attackingPlayer, attackerId, defender) &&
-                        validateAttackerCountLimits(state, projected, attackers + (attackerId to defender)) == null
-                }
-                if (!able) continue
-            }
+            if (!mustAttackThisCombat(state, attackerId) &&
+                requiredToJoinAttack(state, attackingPlayer, attackerId, attackers) == null
+            ) continue
 
             if (attackerId !in attackers.keys && attackerId !in excused) {
                 val cardName = state.getEntity(attackerId)?.get<CardComponent>()?.name ?: "Creature"
@@ -1377,6 +1364,29 @@ internal class AttackPhaseManager(
         }
 
         return null
+    }
+
+    /**
+     * "If a creature you control attacks, this creature also attacks if able" (Ekundu Cyclops): the
+     * defender [attackerId] could freely attack beside [attackers], or null when it isn't required
+     * to join them. The requirement binds only once its controller declares some other attacker.
+     */
+    private fun requiredToJoinAttack(
+        state: GameState,
+        attackingPlayer: EntityId,
+        attackerId: EntityId,
+        attackers: Map<EntityId, EntityId>,
+    ): EntityId? {
+        val projected = state.projectedState
+        if (attackerId in attackers ||
+            !projected.hasKeyword(attackerId, com.wingedsheep.sdk.core.AbilityFlag.MUST_ATTACK_WITH_OTHERS) ||
+            attackers.keys.none { projected.getController(it) == projected.getController(attackerId) } ||
+            LoneAttackers.of(state, attackers.keys + attackerId, cardRegistry, projected).isNotEmpty()
+        ) return null
+        return CombatDefenders.attackTargets(state, projected, attackingPlayer).firstOrNull { defender ->
+            attacksFreely(state, projected, attackingPlayer, attackerId, defender) &&
+                validateAttackerCountLimits(state, projected, attackers + (attackerId to defender)) == null
+        }
     }
 
     /**
@@ -1408,7 +1418,28 @@ internal class AttackPhaseManager(
     fun getMandatoryAttackers(state: GameState, attackingPlayer: EntityId): List<EntityId> {
         val required = requiredAttackers(state, attackingPlayer)
         if (required.isEmpty()) return emptyList()
-        return LoneAttackers.mandatory(required, LoneAttackers.of(state, required.keys, cardRegistry).toSet())
+        val mandatory = LoneAttackers.mandatory(required, LoneAttackers.of(state, required.keys, cardRegistry).toSet())
+        return mandatory + joiningMandatory(state, attackingPlayer, mandatory)
+    }
+
+    /** The creatures [mandatory] attackers drag along with them ([requiredToJoinAttack]). */
+    private fun joiningMandatory(
+        state: GameState,
+        attackingPlayer: EntityId,
+        mandatory: List<EntityId>,
+    ): List<EntityId> {
+        val projected = state.projectedState
+        val candidates = getValidAttackers(state, attackingPlayer).filter {
+            it !in mandatory && projected.hasKeyword(it, com.wingedsheep.sdk.core.AbilityFlag.MUST_ATTACK_WITH_OTHERS)
+        }
+        if (candidates.isEmpty()) return emptyList()
+        val defenders = CombatDefenders.attackTargets(state, projected, attackingPlayer)
+        val declared = mandatory.mapNotNull { attacker ->
+            defenders.firstOrNull { attacksFreely(state, projected, attackingPlayer, attacker, it) }?.let { attacker to it }
+        }.toMap(linkedMapOf())
+        return candidates.filter { candidate ->
+            requiredToJoinAttack(state, attackingPlayer, candidate, declared)?.also { declared[candidate] = it } != null
+        }
     }
 
     /**

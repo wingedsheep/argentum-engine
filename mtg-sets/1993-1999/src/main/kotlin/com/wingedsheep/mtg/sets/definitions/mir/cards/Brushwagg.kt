@@ -4,7 +4,6 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -23,7 +22,7 @@ val Brushwagg = card("Brushwagg") {
     oracleText = "Whenever this creature blocks or becomes blocked, it gets -2/+2 until end of turn."
 
     triggeredAbility {
-        trigger = Triggers.self.blocksOrBecomesBlocked(GameObjectFilter.Creature)
+        trigger = Triggers.self.blocksOrBecomesBlocked()
         effect = Effects.ModifyStats(-2, 2, EffectTarget.Self)
     }
 

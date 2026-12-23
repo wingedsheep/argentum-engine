@@ -3201,14 +3201,14 @@ object Effects {
         expiry: com.wingedsheep.sdk.scripting.effects.ManaExpiry = com.wingedsheep.sdk.scripting.effects.ManaExpiry.END_OF_TURN,
     ): Effect = AddColorlessManaEffect(DynamicAmount.Fixed(amount), restriction, riders, expiry)
 
-    /**
-     * Pay a mana cost at resolution — the payment inside a gate or a reflexive trigger ("you may
-     * pay {U}. When you do, …"). The cost-position spelling is `Costs.Mana` / `Costs.pay.Mana`.
-     */
     /** A payment for [MayPay] based on the object's actual mana cost, preserving colored symbols. */
     fun PayManaCostOf(target: EffectTarget, genericReduction: Int = 0): Effect =
         PayManaCostEffect(ManaCost.ZERO, manaCostOf = target, genericReduction = genericReduction)
 
+    /**
+     * Pay a mana cost at resolution — the payment inside a gate or a reflexive trigger ("you may
+     * pay {U}. When you do, …"). The cost-position spelling is `Costs.Mana` / `Costs.pay.Mana`.
+     */
     fun PayMana(cost: String): Effect = PayManaCostEffect(ManaCost.parse(cost))
 
     /**

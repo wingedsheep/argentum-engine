@@ -173,6 +173,9 @@ class DecisionResponder(
                 else -> {}
             }
         }
+        if (decision is YesNoDecision && LifeAuction.mustPass(state, decision)) {
+            return YesNoResponse(decision.id, choice = false)
+        }
         // Try card-specific advisor first
         val sourceName = decision.context.sourceName
         if (sourceName != null) {
@@ -203,7 +206,7 @@ class DecisionResponder(
             is BatchYesNoDecision -> respondBatchYesNo(state, decision, playerId)
             is ChooseModeDecision -> respondModes(state, decision, playerId)
             is ChooseColorDecision -> respondColor(state, decision, playerId)
-            is ChooseNumberDecision -> respondNumber(state, decision, playerId)
+            is ChooseNumberDecision -> respondNumber(state, LifeAuction.survivableBids(state, decision), playerId)
             is DistributeDecision -> respondDistribute(state, decision, playerId)
             is OrderObjectsDecision -> respondOrder(state, decision, playerId)
             // The AI never turns automatic ordering off; answering for a seat that did (a timeout)

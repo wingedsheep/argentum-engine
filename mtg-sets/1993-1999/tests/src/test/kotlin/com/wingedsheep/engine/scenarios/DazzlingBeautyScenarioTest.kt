@@ -34,4 +34,25 @@ class DazzlingBeautyScenarioTest : FunSpec({
         d.bothPass()
         d.getHandSize(b) shouldBe cards + 1
     }
+
+    test("blocking one member of a band blocks the whole band") {
+        val d = GameTestDriver()
+        d.registerCards(TestCards.all)
+        d.initMirrorMatch(Deck.of("Mountain" to 40))
+        val a = d.player1
+        val b = d.player2
+        val band = listOf("Benalish Hero", "Hill Giant").map { d.putCreatureOnBattlefield(a, it) }
+        band.forEach { d.removeSummoningSickness(it) }
+        d.passPriorityUntil(Step.DECLARE_ATTACKERS)
+        d.declareAttackingBand(a, band, b).error shouldBe null
+        d.bothPass()
+        d.declareBlockers(b, emptyMap())
+        d.passPriority(a)
+        val spell = d.putCardInHand(b, "Dazzling Beauty")
+        d.giveMana(b, Color.WHITE, 3)
+        d.castSpell(b, spell, listOf(band.first())).outcome shouldBe Outcome.Done
+        d.bothPass()
+        d.passPriorityUntil(Step.POSTCOMBAT_MAIN)
+        d.getLifeTotal(b) shouldBe 20
+    }
 })

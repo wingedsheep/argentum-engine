@@ -8,8 +8,9 @@ import com.wingedsheep.sdk.dsl.times
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
-import com.wingedsheep.sdk.scripting.effects.Mode
+import com.wingedsheep.sdk.scripting.effects.EffectChoice
 import com.wingedsheep.sdk.scripting.effects.MoveType
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val ReignOfTerror = card("Reign of Terror") {
     manaCost = "{3}{B}{B}"
@@ -26,15 +27,14 @@ val ReignOfTerror = card("Reign of Terror") {
                 moveType = MoveType.Destroy, noRegenerate = true
             )
             val died = filter(destroyed, GameObjectFilter.Any.currentlyIn(Zone.GRAVEYARD))
-            run(Effects.LoseLife(died.count * 2))
+            run(Effects.LoseLife(died.count * 2, EffectTarget.Controller))
         }
 
-        effect = Effects.Modal(
-            modes = listOf(
-                Mode.noTarget(destroyColor(Color.GREEN), "Destroy all green creatures"),
-                Mode.noTarget(destroyColor(Color.WHITE), "Destroy all white creatures")
-            ),
-            countsAsModalSpell = false
+        effect = Effects.ChooseAction(
+            listOf(
+                EffectChoice("Destroy all green creatures", destroyColor(Color.GREEN)),
+                EffectChoice("Destroy all white creatures", destroyColor(Color.WHITE))
+            )
         )
     }
 

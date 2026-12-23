@@ -64,5 +64,30 @@ class HallOfGemstoneScenarioTest : ScenarioTestBase() {
             pool.green shouldBe 1
             pool.red shouldBe 0
         }
+
+        test("mana of each color among permanents becomes that much of the chosen color") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Hall of Gemstone")
+                .withCardOnBattlefield(2, "Tarnation Vista")
+                .withCardOnBattlefield(2, "Savannah Lions")
+                .withCardOnBattlefield(2, "Hill Giant")
+                .withLandsOnBattlefield(2, "Mountain", 1)
+                .withCardInLibrary(2, "Island")
+                .build()
+            game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
+            game.resolveStack()
+            val choice = game.getPendingDecision() as ChooseColorDecision
+            game.submitDecision(ColorChosenResponse(choice.id, Color.GREEN)).error shouldBe null
+            game.passUntilPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+            game.execute(ActivateAbility(
+                game.player2Id,
+                game.findPermanent("Tarnation Vista")!!,
+                cardRegistry.getCard("Tarnation Vista")!!.script.activatedAbilities.last().id
+            )).error shouldBe null
+            val pool = game.state.getEntity(game.player2Id)!!.get<ManaPoolComponent>()!!
+            pool.green shouldBe 2
+            pool.white shouldBe 0
+            pool.red shouldBe 0
+        }
     }
 }

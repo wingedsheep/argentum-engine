@@ -811,7 +811,7 @@ object DamageUtils {
         return keyword.name in lastKnown.snapshot.keywords && sourceId !in state.getBattlefield()
     }
 
-    /** The damage object's controller, using its frozen characteristics after departure. */
+    /** Who [shield] sends the damage to: its fixed recipient, or the source's controller as the damage is dealt. */
     internal fun redirectRecipient(
         state: GameState,
         shield: SerializableModification.RedirectNextDamage,
@@ -822,6 +822,7 @@ object DamageUtils {
         return damageSourceController(state, state.projectedState, source.entityId, sourceSnapshot) ?: shield.redirectToId
     }
 
+    /** The damage object's controller, using its frozen characteristics after departure. */
     internal fun damageSourceController(
         state: GameState, projected: ProjectedState, sourceId: EntityId,
         sourceSnapshot: EntitySnapshot? = null
@@ -3056,8 +3057,8 @@ object DamageUtils {
 
         var modifiedAmount = amount
         forEachLifeLossReplacement<ModifyLifeLoss>(state, losingPlayerId, predicateEvaluator, { it.restrictions }) { effect ->
-            modifiedAmount = (modifiedAmount * effect.multiplier) + effect.modifier
-            if (modifiedAmount < 0) modifiedAmount = 0
+            modifiedAmount = (modifiedAmount.toLong() * effect.multiplier + effect.modifier)
+                .coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
         }
         return modifiedAmount
     }

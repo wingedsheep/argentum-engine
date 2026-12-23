@@ -5,6 +5,7 @@ import com.wingedsheep.ai.engine.TargetSelection
 import com.wingedsheep.ai.engine.TrivialDecisions
 import com.wingedsheep.ai.engine.powerPayment
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
+import com.wingedsheep.ai.engine.LifeAuction
 import com.wingedsheep.ai.engine.knowledge.IntentCatalog
 import com.wingedsheep.engine.core.AssignDamageDecision
 import com.wingedsheep.engine.core.BatchYesNoDecision
@@ -139,7 +140,7 @@ class FastDecisionResponder(private val intents: IntentCatalog = IntentCatalog.N
             )
 
             // "You may" is on the card because doing it is usually good.
-            is YesNoDecision -> YesNoResponse(decision.id, choice = decision.yesAvailable)
+            is YesNoDecision -> YesNoResponse(decision.id, choice = decision.yesAvailable && !LifeAuction.mustPass(state, decision))
             is BatchYesNoDecision -> BatchYesNoResponse(decision.id, choice = true, applyToAll = true)
 
             is ChooseModeDecision -> {

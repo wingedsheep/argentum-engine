@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.EffectChoice
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val EtherWell = card("Ether Well") {
@@ -19,7 +20,12 @@ val EtherWell = card("Ether Well") {
         val creature = target(TargetFilter.Creature)
         effect = Effects.If(
             Conditions.TargetMatchesFilter(GameObjectFilter.Creature.withColor(Color.RED), creature),
-            Effects.PutOnTopOrBottomOfLibrary(creature),
+            Effects.ChooseAction(
+                listOf(
+                    EffectChoice("Put it on top of its owner's library", Effects.PutOnTopOfLibrary(creature)),
+                    EffectChoice("Put it on the bottom of its owner's library", Effects.PutOnBottomOfLibrary(creature))
+                )
+            ),
             Effects.PutOnTopOfLibrary(creature)
         )
     }

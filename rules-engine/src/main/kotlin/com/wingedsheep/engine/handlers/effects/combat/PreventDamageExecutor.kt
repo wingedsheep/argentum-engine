@@ -422,6 +422,15 @@ class PreventDamageExecutor(
                     "PreventDamageEffect with a Chosen source supports CombatOnly only as a FromTarget, prevent-all shield"
                 )
             }
+            // Only the whole-next-instance shield covers a recipient group (Shadowbane).
+            if ((effect.recipientGroup != null || effect.recipientGroupIncludesController) &&
+                (!effect.nextInstanceOnly || effect.amount != null || effect.halvePreventedDamage || effect.onPrevented != null)
+            ) {
+                return EffectResult.error(
+                    state,
+                    "PreventDamageEffect with a Chosen source supports a recipient group only as a plain next-instance shield"
+                )
+            }
             val targetId = if (silenceChosenSource) {
                 controllerId
             } else {

@@ -2218,11 +2218,7 @@
                 "id": "Brushwagg:1",
                 "trigger": {
                     "type": "BlocksOrBecomesBlockedByEvent",
-                    "partnerFilter": {
-                        "cardPredicates": [
-                            "IsCreature"
-                        ]
-                    }
+                    "oncePerCombat": true
                 },
                 "effect": {
                     "type": "ModifyStats",
@@ -2670,17 +2666,24 @@
                     "powerModifier": {
                         "type": "Multiply",
                         "amount": {
-                            "type": "Divide",
-                            "numerator": {
-                                "type": "EntityProperty",
-                                "entity": "TriggeringEntity",
-                                "numericProperty": "Power"
-                            },
-                            "denominator": {
+                            "type": "Max",
+                            "left": {
                                 "type": "Fixed",
-                                "amount": 2
+                                "amount": 0
                             },
-                            "roundUp": false
+                            "right": {
+                                "type": "Divide",
+                                "numerator": {
+                                    "type": "EntityProperty",
+                                    "entity": "TriggeringEntity",
+                                    "numericProperty": "Power"
+                                },
+                                "denominator": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                },
+                                "roundUp": false
+                            }
                         },
                         "multiplier": -1
                     },
@@ -5742,11 +5745,33 @@
                 }
             },
             "then": {
-                "type": "PutOnLibraryPositionOfChoice",
-                "target": {
-                    "type": "BoundVariable",
-                    "name": "t0"
-                }
+                "type": "ChooseAction",
+                "choices": [
+                    {
+                        "label": "Put it on top of its owner's library",
+                        "effect": {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Library",
+                            "placement": "Top"
+                        }
+                    },
+                    {
+                        "label": "Put it on the bottom of its owner's library",
+                        "effect": {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Library",
+                            "placement": "Bottom"
+                        }
+                    }
+                ]
             },
             "otherwise": {
                 "type": "MoveToZone",
@@ -6722,7 +6747,7 @@
                 "newDestination": "Exile",
                 "appliesTo": {
                     "type": "ZoneChangeEvent",
-                    "filter": "own:you",
+                    "filter": "nontoken own:you",
                     "to": "Graveyard"
                 }
             }
@@ -7740,19 +7765,23 @@
                     }
                 },
                 "effect": {
-                    "type": "PutOntoBattlefieldAttachedToChosen",
-                    "target": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    },
-                    "hostFilter": {
-                        "cardPredicates": [
-                            "IsPermanent"
-                        ],
-                        "statePredicates": [
-                            "IsSource"
-                        ]
-                    }
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "ChosenTargets",
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "gathered0",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            },
+                            "attachTo": "Self"
+                        }
+                    ]
                 },
                 "targetRequirements": [
                     {
@@ -13708,9 +13737,10 @@
     "oracleText": "Destroy all green creatures or all white creatures. They can't be regenerated. You lose 2 life for each creature that died this way.",
     "script": {
         "spellEffect": {
-            "type": "Modal",
-            "modes": [
+            "type": "ChooseAction",
+            "choices": [
                 {
+                    "label": "Destroy all green creatures",
                     "effect": {
                         "type": "Composite",
                         "effects": [
@@ -13757,13 +13787,14 @@
                                         "variableName": "matching2_count"
                                     },
                                     "multiplier": 2
-                                }
+                                },
+                                "target": "Controller"
                             }
                         ]
-                    },
-                    "description": "Destroy all green creatures"
+                    }
                 },
                 {
+                    "label": "Destroy all white creatures",
                     "effect": {
                         "type": "Composite",
                         "effects": [
@@ -13810,14 +13841,13 @@
                                         "variableName": "matching2_count"
                                     },
                                     "multiplier": 2
-                                }
+                                },
+                                "target": "Controller"
                             }
                         ]
-                    },
-                    "description": "Destroy all white creatures"
+                    }
                 }
-            ],
-            "countsAsModalSpell": false
+            ]
         }
     },
     "metadata": {
@@ -14297,7 +14327,7 @@
                         "type": "PayAtom",
                         "atom": {
                             "type": "AtomSacrifice",
-                            "filter": "creature"
+                            "filter": "permanent Pegasus"
                         }
                     },
                     "suffer": "SacrificeSelf"
@@ -15540,7 +15570,8 @@
                     "amount": {
                         "type": "Fixed",
                         "amount": 3
-                    }
+                    },
+                    "target": "Controller"
                 }
             }
         ],

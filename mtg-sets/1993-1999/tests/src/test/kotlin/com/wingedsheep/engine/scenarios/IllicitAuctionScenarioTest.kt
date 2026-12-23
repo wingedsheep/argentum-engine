@@ -53,4 +53,18 @@ class IllicitAuctionScenarioTest : FunSpec({
         d.getLifeTotal(c) shouldBe 15
         d.getLifeTotal(a) shouldBe 20
     }
+
+    test("a bidder who concedes mid-auction is skipped") {
+        val (d, creature) = auction(3)
+        val (a, b, c) = d.state.turnOrder
+        d.submitYesNo(b, false)
+        d.submitYesNo(c, true)
+        d.concede(b)
+        val bid = d.pendingDecision as ChooseNumberDecision
+        d.submitDecision(c, NumberChosenResponse(bid.id, 2))
+        (d.pendingDecision as YesNoDecision).playerId shouldBe a
+        d.submitYesNo(a, false)
+        d.pendingDecision shouldBe null
+        d.getLifeTotal(c) shouldBe 18
+    }
 })
