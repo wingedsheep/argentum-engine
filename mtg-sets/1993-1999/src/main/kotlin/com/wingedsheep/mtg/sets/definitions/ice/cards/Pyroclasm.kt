@@ -22,6 +22,8 @@ val Pyroclasm = card("Pyroclasm") {
     manaCost = "{1}{R}"
     colorIdentity = "R"
     typeLine = "Sorcery"
+    oracleText = "Pyroclasm deals 2 damage to each creature."
+
     spell {
         effect = Effects.ForEachInGroup(GroupFilter(GameObjectFilter.Creature), Effects.DealDamage(2, EffectTarget.IterationEntity))
     }

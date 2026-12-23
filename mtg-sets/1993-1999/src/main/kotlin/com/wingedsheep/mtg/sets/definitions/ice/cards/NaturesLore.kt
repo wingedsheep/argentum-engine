@@ -22,6 +22,8 @@ val NaturesLore = card("Nature's Lore") {
     manaCost = "{1}{G}"
     colorIdentity = "G"
     typeLine = "Sorcery"
+    oracleText = "Search your library for a Forest card, put that card onto the battlefield, then shuffle."
+
     spell {
         effect = Patterns.Library.searchLibrary(
             filter = GameObjectFilter.Land.withSubtype(Subtype.FOREST),

@@ -24,7 +24,7 @@ val BalduvianBarbarians = card("Balduvian Barbarians") {
         rarity = Rarity.COMMON
         collectorNumber = "172"
         artist = "Mark Poole"
-        flavorText = "\"Barbarian raids were a concern to those living in the northwest provinces, but the Skyknights never dealt with the problem in a systematic way. They thought of the Balduvians as an 'amusing model' of their forebears' culture.\"\n—Kjeldor: Ice Civilization"
+        flavorText = "\"Barbarian raids were a concern to those living in the northwest provinces, but the Skyknights never dealt with the problem in a systematic way. They thought of the Balduvians as an 'amusing model' of their forebears' culture.\"\n—*Kjeldor: Ice Civilization*"
         imageUri = "https://cards.scryfall.io/normal/front/e/f/efeabe8e-8107-4d19-8a43-362aa79cdd92.jpg"
     }
 }

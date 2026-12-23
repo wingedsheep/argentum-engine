@@ -6530,6 +6530,46 @@
                                 "type": "BoundVariable",
                                 "name": "t0"
                             }
+                        },
+                        {
+                            "type": "RemoveKeyword",
+                            "keyword": "SNOW_PLAINSWALK",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "RemoveKeyword",
+                            "keyword": "SNOW_ISLANDWALK",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "RemoveKeyword",
+                            "keyword": "SNOW_SWAMPWALK",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "RemoveKeyword",
+                            "keyword": "SNOW_MOUNTAINWALK",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "RemoveKeyword",
+                            "keyword": "SNOW_FORESTWALK",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
                         }
                     ],
                     "descriptionOverride": "Target creature loses all landwalk abilities until end of turn."

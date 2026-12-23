@@ -34,6 +34,14 @@ describe('reachableUnderX', () => {
 })
 
 describe('announcedX / describeWithX', () => {
+  it('reads the X announced by a pay-X-life cost for targeting and division', () => {
+    const cast = {
+      type: 'CastSpell', playerId: 'p1', cardId: 'c', additionalCostPayment: { payXLifeAmount: 4 },
+    } as unknown as GameAction
+    expect(announcedX(cast)).toBe(4)
+  })
+
+
   it('reads the cast X and writes it into an X-sized prompt', () => {
     const cast = { type: 'CastSpell', playerId: 'p1', cardId: 'c', xValue: 2 } as unknown as GameAction
     expect(announcedX(cast)).toBe(2)

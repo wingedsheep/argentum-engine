@@ -202,6 +202,24 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Enemy-colour pairs', inPlay: 'Gold commons like Marsh Goblins and Scarwood Goblins reward unusual pairs such as black-red and red-green.' },
     ],
   },
+  ICE: {
+    tagline: 'How many turns can you afford to keep your best creature?',
+    setting: 'Glaciers cover Dominaria. Kjeldoran knights, Balduvian raiders and the elves of Fyndhorn struggle to survive the long winter.',
+    gameplay: 'Cumulative upkeep makes powerful creatures like Illusionary Forces expensive to keep. Incinerate and Swords to Plowshares punish a player who sinks too much mana into one threat.',
+    tips: [
+      'A creature with cumulative upkeep costs more each turn. Let it go when you have a better use for your mana.',
+      'Snow basics are absent from these packs. Arcum’s Weathervane can turn a basic land into a snow land for Sunstone.',
+      'Block with a banding creature alongside a larger creature to decide where the attacking creature deals its damage.',
+    ],
+    tryIf: 'combat tricks, rising upkeep costs and powerful removal',
+    power: 3, speed: 2, complexity: 5,
+    themes: ['bigThings', 'flyers', 'aggro'],
+    mechanics: [
+      { name: 'Cumulative upkeep', inPlay: 'Add an age counter each upkeep. Pay once per age counter or sacrifice the permanent.' },
+      { name: 'Snow', inPlay: 'Some spells and abilities care whether a land has the snow supertype.' },
+      { name: 'Slow draws', inPlay: 'Cards like Flare draw a card at the beginning of the next turn’s upkeep.' },
+    ],
+  },
   ALL: {
     tagline: 'An opponent with no untapped lands can still spoil your best attack.',
     setting: 'As the glaciers recede, the people of Kjeldor and Balduvia confront a common enemy in the necromancer Lim-Dûl.',

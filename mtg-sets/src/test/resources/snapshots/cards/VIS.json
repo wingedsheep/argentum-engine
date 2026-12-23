@@ -1124,7 +1124,8 @@
                                             "type": "CounterCount",
                                             "counterType": "AGE"
                                         }
-                                    }
+                                    },
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
@@ -2222,7 +2223,8 @@
                                             "type": "CounterCount",
                                             "counterType": "AGE"
                                         }
-                                    }
+                                    },
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
@@ -3190,7 +3192,8 @@
                                             "counterType": "AGE"
                                         }
                                     },
-                                    "costPerUnit": "{U}{R}"
+                                    "costPerUnit": "{U}{R}",
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
@@ -4215,7 +4218,8 @@
                                             "counterType": "AGE"
                                         }
                                     },
-                                    "costPerUnit": "{R}"
+                                    "costPerUnit": "{R}",
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
@@ -4888,7 +4892,8 @@
                                             "type": "CounterCount",
                                             "counterType": "AGE"
                                         }
-                                    }
+                                    },
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {

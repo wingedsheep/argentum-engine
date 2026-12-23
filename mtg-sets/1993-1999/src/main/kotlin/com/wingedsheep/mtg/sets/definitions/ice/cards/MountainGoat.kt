@@ -22,6 +22,8 @@ val MountainGoat = card("Mountain Goat") {
     typeLine = "Creature — Goat"
     power = 1
     toughness = 1
+    oracleText = "Mountainwalk (This creature can't be blocked as long as defending player controls a Mountain.)"
+
     keywords(Keyword.MOUNTAINWALK)
     metadata {
         rarity = Rarity.COMMON

@@ -9,6 +9,7 @@
 import type { SliceCreator, ActionPipelineState, PhaseResult } from '../types'
 import type { ActivateAbilityAction, CastSpellAction, EntityId, GameAction, LegalActionInfo } from '@/types'
 import { computePhases, mergeResult, enterPhase, dropXCountPickerAtZero } from './pipelinePhases'
+import { announcedX } from './xTargetCount'
 import type { PipelineStoreMethods } from './pipelinePhases'
 import {
   parseManaCost as parseManaCostUtil,
@@ -287,8 +288,7 @@ export const createPipelineSlice: SliceCreator<PipelineSlice> = (set, get) => ({
     // A total that reads the announced X — a spell's mana-paid {X} (Shatterskull Smashing) or an
     // activation's X cost (Huatli, Warrior Poet's −X) — is priced by the server per X; look up the
     // X the xSelection phase already put on the action.
-    const chosenX =
-      mergedAction.type === 'CastSpell' || mergedAction.type === 'ActivateAbility' ? mergedAction.xValue : undefined
+    const chosenX = announcedX(mergedAction)
     const totalToDivide = actionInfo.totalDamageByX
       ? actionInfo.totalDamageByX[chosenX ?? 0]
       : actionInfo.totalDamageToDistribute
