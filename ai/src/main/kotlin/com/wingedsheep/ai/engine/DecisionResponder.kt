@@ -206,7 +206,7 @@ class DecisionResponder(
             is BatchYesNoDecision -> respondBatchYesNo(state, decision, playerId)
             is ChooseModeDecision -> respondModes(state, decision, playerId)
             is ChooseColorDecision -> respondColor(state, decision, playerId)
-            is ChooseNumberDecision -> respondNumber(state, LifeAuction.survivableBids(state, decision), playerId)
+            is ChooseNumberDecision -> respondNumber(state, decision, playerId)
             is DistributeDecision -> respondDistribute(state, decision, playerId)
             is OrderObjectsDecision -> respondOrder(state, decision, playerId)
             // The AI never turns automatic ordering off; answering for a seat that did (a timeout)
@@ -1359,16 +1359,18 @@ class DecisionResponder(
         decision: ChooseNumberDecision,
         playerId: EntityId
     ): DecisionResponse {
-        val range = decision.maxValue - decision.minValue
+        val min = decision.practicalRange.first
+        val max = decision.practicalRange.last
+        val range = max - min
         val candidates = when {
-            range <= 10 -> (decision.minValue..decision.maxValue).toList()
-            range <= 50 -> (decision.minValue..decision.maxValue step (range / 10).coerceAtLeast(1)).toList() +
-                listOf(decision.maxValue)
+            range <= 10 -> (min..max).toList()
+            range <= 50 -> (min..max step (range / 10).coerceAtLeast(1)).toList() +
+                listOf(max)
             // "Any number" (Volcano Hellion's "an amount of damage of your choice to you and target
             // creature"): the bounds alone are 0 and a lethal amount, so the small amounts that do
             // the work — exactly enough to kill the target — are tried one by one too.
-            else -> (decision.minValue..decision.minValue + SMALL_NUMBER_SPAN).toList() +
-                listOf(decision.maxValue, decision.minValue + range / 2)
+            else -> (min..min + SMALL_NUMBER_SPAN).toList() +
+                listOf(max, min + range / 2)
         }
 
         val best = candidates.maxByOrNull { n ->

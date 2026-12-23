@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ChooseNumberDecision
+import com.wingedsheep.engine.core.GameLimits
 import com.wingedsheep.engine.core.NumberChosenResponse
 import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.core.YesNoDecision
@@ -44,7 +45,6 @@ class IllicitAuctionScenarioTest : FunSpec({
         d.submitYesNo(c, true)
         val bid = d.pendingDecision as ChooseNumberDecision
         bid.minValue shouldBe 1
-        (bid.maxValue > 20) shouldBe true
         d.submitDecision(c, NumberChosenResponse(bid.id, 5))
         d.submitYesNo(a, false)
         (d.pendingDecision as YesNoDecision).playerId shouldBe b
@@ -66,5 +66,20 @@ class IllicitAuctionScenarioTest : FunSpec({
         d.submitYesNo(a, false)
         d.pendingDecision shouldBe null
         d.getLifeTotal(c) shouldBe 18
+    }
+
+    test("any number is a legal bid, and a doubled billion-life loss doesn't overflow") {
+        val (d, _) = auction(2)
+        val (a, b) = d.state.turnOrder
+        // Doubles life an opponent loses during its controller's turn.
+        d.putCreatureOnBattlefield(a, "Bloodletter of Aclazotz")
+        d.submitYesNo(b, true)
+        val bid = d.pendingDecision as ChooseNumberDecision
+        bid.maxValue shouldBe GameLimits.MAX_QUANTITY
+        bid.practicalRange shouldBe 1..19
+        d.submitDecision(b, NumberChosenResponse(bid.id, GameLimits.MAX_QUANTITY))
+        d.pendingDecision shouldBe null
+        d.getLifeTotal(b) shouldBe 20 - GameLimits.MAX_QUANTITY
+        d.state.winnerId shouldBe a
     }
 })

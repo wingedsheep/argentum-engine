@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.damage
 
+import com.wingedsheep.engine.core.GameLimits
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.handlers.CapturedObjectBinding
 import com.wingedsheep.engine.core.*
@@ -457,7 +458,7 @@ object DamageReplacementChain {
                 if (effect.restrictions.any { !evaluator.conditions.evaluate(viewState, it, context) }) continue
                 val key = "${entry.identity}:$index"
                 when (effect) {
-                    is DoubleDamage -> amount(key, "$hostName — ${if (effect.multiplier == 2) "double" else "multiply"} damage (${d.amount * effect.multiplier})", host, d.amount * effect.multiplier, if (pattern.amount == com.wingedsheep.sdk.scripting.events.AmountFilter.Any) "multiply" else null)
+                    is DoubleDamage -> amount(key, "$hostName — ${if (effect.multiplier == 2) "double" else "multiply"} damage (${GameLimits.mulClamped(d.amount, effect.multiplier)})", host, GameLimits.mulClamped(d.amount, effect.multiplier), if (pattern.amount == com.wingedsheep.sdk.scripting.events.AmountFilter.Any) "multiply" else null)
                     is HalveDamage -> amount(key, "$hostName — halve damage (${d.amount / 2})", host, d.amount / 2)
                     is ModifyDamageAmount -> {
                         val bonus = effect.dynamicModifier?.let { evaluator.amounts.evaluate(viewState, it, context, projected) } ?: effect.modifier

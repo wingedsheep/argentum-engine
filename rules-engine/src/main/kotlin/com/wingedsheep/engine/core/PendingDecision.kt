@@ -579,6 +579,11 @@ data class ChooseColorDecision(
 
 /**
  * Player must choose a number (e.g., X value, divide damage).
+ *
+ * @property maxValue The largest legal answer; [GameLimits.MAX_QUANTITY] for "any number".
+ * @property practicalMax The largest answer worth considering when the legal range is unbounded in
+ *   practice, or null when the whole range is. It never restricts what a player may answer: it is
+ *   for whatever has to walk the range ([practicalRange]).
  */
 @Serializable
 @SerialName("ChooseNumberDecision")
@@ -588,8 +593,13 @@ data class ChooseNumberDecision(
     override val prompt: String,
     override val context: DecisionContext,
     val minValue: Int,
-    val maxValue: Int
-) : PendingDecision
+    val maxValue: Int,
+    val practicalMax: Int? = null
+) : PendingDecision {
+    /** The answers an AI, a search or a gym enumerates; always a non-empty part of the legal range. */
+    val practicalRange: IntRange
+        get() = minValue..(practicalMax ?: maxValue).coerceIn(minValue, maxValue)
+}
 
 /**
  * Player must distribute a value among targets (e.g., divide 4 damage).

@@ -665,6 +665,8 @@ export interface ChooseNumberDecision extends PendingDecisionBase {
   readonly type: 'ChooseNumberDecision'
   readonly minValue: number
   readonly maxValue: number
+  /** Set when the legal range is unbounded in practice; `maxValue` is then only the engine's ceiling. */
+  readonly practicalMax?: number | null
 }
 
 /**

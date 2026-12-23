@@ -34,6 +34,12 @@ class GameLimitsTest : FunSpec({
         GameLimits.mulClamped(6, 7) shouldBe 42
     }
 
+    test("scaleClamped saturates after both steps") {
+        GameLimits.scaleClamped(GameLimits.MAX_QUANTITY, 2, 1) shouldBe GameLimits.MAX_QUANTITY
+        GameLimits.scaleClamped(GameLimits.MAX_QUANTITY, 1_000, Int.MAX_VALUE) shouldBe GameLimits.MAX_QUANTITY
+        GameLimits.scaleClamped(3, 2, -1) shouldBe 5
+    }
+
     test("clamp bounds both directions") {
         GameLimits.clamp(Int.MAX_VALUE) shouldBe GameLimits.MAX_QUANTITY
         GameLimits.clamp(Int.MIN_VALUE) shouldBe -GameLimits.MAX_QUANTITY

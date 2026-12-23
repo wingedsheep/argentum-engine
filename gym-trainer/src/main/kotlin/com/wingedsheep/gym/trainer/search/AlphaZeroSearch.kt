@@ -344,7 +344,7 @@ class AlphaZeroSearch<T>(
             BatchYesNoResponse(d.id, choice = true, applyToAll = true),
             BatchYesNoResponse(d.id, choice = false, applyToAll = true),
         )
-        is ChooseNumberDecision -> (d.minValue..d.maxValue).map { NumberChosenResponse(d.id, it) }
+        is ChooseNumberDecision -> d.practicalRange.map { NumberChosenResponse(d.id, it) }
         is ChooseColorDecision -> d.minimalAnswers()
         is ChooseOptionDecision -> d.options.indices.map { OptionChosenResponse(d.id, it) }
         is ChooseModeDecision ->

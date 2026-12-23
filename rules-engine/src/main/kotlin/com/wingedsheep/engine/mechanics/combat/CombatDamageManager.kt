@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat
 
+import com.wingedsheep.engine.core.GameLimits
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.handlers.effects.DamageUtils
@@ -967,7 +968,7 @@ internal class CombatDamageManager(
         val (written, newLife) = if (hasInfect) newState to currentLife else {
             var lifeLossAmount = DamageUtils.applyStaticLifeLossModification(newState, targetId, effectiveAmount, predicateEvaluator = predicateEvaluator)
             lifeLossAmount = DamageUtils.applyLifeLossFloors(newState, targetId, currentLife, lifeLossAmount, predicateEvaluator = predicateEvaluator)
-            DamageUtils.writeLifeReduction(newState, targetId, currentLife, currentLife - lifeLossAmount, predicateEvaluator)
+            DamageUtils.writeLifeReduction(newState, targetId, currentLife, GameLimits.subClamped(currentLife, lifeLossAmount), predicateEvaluator)
         }
         newState = written
         newState = DamageUtils.trackDamageReceivedByPlayer(

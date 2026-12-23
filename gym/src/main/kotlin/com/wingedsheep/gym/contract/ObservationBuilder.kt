@@ -570,12 +570,12 @@ class ObservationBuilder(
                 view to ActionRegistry.ofDecisionResponses(responses)
             }
             is ChooseNumberDecision -> {
-                val responses = (decision.minValue..decision.maxValue).map {
+                val responses = decision.practicalRange.map {
                     NumberChosenResponse(decision.id, it)
                 }
                 val shape = DecisionShape(
-                    numericMin = decision.minValue,
-                    numericMax = decision.maxValue
+                    numericMin = decision.practicalRange.first,
+                    numericMax = decision.practicalRange.last
                 )
                 val view = baseView(decision, PendingDecisionKind.CHOOSE_NUMBER, shape, structured = false)
                 view to ActionRegistry.ofDecisionResponses(responses)

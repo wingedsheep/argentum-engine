@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.player
 
+import com.wingedsheep.engine.core.GameLimits
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.core.OpenLifeBidContinuation
@@ -58,9 +59,6 @@ class OpenLifeBidExecutor(
 object OpenLifeBidLogic {
     private val decisionHandler = DecisionHandler()
 
-    /** How far past the high bid and the bidder's life total a single raise may go. */
-    private const val MAX_RAISE_SPAN = 99
-
     /** A pass skips one bidder. A full circuit back to the current high bidder ends the auction. */
     fun advance(
         state: GameState,
@@ -75,7 +73,7 @@ object OpenLifeBidLogic {
             // A bidder who left the game mid-auction is skipped; the high bidder always ends the circuit.
         } while (bidders[index] != auction.highBidder && bidders[index] !in state.activePlayers)
         val next = bidders[index]
-        if (next == auction.highBidder || auction.highBid == Int.MAX_VALUE) {
+        if (next == auction.highBidder || auction.highBid >= GameLimits.MAX_QUANTITY) {
             return resolve(state, auction, executeEffect, context)
         }
         val continuation = auction.copy(bidderToAsk = next, stage = OpenLifeBidStage.AWAITING_TOP_DECISION)
@@ -100,10 +98,9 @@ object OpenLifeBidLogic {
      * Ask [OpenLifeBidContinuation.bidderToAsk] for the amount to top the high bid by.
      */
     fun askAmount(state: GameState, continuation: OpenLifeBidContinuation): ExecutionResult {
-        // Life loss is not a payment, so a player can bid more than their life total. One raise is
-        // still finite: every consumer of a number decision (prompt, AI, gym) walks its range.
+        // Life loss is not a payment, so any number is a legal bid, even above the bidder's life
+        // total. The bids worth considering are the ones they survive.
         val life = state.lifeTotal(continuation.bidderToAsk)
-        val maxBid = (maxOf(continuation.highBid, life).toLong() + MAX_RAISE_SPAN).coerceAtMost(Int.MAX_VALUE.toLong())
         val decisionResult = decisionHandler.createNumberDecision(
             state = state,
             playerId = continuation.bidderToAsk,
@@ -111,7 +108,8 @@ object OpenLifeBidLogic {
             sourceName = continuation.sourceName,
             prompt = "Bid more than ${continuation.highBid} life (you have $life)",
             minValue = continuation.highBid + 1,
-            maxValue = maxBid.toInt(),
+            maxValue = GameLimits.MAX_QUANTITY,
+            practicalMax = life - 1,
             answer = continuation.copy(stage = OpenLifeBidStage.AWAITING_BID_AMOUNT)
         )
 

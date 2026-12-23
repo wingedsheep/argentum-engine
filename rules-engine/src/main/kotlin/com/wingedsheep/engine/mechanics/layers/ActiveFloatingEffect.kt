@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.layers
 
+import com.wingedsheep.engine.core.GameLimits
 import com.wingedsheep.engine.handlers.CapturedObjectBinding
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PipelineState
@@ -989,7 +990,7 @@ sealed interface SerializableModification {
         val appliesTo: EventPattern.DamageEvent,
         val multiplier: Int = 1,
     ) : SerializableModification {
-        fun apply(amount: Int): Int = amount * multiplier + bonus
+        fun apply(amount: Int): Int = GameLimits.scaleClamped(amount, multiplier, bonus)
     }
 
     /**

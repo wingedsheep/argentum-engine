@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.core.GameLimits
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.replacement.PendingGameEvent
 import com.wingedsheep.engine.replacement.ReplacementEffectProcessor
@@ -64,6 +65,6 @@ object LifeGainModifiers {
     fun apply(state: GameState, recipientId: EntityId, originalAmount: Int, predicateEvaluator: PredicateEvaluator): Int {
         if (originalAmount <= 0) return originalAmount
         return gather(state, recipientId, originalAmount, predicateEvaluator)
-            .fold(originalAmount) { amount, effect -> (amount * effect.multiplier + effect.modifier).coerceAtLeast(0) }
+            .fold(originalAmount) { amount, effect -> GameLimits.scaleClamped(amount, effect.multiplier, effect.modifier).coerceAtLeast(0) }
     }
 }
