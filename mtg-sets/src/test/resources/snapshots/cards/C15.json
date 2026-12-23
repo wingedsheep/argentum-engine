@@ -379,7 +379,8 @@
                         "action": {
                             "type": "SacrificeTarget",
                             "target": "Self"
-                        }
+                        },
+                        "successCriterion": "SuccessCriterion.PermanentsSacrificed"
                     },
                     "then": {
                         "type": "CreateToken",

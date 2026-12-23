@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.SuccessCriterion
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -21,6 +22,7 @@ val AwakenTheSkyTyrant = card("Awaken the Sky Tyrant") {
         trigger = Triggers.a(GameObjectFilter.Any.opponentControls()).dealsDamage(Recipient.You)
         effect = Effects.IfYouDo(
             action = Effects.SacrificeTarget(EffectTarget.Self),
+            successCriterion = SuccessCriterion.PermanentsSacrificed,
             then = Effects.CreateToken(
                 power = 5, toughness = 5,
                 colors = setOf(Color.RED),

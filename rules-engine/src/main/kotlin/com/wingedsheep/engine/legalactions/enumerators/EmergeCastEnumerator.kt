@@ -10,8 +10,10 @@ import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.mechanics.EmergeCasts
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.KeywordAbility
 
@@ -27,7 +29,8 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
  * pay would surface an action that errors on submission.
  *
  * Emerge grants no timing permission of its own, so the spell is offered at its normal timing —
- * sorcery speed unless it's an instant or has flash (Elder Deep-Fiend).
+ * sorcery speed unless it's an instant or has flash (Elder Deep-Fiend). Offering uses the same
+ * sacrifice choice, but grants instant timing and subtracts the sacrificed permanent's mana cost.
  *
  * The action emitted is a `CastWithAlternativeCost` carrying [AlternativeCostType.EMERGE]. The
  * sacrifice is surfaced as a `SacrificePermanent` additional cost the player resolves on the
@@ -36,16 +39,23 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
 class EmergeCastEnumerator : ActionEnumerator {
 
     override fun enumerate(context: EnumerationContext): List<LegalAction> {
+        val result = mutableListOf<LegalAction>()
+        if (!context.cantPlayCardsFromHand) enumerateZone(context, Zone.HAND, result)
+        enumerateZone(context, Zone.COMMAND, result)
+        return result
+    }
+
+    private fun enumerateZone(context: EnumerationContext, zone: Zone, result: MutableList<LegalAction>) {
         val state = context.state
         val playerId = context.playerId
-
-        if (context.cantPlayCardsFromHand) return emptyList()
-
-        val result = mutableListOf<LegalAction>()
+        val cards = state.getZone(playerId, zone)
+        if (cards.isEmpty()) return
         val cachedSources = context.availableManaSources
 
-        for (cardId in state.getHand(playerId)) {
-            val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
+        for (cardId in cards) {
+            val entity = state.getEntity(cardId) ?: continue
+            if (zone == Zone.COMMAND && entity.get<CommanderComponent>()?.ownerId != playerId) continue
+            val cardComponent = entity.get<CardComponent>() ?: continue
             if (context.cantCastSpell(cardId)) continue
 
             val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
@@ -70,7 +80,9 @@ class EmergeCastEnumerator : ActionEnumerator {
 
             // Base emerge cost through the battlefield cost-modifier pipeline (a Thalia-style tax
             // applies on top of an alternative cost — CR 601.2f).
-            val baseCost = context.costCalculator.calculateMinPossibleCost(state, cardDef, playerId, cardId, baseCost = emerge.cost)
+            val baseCost = context.costCalculator.priceByTargets(
+                state, cardDef, playerId, cardId, baseCost = emerge.cost, withTable = false, fromZone = zone,
+            ).min
 
             // Only creatures whose mana value leaves the reduced cost payable may be offered.
             // Cheapest-first so the AI's "take the first candidate" pick spends the least valuable
@@ -147,8 +159,6 @@ class EmergeCastEnumerator : ActionEnumerator {
                 )
             )
         }
-
-        return result
     }
 
     private fun sacrificeNoun(emerge: KeywordAbility.Emerge): String {

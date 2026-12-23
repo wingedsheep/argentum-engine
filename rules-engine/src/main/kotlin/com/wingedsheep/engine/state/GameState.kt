@@ -379,6 +379,9 @@ data class GameState(
      */
     val isExtraTurn: Boolean = false,
 
+    /** During extra turns, the seat after which regular turns resume, even if the order reverses. */
+    val lastRegularTurnPlayerId: EntityId? = null,
+
     /**
      * Turn numbers during which **no player** may activate a power-up ability (CR 702.193). Written
      * by [com.wingedsheep.engine.handlers.effects.player.TakeExtraTurnExecutor] when the resolving

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.AbilityCounteredEvent
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
@@ -25,6 +26,30 @@ class MandateOfPeaceScenarioTest : ScenarioTestBase() {
             game.getLifeTotal(2) shouldBe 20
             game.isInExile(1, "Mandate of Peace") shouldBe true
             game.state.getEntity(game.findPermanent("Grizzly Bears")!!)!!.has<AttackingComponent>() shouldBe false
+        }
+
+        for (uncounterable in listOf(false, true)) {
+            val condition = if (uncounterable) "with Spider-Punk" else "without Spider-Punk"
+            test("ending combat removes an attack trigger without countering it $condition") {
+                val setup = scenario().withPlayers()
+                    .withCardOnBattlefield(1, "Hellrider")
+                    .withCardInHand(1, "Mandate of Peace")
+                    .withLandsOnBattlefield(1, "Plains", 2)
+                if (uncounterable) setup.withCardOnBattlefield(2, "Spider-Punk")
+                val game = setup.build()
+                game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+                game.declareAttackers(mapOf("Hellrider" to 2)).error shouldBe null
+                val trigger = game.state.stack.single()
+
+                game.castSpell(1, "Mandate of Peace").error shouldBe null
+                val events = game.resolveStack().flatMap { it.events }
+
+                game.state.phase shouldBe Phase.POSTCOMBAT_MAIN
+                game.state.stack.isEmpty() shouldBe true
+                game.state.getEntity(trigger) shouldBe null
+                game.getLifeTotal(2) shouldBe 20
+                events.any { it is AbilityCounteredEvent } shouldBe false
+            }
         }
     }
 }

@@ -53,6 +53,7 @@ val BoreasCharger = card("Boreas Charger") {
                 move(land, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You, ZonePlacement.Tapped))
                 toHand(rest)
                 run(Effects.ShuffleLibrary())
+                run(Effects.EmitLibrarySearched())
             }
         }
     }

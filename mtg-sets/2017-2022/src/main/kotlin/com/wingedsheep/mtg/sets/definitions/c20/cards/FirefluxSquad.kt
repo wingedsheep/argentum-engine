@@ -9,9 +9,11 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardOrder
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
 
 val FirefluxSquad = card("Fireflux Squad") {
     manaCost = "{3}{R}"
@@ -32,7 +34,9 @@ val FirefluxSquad = card("Fireflux Squad") {
         optional = true
         val t = target(TargetFilter.CreatureYouControl.attacking().other())
         effect = Effects.IfYouDo(
-            action = Effects.Exile(t),
+            action = Effects.Pipeline {
+                exile(gather(CardSource.Entity(t)), owner = Player.OwnerOf("target attacking creature", t))
+            },
             then = Effects.Pipeline {
                 val walk = gatherUntilMatch(GameObjectFilter.Creature)
                 reveal(walk.revealed)

@@ -769,8 +769,7 @@ object TargetPolarityAnalyzer {
                 slotOf((leaf.effect as DrawCardsEffect).target, requirements)?.let { perSlot[it] += TargetPolarity.BENEFICIAL }
             }
             if (leaf is GatedEffect && leaf.gate is Gate.DoAction) {
-                val price = (leaf.gate as Gate.DoAction).action as? MoveToZoneEffect
-                if (price?.destination == Zone.EXILE) slotOf(price.target, requirements)?.let { slot ->
+                exilePriceTarget((leaf.gate as Gate.DoAction).action)?.let { slotOf(it, requirements) }?.let { slot ->
                     perSlot[slot] += if (isOwnSide(requirements[slot])) TargetPolarity.FLEXIBLE else TargetPolarity.HARMFUL
                 }
             }
@@ -895,7 +894,13 @@ object TargetPolarityAnalyzer {
                     if (space.filter.excludeTarget && inner is DealDamageEffect &&
                         inner.target == EffectTarget.IterationEntity && biteSourceSlot(inner, requirements) == 0
                     ) biteSources += 0
-                    for ((target, polarity) in classify(inner, definitions, source)) {
+                    // Returning a player's commanders to the command zone removes them from that player's board.
+                    // A bare move to the command zone says nothing about the origin or the card.
+                    val readings = if (inner is MoveToZoneEffect && inner.target == EffectTarget.IterationEntity &&
+                        inner.destination == Zone.COMMAND && (inner.fromZone == null || inner.fromZone == Zone.BATTLEFIELD) &&
+                        StatePredicate.IsCommander in space.filter.baseFilter.statePredicates
+                    ) listOf(inner.target to TargetPolarity.HARMFUL) else classify(inner, definitions, source)
+                    for ((target, polarity) in readings) {
                         if (target == EffectTarget.IterationEntity) {
                             for (member in members) perSlot[member] += polarity
                         }
@@ -1530,6 +1535,17 @@ object TargetPolarityAnalyzer {
         }
     }
 
+    /** A single exile, including a gather followed by a move so the gate can check success. */
+    private fun exilePriceTarget(action: Effect): EffectTarget? {
+        if (action is MoveToZoneEffect) return action.target.takeIf { action.destination == Zone.EXILE }
+        val steps = (action as? com.wingedsheep.sdk.scripting.effects.CompositeEffect)?.effects ?: return null
+        if (steps.size != 2) return null
+        val gather = steps[0] as? GatherCardsEffect ?: return null
+        val move = steps[1] as? MoveCollectionEffect ?: return null
+        if (move.from != gather.storeAs || (move.destination as? CardDestination.ToZone)?.zone != Zone.EXILE) return null
+        return (gather.source as? CardSource.Entity)?.entity
+    }
+
     /**
      * "Remove a -1/-1 counter from target creature. If you do, you gain 2 life" (Woeleecher): the
      * gate's action is aimed at a chosen target, so it is what the ability does to that target —
@@ -1540,7 +1556,7 @@ object TargetPolarityAnalyzer {
     private fun gateTargetActions(gated: GatedEffect): List<Effect> {
         val action = (gated.gate as? Gate.DoAction)?.action ?: return emptyList()
         val removals = EffectWalker.leaves(action).filter { it is RemoveCountersEffect || it is RemoveAllCountersOfTypeEffect }
-        if (action !is MoveToZoneEffect || action.destination != Zone.EXILE || !action.target.isSlot()) return removals
+        if (exilePriceTarget(action)?.isSlot() != true) return removals
         val leaves = EffectWalker.payoffLeaves(gated.then)
         val found = leaves.filterIsInstance<GatherUntilMatchEffect>().filter { it.player == Player.You }.map { it.storeMatch }
         return if (leaves.any { it is MoveCollectionEffect && it.from in found &&
@@ -3074,7 +3090,6 @@ object TargetPolarityAnalyzer {
                 leaf.fromZone == Zone.EXILE && leaf.destination == Zone.LIBRARY && leaf.target.isSlot() ->
                     TargetPolarity.HARMFUL
                 leaf.fromZone != null && leaf.fromZone != Zone.BATTLEFIELD -> null
-                leaf.destination == Zone.COMMAND -> TargetPolarity.HARMFUL
                 leaf.destination == Zone.GRAVEYARD || leaf.destination == Zone.EXILE -> TargetPolarity.HARMFUL
                 leaf.destination == Zone.LIBRARY &&
                     (leaf.fromZone == Zone.BATTLEFIELD || leaf.target in HOST_TARGETS) -> TargetPolarity.HARMFUL

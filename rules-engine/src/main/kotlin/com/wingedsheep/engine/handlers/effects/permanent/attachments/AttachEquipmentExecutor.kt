@@ -7,6 +7,7 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.scripting.effects.AttachEquipmentEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.reflect.KClass
 
 /**
@@ -41,11 +42,15 @@ class AttachEquipmentExecutor(
         val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.error(state, "No valid target for attach equipment")
 
-        // A creature named by an enter trigger isn't a target. Check whether the source can
-        // legally attach as the move resolves, including the Aura's enchant restriction.
-        if (!AttachmentMover.canAttach(state, predicateEvaluator, cardRegistry, equipmentId, targetId)) {
-            return EffectResult.success(state)
+        // Target legality already checks the equip variant's host type (including equip
+        // planeswalker). A non-targeted move, such as an Aura following an entering creature,
+        // must check the host and protection here.
+        val legal = when (effect.target) {
+            is EffectTarget.BoundVariable, is EffectTarget.ContextTarget ->
+                AttachmentMover.equipRestrictionAllows(state, predicateEvaluator, cardRegistry, equipmentId, targetId)
+            else -> AttachmentMover.canAttach(state, predicateEvaluator, cardRegistry, equipmentId, targetId)
         }
+        if (!legal) return EffectResult.success(state)
         val (newState, events) = AttachmentMover.attach(state, equipmentId, targetId, context.controllerId)
         return EffectResult.success(newState, events)
     }
