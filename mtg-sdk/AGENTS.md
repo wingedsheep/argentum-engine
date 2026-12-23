@@ -3,12 +3,6 @@
 Shared contract module: data models, DSLs, scripting primitives. Zero deps on other modules, no
 execution logic. Consumed by `mtg-sets` (content) and `rules-engine` (execution).
 
-## Build & Test
-
-```bash
-./gradlew :mtg-sdk:test
-```
-
 ## Where to look
 
 - **Full DSL reference** (effects, triggers, conditions, targets, costs, keywords, dynamic amounts,

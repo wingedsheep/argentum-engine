@@ -1,7 +1,7 @@
 ---
 name: ai-game-review
 description: Download recent games the engine AI played against real players on the production server (magic.wingedsheep.com), re-simulate them into readable full-information logs, have fresh-context subagents read them for AI misplays (and engine bugs spotted along the way), plan the fixes in another subagent, then fix the issues one at a time — each in its own worktree, reproduced by a failing AI test first — opening a PR per fix. Use when asked to "analyse / review recent AI games from the server", "why is the AI losing to players", "download games the AI played and improve it", or "look at how the AI did against humans".
-argument-hint: [N games (default 10)] [game mode, e.g. QUICK_GAME | TOURNAMENT] [days back]
+argument-hint: "[N games (default 10)] [game mode, e.g. QUICK_GAME | TOURNAMENT] [days back]"
 ---
 
 # AI game review → fix

@@ -1,6 +1,6 @@
 ---
 name: add-card
-description: Implements new Magic: The Gathering cards for the Argentum Engine. Use when adding a new card, the user provides one or more card names to implement, or asks to implement a specific MTG card. Several cards that reuse existing primitives can be implemented together into one PR.
+description: "Implements new Magic: The Gathering cards for the Argentum Engine. Use when adding a new card, the user provides one or more card names to implement, or asks to implement a specific MTG card. Several cards that reuse existing primitives can be implemented together into one PR."
 argument-hint: <card-name>[, <card-name>…] [--set <set-code>]
 ---
 

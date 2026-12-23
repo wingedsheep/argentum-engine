@@ -29,9 +29,11 @@ decision below.
    for the layer you're touching: projection §2.3, continuations §2.4, events §2.5, registries §2.6,
    replacements §2.7, SBAs §2.8, turn/priority §2.9, mana §2.10, copies §2.11.
 
-2. **Read the SDK catalog.**
-   [`docs/card-sdk-language-reference.md`](../../../docs/card-sdk-language-reference.md) — **most features
-   are 80% already built.** Find the closest existing primitive before designing a new one.
+2. **Search the SDK catalog; never read it whole.** `grep` [`docs/sdk-index.md`](../../../docs/sdk-index.md)
+   (one line per type) for the concept and its synonyms, then `grep -n` the matching names in
+   [`docs/card-sdk-language-reference.md`](../../../docs/card-sdk-language-reference.md) and read only
+   those entries. Both files are far too large to load. **Most features are 80% already built**: find the
+   closest existing primitive before designing a new one.
 
 3. **Research the real MTG rules — don't work from memory.** Look up how the mechanic actually works in
    the Comprehensive Rules (<https://magic.wizards.com/en/rules>; the plain-text `.txt` is too large to
@@ -94,24 +96,13 @@ one-offs otherwise:
 3. **Genuinely set-specific** → put it in that mechanic's own file, quarantined next to the rest of its
    SDK surface, never in the general `*Conditions.kt`.
 
-Hard rules while writing it — these are the engine's recurring bug classes:
+Root `AGENTS.md` "Load-bearing rules" (immutability, projected state, events, last-known information,
+layer 613.8) applies to every line you write here. Two more of the engine's recurring bug classes:
 
-- **Immutability** — never mutate components or state in place; return new instances.
-- **Projected state for battlefield reads** — type/subtype/color/keywords/P/T/controller on battlefield
-  permanents go through `predicateEvaluator.matches(state, projected, …)` (pass `state.projectedState`;
-  it's a required parameter) / `projected.isCreature(…)` / `state.projectedState.getController(…)`, never
-  base `ControllerComponent` or `cardComponent.typeLine.isCreature`. Passing the projection is safe in
-  every zone — non-battlefield entities have no projection entry and fall back to base data.
-- **Events, not silent mutations** — every state change emits a `GameEvent`.
 - **One condition, both contexts** — conditions must evaluate identically at resolution and during
   projection. No separate `*ProjectionCondition` types; use `ConditionEvaluationContext`.
 - **Continuations carry targets** — any frame wrapping `EffectTarget.ContextTarget(n)` must propagate
   `targets` / `namedTargets` / `outerTargets` into the rebuilt `EffectContext`.
-- **Last-known information** — dies/leaves triggers read `triggerContext.lastKnownPower`,
-  `lastKnownCardDefinitionId`, `lastKnownCounters` off the `ZoneChangeEvent`; the entity is gone by the
-  time the trigger resolves.
-- **Layer 613.8 dependency** — new continuous-effect families sort by trial application before timestamp.
-  Never `toMutableSet()` a `ContinuousEffect` list; it dedupes equal lord effects.
 
 ## Step 4: Trace the feature through every layer
 
@@ -207,17 +198,11 @@ details (`ScenarioTestBase` vs `GameTestDriver`, inline test cards) and which co
 **New UI/UX must be seen, not just typechecked.** If the feature touches the frontend, or changes what
 existing UI shows, try it yourself before the PR:
 
-1. Start this checkout's app in the background with `just ui-dev <server-port> <client-port>`, using
-   free ports so you never hit another agent's app.
-2. Set the board up. The **`generate-scenario`** skill writes the scenario; POST it to
-   `/api/dev/scenarios` and open the client with the seat token it returns.
-3. Drive every prompt and state of the new flow in a real browser, by hand or with a throwaway
-   Playwright script used only as a browser driver. Look at each screenshot as a player would:
-   layout, labels, highlighting, nothing overlapping, clipped or stale. Fix what looks off and take
-   the shots again.
-4. Put the final screenshots in the PR body (before/after when the change is subtle). Host them as
-   [`web-client/AGENTS.md`](../../../web-client/AGENTS.md) "Screenshots for UI/UX PRs" describes, never
-   committed to the feature branch. Stop the servers when you're done.
+Set the board up with the **`generate-scenario`** skill, then follow
+[`web-client/AGENTS.md`](../../../web-client/AGENTS.md) "Screenshots for UI/UX PRs" to run the app on free
+ports, drive every prompt and state of the new flow, and host the shots for the PR body. Look at each one
+as a player would (layout, labels, highlighting, nothing overlapping, clipped or stale), fix what looks
+off, and take it again. Stop the servers when you're done.
 
 **Don't write E2E specs and don't run the E2E suite** (`just e2e*`): it takes too long, and the manual
 check replaces it. If you couldn't run the app or view the images, say so in the PR instead of claiming

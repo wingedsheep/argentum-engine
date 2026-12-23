@@ -25,7 +25,3 @@ npx playwright test tests/onslaught/sparksmith # Single file
   [`../docs/e2e-test-patterns.md`](../docs/e2e-test-patterns.md)
 - **Client/server JSON payloads**: [`../docs/data-contracts.md`](../docs/data-contracts.md)
 - Fixtures and helpers under `fixtures/` and `helpers/` — read directly; names are descriptive.
-
-## Layout
-
-Tests organized by card set: `tests/portal/`, `tests/onslaught/`, `tests/general/`.

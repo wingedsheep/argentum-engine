@@ -7,8 +7,6 @@ state masking, DTO transformation, tournament lobbies. **No game logic** — tha
 
 ```bash
 just test-server
-./gradlew :game-server:bootRun     # Start server
-./gradlew :game-server:test
 ```
 
 Game-server has almost no unit tests. Behavior is verified through E2E tests in `e2e-scenarios/`.
