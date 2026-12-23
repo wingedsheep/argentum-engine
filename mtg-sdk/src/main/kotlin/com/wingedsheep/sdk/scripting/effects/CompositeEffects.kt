@@ -1062,6 +1062,11 @@ data class DelayedTriggerStopCost(
  */
 @Serializable
 sealed interface DelayedTriggerExpiry {
+    /** Expires the first time the creating permanent untaps or leaves, even if tapped again. */
+    @SerialName("DelayedTriggerExpiry.WhileSourceTapped")
+    @Serializable
+    data object WhileSourceTapped : DelayedTriggerExpiry
+
     /** Remove the delayed trigger at the end of the current turn. */
     @SerialName("DelayedTriggerExpiry.EndOfTurn")
     @Serializable

@@ -102,6 +102,10 @@ internal object RetiredSdkTypeLift {
         "SharesNameWithPermanentYouControl" to { old ->
             JsonObject(old + ("type" to JsonPrimitive("SharesNameWithYourCard")))
         },
+        // Renamed when it gained its keyword axis; hexproof is the old meaning and the default.
+        "SuppressHexproofForGroup" to { old ->
+            JsonObject(old + ("type" to JsonPrimitive("SuppressTargetingKeywordForGroup")))
+        },
         // Condition — the life comparisons and the last-known type checks
         "AnOpponentLifeAtMost" to { old -> condition(Conditions.AnOpponentLifeAtMost(old.int("threshold"))) },
         "EachPlayerLifeAtMost" to { old -> condition(Conditions.EachPlayerLifeAtMost(old.int("threshold"))) },
@@ -198,7 +202,7 @@ internal object RetiredSdkTypeLift {
             .let { withRetiredFieldsLifted(it, type) }
 
     private fun withRetiredFieldsLifted(element: JsonObject, type: String?): JsonObject =
-        withoutSacrificeTrackers(element, type).takeIf { it !== element } ?: withDynamicLandCount(withoutSkipUntapFlags(withoutLandEntersTapped(
+        withoutSacrificeTrackers(element, type).takeIf { it !== element } ?: withDynamicAmounts(withoutSkipUntapFlags(withoutLandEntersTapped(
             withoutCreaturesOnly(
                 withoutSingleEntryCounter(withoutCastTimeFlags(withoutColorlessAsAnyColor(withoutSingleUse(withoutDynamicManaColor(element, type), type))), type)
             )
@@ -254,13 +258,19 @@ internal object RetiredSdkTypeLift {
     }
 
     /**
-     * `PlayAdditionalLandsEffect.count` was a bare number; it is now a `DynamicAmount`, so a stored
-     * `2` becomes `Fixed(2)`.
+     * `PlayAdditionalLandsEffect.count` and `RedirectNextDamageEffect.amount` were bare numbers; they
+     * are now `DynamicAmount`s, so a stored `2` becomes `Fixed(2)`. The stored redirection *shield*
+     * shares the effect's discriminator and keeps its resolved number (it names a `redirectToId`).
      */
-    private fun withDynamicLandCount(element: JsonObject, type: String?): JsonObject {
-        if (type != "PlayAdditionalLands") return element
-        val count = element["count"] as? JsonPrimitive ?: return element
-        return JsonObject(element + ("count" to encode(DynamicAmount.serializer(), DynamicAmount.Fixed(count.int))))
+    private fun withDynamicAmounts(element: JsonObject, type: String?): JsonObject {
+        val field = when {
+            type == "PlayAdditionalLands" -> "count"
+            type == "RedirectNextDamage" && "redirectTo" in element -> "amount"
+            else -> return element
+        }
+        val number = element[field] as? JsonPrimitive ?: return element
+        if (number is JsonNull) return element
+        return JsonObject(element + (field to encode(DynamicAmount.serializer(), DynamicAmount.Fixed(number.int))))
     }
 
     /**

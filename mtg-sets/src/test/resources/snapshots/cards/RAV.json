@@ -12731,7 +12731,10 @@
                         "type": "BoundVariable",
                         "name": "t1"
                     },
-                    "amount": 3
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
                 },
                 "targetRequirements": [
                     {

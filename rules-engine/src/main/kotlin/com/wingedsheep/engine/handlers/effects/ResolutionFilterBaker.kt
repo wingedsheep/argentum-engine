@@ -159,6 +159,20 @@ object ResolutionFilterBaker {
     }
 
     /**
+     * [filter] with a top-level [StatePredicate.IsSource] pinned to the resolving ability's source,
+     * for a grant held by a player: the holder would otherwise be read as the source. Null when the
+     * filter names the source and the source has left the battlefield.
+     */
+    fun pinSource(filter: GameObjectFilter, context: EffectContext, state: GameState): GameObjectFilter? {
+        if (StatePredicate.IsSource !in filter.statePredicates) return filter
+        val source = context.sourceId ?: return null
+        if (context.isUnavailableBattlefieldSource(EffectTarget.Self, state)) return null
+        return filter.copy(statePredicates = filter.statePredicates.map {
+            if (it == StatePredicate.IsSource) StatePredicate.IsEntity(EffectTarget.SpecificEntity(source)) else it
+        })
+    }
+
+    /**
      * An object reference only the resolving context can answer. The source, its attachments and
      * the granter mean the same object at the point of use, so they stay symbolic.
      */

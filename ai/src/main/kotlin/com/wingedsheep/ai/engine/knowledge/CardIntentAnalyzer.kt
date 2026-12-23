@@ -3181,12 +3181,15 @@ object CardIntentAnalyzer {
             // and destroy the marked group together after the last visit.
             val group = (loop?.space as? IterationSpace.Group)?.filter
             if (loop != null && group != null && loop.collectCollections.isNotEmpty()) {
-                if (onlyOurCreatures(group)) continue
+                // Inside a loop over players, "you control" is the visited player's (Giant Albatross).
+                val visitedPlayers = eachPlayer != null && group.scope == Scope.Battlefield &&
+                    group.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou
+                if (onlyOurCreatures(group) && !visitedPlayers) continue
                 val marked = closedCollections(readingLeaves(loop.body)) { it == CardSource.Entity(EffectTarget.IterationEntity) }
                 for ((each, all) in loop.collectCollections) {
                     if (each !in marked) continue
                     groups[all] = !pickedByTheFight(group)
-                    if (groupHitsYou(group)) ours += all
+                    if (groupHitsYou(group) && (!visitedPlayers || includesYou(eachPlayer))) ours += all
                 }
                 continue
             }
@@ -3452,7 +3455,8 @@ object CardIntentAnalyzer {
     /**
      * A group confined to the creatures in a block with one named creature — "each creature it
      * blocked this combat" (Cathedral Membrane), "all creatures that blocked or were blocked by
-     * it this turn" (Gaze of the Gorgon), "each creature blocking or blocked by this creature":
+     * it this turn" (Gaze of the Gorgon), "each creature blocking or blocked by this creature",
+     * "each creature that dealt damage to this creature this turn" (Giant Albatross):
      * the few the fight picked, not a whole side of the board. Spot removal, never a sweeper.
      */
     private fun pickedByTheFight(group: GroupFilter): Boolean =
@@ -3461,6 +3465,7 @@ object CardIntentAnalyzer {
                 it == StatePredicate.IsBlockedBySource ||
                 it == StatePredicate.IsBlockingSource ||
                 it == StatePredicate.IsCombatPairedWithSource ||
+                it == StatePredicate.DealtDamageToSourceThisTurn ||
                 it is StatePredicate.IsBlockingEntity
         }
 
@@ -4066,6 +4071,7 @@ object CardIntentAnalyzer {
         is AddCountersOfChosenKindEffect ->
             effect.kinds.map { counterTags(it, effect.target) }.distinct().singleOrNull() ?: emptySet()
 
+        is ChainCopyEffect -> effectTags(effect.action)
         is TapUntapEffect -> if (effect.tap) setOf(IntentTag.TAPPER) else emptySet()
         // "Creatures target opponent controls don't untap during their next untap step" (Imaginary
         // Threats, Exhaustion): keeps their permanents tapped — the tapper's payoff, a turn later.
@@ -4287,6 +4293,7 @@ object CardIntentAnalyzer {
                 hitsAnotherPermanent(effect.target)
             ) setOf(IntentTag.TAPPER)
             else if (ExpiringGrantWindow.shieldsFromSpellsThisTurn(effect)) setOf(IntentTag.PROTECTION)
+            else if (ExpiringGrantWindow.permitsTargetingSource(effect)) setOf(IntentTag.COMBAT_ENHANCEMENT)
             else if (ability is PreventActivatedAbilities && StatePredicate.IsSource in ability.filter.statePredicates &&
                 hitsAnotherPermanent(effect.target)
             ) setOf(IntentTag.TAPPER)

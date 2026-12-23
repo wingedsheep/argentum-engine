@@ -3,7 +3,7 @@ package com.wingedsheep.mtg.sets.definitions.war.cards
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.SuppressHexproofForGroup
+import com.wingedsheep.sdk.scripting.SuppressTargetingKeywordForGroup
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
@@ -19,7 +19,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * and abilities you control as though they didn't have hexproof.
  * −3: Exile target creature.
  *
- * The static is [SuppressHexproofForGroup] over every permanent an opponent controls, widened to
+ * The static is [SuppressTargetingKeywordForGroup] over every permanent an opponent controls, widened to
  * the opponents themselves with `players`; "with hexproof" needs no filter, since only hexproof is
  * being looked through.
  */
@@ -33,7 +33,7 @@ val KayaBaneOfTheDead = card("Kaya, Bane of the Dead") {
         "−3: Exile target creature."
 
     staticAbility {
-        ability = SuppressHexproofForGroup(
+        ability = SuppressTargetingKeywordForGroup(
             filter = GroupFilter(GameObjectFilter.Permanent.opponentControls()),
             players = Player.EachOpponent,
         )

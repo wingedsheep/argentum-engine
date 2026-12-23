@@ -202,6 +202,24 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Enemy-colour pairs', inPlay: 'Gold commons like Marsh Goblins and Scarwood Goblins reward unusual pairs such as black-red and red-green.' },
     ],
   },
+  HML: {
+    tagline: 'A well-timed tap can keep an attacker out of the fight for two turns.',
+    setting: 'On Ulgrotha, Baron Sengir rules from his castle while the people of Aysen look to Serra for protection.',
+    gameplay: 'Eight-card packs reward careful picks. Watch for flying creatures and repeatable effects that can wear down a crowded board.',
+    tips: [
+      'Put Roots on a grounded attacker. It taps immediately and stays tapped through its normal untap step.',
+      'Keep Giant Oyster tapped to shrink a captive each draw step. Untapping the Oyster removes all the captive’s -1/-1 counters.',
+      'Use Serrated Arrows after combat to finish off a damaged creature. The artifact survives until your upkeep after you spend the last arrow.',
+    ],
+    tryIf: 'tribal decks, flying creatures and tactical combat',
+    power: 1, speed: 2, complexity: 3,
+    themes: ['tribal', 'flyers', 'artifacts'],
+    mechanics: [
+      { name: 'Banding', inPlay: 'Group attackers together and decide how blockers divide their damage.' },
+      { name: 'Regeneration', inPlay: 'Prepare a shield before destruction. It taps the creature and removes it from combat when used.' },
+      { name: 'Delayed draws', inPlay: 'Spells like Renewal replace themselves at the beginning of the next turn’s upkeep.' },
+    ],
+  },
   ALL: {
     tagline: 'An opponent with no untapped lands can still spoil your best attack.',
     setting: 'As the glaciers recede, the people of Kjeldor and Balduvia confront a common enemy in the necromancer Lim-Dûl.',

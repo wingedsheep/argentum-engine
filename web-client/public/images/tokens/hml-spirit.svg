@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 840" width="600" height="840">
+  <title>Spirit · Black token creature · */*</title>
+  <defs>
+    <radialGradient id="sky" cy=".37" r=".68">
+      <stop stop-color="#e1d6ff"/><stop offset=".57" stop-color="#483c62"/><stop offset="1" stop-color="#15102b"/>
+    </radialGradient>
+    <linearGradient id="metal" x2=".86" y2=".7">
+      <stop stop-color="#e1d6ff"/><stop offset=".42" stop-color="#483c62"/><stop offset="1" stop-color="#15102b"/>
+    </linearGradient>
+    <clipPath id="art"><rect x="38" y="103" width="524" height="542" rx="9"/></clipPath>
+  </defs>
+  <rect width="600" height="840" rx="32" fill="#111217"/>
+  <rect x="21" y="21" width="558" height="798" rx="18" fill="#483c62" stroke="#e1d6ff" stroke-width="3"/>
+  <rect x="34" y="34" width="532" height="772" rx="12" fill="#15102b"/>
+  <g clip-path="url(#art)" stroke="#e1d6ff" fill="#15102b" stroke-width="3" stroke-linejoin="round">
+    <path fill="url(#sky)" d="M35 100H570V656H35Z"/>
+    <circle cx="308" cy="304" r="156" fill="#e1d6ff" opacity=".48"/>
+    <path opacity=".45" d="M0 394L95 299L156 375L235 275L358 431L466 260L516 338L600 247V680H0Z"/>
+    <path stroke="none" d="M0 480L76 398L262 499L354 416L445 437L553 368L610 399V653H0Z"/>
+    <path fill="url(#metal)" d="M0 531Q270 479 600 539V660H0Z"/>
+    <path fill="none" opacity=".47" d="M4 565Q320 520 586 568M59 608L240 596M250 622L539 590"/>
+    <g fill="none" opacity=".55"><circle cx="308" cy="326" r="191"/><circle cx="308" cy="326" r="205"/></g>
+    <path fill="url(#metal)" d="M77 600Q338 544 167 452Q61 406 89 220L212 330Q202 178 301 158Q401 193 395 322L541 220Q509 360 405 414Q525 560 262 622Q340 543 77 600Z"/>
+    <path d="M245 283Q251 215 303 198Q376 241 356 316L307 369Z M86 231L221 348L301 384L411 335L526 237L430 376L359 419L454 504L307 442L192 500L232 429L139 382Z"/>
+    <path fill="#e1d6ff" d="M259 276L295 286L288 297Z M343 276L311 286L315 298Z M271 394L302 408L335 387L303 458Z"/>
+    <path fill="none" stroke-width="6" d="M200 571Q416 513 262 477M321 591Q482 516 361 481M111 507L196 526M420 435L531 376"/>
+  </g>
+  <g fill="#e1d6ff" font-family="serif">
+    <text x="54" y="81" font-size="40" font-weight="bold">Spirit</text>
+    <text x="55" y="693" font-size="26" letter-spacing="2">TOKEN CREATURE</text>
+    <text x="55" y="760" font-size="28"></text>
+    <path stroke="#e1d6ff" d="M50 710H550"/>
+    <text x="535" y="769" font-size="44" text-anchor="end" font-weight="bold">*/*</text>
+  </g>
+</svg>

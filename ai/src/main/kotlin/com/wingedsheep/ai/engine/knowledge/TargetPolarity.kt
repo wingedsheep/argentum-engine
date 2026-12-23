@@ -49,6 +49,9 @@ import com.wingedsheep.sdk.scripting.CantAttackOrBlockUnlessPay
 import com.wingedsheep.sdk.scripting.CantBlock
 import com.wingedsheep.sdk.scripting.MustAttack
 import com.wingedsheep.sdk.scripting.EntersWithChoice
+import com.wingedsheep.sdk.scripting.EntersWithCounters
+import com.wingedsheep.sdk.scripting.SuppressTargetingKeywordForGroup
+import com.wingedsheep.sdk.scripting.effects.ChainCopyEffect
 import com.wingedsheep.sdk.scripting.GrantCardType
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.RemoveKeywordStatic
@@ -1281,6 +1284,17 @@ object TargetPolarityAnalyzer {
         return perSlot.mapIndexed { slot, readings ->
             when {
                 slot in recursions -> TargetPolarity.BENEFICIAL
+                // A damage shield on our own creature buys protection at the price of tapping it.
+                isOwnSide(requirements[slot]) && leaves.any {
+                    it is PreventDamageEffect && it.preventDamage && it.direction == PreventionDirection.ToTarget &&
+                        slotOf(it.target, requirements) == slot
+                } && leaves.any { it is TapUntapEffect && it.tap && slotOf(it.target, requirements) == slot } ->
+                    TargetPolarity.BENEFICIAL
+                // Removing poison trades one loss condition for damage. Either side can be right.
+                leaves.any { it is RemoveAllCountersOfTypeEffect && it.counterType == CounterType.POISON &&
+                    slotOf(it.target, requirements) == slot } &&
+                    leaves.any { it is DealDamageEffect && slotOf(it.target, requirements) == slot } ->
+                    TargetPolarity.FLEXIBLE
                 // Damage paid on our own creature alongside a gift is understood, but still
                 // costs toughness. Simulation must compare survival instead of assuming a boon.
                 isOwnSide(requirements[slot]) &&
@@ -1427,6 +1441,13 @@ object TargetPolarityAnalyzer {
     private fun targetLeaves(effect: Effect): List<Effect> = EffectWalker.leaves(effect).flatMap { leaf ->
         when {
             tapOrUntapTargets(leaf).isNotEmpty() -> listOf(leaf)
+            // Apply the original action to the chosen target. Each copy can pick a new one.
+            leaf is ChainCopyEffect -> targetLeaves(leaf.action)
+            // Damage scheduled for a later step still uses the original target. Exclude
+            // triggers that choose their own targets or watch for another event.
+            leaf is CreateDelayedTriggerEffect && leaf.step != null && leaf.trigger == null &&
+                leaf.targetRequirement == null && leaf.additionalTargetRequirements.isEmpty() &&
+                leaf.effect is DealDamageEffect -> listOf(leaf, leaf.effect)
             leaf is com.wingedsheep.sdk.scripting.effects.ConditionalOnCollectionEffect ->
                 listOfNotNull(leaf.ifNotEmpty, leaf.ifEmpty).flatMap(::targetLeaves)
             leaf is com.wingedsheep.sdk.scripting.effects.RepeatDynamicTimesEffect -> targetLeaves(leaf.body)
@@ -2367,8 +2388,19 @@ object TargetPolarityAnalyzer {
      * returning what it moved to the battlefield (a pipeline blink).
      */
     internal fun removesChosenTargets(move: MoveCollectionEffect, effect: Effect): Boolean =
-        (move.from in allChosenTargets(effect) || move.from in randomPicksOfChosenTargets(effect)) &&
-            removesForGood(move, effect)
+        (move.from in allChosenTargets(effect) || move.from in randomPicksOfChosenTargets(effect) ||
+            harmsBothParts(move, effect)) && removesForGood(move, effect)
+
+    // Retribution splits the chosen creatures. The selected creature is sacrificed and
+    // the remainder gets negative counters, so every legal choice hurts the target side.
+    private fun harmsBothParts(move: MoveCollectionEffect, effect: Effect): Boolean {
+        val leaves = EffectWalker.leaves(effect)
+        val split = leaves.filterIsInstance<SelectFromCollectionEffect>().firstOrNull {
+            it.storeSelected == move.from && it.storeRemainder != null && it.from in allChosenTargets(effect)
+        } ?: return false
+        return leaves.any { it is AddCountersToCollectionEffect && it.collectionName == split.storeRemainder &&
+            counterPolarity(it.counterType) == TargetPolarity.HARMFUL }
+    }
 
     /**
      * The slots whose target the board sweep gathered as [collection] names outright — one
@@ -3104,6 +3136,7 @@ object TargetPolarityAnalyzer {
             // this turn" (Vines of Vastwood): a lock the caster holds, pinned to the slot it names
             // — a shield for that creature, like a one-turn hexproof.
             is GrantStaticAbilityEffect -> {
+                if (leaf.ability is SuppressTargetingKeywordForGroup) return listOf(leaf.target to TargetPolarity.BENEFICIAL)
                 val shielded = pinnedTargetLockSlot(leaf.ability)
                 when {
                     leaf.ability is AdditionalSourceTriggers -> leaf.target to TargetPolarity.BENEFICIAL
@@ -4073,6 +4106,7 @@ object TargetPolarityAnalyzer {
 
     private fun ReplacementEffect.affectsOnlyTheAuraItself(): Boolean = when (this) {
         is EntersWithChoice -> true
+        is EntersWithCounters -> selfOnly
         is RedirectZoneChange -> selfOnly
         is RedirectZoneChangeWith -> selfOnly
         else -> false
@@ -4650,10 +4684,11 @@ object TargetPolarityAnalyzer {
     private fun hostDeathCurseReadings(ability: TriggeredAbility): List<TargetPolarity> {
         if (ability.binding != TriggerBinding.ATTACHED) return emptyList()
         val dies = ability.trigger as? EventPattern.ZoneChangeEvent ?: return emptyList()
-        if (dies.from != Zone.BATTLEFIELD || dies.to != Zone.GRAVEYARD) return emptyList()
+        if (dies.from != Zone.BATTLEFIELD || (dies.to != null && dies.to != Zone.GRAVEYARD)) return emptyList()
         val hostController = EffectTarget.ControllerOfTriggeringEntity
         return EffectWalker.payoffLeaves(ability.effect).mapNotNull { leaf ->
             when (leaf) {
+                is ForceSacrificeEffect -> TargetPolarity.HARMFUL.takeIf { leaf.target == hostController }
                 is LoseLifeEffect -> TargetPolarity.HARMFUL.takeIf { leaf.target == hostController }
                 is DealDamageEffect -> TargetPolarity.HARMFUL.takeIf { leaf.target == hostController }
                 else -> null

@@ -9,7 +9,6 @@ import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
@@ -604,7 +603,7 @@ class CanOnlyBlockCreaturesWithRule(
     private val predicateEvaluator: PredicateEvaluator
 ) : BlockEvasionRule {
     override fun check(ctx: BlockCheckContext): String? {
-        if (ctx.state.getEntity(ctx.blockerId)?.has<FaceDownComponent>() == true) return null
+        // Projection already drops a face-down blocker's own restriction; an Aura's still applies.
         val filters = ctx.projected.getCanOnlyBlockCreaturesWithFilters(ctx.blockerId)
         if (filters.isEmpty()) return null
 

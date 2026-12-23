@@ -966,6 +966,24 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
         boosterGenerator.getBasicLands("SHM").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
     }
 
+    test("Homelands uses eight-card packs with the original common and uncommon sheet weights") {
+        val set = boosterGenerator.availableSets["HML"].shouldNotBeNull()
+        set.fullyImplemented shouldBe true
+        val sheets = set.boosterStrategy.shouldBeInstanceOf<PrintSheetBooster>().sheets
+        sheets.map { it.slots } shouldBe listOf(6, 2)
+        sheets.map { it.cardCounts.values.sum() } shouldBe listOf(121, 120)
+        sheets.first().cardCounts["Abbey Matron"] shouldBe 4
+        sheets.last().cardCounts["Abbey Gargoyles"] shouldBe 3
+        sheets.last().cardCounts["Autumn Willow"] shouldBe 1
+        sheets.flatMap { it.cardCounts.keys }.toSet() shouldBe set.cards.map { it.name }.toSet()
+        repeat(500) {
+            val pack = boosterGenerator.generateBooster("HML")
+            pack.map { it.name }.toSet().size shouldBe 8
+            for (sheet in sheets) pack.count { it.name in sheet.cardCounts } shouldBe sheet.slots
+        }
+        boosterGenerator.getBasicLands("HML").keys shouldBe setOf("Plains", "Island", "Swamp", "Mountain", "Forest")
+    }
+
     test("Alliances uses twelve-card packs with weighted common, uncommon and rare sheets") {
         val set = boosterGenerator.availableSets["ALL"].shouldNotBeNull()
         set.fullyImplemented shouldBe true
@@ -2609,7 +2627,7 @@ class GameBeansConfigBoosterPoolTest : FunSpec({
             "MKM" to 13, "OTJ" to 13, "MH3" to 13, "BLB" to 13, "DSK" to 14, "FDN" to 14, "INR" to 13,
             "DFT" to 14, "TDM" to 14, "FIN" to 14, "EOE" to 13, "SPM" to 14, "TLA" to 14, "ECL" to 13,
             "TMT" to 14, "SOS" to 13, "MSH" to 14, "HOB" to 14, "ZNR" to 14, "STX" to 15,
-            "ALL" to 12, "MIR" to 15, "VIS" to 15, "PLC" to 15, "FUT" to 15,
+            "HML" to 8, "ALL" to 12, "MIR" to 15, "VIS" to 15, "PLC" to 15, "FUT" to 15,
         )
         for ((code, size) in expected) {
             boosterGenerator.availableSets[code].shouldNotBeNull().fullyImplemented shouldBe true

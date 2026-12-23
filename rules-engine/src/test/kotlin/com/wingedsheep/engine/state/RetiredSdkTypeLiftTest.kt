@@ -277,6 +277,23 @@ class RetiredSdkTypeLiftTest : FunSpec({
             com.wingedsheep.sdk.scripting.effects.PlayAdditionalLandsEffect(DynamicAmount.Fixed(2))
     }
 
+    test("a retired bare-number redirection capacity becomes a Fixed amount, and the stored shield keeps its number") {
+        val effect = com.wingedsheep.sdk.scripting.effects.RedirectNextDamageEffect(
+            protectedTargets = listOf(EffectTarget.Self), redirectTo = EffectTarget.Controller, amount = DynamicAmount.Fixed(3)
+        )
+        val encoded = json.encodeToJsonElement(Effect.serializer(), effect).jsonObject
+        lifted(Effect.serializer(), JsonObject(encoded + ("amount" to JsonPrimitive(3)))) shouldBe effect
+
+        val shield = com.wingedsheep.engine.mechanics.layers.SerializableModification.RedirectNextDamage(EntityId.of("player"), amount = 3)
+        val serializer = com.wingedsheep.engine.mechanics.layers.SerializableModification.serializer()
+        lifted(serializer, json.encodeToJsonElement(serializer, shield).jsonObject) shouldBe shield
+    }
+
+    test("the retired hexproof suppressor becomes the keyword form with hexproof") {
+        lifted(com.wingedsheep.sdk.scripting.StaticAbility.serializer(), old("SuppressHexproofForGroup")) shouldBe
+            com.wingedsheep.sdk.scripting.SuppressTargetingKeywordForGroup()
+    }
+
     test("the retired sacrifice trackers become a filtered PermanentsSacrificedThisTurn, keeping the player") {
         val opponents = json.encodeToJsonElement(
             com.wingedsheep.sdk.scripting.references.Player.serializer(),

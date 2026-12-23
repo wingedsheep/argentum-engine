@@ -19,7 +19,7 @@ import io.kotest.matchers.shouldBe
  *   {1}, {T}: Until end of turn, your opponents and creatures your opponents control with hexproof
  *   can be the targets of spells and abilities you control as though they didn't have hexproof.
  *
- * The second ability grants `SuppressHexproofForGroup` to the activating player for the turn, so
+ * The second ability grants `SuppressTargetingKeywordForGroup` to the activating player for the turn, so
  * these cover both halves (players via Leyline of Sanctity, creatures via Geist of Saint Traft),
  * "hexproof from" (ruling), that the effect outlives the land (CR 611.2a), and
  * that it ends with the turn.

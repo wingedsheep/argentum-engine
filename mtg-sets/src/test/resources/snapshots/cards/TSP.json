@@ -9460,7 +9460,10 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "amount": 1
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
                 },
                 "targetRequirements": [
                     {

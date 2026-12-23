@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.mechanics.layers
 
 import com.wingedsheep.engine.state.components.battlefield.GrantsDamageAsThoughSourceHadComponent
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.DamageAsThoughSourceHad
 import com.wingedsheep.sdk.scripting.SpendManaAsColor
@@ -178,7 +179,7 @@ import com.wingedsheep.sdk.scripting.RestrictSpellsCastPerTurn
 import com.wingedsheep.sdk.scripting.RevealFirstDrawEachTurn
 import com.wingedsheep.sdk.scripting.WinCoinFlips
 import com.wingedsheep.sdk.scripting.RevealTopOfLibrary
-import com.wingedsheep.sdk.scripting.SuppressHexproofForGroup
+import com.wingedsheep.sdk.scripting.SuppressTargetingKeywordForGroup
 import com.wingedsheep.sdk.scripting.SuppressWardForGroup
 import com.wingedsheep.sdk.scripting.UntapDuringOtherUntapSteps
 import com.wingedsheep.sdk.scripting.UntapFilteredDuringOtherUntapSteps
@@ -470,14 +471,16 @@ class StaticAbilityHandler(
         }
 
         // Add component for "permanents matching filter (and the named players) can be targeted as
-        // though they didn't have hexproof"
-        val suppressHexproof = allStaticAbilities
-            .filterIsInstance<com.wingedsheep.sdk.scripting.SuppressHexproofForGroup>()
-        if (suppressHexproof.isNotEmpty()) {
+        // though they didn't have hexproof / shroud"
+        val suppressTargeting = allStaticAbilities
+            .filterIsInstance<com.wingedsheep.sdk.scripting.SuppressTargetingKeywordForGroup>()
+        if (suppressTargeting.isNotEmpty()) {
+            val (hexproof, shroud) = suppressTargeting.partition { it.keyword == Keyword.HEXPROOF }
             result = result.with(
                 SuppressesHexproofForGroupComponent(
-                    filters = suppressHexproof.map { it.filter },
-                    players = suppressHexproof.mapNotNull { it.players }
+                    filters = hexproof.map { it.filter },
+                    players = hexproof.mapNotNull { it.players },
+                    shroudFilters = shroud.map { it.filter }
                 )
             )
         }
@@ -1535,7 +1538,7 @@ class StaticAbilityHandler(
             is GrantShroudToController,
             is OpponentsCantCauseYouTo,
             is StationUsingToughness,
-            is SuppressHexproofForGroup,
+            is SuppressTargetingKeywordForGroup,
             is com.wingedsheep.sdk.scripting.GrantMadnessToOwnedCards,
             is com.wingedsheep.sdk.scripting.GraveyardCardsHaveDredge,
             is SuppressWardForGroup -> null

@@ -5748,7 +5748,7 @@
             }
         ],
         "staticAbilities": [
-            "SuppressHexproofForGroup"
+            "SuppressTargetingKeywordForGroup"
         ]
     },
     "metadata": {

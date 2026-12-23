@@ -28,6 +28,27 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Homelands pairs threats with support from each allied color" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("hml"))
+
+        synergies.setName shouldBe "Homelands"
+        synergies.archetypes.map { it.name } shouldContainExactly listOf(
+            "Serra’s Skies",
+            "Sengir Control",
+            "Ping and Punish",
+            "Minotaur Assault",
+            "Forest Patrol",
+        )
+        synergies.archetypes.map { it.colors.toSet() } shouldContainExactly listOf(
+            setOf(Color.WHITE, Color.BLUE),
+            setOf(Color.BLUE, Color.BLACK),
+            setOf(Color.BLACK, Color.RED),
+            setOf(Color.RED, Color.GREEN),
+            setOf(Color.GREEN, Color.WHITE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Alliances follows the five allied gold uncommons" {
         val synergies = requireNotNull(SetArchetypes.getForSet("all"))
 

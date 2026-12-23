@@ -142,7 +142,7 @@ class TargetEnumerationUtils(
                         if (projected.hasKeyword(entityId, Keyword.HEXPROOF) &&
                             HexproofSuppression.hexproofStops(state, projected, entityId, playerId, predicateEvaluator)
                         ) return@filter false
-                        if (projected.hasKeyword(entityId, Keyword.SHROUD)) return@filter false
+                        if (HexproofSuppression.shroudStops(state, projected, entityId, playerId, predicateEvaluator)) return@filter false
                         if (sourceId != null && hasColorProtectionFromSource(state, entityId, sourceId)) return@filter false
                         if (SourceKindProtection.targetingError(
                                 state, entityId, sourceId, playerId, targetingSourceType, predicateEvaluator
@@ -203,7 +203,7 @@ class TargetEnumerationUtils(
                 // CR 702.11e: a hexproof suppressor looks through "hexproof from" as well.
                 HexproofSuppression.hexproofStops(state, projected, entityId, playerId, predicateEvaluator)
             ) return@filter false
-            if (projected.hasKeyword(entityId, Keyword.SHROUD)) return@filter false
+            if (HexproofSuppression.shroudStops(state, projected, entityId, playerId, predicateEvaluator)) return@filter false
             if (sourceId != null && hasColorProtectionFromSource(state, entityId, sourceId)) return@filter false
             if (SourceKindProtection.targetingError(
                     state, entityId, sourceId, playerId, targetingSourceType, predicateEvaluator
