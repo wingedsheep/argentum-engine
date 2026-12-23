@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.hml.cards
 
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.dsl.CollectionSlot
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -27,18 +28,25 @@ val GiantAlbatross = card("Giant Albatross") {
         trigger = Triggers.self.dies()
         effect = Effects.MayPay(
             cost = Effects.PayMana("{1}{U}"),
-            then = Effects.ForEachPlayer(
-                Player.ActivePlayerFirst,
-                Effects.ForEachInGroup(
-                    GroupFilter(GameObjectFilter.Creature.youControl().dealtDamageToSourceThisTurn()),
-                    Effects.MayPay(
-                        cost = Effects.PayLife(2),
-                        then = Effects.Nothing,
-                        otherwise = Effects.Destroy(EffectTarget.IterationEntity, noRegenerate = true),
-                        descriptionOverride = "Pay 2 life to keep this creature, or destroy it without regeneration."
-                    )
-                )
-            )
+            then = Effects.Pipeline {
+                val unpaid = collectFrom(Player.ActivePlayerFirst) {
+                    collectFrom(GroupFilter(GameObjectFilter.Creature.youControl().dealtDamageToSourceThisTurn())) {
+                        var declined: CollectionSlot? = null
+                        run(
+                            Effects.MayPay(
+                                cost = Effects.PayLife(2),
+                                then = Effects.Nothing,
+                                otherwise = Effects.Pipeline { declined = storeEntity(name = "unpaid") },
+                                descriptionOverride =
+                                    "Pay 2 life to keep this creature, or destroy it without regeneration.",
+                                subject = EffectTarget.IterationEntity
+                            )
+                        )
+                        checkNotNull(declined)
+                    }
+                }
+                destroy(unpaid, noRegenerate = true)
+            }
         )
     }
 

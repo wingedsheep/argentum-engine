@@ -3268,58 +3268,78 @@
                         }
                     },
                     "then": {
-                        "type": "ForEach",
-                        "space": {
-                            "type": "IterationSpace.Players",
-                            "players": "ActivePlayerFirst"
-                        },
-                        "body": {
-                            "type": "ForEach",
-                            "space": {
-                                "type": "IterationSpace.Group",
-                                "filter": {
-                                    "baseFilter": {
-                                        "cardPredicates": [
-                                            "IsCreature"
-                                        ],
-                                        "statePredicates": [
-                                            "DealtDamageToSourceThisTurn"
-                                        ],
-                                        "controllerPredicate": "ControlledByYou"
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Players",
+                                    "players": "ActivePlayerFirst"
+                                },
+                                "body": {
+                                    "type": "ForEach",
+                                    "space": {
+                                        "type": "IterationSpace.Group",
+                                        "filter": {
+                                            "baseFilter": {
+                                                "cardPredicates": [
+                                                    "IsCreature"
+                                                ],
+                                                "statePredicates": [
+                                                    "DealtDamageToSourceThisTurn"
+                                                ],
+                                                "controllerPredicate": "ControlledByYou"
+                                            }
+                                        }
+                                    },
+                                    "body": {
+                                        "type": "Gated",
+                                        "gate": {
+                                            "type": "Gate.MayPay",
+                                            "cost": {
+                                                "type": "PayLife",
+                                                "amount": 2
+                                            }
+                                        },
+                                        "then": {
+                                            "type": "Composite",
+                                            "effects": []
+                                        },
+                                        "otherwise": {
+                                            "type": "Composite",
+                                            "effects": [
+                                                {
+                                                    "type": "GatherCards",
+                                                    "source": {
+                                                        "type": "Entity",
+                                                        "entity": "IterationEntity"
+                                                    },
+                                                    "storeAs": "unpaid"
+                                                }
+                                            ]
+                                        },
+                                        "descriptionOverride": "Pay 2 life to keep this creature, or destroy it without regeneration.",
+                                        "subject": "IterationEntity"
+                                    },
+                                    "collectCollections": {
+                                        "unpaid": "collected4"
                                     }
+                                },
+                                "collectCollections": {
+                                    "collected4": "collected5"
                                 }
                             },
-                            "body": {
-                                "type": "Gated",
-                                "gate": {
-                                    "type": "Gate.MayPay",
-                                    "cost": {
-                                        "type": "PayLife",
-                                        "amount": 2
-                                    }
+                            {
+                                "type": "MoveCollection",
+                                "from": "collected5",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard"
                                 },
-                                "then": {
-                                    "type": "Composite",
-                                    "effects": []
-                                },
-                                "otherwise": {
-                                    "type": "Composite",
-                                    "effects": [
-                                        {
-                                            "type": "CantBeRegenerated",
-                                            "target": "IterationEntity"
-                                        },
-                                        {
-                                            "type": "MoveToZone",
-                                            "target": "IterationEntity",
-                                            "destination": "Graveyard",
-                                            "byDestruction": true
-                                        }
-                                    ]
-                                },
-                                "descriptionOverride": "Pay 2 life to keep this creature, or destroy it without regeneration."
+                                "moveType": "Destroy",
+                                "noRegenerate": true
                             }
-                        }
+                        ]
                     }
                 }
             }

@@ -5,6 +5,8 @@ import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.sdk.core.Phase
+import com.wingedsheep.sdk.core.Step
 import io.kotest.matchers.shouldBe
 
 class GiantAlbatrossScenarioTest : ScenarioTestBase() {
@@ -39,6 +41,37 @@ class GiantAlbatrossScenarioTest : ScenarioTestBase() {
                 game.getLifeTotal(1) shouldBe if (pay) 18 else 20
                 game.getLifeTotal(2) shouldBe 20
             }
+        }
+
+        test("creatures that aren't paid for are destroyed together after every choice") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Giant Albatross")
+                .withLandsOnBattlefield(1, "Island", 2)
+                .withCardOnBattlefield(2, "Storm Crow")
+                .withCardOnBattlefield(2, "Wind Drake")
+                .build()
+            val blockers = listOf("Storm Crow", "Wind Drake").map { game.findPermanent(it)!! }
+            game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+            game.declareAttackers(mapOf("Giant Albatross" to 2)).error shouldBe null
+            game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
+            game.declareBlockers(
+                mapOf("Storm Crow" to listOf("Giant Albatross"), "Wind Drake" to listOf("Giant Albatross"))
+            ).error shouldBe null
+            repeat(20) {
+                if (game.isOnBattlefield("Giant Albatross")) {
+                    if (game.hasPendingDecision()) game.submitDefaultCombatDamage() else game.passPriority()
+                }
+            }
+            game.resolveStack()
+            game.answerYesNo(true).error shouldBe null
+            if (game.getPendingDecision() is SelectManaSourcesDecision) {
+                game.submitManaSourcesAutoPay().error shouldBe null
+            }
+            game.answerYesNo(false).error shouldBe null
+            (game.getPendingDecision() as YesNoDecision).playerId shouldBe game.player2Id
+            blockers.all { it in game.state.getBattlefield() } shouldBe true
+            game.answerYesNo(false).error shouldBe null
+            blockers.none { it in game.state.getBattlefield() } shouldBe true
         }
     }
 }
