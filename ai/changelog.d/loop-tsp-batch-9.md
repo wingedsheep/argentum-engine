@@ -1,0 +1,1 @@
+- #PRNUM The AI reads putting counters that a card's own static turns into +1/+1 (Thelon of Havenwood's spores) as growing its creatures.
