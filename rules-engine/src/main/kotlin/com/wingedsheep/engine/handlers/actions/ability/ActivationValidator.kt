@@ -663,7 +663,7 @@ internal class ActivationValidator(
             // "Discard a card with mana value X" pre-filled with its discard: the pick announces X.
             action.xValue ?: com.wingedsheep.engine.mechanics.cost.CostDefinedX.announcedByDiscard(
                 state, effectiveCost.extractDiscardXCost(), action.costPayment?.discardedCards
-            )
+            ) ?: effectiveCost.xFixedByTargets(action, controllerTargetReqs)
         }
         // "Discard a card with mana value X" announces X with its pick, and the targets are asked
         // for after it. Targets sent before any pick or X would validate against an unbound X —
@@ -674,7 +674,11 @@ internal class ActivationValidator(
         ) {
             return "Choose the card to discard before the targets: its mana value is X"
         }
-        if (controllerTargetReqs.isNotEmpty() && action.targets.isNotEmpty()) {
+        // "X target lands" (Magus of the Candelabra) reads its floor off the chosen X, so an empty
+        // list is counted too: X = 2 with no targets is as illegal as X = 2 with one.
+        val floorNeedsReading = !effectiveCost.targetsFollowCostChoice() &&
+            controllerTargetReqs.any { it.dynamicMinCount != null }
+        if (controllerTargetReqs.isNotEmpty() && (action.targets.isNotEmpty() || floorNeedsReading)) {
             return targetValidator.validateTargets(
                 state,
                 action.targets,

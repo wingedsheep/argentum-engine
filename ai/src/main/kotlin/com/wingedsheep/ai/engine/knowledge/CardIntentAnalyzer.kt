@@ -3387,6 +3387,9 @@ object CardIntentAnalyzer {
      * the sweep a -1/-1 counter on each of them would be, and "choose four nonenchantment permanents
      * you don't control and put an aim counter on each" (Haphazard Bombardment) picks what its end
      * step destroys.
+     *
+     * "Put a spore counter on each Fungus" beside "+1/+1 for each spore counter on it" (Thelon of
+     * Havenwood) is the growth a +1/+1 counter on each of them would be.
      */
     private fun markerCounterTags(source: CardDefinition?, leaves: List<Effect>, requirements: List<TargetRequirement>): Set<IntentTag> {
         if (source == null) return emptySet()
@@ -3407,11 +3410,14 @@ object CardIntentAnalyzer {
                 }
             is ForEachEffect -> {
                 val group = (leaf.space as? IterationSpace.Group)?.filter ?: continue
-                if (!opponentsOnly(group.baseFilter.controllerPredicate)) continue
-                EffectWalker.payoffLeaves(leaf.body)
+                val placed = EffectWalker.payoffLeaves(leaf.body)
                     .filterIsInstance<AddCountersEffect>()
                     .filter { it.target == EffectTarget.IterationEntity }
-                    .forEach { mark(it.counterType, wholeGroup = true) }
+                if (opponentsOnly(group.baseFilter.controllerPredicate)) {
+                    placed.forEach { mark(it.counterType, wholeGroup = true) }
+                } else if (placed.any { TargetPolarityAnalyzer.counterGrowsCarrier(source, it.counterType) }) {
+                    tags += IntentTag.PUMP
+                }
             }
             is AddCountersToCollectionEffect -> {
                 val theirs = closedCollections(leaves) {

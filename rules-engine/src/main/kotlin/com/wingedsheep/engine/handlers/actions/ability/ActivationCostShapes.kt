@@ -1,10 +1,13 @@
 package com.wingedsheep.engine.handlers.actions.ability
 
+import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.manaCostOrNull
+import com.wingedsheep.sdk.scripting.targets.TargetRequirement
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /*
  * Shape queries over an activated ability's [AbilityCost], shared by the activation stages
@@ -251,6 +254,18 @@ internal fun AbilityCost.extractDiscardXCost(): AbilityCost.DiscardX? =
 internal fun AbilityCost.targetsFollowCostChoice(): Boolean =
     extractVariablePermanentsCost() != null ||
         (extractDiscardXCost()?.count != null && extractManaCost()?.hasX != true)
+
+/**
+ * The X that [action]'s own targets announce when it names none, for an ability with exactly X
+ * targets ("untap X target lands", Magus of the Candelabra): as many as were chosen (CR 601.2b–c
+ * via CR 602.2b). Null when the targets don't fix X — X is already announced, a second target
+ * requirement shares the list, or a cost pick announces X before the targets are chosen.
+ */
+internal fun AbilityCost.xFixedByTargets(action: ActivateAbility, requirements: List<TargetRequirement>): Int? {
+    val only = requirements.singleOrNull() ?: return null
+    val exactlyX = only.dynamicMinCount == DynamicAmount.XValue && only.dynamicMaxCount == DynamicAmount.XValue
+    return action.targets.size.takeIf { exactlyX && action.xValue == null && !targetsFollowCostChoice() }
+}
 
 /**
  * Pull the [CostAtom.Sacrifice] sub-cost out of an ability cost (top-level [AbilityCost.Atom] or

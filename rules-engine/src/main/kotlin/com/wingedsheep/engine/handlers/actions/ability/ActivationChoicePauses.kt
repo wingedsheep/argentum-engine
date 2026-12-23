@@ -170,10 +170,17 @@ internal class ActivationChoicePauses(
         val loyaltyMaxX = if (loyaltyX) {
             castPermissionUtils.maxLoyaltyX(state, action.sourceId, action.playerId)
         } else null
-        val maxX = listOfNotNull(manaMaxX, loyaltyMaxX, counterMaxX).minOrNull() ?: 0
+        val manaCap = listOfNotNull(manaMaxX, loyaltyMaxX, counterMaxX).minOrNull() ?: 0
         // "X can't be 0" abilities (Gogo, Master of Mimicry) set a minimum; clamp it to what the
         // player can actually pay so the decision bounds stay valid.
-        val minX = activation.ability.minimumXValue.coerceAtMost(maxX)
+        val lowestX = activation.ability.minimumXValue.coerceAtMost(manaCap)
+        // "Untap X target lands": the targets are already chosen, so they leave one legal X.
+        val targetsX = effectiveCost.xFixedByTargets(action, activation.targetRequirements)
+        if (targetsX != null && targetsX !in lowestX..manaCap) {
+            return ExecutionResult.error(state, "Can't pay X = $targetsX for $sourceName")
+        }
+        val minX = targetsX ?: lowestX
+        val maxX = targetsX ?: manaCap
         val continuation = ActivateAbilityChooseManaXContinuation(
             action = action
         )

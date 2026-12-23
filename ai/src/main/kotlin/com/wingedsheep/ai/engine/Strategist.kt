@@ -3337,7 +3337,9 @@ class Strategist(
         // "Sacrifice X creatures" (Eliminate the Competition) is paid once X is bound — the
         // cheapest X permanents, in [SelectionCostPayment.plain].
         val payableCost = info == null || info.costType == "DiscardCard" ||
-            (info.countIsX && (info.costType == "SacrificeVariable" || info.costType == "BouncePermanent"))
+            (info.countIsX && (info.costType == "SacrificeVariable" || info.costType == "BouncePermanent")) ||
+            // Runed Arch sacrifices itself: nothing to select, so X can be bound with its X targets.
+            (info.costType == "SacrificeSelf" && action.xConstrainsTargetCountExactly)
         // The Momir avatar is expanded before the generic affordability guard below, because for it
         // "not worth activating" must mean *dropped*, not "fall through to the bare action". The
         // bare action carries `xValue = 0`, and with no mana available (`maxX == 0`) that is exactly
@@ -3354,6 +3356,8 @@ class Strategist(
         // proposes 0 where a target makes it meaningful (a mana-value-0 permanent under a "mana
         // value X or less" spell).
         if (base is CastSpell && (maxX == null || maxX < 1)) return XCostSelection.expandToX(state, action)
+        // Likewise an activation with exactly X targets: at X = 0 it does nothing.
+        if (base is ActivateAbility && action.xConstrainsTargetCountExactly && (maxX == null || maxX < 1)) return emptyList()
         if (maxX == null || maxX < 1) return listOf(action)
         if (!bindsXWithoutTheEnginesHelp(action)) return listOf(action)
         return when (base) {
@@ -3361,6 +3365,12 @@ class Strategist(
                 val discard = chooseActivationDiscard(state, action, playerId)
                 if (info?.costType == "DiscardCard" && info.discardCount > 0 && discard == null) {
                     return emptyList()
+                }
+                if (action.xConstrainsTargetCountExactly) {
+                    return XCostSelection.expandToX(state, action).map { bound ->
+                        val activation = bound.action as ActivateAbility
+                        bound.copy(action = activation.copy(costPayment = discard ?: activation.costPayment))
+                    }
                 }
                 // A no-target ability has nothing to narrow, so the X values are all there is.
                 val xCandidates =
@@ -3386,9 +3396,12 @@ class Strategist(
      * value — strictly better than anything decided here, and it has to pick targets in the same
      * breath anyway. Everything else defaults to `xValue = 0` if the AI stays quiet
      * (`CastSpell.xValue ?: 0`), so staying quiet is not an option.
+     *
+     * "Untap X target lands" (Magus of the Candelabra) is chosen here too: its targets go on the
+     * activation, and how many there are is X, so there is nothing left for the engine to ask.
      */
     private fun bindsXWithoutTheEnginesHelp(action: LegalAction): Boolean =
-        !(action.action is ActivateAbility && action.requiresTargets)
+        !(action.action is ActivateAbility && action.requiresTargets) || action.xConstrainsTargetCountExactly
 
     /**
      * Every activation of the Momir avatar worth simulating this turn — possibly none.
