@@ -15,6 +15,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.BlockTax
+import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -39,6 +40,17 @@ class PriorityAfterBlocksTest : FunSpec({
             effect = Effects.GainLife(1)
         }
     }
+    val sniper = card("Priority Sniper") {
+        manaCost = "{2}"
+        typeLine = "Creature — Archer"
+        power = 1
+        toughness = 4
+        triggeredAbility {
+            trigger = Triggers.self.blocks()
+            val victim = target(TargetFilter.Creature)
+            effect = Effects.DealDamage(1, victim)
+        }
+    }
 
     class Combat(val driver: GameTestDriver, val players: List<EntityId>, val attackers: List<EntityId>, val blocker: EntityId) {
         val active get() = players[0]
@@ -49,7 +61,7 @@ class PriorityAfterBlocksTest : FunSpec({
     /** The first player attacks each of [attacked] with a Centaur Courser; the game is at declare blockers. */
     fun combat(seats: Int = 2, attacked: List<Int> = listOf(1), blockerName: String = "Centaur Courser", taxed: Boolean = false): Combat {
         val d = GameTestDriver()
-        d.registerCards(TestCards.all + listOf(tax, watchdog))
+        d.registerCards(TestCards.all + listOf(tax, watchdog, sniper))
         val players = d.initMultiplayer(decks = List(seats) { Deck.of("Mountain" to 40) })
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
         if (taxed) {
@@ -139,6 +151,16 @@ class PriorityAfterBlocksTest : FunSpec({
         c.driver.submit(Concede(c.players[2])).error shouldBe null
         c.driver.state.step shouldBe Step.DECLARE_BLOCKERS
         c.driver.state.priorityPlayerId shouldBe c.active
+    }
+
+    test("a player who leaves over their own block trigger doesn't skip a defender who still owes blocks") {
+        val c = combat(seats = 4, attacked = listOf(1, 3), blockerName = sniper.name)
+        c.driver.declareBlockers(c.players[1], c.blocks()).error shouldBe null
+        c.driver.pendingDecision!!.playerId shouldBe c.players[1]
+
+        c.driver.submit(Concede(c.players[1])).error shouldBe null
+        c.driver.pendingDecision shouldBe null
+        c.driver.state.priorityPlayerId shouldBe c.players[3]
     }
 
     test("a defending player who leaves early doesn't take the turn of one who still owes blocks") {

@@ -49,8 +49,8 @@ class PuzzleSuiteTest : ScenarioTestBase() {
             results.filterNot { it.passed }.map { it.puzzle.id }.toSet() shouldBe KNOWN_FAILURES
         }
 
-        // Positions the frozen baseline and the live agent read differently after blocks are in: the
-        // attacker acts first there (CR 509.2), so its pass no longer reaches the damage by itself.
+        // The attacker acts first after blocks (CR 509.2), so its pass alone no longer reaches the
+        // damage. The live agent must get all three right; the frozen baseline misses `instants-21`.
         test("the live profile plays its own declare-blockers window") {
             val afterBlocks = setOf("activate-05", "instants-21", "instants-22")
             val results = runner.runAll(PuzzleCatalog.all.filter { it.id in afterBlocks }, AiProfile.LIVE)

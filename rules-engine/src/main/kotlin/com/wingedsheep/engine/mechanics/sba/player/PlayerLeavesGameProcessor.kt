@@ -41,7 +41,8 @@ import com.wingedsheep.sdk.scripting.effects.CombatDeclaration
  * - **CR 800.4a (stack)** — the leaver's stack objects not represented by cards (their
  *   triggered/activated abilities) cease to exist.
  * - **CR 800.4a (priority)** — if the leaver held priority, it passes to the next player
- *   still in the game (the redirect lives in [GameState.withPriority]).
+ *   still in the game (the redirect lives in [GameState.withPriority]). While blockers are being
+ *   declared it goes to the next defending player who owes blocks, else to the active player.
  *
  * The leaver's *player entity* itself is kept (marked [PlayerLostComponent] +
  * [PlayerLeftGameComponent]) so it remains in [GameState.turnOrder] for history and the
@@ -180,9 +181,14 @@ object PlayerLeavesGameProcessor {
         ) {
             s = s.withPriority(priorityHolder)
         }
-        //    A leaver who still owed blocks was holding up the declaration round, not a priority
-        //    window: the round moves on to the next defender, or to the active player (CR 509.2).
-        if (CombatDeclarationControl.owedDeclaration(state, leaver) == CombatDeclaration.BLOCKERS) {
+        //    While defenders still owe blocks the baton marks who declares next, not a priority
+        //    window: whether the leaver owed them or left while another defender did (abandoning
+        //    a trigger's choice, say), the round moves on to the next defender who owes blocks, or
+        //    to the active player (CR 802.4, 509.2).
+        if (listOfNotNull(leaver, state.priorityPlayerId).any {
+                CombatDeclarationControl.owedDeclaration(state, it) == CombatDeclaration.BLOCKERS
+            }
+        ) {
             s = CombatDefenders.handOnAfterBlockDeclaration(s)
         }
 
