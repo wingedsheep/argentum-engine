@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-hml',
+    date: '2026-12-23',
+    kind: 'set',
+    setCode: 'HML',
+    title: 'Homelands is complete',
+    body:
+      "Draft eight-card packs from Ulgrotha. Raise a flock under Serra Aviary, call in Minotaurs with Didgeridoo, or wear down an attacker with Giant Oyster.",
+    tryIf: 'free spells, graveyard tricks and high-stakes combat',
+  },
+  {
     id: 'set-vis',
     date: '2026-12-22',
     kind: 'set',

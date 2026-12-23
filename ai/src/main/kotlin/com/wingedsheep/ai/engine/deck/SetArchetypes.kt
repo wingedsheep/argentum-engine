@@ -288,6 +288,22 @@ object SetArchetypes {
                     "Attack with Scalebane's Elite, then return a tapped Forest with Quirion Ranger to untap it for defence. The Ranger can also let Jamuraan Lion stop a second blocker."),
             )
         ),
+        "HML" to SetSynergies(
+            setCode = "HML",
+            setName = "Homelands",
+            archetypes = listOf(
+                Archetype("Serra’s Skies", listOf(Color.WHITE, Color.BLUE),
+                    "Use Wall of Kelp to hold the ground. Attack with Mesa Falcon and Sea Sprite, and count opposing flyers before casting Serra Aviary."),
+                Archetype("Sengir Control", listOf(Color.BLUE, Color.BLACK),
+                    "Trap a tapped attacker with Giant Oyster. Add counters with Torture to bring it down faster."),
+                Archetype("Ping and Punish", listOf(Color.BLACK, Color.RED),
+                    "Let Sengir Bats damage a blocker. Finish it off with Anaba Shaman or Dry Spell so the Bats grow."),
+                Archetype("Minotaur Assault", listOf(Color.RED, Color.GREEN),
+                    "Build around Anaba Bodyguard and Anaba Shaman. Use Shrink to keep a Minotaur alive in combat."),
+                Archetype("Forest Patrol", listOf(Color.GREEN, Color.WHITE),
+                    "Put Willow Faerie or Faerie Noble into play at the end of the opponent’s turn. Protect the ground with Abbey Matron."),
+            )
+        ),
         "FUT" to SetSynergies(
             setCode = "FUT",
             setName = "Future Sight",

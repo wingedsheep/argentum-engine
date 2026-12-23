@@ -531,6 +531,42 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  HML: {
+    setCode: 'HML',
+    setName: 'Homelands',
+    archetypes: [
+      {
+        name: 'Serra’s Skies',
+        colors: ['W', 'U'],
+        keyCard: 'Serra Aviary',
+        description: 'Use Wall of Kelp to hold the ground. Attack with Mesa Falcon and Sea Sprite, and count opposing flyers before casting Serra Aviary.',
+      },
+      {
+        name: 'Sengir Control',
+        colors: ['U', 'B'],
+        keyCard: 'Giant Oyster',
+        description: 'Trap a tapped attacker with Giant Oyster. Add counters with Torture to bring it down faster.',
+      },
+      {
+        name: 'Ping and Punish',
+        colors: ['B', 'R'],
+        keyCard: 'Anaba Shaman',
+        description: 'Let Sengir Bats damage a blocker. Finish it off with Anaba Shaman or Dry Spell so the Bats grow.',
+      },
+      {
+        name: 'Minotaur Assault',
+        colors: ['R', 'G'],
+        keyCard: 'Anaba Spirit Crafter',
+        description: 'Build around Anaba Bodyguard and Anaba Shaman. Use Shrink to keep a Minotaur alive in combat.',
+      },
+      {
+        name: 'Forest Patrol',
+        colors: ['G', 'W'],
+        keyCard: 'Willow Priestess',
+        description: 'Put Willow Faerie or Faerie Noble into play at the end of the opponent’s turn. Protect the ground with Abbey Matron.',
+      },
+    ],
+  },
   FUT: {
     setCode: 'FUT',
     setName: 'Future Sight',
