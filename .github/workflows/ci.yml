@@ -62,8 +62,10 @@ jobs:
           - name: content           # card definitions: snapshots, card lint, printing checks
             tasks: ":mtg-sets:test"
           - name: ai                # AI advisors, deckbuild/draft heuristics
-            tasks: ":ai:test"
-            forks: 2                # its arena tests already run games on several threads
+            tasks: ":ai:test -PaiTests=fast"
+            forks: 2
+          - name: ai-simulation     # the few AI tests that play whole games or read every card
+            tasks: ":ai:test -PaiTests=simulation"
           - name: tools             # gym RL env (mtgish tooling is legacy and not gated in CI)
             tasks: ":gym:test :gym-server:test :gym-trainer:test"
     name: test (${{ matrix.name }})
@@ -137,7 +139,7 @@ jobs:
           JSTACK="${JAVA_HOME}/bin/jstack"
           WATCHDOG_TIMEOUT=$((20 * 60))
 
-          ./gradlew ${{ matrix.tasks }} -PtestForks=${{ matrix.forks || 1 }} &
+          ./gradlew ${{ matrix.tasks }} -PtestForks=${{ matrix.forks || 1 }} -PkotlinBackendThreads=4 &
           BUILD_PID=$!
 
           (
