@@ -3,6 +3,7 @@ package com.wingedsheep.ai.engine
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.legalactions.LegalActionEnumerator
+import com.wingedsheep.engine.legalactions.TargetInfo
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
@@ -64,6 +65,24 @@ class ExactXActivationAiTest : ScenarioTestBase() {
                 ) as ActivateAbility
                 aimed.targets.shouldBeEmpty()
                 game.execute(aimed).error shouldBe null
+            }
+        }
+
+        test("a target cap of 0 takes nothing only when the cap is X itself") {
+            val game = board(lands = 0)
+            val bears = game.findAllPermanents("Grizzly Bears")
+            fun picks(capIsX: Boolean) = TargetSelection.pick(
+                game.state,
+                TargetInfo(
+                    index = 0, description = "", minTargets = 0, maxTargets = 0,
+                    validTargets = bears, xConstrainsCount = capIsX,
+                ),
+                bears,
+            ) { 0.0 }
+
+            picks(capIsX = true).shouldBeEmpty()
+            withClue("\"up to twice X\" (Erebos's Intervention) reads 0 until X is known") {
+                picks(capIsX = false).size shouldBe 1
             }
         }
 
