@@ -4135,10 +4135,13 @@ object TargetPolarityAnalyzer {
      */
     private fun hostHarmIsOnlyWear(card: CardDefinition, definitions: CardLookup): Boolean {
         if (card.script.staticAbilities.any { staticPolarity(it) == TargetPolarity.HARMFUL }) return false
-        val harmful = (card.script.triggeredAbilities.map { it.effect } + card.script.activatedAbilities.map { it.effect })
-            .flatMap(EffectWalker::payoffLeaves)
-            .filter { leaf ->
-                classify(leaf, definitions).any { (target, polarity) -> target in HOST_TARGETS && polarity == TargetPolarity.HARMFUL }
+        val harmful = (
+            card.script.triggeredAbilities.map { it.effect to hostNames(it) } +
+                card.script.activatedAbilities.map { it.effect to HOST_TARGETS }
+            ).flatMap { (effect, names) ->
+                EffectWalker.payoffLeaves(effect).filter { leaf ->
+                    classify(leaf, definitions).any { (target, polarity) -> target in names && polarity == TargetPolarity.HARMFUL }
+                }
             }
         // Consuming Ferocity grows the host before a counter threshold destroys it.
         // Both hosts are plausible: rush with ours or put a clock on an opposing creature.
@@ -4152,8 +4155,9 @@ object TargetPolarityAnalyzer {
         val destroysIdleHost = card.script.triggeredAbilities.any { trigger ->
             val gate = trigger.effect as? GatedEffect ?: return@any false
             val check = (gate.gate as? Gate.WhenCondition)?.condition as? EntityMatches ?: return@any false
-            check.entity in HOST_TARGETS && StatePredicate.Not(StatePredicate.AttackedThisTurn) in check.filter.statePredicates &&
-                EffectWalker.payoffLeaves(gate.then).any { it is MoveToZoneEffect && it.target in HOST_TARGETS && it.byDestruction }
+            val names = hostNames(trigger)
+            check.entity in names && StatePredicate.Not(StatePredicate.AttackedThisTurn) in check.filter.statePredicates &&
+                EffectWalker.payoffLeaves(gate.then).any { it is MoveToZoneEffect && it.target in names && it.byDestruction }
         }
         if ((growsThenDestroys || destroysIdleHost) && harmful.all { it is MoveToZoneEffect || it is CantBeRegeneratedEffect }) return true
         return harmful.isNotEmpty() && harmful.all { leaf ->
@@ -5232,7 +5236,9 @@ object TargetPolarityAnalyzer {
      */
     private fun bindsHostAsTriggering(trigger: EventPattern): Boolean = when (trigger) {
         is EventPattern.AttackEvent, is EventPattern.BecomesUnblockedEvent, is EventPattern.TapEvent,
-        is EventPattern.UntapEvent, is EventPattern.TurnFaceUpEvent, is EventPattern.DamageReceivedEvent -> true
+        is EventPattern.UntapEvent, is EventPattern.TurnFaceUpEvent, is EventPattern.DamageReceivedEvent,
+        // "At the beginning of enchanted creature's controller's end step, destroy that creature" (Aggression).
+        is EventPattern.StepEvent -> true
         is EventPattern.BlockEvent -> trigger.attackerFilter == null
         is EventPattern.BecomesBlockedEvent -> trigger.filter == null || trigger.oncePerCombat
         is EventPattern.AnyOf -> trigger.events.all(::bindsHostAsTriggering)

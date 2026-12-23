@@ -19,7 +19,6 @@ class VenomousBreathScenarioTest : ScenarioTestBase() {
             game.declareAttackers(mapOf("Grizzly Bears" to 2)).error shouldBe null
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
             game.declareBlockers(mapOf("Wall of Wood" to listOf("Grizzly Bears"))).error shouldBe null
-            game.passPriority()
             game.castSpell(1, "Venomous Breath", game.findPermanent("Grizzly Bears")!!).error shouldBe null
             game.resolveStack()
             game.isOnBattlefield("Wall of Wood") shouldBe true

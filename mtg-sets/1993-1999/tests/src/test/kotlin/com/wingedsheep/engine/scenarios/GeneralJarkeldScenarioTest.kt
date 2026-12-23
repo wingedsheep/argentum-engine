@@ -26,7 +26,6 @@ class GeneralJarkeldScenarioTest : ScenarioTestBase() {
                 "Wall of Wood" to listOf("Craw Wurm"),
                 "Glory Seeker" to listOf("Grizzly Bears")
             )).error shouldBe null
-            game.passPriority()
             val wurm = game.findPermanent("Craw Wurm")!!
             val bear = game.findPermanent("Grizzly Bears")!!
             game.execute(ActivateAbility(

@@ -22,7 +22,6 @@ class EarthloreScenarioTest : ScenarioTestBase() {
             game.declareAttackers(mapOf("Hill Giant" to 2)).error shouldBe null
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
             game.declareBlockers(mapOf("Grizzly Bears" to listOf("Hill Giant"))).error shouldBe null
-            game.passPriority()
             val bear = game.findPermanent("Grizzly Bears")!!
             val ability = cardRegistry.getCard("Earthlore")!!.script.activatedAbilities.single()
             game.execute(ActivateAbility(
