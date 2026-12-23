@@ -714,8 +714,10 @@ class CastPermissionUtils(
      * [FreeCyclingCosts] grant replaces the whole cycling cost with {0} — the same waiver
      * [cyclingBaseCost] makes for the mana half.
      */
-    fun cyclingNonManaCost(printed: CostAtom?, state: GameState, playerId: EntityId): CostAtom? =
-        printed?.takeUnless { hasFreeCycling(state, playerId) }
+    fun cyclingNonManaCost(printed: CostAtom?, state: GameState, playerId: EntityId, mana: ManaCost): CostAtom? {
+        // An additional symbol cost is not part of the printed payment waived by New Perspectives.
+        return ManaSymbolCosts.cycling(state, mana) ?: printed?.takeUnless { hasFreeCycling(state, playerId) }
+    }
 
     /** True when [playerId] controls a [FreeCyclingCosts] grant whose condition (if any) holds. */
     fun hasFreeCycling(state: GameState, playerId: EntityId): Boolean =

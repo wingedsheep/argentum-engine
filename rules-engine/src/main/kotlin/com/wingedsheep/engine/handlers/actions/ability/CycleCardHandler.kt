@@ -397,7 +397,7 @@ class CycleCardHandler(
     /** The life or sacrifice this cycle owes besides mana; null when none, or under a free-cycling grant. */
     private fun nonManaCost(state: GameState, action: CycleCard, option: KeywordAbility.Cycling): CostAtom? =
         if (castPermissionUtils == null) option.nonManaCost
-        else castPermissionUtils.cyclingNonManaCost(option.nonManaCost, state, action.playerId)
+        else castPermissionUtils.cyclingNonManaCost(option.nonManaCost, state, action.playerId, option.cost)
 
     /** Why [cost] can't be paid as [action] submits it, or null. The submitted permanents are client-supplied. */
     private fun nonManaCostError(state: GameState, action: CycleCard, cost: CostAtom): String? {

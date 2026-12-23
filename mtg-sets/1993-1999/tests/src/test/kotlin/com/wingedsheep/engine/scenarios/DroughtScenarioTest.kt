@@ -1,7 +1,8 @@
 package com.wingedsheep.engine.scenarios
 
-import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.core.CycleCard
+import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.engine.support.ScenarioTestBase
 import io.kotest.matchers.shouldBe
 
@@ -32,6 +33,21 @@ class DroughtScenarioTest : ScenarioTestBase() {
             game.resolveStack()
             game.isInGraveyard(1, "Snow-Covered Swamp") shouldBe true
             game.state.projectedState.getPower(shade) shouldBe 1
+        }
+
+        test("cycling a card with two black symbols also requires two Swamps") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(2, "Drought")
+                .withCardInHand(1, "Gempalm Polluter")
+                .withLandsOnBattlefield(1, "Swamp", 3)
+                .build()
+            val polluter = game.findCardsInHand(1, "Gempalm Polluter").single()
+            game.execute(CycleCard(game.player1Id, polluter)).error shouldBe null
+            val choice = game.getPendingDecision() as SelectCardsDecision
+            choice.minSelections shouldBe 2
+            choice.maxSelections shouldBe 2
+            game.selectCards(choice.options.take(2)).error shouldBe null
+            game.findCardsInGraveyard(1, "Swamp").size shouldBe 2
         }
     }
 }

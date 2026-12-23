@@ -69,7 +69,7 @@ class CyclingEnumerator : ActionEnumerator {
                 )
                 // "Cycling—Pay 2 life" / "Cycling—Sacrifice a land" (Street Wraith, Edge of Autumn),
                 // waived along with the mana under a free-cycling grant.
-                val nonManaCost = context.castPermissionUtils.cyclingNonManaCost(plainCycling.nonManaCost, state, playerId)
+                val nonManaCost = context.castPermissionUtils.cyclingNonManaCost(plainCycling.nonManaCost, state, playerId, plainCycling.cost)
                 val sacrificeTargets = (nonManaCost as? CostAtom.Sacrifice)?.let {
                     context.costUtils.findAbilitySacrificeTargets(state, playerId, it.filter, sourceId = cardId)
                 }.orEmpty()
