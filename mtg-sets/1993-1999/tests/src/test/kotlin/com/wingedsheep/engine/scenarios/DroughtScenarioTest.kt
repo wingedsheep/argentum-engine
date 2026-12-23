@@ -1,0 +1,37 @@
+package com.wingedsheep.engine.scenarios
+
+import com.wingedsheep.engine.core.SelectCardsDecision
+import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.support.ScenarioTestBase
+import io.kotest.matchers.shouldBe
+
+class DroughtScenarioTest : ScenarioTestBase() {
+    init {
+        test("spell and activation require a Swamp in addition to their black mana") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(2, "Drought")
+                .withCardOnBattlefield(1, "Frozen Shade")
+                .withCardInHand(1, "Dark Ritual")
+                .withLandsOnBattlefield(1, "Swamp", 2)
+                .withLandsOnBattlefield(1, "Snow-Covered Swamp", 1)
+                .build()
+
+            (game.castSpell(1, "Dark Ritual").error != null) shouldBe true
+            game.castSpellWithAdditionalSacrifice(1, "Dark Ritual", "Swamp").error shouldBe null
+            game.resolveStack()
+            game.findCardsInGraveyard(1, "Swamp").size shouldBe 1
+            val shade = game.findPermanent("Frozen Shade")!!
+            val activation = ActivateAbility(
+                game.player1Id, shade, cardRegistry.getCard("Frozen Shade")!!.script.activatedAbilities.single().id
+            )
+            game.execute(activation).error shouldBe null
+            val choice = game.getPendingDecision() as SelectCardsDecision
+            choice.minSelections shouldBe 1
+            val swamp = game.findPermanent("Snow-Covered Swamp")!!
+            game.selectCards(listOf(swamp)).error shouldBe null
+            game.resolveStack()
+            game.isInGraveyard(1, "Snow-Covered Swamp") shouldBe true
+            game.state.projectedState.getPower(shade) shouldBe 1
+        }
+    }
+}
