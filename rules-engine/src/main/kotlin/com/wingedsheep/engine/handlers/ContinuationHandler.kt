@@ -51,7 +51,9 @@ class ContinuationHandler(
         registerModule(CollectEvidenceContinuationResumer(services.zones))
         registerModule(CostPaymentContinuationResumer(services))
         registerModule(ManaPaymentContinuationResumer(services))
-        registerModule(LibraryAndZoneContinuationResumer(services, targetFinder = services.targetFinder))
+        val libraryResumer = LibraryAndZoneContinuationResumer(services, targetFinder = services.targetFinder)
+        registerModule(libraryResumer)
+        registerAutoResumerModule(libraryResumer)
         registerModule(GuessContinuationResumer(services))
         registerModule(RedistributeLifeContinuationResumer(services))
         registerModule(ModalAndCloneContinuationResumer(services))
@@ -68,7 +70,7 @@ class ContinuationHandler(
         registerModule(leylineResumer)
         registerAutoResumerModule(leylineResumer)
         registerModule(ActivateAbilityXCostContinuationResumer(services))
-        registerModule(ActivateAbilityOpponentTargetResumer(services))
+        registerModule(OpponentChosenTargetsResumer(services))
 
         // Replacement effect system
         val replacementResumer = ReplacementContinuationResumer(
@@ -136,9 +138,11 @@ class ContinuationHandler(
         val result = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.askIfUnasked(
             stateAfterPop, resumed.state) { AnswerReplay(suspension, response) } ?: resumed
         // Casting resumers can finish a local picker without draining enclosing work.
-        // A mandatory play must then retry the card or resume the original resolution.
+        // A mandatory play must then retry the card or resume the original resolution, and a free
+        // cast must be settled while its card's place on the stack still says whether it was cast.
         val completed = if (result.outcome is Outcome.Done &&
-            result.state.continuationStack.any { it is FinishForcedPlayContinuation }) {
+            (result.state.peekContinuation() is FinishFreeCastContinuation ||
+                result.state.continuationStack.any { it is FinishForcedPlayContinuation })) {
             continueWithin(result.state, result.events)
         } else result
         // Any resumed effect tree can produce mana and pause again before the activation boundary.

@@ -7276,10 +7276,9 @@ non-object shapes are the `Targets.*` presets.
   targets, equally respondable, and with legality (hexproof/protection/shroud) measured relative to
   **you, the controller** — so an opponent can't pick a hexproof creature they control. Desugars to
   `AnyTarget(chooser = TargetChooser.Opponent)`; any `TargetRequirement` can carry `chooser` (see
-  below). List the opponent-chosen requirement *after* the controller-chosen ones in a script. The
-  engine routes the opponent's selection at announcement for **activated abilities** (the only printed
-  use today); the controller picks which opponent in multiplayer (currently defaults to the sole
-  opponent — see `TargetChooser`).
+  below). List the opponent-chosen requirement *after* the controller-chosen ones in a script.
+  Honored on activated and triggered abilities and on a non-modal spell's own targets; with several
+  opponents the controller picks which one chooses (see `chooser` below).
 - `Targets.AnyOtherThanEnchantedCreature` — any target except the creature the source Aura/Equipment
   is attached to. Desugars to `TargetOther(AnyTarget(), excludeAttachedCreature = true)`; for Aura/Equipment
   abilities worded "enchanted/equipped creature deals damage … to **any other target**" (e.g. Pain for All),
@@ -7822,9 +7821,12 @@ Every `TargetRequirement` carries count semantics (defaults shown):
   `ControllingOpponent` below: target-finding and validation ignore `chooser` (always relative to the controller); only the announcement layer reads it
   to route the selection decision. `TargetChooser.Opponent` is honored for **activated and triggered
   abilities** (Mausoleum Turnkey: "When this creature enters, return target creature card of an
-  opponent's choice from your graveyard to your hand") — both announcement paths pin the deciding
-  opponent before raising the target decision, asking the controller which opponent decides when
-  there is more than one. List the opponent-chosen requirement after the controller-chosen ones. `Targets.AnyChosenByOpponent` is the
+  opponent's choice from your graveyard to your hand") and for **a non-modal spell's own targets**
+  (Evangelize) — each announcement path pins the deciding opponent before raising the target decision,
+  asking the controller which opponent decides when there is more than one. A spell or activated ability
+  asks before any cost is paid, and every one of its targets must then have a fixed count. If the pick
+  makes a spell cost more than its caster can pay, the cast is undone. A mode, a kicked or cleaved
+  variant and an Aura's enchant target don't route it (`CardLinter` fails them). List the opponent-chosen requirement after the controller-chosen ones. `Targets.AnyChosenByOpponent` is the
   ready-made "any target of an opponent's choice"; `TargetObject` (and so `target(filter, chooser = …)`)
   carries `chooser` too, for opponent-chosen *permanent* targets — Diaochan, Artful Beauty's "target
   creature of an opponent's choice" is `target(TargetFilter.Creature, chooser = TargetChooser.Opponent)`.
@@ -7836,8 +7838,8 @@ Every `TargetRequirement` carries count semantics (defaults shown):
   only an opponent controlling a legal target can be asked, and the requirement is bound to that
   opponent on the stack, so the target is illegal once somebody else controls it and an effect that
   changes the target can only name another of that opponent's permanents. Same paths as `Opponent`
-  (activated and triggered abilities). It takes one mandatory target with an `opponentControls()`
-  filter: on an activated ability at most one, beside fixed-count controller-chosen targets; on a
+  (spells, activated and triggered abilities). It takes one mandatory target with an `opponentControls()`
+  filter: on a spell (`target(…)` in `spell { }`) or an activated ability at most one, beside fixed-count controller-chosen targets; on a
   triggered ability it must be the only target; never on a mode.
 
   Two further cases are honored for **triggered abilities**, for a trigger whose printed text hands the

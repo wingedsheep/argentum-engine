@@ -4125,6 +4125,61 @@
     }
 }
 
+// Evangelize
+{
+    "name": "Evangelize",
+    "manaCost": "{4}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Buyback {2}{W}{W} (You may pay an additional {2}{W}{W} as you cast this spell. If you do, put this card into your hand as it resolves.)\nGain control of target creature of an opponent's choice they control.",
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{2}{W}{W}",
+            "displayPrefix": "Buyback",
+            "branchesEffect": false,
+            "declaredSlot": "BOUGHT_BACK"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "GainControl",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature ctrl:opponent"
+                },
+                "id": "t0",
+                "chooser": "ControllingOpponent"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "16",
+        "rarity": "RARE",
+        "artist": "Randy Elliott",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/f/0f58e1aa-587c-4f89-9552-1128c8c2da1a.jpg?1783943256",
+        "rulings": [
+            {
+                "date": "2006-09-25",
+                "text": "When you put the spell on the stack, you choose an opponent, then that opponent chooses the target. This is not a choice made on resolution."
+            },
+            {
+                "date": "2006-09-25",
+                "text": "The target of the spell is a creature the chosen opponent controls. As Evangelize resolves, if the target isn't a creature controlled by the chosen opponent, Evangelize won't resolve. If Evangelize's target is changed (via Shunt, for example), the new target must be a creature controlled by the chosen opponent."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Evil Eye of Urborg
 {
     "name": "Evil Eye of Urborg",

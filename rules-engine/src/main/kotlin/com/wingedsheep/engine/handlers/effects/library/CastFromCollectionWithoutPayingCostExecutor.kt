@@ -15,6 +15,7 @@ import com.wingedsheep.engine.core.TargetRequirementInfo
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PipelineState
 import com.wingedsheep.engine.handlers.continuations.exposeCollectionsToNextFrame
+import com.wingedsheep.engine.handlers.continuations.withFreeCastFinish
 import com.wingedsheep.engine.handlers.TargetFinder
 import com.wingedsheep.engine.handlers.TargetingSourceType
 import com.wingedsheep.engine.handlers.effects.ChooserResolution
@@ -239,12 +240,8 @@ class CastFromCollectionWithoutPayingCostExecutor(
         alternativeCostType: AlternativeCostType? = null,
         stampedAlternativeManaCost: Boolean = false,
     ): EffectResult {
-        // Publish the cast card to the program frame beneath *before* casting: a cast that pauses
-        // inside the cast (a mode, X, kicker) pushes its own frame on top, and a paused leaf's
-        // `updatedCollections` are not handed on. A cast that fails falls back to `state`, which
-        // never saw the record.
         val castCollections = storeCastTo?.let { mapOf(it to listOf(cardId)) } ?: emptyMap()
-        val stateForCast = exposeCollectionsToNextFrame(state, castCollections).copy(priorityPlayerId = casterId)
+        val stateForCast = state.copy(priorityPlayerId = casterId)
         val castResult = castSpellHandlerProvider().execute(
             stateForCast,
             CastSpell(
@@ -258,22 +255,25 @@ class CastFromCollectionWithoutPayingCostExecutor(
             return EffectResult.success(revokeFreeCast(state, cardId, grantedPermissionId, stampedAlternativeManaCost))
         }
 
-        // The cast initiated (synchronously or pausing for X / further input). The record is
-        // also returned on the result so a synchronous caller folds it in directly; an enclosing
-        // Effects.IfYouDo can gate a follow-up on "if you do" (Kaervek).
+        // Paused inside the cast (a mode, X, kicker): the card is published to the program frame
+        // beneath, or the grant revoked, once those questions settle whether it was cast.
         if (castResult.pendingDecision != null) {
             return EffectResult.propagatePause(
-                castResult.state,
+                castResult.state.withFreeCastFinish(stateForCast, CastFromCollectionTargetsContinuation(
+                    cardId = cardId, casterId = casterId, storeCastTo = storeCastTo,
+                    grantedPermissionId = grantedPermissionId, stampedAlternativeManaCost = stampedAlternativeManaCost,
+                )),
                 castResult.events,
-            ).copy(
-                updatedCollections = castCollections,
             )
         }
+
+        // Cast: publish the card to the program frame beneath, and on the result so a synchronous
+        // caller folds it in directly. An enclosing Effects.IfYouDo gates "if you do" on it (Kaervek).
 
         // CastSpellHandler already detected + stacked this cast's triggers; propagate the flag so a
         // resuming caller (e.g. the gated Effects.May resumer -> SubmitDecisionHandler) doesn't re-scan
         // the SpellCastEvent and double-fire "whenever you cast a spell" triggers.
-        return EffectResult.success(castResult.state, castResult.events)
+        return EffectResult.success(exposeCollectionsToNextFrame(castResult.state, castCollections), castResult.events)
             .copy(
                 updatedCollections = castCollections,
             )
@@ -518,10 +518,20 @@ class CastFromCollectionWithoutPayingCostExecutor(
             val selectedFace = faceIndex?.let { printedDef?.cardFaces?.getOrNull(it) }
             val script = selectedFace?.script ?: cardDef?.script
             val isModalSpell = script?.spellEffect is ModalEffect
-            val targetRequirements = buildList {
+            // A target "of an opponent's choice" is asked for by the cast handler, not here; the cast
+            // still can't be made when no opponent could choose one (CR 601.2c).
+            val (opponentChosen, targetRequirements) = buildList {
                 addAll(script?.targetRequirements.orEmpty())
                 script?.castAuraTarget?.let { add(it) }
+            }.partition(com.wingedsheep.engine.mechanics.targeting.ControllingOpponentTargets::isOpponentChosen)
+            val opponentCannotChoose = opponentChosen.any { requirement ->
+                val legal = targetFinder.findLegalTargets(
+                    state, requirement, casterId, cardId, targetingSourceType = TargetingSourceType.SPELL,
+                )
+                legal.size < requirement.effectiveMinCount || com.wingedsheep.engine.mechanics.targeting
+                    .ControllingOpponentTargets.nobodyCanChoose(state, requirement, casterId, legal)
             }
+            if (opponentCannotChoose) return TargetPrep.NoLegalTargets
             if (isModalSpell || targetRequirements.isEmpty()) {
                 return TargetPrep.NotNeeded
             }

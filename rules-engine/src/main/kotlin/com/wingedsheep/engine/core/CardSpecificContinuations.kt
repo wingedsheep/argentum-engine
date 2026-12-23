@@ -791,47 +791,43 @@ data class ActivateAbilityDiscardXContinuation(
 ) : AnswerContinuation
 
 /**
- * Resume after an opponent picks the target(s) for an activated ability's "… of an opponent's
- * choice" requirement (Cuombajj Witches: "{T}: This creature deals 1 damage to any target and 1
- * damage to any target of an opponent's choice").
+ * An announcement waiting for an opponent to pick the target(s) for its "… of an opponent's choice"
+ * requirement — an activated ability (Cuombajj Witches: "{T}: This creature deals 1 damage to any
+ * target and 1 damage to any target of an opponent's choice") or a spell (Evangelize: "Gain control
+ * of target creature of an opponent's choice they control").
  *
- * The activating player chose their own (controller) targets up front; those ride on [action].
- * The handler then paused and raised a [com.wingedsheep.engine.core.ChooseTargetsDecision] routed
- * to [deciderId] (the opponent) for the [opponentRequirements]. The resumer converts that response
- * into [ChosenTarget]s, interleaves them with the controller's targets according to
- * [fullRequirements] (preserving script order, so [com.wingedsheep.engine.handlers.EffectContext.buildNamedTargets]
- * maps each to the right requirement), and re-enters the handler with
- * `opponentTargetsChosen = true` so cost payment + stack placement proceed exactly once.
+ * The announcing player chose their own targets up front; those ride on [action]. No cost has been
+ * paid yet, so abandoning the announcement leaves no side effects.
  *
- * The pause happens before any cost is paid, so cancellation pops this frame and restores priority
- * with no side effects.
- *
- * @property action Original [ActivateAbility] carrying the controller's already-chosen targets.
- * @property opponentRequirements The opponent-chosen requirements, in script order; aligned 1:1
- *   with the indices in the [com.wingedsheep.engine.core.TargetsResponse].
- * @property fullRequirements All target requirements (controller + opponent), in script order,
- *   used to interleave the two target lists back into one aligned list.
- * @property deciderId The opponent who makes the selection.
+ * @property action The [ActivateAbility] or [CastSpell] being announced.
+ * @property requirements All its target requirements (controller + opponent), in script order, used
+ *   to interleave the two players' picks back into one list aligned with them.
  */
 @Serializable
-data class ActivateAbilityOpponentTargetContinuation(
-    val action: ActivateAbility,
-    val opponentRequirements: List<com.wingedsheep.sdk.scripting.targets.TargetRequirement>,
-    val fullRequirements: List<com.wingedsheep.sdk.scripting.targets.TargetRequirement>,
+data class OpponentTargetAnnouncement(
+    val action: GameAction,
+    val sourceName: String,
+    val requirements: List<com.wingedsheep.sdk.scripting.targets.TargetRequirement>,
+)
+
+/**
+ * Resume after [deciderId] picked the target(s) an opponent chooses for [announcement]. The resumer
+ * merges them into the action's targets and re-enters its handler, marked as answered, so payment
+ * and stack placement run exactly once.
+ */
+@Serializable
+data class OpponentChosenTargetsContinuation(
+    val announcement: OpponentTargetAnnouncement,
     val deciderId: EntityId
 ) : AnswerContinuation
 
 /**
- * Resume after an activated ability's controller chooses which opponent will choose the
- * "... of an opponent's choice" target. In two-player games the handler skips this frame and
- * routes the target choice directly to the only opponent; this frame exists for multiplayer.
+ * Resume after the announcing player picks which opponent will choose the "... of an opponent's
+ * choice" target. Skipped when only one opponent could, so this frame exists for multiplayer.
  */
 @Serializable
-data class ActivateAbilityOpponentChooserContinuation(
-    val action: ActivateAbility,
-    val sourceName: String,
-    val opponentRequirements: List<com.wingedsheep.sdk.scripting.targets.TargetRequirement>,
-    val fullRequirements: List<com.wingedsheep.sdk.scripting.targets.TargetRequirement>,
+data class OpponentTargetChooserContinuation(
+    val announcement: OpponentTargetAnnouncement,
     val opponentIds: List<EntityId>
 ) : AnswerContinuation
 

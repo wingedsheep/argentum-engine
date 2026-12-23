@@ -26,6 +26,7 @@ import com.wingedsheep.sdk.scripting.GrantWard
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.ModifyStats
+import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.sdk.scripting.effects.BecomeArtifactEffect
 import com.wingedsheep.sdk.scripting.effects.WardCost
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
@@ -503,18 +504,67 @@ class CardLinterTest : DescribeSpec({
 
     describe("opponent-chosen targets") {
 
-        it("flags a TargetChooser.Opponent target on a spell — the controller would pick it") {
+        it("accepts an opponent-chosen target among a spell's own targets (Evangelize)") {
             val card = instant(
-                "Wrongly Opponent-Chosen",
+                "Spell Opponent-Chosen",
                 CardScript(
                     spellEffect = DealDamageEffect(DynamicAmount.Fixed(1), EffectTarget.ContextTarget(0)),
-                    targetRequirements = listOf(AnyTarget(chooser = TargetChooser.Opponent)),
+                    targetRequirements = listOf(
+                        AnyTarget(chooser = TargetChooser.Opponent),
+                        TargetObject(
+                            filter = TargetFilter.CreatureOpponentControls,
+                            chooser = TargetChooser.ControllingOpponent,
+                        ),
+                    ),
                 ),
             )
-            val findings = CardLinter.lint(card)
-            findings.shouldHaveSize(1)
-            findings[0].shouldBeInstanceOf<CardValidationError.UnsupportedOpponentChooser>()
-                .message shouldContain "opponent's choice"
+            CardLinter.lint(card).filterIsInstance<CardValidationError.UnsupportedOpponentChooser>()
+                .shouldBeEmpty()
+        }
+
+        it("flags an opponent-chosen target on a mode or a kicked variant — the controller would pick it") {
+            val damage = DealDamageEffect(DynamicAmount.Fixed(1), EffectTarget.ContextTarget(0))
+            val wordings = mapOf(
+                AnyTarget(chooser = TargetChooser.Opponent) to "of an opponent's choice\"",
+                TargetObject(filter = TargetFilter.CreatureOpponentControls, chooser = TargetChooser.ControllingOpponent) to
+                    "of an opponent's choice they control\"",
+            )
+            for ((theirs, wording) in wordings) {
+                val modal = instant(
+                    "Modal Opponent-Chosen",
+                    CardScript(spellEffect = ModalEffect(listOf(Mode(damage, listOf(theirs), "Deal 1 damage")))),
+                )
+                val kicked = instant(
+                    "Kicked Opponent-Chosen",
+                    CardScript(spellEffect = damage, targetRequirements = listOf(AnyTarget()), kickerTargetRequirements = listOf(theirs)),
+                )
+                for (card in listOf(modal, kicked)) {
+                    val findings = CardLinter.lint(card).filterIsInstance<CardValidationError.UnsupportedOpponentChooser>()
+                    findings.shouldHaveSize(1)
+                    findings[0].message shouldContain wording
+                }
+            }
+        }
+
+        it("flags the spell shapes no cast could announce: beside modes, a variable count, two controlling opponents") {
+            val damage = DealDamageEffect(DynamicAmount.Fixed(1), EffectTarget.ContextTarget(0))
+            val theirs = AnyTarget(chooser = TargetChooser.Opponent)
+            val controlling = TargetObject(filter = TargetFilter.CreatureOpponentControls, chooser = TargetChooser.ControllingOpponent)
+            val scripts = mapOf(
+                "modal" to CardScript(
+                    spellEffect = ModalEffect(listOf(Mode(damage, listOf(AnyTarget()), "Deal 1 damage"))), targetRequirements = listOf(theirs)
+                ),
+                "variable number" to CardScript(
+                    spellEffect = damage, targetRequirements = listOf(TargetObject(filter = TargetFilter.Creature, optional = true), theirs)
+                ),
+                "at most one" to CardScript(spellEffect = damage, targetRequirements = listOf(controlling, controlling)),
+            )
+            for ((reason, script) in scripts) {
+                val findings = CardLinter.lint(instant("Unannounceable Probe", script))
+                    .filterIsInstance<CardValidationError.UnsupportedOpponentChooser>()
+                findings.shouldHaveSize(1)
+                findings[0].message shouldContain reason
+            }
         }
 
         // Mausoleum Turnkey ("return target creature card of an opponent's choice from your
@@ -634,26 +684,6 @@ class CardLinterTest : DescribeSpec({
                 .filterIsInstance<CardValidationError.UnsupportedOpponentChooser>()
             findings.shouldHaveSize(1)
             findings[0].message shouldContain "chosen at random"
-            findings[0].message shouldContain "an activated or triggered ability"
-        }
-
-        it("flags a TargetChooser.ControllingOpponent target on a spell") {
-            val card = instant(
-                "Wrongly Theirs To Choose",
-                CardScript(
-                    spellEffect = DealDamageEffect(DynamicAmount.Fixed(1), EffectTarget.ContextTarget(0)),
-                    targetRequirements = listOf(
-                        TargetObject(
-                            filter = TargetFilter.CreatureOpponentControls,
-                            chooser = TargetChooser.ControllingOpponent,
-                        )
-                    ),
-                ),
-            )
-            val findings = CardLinter.lint(card)
-                .filterIsInstance<CardValidationError.UnsupportedOpponentChooser>()
-            findings.shouldHaveSize(1)
-            findings[0].message shouldContain "of an opponent's choice they control"
             findings[0].message shouldContain "an activated or triggered ability"
         }
 
