@@ -1,6 +1,5 @@
 package com.wingedsheep.ai.engine.knowledge
 
-import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.references.Player
@@ -13,15 +12,11 @@ import com.wingedsheep.sdk.scripting.references.Player
  */
 internal object EntryCounters {
 
-    /** How much [card]'s own fixed entry counters change its power, and equally its toughness. */
-    fun statChange(card: CardDefinition): Int =
-        card.script.replacementEffects.filterIsInstance<EntersWithCounters>()
+    /** What [card]'s own fixed entry counters add to its power and toughness, in that order. */
+    fun statChange(card: CardDefinition): Pair<Int, Int> {
+        val deltas = card.script.replacementEffects.filterIsInstance<EntersWithCounters>()
             .filter { it.selfOnly && it.condition == null && it.placedBy == Player.You }
-            .sumOf {
-                when (it.counterType) {
-                    CounterType.PLUS_ONE_PLUS_ONE -> it.count
-                    CounterType.MINUS_ONE_MINUS_ONE -> -it.count
-                    else -> 0
-                }
-            }
+            .mapNotNull { entry -> entry.counterType.ptDelta?.let { (p, t) -> p * entry.count to t * entry.count } }
+        return deltas.sumOf { it.first } to deltas.sumOf { it.second }
+    }
 }

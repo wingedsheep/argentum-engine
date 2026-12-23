@@ -352,9 +352,9 @@ object LimitedCardRater {
     } ?: when {
         card.typeLine.isCreature -> {
             val chosen = ChosenBody.of(card)
-            val counters = EntryCounters.statChange(card)
-            val p = chosen?.power ?: card.creatureStats?.basePower?.plus(counters)
-            val t = chosen?.toughness ?: card.creatureStats?.baseToughness?.plus(counters)
+            val (addedPower, addedToughness) = EntryCounters.statChange(card)
+            val p = chosen?.power ?: card.creatureStats?.basePower?.plus(addedPower)
+            val t = chosen?.toughness ?: card.creatureStats?.baseToughness?.plus(addedToughness)
             if (p == null || t == null) "creature with variable stats"
             else "creature, ${p + t} stats for ${card.cmc.coerceAtLeast(1)} mana"
         }
@@ -422,8 +422,8 @@ object LimitedCardRater {
                 return DIES_AS_IT_ENTERS_BASE
             }
             // "Enters with four +1/+1 counters" (Phantom Wurm's 2/0) is a 6/4 body.
-            val counters = EntryCounters.statChange(card)
-            return statEfficiencyRating(power + counters, toughness + counters, card.cmc)
+            val (addedPower, addedToughness) = EntryCounters.statChange(card)
+            return statEfficiencyRating(power + addedPower, toughness + addedToughness, card.cmc)
         }
 
         // A planeswalker is a repeatable engine that has to be attacked to be answered — in limited

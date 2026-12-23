@@ -144,12 +144,12 @@ object AiCardRating {
         if (type.isCreature) {
             // "This creature enters with five +1/+1 counters on it" (Noosegraf Mob, a 0/0): in play it
             // is the body the counters make, which is what the live evaluator reads off the board.
-            val entryCounters = EntryCounters.statChange(card)
+            val (addedPower, addedToughness) = EntryCounters.statChange(card)
             // A body chosen as it enters (Primal Clay) is written into the permanent, so in play the
             // evaluator reads the option, keywords included.
             val chosen = ChosenBody.of(card)
-            val power = (chosen?.power ?: card.creatureStats?.basePower)?.plus(entryCounters)
-            val toughness = (chosen?.toughness ?: card.creatureStats?.baseToughness)?.plus(entryCounters)
+            val power = (chosen?.power ?: card.creatureStats?.basePower)?.plus(addedPower)
+            val toughness = (chosen?.toughness ?: card.creatureStats?.baseToughness)?.plus(addedToughness)
             // "This creature gets +X/+X, where X is …" (Nighthowler, Eidolon of Countless Battles — a
             // printed 0/0): the body is the bonus, known only in play, where the evaluator reads
             // projected P/T. A self-penalty keeps the printed body as its ceiling.
