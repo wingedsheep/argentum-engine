@@ -3981,6 +3981,7 @@ object CardIntentAnalyzer {
         is AddCountersOfChosenKindEffect ->
             effect.kinds.map { counterTags(it, effect.target) }.distinct().singleOrNull() ?: emptySet()
 
+        is ChainCopyEffect -> effectTags(effect.action)
         is TapUntapEffect -> if (effect.tap) setOf(IntentTag.TAPPER) else emptySet()
         // "Creatures target opponent controls don't untap during their next untap step" (Imaginary
         // Threats, Exhaustion): keeps their permanents tapped — the tapper's payoff, a turn later.
@@ -4193,6 +4194,7 @@ object CardIntentAnalyzer {
         is GrantStaticAbilityEffect -> {
             val ability = effect.ability
             if (ExpiringGrantWindow.shieldsFromSpellsThisTurn(effect)) setOf(IntentTag.PROTECTION)
+            else if (ExpiringGrantWindow.permitsTargetingSource(effect)) setOf(IntentTag.COMBAT_ENHANCEMENT)
             else if (ability is PreventActivatedAbilities && StatePredicate.IsSource in ability.filter.statePredicates &&
                 hitsAnotherPermanent(effect.target)
             ) setOf(IntentTag.TAPPER)
@@ -7004,6 +7006,7 @@ object CardIntentAnalyzer {
      * its attacker.
      */
     private val COMBAT_KEYWORDS = setOf(
+        Keyword.BANDING,
         Keyword.FIRST_STRIKE, Keyword.DOUBLE_STRIKE, Keyword.DEATHTOUCH, Keyword.LIFELINK,
         Keyword.VIGILANCE, Keyword.HASTE,
         // Damage dealt as -1/-1 counters (Barbed Bloodletter's "gains wither"): the blocker it

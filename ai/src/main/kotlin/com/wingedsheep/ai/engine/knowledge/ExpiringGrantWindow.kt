@@ -101,6 +101,9 @@ import com.wingedsheep.sdk.scripting.effects.SetCreatureSubtypesEffect
 import com.wingedsheep.sdk.scripting.effects.SetLandTypeEffect
 import com.wingedsheep.sdk.scripting.effects.SwitchPowerToughnessEffect
 import com.wingedsheep.sdk.scripting.effects.TapUntapEffect
+import com.wingedsheep.sdk.scripting.targets.TargetObject
+import com.wingedsheep.engine.mechanics.targeting.HexproofSuppression
+import com.wingedsheep.sdk.scripting.SuppressHexproofForGroup
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
@@ -218,6 +221,28 @@ internal object ExpiringGrantWindow {
         readBorrows: Boolean = false,
     ): Boolean {
         if (ability.isManaAbility) return false
+
+        // Opening a shrouded source for this turn only earns its cost if we can follow up.
+        // Never offer it to an opponent or pay again while our permission is still live.
+        if (activation != null && permitsTargetingSource(ability.effect)) {
+            val beneficiary = (activation.targets.singleOrNull() as? ChosenTarget.Player)?.playerId
+            if (beneficiary != playerId ||
+                !HexproofSuppression.shroudStops(state.projectedState, activation.sourceId, playerId)
+            ) return true
+            val projected = state.projectedState
+            val context = PredicateContext(controllerId = playerId)
+            return state.getHand(playerId).none { id ->
+                val spell = state.getEntity(id)?.get<CardComponent>()?.name?.let(intents::definition) ?: return@none false
+                val slots = spell.script.targetRequirements.ifEmpty { listOfNotNull(spell.script.auraTarget) }
+                val readings = TargetPolarityAnalyzer.forSpell(spell)
+                slots.indices.any { i ->
+                    val target = slots[i] as? TargetObject
+                    target != null && readings.getOrNull(i) == TargetPolarity.BENEFICIAL &&
+                        (target.filter.zone == null || target.filter.zone == Zone.BATTLEFIELD) &&
+                        intents.predicates?.matches(state, projected, activation.sourceId, target.filter.baseFilter, context) == true
+                }
+            }
+        }
 
         // A damage-only keyword (lifelink): held before blockers are declared on every board, with
         // none of the releases below ([damageOnlyGrantWaitsForBlocks]), and in any step when it
@@ -1078,10 +1103,15 @@ internal object ExpiringGrantWindow {
      * Read only by the AI card-reading audit (`just ai-reading-audit`); nothing decides on it.
      */
     fun hasExpiringReading(effect: Effect, creatureGrants: Boolean, source: CardDefinition? = null): Boolean {
+        if (creatureGrants && permitsTargetingSource(effect)) return true
         val payoffs = expiringPayoffs(effect, readShrinks = true, readBorrows = true, source = source) ?: return false
         // A spell's shield is not read either: [castBuysNothing] asks only about shrinks.
         return creatureGrants || payoffs.none { it.kind in DEFERRABLE }
     }
+
+    fun permitsTargetingSource(effect: Effect): Boolean =
+        effect is GrantStaticAbilityEffect && effect.duration == Duration.EndOfTurn &&
+            effect.target == EffectTarget.Self && (effect.ability as? SuppressHexproofForGroup)?.shroudInsteadFor != null
 
     /**
      * [canStillFight] for a grant that does not come from an activation — no source of ours taps
