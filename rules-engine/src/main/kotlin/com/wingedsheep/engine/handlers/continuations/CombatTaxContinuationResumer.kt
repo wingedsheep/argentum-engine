@@ -93,8 +93,8 @@ class CombatTaxContinuationResumer(
                 "Must choose exactly ${continuation.count} permanents to attack"
             )
         }
-        val requirement = com.wingedsheep.engine.mechanics.combat.AttackPermanentCosts.requirementFor(
-            state, continuation.payingAttacker, services.cardRegistry
+        val requirement = continuation.requirement ?: com.wingedsheep.engine.mechanics.combat.AttackPermanentCosts.requirementFor(
+            state, continuation.payingAttacker, services.cardRegistry, services.predicateEvaluator
         ) ?: return ExecutionResult.error(state, "Attacker no longer has an attack cost")
         val payable = com.wingedsheep.engine.mechanics.combat.AttackPermanentCosts.payableOptions(
             state, continuation.attackingPlayer, continuation.payingAttacker, requirement,
@@ -139,6 +139,7 @@ class CombatTaxContinuationResumer(
                 attackingPlayer = continuation.attackingPlayer,
                 attackers = attackers,
                 payingAttacker = next.attackerId,
+                fixedRequirement = next.requirement,
                 count = next.count,
                 remaining = continuation.remaining.drop(1),
                 bands = bands,

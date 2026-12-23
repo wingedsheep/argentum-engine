@@ -249,16 +249,17 @@ data class SuspendCardChooseXContinuation(
 
 /**
  * Resume a cycling action after the player picks what to sacrifice for a "Cycling—Sacrifice a land"
- * cost (Edge of Autumn). Raised only for a bare [CycleCard] with more legal permanents than the cost
+ * cost (Edge of Autumn) or one the board adds (Drought). Raised only for a bare [CycleCard] or
+ * [TypecycleCard] with more legal permanents than the cost
  * takes; on resume the handler is re-entered with `costPayment` bound.
  *
- * @property action The [CycleCard] being paid for, its X (if any) already announced.
+ * @property action The [CycleCard] or [TypecycleCard] being paid for, its X (if any) already announced.
  * @property candidates The permanents that were offered.
  * @property count How many the cost sacrifices.
  */
 @Serializable
 data class CycleCardSacrificeContinuation(
-    val action: CycleCard,
+    val action: GameAction,
     val candidates: List<EntityId>,
     val count: Int
 ) : AnswerContinuation

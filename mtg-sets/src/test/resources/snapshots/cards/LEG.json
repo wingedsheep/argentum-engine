@@ -4257,11 +4257,21 @@
                                         "type": "ToZone",
                                         "zone": "Battlefield"
                                     }
+                                },
+                                {
+                                    "type": "FilterCollection",
+                                    "from": "selected2",
+                                    "filter": {
+                                        "statePredicates": [
+                                            "IsOnBattlefield"
+                                        ]
+                                    },
+                                    "storeMatching": "matching4"
                                 }
                             ]
                         },
                         "collectCollections": {
-                            "selected2": "collected4"
+                            "matching4": "collected5"
                         }
                     }
                 ]
@@ -4270,7 +4280,7 @@
                 "type": "WhileCondition",
                 "condition": {
                     "type": "CollectionContainsMatch",
-                    "collection": "collected4"
+                    "collection": "collected5"
                 }
             }
         }
@@ -6526,6 +6536,46 @@
                         {
                             "type": "RemoveKeyword",
                             "keyword": "LEGENDARY_LANDWALK",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "RemoveKeyword",
+                            "keyword": "SNOW_PLAINSWALK",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "RemoveKeyword",
+                            "keyword": "SNOW_ISLANDWALK",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "RemoveKeyword",
+                            "keyword": "SNOW_SWAMPWALK",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "RemoveKeyword",
+                            "keyword": "SNOW_MOUNTAINWALK",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "RemoveKeyword",
+                            "keyword": "SNOW_FORESTWALK",
                             "target": {
                                 "type": "BoundVariable",
                                 "name": "t0"

@@ -10,6 +10,7 @@ import com.wingedsheep.ai.engine.advisor.CardAdvisorRegistry
 import com.wingedsheep.ai.engine.evaluation.BoardPresence
 import com.wingedsheep.ai.engine.evaluation.StatRelevance
 import com.wingedsheep.ai.engine.knowledge.ChosenBody
+import com.wingedsheep.ai.engine.knowledge.EntryCounters
 import com.wingedsheep.ai.engine.knowledge.CardIntent
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
@@ -18,12 +19,10 @@ import com.wingedsheep.ai.engine.knowledge.VehicleBody
 import com.wingedsheep.ai.engine.knowledge.SelfAnimation
 import com.wingedsheep.ai.engine.knowledge.Speed
 import com.wingedsheep.sdk.core.CardType
-import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.CanBlockAdditionalForCreatureGroup
 import com.wingedsheep.sdk.scripting.CanBlockAnyNumber
-import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 
@@ -145,20 +144,12 @@ object AiCardRating {
         if (type.isCreature) {
             // "This creature enters with five +1/+1 counters on it" (Noosegraf Mob, a 0/0): in play it
             // is the body the counters make, which is what the live evaluator reads off the board.
-            val entryCounters = card.script.replacementEffects.filterIsInstance<EntersWithCounters>()
-                .filter { it.selfOnly && it.condition == null }
-                .sumOf {
-                    when (it.counterType) {
-                        CounterType.PLUS_ONE_PLUS_ONE -> it.count
-                        CounterType.MINUS_ONE_MINUS_ONE -> -it.count
-                        else -> 0
-                    }
-                }
+            val (addedPower, addedToughness) = EntryCounters.statChange(card)
             // A body chosen as it enters (Primal Clay) is written into the permanent, so in play the
             // evaluator reads the option, keywords included.
             val chosen = ChosenBody.of(card)
-            val power = (chosen?.power ?: card.creatureStats?.basePower)?.plus(entryCounters)
-            val toughness = (chosen?.toughness ?: card.creatureStats?.baseToughness)?.plus(entryCounters)
+            val power = (chosen?.power ?: card.creatureStats?.basePower)?.plus(addedPower)
+            val toughness = (chosen?.toughness ?: card.creatureStats?.baseToughness)?.plus(addedToughness)
             // "This creature gets +X/+X, where X is …" (Nighthowler, Eidolon of Countless Battles — a
             // printed 0/0): the body is the bonus, known only in play, where the evaluator reads
             // projected P/T. A self-penalty keeps the printed body as its ceiling.
@@ -402,6 +393,7 @@ object AiCardRating {
         IntentTag.BORROWED_ABILITIES to "Borrows activated abilities from other cards",
         IntentTag.RECOLOR to "Rewrites colors or card types across the board",
         IntentTag.SYMMETRIC_RULE to "Changes a rule for every player alike",
+        IntentTag.UPKEEP_TAX to "Adds a recurring cost to keep a permanent",
         IntentTag.SPELL_TAX to "Taxes opponents' spells",
         IntentTag.OWN_SPELL_TAX to "Taxes or restricts its controller's own spells",
         IntentTag.COMBAT_RESTRICTION to "Combat restriction",

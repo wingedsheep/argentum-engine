@@ -714,6 +714,8 @@ internal class AffectsFilterResolver(
         }
         StatePredicate.AttackedThisCombat ->
             container.has<AttackedThisCombatComponent>()
+        StatePredicate.BlockedOrWasBlockedSinceLastUpkeep ->
+            sourceController != null && state.blocksSinceUpkeep[sourceController]?.get(entityId)?.let { state.isCurrentObject(it) } == true
         StatePredicate.BlockedThisTurn ->
             container.has<BlockedThisTurnComponent>()
         StatePredicate.BlockedThisCombat ->

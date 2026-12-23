@@ -7320,7 +7320,8 @@
                                             "counterType": "AGE"
                                         }
                                     },
-                                    "costPerUnit": "{W}"
+                                    "costPerUnit": "{W}",
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
@@ -8665,7 +8666,8 @@
                                                                 "counterType": "AGE"
                                                             }
                                                         },
-                                                        "costPerUnit": "{G}"
+                                                        "costPerUnit": "{G}",
+                                                        "cumulativeUpkeep": true
                                                     }
                                                 },
                                                 "then": {
@@ -9314,7 +9316,8 @@
                                             "counterType": "AGE"
                                         }
                                     },
-                                    "costPerUnit": "{1}{W}"
+                                    "costPerUnit": "{1}{W}",
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
@@ -9905,7 +9908,8 @@
                                             "counterType": "AGE"
                                         }
                                     },
-                                    "costPerUnit": "{2}"
+                                    "costPerUnit": "{2}",
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
@@ -10035,7 +10039,8 @@
                                             "counterType": "AGE"
                                         }
                                     },
-                                    "costPerUnit": "{G}"
+                                    "costPerUnit": "{G}",
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
@@ -11330,7 +11335,8 @@
                                             "counterType": "AGE"
                                         }
                                     },
-                                    "costPerUnit": "{G}{G}"
+                                    "costPerUnit": "{G}{G}",
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {

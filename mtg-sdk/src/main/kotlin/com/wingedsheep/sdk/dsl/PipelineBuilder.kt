@@ -121,6 +121,10 @@ value class CollectionSlot(val key: String) {
 value class NumberSlot(val key: String) {
     /** Read this number as a [DynamicAmount] (`DynamicAmount.VariableReference`). */
     val amount: DynamicAmount get() = DynamicAmount.VariableReference(key)
+
+    /** Stage the value read by the repeat condition and the next pass of repeatProcess. */
+    fun nextIteration(value: DynamicAmount): Effect =
+        StoreNumberEffect(name = RepeatWhileEffect.nextValueKey(key), amount = value)
 }
 
 /** Handle to a named entry in `EffectContext.chosenValues` (a chosen name/type/color). */

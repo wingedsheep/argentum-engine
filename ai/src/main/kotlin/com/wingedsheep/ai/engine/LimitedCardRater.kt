@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.scripting.effects.IterationSpace
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.ai.draftsim.DraftsimData
 import com.wingedsheep.ai.engine.knowledge.ChosenBody
+import com.wingedsheep.ai.engine.knowledge.EntryCounters
 import com.wingedsheep.ai.engine.knowledge.AmountSign
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.DamageAmplifiers
@@ -351,8 +352,9 @@ object LimitedCardRater {
     } ?: when {
         card.typeLine.isCreature -> {
             val chosen = ChosenBody.of(card)
-            val p = chosen?.power ?: card.creatureStats?.basePower
-            val t = chosen?.toughness ?: card.creatureStats?.baseToughness
+            val (addedPower, addedToughness) = EntryCounters.statChange(card)
+            val p = chosen?.power ?: card.creatureStats?.basePower?.plus(addedPower)
+            val t = chosen?.toughness ?: card.creatureStats?.baseToughness?.plus(addedToughness)
             if (p == null || t == null) "creature with variable stats"
             else "creature, ${p + t} stats for ${card.cmc.coerceAtLeast(1)} mana"
         }
@@ -419,7 +421,9 @@ object LimitedCardRater {
             if (toughness <= 0 && card.script.replacementEffects.isEmpty() && card.script.staticAbilities.isEmpty()) {
                 return DIES_AS_IT_ENTERS_BASE
             }
-            return statEfficiencyRating(power, toughness, card.cmc)
+            // "Enters with four +1/+1 counters" (Phantom Wurm's 2/0) is a 6/4 body.
+            val (addedPower, addedToughness) = EntryCounters.statChange(card)
+            return statEfficiencyRating(power + addedPower, toughness + addedToughness, card.cmc)
         }
 
         // A planeswalker is a repeatable engine that has to be attacked to be answered — in limited
@@ -670,7 +674,8 @@ object LimitedCardRater {
         LossShields.reads(replacement) -> LOSS_SHIELD_VALUE
         // Future creatures only, so discount the immediate benefit of a team-wide anthem.
         CardIntentAnalyzer.growsAllEntrants(replacement) -> TAG_VALUE.getValue(IntentTag.ANTHEM) * 0.5
-        // A creature's "prevent all damage that would be dealt to this creature" (Gloom Surgeon).
+        // A creature's "prevent all damage that would be dealt to this creature" (Gloom Surgeon), or
+        // the same at a counter each time (Phantom Wurm).
         DamageShields.selfShieldValue(replacement) > 0.0 -> DamageShields.selfShieldValue(replacement)
         // "If an effect causes you to discard a card, you may put it on top of your library
         // instead" (Library of Leng, Nephalia Academy): undoes discard spells, which are rare.
@@ -923,8 +928,9 @@ object LimitedCardRater {
                 CardIntentAnalyzer.GraveyardMove.HATE -> TAG_VALUE.getValue(IntentTag.GRAVEYARD_HATE)
                 CardIntentAnalyzer.GraveyardMove.OWN_EXILE -> 0.0
                 null -> when {
-                // "When this creature dies, … Exile this card" (Cyclopean Giant): our own card, gone for good.
-                effect.destination == Zone.EXILE && effect.fromZone == Zone.GRAVEYARD && effect.target == EffectTarget.Self -> 0.0
+                // "When this creature dies, … Exile this card" (Cyclopean Giant), "exile Norin. Return it
+                // … at the beginning of the next end step": our own card, never an answer to theirs.
+                effect.destination == Zone.EXILE && effect.target == EffectTarget.Self -> 0.0
                 // "Exile target creature you control" into a linked pile: a stash, worth a blink.
                 CardIntentAnalyzer.isOwnStash(effect, targets) -> 0.3
                 // "Return target permanent you control to its owner's hand": a save, not a bounce of theirs.
@@ -997,7 +1003,10 @@ object LimitedCardRater {
             // Card advantage
             is DrawCardsEffect -> {
                 val count = (effect.count as? com.wingedsheep.sdk.scripting.values.DynamicAmount.Fixed)?.amount ?: 1
-                count * DRAW_PER_CARD
+                // "Each player … draws seven cards" (Wheel of Fate): the opponents refill as much as we do.
+                val everyone = visiting?.takeIf { it != Player.You } ?: (effect.target as? EffectTarget.PlayerRef)?.player
+                val shared = everyone != null && CardIntentAnalyzer.reachesEveryPlayer(everyone)
+                count * DRAW_PER_CARD * (if (shared) SHARED_DRAW_SHARE else 1.0)
             }
             is DrawUpToEffect -> effect.maxCards * 0.4
 
@@ -1314,6 +1323,9 @@ object LimitedCardRater {
         IntentTag.LIFEGAIN to 0.1,
     )
     private const val DRAW_PER_CARD = 0.6
+
+    /** What a drawn card keeps of its worth when every player draws it too: only the edge of using it better. */
+    private const val SHARED_DRAW_SHARE = 0.2
 
     /** Scry or surveil, per card looked at: a fraction of a draw, capped well below one. */
     private const val SELECTION_PER_CARD = 0.1

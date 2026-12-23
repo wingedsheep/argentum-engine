@@ -9874,7 +9874,8 @@
                                             "type": "CounterCount",
                                             "counterType": "AGE"
                                         }
-                                    }
+                                    },
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
@@ -10655,7 +10656,8 @@
                                             "type": "CounterCount",
                                             "counterType": "AGE"
                                         }
-                                    }
+                                    },
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
@@ -12597,7 +12599,8 @@
                                             "type": "CounterCount",
                                             "counterType": "AGE"
                                         }
-                                    }
+                                    },
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {
@@ -17644,7 +17647,8 @@
                                             "counterType": "AGE"
                                         }
                                     },
-                                    "costPerUnit": "{1}{B}"
+                                    "costPerUnit": "{1}{B}",
+                                    "cumulativeUpkeep": true
                                 }
                             },
                             "then": {

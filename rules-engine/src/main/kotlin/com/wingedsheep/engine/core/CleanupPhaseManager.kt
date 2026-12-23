@@ -573,7 +573,8 @@ class CleanupPhaseManager(
     fun expireAffectedControllersNextUntapEffects(
         state: GameState,
         activePlayer: EntityId,
-        skippedUntapStep: Set<EntityId> = emptySet()
+        skippedUntapStep: Set<EntityId> = emptySet(),
+        beforeUntap: Boolean = false
     ): GameState {
         val projected = state.projectedState
         // Both heads untap on the team's turn (CR 805.4), so either head counts as "the
@@ -589,7 +590,7 @@ class CleanupPhaseManager(
         val remaining = state.floatingEffects.mapNotNull { floatingEffect ->
             when (val duration = floatingEffect.duration) {
                 is Duration.UntilAfterAffectedControllersNextUntap ->
-                    if (!controllerJustUntapped(floatingEffect)) floatingEffect
+                    if (duration.beforeUntap != beforeUntap || !controllerJustUntapped(floatingEffect)) floatingEffect
                     else {
                         changed = true
                         if (duration.count == 1) null

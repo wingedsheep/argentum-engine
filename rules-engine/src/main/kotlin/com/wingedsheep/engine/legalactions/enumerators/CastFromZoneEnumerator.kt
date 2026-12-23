@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
 import com.wingedsheep.engine.handlers.effects.AnnouncedDivision
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.mechanics.BeamMeUp
@@ -839,6 +840,7 @@ class CastFromZoneEnumerator(
                         val spellContext = spellPaymentContextFor(
                             if (prepareFace != null && castDef != null) cardComponent.asFace(castDef) else cardComponent,
                             colors = if (prepareFace != null) castColors else state.projectedState.colorSetOf(cardId),
+                            spellCard = state.objectRef(cardId),
                             isFromExile = sourceZoneLabel == "EXILE",
                             isFromHand = false,
                             isFromGraveyard = cardId in state.getGraveyard(playerId),
@@ -1312,7 +1314,8 @@ class CastFromZoneEnumerator(
         permissionCosts: List<AdditionalCost>,
         oneOfGoesElsewhere: List<EntityId> = emptyList(),
     ): OwedCosts {
-        val script = spell?.script?.additionalCosts.orEmpty()
+        val script = spell?.script?.additionalCosts.orEmpty() +
+            spell?.let { ManaSymbolCosts.spell(context.state, it.manaCost) }.orEmpty()
         val leg = context.costCalculator.costLeg?.let { CostLegs.of(script).getOrNull(it) }
         val printed = leg?.costs ?: script
         if (printed.isEmpty() && permissionCosts.isEmpty() && leg?.blight == null) return OwedCosts(null, payable = true, maxReduction = 0)
@@ -3423,6 +3426,7 @@ class CastFromZoneEnumerator(
                     // [ManaRestriction.CastFromNonHandOnly] mana is eligible for the kicked variant.
                     val kickedSpellContext = spellPaymentContextFor(cardComponent, colors = state.projectedState.colorSetOf(cardId),
                         isKicked = declaredSlot == ChoiceSlot.KICKED,
+                        spellCard = state.objectRef(cardId),
                         isFromExile = sourceZone == "EXILE",
                         isFromHand = false,
                         isFromGraveyard = cardId in state.getGraveyard(playerId),

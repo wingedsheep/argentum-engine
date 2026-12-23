@@ -77,6 +77,7 @@ class CastModalContinuationResumer(
         val action = continuation.baseCastAction
         val x = (response as? com.wingedsheep.engine.core.NumberChosenResponse)?.number?.coerceAtLeast(0)
             ?: return ExecutionResult.error(state, "Expected a number for X")
+        castSpellHandler.announcedXError(state, action, x)?.let { return ExecutionResult.error(state, it) }
         return finishCast(state, checkForMore) { castSpellHandler.execute(state.withPriority(action.playerId), action.copy(xValue = x)) }
     }
 

@@ -26,6 +26,11 @@ data class SpentMana(
     /** How many of the five colors were spent (0–5); colorless is not a color. */
     val distinctColors: Int get() = listOf(white, blue, black, red, green).count { it > 0 }
 
+    /** The types spent; null is colorless. */
+    fun types(): List<Color?> = listOf(
+        Color.WHITE to white, Color.BLUE to blue, Color.BLACK to black, Color.RED to red, Color.GREEN to green, null to colorless,
+    ).filter { it.second > 0 }.map { it.first }
+
     operator fun plus(other: SpentMana) = SpentMana(
         white + other.white, blue + other.blue, black + other.black,
         red + other.red, green + other.green, colorless + other.colorless, provenance + other.provenance,

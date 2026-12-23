@@ -1,6 +1,7 @@
 package com.wingedsheep.sdk.scripting.effects
 
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -73,7 +74,9 @@ data class PayDynamicManaCostEffect(
      * `{G}` for "pay {G} for each wind counter" (Cyclone), `{U}{R}` for a mixed cumulative upkeep
      * (Firestorm Hellkite).
      */
-    val costPerUnit: ManaCost = GENERIC_UNIT
+    val costPerUnit: ManaCost = GENERIC_UNIT,
+    /** Identifies the payment to mana with a restricted use, including on a granted trigger. */
+    val cumulativeUpkeep: Boolean = false
 ) : Effect {
     override val description: String =
         if (costPerUnit == GENERIC_UNIT) "Pay {${amount.description}}"
@@ -303,8 +306,11 @@ data class AddManaOfChoiceEffect(
      * controller (the same player chooses either way).
      */
     val colorChosenByRecipient: Boolean = false,
-    /** Replace the output color after resolving the original choice and mana amount (Hall of Gemstone). */
-    val outputColor: Color? = null,
+    /**
+     * The mana added instead of the chosen color, once that choice has settled the amount (Nykthos under
+     * Hall of Gemstone or Ritual of Subdual). Set by a mana replacement, never by a card.
+     */
+    val output: ManaSymbol? = null,
 ) : Effect {
     constructor(colorSet: ManaColorSet, amount: Int, restriction: ManaRestriction? = null) :
         this(colorSet, DynamicAmount.Fixed(amount), restriction)
@@ -486,4 +492,23 @@ data class ActivateManaAbilityEffect(
     val permanent: EffectTarget
 ) : Effect {
     override val description: String = "its controller activates a mana ability of ${permanent.description}"
+}
+
+/** Remember this activation's actual payment, optionally associated with a card just exiled. */
+@SerialName("NoteManaSpent")
+@Serializable
+data class NoteManaSpentEffect(val linkedCard: String? = null) : Effect {
+    override val description: String = "Note the type and amount of mana spent to pay this activation cost"
+}
+
+/**
+ * Add the mana [NoteManaSpentEffect] last noted on this permanent. [justOne] adds a single mana of the
+ * noted type instead of the whole payment (Jeweled Amulet), asking which when several were noted.
+ */
+@SerialName("AddNotedMana")
+@Serializable
+data class AddNotedManaEffect(val onlyToCastLinkedCard: Boolean = false, val justOne: Boolean = false) : Effect {
+    override val description: String = (if (justOne) "Add one mana of this permanent's last noted type"
+        else "Add this permanent's last noted type and amount of mana") +
+        if (onlyToCastLinkedCard) ". Spend this mana only to cast the card exiled with it" else ""
 }

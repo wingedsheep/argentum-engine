@@ -13,7 +13,6 @@ import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.EngineServices
 import com.wingedsheep.engine.handlers.CostHandler
-import com.wingedsheep.engine.handlers.CostPaymentChoices
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.actions.ActionHandler
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
@@ -36,7 +35,6 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardDefinition
-import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.PreventCycling
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.costs.CostAtom
@@ -57,9 +55,10 @@ class CycleCardHandler(
     private val manaAbilitySideEffectExecutor: ManaAbilitySideEffectExecutor,
     private val effectExecutor: ((GameState, Effect, EffectContext) -> EffectResult)?,
     private val replacementProcessor: ReplacementEffectProcessor,
-    private val costHandler: CostHandler,
+    costHandler: CostHandler,
     private val castPermissionUtils: com.wingedsheep.engine.legalactions.utils.CastPermissionUtils? = null
 ) : ActionHandler<CycleCard> {
+    private val nonManaCosts = CyclingNonManaCost(costHandler)
     private val amountEvaluator = zones.predicateEvaluator.amounts
     override val actionType: KClass<CycleCard> = CycleCard::class
 
@@ -118,7 +117,8 @@ class CycleCardHandler(
             return "Not enough mana to cycle this card"
         }
 
-        return nonManaCost(state, action, cyclingAbility)?.let { nonManaCostError(state, action, it) }
+        return nonManaCost(state, action, cyclingAbility)
+            ?.let { nonManaCosts.error(state, action.playerId, action.cardId, it, action.costPayment) }
     }
 
     override fun execute(state: GameState, action: CycleCard): ExecutionResult {
@@ -173,36 +173,10 @@ class CycleCardHandler(
             )
         }
 
-        // A "Cycling—Sacrifice a land" cost (Edge of Autumn) submitted without naming the permanents:
-        // ask when there is a real choice; a forced pick is made by CostHandler.
+        // A "Cycling—Sacrifice a land" cost (Edge of Autumn) submitted without naming the permanents.
         val nonManaCost = nonManaCost(state, action, cyclingAbility)
-        if (nonManaCost is CostAtom.Sacrifice && action.costPayment?.sacrificedPermanents.isNullOrEmpty()) {
-            val candidates = costHandler.findSacrificeCostCandidates(
-                state, action.playerId, nonManaCost.filter, action.cardId
-            )
-            if (candidates.size > nonManaCost.count || nonManaCost.distinctNames) {
-                return state.suspendForDecision(
-                    question = { decisionId ->
-                        com.wingedsheep.engine.core.SelectCardsDecision(
-                            id = decisionId,
-                            playerId = action.playerId,
-                            prompt = "${nonManaCost.description.replaceFirstChar { it.uppercase() }} to cycle ${cardComponent.name}",
-                            context = com.wingedsheep.engine.core.DecisionContext(
-                                sourceId = action.cardId,
-                                sourceName = cardComponent.name,
-                                phase = com.wingedsheep.engine.core.DecisionPhase.CASTING
-                            ),
-                            options = candidates,
-                            minSelections = nonManaCost.count,
-                            maxSelections = nonManaCost.count
-                        )
-                    },
-                    answer = com.wingedsheep.engine.core.CycleCardSacrificeContinuation(
-                        action = action, candidates = candidates, count = nonManaCost.count
-                    )
-                )
-            }
-        }
+        nonManaCosts.askForSacrifice(state, action, action.cardId, cardComponent.name, nonManaCost, action.costPayment)
+            ?.let { return it }
 
         // X is settled from here on. Substituting it into the cost leaves an ordinary X-free cost,
         // so every payment path below (pool, auto-tap, explicit taps) works unchanged.
@@ -303,14 +277,9 @@ class CycleCardHandler(
             )
         )
 
-        // The non-mana half of the cost — life (Street Wraith) or a sacrifice (Edge of Autumn). After
-        // the mana, so a land tapped for a cost increase can still be the one sacrificed (mana
-        // abilities are activated before costs are paid, CR 601.2g via CR 602.2b).
+        // The non-mana half of the cost — life (Street Wraith) or a sacrifice (Edge of Autumn).
         if (nonManaCost != null) {
-            val paid = costHandler.payAbilityCost(
-                currentState, AbilityCost.Atom(nonManaCost), action.cardId, action.playerId, ManaPool(),
-                CostPaymentChoices(sacrificeChoices = action.costPayment?.sacrificedPermanents ?: emptyList())
-            )
+            val paid = nonManaCosts.pay(currentState, action.playerId, action.cardId, nonManaCost, action.costPayment)
             if (!paid.success) return ExecutionResult.error(state, paid.error ?: "Cannot pay the cycling cost")
             currentState = paid.newState!!
             events.addAll(paid.events)
@@ -397,19 +366,7 @@ class CycleCardHandler(
     /** The life or sacrifice this cycle owes besides mana; null when none, or under a free-cycling grant. */
     private fun nonManaCost(state: GameState, action: CycleCard, option: KeywordAbility.Cycling): CostAtom? =
         if (castPermissionUtils == null) option.nonManaCost
-        else castPermissionUtils.cyclingNonManaCost(option.nonManaCost, state, action.playerId)
-
-    /** Why [cost] can't be paid as [action] submits it, or null. The submitted permanents are client-supplied. */
-    private fun nonManaCostError(state: GameState, action: CycleCard, cost: CostAtom): String? {
-        if (!costHandler.canPayAbilityCost(state, AbilityCost.Atom(cost), action.cardId, action.playerId, ManaPool())) {
-            return "You can't ${cost.description} to cycle this card"
-        }
-        val chosen = action.costPayment?.sacrificedPermanents.orEmpty()
-        if (cost !is CostAtom.Sacrifice || chosen.isEmpty()) return null
-        val candidates = costHandler.findSacrificeCostCandidates(state, action.playerId, cost.filter, action.cardId)
-        return if (chosen.size == cost.count && chosen.toSet().size == chosen.size && candidates.containsAll(chosen)) null
-        else "Those permanents can't pay this card's cycling cost"
-    }
+        else castPermissionUtils.cyclingNonManaCost(option.nonManaCost, state, action.playerId, option.cost)
 
     private fun isCyclingPrevented(state: GameState): Boolean {
         for (entityId in state.getBattlefield()) {

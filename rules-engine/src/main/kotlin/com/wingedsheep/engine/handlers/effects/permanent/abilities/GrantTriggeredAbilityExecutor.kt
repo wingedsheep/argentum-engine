@@ -45,6 +45,13 @@ class GrantTriggeredAbilityExecutor : EffectExecutor<GrantTriggeredAbilityEffect
         // resolved, and no trigger ever fired). Whether a given effect may legally pick a
         // noncreature is the TargetRequirement's job, not this executor's.
 
+        // The printed ability ID is shared by copies of the same granting card. Other
+        // triggers with the same event but a different effect still stack normally.
+        if (effect.onlyIfAbsent && state.grantedTriggeredAbilities.any {
+                it.entityId == targetId && it.ability.id == effect.ability.id
+            }
+        ) return EffectResult.success(state)
+
         val grant = GrantedTriggeredAbility(
             entityId = targetId,
             ability = effect.ability,

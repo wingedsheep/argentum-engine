@@ -74,3 +74,22 @@ private fun findContextScoped(element: JsonElement): String? = when (element) {
     is JsonArray -> element.firstNotNullOfOrNull { findContextScoped(it) }
     else -> null
 }
+
+/**
+ * Whether [amount] anywhere reads the power or toughness of the entity a continuous effect is being
+ * applied to (Snowblind: "enchanted creature's toughness minus 1").
+ */
+fun readsAffectedEntityStats(amount: DynamicAmount): Boolean =
+    readsAffectedEntityStats(CONTEXT_SCAN_JSON.encodeToJsonElement<DynamicAmount>(amount))
+
+private fun readsAffectedEntityStats(element: JsonElement): Boolean = when (element) {
+    is JsonObject -> serialName(element) == "EntityProperty" &&
+        serialName(element["entity"]) == "AffectedEntity" &&
+        serialName(element["numericProperty"]) in setOf("Power", "Toughness") ||
+        element.values.any(::readsAffectedEntityStats)
+    is JsonArray -> element.any(::readsAffectedEntityStats)
+    else -> false
+}
+
+private fun serialName(element: JsonElement?): String? =
+    ((element as? JsonObject)?.get("type") as? JsonPrimitive)?.takeIf { it.isString }?.content

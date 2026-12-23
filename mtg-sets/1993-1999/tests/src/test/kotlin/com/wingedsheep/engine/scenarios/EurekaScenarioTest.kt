@@ -98,6 +98,24 @@ class EurekaScenarioTest : ScenarioTestBase() {
                 game.isInGraveyard(1, "Eureka") shouldBe true
             }
 
+            test("an Aura with nothing to enchant stays in hand and doesn't repeat the process") {
+                val game = scenario()
+                    .withPlayers("Caster", "Opponent")
+                    .withCardInHand(1, "Eureka")
+                    .withCardInHand(1, "Holy Strength")
+                    .withLandsOnBattlefield(1, "Forest", 4)
+                    .withActivePlayer(1)
+                    .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                    .build()
+                game.castSpell(1, "Eureka").error shouldBe null
+                game.resolveStack()
+                game.selectCards(game.findCardsInHand(1, "Holy Strength")).error shouldBe null
+
+                game.getPendingDecision() shouldBe null
+                game.isInHand(1, "Holy Strength") shouldBe true
+                game.isInGraveyard(1, "Eureka") shouldBe true
+            }
+
             test("cast on an opponent's turn, the caster still chooses first") {
                 val game = scenario()
                     .withPlayers("Caster", "Opponent")

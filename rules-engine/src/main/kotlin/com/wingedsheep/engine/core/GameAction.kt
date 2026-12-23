@@ -765,6 +765,8 @@ data class SuspendCardFromHand(
  *   set it counts that permanent's typecycling grants instead.
  * @property grantedBy Null for a printed typecycling ability, else the permanent whose
  *   `GrantCyclingToCardsInHand` grants it (Homing Sliver).
+ * @property costPayment The permanents chosen for a sacrifice the board adds to the cost (Drought), in
+ *   `sacrificedPermanents`. Null on a bare submission — the handler then asks when there is a choice.
  */
 @Serializable
 @SerialName("TypecycleCard")
@@ -773,7 +775,8 @@ data class TypecycleCard(
     val cardId: EntityId,
     val paymentStrategy: PaymentStrategy = PaymentStrategy.AutoPay,
     val variantIndex: Int = 0,
-    val grantedBy: EntityId? = null
+    val grantedBy: EntityId? = null,
+    val costPayment: AdditionalCostPayment? = null
 ) : GameAction
 
 // =============================================================================

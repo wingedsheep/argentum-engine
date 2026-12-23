@@ -35,6 +35,11 @@ enum class Keyword(val displayName: String) {
     DESERTWALK("Desertwalk"),
     NONBASIC_LANDWALK("Nonbasic landwalk"),
     LEGENDARY_LANDWALK("Legendary landwalk"),
+    SNOW_PLAINSWALK("Snow plainswalk"),
+    SNOW_ISLANDWALK("Snow islandwalk"),
+    SNOW_SWAMPWALK("Snow swampwalk"),
+    SNOW_MOUNTAINWALK("Snow mountainwalk"),
+    SNOW_FORESTWALK("Snow forestwalk"),
 
     // ── Combat ───────────────────────────────────────────────
     FIRST_STRIKE("First strike"),
@@ -1157,7 +1162,8 @@ enum class Keyword(val displayName: String) {
          *  while the defending player controls a land of the named kind. */
         val LANDWALK: Set<Keyword> = setOf(
             SWAMPWALK, FORESTWALK, ISLANDWALK, MOUNTAINWALK, PLAINSWALK, DESERTWALK, NONBASIC_LANDWALK,
-            LEGENDARY_LANDWALK
+            LEGENDARY_LANDWALK,
+            SNOW_PLAINSWALK, SNOW_ISLANDWALK, SNOW_SWAMPWALK, SNOW_MOUNTAINWALK, SNOW_FORESTWALK
         )
 
         fun fromString(value: String): Keyword? =

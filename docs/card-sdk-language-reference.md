@@ -1255,6 +1255,12 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   once, as X is announced (CR 601.2b), never again: the cast offer's X slider is capped at it on every
   casting rail and the cast validator rejects a larger X; a copy of the spell isn't cast and keeps its X.
   Open the Way (`xMaximum = DynamicAmounts.playerCount(Player.Each)`) is the first user.
+- `xDefinedByOpponent = amount` in `spell { }` computes X at announcement from one opponent's
+  perspective (CR 107.3c). For Spoils of War use
+  `DynamicAmounts.count(Player.You, Zone.GRAVEYARD, GameObjectFilter.CreatureOrArtifact)`.
+  Each distinct count gives the caster one choice, even if several opponents have the same count.
+  Only an actual opponent's count is legal. The chosen X stays fixed as targets are chosen, counters
+  are divided and the spell resolves, even if graveyards change.
 - `xMinimum = n` (in `spell { }`) — "X can't be 0" on the spell's own X (`xMinimum = 1`, Mind Grind).
   Checked as X is announced (CR 601.2b) on every casting rail: the cast offer's X slider starts at `n`
   (`LegalAction.minX`), an offer whose affordable X is below it can't be cast, and the cast validator
@@ -1407,8 +1413,9 @@ only its own share, and one object named for two costs is rejected.
   effects through the resolution **X value** — i.e. read it with `DynamicAmount.XValue` and filter with
   `manaValueAtMostX()` (Vicious Rivalry: "pay X life; destroy all
   artifacts and creatures with mana value X or less"). A card using this cost must **not** also have an
-  `{X}` in its mana cost — both write the same X slot. The client shows a numeric X picker (no target
-  step); the AI declares X = 0 by default.
+  `{X}` in its mana cost — both write the same X slot. The client asks for X before targeting and division.
+  Fire Covenant uses `DynamicAmounts.xValue()` for both the creature requirement's `dynamicMaxCount`
+  and the `dynamicTotal` of `Effects.DividedDamage`. The same life payment determines both limits.
 - `Costs.additional.PayLifePerTarget(amountPerTarget)` — "this spell costs N life more to cast for
   each target." Pair with an unbounded `targets(TargetFilter.Creature, unlimited = true)` etc.; the engine
   auto-pays `amountPerTarget × action.targets.size` at cast resolution (Phyrexian Purge).
@@ -1769,9 +1776,10 @@ serialized shape; the facade for each is:
 | `AddDynamicManaEffect` | `Effects.AddDynamicMana` |
 | `AddManaEffect` | `Effects.AddMana` |
 | `AddManaOfChoiceEffect` | `Effects.AddManaOfChoice` |
+| `AddNotedManaEffect` | `Effects.AddNotedMana` |
 | `AddSubtypeEffect` | `Effects.AddSubtype` |
 | `AllowLoyaltyActivationsThisTurnEffect` | `Effects.AllowLoyaltyActivationsThisTurn` |
-| `AnyPlayerMayPayEffect` | `Effects.AnyPlayerMayPay(cost, consequence, eligiblePlayers)` / `UnlessAnyPlayerPays(cost, effect, eligiblePlayers)` / `AnyPlayerMayChoose(prompt, consequence, otherwise, eligiblePlayers, storePayerAs)` |
+| `AnyPlayerMayPayEffect` | `Effects.AnyPlayerMayPay(cost, consequence, eligiblePlayers, storePayerAs?, otherwise?, prompt?)` / `UnlessAnyPlayerPays(cost, effect, eligiblePlayers)` / `AnyPlayerMayChoose(prompt, consequence, otherwise, eligiblePlayers, storePayerAs)` |
 | `AttachEquipmentEffect` | `Effects.AttachEquipment` |
 | `AttachToChosenHostEffect` | `Effects.AttachToChosenHost`, `Effects.AttachAllToChosenHost` |
 | `BecomeArtifactEffect` | `Effects.BecomeArtifact` |
@@ -1842,6 +1850,7 @@ serialized shape; the facade for each is:
 | `ModalEffect` | `Effects.Modal` |
 | `ModifyStatsEffect` | `Effects.ModifyStats` |
 | `MustBeBlockedEffect` | `Effects.MustBeBlocked` |
+| `NoteManaSpentEffect` | `Effects.NoteManaSpent` |
 | `OwnerGainsLifeEffect` | `Effects.OwnerGainsLife` |
 | `PayAnyAmountOfLifeAsEntersEffect` | `Effects.PayAnyAmountOfLifeAsEnters` |
 | `PayDynamicLifeEffect` | `Effects.PayDynamicLife` |
@@ -3336,6 +3345,17 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 
 ### Mana
 
+- `Effects.NoteManaSpent(linkedCard?)` records the actual mana paid for this activation by type,
+  including colorless. Pass the `CollectionSlot` returned by `moveTracked` to associate the payment
+  with a particular card in exile. The note belongs to this visit of the source permanent and
+  survives removal of its counters.
+- `Effects.AddNotedMana(onlyToCastLinkedCard = false, justOne = false)` produces fresh mana of the recorded types
+  and amounts, or no mana if the source has no note. Mark this activation as a mana ability.
+  `justOne = true` adds a single mana of the noted type instead, asking which when a taxed activation noted
+  several (**Jeweled Amulet**). **Ice Cauldron** sets `onlyToCastLinkedCard = true` to
+  apply `ManaRestriction.SpecificCard` to the mana. Give the exiled card its separate casting
+  permission with `Effects.GrantMayPlayFromExile` so it remains castable after the source leaves.
+
 - `AddMana(color, amount, restriction?, expiry?, riders?)` — add N of one color. `expiry` is a
   `ManaExpiry` (default `END_OF_TURN`); set `END_OF_COMBAT` for firebending-style combat-duration mana
   that the pool keeps through combat and discards when combat ends. Combat-duration mana is stored as
@@ -3914,7 +3934,10 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 
 ### Ability granting
 
-- `GrantTriggeredAbilityEffect(ability, target, duration = Duration.EndOfTurn)` — grant a triggered ability to a battlefield permanent for a duration; `Duration.Permanent` for "gains … " with no end (Carnage, Crimson Chaos). **Target-general — not creature-only.** Nothing in the rules restricts "gains '<triggered ability>'" to creatures, and the printed wording routinely names a noncreature permanent: Down in the Valley's chapter II is "*This Saga* gains 'Landfall — Whenever a land you control enters, create a 1/1 green Elf creature token'", authored as `GrantTriggeredAbilityEffect(ability, EffectTarget.Self, Duration.Permanent)`. Whether a noncreature is a *legal* pick is the `TargetRequirement`'s job; the executor only requires the target to be a permanent on the battlefield **or a permanent spell on the stack** (the same holds for `GrantStateTriggeredAbilityEffect` and `GrantActivatedAbilityEffect`). A grant to a permanent spell follows it onto the battlefield (CR 400.7a) because the spell keeps its entity id as it resolves: **Thief of Existence** — "When you cast this spell, exile up to one target … If you do, Thief of Existence gains 'When this creature leaves the battlefield, target opponent draws a card'" — is `Effects.Exile(t) then Effects.If(Conditions.TargetMatchesFilter(GameObjectFilter.Any.currentlyIn(Zone.EXILE), t), GrantTriggeredAbility(…, EffectTarget.Self, Duration.Permanent))` on a `Triggers.self.isCast()` trigger. A stack object that leaves any other way (countered, bounced, exiled) drops the grant in `GameState.removeFromStack`, and casting a card drops any grant left on it, so a countered-then-recast spell starts clean. Recorded in `GameState.grantedTriggeredAbilities` and merged into the entity's abilities by `TriggerAbilityResolver`, so a granted trigger is detected exactly like a printed one and dies with the permanent. The grant records its layer-6 timestamp (CR 613.7): a later "loses all abilities" takes it, an earlier one doesn't, both live and when a dies / leaves / is-dealt-damage trigger looks back at a permanent that has left. An Aura, Equipment or lord grant (`GrantTriggeredAbility`) is judged the same way by its source's timestamp, and a token's own triggered ability is always lost. **The conditional "for as long as …" durations work here too**, in the same two halves every such duration gets: `TriggerAbilityResolver` gates the grant per read (so it goes dark the instant the condition fails, even mid-resolution) and `EndedDurationExpiryCheck` physically removes it, one-way per CR 611.2b, so the condition becoming true again does not bring the ability back. Both halves ask the same `GrantDurationGate`. Makeshift Mannequin is the shape: `PutOntoBattlefieldFromGraveyard(target)` + `AddCountersEffect(CounterType.MANNEQUIN, 1, target)` + `GrantTriggeredAbilityEffect(sacrificeOnBecomingTarget, target, Duration.WhileAffectedHasCounter(CounterType.MANNEQUIN))` — remove the counter (Hex Parasite, Vampire Hexmage) and the drawback really is gone. Wiring that sentence as `Duration.Permanent` reads identically on the card and is wrong in exactly that case. **A card in exile may gain a triggered ability too** — "It gains 'At the beginning of your upkeep, if this card is exiled, …'" (**Uvilda, Dean of Perfection**: `chooseUpTo` an instant or sorcery from hand → `exile` → `ForEachInCollection(AddCounters(REFINE, 3, IterationEntity) + GrantTriggeredAbility(…, IterationEntity, Duration.Permanent))`). Only triggered grants may land there (activated and state-triggered grants stay permanent-only), and the granted ability functions only if it declares `triggerZone = Zone.EXILE`: the step and per-event passes both read an exiled card's exile-active abilities, printed or granted, so a `losesCounters(…, lastRemoved = true)` grant fires however the last counter left. The grant ends when the card leaves exile (CR 400.7) — `ZoneTransitionService` drops it, and `SpellCaster` does when the card is cast.
+- `GrantTriggeredAbilityEffect(ability, target, duration = Duration.EndOfTurn, onlyIfAbsent = false)` — grant a triggered ability to a battlefield permanent for a duration; `Duration.Permanent` for "gains … " with no end (Carnage, Crimson Chaos). **Target-general — not creature-only.** Nothing in the rules restricts "gains '<triggered ability>'" to creatures, and the printed wording routinely names a noncreature permanent: Down in the Valley's chapter II is "*This Saga* gains 'Landfall — Whenever a land you control enters, create a 1/1 green Elf creature token'", authored as `GrantTriggeredAbilityEffect(ability, EffectTarget.Self, Duration.Permanent)`. Whether a noncreature is a *legal* pick is the `TargetRequirement`'s job; the executor only requires the target to be a permanent on the battlefield **or a permanent spell on the stack** (the same holds for `GrantStateTriggeredAbilityEffect` and `GrantActivatedAbilityEffect`). A grant to a permanent spell follows it onto the battlefield (CR 400.7a) because the spell keeps its entity id as it resolves: **Thief of Existence** — "When you cast this spell, exile up to one target … If you do, Thief of Existence gains 'When this creature leaves the battlefield, target opponent draws a card'" — is `Effects.Exile(t) then Effects.If(Conditions.TargetMatchesFilter(GameObjectFilter.Any.currentlyIn(Zone.EXILE), t), GrantTriggeredAbility(…, EffectTarget.Self, Duration.Permanent))` on a `Triggers.self.isCast()` trigger. A stack object that leaves any other way (countered, bounced, exiled) drops the grant in `GameState.removeFromStack`, and casting a card drops any grant left on it, so a countered-then-recast spell starts clean. Recorded in `GameState.grantedTriggeredAbilities` and merged into the entity's abilities by `TriggerAbilityResolver`, so a granted trigger is detected exactly like a printed one and dies with the permanent. The grant records its layer-6 timestamp (CR 613.7): a later "loses all abilities" takes it, an earlier one doesn't, both live and when a dies / leaves / is-dealt-damage trigger looks back at a permanent that has left. An Aura, Equipment or lord grant (`GrantTriggeredAbility`) is judged the same way by its source's timestamp, and a token's own triggered ability is always lost. **The conditional "for as long as …" durations work here too**, in the same two halves every such duration gets: `TriggerAbilityResolver` gates the grant per read (so it goes dark the instant the condition fails, even mid-resolution) and `EndedDurationExpiryCheck` physically removes it, one-way per CR 611.2b, so the condition becoming true again does not bring the ability back. Both halves ask the same `GrantDurationGate`. Makeshift Mannequin is the shape: `PutOntoBattlefieldFromGraveyard(target)` + `AddCountersEffect(CounterType.MANNEQUIN, 1, target)` + `GrantTriggeredAbilityEffect(sacrificeOnBecomingTarget, target, Duration.WhileAffectedHasCounter(CounterType.MANNEQUIN))` — remove the counter (Hex Parasite, Vampire Hexmage) and the drawback really is gone. Wiring that sentence as `Duration.Permanent` reads identically on the card and is wrong in exactly that case. **A card in exile may gain a triggered ability too** — "It gains 'At the beginning of your upkeep, if this card is exiled, …'" (**Uvilda, Dean of Perfection**: `chooseUpTo` an instant or sorcery from hand → `exile` → `ForEachInCollection(AddCounters(REFINE, 3, IterationEntity) + GrantTriggeredAbility(…, IterationEntity, Duration.Permanent))`). Only triggered grants may land there (activated and state-triggered grants stay permanent-only), and the granted ability functions only if it declares `triggerZone = Zone.EXILE`: the step and per-event passes both read an exiled card's exile-active abilities, printed or granted, so a `losesCounters(…, lastRemoved = true)` grant fires however the last counter left. The grant ends when the card leaves exile (CR 400.7) — `ZoneTransitionService` drops it, and `SpellCaster` does when the card is cast.
+  Set `onlyIfAbsent = true` when repeated grants of the same ability ID must produce a single
+  trigger. **Musician** adds a music counter on every resolution while granting its upkeep
+  ability just once, even when several Musicians target the same creature.
 - `GrantStateTriggeredAbilityEffect(ability, target, duration = Duration.Permanent)` — grant a **state**-triggered ability (CR 603.8) to a battlefield permanent. The sibling of `GrantTriggeredAbilityEffect` for the abilities the `StateTriggerPoller` owns rather than the `TriggerIndex`: use it when the printed rider fires because a condition *becomes true*, with no event to match. **Olivia, Crimson Bride**: the reanimated creature gains `"When you don't control a legendary Vampire, exile this creature."` — nothing *happens* when the last legendary Vampire leaves, so a `GrantTriggeredAbilityEffect` has no event to hang off. Recorded in `GameState.grantedStateTriggeredAbilities`, folded into the per-permanent ability list by `StateTriggerPoller` beside the printed ones, suppressed per `(source object, AbilityId)` while its original trigger is outstanding, exactly like a printed state trigger, dropped on battlefield re-entry (CR 400.7) and expired by `CleanupPhaseManager` for `Duration.EndOfTurn`. The default duration is `Permanent`, not `EndOfTurn` — a granted state trigger is a durable rider, where a granted event trigger is usually a one-turn pump. Like `GrantTriggeredAbilityEffect` it is **target-general, not creature-only**; legality is the `TargetRequirement`'s job.
 - `CreateGlobalTriggeredAbility(ability, duration = Duration.Permanent, descriptionOverride? = null, emblem = false)` — engine-wide triggered ability with no source permanent. **`emblem = true`** is "you get an emblem with '…'" (CR 114): the executor mints a zone-less emblem entity (controlled by the player who gets it, colorless, no types — CR 114.3) and makes *it* the ability's source, so "this emblem deals 5 damage" is damage from a colorless source and each emblem is its own badge (Chandra, Torch of Defiance; Koth, Fire of Resistance). Wrap it in `Effects.ForEachPlayer(Player.EachOpponent, …)` for "each opponent gets an emblem" — the iteration rebinds the controller, so each opponent owns one whose "your upkeep" and "you" mean them (Chandra, Awakened Inferno). Without the flag the creating card stays the source (Dimensional Breach, False Cure). `duration` is a plain parameter, so the one method covers every lifetime: `Duration.EndOfTurn` (False Cure, Death Frenzy), `Duration.UntilYourNextTurn` (Season of the Bold), `Duration.EndOfCombat`, `Duration.Permanent` (Dimensional Breach, planeswalker emblems), etc. `descriptionOverride` sets emblem display text. This is the right shape for a *floating* "until end of turn, whenever …" payoff that must outlive its own source — Mistway Spy's turned-face-up "whenever a creature you control deals combat damage to a player, investigate" keeps triggering even if the Spy is killed in response, which a `GrantTriggeredAbilityEffect` on the Spy would not. Because a global ability is attached to no permanent it lives outside every battlefield trigger index, so each specialized detector has to walk `GameState.globalGrantedTriggeredAbilities` itself; the ANY-bound `DealsDamageEvent` observers do (`DamageTriggerDetector.detectDamageObserverTriggers`), as do the combat-damage batch triggers (`OneOrMoreDealCombatDamageToPlayerEvent` and its defensive/opponent-keyed siblings — Lolth, Spider Queen's −8 emblem "whenever an opponent is dealt combat damage by one or more creatures you control"), as does the ANY/OTHER-bound `Triggers.a(filter).attacks()`, which fans out once per matching attacker with it as `TriggeringEntity` (CR 603.2c) exactly like a battlefield one — Garruk, Apex Predator's −8 emblem "whenever a creature attacks you, it gets +5/+5" scopes it with `attackingPlayer(EffectTarget.Controller)` — and a new detector that doesn't will silently never fire for a global ability.
 - `GrantSpellKeywordEffect` — grant a keyword to a spell on the stack.
@@ -5563,6 +5586,10 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   the player who paid in a pipeline collection `consequence` reads as
   `EffectTarget.PipelineTarget(storePayerAs)` — "if a player does, *that player* …" (also on the
   `AnyPlayerMayPay` facade).
+  Use `otherwise` for the branch where nobody pays. **Zur's Weirding** uses
+  `eligiblePlayers = Player.EachOtherPlayer` in a draw replacement to offer a life payment to
+  everyone except the drawing player. `Costs.pay.Mana` offers each eligible player a normal
+  mana payment in turn and skips unaffordable payments (**Icy Prison**).
 - `Effects.AnyPlayerMayChoose(prompt, consequence, otherwise?, eligiblePlayers, storePayerAs?)` — the
   free-choice form of the same effect (`cost = null`): nothing is paid, each eligible player in turn
   order answers `prompt` (a yes/no written to the player asked), the first yes runs `consequence`
@@ -9566,6 +9593,9 @@ work for abilities-on-stack (which carry no `CardComponent`).
   predicate keeps matching after the partner has left the battlefield — an embalmed Zombie token
   included — or stopped matching. State predicates in `partner` that a snapshot can't answer fail
   closed. Cleared at end-of-turn cleanup. Distinct from the combat-only `IsBlocking`/`IsBlocked`.
+- `StatePredicate.BlockedOrWasBlockedSinceLastUpkeep` checks whether this object has blocked or
+  become blocked since the querying player's previous upkeep. During that player's upkeep the
+  history includes the intervening turns. Leaving and returning starts a new object (Wiitigo).
 - `GameObjectFilter.Any.wasBlockedThisTurn()` uses `BlockPairedWithMatchingThisTurn(Any, BLOCKED_BY)`
   for an attacker that became blocked. The departure snapshot preserves this history for a dies
   trigger, including a creature that survived combat and died later that turn (Fyndhorn Druid).
@@ -10301,6 +10331,8 @@ The shapes in this family, with their engine notes.
   control attacks and isn't blocked, it gets +2/+1 until end of turn."). OTHER skips the source. In
   multiplayer each defending side declares blockers in turn; an attacker is judged only by the
   declaration of the side it attacks (this holds for the SELF / ATTACHED forms too).
+  A delayed trigger without a watched target also fires once per matching attacker. Gaze of Pain
+  targets a creature for each trigger and uses `EffectTarget.TriggeringEntity` as the damage source.
 
 **`AttackPredicate`** — extensible "facts about an attack declaration."
 Adding a new attack-time mechanic is one new sealed-case + one matcher branch
@@ -12712,6 +12744,10 @@ staticAbility {
   unlike `CantBeTargetedBy(UntargetableBy.SourcesOfColor(...))` — it stops neither abilities nor its
   controller's own spells. The AI reads such a self-lock as part of the creature's body
   (`BoardPresence.isSelfTargetLock`).
+- `ColorlessDamageSources(colors)` makes sources with at least one listed color count as colorless
+  when applying protection, prevention and damage replacement. Ghostly Flame uses
+  `ColorlessDamageSources(setOf(Color.BLACK, Color.RED))`. A multicolored red source counts as
+  completely colorless for damage. The source retains its colors for targeting and triggered abilities.
 - `SetColors(colors, filter, offBattlefield = null)` — Layer 5 color-*setting* static (CR 613.1e): the objects
   `filter` matches have exactly `colors`, replacing their own; an empty set is "are colorless". The add-a-color
   siblings are `GrantColor` / `GrantChosenColor`. `offBattlefield` (a `Player`, read relative to the static's
@@ -13160,6 +13196,10 @@ staticAbility {
   turn-based draw, before anyone gets priority, one card per instance, controllers in APNAP order. A
   skipped draw step (first-turn skip, `SkipStepOrPhase`, a skip marker) has no draw to follow. Read through
   `standingStatics`, so it works printed on a permanent, granted, or on an emblem.
+- `ReplaceUntapWithCounterRemoval(counterType)` replaces the permanent's untap during its
+  controller's untap step with removal of every counter of that type. Explicit untap effects
+  leave the counters alone. Freyalise's Winds grants it to permanents with wind counters using
+  `GrantStaticAbility` and a group filtered by `withCounter(CounterType.WIND)`.
 - `UntapLimitPerStep(filter, max, players = Player.Each)` — untap-count cap, "Players can't untap more than `max` `filter`
   permanents during their untap steps" (Damping Field: artifacts, one). `players` narrows whose untap steps
   it caps, resolved relative to the source's controller: Dovin Baan's emblem ("Your opponents can't untap
@@ -13437,6 +13477,9 @@ in the declare-blockers step, even before the turn-based block action has comple
   - `appliesToBlocking = false` gives the attack-only wording — **Brainwash**'s "Enchanted creature
     can't attack unless its controller pays {3}". One flag rather than a second ability, because the
     two wordings differ in exactly that clause and share every other rule.
+  - `appliesToAttacking = false` limits the cost to blocking. With `blockedAttackers` set,
+    at least one attacker assigned to this blocker must match for the charge to apply. Hipparion
+    uses `GameObjectFilter.Creature.powerAtLeast(3)`.
   - `CombatTaxes.selfTax` reads the ability off the declared creature's own printed statics **and
     off the Auras/Equipment attached to it**, which is what lets an Aura charge for its host. It
     walks that creature's *own* attachments rather than scanning the battlefield, so the tax stays
@@ -13649,7 +13692,10 @@ in the declare-blockers step, even before the turn-based block action has comple
   An instance that was never asked about counts as **declined**, so a damage path outside that set
   (e.g. the legacy `DistributeDecision` resumption path) deals its damage normally instead of
   redirecting onto a controller who was never asked.
-- `SwapBlockingAssignmentsEffect` — Sorrow's Path's blocker swap. Reads the ability's two chosen
+- `Effects.SwapBlockingAssignments(CombatDeclaration.ATTACKERS)` exchanges the two chosen
+  attackers' exclusive blockers when every blocker can legally block the other attacker.
+  Shared blockers keep both assignments (General Jarkeld).
+- `Effects.SwapBlockingAssignments()` defaults to Sorrow's Path's blocker swap. Reads the ability's two chosen
   targets, re-checks at resolution (CR 608.2b) that both are still blocking creatures under the same
   controller *and* that that controller is an opponent of the activating player — "two target
   blocking creatures controlled by the same **opponent**", so a filter can carry the opponent half
@@ -13793,7 +13839,7 @@ in the declare-blockers step, even before the turn-based block action has comple
   with it — Two-Headed Giant teammates included: Angelic Arbiter's "each opponent who cast a spell this
   turn can't attack with creatures" = `CantAttackUnless(CompareAmounts(spellsCastThisTurn(
   Player.ControllerOfIterationEntity), EQ, 0), GroupFilter.AllCreaturesOpponentsControl)`.
-- `CantAttackUnlessPermanentCost(filter, count = 1, action = AttackPermanentCostAction.SACRIFICE)` —
+- `CantAttackUnlessPermanentCost(filter, count = 1, action = AttackPermanentCostAction.SACRIFICE, attackers = null)` —
   a **non-mana** attack cost paid with permanents, as attackers are declared. `SACRIFICE` is
   Leviathan's "this creature can't attack unless you sacrifice two Islands"; `RETURN_TO_HAND` is
   Floodtide Serpent's "can't attack unless you return an enchantment you control to its owner's
@@ -13805,7 +13851,11 @@ in the declare-blockers step, even before the turn-based block action has comple
   `AttackPermanentCosts` so they cannot drift: `CantAttackUnlessPermanentCostRule` makes the
   declaration illegal up front when the controller can't pay, and
   `AttackPhaseManager.pauseForAttackPermanentCost` then asks which permanents to pay with, in the
-  same window the mana tax is paid. The attacker itself is never eligible. The cost is per
+  same window the mana tax is paid. By default the cost applies to the source, which cannot pay
+  with itself. Set `attackers = GameObjectFilter.Creature.withColor(Color.GREEN)` (Flooded Woodlands; black for Reclamation)
+  to charge every attacker of that color. An attacking land can pay this color-based cost.
+  Multiple costs stack, and an earlier payment must leave enough eligible permanents to cover the
+  rest. The cost is per
   *creature* — two Leviathans owe two Islands each, asked one at a time so each choice is made
   knowing the last. A sacrifice runs through `ForceSacrificeExecutor.sacrificePermanents`, so it
   emits `PermanentsSacrificedEvent` and fires dies triggers; a return moves the chosen permanents
@@ -13833,7 +13883,9 @@ in the declare-blockers step, even before the turn-based block action has comple
   it as it attacks": the offer is withheld once the creature carries `ExertedThisTurnComponent` — set
   by every exert (attack or `Costs.Exert`), cleared at cleanup and on leaving the battlefield. Combat
   Celebrant (AKH).
-- `CantAttackUnlessCoAttacker(coAttackerFilter, filter = source)` — "This creature can't attack
+- Both co-attacker and co-blocker restrictions accept `minimum`, the number of **other**
+  creatures that must qualify in the same declaration. Orcish Conscripts requires two.
+- `CantAttackUnlessCoAttacker(coAttackerFilter, filter = source, minimum = 1)` — "This creature can't attack
   unless [a creature matching coAttackerFilter] also attacks" (Scarred Puma). Unlike
   `CantAttackUnless` (which is defender-relative), this depends on the whole proposed attacker
   group, so it's validated against the other declared attackers at declaration time (CR 508.1c,
@@ -13853,7 +13905,7 @@ in the declare-blockers step, even before the turn-based block action has comple
   declare-attackers legal action lists the restricted creatures in `loneAttackers`. Read
   self-scoped off the card definition and
   `grantedStaticAbilities` (tokens); a face-down creature or one that lost all abilities is free.
-- `CantBlockUnlessCoBlocker(coBlockerFilter, filter = source)` — the blocking sibling: "This
+- `CantBlockUnlessCoBlocker(coBlockerFilter, filter = source, minimum = 1)` — the blocking sibling: "This
   creature can't block unless [a creature matching coBlockerFilter] also blocks." Validated against
   the whole proposed blocker group at declaration time (CR 509.1b, `BlockPhaseManager`); the
   co-blocker need not block the same attacker, and self never counts as its own co-blocker. In
@@ -14781,8 +14833,12 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   `{S}` spent. When auto-pay taps a snow land for a `{S}` pip, it also spends that land's any-color
   snow-aura bonus on a further `{S}` pip (a fixed-color bonus floats instead). (Elvish Guidance = fixed `{G}`; **Fertile
   Ground** = `anyColor`; **Market Festival** = `anyColor`, `amount = 2`; **Glittering Frost** = `anyColor` + `GrantSupertype("SNOW")` on a snow Aura)
-- `AdditionalManaOnSourceTap(sourceFilter, color = null, amount = 1, rider = null, whenProducing = TappedForManaType.ANY)` — global: "Whenever
+- `AdditionalManaOnSourceTap(sourceFilter, color = null, amount = 1, rider = null, whenProducing = TappedForManaType.ANY, optional = false, restriction = null)` — global: "Whenever
   a `<sourceFilter>` is tapped for mana, that player adds …". `color = null` mirrors the produced color.
+  For a fixed color, `optional = true` asks the player tapping the source whether to add the bonus, all of it
+  or none, and `restriction` limits what an optional bonus is spent on. **Snowfall**
+  (`restriction = ManaRestriction.CumulativeUpkeepOnly`) offers {U} for an Island or {U}{U} for a snow Island. Explicitly tap the source to choose
+  the bonus. Automatic payment plans count only guaranteed mana.
   A rider can name the permanent that produced the mana with `EffectTarget.TriggeringEntity`.
   Winter's Night uses that reference to stop the tapped snow land untapping next time.
   `rider` is an optional non-mana `Effect` resolved inline, controlled by the tapping player
@@ -14847,20 +14903,20 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   on the battlefield when the creature would die, which a damage-time mark can't honour. It is a printed
   `RedirectZoneChange` over `.wasDealtDamageBySourceThisTurn()` instead (see that filter).
 - `ReplaceLandManaColor(filter, produces = null, replaces = null, coloredOnly = false)` — global: lands matching `filter` produce
-  other mana instead of their normal mana. With `produces = null` it is one mana of a color of their
-  controller's choice, implemented by swapping the land's base mana effect for "add one mana of any color",
-  so the choice flows through the normal any-color machinery (manual tap prompts; solver treats a matched
-  basic as a five-color source). (**Pulse of Llanowar** = `GameObjectFilter.BasicLand.youControl()`)
+  other mana instead of their normal mana, whatever shape their mana ability has (fixed, chosen, dynamic, or
+  several mana at once), keeping the amount. With `produces = null` it is mana of a color of their
+  controller's choice (manual tap prompts; solver treats a matched basic as a five-color source). (**Pulse of Llanowar** = `GameObjectFilter.BasicLand.youControl()`)
   **`produces`** names the mana instead, as a `ManaSymbol` — `ManaSymbol.Colored(color)` pins a colour
   (Deep Water's "it produces {U} instead of any other type"), `ManaSymbol.Colorless` makes it colorless;
-  any other symbol is rejected. The produced mana is rewritten directly, and the mana solver plans the
-  land as a source of exactly that kind.
+  any other symbol is rejected.
   **`coloredOnly`** replaces colored mana and leaves `{C}` alone, keeping the amount; with `produces = null`,
   granting it from an effect that chose a color pins that color (Hall of Gemstone).
   **`replaces`** narrows it to mana of one colour — Quarum Trench Gnomes' "it produces colorless mana
   instead of white mana" is `produces = ManaSymbol.Colorless, replaces = Color.WHITE`; the land's other
-  mana (and any colorless it makes) passes through. Every replacement a land is subject to applies in
-  battlefield order, each to the previous one's output.
+  mana (and any colorless it makes) passes through. When several apply, each applies at most once in an
+  order the player chooses (CR 616.1), so they pick between the outcomes: a Plateau under **Reality Twist**
+  makes {R} or {W}. `LandManaReplacement` computes them for the manual tap, the solver and
+  "a color a land could produce" (CR 106.7) alike.
   The index and the activation-time reader both consult **granted** statics alongside printed ones, so a
   durational `{U}: … until end of turn` mana rule granted via `Effects.GrantStaticAbility` reaches the mana
   path at all — the layer projector does not carry granted statics. A rule bound to one targeted land
@@ -15004,6 +15060,10 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   not such a static is out. The total cost is locked in at announcement, before mana abilities pay
   it (CR 601.2f–h via CR 602.2b), so the ability being paid for is still the first. Requires the
   default `MATCHING_PERMANENTS` reach.
+- `SacrificePerManaSymbol(color, filter)` adds a sacrifice of one matching permanent to
+  spells and activated abilities for every symbol of the given color in their mana or
+  activation costs. A discount or alternative payment leaves the symbol count unchanged.
+  Drought uses `Color.BLACK` with `GameObjectFilter.Land.withSubtype(Subtype.SWAMP)`.
 - `IncreaseActivatedAbilityCost(filter, amount)` — the taxing mirror of
   `ReduceActivatedAbilityCost`: activated abilities of sources matching `filter` cost `amount`
   generic mana **more** to activate. The two are summed into a single net delta before either is
@@ -15925,7 +15985,8 @@ before `genericCostReduction` and the battlefield statics. Kami of Jealous Thirs
   `timing = TimingRule.SorcerySpeed` on such an ability ("... and only as a sorcery", Detention Vortex)
   is timed for the activating player too: their turn, their main phase, an empty stack.
 
-- `MaxPerTurn(n)` — at most N activations per turn.
+- `MaxPerTurn(n)` — at most N activations per turn. Use `MaxPerTurn(dynamicCount = amount)`
+  when the limit depends on the current state, such as the number of snow Swamps for Withering Wisps.
 - `OncePerTurn` — once each turn (resets at end of turn).
 - `Once` — *"Activate only once"* (CR): once per the **lifetime of this object**, tracked on the
   permanent entity via `AbilityActivatedEverComponent`. Per CR 400.7 / 403.4 a permanent that leaves
@@ -17414,6 +17475,9 @@ MacCready, Lamplight Mayor (granted).
   `cumulativeUpkeep(ManaCost.parse("{2}")) { age -> … }`. The engine stores the age count before
   the sacrifice and asks for targets for the new trigger (Heart of Bogardan).
   For nonmana payments, use `cumulativeUpkeep(cost: Effect, costText, whenUnpaid, canPay)`.
+  For a life payment per age counter use `cumulativeUpkeepLife(life = 2)` (Glacial Chasm).
+  Supply `mana` too when the same payment includes mana.
+  For other nonmana payments, use `cumulativeUpkeep(cost: Effect, costText, whenUnpaid, canPay)`.
   Build `cost` for the whole payment from `DynamicAmounts.countersOnSelf(CounterType.AGE)`.
   Optional `canPay` checks whether the entire cost can be paid after the age counter is added.
   Optional `whenUnpaid` creates a separate trigger after sacrifice (Thought Lash).
@@ -18615,6 +18679,9 @@ answer it and would silently return `false`.
   only — no targets/triggering/kicker — so it evaluates identically in resolution and in
   projection, which lets it gate a `ConditionalStaticAbility`. Used by the Invasion djinn cycle
   ("as long as [color] is the most common color among all permanents…" — Goham/Halam/Ruham/Sulam/Zanam).
+  Omit `color` to read the color chosen as the source entered. The optional `player` and
+  `filter` narrow the permanents counted. Call to Arms combines `Player.ChosenOpponent`,
+  `GameObjectFilter.Permanent.nontoken()` and `includeTies = false` for a strict lead.
 - `AnotherPermanentWithSameNameAsTarget(targetIndex = 0)` — true when at least one *other*
   battlefield permanent shares the exact card name of the context target at `targetIndex`. The
   target itself is excluded, so a lone copy never satisfies its own check; tokens compare by name
@@ -20769,6 +20836,9 @@ restriction matches the spell context.
 - `ManaRestriction.AnySpend` — no restriction; satisfies any spend. Used internally when
   `AddManaOfChoice(riders = ...)` is provided without an explicit restriction, so the rider
   set survives in the pool without limiting where the mana can be spent (Path of Ancestry).
+- `ManaRestriction.CumulativeUpkeepOnly` permits payment only while a cumulative upkeep
+  trigger is resolving (Adarkar Unicorn). The `cumulativeUpkeep(cost)` helper marks
+  `Effects.PayDynamicMana` with `cumulativeUpkeep = true` automatically.
 - `ManaRestriction.InstantOrSorceryOnly` — only instants and sorceries.
 - `ManaRestriction.SpellsOnly` — any spell (`SpellPaymentContext.isSpellCast`); ability activations
   and special actions (turn face up, unlock a door) never qualify. Piracy.
@@ -20842,6 +20912,9 @@ restriction matches the spell context.
   variant). Maelstrom of the Spirit Dragon: `SubtypeSpellsOnly(setOf("Dragon", "Omen"))`
   ("a Dragon spell or an Omen spell").
 - `ManaRestriction.CastFromExileOnly` — only spells cast from exile.
+- `ManaRestriction.SpecificCard(cardId, generation)` permits only a spell cast from the
+  specified exile visit. Exiling the same card again creates a new visit. A null card leaves
+  the mana without a legal spend. `Effects.AddNotedMana(true)` supplies this restriction.
 - `ManaRestriction.CastFromGraveyardOnly(anyGraveyard = false)` — only spells cast from **your own** graveyard
   (flashback, disturb, harmonize, escape, a graveyard-cast permission); a card cast out of an
   opponent's graveyard doesn't qualify; rejects ability activations. Rootcoil Creeper:
@@ -24761,3 +24834,24 @@ chooser combinator, and `SelectFromCollection` remains ordinary collection selec
   player a draw only when the shield actually replaces destruction.
 - `filter(gather(CardSource.FromZone(Zone.GRAVEYARD)), CollectionFilter.LastAdded)` reads the
   top card of the graveyard (Soldevi Digger). This enables graveyard ordering for the game.
+
+### Running totals in repeated effects
+
+Use `val stake = storeNumber(DynamicAmounts.fixed(1))` before `repeatProcess`. Inside the loop,
+`run(stake.nextIteration(stake.amount * 2))` supplies the next pass and its condition. Numbers first
+created inside the loop stay local to one pass. See Game of Chaos.
+
+### Snow, landwalk and timing
+
+- `GameObjectFilter.Land.snow()` and `GameObjectFilter.BasicLand.nonsnow()` check
+  the projected snow supertype. `Keyword.SNOW_FORESTWALK` and the four corresponding
+  basic landwalk keywords require that supertype on the matching land.
+- `CantBeBlockedIfDefenderControls(..., landwalk = true)` models a variable landwalk
+  subtype. Resolve the chosen type on grant. `SuppressLandwalkForGroup(Keyword.LANDWALK)`
+  permits blocking without removing the ability.
+- `Duration.UntilAfterAffectedControllersNextUntap(beforeUntap = true)` expires as the
+  untap step begins (Orcish Farmer). Leave the flag off to span the actual untap.
+- `Effects.LookAtHand(..., randomCount = 1)` privately shows one random card to the
+  viewer (Urza’s Bauble).
+- `Effects.DealDamage(..., creatureDamageCantBePreventedOrRedirected = true)`
+  applies both restrictions only when the recipient is a creature (Lava Burst).

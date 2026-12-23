@@ -103,8 +103,11 @@ class LegalityKernel(
         }
         is ActivationRestriction.MaxPerTurn -> {
             val tracker = state.getEntity(sourceId)?.get<AbilityActivatedThisTurnComponent>()
-            if ((tracker?.activationCount(ability.id) ?: 0) >= restriction.count)
-                "This ability can't be activated more than ${restriction.count} times each turn"
+            val maximum = restriction.dynamicCount?.let {
+                conditionEvaluator.amounts.evaluate(state, it, EffectContext(sourceId = sourceId, controllerId = playerId))
+            } ?: restriction.count
+            if ((tracker?.activationCount(ability.id) ?: 0) >= maximum)
+                "This ability can't be activated more than $maximum times each turn"
             else null
         }
         is ActivationRestriction.Once ->
@@ -175,6 +178,15 @@ class LegalityKernel(
         val cap = script.xMaximum ?: return null
         val context = EffectContext(sourceId = spellCardId, controllerId = playerId)
         return conditionEvaluator.amounts.evaluate(state, cap, context).coerceAtLeast(0)
+    }
+
+    /** Each opponent supplies one legal announcement, never an intermediate value (CR 107.3c). */
+    fun definedSpellXValues(state: GameState, playerId: EntityId, spellCardId: EntityId, script: CardScript): Set<Int>? {
+        val amount = script.xDefinedByOpponent ?: return null
+        return state.getOpponents(playerId).mapTo(mutableSetOf()) { opponent ->
+            val context = EffectContext(sourceId = spellCardId, controllerId = opponent)
+            conditionEvaluator.amounts.evaluate(state, amount, context).coerceAtLeast(0)
+        }
     }
 
     /** Boolean spelling of [castRestrictionsFailure]. */

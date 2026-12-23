@@ -307,11 +307,12 @@ object Effects {
         cantBePrevented: Boolean = false,
         excessDamageVariable: String? = null,
         damageDealtVariable: String? = null,
-        storeDamagedAs: String? = null
+        storeDamagedAs: String? = null,
+        creatureDamageCantBePreventedOrRedirected: Boolean = false
     ): Effect = DealDamageEffect(
         amount, target, cantBePrevented = cantBePrevented, damageSource = damageSource,
         excessDamageVariable = excessDamageVariable, damageDealtVariable = damageDealtVariable,
-        storeDamagedAs = storeDamagedAs
+        storeDamagedAs = storeDamagedAs, creatureDamageCantBePreventedOrRedirected = creatureDamageCantBePreventedOrRedirected
     )
 
     /**
@@ -922,17 +923,35 @@ object Effects {
     fun EachOpponentExilesFromHand(count: Int = 1): Effect = HandPatterns.eachOpponentExilesFromHand(count)
 
     /**
+     * Note the type and amount of mana spent on this activation, for [AddNotedMana] to give back (Jeweled
+     * Amulet). [linkedCard] also remembers the card just exiled into that slot (Ice Cauldron).
+     */
+    fun NoteManaSpent(linkedCard: CollectionSlot? = null): Effect =
+        com.wingedsheep.sdk.scripting.effects.NoteManaSpentEffect(linkedCard?.key)
+
+    /**
+     * Add the mana [NoteManaSpent] last noted: all of it (Ice Cauldron), or with [justOne] a single mana of
+     * the noted type (Jeweled Amulet). [onlyToCastLinkedCard] restricts it to the remembered exiled card.
+     */
+    fun AddNotedMana(onlyToCastLinkedCard: Boolean = false, justOne: Boolean = false): Effect =
+        com.wingedsheep.sdk.scripting.effects.AddNotedManaEffect(onlyToCastLinkedCard, justOne)
+
+    /**
      * "Any player may [cost]. If a player does, [consequence]."
      * Each player in APNAP order is offered the cost; the first to pay triggers [consequence].
      * (Prowling Pangolin: "any player may sacrifice two creatures. If a player does, sacrifice this.")
+     * [otherwise] runs when nobody pays; [prompt] replaces the generic question of a life payment.
      */
     fun AnyPlayerMayPay(
         cost: PayCost,
         consequence: Effect,
         eligiblePlayers: Player = Player.Each,
         storePayerAs: String? = null,
+        otherwise: Effect? = null,
+        prompt: String? = null,
     ): Effect = AnyPlayerMayPayEffect(
         cost = cost, consequence = consequence, eligiblePlayers = eligiblePlayers, storePayerAs = storePayerAs,
+        consequenceIfNonePaid = otherwise, prompt = prompt
     )
 
     /**
@@ -1017,8 +1036,8 @@ object Effects {
     ): Effect = com.wingedsheep.sdk.scripting.effects.RevealCardInHandEffect(target, duration)
 
     /** Look at [target] player's hand. */
-    fun LookAtHand(target: EffectTarget): Effect =
-        com.wingedsheep.sdk.scripting.effects.LookAtTargetHandEffect(target)
+    fun LookAtHand(target: EffectTarget, randomCount: Int? = null): Effect =
+        com.wingedsheep.sdk.scripting.effects.LookAtTargetHandEffect(target, randomCount)
 
     /**
      * Look at a face-down permanent (or, with [scope], every face-down permanent its controller
@@ -2341,8 +2360,9 @@ object Effects {
     fun GrantTriggeredAbility(
         ability: TriggeredAbility,
         target: EffectTarget,
-        duration: Duration = Duration.EndOfTurn
-    ): Effect = GrantTriggeredAbilityEffect(ability, target, duration)
+        duration: Duration = Duration.EndOfTurn,
+        onlyIfAbsent: Boolean = false
+    ): Effect = GrantTriggeredAbilityEffect(ability, target, duration, onlyIfAbsent)
 
     /** [target] gains a state-triggered ability (CR 603.8) until [duration] ends (Olivia, Crimson Bride). */
     fun GrantStateTriggeredAbility(
@@ -3268,9 +3288,10 @@ object Effects {
     fun PayDynamicMana(
         amount: DynamicAmount,
         payer: Player = Player.You,
-        costPerUnit: ManaCost = com.wingedsheep.sdk.scripting.effects.PayDynamicManaCostEffect.GENERIC_UNIT
+        costPerUnit: ManaCost = com.wingedsheep.sdk.scripting.effects.PayDynamicManaCostEffect.GENERIC_UNIT,
+        cumulativeUpkeep: Boolean = false
     ): Effect =
-        com.wingedsheep.sdk.scripting.effects.PayDynamicManaCostEffect(amount, payer, costPerUnit)
+        com.wingedsheep.sdk.scripting.effects.PayDynamicManaCostEffect(amount, payer, costPerUnit, cumulativeUpkeep)
 
     /**
      * "Pay [cost] up to [upTo] times" (or "any number of times" when [upTo] is null) — a
@@ -7632,6 +7653,11 @@ object Effects {
 
     /** Remove a prevention shield previously placed on [target] (Pyramids). */
     fun RemoveDamageShield(target: EffectTarget): Effect = com.wingedsheep.sdk.scripting.effects.RemoveDamageShieldEffect(target)
+
+    /** Exchange the blocking assignments of two targeted blockers or two blocked attackers. */
+    fun SwapBlockingAssignments(
+        targets: com.wingedsheep.sdk.scripting.effects.CombatDeclaration = com.wingedsheep.sdk.scripting.effects.CombatDeclaration.BLOCKERS
+    ): Effect = com.wingedsheep.sdk.scripting.effects.SwapBlockingAssignmentsEffect(targets)
 
     /**
      * Make a creature block an attacker immediately; declaration restrictions do not apply.

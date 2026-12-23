@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 840" width="600" height="840">
+  <title>Caribou · White token creature · 0/1</title>
+  <defs>
+    <radialGradient id="sky" cy=".37" r=".68">
+      <stop stop-color="#fff7de"/><stop offset=".57" stop-color="#557590"/><stop offset="1" stop-color="#192031"/>
+    </radialGradient>
+    <linearGradient id="metal" x2=".86" y2=".7">
+      <stop stop-color="#fff7de"/><stop offset=".42" stop-color="#557590"/><stop offset="1" stop-color="#192031"/>
+    </linearGradient>
+    <clipPath id="art"><rect x="38" y="103" width="524" height="542" rx="9"/></clipPath>
+  </defs>
+  <rect width="600" height="840" rx="32" fill="#111217"/>
+  <rect x="21" y="21" width="558" height="798" rx="18" fill="#557590" stroke="#fff7de" stroke-width="3"/>
+  <rect x="34" y="34" width="532" height="772" rx="12" fill="#192031"/>
+  <g clip-path="url(#art)" stroke="#fff7de" fill="#192031" stroke-width="3" stroke-linejoin="round">
+    <path fill="url(#sky)" d="M35 100H570V656H35Z"/>
+    <circle cx="308" cy="304" r="156" fill="#fff7de" opacity=".48"/>
+    <path opacity=".45" d="M0 394L95 299L156 375L235 275L358 431L466 260L516 338L600 247V680H0Z"/>
+    <path stroke="none" d="M0 480L76 398L262 499L354 416L445 437L553 368L610 399V653H0Z"/>
+    <path fill="url(#metal)" d="M0 531Q270 479 600 539V660H0Z"/>
+    <path fill="none" opacity=".47" d="M4 565Q320 520 586 568M59 608L240 596M250 622L539 590"/>
+    <path d="M128 407L162 462L142 505L162 586H189L176 501L204 451L298 461L350 579H371L332 452L377 398Z"/>
+    <path stroke-width="5" d="M84 350L129 367Q174 335 265 359Q323 376 364 258L407 282Q426 360 366 430L352 509L375 604H346L318 516L313 437Q258 471 206 432L154 504L124 606H93L112 538L109 507L131 459Q102 410 123 382Z"/>
+    <path fill="url(#metal)" d="M302 353Q344 324 364 249L404 273Q437 309 418 373L409 354L387 402L386 380L353 426L363 389L323 414Z"/>
+    <path stroke-width="9" fill="none" d="M386 273Q317 250 273 187L245 133M303 223L249 210L217 177M290 209L304 167L293 130M356 257L326 185L341 151M401 266Q463 208 440 123M435 216L477 190L492 149M454 206L499 201L523 181M433 227L395 198L383 160"/>
+    <path d="M358 255L316 240Q317 274 356 277L376 303L465 320L485 302L472 283L416 245L398 243L387 218L374 246Z"/>
+    <circle cx="414" cy="266" r="4" fill="#fff7de"/><path fill="none" d="M444 304L472 310M463 286L476 294"/>
+  </g>
+  <g fill="#fff7de" font-family="serif">
+    <text x="54" y="81" font-size="40" font-weight="bold">Caribou</text>
+    <text x="55" y="693" font-size="26" letter-spacing="2">TOKEN CREATURE</text>
+    
+    <path stroke="#fff7de" d="M50 710H550"/>
+    <text x="535" y="769" font-size="44" text-anchor="end" font-weight="bold">0/1</text>
+  </g>
+</svg>

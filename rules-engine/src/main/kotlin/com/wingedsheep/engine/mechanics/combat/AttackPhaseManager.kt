@@ -296,7 +296,7 @@ internal class AttackPhaseManager(
         // may always decline. Affordability was already enforced by CantAttackUnlessPermanentCostRule
         // and, for every cost together, by AttackPermanentCosts.unaffordableAttacker, so reaching
         // here means the costs *can* be paid; what remains is choosing what to pay with.
-        val permanentCosts = AttackPermanentCosts.requirementsFor(paidState, attackers.keys, cardRegistry)
+        val permanentCosts = AttackPermanentCosts.requirementsFor(paidState, attackers.keys, cardRegistry, predicateEvaluator)
         if (permanentCosts.isNotEmpty()) {
             return pauseForAttackPermanentCost(paidState, attackingPlayer, attackers, permanentCosts, bands, paidEvents)
         }
@@ -614,8 +614,9 @@ internal class AttackPhaseManager(
         val (payingAttacker, requirement) = costs.first()
         return pauseForNextAttackPermanentCost(
             state, attackingPlayer, attackers, payingAttacker, requirement.count,
+            fixedRequirement = requirement,
             remaining = costs.drop(1).map { (id, req) ->
-                com.wingedsheep.engine.core.PendingAttackPermanentCost(id, req.count)
+                com.wingedsheep.engine.core.PendingAttackPermanentCost(id, req.count, req)
             },
             bands = bands,
             carryEvents = carryEvents,
@@ -638,8 +639,9 @@ internal class AttackPhaseManager(
         remaining: List<com.wingedsheep.engine.core.PendingAttackPermanentCost>,
         bands: List<Set<EntityId>>,
         carryEvents: List<com.wingedsheep.engine.core.GameEvent>,
+        fixedRequirement: com.wingedsheep.sdk.scripting.CantAttackUnlessPermanentCost? = null,
     ): ExecutionResult {
-        val requirement = AttackPermanentCosts.requirementFor(state, payingAttacker, cardRegistry)
+        val requirement = fixedRequirement ?: AttackPermanentCosts.requirementFor(state, payingAttacker, cardRegistry, predicateEvaluator)
             ?.takeIf { payingAttacker in state.getBattlefield() }
         if (requirement == null) {
             val next = remaining.firstOrNull()
@@ -647,7 +649,7 @@ internal class AttackPhaseManager(
                     state, attackingPlayer, attackers, state.projectedState, carryEvents, bands
                 )
             return pauseForNextAttackPermanentCost(
-                state, attackingPlayer, attackers, next.attackerId, next.count, remaining.drop(1), bands, carryEvents
+                state, attackingPlayer, attackers, next.attackerId, next.count, remaining.drop(1), bands, carryEvents, next.requirement
             )
         }
         val options = AttackPermanentCosts.payableOptions(
@@ -660,6 +662,7 @@ internal class AttackPhaseManager(
             payingAttacker = payingAttacker,
             count = count,
             action = requirement.action,
+            requirement = requirement,
             remaining = remaining,
             bands = bands,
         )
@@ -823,10 +826,10 @@ internal class AttackPhaseManager(
         candidates: Collection<EntityId>
     ): Boolean {
         val context = PredicateContext(controllerId = projected.getController(attackerId) ?: attackerId)
-        return candidates.any { otherId ->
+        return candidates.count { otherId ->
             otherId != attackerId &&
                 predicateEvaluator.matches(state, projected, otherId, restriction.coAttackerFilter, context)
-        }
+        } >= restriction.minimum
     }
 
     /**
@@ -1257,7 +1260,7 @@ internal class AttackPhaseManager(
         goadRules: GoadRules,
         coAttackers: List<CombatStaticScan.Entry<CantAttackUnlessCoAttacker>>,
     ): Boolean {
-        if (AttackPermanentCosts.requirementFor(state, attackerId, cardRegistry) != null) return false
+        if (AttackPermanentCosts.requirementFor(state, attackerId, cardRegistry, predicateEvaluator) != null) return false
         if (coAttackerRestrictions(state, attackerId, coAttackers).any {
                 !coAttackerAvailable(state, projected, attackerId, it, validAttackers)
             }) return false
@@ -1519,7 +1522,7 @@ internal class AttackPhaseManager(
         val projected = state.projectedState
         val defenders = CombatDefenders.attackTargets(state, projected, attackingPlayer)
         return candidates.filterTo(mutableSetOf()) { attackerId ->
-            if (AttackPermanentCosts.requirementFor(state, attackerId, cardRegistry) != null) return@filterTo true
+            if (AttackPermanentCosts.requirementFor(state, attackerId, cardRegistry, predicateEvaluator) != null) return@filterTo true
             val ctx = AttackCheckContext(state, projected, attackerId, attackingPlayer, cardRegistry)
             val legal = defenders.filter { defenderId -> attackDefenderRules.all { it.check(ctx, defenderId) == null } }
             legal.isNotEmpty() && legal.none { calculateTotalAttackTax(state, mapOf(attackerId to it), projected).isEmpty() }
@@ -1539,7 +1542,7 @@ internal class AttackPhaseManager(
         attackerId: EntityId,
         defenderId: EntityId,
     ): Boolean {
-        if (AttackPermanentCosts.requirementFor(state, attackerId, cardRegistry) != null) return false
+        if (AttackPermanentCosts.requirementFor(state, attackerId, cardRegistry, predicateEvaluator) != null) return false
         val ctx = AttackCheckContext(state, projected, attackerId, attackingPlayer, cardRegistry)
         return attackDefenderRules.all { it.check(ctx, defenderId) == null } &&
             calculateTotalAttackTax(state, mapOf(attackerId to defenderId), projected).isEmpty()

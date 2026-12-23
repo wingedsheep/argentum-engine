@@ -201,7 +201,7 @@ object CombatTaxes {
     ): Int {
         if (blockers.isEmpty()) return 0
         return taxes.mana(blockers) + perCreatureTax(state, blockers.keys, projected) +
-            selfTax(state, cardRegistry, blockers.keys, projected, taxingBlockers = true, predicateEvaluator = predicateEvaluator)
+            selfTax(state, cardRegistry, blockers.keys, projected, taxingBlockers = true, predicateEvaluator = predicateEvaluator, blockers = blockers)
     }
 
     /** The life each player owes for their part of [blockers] ([BlockTax.lifePerBlocker]). */
@@ -231,7 +231,8 @@ object CombatTaxes {
         creatureIds: Set<EntityId>,
         projected: ProjectedState,
         taxingBlockers: Boolean,
-        predicateEvaluator: PredicateEvaluator
+        predicateEvaluator: PredicateEvaluator,
+        blockers: Map<EntityId, List<EntityId>> = emptyMap()
     ): Int {
         var totalTax = 0
         for (creatureId in creatureIds) {
@@ -260,6 +261,14 @@ object CombatTaxes {
                 if (ability !is CantAttackOrBlockUnlessPay) continue
                 // "Can't attack unless …" (Brainwash) charges nothing to block.
                 if (taxingBlockers && !ability.appliesToBlocking) continue
+                if (!taxingBlockers && !ability.appliesToAttacking) continue
+                val filter = ability.blockedAttackers
+                if (taxingBlockers && filter != null) {
+                    val ctx = PredicateContext(controllerId = controllerId, sourceId = creatureId)
+                    if (blockers[creatureId].orEmpty().none {
+                            predicateEvaluator.matches(state, projected, it, filter, ctx)
+                        }) continue
+                }
                 val ctx = EffectContext(sourceId = creatureId, controllerId = controllerId)
                 totalTax += maxOf(0, predicateEvaluator.amounts.evaluate(state, ability.amount, ctx, projected))
             }

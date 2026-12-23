@@ -1,12 +1,11 @@
 package com.wingedsheep.engine.mechanics.combat
 
 import com.wingedsheep.engine.core.PendingAttackPermanentCost
+import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.identity.FaceDownComponent
-import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AttackPermanentCostAction
 import com.wingedsheep.sdk.scripting.CantAttackUnlessPermanentCost
@@ -25,26 +24,22 @@ import com.wingedsheep.sdk.scripting.CantAttackUnlessPermanentCost
 object AttackPermanentCosts {
 
     /**
-     * The permanent-cost requirement [attackerId] carries, or null when it has none. Face-down creatures
-     * have no abilities (CR 708.2), so they never carry one.
+     * The first permanent-cost requirement [attackerId] owes, or null when it has none. A creature can
+     * owe both a printed cost and one or more battlefield-wide ones; [requirementsFor] lists them all.
      */
     fun requirementFor(
         state: GameState,
         attackerId: EntityId,
         cardRegistry: CardRegistry,
-    ): CantAttackUnlessPermanentCost? {
-        val container = state.getEntity(attackerId) ?: return null
-        if (container.has<FaceDownComponent>()) return null
-        val cardComponent = container.get<CardComponent>() ?: return null
-        val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId) ?: return null
-        return cardDef.staticAbilities.filterIsInstance<CantAttackUnlessPermanentCost>().firstOrNull()
-    }
+        predicateEvaluator: PredicateEvaluator,
+    ): CantAttackUnlessPermanentCost? =
+        requirementsFor(state, listOf(attackerId), cardRegistry, predicateEvaluator).firstOrNull()?.second
 
     /**
      * Permanents [attackingPlayer] controls (projected control, so a stolen permanent can pay and
      * one an opponent took can't) that could pay [requirement]. The attacking creature itself is
-     * excluded: sacrificing or returning it would remove it from combat, so it can never be its
-     * own cost. Another declared attacker may pay; it then simply doesn't attack (CR 508.1k makes
+     * excluded for costs it carries itself. A battlefield-wide one allows sacrificing an attacking land,
+     * including the attacker itself. It then simply doesn't attack (CR 508.1k makes
      * only chosen creatures still under the player's control attacking creatures).
      */
     fun eligiblePermanents(
@@ -57,7 +52,10 @@ object AttackPermanentCosts {
         val projected = state.projectedState
         val context = PredicateContext(controllerId = attackingPlayer, sourceId = attackerId)
         return state.controlledBattlefield(attackingPlayer).filter { candidate ->
-            candidate != attackerId &&
+            (candidate != attackerId || requirement.attackers != null) &&
+                // Attack costs are neither casting nor activation costs (Angel of Jubilation).
+                (requirement.action != AttackPermanentCostAction.SACRIFICE ||
+                    SacrificeCostLegality.canBeSacrificed(state, candidate)) &&
                 predicateEvaluator.matches(
                     state, projected, candidate, requirement.filter, context
                 )
@@ -66,17 +64,31 @@ object AttackPermanentCosts {
 
     /**
      * Every declared attacker that owes a permanent cost, paired with its requirement, in declaration
-     * order. Empty when nothing in the attack costs anything — the overwhelmingly common case, and
-     * the one that must stay allocation-free.
+     * order. A battlefield-wide cost matches attackers after continuous effects, and several of them stack.
+     * The statics are gathered once per projection: attack legality asks this for every candidate attacker,
+     * and almost no board has one.
      */
     fun requirementsFor(
         state: GameState,
         attackers: Collection<EntityId>,
         cardRegistry: CardRegistry,
-    ): List<Pair<EntityId, CantAttackUnlessPermanentCost>> =
-        attackers.mapNotNull { attackerId ->
-            requirementFor(state, attackerId, cardRegistry)?.let { attackerId to it }
+        predicateEvaluator: PredicateEvaluator,
+    ): List<Pair<EntityId, CantAttackUnlessPermanentCost>> {
+        val projected = state.projectedState
+        val costs = projected.attackPermanentCosts
+            ?: CombatStaticScan.collect(state, cardRegistry, predicateEvaluator) { it as? CantAttackUnlessPermanentCost }
+                .also { projected.attackPermanentCosts = it }
+        if (costs.isEmpty()) return emptyList()
+        return attackers.flatMap { attacker ->
+            costs.filter { (holder, controller, ability) ->
+                ability.attackers?.let {
+                    predicateEvaluator.matches(
+                        state, projected, attacker, it, PredicateContext(controllerId = controller, sourceId = holder)
+                    )
+                } ?: (attacker == holder)
+            }.map { attacker to it.ability }
         }
+    }
 
     /**
      * The first declared attacker whose cost can't be paid alongside the others', or null when
@@ -91,8 +103,8 @@ object AttackPermanentCosts {
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator,
     ): EntityId? {
-        val costs = requirementsFor(state, attackers, cardRegistry)
-        if (costs.size < 2) return null // a lone cost is the per-attacker rule's job
+        val costs = requirementsFor(state, attackers, cardRegistry, predicateEvaluator)
+        if (costs.isEmpty()) return null
         return firstUnmatched(
             state, attackingPlayer, costs.map { (id, req) -> Owed(id, req, req.count) }, emptySet(), predicateEvaluator
         )
@@ -116,7 +128,7 @@ object AttackPermanentCosts {
         predicateEvaluator: PredicateEvaluator,
     ): List<EntityId> {
         val eligible = eligiblePermanents(state, attackingPlayer, payingAttacker, requirement, predicateEvaluator)
-        val later = owedFor(state, remaining, cardRegistry)
+        val later = owedFor(state, remaining, cardRegistry, predicateEvaluator)
         if (later.isEmpty() && count <= eligible.size) return eligible
         val rest = listOf(Owed(payingAttacker, requirement, count - 1)) + later
         return eligible.filter { candidate ->
@@ -132,7 +144,7 @@ object AttackPermanentCosts {
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator,
     ): Boolean = firstUnmatched(
-        state, attackingPlayer, owedFor(state, remaining, cardRegistry), emptySet(), predicateEvaluator
+        state, attackingPlayer, owedFor(state, remaining, cardRegistry, predicateEvaluator), emptySet(), predicateEvaluator
     ) == null
 
     private data class Owed(val attackerId: EntityId, val requirement: CantAttackUnlessPermanentCost, val count: Int)
@@ -141,8 +153,10 @@ object AttackPermanentCosts {
         state: GameState,
         remaining: List<PendingAttackPermanentCost>,
         cardRegistry: CardRegistry,
+        predicateEvaluator: PredicateEvaluator,
     ): List<Owed> = remaining.mapNotNull { pending ->
-        requirementFor(state, pending.attackerId, cardRegistry)?.let { Owed(pending.attackerId, it, pending.count) }
+        (pending.requirement ?: requirementFor(state, pending.attackerId, cardRegistry, predicateEvaluator))
+            ?.let { Owed(pending.attackerId, it, pending.count) }
     }
 
     /**

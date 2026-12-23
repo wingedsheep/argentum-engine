@@ -16,6 +16,7 @@ import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.scripting.ReplaceUntapWithCounterRemoval
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.TapReason
 
@@ -295,6 +296,22 @@ fun untapOrConsumeStun(
     }
 
     val cardName = nameVisibleToAll(state, entityId, container.get<CardComponent>()?.name ?: "Permanent")
+
+    // Only the untap-step caller supplies a projection. An explicit "untap" spell
+    // leaves these counters in place, and removing them does not produce an untap event.
+    if (projected != null && state.activePlayerId?.let { projected.getController(entityId) in state.sharedTurnTeam(it) } == true) {
+        val replacement = projected.getStaticAbilities(entityId)
+            .filterIsInstance<ReplaceUntapWithCounterRemoval>().firstOrNull()
+        val counters = container.get<CountersComponent>()
+        if (replacement != null && counters != null) {
+            val type = replacement.counterType
+            val count = counters.getCount(type)
+            if (count > 0) {
+                val updated = state.updateEntity(entityId) { it.with(counters.withRemoved(type, count)) }
+                return updated to listOf(CountersRemovedEvent(entityId, type, count, cardName))
+            }
+        }
+    }
 
     // Granted "remove a +1/+1 counter to untap" replacement (untap-step path only).
     if (projected != null && projected.hasKeyword(entityId, AbilityFlag.REMOVE_COUNTER_TO_UNTAP)) {

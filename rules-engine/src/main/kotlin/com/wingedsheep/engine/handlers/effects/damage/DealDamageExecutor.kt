@@ -138,8 +138,12 @@ class DealDamageExecutor(
             is EffectTarget.PlayerRef -> context.resolvePlayerTargets(effect.target, state)
             else -> listOfNotNull(context.resolveTarget(effect.target, state))
         }
-        return recipients.map { DamageReplacementChain.Instance(sourceId, it, amount,
-            cantBePrevented = effect.cantBePrevented, sourceRef = damageSourceRef, sourceSnapshot = sourceSnapshot) }
+        return recipients.map { recipient ->
+            val protectedDamage = effect.creatureDamageCantBePreventedOrRedirected && state.projectedState.isCreature(recipient)
+            DamageReplacementChain.Instance(sourceId, recipient, amount,
+                cantBePrevented = effect.cantBePrevented || protectedDamage, cantBeRedirected = protectedDamage,
+                sourceRef = damageSourceRef, sourceSnapshot = sourceSnapshot)
+        }
     }
 
     /**

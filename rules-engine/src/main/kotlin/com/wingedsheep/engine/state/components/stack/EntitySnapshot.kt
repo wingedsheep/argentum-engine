@@ -325,6 +325,13 @@ data class EntitySnapshot(
      * was captured.
      */
     val damageSources: Set<DamageSourceLki> = emptySet(),
+    /**
+     * The creatures this entity dealt damage to this turn, so "a creature dealt damage by this creature this
+     * turn" is still answered when its source has left with the ability on the stack (Krovikan Vampire).
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val damagedCreatureIds: Set<EntityId> = emptySet(),
     /** The cast-time {X} carried by `CastChoicesComponent`, so dies/leaves triggers read `DynamicAmount.CastX`. */
     val castX: Int? = null,
     /**
@@ -686,6 +693,7 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
             state.projectedState.getController(it)
         },
         damageSources = damagedBySourcesOf(state, entityId),
+        damagedCreatureIds = creaturesDamagedBy(state, entityId),
         wasCast = container?.has<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>() == true,
         castBy = container?.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.castBy,
         wasRingBearer = com.wingedsheep.engine.mechanics.targeting.SourceKindProtection.isRingBearer(state, entityId),
@@ -820,6 +828,12 @@ fun castFromZoneOf(container: com.wingedsheep.engine.state.ComponentContainer): 
     container.has<com.wingedsheep.engine.state.components.battlefield.CastFromExileComponent>() -> com.wingedsheep.sdk.core.Zone.EXILE
     else -> null
 }
+
+/** The creatures [sourceId] dealt damage to this turn, as [EntitySnapshot.damagedCreatureIds] freezes them. */
+fun creaturesDamagedBy(state: GameState, sourceId: EntityId): Set<EntityId> =
+    state.getEntity(sourceId)
+        ?.get<com.wingedsheep.engine.state.components.battlefield.DamageDealtToCreaturesThisTurnComponent>()
+        ?.creatureIds?.toSet() ?: emptySet()
 
 /** [targetId]'s record of the sources that dealt damage to it this turn, as [EntitySnapshot.damageSources] freezes it. */
 fun damagedBySourcesOf(state: GameState, targetId: EntityId): Set<DamageSourceLki> =

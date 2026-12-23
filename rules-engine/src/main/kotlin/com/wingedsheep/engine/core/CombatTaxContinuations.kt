@@ -67,6 +67,7 @@ data class AttackPermanentCostSelectionContinuation(
         com.wingedsheep.sdk.scripting.AttackPermanentCostAction.SACRIFICE,
     val remaining: List<PendingAttackPermanentCost> = emptyList(),
     val bands: List<Set<EntityId>> = emptyList(),
+    val requirement: com.wingedsheep.sdk.scripting.CantAttackUnlessPermanentCost? = null,
 ) : AnswerContinuation
 
 /**
@@ -93,6 +94,8 @@ data class AttackExertSelectionContinuation(
 data class PendingAttackPermanentCost(
     val attackerId: EntityId,
     val count: Int,
+    /** Keep each obligation fixed even if an earlier payment removes the taxing permanent. */
+    val requirement: com.wingedsheep.sdk.scripting.CantAttackUnlessPermanentCost? = null,
 )
 
 /**

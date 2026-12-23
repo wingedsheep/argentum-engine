@@ -674,6 +674,7 @@ class BeginningPhaseManager(
         StatePredicate.AttackedLastTurn,
         StatePredicate.AttackedThisCombat,
         StatePredicate.BlockedThisCombat,
+        StatePredicate.BlockedOrWasBlockedSinceLastUpkeep,
         StatePredicate.BlockedThisTurn,
         StatePredicate.IsFaceDown,
         StatePredicate.IsFaceUp,
