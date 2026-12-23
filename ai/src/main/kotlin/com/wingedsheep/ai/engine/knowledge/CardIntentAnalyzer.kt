@@ -5025,8 +5025,7 @@ object CardIntentAnalyzer {
     }
 
     /** Whether [players] is us and our opponents alike, in whatever order. */
-    internal fun reachesEveryPlayer(players: Player): Boolean =
-        players == Player.Each || players == Player.ActivePlayerFirst || players == Player.EachStartingWithYou
+    internal fun reachesEveryPlayer(players: Player): Boolean = players in SYMMETRIC_PLAYERS
 
     /** Whether a loop over [players] hands what its body's `you` gains to the ability's controller. */
     internal fun runsForYou(players: Player): Boolean = includesYou(players) && players != Player.EachTeammate

@@ -61,6 +61,9 @@ class HypergenesisScenarioTest : ScenarioTestBase() {
         result.error shouldBe null
     }
 
+    /** [player] holds only cards they can't put down, and is asked all the same so the hand stays hidden. */
+    private fun TestGame.nothingToPut(player: Int) = choose(player, offered = emptyList(), put = null)
+
     init {
         test("rounds repeat until nobody puts a card down, and triggers wait for the end") {
             val game = resolving(
@@ -76,6 +79,8 @@ class HypergenesisScenarioTest : ScenarioTestBase() {
             withClue("player 2 passed last round but is asked again") {
                 game.choose(2, offered = listOf("Hill Giant"), put = "Hill Giant")
             }
+            game.nothingToPut(1)
+            game.nothingToPut(2)
 
             game.hasPendingDecision() shouldBe false
             game.isInGraveyard(1, "Hypergenesis") shouldBe true
@@ -116,6 +121,9 @@ class HypergenesisScenarioTest : ScenarioTestBase() {
             withClue("the Aura was the only card put down that round") {
                 game.choose(1, offered = listOf("Plains"), put = "Plains")
             }
+            game.nothingToPut(2)
+            game.nothingToPut(1)
+            game.nothingToPut(2)
             game.hasPendingDecision() shouldBe false
             game.isOnBattlefield("Plains") shouldBe true
         }
@@ -123,6 +131,7 @@ class HypergenesisScenarioTest : ScenarioTestBase() {
         test("an Aura with nothing to enchant stays in hand and doesn't repeat the process") {
             val game = resolving(hand1 = listOf("Holy Strength"), hand2 = emptyList())
             game.choose(1, offered = listOf("Holy Strength"), put = "Holy Strength")
+            game.nothingToPut(2)
 
             game.hasPendingDecision() shouldBe false
             game.isInHand(1, "Holy Strength") shouldBe true

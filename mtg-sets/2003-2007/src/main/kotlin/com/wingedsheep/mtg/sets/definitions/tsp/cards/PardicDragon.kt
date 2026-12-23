@@ -25,7 +25,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * on this card.
  *
  * The last ability functions from exile, as Deep-Sea Kraken's does. The Dragon's owner controls it,
- * but the caster (`Player.TriggeringPlayer`) decides.
+ * but the caster (`Player.TriggeringPlayer`) decides and puts the counter.
  */
 val PardicDragon = card("Pardic Dragon") {
     manaCost = "{4}{R}{R}"
@@ -51,9 +51,9 @@ val PardicDragon = card("Pardic Dragon") {
         trigger = Triggers.anOpponent.casts()
         triggerZone = Zone.EXILE
         interveningIf = Conditions.SourceMatches(GameObjectFilter.Any.suspended())
-        effect = Effects.May(
-            Effects.AddCounters(CounterType.TIME, 1, EffectTarget.Self),
-            decisionMaker = EffectTarget.PlayerRef(Player.TriggeringPlayer),
+        effect = Effects.ForEachPlayer(
+            Player.TriggeringPlayer,
+            Effects.May(Effects.AddCounters(CounterType.TIME, 1, EffectTarget.Self)),
         )
         description = "Whenever an opponent casts a spell, if this card is suspended, that player may put a time counter on this card."
     }

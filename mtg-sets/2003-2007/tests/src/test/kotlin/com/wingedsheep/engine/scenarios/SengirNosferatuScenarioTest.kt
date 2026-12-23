@@ -120,6 +120,10 @@ class SengirNosferatuScenarioTest : ScenarioTestBase() {
             game.state = game.state.updateEntity(nosferatu) { it.with(FaceDownComponent) }
 
             game.sacrificeBat(bat)
+            withClue("asked with nothing to pick, so the face-down card isn't given away") {
+                game.getPendingDecision().shouldBeInstanceOf<SelectCardsDecision>().options shouldBe emptyList()
+            }
+            game.skipSelection().error shouldBe null
             game.hasPendingDecision() shouldBe false
             game.isOnBattlefield(nosferatuName) shouldBe false
         }
