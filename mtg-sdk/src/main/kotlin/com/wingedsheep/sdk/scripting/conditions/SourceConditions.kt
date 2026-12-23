@@ -19,7 +19,7 @@ import kotlinx.serialization.Serializable
 // =============================================================================
 
 /**
- * Condition: the effect's source dealt damage of [damageType] to [player] this turn —
+ * Condition: the effect's source dealt damage of [damageType] to [player], this turn or (with [thisTurnOnly] false) ever —
  * [DamageType.Any] (the default) for combat or noncombat alike, [DamageType.Combat] /
  * [DamageType.NonCombat] for one kind. Reads the source's per-recipient damage memory, so it
  * answers for the source *as the current object*: a permanent that left the battlefield and
@@ -31,9 +31,10 @@ import kotlinx.serialization.Serializable
  * this creature this turn" (Wicked Akuba) and, with [DamageType.Combat], "target player who was
  * dealt combat damage by this creature this turn" (Hope of Ghirapur).
  */
+// The wire name predates [SourceDealtDamageToPlayer.thisTurnOnly]; saved games and goldens carry it.
 @SerialName("SourceDealtDamageToPlayerThisTurn")
 @Serializable
-data class SourceDealtDamageToPlayerThisTurn(
+data class SourceDealtDamageToPlayer(
     val player: Player,
     val damageType: DamageType = DamageType.Any,
     /** False tests the current object's entire damage history (Diseased Vermin). */

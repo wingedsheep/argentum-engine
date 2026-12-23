@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
@@ -26,6 +28,23 @@ class GusthasScepterScenarioTest : ScenarioTestBase() {
             game.isInExile(1, "Forest") shouldBe true
             game.castSpell(1, "Shatter", source).error shouldBe null
             game.resolveStack()
+            game.isInGraveyard(1, "Forest") shouldBe true
+        }
+
+        test("losing control puts the linked card into its owner's graveyard") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Gustha's Scepter").withCardInHand(1, "Forest")
+                .withCardInHand(2, "Steal Artifact").withLandsOnBattlefield(2, "Island", 4)
+                .withCardInLibrary(1, "Forest").withCardInLibrary(2, "Island").build()
+            val scepter = game.findPermanent("Gustha's Scepter")!!
+            game.activate().error shouldBe null
+            game.resolveStack()
+            game.selectCards(game.findCardsInHand(1, "Forest")).error shouldBe null
+            game.passUntilPhase(Phase.ENDING, Step.END)
+            game.passUntilPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+            game.castSpell(2, "Steal Artifact", scepter).error shouldBe null
+            game.resolveStack()
+            game.state.projectedState.getController(scepter) shouldBe game.player2Id
             game.isInGraveyard(1, "Forest") shouldBe true
         }
     }

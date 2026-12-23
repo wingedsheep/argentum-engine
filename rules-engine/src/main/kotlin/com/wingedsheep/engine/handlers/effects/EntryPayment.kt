@@ -62,6 +62,7 @@ object EntryPayment {
         val context = com.wingedsheep.engine.handlers.PredicateContext(payer, sourceId = source)
         val sacrificed = state.getBattlefield().filter { id ->
             id != source && state.projectedState.getController(id) == payer &&
+                com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, id) &&
                 zones.predicateEvaluator.matches(state, state.projectedState, id, all.filter, context)
         }
         return PermanentEntryReplacements.sacrificeForDevour(state, zones, payer, sacrificed)

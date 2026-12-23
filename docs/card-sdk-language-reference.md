@@ -7900,12 +7900,12 @@ Author the restriction through the `Conditions.candidate*` facade (never hand-wr
   target player")`. With no trigger bound (spells, activated abilities) `TriggeringPlayer` names no
   one, so every player stays legal.
 - `Conditions.candidateWasDealtDamageBySource()` reads the same object's full damage history
-  (`SourceDealtDamageToPlayerThisTurn(Player.Candidate, thisTurnOnly = false)`). Pair it with
+  (`SourceDealtDamageToPlayer(Player.Candidate, thisTurnOnly = false)`). Pair it with
   `TargetOpponent` for Diseased Vermin's upkeep ability. Earlier turns count and a new object
   starts with an empty history.
 - `Conditions.candidateWasDealtDamageBySourceThisTurn(damageType = DamageType.Any)` — this ability's
   **source** dealt damage to the targeted player this turn; backed by
-  `SourceDealtDamageToPlayerThisTurn(player, damageType)`, which reads the source's per-recipient damage
+  `SourceDealtDamageToPlayer(player, damageType)`, which reads the source's per-recipient damage
   memory. `DamageType.Any` (the default) counts combat and noncombat alike — "target player dealt damage
   by this creature this turn" (Wicked Akuba); `DamageType.Combat` / `DamageType.NonCombat` count one kind,
   each with its own turn stamp — "target player who was dealt combat damage by Hope of Ghirapur this
@@ -14721,9 +14721,8 @@ staticAbility {
     so it resets each turn; the creature must still have attacked this turn.
 
 **Tapped-for-mana mana statics** (extra mana / replaced mana when a land is tapped for mana — resolve
-inline as triggered mana abilities, off the stack per CR 605). These fire on the *manual* mana-ability
-path; automatic cost payment adds the extra/replacement *mana* via the solver but skips non-mana
-riders, matching how the engine already treats e.g. City of Brass's damage during auto-pay.
+inline as triggered mana abilities, off the stack per CR 605). On automatic cost payment the solver
+adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still runs for each tapped source.
 
 - `AdditionalManaOnTap(color, amount, anyColor = false)` — aura: "Whenever enchanted land is tapped
   for mana, its controller adds additional mana." `color = null` reads the aura's `ChosenColorComponent`;

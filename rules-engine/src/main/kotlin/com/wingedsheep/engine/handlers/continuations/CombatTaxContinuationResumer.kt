@@ -303,7 +303,7 @@ class CombatTaxContinuationResumer(
                 val solver = services.manaSolver
                 val solution = solver.solve(currentState, playerId, remainingCost, excludeSources = reserved) ?: return null
                 for (source in solution.sources) {
-                    val (tappedState, tapEvents) = ManaAbilityLifeCost.tapForManaPayingLife(services.zones, currentState, source.entityId, playerId, solution.manaProduced[source.entityId])
+                    val (tappedState, tapEvents) = services.manaAbilitySideEffectExecutor.tapForManaPayingLife(currentState, source.entityId, playerId, solution.manaProduced[source.entityId])
                     currentState = tappedState
                     events.addAll(tapEvents)
                 }
@@ -319,7 +319,7 @@ class CombatTaxContinuationResumer(
                         // to returning null so the caller errors with a clear message.
                         return null
                     }
-                    val (tappedState, tapEvents) = ManaAbilityLifeCost.tapForManaPayingLife(services.zones, currentState, sourceId, playerId, ManaAbilityLifeCost.creditedProduction(source.producesColors, source.manaAmount))
+                    val (tappedState, tapEvents) = services.manaAbilitySideEffectExecutor.tapForManaPayingLife(currentState, sourceId, playerId, ManaAbilityLifeCost.creditedProduction(source.producesColors, source.manaAmount))
                     currentState = tappedState
                     events.addAll(tapEvents)
                     pool = when {

@@ -2977,7 +2977,7 @@ class PredicateEvaluator(
     ): Boolean {
         val partners = container.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()
         if (predicate.direction == BlockDirection.BLOCKED_BY && predicate.partner == GameObjectFilter.Any) {
-            return if (projected.getProjectedValues(entityId) != null) !partners?.blockedByIds.isNullOrEmpty()
+            return if (projected.getProjectedValues(entityId) != null) partners?.becameBlocked == true
             else container.get<LastKnownPermanentComponent>()?.snapshot?.wasBlockedThisTurn == true
         }
         // "You" in the partner filter is the asking ability's controller; without a context

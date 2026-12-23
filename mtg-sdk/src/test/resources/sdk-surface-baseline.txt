@@ -289,7 +289,7 @@ SneakCostWasPaid — Condition
 SourceAttackedPlayerThisTurn — Condition
 SourceCastForImpending — Condition
 SourceChosenModeIs — Condition
-SourceDealtDamageToPlayerThisTurn — Condition
+SourceDealtDamageToPlayer — Condition
 SourceForetoldOnPriorTurn — Condition
 SourceInZone — Condition
 SourceIsBlockingOrBlockedBySubtype — Condition

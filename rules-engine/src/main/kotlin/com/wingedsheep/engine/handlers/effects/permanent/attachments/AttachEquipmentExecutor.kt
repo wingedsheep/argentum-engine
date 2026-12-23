@@ -35,6 +35,8 @@ class AttachEquipmentExecutor(
     ): EffectResult {
         val equipmentId = context.sourceId
             ?: return EffectResult.error(state, "No source for attach equipment")
+        // A source that left in response has nothing to attach; it isn't a permanent any more.
+        if (context.sourceReferenceLost || equipmentId !in state.getBattlefield()) return EffectResult.success(state)
 
         val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.error(state, "No valid target for attach equipment")

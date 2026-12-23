@@ -670,8 +670,7 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
             container?.get<BlockingComponent>()?.blockedAttackerIds.orEmpty()).distinct(),
         wasAttacking = container?.has<AttackingComponent>() ?: false,
         wasBlocking = container?.has<BlockingComponent>() ?: false,
-        wasBlockedThisTurn = !container?.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()
-            ?.blockedByIds.isNullOrEmpty(),
+        wasBlockedThisTurn = container?.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()?.becameBlocked == true,
         enteredOnTurn = com.wingedsheep.engine.handlers.effects.PermanentEntryTracker.enteredOnTurn(state, container),
         // CR 700.9, frozen like the zone-exit snapshot: a cost that sacrifices or exiles the
         // source wipes its counters and attachments before "if it's modified" is read.

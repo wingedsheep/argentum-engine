@@ -18,7 +18,7 @@ import io.kotest.matchers.shouldBe
  * "Protection from black. At the beginning of each end step, if this creature dealt damage to an
  * opponent this turn, put a +1/+1 counter on it."
  *
- * The intervening-if is `CountPlayersWith(EachOpponent, SourceDealtDamageToPlayerThisTurn(You))`,
+ * The intervening-if is `CountPlayersWith(EachOpponent, SourceDealtDamageToPlayer(You))`,
  * which relies on the per-player rebind of `Player.You` while still reading the Dervish's own
  * damage memory — so the cases that matter are: the Dervish's own damage to the opponent counts,
  * damage dealt only to a blocker doesn't, another creature's damage to the opponent doesn't, and

@@ -8,6 +8,9 @@ import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.core.tapForMana
 import com.wingedsheep.engine.mechanics.mana.ManaPool
+import com.wingedsheep.engine.mechanics.mana.TapForManaRiders
+import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.mechanics.mana.ManaSource
@@ -33,7 +36,8 @@ fun payManaCostFromPool(
     player: EntityId,
     cost: ManaCost,
     cardRegistry: CardRegistry,
-    predicateEvaluator: PredicateEvaluator
+    predicateEvaluator: PredicateEvaluator,
+    effectExecutor: (GameState, Effect, EffectContext) -> EffectResult,
 ): EffectResult {
     val playerEntity = state.getEntity(player)
         ?: return EffectResult.error(state, "Paying player not found")
@@ -86,6 +90,13 @@ fun payManaCostFromPool(
                 }
             currentState = tappedState
             events.addAll(tapEvents)
+            if (tapEvents.isNotEmpty()) {
+                val (ridden, riderEvents) = TapForManaRiders.run(
+                    currentState, source.entityId, player, production, cardRegistry, predicateEvaluator, effectExecutor
+                )
+                currentState = ridden
+                events.addAll(riderEvents)
+            }
         }
 
         for ((_, production) in solution.manaProduced) {

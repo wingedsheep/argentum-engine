@@ -8,7 +8,7 @@ import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
-import com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayerThisTurn
+import com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayer
 import com.wingedsheep.sdk.scripting.references.Player
 
 /**
@@ -35,7 +35,7 @@ val PlayWithFire = card("Play with Fire") {
         effect = Effects.DealDamage(2, anyTarget) then
             Effects.If(
                 condition = Conditions.CompareAmounts(
-                    DynamicAmounts.countPlayersWith(Player.Each, SourceDealtDamageToPlayerThisTurn(Player.You)),
+                    DynamicAmounts.countPlayersWith(Player.Each, SourceDealtDamageToPlayer(Player.You)),
                     ComparisonOperator.GTE,
                     1
                 ),

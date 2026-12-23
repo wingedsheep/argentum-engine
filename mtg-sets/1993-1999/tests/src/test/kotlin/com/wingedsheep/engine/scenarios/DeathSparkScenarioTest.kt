@@ -42,4 +42,8 @@ class DeathSparkScenarioTest : FunSpec({
         d.passPriorityUntil(Step.UPKEEP, me)
         d.stackSize shouldBe 0
     }
+
+    test("a game holding it asks for graveyard order") {
+        DeathSpark.readsGraveyardOrder shouldBe true
+    }
 })

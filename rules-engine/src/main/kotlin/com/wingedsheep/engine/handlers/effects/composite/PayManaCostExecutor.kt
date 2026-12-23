@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.composite
 
+import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
@@ -16,6 +17,7 @@ import kotlin.reflect.KClass
  */
 class PayManaCostExecutor(
     private val cardRegistry: CardRegistry,
+    private val effectExecutor: (GameState, Effect, EffectContext) -> EffectResult,
     private val predicateEvaluator: PredicateEvaluator
 ) : EffectExecutor<PayManaCostEffect> {
 
@@ -30,6 +32,6 @@ class PayManaCostExecutor(
         if (effect.manaCostOf != null) {
             return EffectResult.error(state, "PayManaCostEffect.manaCostOf is supported only as a Gate.MayPay cost")
         }
-        return payManaCostFromPool(state, context.controllerId, effect.cost, cardRegistry, predicateEvaluator = predicateEvaluator)
+        return payManaCostFromPool(state, context.controllerId, effect.cost, cardRegistry, predicateEvaluator = predicateEvaluator, effectExecutor = effectExecutor)
     }
 }

@@ -31,4 +31,19 @@ class KrovikanHorrorScenarioTest : FunSpec({
         d.pendingDecision shouldBe null
         d.getGraveyard(me).contains(horror) shouldBe true
     }
+
+    test("a game holding it asks for graveyard order") {
+        KrovikanHorror.readsGraveyardOrder shouldBe true
+    }
+
+    test("it returns to hand with a creature directly above it") {
+        val d = driver()
+        val me = d.player1
+        val horror = d.putCardInGraveyard(me, "Krovikan Horror")
+        d.putCardInGraveyard(me, "Grizzly Bears")
+        d.passPriorityUntil(Step.END)
+        d.bothPass()
+        d.submitYesNo(me, true).error shouldBe null
+        d.getHand(me).contains(horror) shouldBe true
+    }
 })

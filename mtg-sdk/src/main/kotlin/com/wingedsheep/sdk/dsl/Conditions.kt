@@ -2358,11 +2358,11 @@ object Conditions {
         damageType: com.wingedsheep.sdk.scripting.events.DamageType =
             com.wingedsheep.sdk.scripting.events.DamageType.Any
     ): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayerThisTurn(Player.Candidate, damageType)
+        com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayer(Player.Candidate, damageType)
 
     /** Any damage dealt by this object, even in an earlier turn. */
     fun candidateWasDealtDamageBySource(): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayerThisTurn(Player.Candidate, thisTurnOnly = false)
+        com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayer(Player.Candidate, thisTurnOnly = false)
 
     /**
      * Candidate restriction: the player being considered has the most life or is tied for the

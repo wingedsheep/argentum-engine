@@ -5890,9 +5890,8 @@ class TriggerDetector(
     }
 
     /**
-     * Detect "when you gain control of this from another player" triggers.
-     * Fires on the permanent whose control just changed, when the new controller
-     * is different from the old controller.
+     * Detect "when you gain control of this from another player" (Risky Move) and "when you lose
+     * control of this" triggers on the permanent whose control just changed.
      */
     private fun detectControlChangeTriggers(
         state: GameState,
@@ -5910,21 +5909,21 @@ class TriggerDetector(
         val abilities = abilityResolver.getTriggeredAbilities(entityId, cardComponent.cardDefinitionId, state, statics)
 
         for (ability in abilities) {
-            val controlTrigger = ability.trigger as? EventPattern.ControlChangeEvent
-            // Resident "when you gain control of this" self-trigger (Risky Move): only the GAINED
-            // direction fires here, where the *new* controller controls the ability. A LOST-shaped
-            // ControlChangeEvent is exclusively an entity-scoped delayed trigger (Stolen Uniform).
-            if (controlTrigger != null &&
-                controlTrigger.direction == com.wingedsheep.sdk.scripting.ControlChangeDirection.GAINED &&
-                ability.binding == TriggerBinding.SELF
-            ) {
-                // The new controller controls this triggered ability
+            if (ability.binding != TriggerBinding.SELF) continue
+            for (pattern in controlChangeAtoms(ability.trigger)) {
+                // "When you lose control of this" looks back in time (CR 603.10): the player who
+                // controlled it just before the change controls the trigger (Gustha's Scepter).
+                val controllerId = when (pattern.direction) {
+                    com.wingedsheep.sdk.scripting.ControlChangeDirection.GAINED -> event.newControllerId
+                    com.wingedsheep.sdk.scripting.ControlChangeDirection.LOST -> event.oldControllerId
+                }
+                if (pattern.requireOpponent && event.newControllerId !in state.getOpponents(event.oldControllerId)) continue
                 triggers.add(
                     PendingTrigger(
                         ability = ability,
                         sourceId = entityId,
                         sourceName = cardComponent.name,
-                        controllerId = event.newControllerId,
+                        controllerId = controllerId,
                         triggerContext = TriggerContext(
                             triggeringEntityId = entityId,
                             triggeringPlayerId = event.newControllerId
@@ -5933,6 +5932,13 @@ class TriggerDetector(
                 )
             }
         }
+    }
+
+    /** The control-change half of a trigger, alone or inside `Triggers.or`. */
+    private fun controlChangeAtoms(pattern: EventPattern): List<EventPattern.ControlChangeEvent> = when (pattern) {
+        is EventPattern.ControlChangeEvent -> listOf(pattern)
+        is EventPattern.AnyOf -> pattern.events.flatMap(::controlChangeAtoms)
+        else -> emptyList()
     }
 
     /**

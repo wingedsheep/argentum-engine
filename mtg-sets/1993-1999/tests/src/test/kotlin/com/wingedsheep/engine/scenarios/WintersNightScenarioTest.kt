@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import io.kotest.matchers.shouldNotBe
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
@@ -33,6 +34,25 @@ class WintersNightScenarioTest : ScenarioTestBase() {
                 game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
             }
             game.state.getEntity(land)!!.has<TappedComponent>() shouldBe false
+        }
+
+        test("a land auto-tapped to pay for a spell misses its next untap too") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Winter's Night")
+                .withCardOnBattlefield(1, "Snow-Covered Forest")
+                .withCardInHand(1, "Grizzly Bears")
+                .withCardInLibrary(1, "Mountain")
+                .withCardInLibrary(2, "Forest")
+                .build()
+            val land = game.findPermanent("Snow-Covered Forest")!!
+            game.castSpell(1, "Grizzly Bears").error shouldBe null
+            game.resolveStack()
+            game.findPermanent("Grizzly Bears") shouldNotBe null
+            game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
+            game.passUntilPhase(Phase.ENDING, Step.END)
+            game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
+            game.state.activePlayerId shouldBe game.player1Id
+            game.state.getEntity(land)!!.has<TappedComponent>() shouldBe true
         }
     }
 }

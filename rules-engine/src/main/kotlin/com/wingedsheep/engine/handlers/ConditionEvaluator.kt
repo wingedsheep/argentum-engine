@@ -366,7 +366,7 @@ class ConditionEvaluator(
             is SourceInZone,
             is SourceIsBlockingOrBlockedBySubtype,
             SourceIsModified,
-            is com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayerThisTurn,
+            is com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayer,
             is com.wingedsheep.sdk.scripting.conditions.SourceAttackedPlayerThisTurn,
             SourceIsRingBearer,
             SourcePlottedOnPriorTurn,
@@ -598,7 +598,7 @@ class ConditionEvaluator(
             // The source's per-recipient damage memory, stamped with the turn of its latest damage
             // (of each kind) to each player; stripped on a zone change, so a returned permanent has
             // no history.
-            is com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayerThisTurn -> {
+            is com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayer -> {
                 val playerId = resolvePlayer(state, condition.player, ctx)
                 val sourceId = ctx.sourceId
                 val damage = sourceId?.let { state.getEntity(it) }

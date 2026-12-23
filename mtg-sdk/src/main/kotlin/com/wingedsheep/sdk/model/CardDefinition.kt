@@ -554,6 +554,7 @@ data class CardDefinition(
         val lastReads = mutableSetOf<String>()
         com.wingedsheep.sdk.serialization.ScriptTreeWalker.forEachNode(this) { node ->
             if (node is com.wingedsheep.sdk.scripting.values.ReadsGraveyardOrder) found = true
+            if (node is com.wingedsheep.sdk.scripting.conditions.SourceInZone && node.directlyAbove != null) found = true
             if (node is com.wingedsheep.sdk.scripting.effects.GatherCardsEffect &&
                 (node.source as? com.wingedsheep.sdk.scripting.effects.CardSource.FromZone)?.zone == com.wingedsheep.sdk.core.Zone.GRAVEYARD
             ) graveyards += node.storeAs

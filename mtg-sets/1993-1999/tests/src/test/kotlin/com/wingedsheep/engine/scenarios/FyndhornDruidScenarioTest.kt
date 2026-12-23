@@ -37,5 +37,26 @@ class FyndhornDruidScenarioTest : ScenarioTestBase() {
             game.findPermanent("Fyndhorn Druid") shouldBe null
             game.getLifeTotal(2) shouldBe 20
         }
+
+        test("becoming blocked by an effect counts, with no blocking creature") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Fyndhorn Druid")
+                .withCardOnBattlefield(1, "Mountain")
+                .withCardInHand(1, "Lightning Bolt")
+                .withCardInHand(1, "Dazzling Beauty")
+                .withLandsOnBattlefield(1, "Plains", 3)
+                .withCardInLibrary(1, "Plains")
+                .build()
+            val druid = game.findPermanent("Fyndhorn Druid")!!
+            game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
+            game.declareAttackers(mapOf("Fyndhorn Druid" to 2)).error shouldBe null
+            game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
+            game.declareBlockers(emptyMap()).error shouldBe null
+            game.castSpell(1, "Dazzling Beauty", druid).error shouldBe null
+            game.resolveStack()
+            game.castSpell(1, "Lightning Bolt", druid).error shouldBe null
+            game.resolveStack()
+            game.getLifeTotal(1) shouldBe 24
+        }
     }
 }

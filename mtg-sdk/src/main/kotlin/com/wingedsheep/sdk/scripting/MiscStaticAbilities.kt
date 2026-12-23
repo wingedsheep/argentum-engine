@@ -366,9 +366,7 @@ data class OverrideEnchantedLandManaColor(
  *   `EffectTarget.Self` is this static's source). Used by Overabundance ("…and this enchantment
  *   deals 1 damage to the player"). Like the bonus mana itself this is a triggered mana ability
  *   that resolves immediately without the stack, so the rider must not require targeting input.
- *   The rider runs only on the manual mana-ability path; auto-tapping for a cost adds the mirror
- *   mana via the solver but skips the rider, matching how the engine already treats mana-ability
- *   side effects (e.g. City of Brass's damage) during automatic payment.
+ *   The rider runs however the source was tapped for mana, manually or to pay a cost.
  * @property whenProducing Restricts which produced-mana types cause the bonus to fire (default
  *   [TappedForManaType.ANY] — the historical behavior). [TappedForManaType.COLORLESS] models
  *   "tap a land for {C}" (Ultima); [TappedForManaType.COLORED] models "tap … for colored mana".

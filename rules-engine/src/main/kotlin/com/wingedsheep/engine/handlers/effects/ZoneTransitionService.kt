@@ -1331,8 +1331,7 @@ class ZoneTransitionService(
             blockingOrBlockedByIds = lastKnownBlockingOrBlockedByIds,
             wasAttacking = lastKnownWasAttacking,
             wasBlocking = lastKnownWasBlocking,
-            wasBlockedThisTurn = !container.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()
-                ?.blockedByIds.isNullOrEmpty(),
+            wasBlockedThisTurn = container.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()?.becameBlocked == true,
             wasTapped = container.has<com.wingedsheep.engine.state.components.battlefield.TappedComponent>(),
             attackedDefenderId = lastKnownAttackedDefenderId,
             wasToken = lastKnownWasToken,
