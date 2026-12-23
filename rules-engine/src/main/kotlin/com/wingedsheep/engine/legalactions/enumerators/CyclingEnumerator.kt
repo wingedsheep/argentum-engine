@@ -115,7 +115,13 @@ class CyclingEnumerator : ActionEnumerator {
                     state, cardId, playerId
                 )
                 val description = "${typedCycling.displayPrefix} ${cardComponent.name}"
-                val canAfford = context.manaSolver.canPay(state, playerId, cost, precomputedSources = context.availableManaSources)
+                // Drought charges Swamps for the black symbols of a typecycling cost too.
+                val nonManaCost = context.castPermissionUtils.cyclingNonManaCost(null, state, playerId, typedCycling.cost)
+                val sacrificeTargets = (nonManaCost as? CostAtom.Sacrifice)?.let {
+                    context.costUtils.findAbilitySacrificeTargets(state, playerId, it.filter, sourceId = cardId)
+                }.orEmpty()
+                val canAfford = canPayNonMana(context, cardId, nonManaCost, sacrificeTargets) &&
+                    context.manaSolver.canPay(state, playerId, cost, precomputedSources = context.availableManaSources)
                 val autoTapPreview = if (context.skipAutoTapPreview) null else {
                     context.manaSolver.solve(state, playerId, cost, precomputedSources = context.availableManaSources)
                         ?.sources?.map { it.entityId }
@@ -127,6 +133,7 @@ class CyclingEnumerator : ActionEnumerator {
                         action = TypecycleCard(playerId, cardId, variantIndex = variantIndex, grantedBy = grantedBy),
                         affordable = canAfford,
                         manaCostString = cost.toString().ifEmpty { "{0}" },
+                        additionalCostInfo = nonManaCost?.let { costInfo(it, sacrificeTargets) },
                         autoTapPreview = autoTapPreview
                     )
                 )

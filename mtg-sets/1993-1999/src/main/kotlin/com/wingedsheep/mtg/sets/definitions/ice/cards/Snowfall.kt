@@ -30,7 +30,8 @@ val Snowfall = card("Snowfall") {
                 sourceFilter = filter,
                 color = Color.BLUE,
                 amount = DynamicAmounts.fixed(maximum),
-                optionalMana = ManaRestriction.CumulativeUpkeepOnly
+                optional = true,
+                restriction = ManaRestriction.CumulativeUpkeepOnly
             )
         }
     }

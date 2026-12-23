@@ -1779,7 +1779,7 @@ serialized shape; the facade for each is:
 | `AddNotedManaEffect` | `Effects.AddNotedMana` |
 | `AddSubtypeEffect` | `Effects.AddSubtype` |
 | `AllowLoyaltyActivationsThisTurnEffect` | `Effects.AllowLoyaltyActivationsThisTurn` |
-| `AnyPlayerMayPayEffect` | `Effects.AnyPlayerMayPay(cost, consequence, eligiblePlayers, storePayerAs?, otherwise?)` / `UnlessAnyPlayerPays(cost, effect, eligiblePlayers)` / `AnyPlayerMayChoose(prompt, consequence, otherwise, eligiblePlayers, storePayerAs)` |
+| `AnyPlayerMayPayEffect` | `Effects.AnyPlayerMayPay(cost, consequence, eligiblePlayers, storePayerAs?, otherwise?, prompt?)` / `UnlessAnyPlayerPays(cost, effect, eligiblePlayers)` / `AnyPlayerMayChoose(prompt, consequence, otherwise, eligiblePlayers, storePayerAs)` |
 | `AttachEquipmentEffect` | `Effects.AttachEquipment` |
 | `AttachToChosenHostEffect` | `Effects.AttachToChosenHost`, `Effects.AttachAllToChosenHost` |
 | `BecomeArtifactEffect` | `Effects.BecomeArtifact` |
@@ -3347,9 +3347,10 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   including colorless. Pass the `CollectionSlot` returned by `moveTracked` to associate the payment
   with a particular card in exile. The note belongs to this visit of the source permanent and
   survives removal of its counters.
-- `Effects.AddNotedMana(onlyToCastLinkedCard = false)` produces fresh mana of the recorded types
+- `Effects.AddNotedMana(onlyToCastLinkedCard = false, justOne = false)` produces fresh mana of the recorded types
   and amounts, or no mana if the source has no note. Mark this activation as a mana ability.
-  **Jeweled Amulet** uses the default. **Ice Cauldron** sets `onlyToCastLinkedCard = true` to
+  `justOne = true` adds a single mana of the noted type instead, asking which when a taxed activation noted
+  several (**Jeweled Amulet**). **Ice Cauldron** sets `onlyToCastLinkedCard = true` to
   apply `ManaRestriction.SpecificCard` to the mana. Give the exiled card its separate casting
   permission with `Effects.GrantMayPlayFromExile` so it remains castable after the source leaves.
 
@@ -13815,7 +13816,7 @@ in the declare-blockers step, even before the turn-based block action has comple
   with it — Two-Headed Giant teammates included: Angelic Arbiter's "each opponent who cast a spell this
   turn can't attack with creatures" = `CantAttackUnless(CompareAmounts(spellsCastThisTurn(
   Player.ControllerOfIterationEntity), EQ, 0), GroupFilter.AllCreaturesOpponentsControl)`.
-- `CantAttackUnlessPermanentCost(filter, count = 1, action = AttackPermanentCostAction.SACRIFICE, attackerColor = null)` —
+- `CantAttackUnlessPermanentCost(filter, count = 1, action = AttackPermanentCostAction.SACRIFICE, attackers = null)` —
   a **non-mana** attack cost paid with permanents, as attackers are declared. `SACRIFICE` is
   Leviathan's "this creature can't attack unless you sacrifice two Islands"; `RETURN_TO_HAND` is
   Floodtide Serpent's "can't attack unless you return an enchantment you control to its owner's
@@ -13828,7 +13829,7 @@ in the declare-blockers step, even before the turn-based block action has comple
   declaration illegal up front when the controller can't pay, and
   `AttackPhaseManager.pauseForAttackPermanentCost` then asks which permanents to pay with, in the
   same window the mana tax is paid. By default the cost applies to the source, which cannot pay
-  with itself. Set `attackerColor = Color.GREEN` (Flooded Woodlands) or `Color.BLACK` (Reclamation)
+  with itself. Set `attackers = GameObjectFilter.Creature.withColor(Color.GREEN)` (Flooded Woodlands; black for Reclamation)
   to charge every attacker of that color. An attacking land can pay this color-based cost.
   Multiple costs stack, and an earlier payment must leave enough eligible permanents to cover the
   rest. The cost is per
@@ -14809,11 +14810,11 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   `{S}` spent. When auto-pay taps a snow land for a `{S}` pip, it also spends that land's any-color
   snow-aura bonus on a further `{S}` pip (a fixed-color bonus floats instead). (Elvish Guidance = fixed `{G}`; **Fertile
   Ground** = `anyColor`; **Market Festival** = `anyColor`, `amount = 2`; **Glittering Frost** = `anyColor` + `GrantSupertype("SNOW")` on a snow Aura)
-- `AdditionalManaOnSourceTap(sourceFilter, color = null, amount = 1, rider = null, whenProducing = TappedForManaType.ANY, optionalMana = null)` — global: "Whenever
+- `AdditionalManaOnSourceTap(sourceFilter, color = null, amount = 1, rider = null, whenProducing = TappedForManaType.ANY, optional = false, restriction = null)` — global: "Whenever
   a `<sourceFilter>` is tapped for mana, that player adds …". `color = null` mirrors the produced color.
-  For a fixed color, `optionalMana = ManaRestriction.CumulativeUpkeepOnly` lets the player
-  tapping the source choose zero through `amount` additional mana off the stack. **Snowfall**
-  offers one for an Island or up to two for a snow Island. Explicitly tap the source to choose
+  For a fixed color, `optional = true` asks the player tapping the source whether to add the bonus, all of it
+  or none, and `restriction` limits what an optional bonus is spent on. **Snowfall**
+  (`restriction = ManaRestriction.CumulativeUpkeepOnly`) offers {U} for an Island or {U}{U} for a snow Island. Explicitly tap the source to choose
   the bonus. Automatic payment plans count only guaranteed mana.
   A rider can name the permanent that produced the mana with `EffectTarget.TriggeringEntity`.
   Winter's Night uses that reference to stop the tapped snow land untapping next time.
@@ -14879,20 +14880,20 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   on the battlefield when the creature would die, which a damage-time mark can't honour. It is a printed
   `RedirectZoneChange` over `.wasDealtDamageBySourceThisTurn()` instead (see that filter).
 - `ReplaceLandManaColor(filter, produces = null, replaces = null, coloredOnly = false)` — global: lands matching `filter` produce
-  other mana instead of their normal mana. With `produces = null` it is one mana of a color of their
-  controller's choice, implemented by swapping the land's base mana effect for "add one mana of any color",
-  so the choice flows through the normal any-color machinery (manual tap prompts; solver treats a matched
-  basic as a five-color source). (**Pulse of Llanowar** = `GameObjectFilter.BasicLand.youControl()`)
+  other mana instead of their normal mana, whatever shape their mana ability has (fixed, chosen, dynamic, or
+  several mana at once), keeping the amount. With `produces = null` it is mana of a color of their
+  controller's choice (manual tap prompts; solver treats a matched basic as a five-color source). (**Pulse of Llanowar** = `GameObjectFilter.BasicLand.youControl()`)
   **`produces`** names the mana instead, as a `ManaSymbol` — `ManaSymbol.Colored(color)` pins a colour
   (Deep Water's "it produces {U} instead of any other type"), `ManaSymbol.Colorless` makes it colorless;
-  any other symbol is rejected. The produced mana is rewritten directly, and the mana solver plans the
-  land as a source of exactly that kind.
+  any other symbol is rejected.
   **`coloredOnly`** replaces colored mana and leaves `{C}` alone, keeping the amount; with `produces = null`,
   granting it from an effect that chose a color pins that color (Hall of Gemstone).
   **`replaces`** narrows it to mana of one colour — Quarum Trench Gnomes' "it produces colorless mana
   instead of white mana" is `produces = ManaSymbol.Colorless, replaces = Color.WHITE`; the land's other
-  mana (and any colorless it makes) passes through. Every replacement a land is subject to applies in
-  battlefield order, each to the previous one's output.
+  mana (and any colorless it makes) passes through. When several apply, each applies at most once in an
+  order the player chooses (CR 616.1), so they pick between the outcomes: a Plateau under **Reality Twist**
+  makes {R} or {W}. `LandManaReplacement` computes them for the manual tap, the solver and
+  "a color a land could produce" (CR 106.7) alike.
   The index and the activation-time reader both consult **granted** statics alongside printed ones, so a
   durational `{U}: … until end of turn` mana rule granted via `Effects.GrantStaticAbility` reaches the mana
   path at all — the layer projector does not carry granted statics. A rule bound to one targeted land

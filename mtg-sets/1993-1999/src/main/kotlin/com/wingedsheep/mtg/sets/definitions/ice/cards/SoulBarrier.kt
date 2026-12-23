@@ -22,7 +22,8 @@ val SoulBarrier = card("Soul Barrier") {
         effect = Effects.PayOrSuffer(
             cost = Costs.pay.Mana("{2}"),
             suffer = Effects.DealDamage(2, caster),
-            player = caster
+            player = caster,
+            consequenceDescription = "take 2 damage"
         )
     }
 

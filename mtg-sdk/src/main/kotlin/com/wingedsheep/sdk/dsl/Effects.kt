@@ -915,16 +915,25 @@ object Effects {
     /** Each opponent chooses and exiles [count] cards from their own hand (Mindleech Ghoul). */
     fun EachOpponentExilesFromHand(count: Int = 1): Effect = HandPatterns.eachOpponentExilesFromHand(count)
 
+    /**
+     * Note the type and amount of mana spent on this activation, for [AddNotedMana] to give back (Jeweled
+     * Amulet). [linkedCard] also remembers the card just exiled into that slot (Ice Cauldron).
+     */
     fun NoteManaSpent(linkedCard: CollectionSlot? = null): Effect =
         com.wingedsheep.sdk.scripting.effects.NoteManaSpentEffect(linkedCard?.key)
 
-    fun AddNotedMana(onlyToCastLinkedCard: Boolean = false): Effect =
-        com.wingedsheep.sdk.scripting.effects.AddNotedManaEffect(onlyToCastLinkedCard)
+    /**
+     * Add the mana [NoteManaSpent] last noted: all of it (Ice Cauldron), or with [justOne] a single mana of
+     * the noted type (Jeweled Amulet). [onlyToCastLinkedCard] restricts it to the remembered exiled card.
+     */
+    fun AddNotedMana(onlyToCastLinkedCard: Boolean = false, justOne: Boolean = false): Effect =
+        com.wingedsheep.sdk.scripting.effects.AddNotedManaEffect(onlyToCastLinkedCard, justOne)
 
     /**
      * "Any player may [cost]. If a player does, [consequence]."
      * Each player in APNAP order is offered the cost; the first to pay triggers [consequence].
      * (Prowling Pangolin: "any player may sacrifice two creatures. If a player does, sacrifice this.")
+     * [otherwise] runs when nobody pays; [prompt] replaces the generic question of a life payment.
      */
     fun AnyPlayerMayPay(
         cost: PayCost,
@@ -932,9 +941,10 @@ object Effects {
         eligiblePlayers: Player = Player.Each,
         storePayerAs: String? = null,
         otherwise: Effect? = null,
+        prompt: String? = null,
     ): Effect = AnyPlayerMayPayEffect(
         cost = cost, consequence = consequence, eligiblePlayers = eligiblePlayers, storePayerAs = storePayerAs,
-        consequenceIfNonePaid = otherwise
+        consequenceIfNonePaid = otherwise, prompt = prompt
     )
 
     /**

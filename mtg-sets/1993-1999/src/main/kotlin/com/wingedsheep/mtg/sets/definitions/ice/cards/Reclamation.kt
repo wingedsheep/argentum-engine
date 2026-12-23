@@ -14,7 +14,7 @@ val Reclamation = card("Reclamation") {
         "black creature they control that's attacking. (This cost is paid as attackers are declared.)"
 
     staticAbility {
-        ability = CantAttackUnlessPermanentCost(GameObjectFilter.Land, attackerColor = Color.BLACK)
+        ability = CantAttackUnlessPermanentCost(GameObjectFilter.Land, attackers = GameObjectFilter.Creature.withColor(Color.BLACK))
     }
 
     metadata {

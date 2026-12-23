@@ -1,9 +1,11 @@
 package com.wingedsheep.mtg.sets.definitions.ice.cards
 
 import com.wingedsheep.sdk.core.AbilityFlag
+import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -67,9 +69,12 @@ val DanceOfTheDead = card("Dance of the Dead") {
     triggeredAbility {
         trigger = Triggers.attached.beginningOf(Step.UPKEEP)
         effect = Effects.MayPay(
-            cost = Effects.PayMana("{1}{B}"),
+            cost = Effects.PayDynamicMana(
+                DynamicAmounts.fixed(1), costPerUnit = ManaCost.parse("{1}{B}"), payer = Player.TriggeringPlayer
+            ),
             decisionMaker = EffectTarget.PlayerRef(Player.TriggeringPlayer),
-            then = Effects.Untap(EffectTarget.EnchantedCreature)
+            then = Effects.Untap(EffectTarget.EnchantedCreature),
+            descriptionOverride = "Pay {1}{B} to untap the creature enchanted by Dance of the Dead?"
         )
     }
 

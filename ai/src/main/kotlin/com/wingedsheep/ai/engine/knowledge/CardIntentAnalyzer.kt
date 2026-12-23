@@ -3844,7 +3844,9 @@ object CardIntentAnalyzer {
         if (effect.gate !is Gate.MayPay) return null
         val paid = EffectWalker.leaves(effect.then)
         if (paid.any { it is TapUntapEffect && !it.tap && it.target == EffectTarget.EnchantedCreature }) {
-            return IntentTag.COMBAT_ENHANCEMENT
+            // Its controller buying it back each upkeep is the way out of a lock (Paralyze), not a boost.
+            return if (effect.decisionMaker == EffectTarget.PlayerRef(Player.TriggeringPlayer)) IntentTag.UNTAP_LOCK
+            else IntentTag.COMBAT_ENHANCEMENT
         }
         if (effect.decisionMaker != EffectTarget.PlayerRef(Player.ActivePlayer)) return null
         val unpaid = effect.otherwise

@@ -31,9 +31,12 @@ val WintersChill = card("Winter's Chill") {
         effect = Effects.ForEachTarget(
             Effects.PayOrSuffer(
                 cost = Costs.pay.Mana("{2}"),
+                consequenceDescription = "choose whether to pay only {1} (it then deals and is dealt no combat " +
+                    "damage) or have it destroyed at end of combat",
                 player = EffectTarget.TargetController,
                 suffer = Effects.PayOrSuffer(
                     cost = Costs.pay.Mana("{1}"),
+                    consequenceDescription = "have this creature destroyed at end of combat",
                     player = EffectTarget.TargetController,
                     suffer = Effects.CreateDelayedTrigger(
                         step = Step.END_COMBAT,

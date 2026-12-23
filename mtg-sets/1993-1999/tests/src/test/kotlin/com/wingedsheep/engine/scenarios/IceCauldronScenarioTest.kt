@@ -30,5 +30,30 @@ class IceCauldronScenarioTest : ScenarioTestBase() {
             game.resolveStack()
             game.isOnBattlefield("Grizzly Bears") shouldBe true
         }
+
+        test("recharging without exiling keeps the mana for the last card exiled") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Ice Cauldron")
+                .withCardInHand(1, "Grizzly Bears")
+                .withLandsOnBattlefield(1, "Forest", 2)
+                .build()
+            val cauldron = game.findPermanent("Ice Cauldron")!!
+            val abilities = cardRegistry.getCard("Ice Cauldron")!!.script.activatedAbilities
+            fun untap() { game.state = game.state.updateEntity(cauldron) { it.without<TappedComponent>() } }
+            game.execute(ActivateAbility(game.player1Id, cauldron, abilities[0].id, xValue = 0)).error shouldBe null
+            game.resolveStack()
+            game.selectCards(game.findCardsInHand(1, "Grizzly Bears")).error shouldBe null
+            untap()
+            game.execute(ActivateAbility(game.player1Id, cauldron, abilities[1].id)).error shouldBe null
+            untap()
+            game.execute(ActivateAbility(game.player1Id, cauldron, abilities[0].id, xValue = 2)).error shouldBe null
+            game.resolveStack()
+            if (game.hasPendingDecision()) game.skipSelection().error shouldBe null
+            untap()
+            game.execute(ActivateAbility(game.player1Id, cauldron, abilities[1].id)).error shouldBe null
+            game.castSpellFromExile(1, "Grizzly Bears").error shouldBe null
+            game.resolveStack()
+            game.isOnBattlefield("Grizzly Bears") shouldBe true
+        }
     }
 }

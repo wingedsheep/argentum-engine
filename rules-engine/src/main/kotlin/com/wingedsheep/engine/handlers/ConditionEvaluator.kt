@@ -1393,9 +1393,25 @@ class ConditionEvaluator(
         condition: Exists,
         ctx: ConditionEvaluationContext
     ): Boolean {
+        // "Only if defending player controls …" on an ability whose source isn't attacking: with several
+        // defending players the ability's controller chooses which one is meant (CR 802.2a), so the
+        // condition holds if it holds for any of them — asked per player, since "controls no …" isn't
+        // "nobody controls …".
+        if (condition.player is Player.DefendingPlayer && boundDefendingPlayer(state, ctx) == null) {
+            return com.wingedsheep.engine.mechanics.combat.CombatDefenders.allDefendingPlayersInApnapOrder(state)
+                .ifEmpty { listOf(null) }
+                .any { defender ->
+                    (countExistsCtx(state, condition, ctx, cap = 1, unboundDefender = defender) > 0) != condition.negate
+                }
+        }
         val found = countExistsCtx(state, condition, ctx, cap = 1) > 0
         return if (condition.negate) !found else found
     }
+
+    /** The defending player bound by the context (an attack check, a trigger) or by the attacking source. */
+    private fun boundDefendingPlayer(state: GameState, ctx: ConditionEvaluationContext): EntityId? =
+        (ctx as? Resolution)?.effectContext?.let { TargetResolutionUtils.resolveDefendingPlayer(it, state) }
+            ?: TargetResolutionUtils.defendingPlayerOfTriggerOrSource(state, null, ctx.sourceId)
 
     /**
      * How many objects match [condition]'s zone + filter, stopping once [cap] of them are found.
@@ -1407,7 +1423,8 @@ class ConditionEvaluator(
         state: GameState,
         condition: Exists,
         ctx: ConditionEvaluationContext,
-        cap: Int
+        cap: Int,
+        unboundDefender: EntityId? = null
     ): Int {
         if (cap <= 0) return 0
         val controllerId = ctx.controllerId
@@ -1440,15 +1457,9 @@ class ConditionEvaluator(
             is Player.ChosenPlayer -> listOfNotNull(ctx.sourceId?.let { state.getEntity(it)?.chosenPlayer() })
             // Defender-relative conditions (CantAttackUnless "defending player controls…"):
             // the defender is bound into the EffectContext by the attack legality check, or
-            // read from the source's attack assignment once combat is underway. An ability of
-            // a nonattacker in two-player combat still has one defending player (CR 506.2).
-            is Player.DefendingPlayer -> listOfNotNull(
-                (ctx as? Resolution)?.effectContext?.let {
-                    TargetResolutionUtils.resolveDefendingPlayer(it, state)
-                } ?: TargetResolutionUtils.defendingPlayerOfTriggerOrSource(state, null, ctx.sourceId)
-                    ?: state.activePlayerId?.takeIf { state.phase == Phase.COMBAT }
-                        ?.let { state.getOpponents(it).singleOrNull() }
-            )
+            // read from the source's attack assignment once combat is underway. For a nonattacker
+            // [evaluateExistsCtx] asks about each defending player in turn.
+            is Player.DefendingPlayer -> listOfNotNull(boundDefendingPlayer(state, ctx) ?: unboundDefender)
             // Everything else — "target player", "that player" (ContextPlayer), a bound or
             // triggering player — goes through the shared resolver at resolution time. Falling
             // back to the controller here made "until that player's hand is empty" read *your*

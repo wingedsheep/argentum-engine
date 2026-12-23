@@ -213,7 +213,7 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
     ],
     tryIf: 'combat tricks, rising upkeep costs and powerful removal',
     power: 3, speed: 2, complexity: 5,
-    themes: ['bigThings', 'flyers', 'aggro'],
+    themes: ['bigThings', 'flyers'],
     mechanics: [
       { name: 'Cumulative upkeep', inPlay: 'Add an age counter each upkeep. Pay once per age counter or sacrifice the permanent.' },
       { name: 'Snow', inPlay: 'Some spells and abilities care whether a land has the snow supertype.' },

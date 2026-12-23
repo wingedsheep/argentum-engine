@@ -1106,7 +1106,8 @@ class SacrificeAndPayContinuationResumer(
                     // CR 810.9a — team's shared total; CR 119.8 — a life-loss lock forbids paying.
                     val life = CostAtomAmounts.life(state, atom, nextPlayerId, services.predicateEvaluator, continuation.sourceId)
                     if (CostAtomAmounts.canPayLife(state, nextPlayerId, life, LifePaymentPurpose.OTHER)) {
-                        val prompt = "Pay $life life to prevent ${continuation.sourceName}'s effect?"
+                        val prompt = continuation.prompt
+                            ?: "Pay $life life to prevent ${continuation.sourceName}'s effect?"
                         val question = { decisionId: String -> YesNoDecision(
                             id = decisionId,
                             playerId = nextPlayerId,

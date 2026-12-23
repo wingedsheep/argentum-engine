@@ -379,9 +379,16 @@ data class AdditionalManaOnSourceTap(
     val amount: DynamicAmount = DynamicAmount.Fixed(1),
     val rider: Effect? = null,
     val whenProducing: TappedForManaType = TappedForManaType.ANY,
-    /** Offer zero through [amount] of the fixed [color] under this spending restriction. */
-    val optionalMana: com.wingedsheep.sdk.scripting.effects.ManaRestriction? = null
+    /** "That player **may** add …": they add all of [amount] or none. Needs a fixed [color]. */
+    val optional: Boolean = false,
+    /** What the added mana may be spent on (Snowfall: only cumulative upkeep costs). Needs [optional]. */
+    val restriction: com.wingedsheep.sdk.scripting.effects.ManaRestriction? = null
 ) : StaticAbility {
+    init {
+        require(!optional || color != null) { "An optional mana bonus needs a fixed color" }
+        require(restriction == null || optional) { "Only an optional mana bonus carries a spending restriction" }
+    }
+
     override val description: String = buildString {
         append("Whenever a ")
         append(sourceFilter.description)
@@ -396,8 +403,10 @@ data class AdditionalManaOnSourceTap(
         )
         append(", ")
         when {
-            optionalMana != null && color != null ->
-                append("that player may add up to ${amount.description} additional {${color.symbol}}. ${optionalMana.description}.")
+            optional && color != null -> {
+                append("that player may add an additional ${amount.description} {${color.symbol}}.")
+                restriction?.let { append(" ${it.description}.") }
+            }
             color == null && whenProducing == TappedForManaType.COLORLESS ->
                 append("add an additional {C}.")
             color == null && whenProducing == TappedForManaType.CHOSEN_COLOR ->
@@ -2178,7 +2187,7 @@ data class SacrificePerManaSymbol(val color: Color, val filter: GameObjectFilter
             "for each {${color.symbol}} in their mana or activation cost"
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility =
-        copy(filter = filter.applyTextReplacement(replacer))
+        copy(color = replacer.replaceColor(color), filter = filter.applyTextReplacement(replacer))
 }
 
 /** Replaces this permanent's normal untap with removing all counters of one kind (CR 614). */

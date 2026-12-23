@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.mechanics.mana.LandManaReplacement
 import com.wingedsheep.engine.mechanics.mana.SpentMana
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.NotedManaComponent
@@ -11,6 +12,7 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.scripting.effects.AddColorlessManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddNotedManaEffect
+import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ManaRestriction
 import com.wingedsheep.sdk.scripting.effects.NoteManaSpentEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -22,13 +24,18 @@ class NoteManaSpentExecutor : EffectExecutor<NoteManaSpentEffect> {
     override fun execute(state: GameState, effect: NoteManaSpentEffect, context: EffectContext): EffectResult {
         val source = context.sourceId?.let(state::objectRef) ?: return EffectResult.success(state)
         if (context.isUnavailableBattlefieldSource(EffectTarget.Self, state)) return EffectResult.success(state)
-        val card = effect.linkedCard?.let { context.pipeline.storedCollections[it]?.firstOrNull() }
-        val note = NotedManaComponent(source, context.manaSpent ?: SpentMana(), card?.let(state::objectRef))
+        val card = effect.linkedCard?.let { context.pipeline.storedCollections[it]?.firstOrNull() }?.let(state::objectRef)
+            // "The last card exiled with this artifact" stays the earlier one when none was exiled this time.
+            ?: state.getEntity(source.entityId)?.get<NotedManaComponent>()?.takeIf { it.source == source }?.linkedCard
+        val note = NotedManaComponent(source, context.manaSpent ?: SpentMana(), card)
         return EffectResult.success(state.updateEntity(source.entityId) { it.with(note) })
     }
 }
 
-class AddNotedManaExecutor(amountEvaluator: DynamicAmountEvaluator) : EffectExecutor<AddNotedManaEffect> {
+class AddNotedManaExecutor(
+    amountEvaluator: DynamicAmountEvaluator,
+    private val executeEffect: (GameState, Effect, EffectContext) -> EffectResult,
+) : EffectExecutor<AddNotedManaEffect> {
     override val effectType = AddNotedManaEffect::class
     private val colored = AddManaExecutor(amountEvaluator)
     private val colorless = AddColorlessManaExecutor(amountEvaluator)
@@ -40,6 +47,16 @@ class AddNotedManaExecutor(amountEvaluator: DynamicAmountEvaluator) : EffectExec
         val restriction = if (effect.onlyToCastLinkedCard) {
             ManaRestriction.SpecificCard(note.linkedCard?.entityId, note.linkedCard?.generation)
         } else null
+
+        if (effect.justOne) {
+            // One mana of a type that was spent; a taxed activation can have noted several.
+            val amount = DynamicAmount.Fixed(context.manaUnitMultiplier)
+            val choices: List<Effect> = note.payment.types().map { type ->
+                if (type == null) AddColorlessManaEffect(amount, restriction) else AddManaEffect(type, amount, restriction)
+            }
+            if (choices.isEmpty()) return EffectResult.success(state)
+            return executeEffect(state, LandManaReplacement.oneOf(choices), context)
+        }
 
         // Produce fresh mana of the same types. Its source and spending restrictions are new.
         var result = state

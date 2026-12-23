@@ -33,7 +33,9 @@ val Snowblind = card("Snowblind") {
             DynamicAmounts.battlefield(Player.DefendingPlayer, snowLands).count(),
             DynamicAmounts.battlefield(controller, snowLands).count()
         )
-        val y = DynamicAmounts.min(x, DynamicAmounts.toughnessOf(EffectTarget.AffectedEntity) - 1)
+        val y = DynamicAmounts.nonNegative(
+            DynamicAmounts.min(x, DynamicAmounts.toughnessOf(EffectTarget.AffectedEntity) - 1)
+        )
         ability = GrantDynamicStats(GroupFilter.attachedCreature(), -x, -y)
     }
 

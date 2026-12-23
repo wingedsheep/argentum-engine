@@ -30,6 +30,7 @@ val StenchOfEvil = card("Stench of Evil") {
             forEachCaptured(destroyed, original = plains, controllers = controllers) { count ->
                 run(Effects.Repeat(count.amount, Effects.PayOrSuffer(
                     cost = Costs.pay.Mana("{2}"),
+                    consequenceDescription = "take 1 damage",
                     suffer = Effects.DealDamage(1, EffectTarget.Controller)
                 )))
             }

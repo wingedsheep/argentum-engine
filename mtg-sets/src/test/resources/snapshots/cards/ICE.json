@@ -352,7 +352,7 @@
                         "type": "Gate.WhenCondition",
                         "condition": {
                             "type": "EntityMatches",
-                            "entity": "EnchantedPermanent",
+                            "entity": "TriggeringEntity",
                             "filter": {
                                 "cardPredicates": [
                                     "IsPermanent"
@@ -368,7 +368,7 @@
                     },
                     "then": {
                         "type": "MoveToZone",
-                        "target": "EnchantedCreature",
+                        "target": "TriggeringEntity",
                         "destination": "Graveyard",
                         "byDestruction": true
                     }
@@ -2039,19 +2039,15 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "Gated",
-                    "gate": {
-                        "type": "Gate.MayPay",
-                        "cost": {
-                            "type": "PayManaCost",
+                    "type": "PayOrSuffer",
+                    "cost": {
+                        "type": "PayAtom",
+                        "atom": {
+                            "type": "AtomMana",
                             "cost": "{1}{U}"
                         }
                     },
-                    "then": {
-                        "type": "Composite",
-                        "effects": []
-                    },
-                    "otherwise": {
+                    "suffer": {
                         "type": "SacrificeTarget",
                         "target": "Self"
                     }
@@ -4243,8 +4239,13 @@
                     "gate": {
                         "type": "Gate.MayPay",
                         "cost": {
-                            "type": "PayManaCost",
-                            "cost": "{1}{B}"
+                            "type": "PayDynamicManaCost",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 1
+                            },
+                            "payer": "TriggeringPlayer",
+                            "costPerUnit": "{1}{B}"
                         }
                     },
                     "then": {
@@ -4255,7 +4256,8 @@
                     "decisionMaker": {
                         "type": "PlayerRef",
                         "player": "TriggeringPlayer"
-                    }
+                    },
+                    "descriptionOverride": "Pay {1}{B} to untap the creature enchanted by Dance of the Dead?"
                 }
             }
         ],
@@ -6528,7 +6530,15 @@
             {
                 "type": "CantAttackUnlessPermanentCost",
                 "filter": "land",
-                "attackerColor": "GREEN"
+                "attackers": {
+                    "cardPredicates": [
+                        "IsCreature",
+                        {
+                            "type": "HasColor",
+                            "color": "GREEN"
+                        }
+                    ]
+                }
             }
         ]
     },
@@ -8932,12 +8942,14 @@
                                 "type": "Fixed",
                                 "amount": 0
                             },
-                            "target": "Self"
+                            "target": "Self",
+                            "duration": "Permanent"
                         },
                         {
                             "type": "GrantKeyword",
                             "keyword": "FLYING",
-                            "target": "Self"
+                            "target": "Self",
+                            "duration": "Permanent"
                         },
                         {
                             "type": "CreateDelayedTrigger",
@@ -12234,7 +12246,10 @@
                         }
                     ]
                 },
-                "effect": "AddNotedMana",
+                "effect": {
+                    "type": "AddNotedMana",
+                    "justOne": true
+                },
                 "timing": "ManaAbility",
                 "isManaAbility": true
             }
@@ -12652,12 +12667,38 @@
                 "id": "Karplusan Yeti:1",
                 "cost": "CostTap",
                 "effect": {
-                    "type": "Fight",
-                    "target1": "Self",
-                    "target2": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    }
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "EntityProperty",
+                                "entity": "Self",
+                                "numericProperty": "Power"
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "damageSource": "Self"
+                        },
+                        {
+                            "type": "DealDamage",
+                            "amount": {
+                                "type": "EntityProperty",
+                                "entity": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "numericProperty": "Power"
+                            },
+                            "target": "Self",
+                            "damageSource": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        }
+                    ]
                 },
                 "targetRequirements": [
                     {
@@ -16999,14 +17040,8 @@
                                     "type": "Gate.WhenCondition",
                                     "condition": {
                                         "type": "EntityMatches",
-                                        "entity": {
-                                            "type": "BoundVariable",
-                                            "name": "t1"
-                                        },
+                                        "entity": "TriggeringEntity",
                                         "filter": {
-                                            "cardPredicates": [
-                                                "IsCreature"
-                                            ],
                                             "statePredicates": [
                                                 {
                                                     "type": "StateNot",
@@ -17018,13 +17053,14 @@
                                 },
                                 "then": {
                                     "type": "MoveToZone",
-                                    "target": {
-                                        "type": "BoundVariable",
-                                        "name": "t1"
-                                    },
+                                    "target": "TriggeringEntity",
                                     "destination": "Graveyard",
                                     "byDestruction": true
                                 }
+                            },
+                            "watchedTarget": {
+                                "type": "BoundVariable",
+                                "name": "t1"
                             }
                         }
                     ]
@@ -19279,7 +19315,15 @@
             {
                 "type": "CantAttackUnlessPermanentCost",
                 "filter": "land",
-                "attackerColor": "BLACK"
+                "attackers": {
+                    "cardPredicates": [
+                        "IsCreature",
+                        {
+                            "type": "HasColor",
+                            "color": "BLACK"
+                        }
+                    ]
+                }
             }
         ]
     },
@@ -19807,7 +19851,8 @@
                         },
                         "target": "ControllerOfTriggeringEntity"
                     },
-                    "player": "ControllerOfTriggeringEntity"
+                    "player": "ControllerOfTriggeringEntity",
+                    "consequenceDescription": "take 3 damage"
                 }
             }
         ],
@@ -20612,45 +20657,52 @@
                 "toughnessBonus": {
                     "type": "Multiply",
                     "amount": {
-                        "type": "Min",
+                        "type": "Max",
                         "left": {
-                            "type": "Conditional",
-                            "condition": {
-                                "type": "EntityMatches",
-                                "entity": "EnchantedPermanent",
-                                "filter": "creature attacking"
-                            },
-                            "ifTrue": {
-                                "type": "AggregateBattlefield",
-                                "player": "DefendingPlayer",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsLand",
-                                        "IsSnow"
-                                    ]
-                                }
-                            },
-                            "ifFalse": {
-                                "type": "AggregateBattlefield",
-                                "player": "ControllerOfAffectedEntity",
-                                "filter": {
-                                    "cardPredicates": [
-                                        "IsLand",
-                                        "IsSnow"
-                                    ]
-                                }
-                            }
+                            "type": "Fixed",
+                            "amount": 0
                         },
                         "right": {
-                            "type": "Subtract",
+                            "type": "Min",
                             "left": {
-                                "type": "EntityProperty",
-                                "entity": "AffectedEntity",
-                                "numericProperty": "Toughness"
+                                "type": "Conditional",
+                                "condition": {
+                                    "type": "EntityMatches",
+                                    "entity": "EnchantedPermanent",
+                                    "filter": "creature attacking"
+                                },
+                                "ifTrue": {
+                                    "type": "AggregateBattlefield",
+                                    "player": "DefendingPlayer",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            "IsLand",
+                                            "IsSnow"
+                                        ]
+                                    }
+                                },
+                                "ifFalse": {
+                                    "type": "AggregateBattlefield",
+                                    "player": "ControllerOfAffectedEntity",
+                                    "filter": {
+                                        "cardPredicates": [
+                                            "IsLand",
+                                            "IsSnow"
+                                        ]
+                                    }
+                                }
                             },
                             "right": {
-                                "type": "Fixed",
-                                "amount": 1
+                                "type": "Subtract",
+                                "left": {
+                                    "type": "EntityProperty",
+                                    "entity": "AffectedEntity",
+                                    "numericProperty": "Toughness"
+                                },
+                                "right": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
                             }
                         }
                     },
@@ -20759,7 +20811,8 @@
                     ]
                 },
                 "color": "BLUE",
-                "optionalMana": "CumulativeUpkeepOnly"
+                "optional": true,
+                "restriction": "CumulativeUpkeepOnly"
             },
             {
                 "type": "AdditionalManaOnSourceTap",
@@ -20778,7 +20831,8 @@
                     "type": "Fixed",
                     "amount": 2
                 },
-                "optionalMana": "CumulativeUpkeepOnly"
+                "optional": true,
+                "restriction": "CumulativeUpkeepOnly"
             }
         ]
     },
@@ -21096,7 +21150,8 @@
                     "player": {
                         "type": "PlayerRef",
                         "player": "TriggeringPlayer"
-                    }
+                    },
+                    "consequenceDescription": "take 2 damage"
                 }
             }
         ]
@@ -21640,7 +21695,8 @@
                                         "amount": 1
                                     },
                                     "target": "Controller"
-                                }
+                                },
+                                "consequenceDescription": "take 1 damage"
                             }
                         }
                     ]
@@ -23354,66 +23410,70 @@
                             "revealed": true
                         },
                         {
-                            "type": "Gated",
-                            "gate": {
-                                "type": "Gate.WhenCondition",
-                                "condition": {
-                                    "type": "CollectionContainsMatch",
-                                    "collection": "gathered1",
-                                    "filter": {
-                                        "cardPredicates": [
-                                            {
-                                                "type": "NameEqualsChosen",
-                                                "variableName": "cardName0"
-                                            }
-                                        ]
-                                    }
-                                }
-                            },
-                            "then": {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "MoveCollection",
-                                        "from": "gathered1",
-                                        "destination": {
-                                            "type": "ToZone",
-                                            "zone": "Hand",
-                                            "player": {
-                                                "type": "BoundVariable",
-                                                "name": "t0"
-                                            }
+                            "type": "ConditionalOnCollection",
+                            "collection": "gathered1",
+                            "ifNotEmpty": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.WhenCondition",
+                                    "condition": {
+                                        "type": "CollectionContainsMatch",
+                                        "collection": "gathered1",
+                                        "filter": {
+                                            "cardPredicates": [
+                                                {
+                                                    "type": "NameEqualsChosen",
+                                                    "variableName": "cardName0"
+                                                }
+                                            ]
                                         }
                                     }
-                                ]
-                            },
-                            "otherwise": {
-                                "type": "Composite",
-                                "effects": [
-                                    {
-                                        "type": "MoveCollection",
-                                        "from": "gathered1",
-                                        "destination": {
-                                            "type": "ToZone",
-                                            "zone": "Graveyard",
-                                            "player": {
-                                                "type": "BoundVariable",
-                                                "name": "t0"
+                                },
+                                "then": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "MoveCollection",
+                                            "from": "gathered1",
+                                            "destination": {
+                                                "type": "ToZone",
+                                                "zone": "Hand",
+                                                "player": {
+                                                    "type": "BoundVariable",
+                                                    "name": "t0"
+                                                }
                                             }
                                         }
-                                    },
-                                    {
-                                        "type": "DealDamage",
-                                        "amount": {
-                                            "type": "Fixed",
-                                            "amount": 2
+                                    ]
+                                },
+                                "otherwise": {
+                                    "type": "Composite",
+                                    "effects": [
+                                        {
+                                            "type": "MoveCollection",
+                                            "from": "gathered1",
+                                            "destination": {
+                                                "type": "ToZone",
+                                                "zone": "Graveyard",
+                                                "player": {
+                                                    "type": "BoundVariable",
+                                                    "name": "t0"
+                                                }
+                                            }
                                         },
-                                        "target": {
-                                            "type": "BoundVariable",
-                                            "name": "t0"
+                                        {
+                                            "type": "DealDamage",
+                                            "amount": {
+                                                "type": "Fixed",
+                                                "amount": 2
+                                            },
+                                            "target": {
+                                                "type": "BoundVariable",
+                                                "name": "t0"
+                                            }
                                         }
-                                    }
-                                ]
+                                    ]
+                                }
                             }
                         }
                     ]
@@ -24115,6 +24175,7 @@
                         }
                     },
                     "player": "TargetController",
+                    "consequenceDescription": "have this creature destroyed at end of combat",
                     "onPaid": {
                         "type": "PreventDamageShield",
                         "target": {
@@ -24126,7 +24187,8 @@
                         "duration": "EndOfCombat"
                     }
                 },
-                "player": "TargetController"
+                "player": "TargetController",
+                "consequenceDescription": "choose whether to pay only {1} (it then deals and is dealt no combat damage) or have it destroyed at end of combat"
             }
         },
         "targetRequirements": [
@@ -24722,7 +24784,8 @@
                                         "amount": 1
                                     }
                                 },
-                                "eligiblePlayers": "EachOtherPlayer"
+                                "eligiblePlayers": "EachOtherPlayer",
+                                "prompt": "Pay 2 life to put the revealed card into its owner's graveyard instead of letting that player draw it?"
                             },
                             "ifEmpty": {
                                 "type": "DrawCards",

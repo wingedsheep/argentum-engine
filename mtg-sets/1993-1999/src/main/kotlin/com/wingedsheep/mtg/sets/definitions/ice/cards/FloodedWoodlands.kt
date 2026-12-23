@@ -14,7 +14,7 @@ val FloodedWoodlands = card("Flooded Woodlands") {
         "green creature they control that's attacking. (This cost is paid as attackers are declared.)"
 
     staticAbility {
-        ability = CantAttackUnlessPermanentCost(GameObjectFilter.Land, attackerColor = Color.GREEN)
+        ability = CantAttackUnlessPermanentCost(GameObjectFilter.Land, attackers = GameObjectFilter.Creature.withColor(Color.GREEN))
     }
 
     metadata {

@@ -922,7 +922,9 @@ class TriggerDetector(
                                 controllerId = entry.controllerId,
                                 triggerContext = TriggerContext(
                                     step = step,
-                                    triggeringEntityId = enchantedController,
+                                    // The permanent it was attached to as it triggered: moving the Aura
+                                    // in response doesn't change which one "that creature" is.
+                                    triggeringEntityId = targetId,
                                     triggeringPlayerId = enchantedController
                                 )
                             )

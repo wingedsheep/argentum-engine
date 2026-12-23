@@ -94,7 +94,7 @@ class CombatTaxContinuationResumer(
             )
         }
         val requirement = continuation.requirement ?: com.wingedsheep.engine.mechanics.combat.AttackPermanentCosts.requirementFor(
-            state, continuation.payingAttacker, services.cardRegistry
+            state, continuation.payingAttacker, services.cardRegistry, services.predicateEvaluator
         ) ?: return ExecutionResult.error(state, "Attacker no longer has an attack cost")
         val payable = com.wingedsheep.engine.mechanics.combat.AttackPermanentCosts.payableOptions(
             state, continuation.attackingPlayer, continuation.payingAttacker, requirement,

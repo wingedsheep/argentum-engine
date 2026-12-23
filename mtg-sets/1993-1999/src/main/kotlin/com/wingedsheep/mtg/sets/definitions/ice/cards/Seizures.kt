@@ -25,6 +25,7 @@ val Seizures = card("Seizures") {
         effect = Effects.PayOrSuffer(
             cost = Costs.pay.Mana("{3}"),
             player = player,
+            consequenceDescription = "take 3 damage",
             suffer = Effects.DealDamage(3, player)
         )
     }

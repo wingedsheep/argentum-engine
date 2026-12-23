@@ -476,7 +476,7 @@ sealed interface ManaRestriction {
     }
 
     /**
-     * [AbilityActivationOnly] applies during activation, [CostsContainingSymbolOnly] inspects
+     * "Spend this mana only to pay cumulative upkeep costs" (Adarkar Unicorn). [AbilityActivationOnly] applies during activation, [CostsContainingSymbolOnly] inspects
      * symbols. Neither identifies the resolution-time cost of a cumulative upkeep trigger.
      */
     @SerialName("CumulativeUpkeepOnly")

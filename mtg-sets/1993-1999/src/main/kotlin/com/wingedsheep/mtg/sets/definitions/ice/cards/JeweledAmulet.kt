@@ -29,7 +29,7 @@ val JeweledAmulet = card("Jeweled Amulet") {
 
     activatedAbility {
         cost = Costs.Composite(Costs.Tap, Costs.RemoveCounterFromSelf(CounterType.CHARGE))
-        effect = Effects.AddNotedMana()
+        effect = Effects.AddNotedMana(justOne = true)
         manaAbility = true
         timing = TimingRule.ManaAbility
     }

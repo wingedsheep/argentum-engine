@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.ice.cards
 
 import com.wingedsheep.sdk.dsl.Costs
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
@@ -19,7 +20,8 @@ val KarplusanYeti = card("Karplusan Yeti") {
     activatedAbility {
         cost = Costs.Tap
         val creature = target(TargetFilter.Creature)
-        effect = Effects.Fight(EffectTarget.Self, creature)
+        effect = Effects.DealDamage(DynamicAmounts.sourcePower(), creature, damageSource = EffectTarget.Self) then
+            Effects.DealDamage(DynamicAmounts.powerOf(creature), EffectTarget.Self, damageSource = creature)
     }
 
     metadata {

@@ -27,20 +27,21 @@ import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.sdk.core.Color
-import com.wingedsheep.engine.mechanics.mana.replaceColoredMana
 import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.MultiplyManaOnSourceTap
 import com.wingedsheep.sdk.scripting.OverrideEnchantedLandManaColor
-import com.wingedsheep.sdk.scripting.ReplaceLandManaColor
 import com.wingedsheep.sdk.scripting.effects.AddColorlessManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddDynamicManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddManaOfChoiceEffect
 import com.wingedsheep.sdk.scripting.effects.AddNotedManaEffect
+import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.sdk.scripting.effects.Mode
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.engine.mechanics.mana.LandManaColorInspector
+import com.wingedsheep.engine.mechanics.mana.LandManaReplacement
+import com.wingedsheep.engine.mechanics.mana.ManaColorSetResolver
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
@@ -142,18 +143,26 @@ internal class ActivatedManaAbilityResolver(
         if (overrideColor != null && finalEffect is AddManaEffect) {
             finalEffect = finalEffect.copy(color = overrideColor)
         }
-        // Filter-based mana replacement (Pulse of Llanowar, Deep Water, Quarum Trench Gnomes): a
-        // matched land produces other mana instead of its normal mana. Every replacement the land
-        // is subject to applies in turn, each to the previous one's output — fixed ones in
-        // battlefield order, free-choice ones last (ManaSolver.replacedLandMana folds the same way),
-        // so Pulse of Llanowar over a Gnomes-hit Plains still offers every colour.
+        // Filter-based mana replacement (Pulse of Llanowar, Deep Water, Ritual of Subdual): a matched
+        // land produces other mana instead. Where several outcomes are open, a mana color announced
+        // with the activation picks between them; otherwise the player is asked as it resolves.
+        var manaColorChoice = action.manaColorChoice
         if (costsTap) {
-            val replacements = manaColorReplacementsFor(stateBeforeActivation, action.sourceId)
-            for (replacement in replacements.sortedBy { it.produces == null }) {
-                val symbol = replacement.produces
-                finalEffect = if (replacement.coloredOnly && symbol is ManaSymbol.Colored) {
-                    finalEffect.replaceColoredMana(symbol.color)
-                } else replaceProducedMana(finalEffect, replacement)
+            val alternatives = LandManaReplacement.alternatives(
+                finalEffect,
+                LandManaReplacement.rulesFor(stateBeforeActivation, action.sourceId, cardRegistry, predicateEvaluator),
+            ) { colorSet ->
+                ManaColorSetResolver.resolve(
+                    colorSet, currentState, currentState.projectedState, action.sourceId, action.playerId,
+                    cardRegistry, predicateEvaluator,
+                )
+            }
+            if (alternatives != listOf(finalEffect)) {
+                val announced = alternatives.firstOrNull {
+                    manaColorChoice != null && manaColorChoice in LandManaReplacement.announceableColors(it)
+                }
+                if (announced == null) manaColorChoice = null
+                finalEffect = announced ?: LandManaReplacement.oneOf(alternatives)
             }
         }
         // Multiplicative mana replacement (Virtue of Strength: "If you tap a basic land for
@@ -207,7 +216,7 @@ internal class ActivatedManaAbilityResolver(
             // the activator has no say in it, whatever the client sent.
             // "X mana in any combination of …" is split first, then each unit multiplied.
             manaUnitMultiplier = manaMultiplier,
-            manaColorChoice = action.manaColorChoice.takeUnless {
+            manaColorChoice = manaColorChoice.takeUnless {
                 com.wingedsheep.engine.mechanics.mana.ManaColorChoiceTiming
                     .chosenByAnotherPlayerAtResolution(finalEffect)
             },
@@ -473,77 +482,13 @@ internal class ActivatedManaAbilityResolver(
     }
 
     /**
-     * The [ReplaceLandManaColor] statics the land [landId] is subject to — every permanent on the
-     * battlefield with that static (printed or granted) whose filter matches the tapped land from
-     * the static controller's projected perspective, in battlefield order.
-     */
-    private fun manaColorReplacementsFor(
-        state: GameState,
-        landId: EntityId
-    ): List<ReplaceLandManaColor> {
-        var matched: MutableList<ReplaceLandManaColor>? = null
-        for (entityId in state.getBattlefield() + state.turnOrder) {
-            val printed = state.functioningPrintedStatics(entityId, cardRegistry)
-            // Granted statics too — a durational "{U}: … until end of turn" mana rule (Deep Water)
-            // or an indefinite one on a targeted land (Quarum Trench Gnomes) lives only in
-            // the grant store, since the layer projector doesn't carry them.
-            val granted = state.projectedState.liveStaticGrantsOn(entityId)
-            for (staticAbility in if (granted.isEmpty()) printed else printed + granted) {
-                val replacement = staticAbility as? ReplaceLandManaColor ?: continue
-                val staticController = state.projectedState.getController(entityId)
-                    ?: entityId.takeIf { it in state.turnOrder } ?: continue
-                val filterContext = PredicateContext(controllerId = staticController, sourceId = entityId)
-                if (predicateEvaluator.matches(state, state.projectedState, landId, replacement.filter, filterContext)) {
-                    (matched ?: mutableListOf<ReplaceLandManaColor>().also { matched = it }).add(replacement)
-                }
-            }
-        }
-        return matched ?: emptyList()
-    }
-
-    /**
-     * [effect]'s produced mana after [replacement]: one mana of a color of the controller's choice
-     * when it names no symbol (Pulse of Llanowar — routed through the any-color machinery, so a
-     * manual tap prompts and the solver sees a five-colour source), the fixed colour it names (Deep
-     * Water), or colorless (Quarum Trench Gnomes). A replacement that names a [ReplaceLandManaColor.replaces]
-     * colour leaves every other kind of mana — colorless included — alone.
-     */
-    private fun replaceProducedMana(effect: Effect, replacement: ReplaceLandManaColor): Effect {
-        val replaces = replacement.replaces
-        return when (effect) {
-            is AddManaEffect -> {
-                if (replaces != null && effect.color != replaces) return effect
-                when (val produces = replacement.produces) {
-                    null -> AddManaOfChoiceEffect(ManaColorSet.AnyColor, effect.amount)
-                    is ManaSymbol.Colored -> effect.copy(color = produces.color)
-                    else -> AddColorlessManaEffect(
-                        effect.amount, effect.restriction, riders = effect.riders, expiry = effect.expiry
-                    )
-                }
-            }
-            is AddColorlessManaEffect -> {
-                if (replaces != null) return effect
-                when (val produces = replacement.produces) {
-                    null -> AddManaOfChoiceEffect(ManaColorSet.AnyColor, effect.amount)
-                    is ManaSymbol.Colored -> AddManaEffect(
-                        produces.color, effect.amount, effect.restriction,
-                        expiry = effect.expiry, riders = effect.riders
-                    )
-                    else -> effect
-                }
-            }
-            else -> effect
-        }
-    }
-
-    /**
      * The combined [MultiplyManaOnSourceTap] factor applying to [sourceId] being tapped for mana
      * (Virtue of Strength: 3). Returns 1 when nothing on the battlefield multiplies this source.
      *
      * Instances stack **multiplicatively** — two Virtues of Strength make a basic land produce nine
      * times as much, per the printed ruling — so the factors are folded with `*`.
      *
-     * Mirrors [manaColorReplacementsFor]: each static's filter is evaluated from the
+     * Each static's filter is evaluated from the
      * *static's own* projected controller, so `.youControl()` means "controlled by the player who
      * controls the Virtue", which for a mana ability is necessarily the tapping player.
      */
@@ -624,6 +569,7 @@ internal class ActivatedManaAbilityResolver(
             then = mapManaProduced(effect.then, transform),
             otherwise = effect.otherwise?.let { mapManaProduced(it, transform) },
         )
+        is ModalEffect -> effect.copy(modes = effect.modes.map { it.copy(effect = mapManaProduced(it.effect, transform)) })
         else -> transform(effect)
     }
 }

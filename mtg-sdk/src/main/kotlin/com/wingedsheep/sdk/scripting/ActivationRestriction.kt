@@ -73,7 +73,11 @@ sealed interface ActivationRestriction {
         val count: Int = 0,
         /** Re-evaluate the limit at each activation, preserving the count already used this turn. */
         val dynamicCount: com.wingedsheep.sdk.scripting.values.DynamicAmount? = null
-    ) : ActivationRestriction
+    ) : ActivationRestriction {
+        init {
+            require((count > 0) != (dynamicCount != null)) { "MaxPerTurn needs either a count or a dynamicCount" }
+        }
+    }
 
     /**
      * Restrict activation to only once ever (for the lifetime of the permanent).

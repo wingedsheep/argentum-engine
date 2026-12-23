@@ -29,7 +29,7 @@
   <g fill="#fff7de" font-family="serif">
     <text x="54" y="81" font-size="40" font-weight="bold">Caribou</text>
     <text x="55" y="693" font-size="26" letter-spacing="2">TOKEN CREATURE</text>
-    <text x="55" y="760" font-size="28"></text>
+    
     <path stroke="#fff7de" d="M50 710H550"/>
     <text x="535" y="769" font-size="44" text-anchor="end" font-weight="bold">0/1</text>
   </g>

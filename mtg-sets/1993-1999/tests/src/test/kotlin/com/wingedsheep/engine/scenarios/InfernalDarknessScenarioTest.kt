@@ -24,5 +24,18 @@ class InfernalDarknessScenarioTest : ScenarioTestBase() {
             game.isOnBattlefield("Infernal Darkness") shouldBe true
             game.state.getEntity(game.findPermanent("Forest")!!)!!.has<TappedComponent>() shouldBe true
         }
+
+        test("a Fellwar Stone reads what an opponent's land makes now") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Fellwar Stone")
+                .withLandsOnBattlefield(2, "Plains", 1)
+                .withCardOnBattlefield(2, "Infernal Darkness")
+                .withCardInHand(1, "Dark Ritual")
+                .withCardInHand(1, "Swords to Plowshares")
+                .withCardOnBattlefield(2, "Grizzly Bears")
+                .build()
+            (game.castSpell(1, "Swords to Plowshares", game.findPermanent("Grizzly Bears")!!).error != null) shouldBe true
+            game.castSpell(1, "Dark Ritual").error shouldBe null
+        }
     }
 }

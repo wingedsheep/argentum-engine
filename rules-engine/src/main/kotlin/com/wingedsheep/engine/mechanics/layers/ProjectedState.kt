@@ -249,6 +249,10 @@ class ProjectedState(
         }
     }
 
+    /** The board's `CantAttackUnlessPermanentCost` statics, gathered on first use by `AttackPermanentCosts`. */
+    internal var attackPermanentCosts:
+        List<com.wingedsheep.engine.mechanics.combat.CombatStaticScan.Entry<com.wingedsheep.sdk.scripting.CantAttackUnlessPermanentCost>>? = null
+
     private var damageColorMask: Set<String>? = null
 
     /** Only damage prevention, protection and damage replacement see this view of the colors.

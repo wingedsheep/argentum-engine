@@ -32,5 +32,31 @@ class SpoilsOfWarScenarioTest : ScenarioTestBase() {
             game.resolveStack()
             game.state.projectedState.getPower(elves) shouldBe 3
         }
+
+        test("cast for free it still has its X and its counters to divide") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Omniscience")
+                .withCardInGraveyard(2, "Black Lotus")
+                .withCardInGraveyard(2, "Grizzly Bears")
+                .withCardInGraveyard(2, "Gray Ogre")
+                .withCardOnBattlefield(1, "Llanowar Elves")
+                .withCardOnBattlefield(1, "Hill Giant")
+                .withCardInHand(1, "Spoils of War")
+                .build()
+            val elves = game.findPermanent("Llanowar Elves")!!
+            val giant = game.findPermanent("Hill Giant")!!
+            val offer = game.getLegalActions(1).first { (it.action as? CastSpell)?.useWithoutPayingManaCost == true }
+            val cast = offer.action as CastSpell
+            cast.xValue shouldBe 3
+            offer.requiresDamageDistribution shouldBe true
+            offer.totalDamageToDistribute shouldBe 3
+            game.execute(cast.copy(
+                targets = listOf(ChosenTarget.Permanent(elves), ChosenTarget.Permanent(giant)),
+                damageDistribution = mapOf(elves to 1, giant to 2)
+            )).error shouldBe null
+            game.resolveStack()
+            game.state.projectedState.getPower(elves) shouldBe 2
+            game.state.projectedState.getPower(giant) shouldBe 5
+        }
     }
 }

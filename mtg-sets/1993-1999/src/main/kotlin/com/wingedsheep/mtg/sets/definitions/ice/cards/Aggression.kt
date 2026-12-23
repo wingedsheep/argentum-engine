@@ -36,8 +36,8 @@ val Aggression = card("Aggression") {
     triggeredAbility {
         trigger = Triggers.attached.beginningOf(Step.END)
         effect = Effects.If(
-            Conditions.EnchantedPermanentMatches(GameObjectFilter.Permanent.didntAttackThisTurn()),
-            Effects.Destroy(EffectTarget.EnchantedCreature)
+            Conditions.EntityMatches(EffectTarget.TriggeringEntity, GameObjectFilter.Permanent.didntAttackThisTurn()),
+            Effects.Destroy(EffectTarget.TriggeringEntity)
         )
     }
 

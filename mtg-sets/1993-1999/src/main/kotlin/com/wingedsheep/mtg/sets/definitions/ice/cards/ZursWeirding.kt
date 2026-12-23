@@ -30,6 +30,7 @@ val ZursWeirding = card("Zur's Weirding") {
                 ifNotEmpty(top) {
                     run(Effects.AnyPlayerMayPay(
                         cost = Costs.pay.PayLife(2),
+                        prompt = "Pay 2 life to put the revealed card into its owner's graveyard instead of letting that player draw it?",
                         eligiblePlayers = Player.EachOtherPlayer,
                         consequence = Effects.Pipeline { toGraveyard(top) },
                         otherwise = Effects.DrawCards(1)

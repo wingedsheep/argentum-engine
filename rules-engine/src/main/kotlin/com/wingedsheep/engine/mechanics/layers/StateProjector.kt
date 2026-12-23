@@ -465,19 +465,27 @@ class StateProjector {
         // effects that set P/T (7b), but before any modification, counter or switch — the Bloomburrow
         // rulings' definition of "base power" (Zinnia, Valley's Voice; Sword of the Squeak).
         var baseStatsCaptured = false
+        val afterCounters = mutableListOf<ContinuousEffect>()
         for (effect in resolvedLayer7Effects) {
             if (effect.layer == Layer.POWER_TOUGHNESS) {
                 if (!baseStatsCaptured && effect.sublayer.isAfterBaseStats()) {
                     captureBaseStats(projectedValues)
                     baseStatsCaptured = true
                 }
-                effectApplicator.applyEffect(effect, state, projectedValues)
+                if (effect.sublayer == Sublayer.SWITCH || SelfSizedStats.reads(effect.modification)) afterCounters += effect
+                else effectApplicator.applyEffect(effect, state, projectedValues)
             }
         }
         if (!baseStatsCaptured) captureBaseStats(projectedValues)
 
-        // Apply counters (layer 7d)
+        // Counters modify in the same sublayer as the effects above (CR 613.4c), so their order only
+        // matters to a modification sized by the affected creature's own power or toughness (Snowblind's
+        // "toughness minus 1"): it depends on all the others and waits for them (CR 613.8). Switches
+        // are last (CR 613.4d).
         effectApplicator.applyCounters(state, projectedValues)
+        for (effect in afterCounters.sortedBy { it.sublayer == Sublayer.SWITCH }) {
+            effectApplicator.applyEffect(effect, state, projectedValues)
+        }
 
         // The deferred "can't block" / "can't attack" restrictions affect game rules, so they apply
         // after all other continuous effects (CR 613.11) — once every characteristic is settled, P/T

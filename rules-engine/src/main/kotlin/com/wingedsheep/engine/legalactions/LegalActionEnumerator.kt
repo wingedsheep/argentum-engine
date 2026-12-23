@@ -281,7 +281,9 @@ class LegalActionEnumerator(
         }
         context.legality.definedSpellXValues(context.state, cast.playerId, cast.cardId, script)?.let { choices ->
             // A chosen opponent fixes X (CR 107.3c), including when the spell is free. Emit
-            // a complete offer for each distinct value, not a slider admitting values in between.
+            // a complete offer for each distinct value, not a slider admitting values in between. The
+            // division (CR 601.2d) is priced here, where every casting rail passes with X settled.
+            val division = com.wingedsheep.engine.handlers.effects.AnnouncedDivision.ofSpell(script.spellEffect)
             return choices.sorted().map { x ->
                 val canPay = !bounded.hasXCost || x <= (bounded.maxAffordableX ?: 0)
                 val canTarget = x == 0 || !bounded.xConstrainsTargetCount || !bounded.validTargets.isNullOrEmpty()
@@ -292,9 +294,24 @@ class LegalActionEnumerator(
                     minX = x,
                     maxAffordableX = x,
                     affordable = bounded.affordable && canPay && canTarget,
-                    totalDamageToDistribute = bounded.totalDamageByX?.get(x) ?: bounded.totalDamageToDistribute,
                     requiresTargets = bounded.requiresTargets && (x != 0 || !bounded.xConstrainsTargetCount)
-                )
+                ).let { offer ->
+                    if (division == null) offer else offer.copy(
+                        requiresDamageDistribution = true,
+                        totalDamageToDistribute = com.wingedsheep.engine.handlers.effects.AnnouncedDivision.total(
+                            context.state, division,
+                            com.wingedsheep.engine.handlers.EffectContext(
+                                sourceId = cast.cardId, controllerId = cast.playerId, xValue = x
+                            ),
+                            predicateEvaluator.amounts, script.castTimeCaptures
+                        ),
+                        totalDamageByX = null,
+                        minDamagePerTarget = com.wingedsheep.engine.handlers.effects.AnnouncedDivision.minPerTarget(division),
+                        distributionUnit = com.wingedsheep.engine.handlers.effects.AnnouncedDivision.unit(division),
+                        distributionTargetGroup = com.wingedsheep.engine.handlers.effects.AnnouncedDivision
+                            .groupIndex(division, script.targetRequirements),
+                    )
+                }
             }
         }
         if (script.xMinimum > 0) {

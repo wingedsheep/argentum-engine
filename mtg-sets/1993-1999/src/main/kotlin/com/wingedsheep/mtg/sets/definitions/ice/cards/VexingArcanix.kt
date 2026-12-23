@@ -25,14 +25,16 @@ val VexingArcanix = card("Vexing Arcanix") {
         effect = Effects.Pipeline {
             val name = chooseCardName(chooser = Chooser.TargetPlayer)
             val top = gather(CardSource.TopOfLibrary(1, player.asPlayer), revealed = true)
-            run(Effects.If(
-                Conditions.CollectionContainsMatch(top, GameObjectFilter.Any.namedFromVariable(name)),
-                then = Effects.Pipeline { toHand(top, player.asPlayer) },
-                otherwise = Effects.Pipeline {
-                    toGraveyard(top, player.asPlayer)
-                    run(Effects.DealDamage(2, player))
-                }
-            ))
+            ifNotEmpty(top) {
+                run(Effects.If(
+                    Conditions.CollectionContainsMatch(top, GameObjectFilter.Any.namedFromVariable(name)),
+                    then = Effects.Pipeline { toHand(top, player.asPlayer) },
+                    otherwise = Effects.Pipeline {
+                        toGraveyard(top, player.asPlayer)
+                        run(Effects.DealDamage(2, player))
+                    }
+                ))
+            }
         }
     }
 

@@ -1886,19 +1886,22 @@ class ManaSolver private constructor(
             }
 
             // Explicit mana abilities, including a nonbasic land's {T}: Add {R}{G}, must see
-            // the same color replacement as intrinsic abilities and a manual activation.
-            val fixedColor = if (manaStatics.landColorReplacements.isEmpty()) null else {
-                manaStatics.landColorReplacements.lastOrNull { rule ->
-                    rule.static.coloredOnly && predicateEvaluator.matches(
-                        state, projected, entityId, rule.static.filter,
-                        PredicateContext(controllerId = rule.sourceControllerId, sourceId = rule.sourceId)
+            // the same mana replacements as intrinsic abilities and a manual activation: each
+            // outcome the player can choose is one more thing the ability can produce.
+            val landRules = landManaRules(state, entityId, manaStatics)
+            val replacedAbilities = if (landRules.isEmpty()) manaAbilities else manaAbilities.flatMap { printed ->
+                if (!printed.cost.hasTapCost()) return@flatMap listOf(printed)
+                val alternatives = LandManaReplacement.alternatives(printed.effect, landRules) { colorSet ->
+                    ManaColorSetResolver.resolve(
+                        colorSet, state, projected, entityId, playerId, cardRegistry, predicateEvaluator
                     )
-                }?.static?.produces as? ManaSymbol.Colored
+                }
+                // An ability that adds several kinds of mana at once counts its extra mana per ability, so
+                // alternatives of one would add up. One outcome is a safe plan; a manual tap offers them all.
+                (if (alternatives.any { LandManaReplacement.leafCount(it) > 1 }) alternatives.take(1) else alternatives)
+                    .map { printed.copy(effect = it) }
             }
-            for (printed in manaAbilities) {
-                val ability = if (fixedColor != null && printed.cost.hasTapCost()) {
-                    printed.copy(effect = printed.effect.replaceColoredMana(fixedColor.color))
-                } else printed
+            for (ability in replacedAbilities) {
                 // Skip abilities whose activation restrictions aren't satisfied
                 // (e.g., Lys Alana Dignitary's "only if there is an Elf card in your graveyard").
                 if (!usableDuringPayment(state, playerId, entityId, ability)) {
@@ -2119,26 +2122,35 @@ class ManaSolver private constructor(
                         )
                         // An amount sized by the color picked ("devotion to that color" — Nykthos)
                         // yields per color; a color that would add nothing isn't producible.
-                        val perColor = if (readsChosenColor(effect.amount)) {
+                        val perColor = if (effect.amount.readsChosenColor()) {
                             resolved.associateWith { evaluateManaAmount(effect.amount, state, entityId, playerId, it) }
                                 .filterValues { it > 0 }
                         } else null
                         val originalColors = perColor?.keys ?: resolved
-                        val replaced = effect.outputColor
-                        val producible = if (replaced != null && originalColors.isNotEmpty()) {
-                            setOf(replaced)
-                        } else originalColors
+                        val output = effect.output
+                        val replaced = (output as? ManaSymbol.Colored)?.color
+                        val colorless = output != null && replaced == null && originalColors.isNotEmpty()
+                        val producible = when {
+                            colorless -> emptySet()
+                            replaced != null && originalColors.isNotEmpty() -> setOf(replaced)
+                            else -> originalColors
+                        }
+                        if (colorless) {
+                            producesColorless = true
+                            colorlessRiders.addAll(effect.riders)
+                            cheapestColorlessPain = minOf(cheapestColorlessPain, abilityPainAmount)
+                        }
                         combinedColors.addAll(producible)
                         effectColors.addAll(producible)
                         if (perColor != null) {
                             for ((color, manaAmount) in perColor) {
                                 maxManaAmount = maxOf(maxManaAmount, manaAmount)
-                                recordAmount(listOf(replaced ?: color), colorless = false, amount = manaAmount)
+                                recordAmount(if (colorless) emptyList() else listOf(replaced ?: color), colorless = colorless, amount = manaAmount)
                             }
                         } else if (resolved.isNotEmpty()) {
                             val manaAmount = evaluateManaAmount(effect.amount, state, entityId, playerId)
                             maxManaAmount = maxOf(maxManaAmount, manaAmount)
-                            recordAmount(producible, colorless = false, amount = manaAmount)
+                            recordAmount(producible, colorless = colorless, amount = manaAmount)
                             if (effect.riders.isNotEmpty()) {
                                 for (color in producible) {
                                     perColorRiders.getOrPut(color) { mutableSetOf() }.addAll(effect.riders)
@@ -2518,7 +2530,7 @@ class ManaSolver private constructor(
     ): Int? = when (effect) {
         is AddManaEffect -> evaluateManaAmount(effect.amount, state, sourceId, playerId)
         is AddColorlessManaEffect -> evaluateManaAmount(effect.amount, state, sourceId, playerId)
-        is AddManaOfChoiceEffect -> if (readsChosenColor(effect.amount)) {
+        is AddManaOfChoiceEffect -> if (effect.amount.readsChosenColor()) {
             Color.entries.maxOf { evaluateManaAmount(effect.amount, state, sourceId, playerId, it) }
         } else {
             evaluateManaAmount(effect.amount, state, sourceId, playerId)
@@ -2526,14 +2538,6 @@ class ManaSolver private constructor(
         is AddDynamicManaEffect -> evaluateManaAmount(effect.amountSource, state, sourceId, playerId)
         else -> null
     }
-
-    /**
-     * True when [amount] depends on the color the mana ability picks — `AddManaOfChoiceEffect`
-     * evaluates its amount with that color bound (Nykthos, Shrine to Nyx's "devotion to that
-     * color"), so the solver must size such an ability per color rather than once.
-     */
-    private fun readsChosenColor(amount: DynamicAmount): Boolean =
-        amount is DynamicAmount.DevotionTo && amount.ofChosenColor
 
     /**
      * True when activating this mana ability would add no mana whatsoever at this moment.
@@ -2585,49 +2589,30 @@ class ManaSolver private constructor(
     }
 
     /**
-     * What a land whose intrinsic mana is [colors] produces after every
-     * [com.wingedsheep.sdk.scripting.ReplaceLandManaColor] static it is subject to, folded in
-     * battlefield order like `ActivatedManaAbilityResolver.replaceProducedMana`: the colours it
-     * can make, and whether it makes colorless. A free-choice replacement (Pulse of Llanowar)
-     * widens the replaced mana to all five colours; a fixed one (Deep Water) pins it; a colorless
-     * one (Quarum Trench Gnomes) turns it colorless. One that names a colour to replace leaves
-     * every other kind alone.
-     *
-     * The statics come from [manaStatics] rather than a battlefield walk, so a board with no
-     * replacement answers in zero work instead of one scan per candidate source.
+     * The [com.wingedsheep.sdk.scripting.ReplaceLandManaColor] rules [landId] is subject to. They come from
+     * [manaStatics] rather than a battlefield walk, so a board with none answers in zero work.
      */
+    private fun landManaRules(
+        state: GameState,
+        landId: EntityId,
+        manaStatics: ManaStaticsIndex
+    ): List<com.wingedsheep.sdk.scripting.ReplaceLandManaColor> =
+        if (manaStatics.landColorReplacements.isEmpty()) emptyList() else manaStatics.landColorReplacements.filter {
+            predicateEvaluator.matches(
+                state, state.projectedState, landId, it.static.filter,
+                PredicateContext(controllerId = it.sourceControllerId, sourceId = it.sourceId)
+            )
+        }.map { it.static }
+
+    /** The colors a land whose intrinsic mana is [colors] can make under those rules, and whether it makes colorless. */
     private fun replacedLandMana(
         state: GameState,
         landId: EntityId,
         colors: Set<Color>,
         manaStatics: ManaStaticsIndex
     ): Pair<Set<Color>, Boolean> {
-        var producedColors = colors
-        var producedColorless = false
-        // Free-choice replacements last, as ActivatedManaAbilityResolver folds them.
-        val ordered = manaStatics.landColorReplacements
-        for (replacement in if (ordered.size > 1) ordered.sortedBy { it.static.produces == null } else ordered) {
-            val filterContext = PredicateContext(
-                controllerId = replacement.sourceControllerId,
-                sourceId = replacement.sourceId
-            )
-            if (!predicateEvaluator.matches(
-                    state, state.projectedState, landId, replacement.static.filter, filterContext
-                )
-            ) continue
-            val replaces = replacement.static.replaces
-            val replacedColors = if (replaces == null) producedColors else producedColors.filterTo(mutableSetOf()) { it == replaces }
-            val replacedColorless = producedColorless && replaces == null && !replacement.static.coloredOnly
-            if (replacedColors.isEmpty() && !replacedColorless) continue
-            producedColors = producedColors - replacedColors
-            if (replacedColorless) producedColorless = false
-            when (val produces = replacement.static.produces) {
-                null -> producedColors = Color.entries.toSet()
-                is ManaSymbol.Colored -> producedColors = producedColors + produces.color
-                else -> producedColorless = true
-            }
-        }
-        return producedColors to producedColorless
+        val produced = LandManaReplacement.producible(colors, landManaRules(state, landId, manaStatics))
+        return produced.filterNotNull().toSet() to (null in produced)
     }
 
     /**
@@ -2721,7 +2706,7 @@ class ManaSolver private constructor(
             val onSourceTap = entry.static
             // A player can explicitly tap to choose this bonus. Do not count the optional,
             // restricted payment as guaranteed unrestricted mana when planning auto-taps.
-            if (onSourceTap.optionalMana != null) continue
+            if (onSourceTap.optional) continue
 
             // Gate on the produced-mana type. At solve time the produced type is inferred from
             // what the source can supply: COLORLESS applies only to a source that produces {C},

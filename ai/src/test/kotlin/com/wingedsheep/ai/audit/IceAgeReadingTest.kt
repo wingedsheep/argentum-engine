@@ -3,6 +3,7 @@ package com.wingedsheep.ai.audit
 import com.wingedsheep.ai.engine.knowledge.CardIntentAnalyzer
 import com.wingedsheep.ai.engine.knowledge.IntentTag
 import com.wingedsheep.mtg.sets.definitions.ice.cards.*
+import com.wingedsheep.mtg.sets.definitions.lea.cards.Paralyze
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldNotContain
@@ -25,5 +26,12 @@ class IceAgeReadingTest : FunSpec({
         val tags = CardIntentAnalyzer.analyze(BoneShaman).tags
         tags shouldContain IntentTag.COMBAT_ENHANCEMENT
         tags shouldNotContain IntentTag.REMOVAL
+    }
+
+    test("a creature's controller paying to untap it is a lock with a way out, not a boost") {
+        val tags = CardIntentAnalyzer.analyze(Paralyze).tags
+        tags shouldContain IntentTag.UNTAP_LOCK
+        tags shouldNotContain IntentTag.COMBAT_ENHANCEMENT
+        CardIntentAnalyzer.analyze(DanceOfTheDead).tags shouldContain IntentTag.UNTAP_LOCK
     }
 })

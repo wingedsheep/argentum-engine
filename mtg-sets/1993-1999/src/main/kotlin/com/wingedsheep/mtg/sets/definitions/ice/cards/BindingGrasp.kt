@@ -1,7 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.ice.cards
 
-import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -26,11 +26,7 @@ val BindingGrasp = card("Binding Grasp") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        effect = Effects.MayPay(
-            cost = ManaCost.parse("{1}{U}"),
-            then = Effects.Nothing,
-            otherwise = Effects.SacrificeTarget(EffectTarget.Self)
-        )
+        effect = Effects.PayOrSuffer(cost = Costs.pay.Mana("{1}{U}"), suffer = Effects.SacrificeTarget(EffectTarget.Self))
     }
 
     staticAbility {

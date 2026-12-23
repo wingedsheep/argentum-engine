@@ -22,5 +22,25 @@ class KarplusanYetiScenarioTest : ScenarioTestBase() {
             game.isInGraveyard(1, "Karplusan Yeti") shouldBe true
             game.isInGraveyard(2, "Hill Giant") shouldBe true
         }
+
+        test("a Yeti bounced in response still trades damage as it last existed") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Karplusan Yeti")
+                .withCardOnBattlefield(2, "Hill Giant")
+                .withCardInHand(2, "Unsummon")
+                .withLandsOnBattlefield(2, "Island", 1)
+                .build()
+            val yeti = game.findPermanent("Karplusan Yeti")!!
+            game.execute(ActivateAbility(
+                game.player1Id, yeti, cardRegistry.getCard("Karplusan Yeti")!!.activatedAbilities[0].id,
+                listOf(ChosenTarget.Permanent(game.findPermanent("Hill Giant")!!))
+            )).error shouldBe null
+            game.passPriority()
+            game.castSpell(2, "Unsummon", yeti).error shouldBe null
+            game.resolveStack()
+
+            game.isInHand(1, "Karplusan Yeti") shouldBe true
+            game.isInGraveyard(2, "Hill Giant") shouldBe true
+        }
     }
 }

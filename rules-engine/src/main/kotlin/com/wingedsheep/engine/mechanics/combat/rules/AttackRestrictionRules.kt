@@ -498,7 +498,7 @@ class CantAttackUnlessPermanentCostRule(
             ) == null
         ) return null
         val name = ctx.state.getEntity(ctx.attackerId)?.get<CardComponent>()?.name ?: "Creature"
-        val requirement = AttackPermanentCosts.requirementFor(ctx.state, ctx.attackerId, ctx.cardRegistry)
+        val requirement = AttackPermanentCosts.requirementFor(ctx.state, ctx.attackerId, ctx.cardRegistry, predicateEvaluator)
         return if (requirement != null) "$name ${requirement.description}" else "Cannot pay the costs to attack with $name"
     }
 }

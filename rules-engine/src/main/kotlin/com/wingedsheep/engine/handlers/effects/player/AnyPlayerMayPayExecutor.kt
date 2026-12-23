@@ -239,7 +239,7 @@ class AnyPlayerMayPayExecutor(
         currentIndex: Int
     ): EffectResult {
         val life = CostAtomAmounts.life(state, cost, playerId, predicateEvaluator, sourceId)
-        val prompt = "Pay $life life to prevent $sourceName's effect?"
+        val prompt = effect.prompt ?: "Pay $life life to prevent $sourceName's effect?"
 
         val decision = { decisionId: String -> YesNoDecision(
             id = decisionId,

@@ -11,6 +11,7 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.ActivationRestriction
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val Norritt = card("Norritt") {
     manaCost = "{3}{B}"
@@ -40,9 +41,12 @@ val Norritt = card("Norritt") {
         effect = Effects.MarkMustAttackThisTurn(creature) then
             Effects.CreateDelayedTrigger(
                 step = Step.END,
+                watchedTarget = creature,
                 effect = Effects.If(
-                    condition = Conditions.TargetMatchesFilter(GameObjectFilter.Creature.didntAttackThisTurn(), creature),
-                    then = Effects.Destroy(creature)
+                    condition = Conditions.EntityMatches(
+                        EffectTarget.TriggeringEntity, GameObjectFilter.Any.didntAttackThisTurn()
+                    ),
+                    then = Effects.Destroy(EffectTarget.TriggeringEntity)
                 )
             )
     }

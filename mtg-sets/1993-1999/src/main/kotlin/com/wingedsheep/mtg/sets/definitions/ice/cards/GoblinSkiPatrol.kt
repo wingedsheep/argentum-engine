@@ -9,6 +9,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.ActivationRestriction
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -23,8 +24,8 @@ val GoblinSkiPatrol = card("Goblin Ski Patrol") {
 
     activatedAbility {
         cost = Costs.Mana("{1}{R}")
-        effect = Effects.ModifyStats(2, 0, EffectTarget.Self) then
-            Effects.GrantKeyword(Keyword.FLYING, EffectTarget.Self) then
+        effect = Effects.ModifyStats(2, 0, EffectTarget.Self, Duration.Permanent) then
+            Effects.GrantKeyword(Keyword.FLYING, EffectTarget.Self, Duration.Permanent) then
             Effects.CreateDelayedTrigger(step = Step.END, effect = Effects.SacrificeTarget(EffectTarget.Self, sacrificedByItsController = true))
         restrictions = listOf(
             ActivationRestriction.Once,

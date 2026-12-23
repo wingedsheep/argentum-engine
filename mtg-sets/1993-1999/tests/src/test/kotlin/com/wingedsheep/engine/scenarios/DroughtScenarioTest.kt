@@ -49,5 +49,21 @@ class DroughtScenarioTest : ScenarioTestBase() {
             game.selectCards(choice.options.take(2)).error shouldBe null
             game.findCardsInGraveyard(1, "Swamp").size shouldBe 2
         }
+
+        test("landcycling with a black symbol also requires a Swamp") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(2, "Drought")
+                .withCardInHand(1, "Absorb Vis")
+                .withCardInLibrary(1, "Island")
+                .withLandsOnBattlefield(1, "Swamp", 2)
+                .build()
+            game.typecycleCard(1, "Absorb Vis").error shouldBe null
+            val choice = game.getPendingDecision() as SelectCardsDecision
+            choice.minSelections shouldBe 1
+            game.isInHand(1, "Absorb Vis") shouldBe true
+            game.selectCards(choice.options.take(1)).error shouldBe null
+            game.isInGraveyard(1, "Absorb Vis") shouldBe true
+            game.findCardsInGraveyard(1, "Swamp").size shouldBe 1
+        }
     }
 }

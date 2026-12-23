@@ -463,7 +463,7 @@ data class ExertAsItAttacks(
  * The declaration is illegal up front when the controller doesn't control enough matching
  * permanents to pay (a cost you can't pay can't be paid), and otherwise the declare-attackers step
  * pauses for the choice of which to pay with, in the same window the generic-mana [AttackTax]
- * pauses to be paid. The attacking creature itself is never eligible.
+ * pauses to be paid. The attacking creature itself is never eligible, except under an [attackers] tax.
  *
  * Unlike [CantAttackOrBlockUnlessPay] this has no blocking half: the printed lines are attack-only,
  * and a blocking sibling would need its own pause in the blocker step.
@@ -474,11 +474,15 @@ data class CantAttackUnlessPermanentCost(
     val filter: GameObjectFilter,
     val count: Int = 1,
     val action: AttackPermanentCostAction = AttackPermanentCostAction.SACRIFICE,
-    /** If present, every creature of this color owes the cost, regardless of defender. */
-    val attackerColor: com.wingedsheep.sdk.core.Color? = null,
+    /**
+     * Null: only this creature owes the cost. Otherwise every attacking creature matching this filter does,
+     * whoever controls it — "Green creatures can't attack unless their controller sacrifices a land for each
+     * green creature they control that's attacking" (Flooded Woodlands). An attacker may then pay with itself.
+     */
+    val attackers: GameObjectFilter? = null,
 ) : StaticAbility {
-    override val description: String = if (attackerColor != null) {
-        "${attackerColor.displayName} creatures can't attack unless their controller sacrifices " +
+    override val description: String = if (attackers != null) {
+        "${attackers.description} can't attack unless their controller sacrifices " +
             "$count ${filter.description} for each such attacker"
     } else when (action) {
         AttackPermanentCostAction.SACRIFICE ->
@@ -489,8 +493,8 @@ data class CantAttackUnlessPermanentCost(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        val newColor = attackerColor?.let(replacer::replaceColor)
-        return if (newFilter !== filter || newColor != attackerColor) copy(filter = newFilter, attackerColor = newColor) else this
+        val newAttackers = attackers?.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newAttackers !== attackers) copy(filter = newFilter, attackers = newAttackers) else this
     }
 }
 

@@ -949,6 +949,7 @@ sealed interface StatePredicate {
         override val description: String = "blocked this turn"
     }
 
+    /** Blocked or was blocked since its controller's last upkeep, across turns (Wiitigo). */
     @SerialName("BlockedOrWasBlockedSinceLastUpkeep")
     @Serializable
     data object BlockedOrWasBlockedSinceLastUpkeep : History {

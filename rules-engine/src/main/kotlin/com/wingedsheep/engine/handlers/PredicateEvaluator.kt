@@ -2895,9 +2895,9 @@ class PredicateEvaluator(
         context: PredicateContext?,
     ): Boolean {
         val sourceId = context?.sourceId
-        return sourceId != null && state.getEntity(sourceId)
-            ?.get<DamageDealtToCreaturesThisTurnComponent>()
-            ?.creatureIds?.contains(entityId) == true
+        val damaged = state.getEntity(sourceId ?: return false)?.get<DamageDealtToCreaturesThisTurnComponent>()?.creatureIds
+            ?: context.lastKnownSourceSnapshot?.takeIf { it.entityId == sourceId }?.damagedCreatureIds
+        return damaged != null && entityId in damaged
     }
 
     private fun matchesDealtDamageToSourceThisTurn(

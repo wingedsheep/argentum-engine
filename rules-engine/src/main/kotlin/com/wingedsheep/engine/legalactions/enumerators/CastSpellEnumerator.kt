@@ -731,7 +731,6 @@ class CastSpellEnumerator(
                 )
             }
             val requiresDamageDistribution = division != null && (AnnouncedDivision.mustBeAnnouncedAtCast(division) ||
-                cardDef.script.xDefinedByOpponent != null ||
                 (!cardDef.manaCost.hasX && (totalDamageToDistribute ?: 0) > 0))
             val minDamagePerTarget = division?.takeIf { requiresDamageDistribution }?.let(AnnouncedDivision::minPerTarget)
             val distributionUnit = division?.takeIf { requiresDamageDistribution }?.let(AnnouncedDivision::unit)
@@ -3831,7 +3830,7 @@ class CastSpellEnumerator(
         val cachedSources = context.availableManaSources
         // The face's own additional costs, enumerated like the primary cast's: an unpayable one
         // makes the face uncastable, a payable one publishes its picker on the offer.
-        val faceCosts = face.script.additionalCosts
+        val faceCosts = face.script.additionalCosts + ManaSymbolCosts.spell(state, faceDef.manaCost)
         val costOffer = SpellCostOffer()
         val costsPayable = SpellCosts.enumerateAll(SpellCostEnumeration(context, cardId), faceCosts, costOffer)
         // The face's own "costs {N} less for each … this way" discount (Awaken the Blood Avatar),

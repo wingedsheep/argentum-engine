@@ -331,10 +331,10 @@ class ManaAbilityResolutionPipeline(
                 // This static's permanent is the mana's source (CR 106.3): snow if it is snow.
                 val snowSource = ManaProvenanceTracker.isSnowSource(currentState, entityId)
                 repeat(firings) {
-                    if (onSourceTap.optionalMana != null && bonusColor != null) {
+                    if (onSourceTap.optional && bonusColor != null) {
                         choices += com.wingedsheep.engine.core.AnyColorTapBonus(
                             entityId, tappingPlayerId, bonusAmount,
-                            fixedColor = bonusColor, restriction = onSourceTap.optionalMana
+                            fixedColor = bonusColor, restriction = onSourceTap.restriction
                         )
                         return@repeat
                     }

@@ -465,11 +465,22 @@ class CastSpellHandler(
             ?.get<CardComponent>()?.let { cardRegistry.getCard(it.cardDefinitionId) },
     ): ((String) -> com.wingedsheep.engine.core.ChooseNumberDecision)? {
         if (action.xValue != null || cardDef == null) return null
+        val cardName = state.getEntity(action.cardId)?.get<CardComponent>()?.name ?: "the spell"
+        // X defined by an opponent (Spoils of War) still applies to a free or resolution-time cast (CR 107.3c).
+        definedXValues(state, action, cardDef)?.let { values ->
+            return { id -> com.wingedsheep.engine.core.ChooseNumberDecision(
+                id = id,
+                playerId = action.playerId,
+                prompt = "Choose X for $cardName (${values.sorted().joinToString(" or ")})",
+                context = DecisionContext(sourceId = action.cardId, sourceName = cardName, phase = DecisionPhase.CASTING),
+                minValue = values.min(),
+                maxValue = values.max(),
+            ) }
+        }
         val cost = unannouncedXCost(state, action, cardDef) ?: return null
         val maxX = ((manaSolver.getAvailableManaCount(state, action.playerId) -
             manaSolver.leastManaOwed(state, action.playerId, LifePayableMana.apply(state, cardRegistry, action.playerId, cost))) /
             cost.xCount.coerceAtLeast(1)).coerceAtLeast(0)
-        val cardName = state.getEntity(action.cardId)?.get<CardComponent>()?.name ?: "the spell"
         return { id -> com.wingedsheep.engine.core.ChooseNumberDecision(
             id = id,
             playerId = action.playerId,
@@ -478,6 +489,18 @@ class CastSpellHandler(
             minValue = 0,
             maxValue = maxX,
         ) }
+    }
+
+    private fun definedXValues(state: GameState, action: CastSpell, cardDef: com.wingedsheep.sdk.model.CardDefinition): Set<Int>? =
+        if (action.castFaceDown || action.faceIndex != null) null
+        else legality.definedSpellXValues(state, action.playerId, action.cardId, cardDef.script)?.takeIf { it.isNotEmpty() }
+
+    /** Why [x] can't answer [unannouncedXQuestion], or null: values between two opponents' counts are not legal. */
+    fun announcedXError(state: GameState, action: CastSpell, x: Int): String? {
+        val cardDef = state.getEntity(action.cardId)?.get<CardComponent>()
+            ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return null
+        val values = definedXValues(state, action, cardDef) ?: return null
+        return if (x in values) null else "X must be one of ${values.sorted()}"
     }
 
     /** Ask for the X [unannouncedXQuestion] finds still owed, then re-enter the cast with it. */
@@ -505,8 +528,10 @@ class CastSpellHandler(
         transformedFace: com.wingedsheep.sdk.model.CardDefinition?,
     ): ExecutionResult? {
         if (action.damageDistribution != null || cardDef == null) return null
-        val division = castValidator.castDivision(action, cardDef)
-            ?.takeIf(com.wingedsheep.engine.handlers.effects.AnnouncedDivision::mustBeAnnouncedAtCast) ?: return null
+        val division = castValidator.castDivision(action, cardDef)?.takeIf {
+            com.wingedsheep.engine.handlers.effects.AnnouncedDivision.mustBeAnnouncedAtCast(it) ||
+                cardDef.script.xDefinedByOpponent != null
+        } ?: return null
         val targets = castValidator.dividedTargets(state, action, cardDef, division, transformedFace)
             .map { it.toEntityId() }.distinct()
         if (targets.size < 2) return null
