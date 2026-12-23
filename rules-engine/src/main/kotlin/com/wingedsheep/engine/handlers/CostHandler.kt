@@ -23,7 +23,6 @@ import com.wingedsheep.engine.handlers.effects.ReplacementEffectUtils
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.library.KeywordActionAmountModifier
 import com.wingedsheep.engine.handlers.effects.life.LifePaymentService
-import com.wingedsheep.engine.mechanics.SummoningSicknessRules
 import com.wingedsheep.engine.mechanics.cost.CostPaymentService
 import com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality
 import com.wingedsheep.engine.mechanics.cost.SacrificeCostAssignment
@@ -248,12 +247,8 @@ class CostHandler(
                     ?: return false
                 val attachedEntity = state.getEntity(attachedId) ?: return false
                 if (attachedEntity.has<TappedComponent>()) return false
-                // Check summoning sickness on the attached creature. Read creature-ness and
-                // haste from projected state so a Vehicle / animated permanent currently
-                // being a creature is gated correctly.
-                if (state.projectedState.isCreature(attachedId) &&
-                    SummoningSicknessRules.blocksTapOrUntapCost(attachedId, attachedEntity, state.projectedState)
-                ) return false
+                // "Tap enchanted creature" is a written cost on the Aura. The creature
+                // is not activating an ability with the tap symbol.
                 true
             }
             is AbilityCost.Forage ->
@@ -1632,8 +1627,8 @@ class CostHandler(
             if (permanentId !in state.getBattlefield()) {
                 return CostPaymentResult.failure("Permanent to tap is not on the battlefield")
             }
-            if (projected.getController(permanentId) != controllerId) {
-                return CostPaymentResult.failure("Can only tap permanents you control")
+            if (!atom.opponentControlled && projected.getController(permanentId) != controllerId) {
+                return CostPaymentResult.failure("Can only $verb permanents you control")
             }
             if (atom.untaps) {
                 if (!entity.has<TappedComponent>()) {
@@ -2096,7 +2091,8 @@ class CostHandler(
         if (!atom.untaps) return findUntappedMatchingPermanentsUnified(state, controllerId, atom.filter, sourceId)
         val context = PredicateContext(controllerId = controllerId, sourceId = sourceId)
         val projected = state.projectedState
-        return state.controlledBattlefield(controllerId).filter { entityId ->
+        val pool = if (atom.opponentControlled) state.getBattlefield() else state.controlledBattlefield(controllerId)
+        return pool.filter { entityId ->
             state.getEntity(entityId)?.has<TappedComponent>() == true &&
                 canBecomeUntappedForCost(state, entityId) &&
                 predicateEvaluator.matches(state, projected, entityId, atom.filter, context)

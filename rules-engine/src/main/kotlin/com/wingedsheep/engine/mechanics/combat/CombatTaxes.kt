@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.mechanics.combat
 
+import com.wingedsheep.sdk.scripting.filters.unified.Scope
+import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -133,7 +135,7 @@ object CombatTaxes {
 
         /** Generic mana owed for [blockers] (blocker → the attackers it blocks), all one player's. */
         fun mana(blockers: Map<EntityId, List<EntityId>>): Int =
-            active.sumOf { if (it.mana > 0 && applies(it, blockers)) it.mana * blockers.size else 0 }
+            active.sumOf { it.mana * chargedCount(it, blockers) }
 
         /** Life each player owes for their part of [blockers]; players who owe none are absent. */
         fun life(blockers: Map<EntityId, List<EntityId>>): Map<EntityId, Int> {
@@ -144,19 +146,25 @@ object CombatTaxes {
                 for ((player, entries) in byPlayer) {
                     if (player == null) continue
                     val own = entries.associate { it.key to it.value }
-                    val owed = charging.sumOf { if (applies(it, own)) it.tax.lifePerBlocker * own.size else 0 }
+                    val owed = charging.sumOf { it.tax.lifePerBlocker * chargedCount(it, own) }
                     if (owed > 0) put(player, owed)
                 }
             }
         }
 
         // CR 509.1 — each blocking creature counts once, however many attackers it is assigned to.
-        private fun applies(active: Active, blockers: Map<EntityId, List<EntityId>>): Boolean {
-            val attackers = active.tax.attackers ?: return blockers.isNotEmpty()
-            val context = PredicateContext.fromEffectContext(active.context)
-            return blockers.values.any { blocked ->
-                blocked.any { predicateEvaluator.matches(state, projected, it, attackers.baseFilter, context) }
+        private fun chargedCount(active: Active, blockers: Map<EntityId, List<EntityId>>): Int {
+            val attackers = active.tax.attackers ?: return blockers.size
+            if (attackers.scope == Scope.AttachedTo) {
+                // Only creatures assigned to block this particular attacker pay its Aura's tax.
+                val host = active.context.sourceId?.let { state.getEntity(it)?.get<AttachedToComponent>()?.targetId }
+                    ?: return 0
+                return blockers.values.count { host in it }
             }
+            val context = PredicateContext.fromEffectContext(active.context)
+            return if (blockers.values.any { blocked ->
+                blocked.any { predicateEvaluator.matches(state, projected, it, attackers.baseFilter, context) }
+            }) blockers.size else 0
         }
     }
 

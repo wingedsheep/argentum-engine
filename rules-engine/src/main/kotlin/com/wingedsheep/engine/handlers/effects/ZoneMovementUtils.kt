@@ -1698,7 +1698,8 @@ object ZoneMovementUtils {
                 captured = true, source = state.objectRef(source), triggering = triggering
             ),
             carriedTriggerContext = com.wingedsheep.engine.event.TriggerContext(
-                triggeringEntityId = entityId, triggeringObject = triggering
+                triggeringEntityId = entityId, triggeringObject = triggering,
+                triggeringPlayerId = (shield.effect.modification as SerializableModification.RegenerationShield).chosenPlayer,
             )
         )
         return result.copy(events = result.events + trigger)
@@ -1725,7 +1726,10 @@ object ZoneMovementUtils {
 
         // "Remove all damage marked on it" (CR 701.19a) is the CR 701.69a heal action — one shared
         // primitive so every damage-removal site behaves identically.
-        val healedState = DamageUtils.healMarkedDamage(state, entityId)
+        val healed = DamageUtils.healMarkedDamage(state, entityId)
+        val healedState = state.objectRef(entityId)?.let {
+            healed.copy(regenerationsThisTurn = state.regenerationsThisTurn + it)
+        } ?: healed
 
         // CR 701.19a: "…instead remove all damage marked on it and its controller taps it. If it's
         // an attacking or blocking creature, remove it from combat." The tap is a real tap

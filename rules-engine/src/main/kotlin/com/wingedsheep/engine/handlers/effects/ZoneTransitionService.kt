@@ -172,14 +172,14 @@ data class ZoneEntryOptions(
      */
     val emergeSacrifice: Boolean = false,
     /**
-     * The player performing a move into a library — the one who chose the card and watched where
-     * it landed, and so the one who may keep seeing it (CR 400.2). Only consulted for a
-     * [Zone.LIBRARY] destination at a known position; see
+     * The player performing the move, who may differ from both owner and entry controller.
+     * Used by "whenever a player puts … onto the battlefield" and by library moves where that
+     * player chose the card and watched where it landed (CR 400.2). For known positions see
      * [com.wingedsheep.engine.handlers.effects.library.LibraryRevealUtils.placementAudience].
      *
      * Left `null` by callers with no player behind the move, which yields no knowledge for anyone.
      */
-    val libraryMoverId: EntityId? = null,
+    val moverId: EntityId? = null,
     /**
      * True when a move into a library is revealed to every player on the way in, which makes the
      * placement public knowledge rather than the mover's alone. Independent of the source zone —
@@ -401,13 +401,24 @@ class ZoneTransitionService(
         // enter (CR 614.12), copy included. A face-down entry has no abilities (CR 708.2) and a
         // battlefield-to-battlefield move is not an entry.
         if (actualDestZone == Zone.BATTLEFIELD && fromZone != Zone.BATTLEFIELD &&
-            !options.paidToEnter && !options.faceDown &&
-            EntryPayment.enteringCost(state, entityId, options.entryCopy, cardRegistry, predicateEvaluator, options.controllerId) != null
+            !options.paidToEnter && !options.faceDown
         ) {
-            if (fromZone == Zone.GRAVEYARD) {
-                return ZoneTransitionResult(state, emptyList(), redirectResult, actualDestination = Zone.GRAVEYARD)
+            val cost = EntryPayment.enteringCost(
+                state, entityId, options.entryCopy, cardRegistry, predicateEvaluator, options.controllerId
+            )
+            if (cost != null && !EntryCharacteristics.wouldLoseAllAbilities(
+                    state, entityId, options.controllerId, cardRegistry, predicateEvaluator
+                )
+            ) {
+                EntryPayment.sacrificeAll(state, options.controllerId ?: ownerId, entityId, cost, this)?.let { sacrifice ->
+                    val entry = move(sacrifice.state, entityId, destinationZone, options.copy(paidToEnter = true), currentZoneKey)
+                    return entry.copy(events = sacrifice.events + entry.events)
+                }
+                if (fromZone == Zone.GRAVEYARD) {
+                    return ZoneTransitionResult(state, emptyList(), redirectResult, actualDestination = Zone.GRAVEYARD)
+                }
+                return moveToZone(state, entityId, Zone.GRAVEYARD, ZoneEntryOptions(), currentZoneKey)
             }
-            return moveToZone(state, entityId, Zone.GRAVEYARD, ZoneEntryOptions(), currentZoneKey)
         }
 
         // A redirect into the library places the card where it says — shuffled in (Darksteel
@@ -758,7 +769,7 @@ class ZoneTransitionService(
                             .placementAudience(
                                 fromZone = fromZone,
                                 publiclyRevealed = options.libraryMovePublic,
-                                moverId = options.libraryMoverId,
+                                moverId = options.moverId,
                                 allPlayers = newState.turnOrder,
                                 knownPosition = effectiveLibraryPlacement !is LibraryPlacement.Shuffled,
                             )
@@ -876,6 +887,7 @@ class ZoneTransitionService(
                 // counts derive from its `counters` map (plusOnePlusOneCounters / etc.).
                 lastKnown = lastKnownSnapshot,
                 simultaneousEntryGroup = options.simultaneousEntryGroup.takeIf { actualDestZone == Zone.BATTLEFIELD },
+                putOntoBattlefieldBy = options.moverId?.takeIf { actualDestZone == Zone.BATTLEFIELD && it != ownerId },
                 enteredBattlefieldTimestamp = if (actualDestZone == Zone.BATTLEFIELD)
                     newState.getEntity(entityId)?.get<BattlefieldEntryTimestampComponent>()?.timestamp else null,
                 xValue = lastKnownCastX,
@@ -1319,6 +1331,8 @@ class ZoneTransitionService(
             blockingOrBlockedByIds = lastKnownBlockingOrBlockedByIds,
             wasAttacking = lastKnownWasAttacking,
             wasBlocking = lastKnownWasBlocking,
+            wasBlockedThisTurn = !container.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()
+                ?.blockedByIds.isNullOrEmpty(),
             wasTapped = container.has<com.wingedsheep.engine.state.components.battlefield.TappedComponent>(),
             attackedDefenderId = lastKnownAttackedDefenderId,
             wasToken = lastKnownWasToken,
@@ -1367,7 +1381,7 @@ class ZoneTransitionService(
                     com.wingedsheep.engine.handlers.effects.library.LibraryRevealUtils.placementAudience(
                         fromZone = actualDestZone,
                         publiclyRevealed = options.libraryMovePublic,
-                        moverId = options.libraryMoverId,
+                        moverId = options.moverId,
                         allPlayers = retained.turnOrder,
                         knownPosition = effectiveLibraryPlacement !is LibraryPlacement.Shuffled
                     )

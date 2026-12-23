@@ -87,6 +87,8 @@ data class SpellOnStackComponent(
      * "if the gift was(n't) promised" riders can read it — see StackResolver.
      */
     val giftRecipient: EntityId? = null,
+    /** The opponent who chose the mode, recorded by the casting continuation. */
+    val modeChooserId: EntityId? = null,
     /**
      * Card-definition names of the cards revealed from hand and **spliced** onto this spell
      * (CR 702.47a), in the order their text was added. Each one's `spellEffect` is executed after the

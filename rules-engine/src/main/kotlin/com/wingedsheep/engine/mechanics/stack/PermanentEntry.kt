@@ -226,6 +226,7 @@ internal class PermanentEntry(
         counterEvents.add(0, ZoneChangeEvent(
             spellId, nameVisibleToAll(newState, spellId, cardComponent?.name ?: "Unknown"),
             Zone.STACK, Zone.BATTLEFIELD, cardComponent?.ownerId ?: controllerId,
+            putOntoBattlefieldBy = spellComponent.casterId.takeIf { it != (cardComponent?.ownerId ?: controllerId) },
             xValue = spellComponent.xValue,
             // An "enters as a copy" spell (Clone) enters under the copied name; say what it was.
             copyOfOriginalName = copyOf?.originalCardComponent?.name?.takeIf { it != cardComponent?.name },

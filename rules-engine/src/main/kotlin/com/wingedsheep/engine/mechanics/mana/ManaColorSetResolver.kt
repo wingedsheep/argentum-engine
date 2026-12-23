@@ -54,7 +54,7 @@ object ManaColorSetResolver {
         is ManaColorSet.Specific -> colorSet.colors
         // No land has been chosen at enumeration. ActivatedManaAbilityResolver binds the choice
         // to the sacrificed land before production, including the colorless option.
-        is ManaColorSet.SacrificedLand -> emptySet()
+        is ManaColorSet.SacrificedLand, is ManaColorSet.UntappedLand -> emptySet()
         is ManaColorSet.CommanderIdentity -> commanderIdentity(state, controllerId, cardRegistry)
         is ManaColorSet.AmongPermanents -> amongPermanents(colorSet, state, projected, controllerId, predicateEvaluator = predicateEvaluator)
         is ManaColorSet.AmongCardsInGraveyard -> amongCardsInGraveyard(colorSet, state, projected, controllerId, predicateEvaluator = predicateEvaluator)

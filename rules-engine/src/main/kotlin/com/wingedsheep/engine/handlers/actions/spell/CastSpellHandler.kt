@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.handlers.actions.spell
 
+import com.wingedsheep.engine.state.components.battlefield.withCastChoice
+import com.wingedsheep.engine.state.components.battlefield.ChoiceValue
 import com.wingedsheep.engine.state.manaAbilitySourceAllowed
 import com.wingedsheep.engine.mechanics.targeting.withTargetConstraints
 import com.wingedsheep.engine.handlers.TargetFinder
@@ -534,23 +536,25 @@ class CastSpellHandler(
         )
     }
 
-    private fun chooseGiftRecipient(
+    private fun chooseCastingOpponent(
         state: GameState,
         action: CastSpell,
         sourceName: String,
         opponents: List<EntityId>,
+        choosingMode: Boolean = false,
     ): ExecutionResult = state.withPriority(action.playerId).suspendForDecision(
         question = { id ->
             ChooseOptionDecision(
                 id = id,
                 playerId = action.playerId,
-                prompt = "Choose an opponent to receive the gift",
+                prompt = if (choosingMode) "Choose an opponent to choose the mode"
+                    else "Choose an opponent to receive the gift",
                 context = DecisionContext(action.cardId, sourceName, DecisionPhase.CASTING),
                 options = opponents.map { state.getEntity(it)?.get<PlayerComponent>()?.name ?: "Opponent" },
                 canCancel = true,
             )
         },
-        answer = CastGiftRecipientContinuation(action, opponents),
+        answer = CastGiftRecipientContinuation(action, opponents, choosingMode),
     )
 
     private fun executeAnnounced(inputState: GameState, declaration: CastSpell, lockedCost: ManaCost? = null, lockedAdditionalCosts: List<AdditionalCost>? = null): ExecutionResult {
@@ -570,7 +574,7 @@ class CastSpellHandler(
             when (opponents.size) {
                 0 -> return ExecutionResult.error(state, "No opponent can receive the gift")
                 1 -> declaration.copy(giftRecipient = opponents.single())
-                else -> return chooseGiftRecipient(state, declaration, cardComponent.name, opponents)
+                else -> return chooseCastingOpponent(state, declaration, cardComponent.name, opponents)
             }
         } else declaration
 
@@ -1042,6 +1046,9 @@ class CastSpellHandler(
             // Plus which kicker(s) of a two-kicker card were paid (CR 702.33f), recorded on the
             // same cast-choice rail so the linked "kicked with its [A] kicker" abilities read them.
             additionalCostChoices = action.additionalCostChoices +
+                (if (action.declaredSecondCostTimes > 0) mapOf(
+                    ChoiceSlot.SECOND_ADDITIONAL_COST_PAID to action.declaredSecondCostTimes
+                ) else emptyMap()) +
                 listOfNotNull(action.declaredCostSlot?.takeIf {
                     declaredOptionalCosts(action, cardDef?.keywordAbilities
                         ?.filterIsInstance<KeywordAbility.OptionalAdditionalCost>().orEmpty()).any { it.multi }
@@ -1056,6 +1063,7 @@ class CastSpellHandler(
             // Gift (CR 702.174a): the promised opponent, elected as part of casting. Only honored
             // for a card that actually has gift — validate() rejects the flag otherwise.
             giftRecipient = action.giftRecipient,
+            modeChooserId = action.modeChooserId,
             wasWarped = marks.wasWarped,
             wasDashed = marks.wasDashed,
             wasBlitzed = marks.wasBlitzed,
@@ -1225,6 +1233,16 @@ class CastSpellHandler(
             modalEffect.copy(chooseCount = effectiveMax, minChooseCount = effectiveMin)
         }
 
+        if (modalEffect.modeChooser == Player.ChosenOpponent && action.modeChooserId == null) {
+            val opponents = currentState.getOpponents(action.playerId)
+            return when (opponents.size) {
+                0 -> ExecutionResult.error(currentState, "No opponent can choose the mode")
+                1 -> pauseForCastTimeModeSelection(
+                    currentState, action.copy(modeChooserId = opponents.single()), cardComponent, modalEffect
+                )
+                else -> chooseCastingOpponent(currentState, action, cardComponent.name, opponents, choosingMode = true)
+            }
+        }
         val available = effectiveModalEffect.modes.withIndex()
             .filter { (_, mode) -> modeHasSatisfiableTargets(currentState, action.playerId, action.cardId, mode) }
             .map { it.index }
@@ -1375,11 +1393,12 @@ class CastSpellHandler(
             selectedModeIndices = selectedModeIndices,
             doneOptionOffered = doneOffered
         )
-        return state.withPriority(casterId).suspendForDecision(
+        val chooser = baseCastAction.modeChooserId ?: casterId
+        return state.withPriority(chooser).suspendForDecision(
             question = { decisionId ->
                 ChooseOptionDecision(
                     id = decisionId,
-                    playerId = casterId,
+                    playerId = chooser,
                     prompt = prompt,
                     context = DecisionContext(
                         sourceId = cardId,
@@ -1387,9 +1406,8 @@ class CastSpellHandler(
                         phase = DecisionPhase.CASTING
                     ),
                     options = optionLabels,
-                    // Cast-time mode selection must be cancellable (rule 601.2b–c, K1 in plan):
-                    // the pause happens before any cost is paid, so aborting is safe.
-                    canCancel = true
+                    // Only the caster may abandon a cast.
+                    canCancel = chooser == casterId
                 )
             },
             answer = continuation
@@ -1658,16 +1676,21 @@ class CastSpellHandler(
             )
             // A slot whose filter reads an earlier slot of this mode ("up to three target cards
             // from their graveyard" after "target player", Quandrix Command) is offered per prefix.
+            // Target discovery precedes the spell's stack component. Bind "that player"
+            // only to this query so that cancelling doesn't leave a choice on the card.
+            val targetState = baseCastAction.modeChooserId?.let { chooser ->
+                state.updateEntity(cardId) { it.withCastChoice(ChoiceSlot.OPPONENT, ChoiceValue.EntityChoice(chooser)) }
+            } ?: state
             val prefixTables = if (com.wingedsheep.engine.handlers.DependentTargetSelection.isRequired(modeTargetReqs)) {
                 com.wingedsheep.engine.handlers.DependentTargetSelection.prefixTables(
-                    state, modeTargetReqs, xContext, targetFinder, TargetingSourceType.SPELL
+                    targetState, modeTargetReqs, xContext, targetFinder, TargetingSourceType.SPELL
                 )
             } else null
             val legalTargetsMap = mutableMapOf<Int, List<EntityId>>()
             modeTargetReqs.forEachIndexed { index, req ->
                 legalTargetsMap[index] = prefixTables?.get(index)?.values?.flatten()?.distinct()
                     ?: targetFinder.findLegalTargets(
-                        state, req, casterId, cardId,
+                        targetState, req, casterId, cardId,
                         targetingSourceType = TargetingSourceType.SPELL, pipelineContext = xContext
                     )
             }

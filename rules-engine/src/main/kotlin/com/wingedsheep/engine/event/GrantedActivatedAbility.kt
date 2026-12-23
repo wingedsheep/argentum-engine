@@ -46,5 +46,7 @@ data class GrantedActivatedAbility(
     val sourceId: EntityId? = null,
     val sourceObject: ObjectRef? = null,
     val controllerId: EntityId? = null,
-    val timestamp: Long? = null
+    val timestamp: Long? = null,
+    /** Who may activate it, in addition to the ordinary requirements for activating an ability. */
+    val restrictedActivatorId: EntityId? = null
 )

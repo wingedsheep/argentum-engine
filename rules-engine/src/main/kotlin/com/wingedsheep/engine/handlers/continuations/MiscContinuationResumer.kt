@@ -7,6 +7,7 @@ import com.wingedsheep.engine.handlers.effects.mana.ManaProvenanceTracker
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.outputsFoldedInto
 import com.wingedsheep.engine.handlers.effects.CoinFlipService
+import com.wingedsheep.engine.handlers.effects.permanent.counters.scheduleCounterRemoval
 import com.wingedsheep.engine.handlers.effects.ReplacementEffectUtils
 import com.wingedsheep.engine.handlers.effects.composite.FlipCoinExecutor
 import com.wingedsheep.engine.handlers.effects.composite.FlipTwoCoinsExecutor
@@ -1006,7 +1007,10 @@ class MiscContinuationResumer(
             }
         }
 
-        return checkForMore(newState, events)
+        val scheduled = scheduleCounterRemoval(
+            newState, continuation.removeAtStep, continuation.sourceId, continuation.controllerId, events
+        )
+        return checkForMore(scheduled, events)
     }
 
     private fun resumeConvertCountersToTokens(

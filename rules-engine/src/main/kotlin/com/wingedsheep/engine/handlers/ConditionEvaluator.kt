@@ -69,6 +69,7 @@ import com.wingedsheep.sdk.scripting.conditions.TriggeringSpellCastWithoutPaying
 import com.wingedsheep.sdk.scripting.conditions.TriggeringSpellManaSpentAtLeast
 import com.wingedsheep.sdk.scripting.conditions.YouWonTheClash
 import com.wingedsheep.sdk.scripting.conditions.YouControlMostOfChosenType
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.conditions.AllConditions
 import com.wingedsheep.sdk.scripting.conditions.AnyCondition
 import com.wingedsheep.sdk.scripting.conditions.ExiledAsCostHadSubtype
@@ -600,10 +601,16 @@ class ConditionEvaluator(
             is com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayerThisTurn -> {
                 val playerId = resolvePlayer(state, condition.player, ctx)
                 val sourceId = ctx.sourceId
-                playerId != null && sourceId != null &&
-                    state.getEntity(sourceId)
-                        ?.get<com.wingedsheep.engine.state.components.battlefield.DealtDamageToThisGameComponent>()
-                        ?.dealtDamageToOnTurn(playerId, state.turnNumber, condition.damageType) == true
+                val damage = sourceId?.let { state.getEntity(it) }
+                    ?.get<com.wingedsheep.engine.state.components.battlefield.DealtDamageToThisGameComponent>()
+                playerId != null && damage != null && when {
+                    condition.thisTurnOnly -> damage.dealtDamageToOnTurn(playerId, state.turnNumber, condition.damageType)
+                    condition.damageType == com.wingedsheep.sdk.scripting.events.DamageType.Combat ->
+                        playerId in damage.lastCombatDamageTurnByRecipient
+                    condition.damageType == com.wingedsheep.sdk.scripting.events.DamageType.NonCombat ->
+                        playerId in damage.lastNoncombatDamageTurnByRecipient
+                    else -> playerId in damage.recipientIds
+                }
             }
 
             // The source's per-turn attack record. On the battlefield it must describe the current
@@ -1158,7 +1165,14 @@ class ConditionEvaluator(
         is EffectTarget.TriggeringEntity ->
             (ctx as? Resolution)?.let {
                 val triggeringId = it.effectContext.triggeringEntityId
-                if (triggeringId != null && state.getBattlefield().contains(triggeringId)) {
+                val departed = it.effectContext.triggerContext?.triggeringLastKnownSnapshot
+                // The card may already have returned as a new object before a dies trigger resolves.
+                // Combat history belongs to the object that actually died.
+                if (departed != null && departed.entityId == triggeringId &&
+                    condition.filter.statePredicates.any { p -> p is StatePredicate.BlockPairedWithMatchingThisTurn }
+                ) {
+                    predicates.matchesSnapshot(state, departed, condition.filter, PredicateContext.fromEffectContext(it.effectContext))
+                } else if (triggeringId != null && state.getBattlefield().contains(triggeringId)) {
                     // The triggering object is a battlefield permanent (e.g. a delayed trigger
                     // watching "that Equipment"). Match against projected state so state predicates
                     // (attachment) and the controller predicate ("a creature you control") resolve;
@@ -1278,6 +1292,7 @@ class ConditionEvaluator(
         EffectTarget.TokenCreator,
         EffectTarget.Controller,
         EffectTarget.ControllerOfDamageSource,
+        is EffectTarget.LastDamageSourceController,
         EffectTarget.DamageRecipient,
         is EffectTarget.ControllerOfPipelineTarget,
         EffectTarget.ControllerOfTriggeringEntity,
@@ -1992,7 +2007,21 @@ class ConditionEvaluator(
     ): Boolean {
         val sourceId = ctx.sourceId ?: return false
         if ((ctx as? Resolution)?.effectContext?.sourceReferenceLost == true) return false
-        return state.zones.any { (key, ids) -> key.zoneType in condition.zones && sourceId in ids }
+        val filter = condition.directlyAbove
+            ?: return state.zones.any { (key, ids) -> key.zoneType in condition.zones && sourceId in ids }
+        // GameState.addToZone appends, so newer cards are at higher indices.
+        for ((key, cards) in state.zones) {
+            if (key.zoneType != Zone.GRAVEYARD) continue
+            val index = cards.indexOf(sourceId)
+            if (index < 0) continue
+            val above = cards.getOrNull(index + 1) ?: return false
+            val context = when (ctx) {
+                is Resolution -> PredicateContext.fromEffectContext(ctx.effectContext)
+                is Projection -> PredicateContext(controllerId = ctx.controllerId ?: sourceId)
+            }
+            return predicates.matches(state, ctx.projectedStateFor(state), above, filter, context)
+        }
+        return false
     }
 
     /**

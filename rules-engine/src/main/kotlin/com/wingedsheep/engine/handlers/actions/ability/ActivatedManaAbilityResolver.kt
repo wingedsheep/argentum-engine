@@ -98,7 +98,9 @@ internal class ActivatedManaAbilityResolver(
         val cardComponent = activation.cardComponent
         val costsTap = activation.effectiveCost.hasTapCost()
         var currentState = state
-        var finalEffect = bindSacrificedLand(effect, stateBeforeActivation, sacrificedSnapshots)
+        var finalEffect = bindCostLand(
+            effect, stateBeforeActivation, sacrificedSnapshots, state, action.costPayment?.tappedPermanents.orEmpty()
+        )
 
         // A mana ability is still an *activated* ability (CR 605.3), so activating one is an
         // activation event like any other — Elrond, Moon-Reader's "whenever you activate an
@@ -170,8 +172,9 @@ internal class ActivatedManaAbilityResolver(
         val context = EffectContext(
             // A mana ability doesn't use the stack; its effect is a program this resolver starts.
             programOrigin = com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter.startedBy(ActivatedManaAbilityResolver::class),
-            // A choice determined by the land just sacrificed can only be made on resolution.
-            chosenModes = if ((effect as? AddManaOfChoiceEffect)?.colorSet is ManaColorSet.SacrificedLand)
+            // The land chosen to pay the cost determines the available mana types at resolution.
+            chosenModes = if ((effect as? AddManaOfChoiceEffect)?.colorSet is ManaColorSet.SacrificedLand ||
+                (effect as? AddManaOfChoiceEffect)?.colorSet is ManaColorSet.UntappedLand)
                 emptyList() else action.chosenModes.orEmpty(),
             modeTargetsOrdered = action.modeTargetsOrdered,
             sourceId = action.sourceId,
@@ -312,22 +315,29 @@ internal class ActivatedManaAbilityResolver(
     }
 
     /** Inspect the paid land before it changed zones, including temporary and granted abilities. */
-    private fun bindSacrificedLand(
+    private fun bindCostLand(
         effect: Effect,
         before: GameState,
-        sacrifices: List<EntitySnapshot>
+        sacrifices: List<EntitySnapshot>,
+        after: GameState,
+        untapped: List<EntityId>,
     ): Effect {
         if (effect is CompositeEffect) {
-            return effect.copy(effects = effect.effects.map { bindSacrificedLand(it, before, sacrifices) })
+            return effect.copy(effects = effect.effects.map { bindCostLand(it, before, sacrifices, after, untapped) })
         }
         if (effect !is AddManaOfChoiceEffect) return effect
-        val source = effect.colorSet as? ManaColorSet.SacrificedLand ?: return effect
-        val id = sacrifices.getOrNull(source.index)?.entityId ?: return effect
+        val (id, state, includeColorless) = when (val source = effect.colorSet) {
+            is ManaColorSet.SacrificedLand ->
+                Triple(sacrifices.getOrNull(source.index)?.entityId ?: return effect, before, source.includeColorless)
+            is ManaColorSet.UntappedLand ->
+                Triple(untapped.getOrNull(source.index) ?: return effect, after, source.includeColorless)
+            else -> return effect
+        }
         val colors = LandManaColorInspector.colorsLandCouldProduce(
-            before, before.projectedState, id, cardRegistry, predicateEvaluator
+            state, state.projectedState, id, cardRegistry, predicateEvaluator
         )
-        if (!source.includeColorless || !LandManaColorInspector.landCouldProduceColorless(
-                before, before.projectedState, id, cardRegistry, predicateEvaluator
+        if (!includeColorless || !LandManaColorInspector.landCouldProduceColorless(
+                state, state.projectedState, id, cardRegistry, predicateEvaluator
             )) {
             return effect.copy(colorSet = ManaColorSet.Specific(colors))
         }

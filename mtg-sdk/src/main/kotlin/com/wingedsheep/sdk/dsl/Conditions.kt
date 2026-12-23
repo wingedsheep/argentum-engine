@@ -1119,6 +1119,10 @@ object Conditions {
     fun SourceInZone(vararg zones: Zone): ConditionInterface =
         SourceInZoneCondition(zones.toSet())
 
+    /** Death Spark and Krovikan Horror check adjacency both on triggering and on resolution. */
+    fun SourceInGraveyardWithAbove(filter: GameObjectFilter): ConditionInterface =
+        SourceInZoneCondition(setOf(Zone.GRAVEYARD), directlyAbove = filter)
+
     /**
      * "If this spell was cast from a graveyard" — flashback bonus effects (Increasing Devotion).
      */
@@ -2355,6 +2359,10 @@ object Conditions {
             com.wingedsheep.sdk.scripting.events.DamageType.Any
     ): ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayerThisTurn(Player.Candidate, damageType)
+
+    /** Any damage dealt by this object, even in an earlier turn. */
+    fun candidateWasDealtDamageBySource(): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayerThisTurn(Player.Candidate, thisTurnOnly = false)
 
     /**
      * Candidate restriction: the player being considered has the most life or is tied for the

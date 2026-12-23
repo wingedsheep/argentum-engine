@@ -971,11 +971,11 @@ sealed interface AbilityCost : TextReplaceable<AbilityCost> {
         override val description: String = "pay its mana cost"
     }
 
-    /** Tap the creature this aura is attached to ({T} enchanted creature) */
+    /** Tap enchanted creature as a cost on the Aura itself. */
     @SerialName("CostTapAttachedCreature")
     @Serializable
     data object TapAttachedCreature : AbilityCost {
-        override val description: String = "{T} enchanted creature"
+        override val description: String = "Tap enchanted creature"
     }
 
     /** Loyalty cost for planeswalker abilities */

@@ -437,6 +437,9 @@ data class GameState(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val enlistmentsThisCombat: List<ObjectRef> = emptyList(),
 
+    /** One object reference per regeneration replacement actually applied, including departed objects. */
+    val regenerationsThisTurn: List<ObjectRef> = emptyList(),
+
     /**
      * Cards currently being discarded *by a spell or ability*, mapped to that spell/ability's
      * controller. Recorded by the discard sites (`ZoneTransitionService.discardCards` and the

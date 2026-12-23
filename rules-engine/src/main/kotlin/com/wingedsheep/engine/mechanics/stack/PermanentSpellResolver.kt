@@ -258,6 +258,12 @@ internal class PermanentSpellResolver(
         // the graveyard.
         val entryCost = com.wingedsheep.engine.handlers.effects.EntryPayment.costOf(cardDef)
         if (entryCost != null && !entryPaid && cardComponent != null && !spellComponent.castFaceDown) {
+            com.wingedsheep.engine.handlers.effects.EntryPayment.sacrificeAll(
+                state, controllerId, spellId, entryCost, zones
+            )?.let { sacrifice ->
+                val result = resolveRemainingEntry(sacrifice.state, spellId, spellComponent, cardComponent, entryPaid = true)
+                return result.copy(events = sacrifice.events + result.events)
+            }
             if (!com.wingedsheep.engine.handlers.effects.EntryPayment.canPay(
                     state, controllerId, entryCost, spellId, cardRegistry, predicateEvaluator)
             ) {
@@ -266,6 +272,7 @@ internal class PermanentSpellResolver(
             return com.wingedsheep.engine.handlers.effects.EntryPayment.ask(
                 state, controllerId, spellId, cardComponent.name, entryCost, predicateEvaluator,
                 EntersOnlyIfPaidSpellContinuation(spellId, controllerId, entryCost),
+                optional = com.wingedsheep.engine.handlers.effects.EntryPayment.clauseOf(cardDef)?.paymentOptional ?: true,
             )
         }
         if (cardDef != null && !spellComponent.castFaceDown) {

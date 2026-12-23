@@ -266,6 +266,8 @@ data class EntitySnapshot(
      * [com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsBlocking].
      */
     val wasBlocking: Boolean = false,
+    /** Attacker-side history independent of whether combat has already ended. */
+    val wasBlockedThisTurn: Boolean = false,
     /**
      * What this permanent was attacking when it left the battlefield — the player, planeswalker or
      * battle its `AttackingComponent` named. The id half of [wasAttacking], and CR 802.2a is why it
@@ -664,6 +666,8 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
         textChanges = TextChanges.of(state, entityId),
         wasAttacking = container?.has<AttackingComponent>() ?: false,
         wasBlocking = container?.has<BlockingComponent>() ?: false,
+        wasBlockedThisTurn = !container?.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()
+            ?.blockedByIds.isNullOrEmpty(),
         enteredOnTurn = com.wingedsheep.engine.handlers.effects.PermanentEntryTracker.enteredOnTurn(state, container),
         // CR 700.9, frozen like the zone-exit snapshot: a cost that sacrifices or exiles the
         // source wipes its counters and attachments before "if it's modified" is read.

@@ -1327,7 +1327,7 @@ class MoveCollectionExecutor(
                 // Who may keep seeing this card once it is in the library. The policy lives in
                 // LibraryRevealUtils.placementAudience — this only names the mover and whether the
                 // move was public.
-                libraryMoverId = context.controllerId,
+                moverId = context.controllerId,
                 libraryMovePublic = revealed || discardRevealed,
                 // The whole collection moves as one event (CR 603.10a look-back).
                 lookBackGrants = lookBack[cardId] ?: com.wingedsheep.engine.event.LookBackGrants()
@@ -1336,7 +1336,7 @@ class MoveCollectionExecutor(
             // Delegate to ZoneTransitionService for full cleanup + entry
             val fromZoneKey = if (fromZone != null) ZoneKey(ownerId, fromZone) else null
             val transitionResult = zones.moveToZone(
-                newState, cardId, chosenZone, entryOptions.copy(libraryMoverId = if (moveType == MoveType.Discard) discarderOf[cardId] ?: destPlayerId else context.controllerId), fromZoneKey
+                newState, cardId, chosenZone, entryOptions.copy(moverId = if (moveType == MoveType.Discard) discarderOf[cardId] ?: destPlayerId else context.controllerId), fromZoneKey
             )
             newState = transitionResult.state
             events.addAll(transitionResult.events)

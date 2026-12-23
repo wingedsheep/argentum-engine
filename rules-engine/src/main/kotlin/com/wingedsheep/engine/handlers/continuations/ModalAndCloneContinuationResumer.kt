@@ -33,6 +33,22 @@ class ModalAndCloneContinuationResumer(
 ) : ContinuationResumerModule {
     private val dynamicAmountEvaluator = services.dynamicAmountEvaluator
 
+    private fun resumeLandEntryPayment(
+        state: GameState,
+        continuation: LandEntryPaymentContinuation,
+        response: DecisionResponse,
+        checkForMore: CheckForMore,
+    ): ExecutionResult {
+        val action = continuation.action
+        val settled = com.wingedsheep.engine.handlers.effects.EntryPayment.settle(
+            state, response, action.playerId, action.cardId, continuation.cost, services.costPaymentService
+        ) ?: return ExecutionResult.error(state, "Unexpected response to land entry payment")
+        val result = services.playLandHandler.afterEntryPayment(settled.state, action, settled.paid)
+        val events = settled.events + result.events
+        if (result.outcome !is Outcome.Done) return result.copy(events = events)
+        return checkForMore(result.state, events)
+    }
+
     override fun resumers(): List<ContinuationResumer<*>> = listOf(
         resumer(ModalContinuation::class, ::resumeModal),
         resumer(ModalTargetContinuation::class, ::resumeModalTarget),
@@ -40,6 +56,7 @@ class ModalAndCloneContinuationResumer(
         resumer(GrantedEntryCopyOrderContinuation::class, ::resumeGrantedEntryCopyOrder),
         resumer(EffectEntryChoiceContinuation::class, ::resumeEffectEntryChoice),
         resumer(EffectEntryPaymentContinuation::class, ::resumeEffectEntryPayment),
+        resumer(LandEntryPaymentContinuation::class, ::resumeLandEntryPayment),
         resumer(EntersOnlyIfPaidSpellContinuation::class, ::resumeEntersOnlyIfPaidSpell),
         resumer(EffectDiscardDestinationContinuation::class, ::resumeEffectDiscardDestination),
         resumer(EffectDiscardOrderContinuation::class, ::resumeEffectDiscardOrder),

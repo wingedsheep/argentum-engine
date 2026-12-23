@@ -327,6 +327,19 @@ class CardLinterTest : DescribeSpec({
     }
 
     describe("choice slots") {
+        it("binds the opponent that announces the mode but rejects unbound uses in an ordinary modal") {
+            val modes = listOf(
+                Mode.noTarget(Effects.DrawCards(1, EffectTarget.PlayerRef(Player.ChosenOpponent))),
+                Mode.noTarget(Effects.GainLife(1)),
+            )
+            val assigned = Effects.Modal(modes = modes, modeChooser = Player.ChosenOpponent)
+            CardLinter.lint(instant("Opponent chooses", CardScript(spellEffect = assigned))).shouldBeEmpty()
+            val ordinary = Effects.Modal(modes = modes)
+            val errors = CardLinter.lint(instant("Caster chooses", CardScript(spellEffect = ordinary)))
+            errors.single().shouldBeInstanceOf<CardValidationError.UndeclaredChoiceSlotRead>()
+                .message shouldContain "OPPONENT"
+        }
+
         it("binds the promised opponent only inside the gift branch") {
             val ordinary = Mode.noTarget(Effects.GainLife(1))
             val gift = Patterns.Mechanic.giftSpell(GiftKind.CARD, ordinary, ordinary)

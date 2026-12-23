@@ -155,6 +155,8 @@ export interface CastSpellAction {
    * (replicate). Server-stamped on each "Replicate ×N" variant; the client only echoes it back.
    */
   readonly declaredCostTimes?: number
+  /** Portion of declaredCostTimes paid at the second rate, echoed with the cast variant. */
+  readonly declaredSecondCostTimes?: number
   /**
    * Which of the card's costs under `declaredCostSlot` are paid, by printed position — set only for
    * "Kicker [A] and/or [B]" cards, where each variant ("Kicked {G}", "Kicked {1}{U}", both) is its

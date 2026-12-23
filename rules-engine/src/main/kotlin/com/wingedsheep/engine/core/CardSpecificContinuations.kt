@@ -120,6 +120,7 @@ data class DistributeCountersContinuation(
      */
     val removeFromSource: Boolean = true,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
+    val removeAtStep: com.wingedsheep.sdk.core.Step? = null,
 ) : AnswerContinuation
 
 /**

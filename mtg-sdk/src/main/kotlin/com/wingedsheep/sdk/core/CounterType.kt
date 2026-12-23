@@ -91,6 +91,8 @@ value class CounterType(val name: String) {
         /** +2/+2 counter (FEM — Soul Exchange). */
         val PLUS_TWO_PLUS_TWO = CounterType("PLUS_TWO_PLUS_TWO")
 
+        /** -2/-1 counter (ALL — Contagion). */
+        val MINUS_TWO_MINUS_ONE = CounterType("MINUS_TWO_MINUS_ONE")
         /** -2/-2 counter (FEM — Ebon Praetor). */
         val MINUS_TWO_MINUS_TWO = CounterType("MINUS_TWO_MINUS_TWO")
         val LOYALTY = CounterType("LOYALTY")
@@ -1080,6 +1082,10 @@ value class CounterType(val name: String) {
          */
         val FILIBUSTER = CounterType("FILIBUSTER")
 
+        /** Alliances tallies for Diseased Vermin and Rogue Skycaptain. */
+        val INFECTION = CounterType("INFECTION")
+        val WAGE = CounterType("WAGE")
+
         /**
          * Eyeball counter (DKA — Jar of Eyeballs). Passive tally with no inherent rule: the artifact's
          * own "whenever a creature you control dies" trigger adds two, and removing all of them is the
@@ -1100,6 +1106,7 @@ value class CounterType(val name: String) {
             MINUS_ZERO_MINUS_TWO,
             PLUS_ONE_PLUS_TWO,
             PLUS_TWO_PLUS_TWO,
+            MINUS_TWO_MINUS_ONE,
             MINUS_TWO_MINUS_TWO,
             LOYALTY,
             DEFENSE,
@@ -1272,6 +1279,8 @@ value class CounterType(val name: String) {
             BLAZE,
             EON,
             FILIBUSTER,
+            INFECTION,
+            WAGE,
             EYEBALL,
             BRIBERY,
         )

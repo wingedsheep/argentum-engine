@@ -1133,6 +1133,9 @@ data class DamageSourceLki(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val sourceCardTypes: Set<com.wingedsheep.sdk.core.CardType> = emptySet(),
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val sourceColors: Set<String> = emptySet(),
     /** The source's name when it dealt the damage; null for a nameless (face-down) source. */
     val sourceName: String? = null,
     /**
@@ -1180,6 +1183,7 @@ data class DamageSourceLki(
     private fun matchesCard(predicate: com.wingedsheep.sdk.scripting.predicates.CardPredicate): Boolean = when (predicate) {
         com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsCreature -> sourceWasCreature
         com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsLegendary -> sourceWasLegendary
+        is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasColor -> predicate.color.name in sourceColors
         com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsInstant ->
             com.wingedsheep.sdk.core.CardType.INSTANT in sourceCardTypes
         com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsSorcery ->

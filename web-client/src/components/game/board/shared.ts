@@ -956,11 +956,14 @@ export const PASSIVE_COUNTER_TYPES: readonly CounterType[] = [
   // Azor's Elocutors: one each upkeep, five wins the game; damage to its controller removes one.
   CounterType.FILIBUSTER,
   // Jar of Eyeballs: two per creature you control that dies; remove all to look at that many cards.
+  CounterType.INFECTION,
+  CounterType.WAGE,
   CounterType.EYEBALL,
   // Gwafa Hazid's bribe: a creature with one can't attack or block while Gwafa is in play.
   CounterType.BRIBERY,
   CounterType.PLUS_ONE_PLUS_TWO,
   CounterType.PLUS_TWO_PLUS_TWO,
+  CounterType.MINUS_TWO_MINUS_ONE,
   CounterType.MINUS_TWO_MINUS_TWO,
 ]
 

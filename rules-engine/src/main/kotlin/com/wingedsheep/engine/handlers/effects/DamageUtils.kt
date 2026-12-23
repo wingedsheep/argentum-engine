@@ -1353,14 +1353,14 @@ object DamageUtils {
             sourceWasCreature = sourceSnapshot.typeLine?.isCreature == true,
             sourceWasLegendary = sourceSnapshot.typeLine?.isLegendary == true,
             sourceCardTypes = sourceSnapshot.typeLine?.cardTypes.orEmpty(),
+            sourceColors = sourceSnapshot.colors.orEmpty(),
             sourceName = sourceSnapshot.name.takeUnless { sourceSnapshot.wasFaceDown },
             amount = amount,
             // The departed source's object as it dealt the damage, never its new one (CR 400.7).
             sourceObject = sourceSnapshot.objectRef,
         )
         val projected = state.projectedState
-        val controllerId = projected.getController(sourceId)
-            ?: state.getEntity(sourceId)?.get<ControllerComponent>()?.playerId
+        val controllerId = damageSourceController(state, projected, sourceId)
             ?: state.getEntity(sourceId)?.get<CardComponent>()?.ownerId
             ?: return null
         val subtypes = projected.getSubtypes(sourceId)
@@ -1376,6 +1376,7 @@ object DamageUtils {
                 (sourceId !in state.getBattlefield() &&
                     state.getEntity(sourceId)?.get<CardComponent>()?.typeLine?.isLegendary == true),
             // A resolving spell has no projection entry; its types are the card's own.
+            sourceColors = projected.colorsOf(sourceId),
             sourceCardTypes = projected.getTypes(sourceId)
                 .mapNotNull { type -> CardType.entries.firstOrNull { it.name == type } }
                 .toSet()

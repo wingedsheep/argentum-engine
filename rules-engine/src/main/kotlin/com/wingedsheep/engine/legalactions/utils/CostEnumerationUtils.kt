@@ -195,7 +195,8 @@ class CostEnumerationUtils(
         if (!atom.untaps) return findAbilityTapTargets(state, playerId, atom.filter, excludeEntityId)
         val predicateContext = PredicateContext(controllerId = playerId)
         val projected = state.projectedState
-        return projected.getBattlefieldControlledBy(playerId).filter { entityId ->
+        val pool = if (atom.opponentControlled) state.getBattlefield() else projected.getBattlefieldControlledBy(playerId)
+        return pool.filter { entityId ->
             if (entityId == excludeEntityId) return@filter false
             val container = state.getEntity(entityId) ?: return@filter false
             container.get<CardComponent>() ?: return@filter false
@@ -664,11 +665,6 @@ class CostEnumerationUtils(
             ?: return false
         val attachedEntity = state.getEntity(attachedId) ?: return false
         if (attachedEntity.has<TappedComponent>()) return false
-        // Read creature-ness / haste from projected state so a Vehicle or animated permanent
-        // currently being a creature is gated.
-        if (state.projectedState.isCreature(attachedId) &&
-            SummoningSicknessRules.blocksTapOrUntapCost(attachedId, attachedEntity, state.projectedState)
-        ) return false
         return true
     }
 

@@ -99,9 +99,11 @@ class CastModalContinuationResumer(
         }
         val recipient = (response as? OptionChosenResponse)?.optionIndex
             ?.let { continuation.opponents.getOrNull(it) }
-            ?: return ExecutionResult.error(state, "Invalid gift recipient")
+            ?: return ExecutionResult.error(state, "Invalid opponent")
         return finishCast(checkForMore) {
-            castSpellHandler.execute(casting, action.copy(giftRecipient = recipient))
+            val bound = if (continuation.choosingMode) action.copy(modeChooserId = recipient)
+                else action.copy(giftRecipient = recipient)
+            castSpellHandler.execute(casting, bound)
         }
     }
 
@@ -171,6 +173,9 @@ class CastModalContinuationResumer(
         checkForMore: CheckForMore
     ): ExecutionResult {
         if (response is CancelDecisionResponse) {
+            if (continuation.baseCastAction.modeChooserId != null) {
+                return ExecutionResult.error(state, "The opponent must choose a mode")
+            }
             // Pause happened before any cost was paid — safe to bail without mutations.
             return finishCast(checkForMore) { ExecutionResult.success(state.withPriority(continuation.casterId)) }
         }
@@ -226,7 +231,7 @@ class CastModalContinuationResumer(
         // All modes picked — transition to target selection (skipping modes with no
         // target requirements) or finalize directly.
         return finishCast(checkForMore) { castSpellHandler.presentCastModalTargetDecision(
-            state = state,
+            state = state.withPriority(continuation.casterId),
             cardId = continuation.cardId,
             casterId = continuation.casterId,
             cardName = cardName,
@@ -263,7 +268,7 @@ class CastModalContinuationResumer(
         val cardName = state.getEntity(continuation.cardId)?.get<CardComponent>()?.name ?: "modal spell"
 
         return finishCast(checkForMore) { castSpellHandler.presentCastModalTargetDecision(
-            state = state,
+            state = state.withPriority(continuation.casterId),
             cardId = continuation.cardId,
             casterId = continuation.casterId,
             cardName = cardName,

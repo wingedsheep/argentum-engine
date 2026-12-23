@@ -2695,7 +2695,7 @@ data class DamageReceivedSourcesThisTurnComponent(
     val combatSources: Set<com.wingedsheep.engine.state.components.battlefield.DamageSourceLki> = emptySet(),
     val noncombatSources: Set<com.wingedsheep.engine.state.components.battlefield.DamageSourceLki> = emptySet(),
 ) : Component {
-    /** Record a hit; a source already on record with the same snapshot is not added twice. */
+    /** Keep each noncombat source once in order of its latest hit, for "the last ... that dealt damage". */
     fun adding(
         source: com.wingedsheep.engine.state.components.battlefield.DamageSourceLki,
         isCombatDamage: Boolean,
@@ -2703,7 +2703,7 @@ data class DamageReceivedSourcesThisTurnComponent(
         val key = source.copy(amount = 0)
         return when {
             isCombatDamage -> if (key in combatSources) this else copy(combatSources = combatSources + key)
-            else -> if (key in noncombatSources) this else copy(noncombatSources = noncombatSources + key)
+            else -> copy(noncombatSources = (noncombatSources - key) + key)
         }
     }
 

@@ -1,4 +1,5 @@
 package com.wingedsheep.engine.handlers.effects
+import com.wingedsheep.engine.state.components.player.DamageReceivedSourcesThisTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureOf
 import com.wingedsheep.engine.state.components.battlefield.currentIn
 import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
@@ -162,6 +163,10 @@ object TargetResolutionUtils {
         // Inside a damage replacement ControllerOfDamageSource is resolved by the damage pipeline
         // from the damage in flight; inside a damage trigger it is the source's controller.
         EffectTarget.ControllerOfDamageSource -> state?.let { damageSourceController(context, it) }
+        is EffectTarget.LastDamageSourceController -> state?.getEntity(context.controllerId)
+            ?.get<DamageReceivedSourcesThisTurnComponent>()?.noncombatSources
+            ?.lastOrNull { it.matches(target.filter, context.controllerId, state) }
+            ?.sourceControllerId?.takeIf { it in state.activePlayers }
         is EffectTarget.GroupRef,
         is EffectTarget.FilteredTarget,
         EffectTarget.EachDamagedBySourceThisGame -> null
@@ -768,7 +773,8 @@ object TargetResolutionUtils {
         // last-known controller → owner, so this delegates rather than duplicating that ladder.
         // "That creature's controller" in a damage trigger delegates the same way.
         if (effectTarget is EffectTarget.ControllerOfTriggeringEntity ||
-            effectTarget is EffectTarget.ControllerOfDamageSource) {
+            effectTarget is EffectTarget.ControllerOfDamageSource ||
+            effectTarget is EffectTarget.LastDamageSourceController) {
             return resolveTarget(effectTarget, context, state)
         }
 

@@ -375,6 +375,7 @@ val engineSerializersModule = SerializersModule {
         subclass(GrantedEntryCopyOrderContinuation::class)
         subclass(EffectEntryChoiceContinuation::class)
         subclass(EffectEntryPaymentContinuation::class)
+        subclass(LandEntryPaymentContinuation::class)
         subclass(EntersOnlyIfPaidSpellContinuation::class)
         subclass(EffectDiscardDestinationContinuation::class)
         subclass(EffectDiscardOrderContinuation::class)

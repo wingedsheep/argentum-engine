@@ -207,6 +207,7 @@ fun ChoiceValue.EntityChoice.currentIn(state: GameState): EntityId? {
 /** A spell copy inherits the original promise. Permanents carry the choice in their cast slots. */
 fun ComponentContainer.chosenOpponent(): EntityId? =
     get<SpellOnStackComponent>()?.giftRecipient
+        ?: get<SpellOnStackComponent>()?.modeChooserId
         ?: (get<CastChoicesComponent>()?.chosen?.get(ChoiceSlot.OPPONENT) as? ChoiceValue.EntityChoice)?.entityId
 
 /** The player (any player) recorded as this object entered ([ChoiceSlot.PLAYER]), or null. */

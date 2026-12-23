@@ -371,6 +371,9 @@ enum class ChoiceSlot {
      */
     ADDITIONAL_COST_PAID,
 
+    /** Repetitions of the second of two repeatable mana costs, included in ADDITIONAL_COST_PAID. */
+    SECOND_ADDITIONAL_COST_PAID,
+
     /**
      * Whether the spell's **buyback** cost was paid when cast (CR 702.27a — "You may pay an
      * additional [cost] as you cast this spell" and "If the buyback cost was paid, put this spell

@@ -97,6 +97,8 @@ class StackResolver(
         wasWaterbendPaid: Boolean = false,
         additionalEntryCounters: List<com.wingedsheep.engine.state.components.stack.AdditionalEntryCounters> = emptyList(),
         giftRecipient: EntityId? = null,
+        /** The opponent who chose the mode, recorded by the casting continuation. */
+        modeChooserId: EntityId? = null,
         wasWarped: Boolean = false,
         wasDashed: Boolean = false,
         wasBlitzed: Boolean = false,
@@ -164,6 +166,7 @@ class StackResolver(
             wasWaterbendPaid = wasWaterbendPaid,
             additionalEntryCounters = additionalEntryCounters,
             giftRecipient = giftRecipient,
+            modeChooserId = modeChooserId,
             wasWarped = wasWarped,
             wasDashed = wasDashed,
             wasBlitzed = wasBlitzed,

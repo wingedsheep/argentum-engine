@@ -19,6 +19,12 @@ import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.DistributeCountersAmongTargetsEffect
+import com.wingedsheep.engine.event.DelayedTriggeredAbility
+import com.wingedsheep.engine.handlers.CapturedObjectBinding
+import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
+import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlin.reflect.KClass
 
 /**
@@ -97,6 +103,7 @@ class DistributeCountersAmongTargetsExecutor(
             controllerId = context.controllerId,
             counterType = effect.counterType,
             removeFromSource = false,
+            removeAtStep = effect.removeAtStep,
             objectReferences = context.objectReferences
         )
         return EffectResult.from(state.suspendForDecision(decision, continuation, eventType = "DISTRIBUTE"))
@@ -134,6 +141,41 @@ class DistributeCountersAmongTargetsExecutor(
             events.add(CountersAddedEvent(targetId, counterType, modifiedCount, entityName, firstThisTurn, firstOfTypeThisTurn = firstOfTypeThisTurn, placedBy = context.controllerId))
         }
 
-        return EffectResult.success(currentState, events)
+        val scheduled = scheduleCounterRemoval(
+            currentState, effect.removeAtStep, context.sourceId ?: context.controllerId, context.controllerId, events
+        )
+        return EffectResult.success(scheduled, events)
     }
+}
+
+/**
+ * One trigger for the whole distribution. Use the accepted placements, after prevention or
+ * doubling, and bind each battlefield object so a creature that left and returned is untouched.
+ * Shared by announced divisions and the decision path for controllers that submit no split.
+ */
+internal fun scheduleCounterRemoval(
+    state: GameState,
+    step: Step?,
+    source: EntityId,
+    controller: EntityId,
+    events: List<GameEvent>
+): GameState {
+    if (step == null) return state
+    val placements = events.filterIsInstance<CountersAddedEvent>().filter { it.amount > 0 }
+    if (placements.isEmpty()) return state
+    val (id, next) = state.newRoutingId()
+    val removal = placements.map {
+        Effects.RemoveCounters(it.counterType, it.amount, EffectTarget.SpecificEntity(it.entityId))
+    }
+    return next.addDelayedTrigger(DelayedTriggeredAbility(
+        id = id,
+        effect = Effects.Composite(removal),
+        fireAtStep = step,
+        sourceId = source,
+        sourceName = state.getEntity(source)?.get<CardComponent>()?.name ?: "Effect",
+        controllerId = controller,
+        objectReferences = ObjectReferenceEnvironment(
+            bound = placements.map { CapturedObjectBinding(it.entityId, state.objectRef(it.entityId)) }
+        )
+    ))
 }

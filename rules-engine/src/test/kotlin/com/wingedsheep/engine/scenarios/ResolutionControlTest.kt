@@ -352,11 +352,11 @@ class ResolutionControlTest : FunSpec({
         val shuffled = d.services.zones.moveToZone(d.state, hidden, Zone.LIBRARY,
             com.wingedsheep.engine.handlers.effects.ZoneEntryOptions(
                 libraryPlacement = com.wingedsheep.engine.handlers.effects.LibraryPlacement.Shuffled,
-                libraryMoverId = victim))
+                moverId = victim))
         val placed = d.services.zones.moveToZone(shuffled.state, known, Zone.LIBRARY,
             com.wingedsheep.engine.handlers.effects.ZoneEntryOptions(
                 libraryPlacement = com.wingedsheep.engine.handlers.effects.LibraryPlacement.Top,
-                libraryMoverId = victim))
+                moverId = victim))
         d.replaceState(placed.state)
         d.submitYesNo(victim, false); d.submitYesNo(victim, false)
         val v = visibility(d)
