@@ -320,6 +320,22 @@ object SetArchetypes {
                     "Attack with Zebra Unicorn to gain life, then untap it with Alarum to block. Bring in larger green creatures as the ground fills up."),
             )
         ),
+        "ICE" to SetSynergies(
+            setCode = "ICE",
+            setName = "Ice Age",
+            archetypes = listOf(
+                Archetype("Kjeldoran Skies", listOf(Color.WHITE, Color.BLUE),
+                    "Hold the ground with Shield Bearer and Glacial Wall. Give your largest attacker flying with Wings of Aesthir."),
+                Archetype("Removal and Evasion", listOf(Color.BLUE, Color.BLACK),
+                    "Attack with Abyssal Specter while Dark Banishing and Essence Vortex clear blockers."),
+                Archetype("Direct Damage", listOf(Color.BLACK, Color.RED),
+                    "Trade life for a clear battlefield with Fire Covenant. Finish the game with Soul Burn or Lava Burst."),
+                Archetype("Big Creatures", listOf(Color.RED, Color.GREEN),
+                    "Use Fyndhorn Elves to get ahead on mana. Keep Giant Trap Door Spider ready to catch an attacker while your Wurms attack."),
+                Archetype("Bands and Reinforcements", listOf(Color.GREEN, Color.WHITE),
+                    "Block in groups with Kjeldoran Warrior and Woolly Spider. Return the best creature from either graveyard with Hymn of Rebirth."),
+            )
+        ),
         "FUT" to SetSynergies(
             setCode = "FUT",
             setName = "Future Sight",

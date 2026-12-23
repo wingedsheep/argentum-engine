@@ -2,6 +2,7 @@ package com.wingedsheep.ai.audit
 
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.effects.TapUntapCollectionEffect
+import com.wingedsheep.sdk.scripting.effects.AnyPlayerMayPayEffect
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
 import com.wingedsheep.sdk.scripting.effects.ChooseActionEffect
 import com.wingedsheep.sdk.scripting.effects.PerformPhasingEffect
@@ -1174,6 +1175,7 @@ object AiReadingAudit {
         IntentTag.LIFEGAIN -> "life gain"
         IntentTag.TAPPER -> "taps things"
         IntentTag.CAST_BAN -> "stops opponents casting spells"
+        IntentTag.UPKEEP_TAX -> "adds a cost to keep a permanent during upkeep"
         IntentTag.SPELL_TAX -> "makes opponents' spells cost more"
         IntentTag.OWN_SPELL_TAX -> "makes its controller's own spells cost more, or forbids them (a drawback)"
         IntentTag.FORCED_ATTACK -> "makes an opponent's creatures attack"
@@ -1563,6 +1565,10 @@ object AiReadingAudit {
         // simulation's call when the trigger resolves. A suffer that needs no intent of its own (life
         // loss, damage to a player) needs none behind an "unless" either, whoever pays. An opponent's
         // mana tax on *our* payoff (Rhystic Study's draw) is read by CardIntentAnalyzer as that payoff.
+        // Icy Prison opens the upkeep payment to the table. Only the source is at stake.
+        if (leaf is AnyPlayerMayPayEffect && leaf.consequence == null && leaf.storePayerAs == null &&
+            leaf.consequenceIfNonePaid?.let(::harmsOnlyItsSource) == true
+        ) return true
         if (leaf is PayOrSufferEffect) {
             val paidByController = leaf.player == EffectTarget.Controller || leaf.player == EffectTarget.PlayerRef(Player.You)
             // Scry/surveil needsNoIntent only because CardIntentAnalyzer reads them, and nothing reads inside a suffer.

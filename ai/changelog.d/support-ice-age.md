@@ -1,0 +1,1 @@
+- The AI drafts Ice Age, recognizes upkeep taxes and stored mana, and times land animation and temporary landwalk for combat.

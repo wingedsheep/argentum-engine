@@ -1,0 +1,180 @@
+{
+  "Binding Grasp": [
+    "removal",
+    "creature-removal"
+  ],
+  "Centaur Archer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dark Banishing": [
+    "removal",
+    "creature-removal"
+  ],
+  "Essence Flare": [
+    "removal",
+    "creature-removal"
+  ],
+  "Essence Vortex": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fiery Justice": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fire Covenant": [
+    "removal",
+    "creature-removal"
+  ],
+  "Flare": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Freyalise Supplicant": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Fumarole": [
+    "removal",
+    "creature-removal"
+  ],
+  "Gangrenous Zombies": [
+    "removal",
+    "creature-removal"
+  ],
+  "Giant Trap Door Spider": [
+    "removal",
+    "creature-removal"
+  ],
+  "Hecatomb": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Hurricane": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ice Floe": [
+    "removal",
+    "creature-removal"
+  ],
+  "Icy Prison": [
+    "removal",
+    "creature-removal"
+  ],
+  "Incinerate": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Jokulhaups": [
+    "removal",
+    "creature-removal"
+  ],
+  "Karplusan Yeti": [
+    "removal",
+    "creature-removal"
+  ],
+  "Lava Burst": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Merieke Ri Berit": [
+    "removal",
+    "creature-removal"
+  ],
+  "Meteor Shower": [
+    "removal",
+    "creature-removal"
+  ],
+  "Minion of Leshrac": [
+    "removal",
+    "creature-removal"
+  ],
+  "Minion of Tevesh Szat": [
+    "removal",
+    "creature-removal"
+  ],
+  "Musician": [
+    "removal",
+    "creature-removal"
+  ],
+  "Orcish Cannoneers": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Pit Trap": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pyroclasm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Ray of Command": [
+    "removal",
+    "creature-removal"
+  ],
+  "Skeleton Ship": [
+    "removal",
+    "creature-removal"
+  ],
+  "Skull Catapult": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Soul Burn": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Stormbind": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Swords to Plowshares": [
+    "removal",
+    "creature-removal"
+  ],
+  "Time Bomb": [
+    "removal",
+    "creature-removal"
+  ],
+  "Touch of Death": [
+    "removal",
+    "creature-removal"
+  ],
+  "Venomous Breath": [
+    "removal",
+    "creature-removal"
+  ],
+  "Vertigo": [
+    "removal",
+    "creature-removal"
+  ],
+  "Withering Wisps": [
+    "removal",
+    "creature-removal"
+  ],
+  "Word of Blasting": [
+    "removal",
+    "creature-removal"
+  ],
+  "Word of Undoing": [
+    "removal",
+    "creature-removal"
+  ],
+  "Zuran Spellcaster": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ]
+}

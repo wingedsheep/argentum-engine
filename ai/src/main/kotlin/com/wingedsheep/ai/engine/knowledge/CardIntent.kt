@@ -526,6 +526,9 @@ enum class IntentTag {
      */
     SPELL_TAX,
 
+    /** Gives a permanent a recurring payment to stay in play, such as cumulative upkeep. */
+    UPKEEP_TAX,
+
     /**
      * Makes its controller's own spells cost more — Geist-Fueled Scarecrow's "creature spells you
      * cast cost {1} more", the Invasion Leeches' "white spells you cast cost {W} more", Derelor's
