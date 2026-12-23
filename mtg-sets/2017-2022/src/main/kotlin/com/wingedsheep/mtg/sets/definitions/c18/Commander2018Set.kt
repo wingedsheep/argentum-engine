@@ -12,6 +12,10 @@ object Commander2018Set : MtgSet {
     override val sealedSupported = false
     override val incomplete = true
     override val cards: List<CardDefinition> by lazy { CardDiscovery.findIn(CARDS_PACKAGE) }
+    override val basicLands: List<CardDefinition> by lazy {
+        CardDiscovery.findBasicLandsIn(CARDS_PACKAGE, code)
+    }
+
     override val printings: List<Printing> by lazy { CardDiscovery.findPrintingsIn(CARDS_PACKAGE) }
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.c18.cards"
 }
