@@ -171,6 +171,10 @@ classes at ~100 ms each, i.e. setup rather than testing.
 - **`-PquickTestJvm=true`** (passed by `scripts/test-class`) runs the test JVM with C1 only and the
   serial collector. Loading the corpus costs a test JVM ~35-40 s of CPU, half of it C2 compiling code
   that a single test class never runs again; this brings it to ~18-25 s.
+- **`-PkotlinBackendThreads=N`** generates bytecode on N threads; code generation is about half of
+  compile time and single-threaded by default. CI passes its core count, local builds leave it off.
+- **`-PaiTests=fast|simulation`** splits `:ai:test` over two CI runners. The list of heavy classes is in
+  `ai/build.gradle.kts`.
 - *Tried and dropped:* making the card DSL builders `inline`. It removes 42 % of the loaded classes but
   only ~10-15 % of the load CPU, and any edit to a builder body would recompile the whole corpus.
 

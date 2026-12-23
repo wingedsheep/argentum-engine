@@ -30,6 +30,11 @@ val kotlinCompileThrottle =
 
 tasks.withType<KotlinCompile>().configureEach {
     usesService(kotlinCompileThrottle)
+    // Code generation is about half of compile time and single-threaded by default. CI sets this to the
+    // runner's core count (ci.yml); locally it stays off so one build doesn't take the whole machine.
+    (project.findProperty("kotlinBackendThreads") as String?)?.let {
+        compilerOptions.freeCompilerArgs.add("-Xbackend-threads=$it")
+    }
 }
 
 tasks.withType<Test>().configureEach {
