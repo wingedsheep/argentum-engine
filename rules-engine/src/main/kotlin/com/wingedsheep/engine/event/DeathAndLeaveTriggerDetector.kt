@@ -11,6 +11,7 @@ import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityId
 import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.TriggerBinding
@@ -295,55 +296,67 @@ class DeathAndLeaveTriggerDetector(
     }
 
     /**
-     * Detect ATTACHED zone-change triggers on auras that went to graveyard with their creature.
-     * When an aura goes to graveyard because its enchanted creature died/left, the ZoneChangeEvent
-     * for the aura carries [ZoneChangeEvent.lastKnown?.attachedTo] = the creature's ID.
-     * We look up the aura's card definition for ATTACHED-bound ZoneChangeEvent triggers.
+     * The departure, in this batch, of the host the attachment [event] took off the battlefield was
+     * attached to — before the attachment or alongside it, whichever event comes first. A host that
+     * came back and left again is a new object (CR 400.7), not that host.
+     */
+    fun hostDeparture(
+        event: ZoneChangeEvent,
+        battlefieldDepartures: Map<EntityId, ZoneChangeEvent>,
+    ): ZoneChangeEvent? {
+        val attachment = event.lastKnown ?: return null
+        val departure = battlefieldDepartures[attachment.attachedTo ?: return null] ?: return null
+        val sameObject = attachment.attachedToRef == null || departure.oldObject == null ||
+            attachment.attachedToRef == departure.oldObject
+        return departure.takeIf { sameObject }
+    }
+
+    /**
+     * Detect ATTACHED zone-change triggers on attachments that left the battlefield with their host
+     * or after it: "when enchanted creature dies", "when enchanted permanent leaves the battlefield".
      *
-     * Handles both "enchanted creature dies" and "enchanted permanent leaves the battlefield".
+     * The attachment's own [ZoneChangeEvent] carries the host it was on. The host's departure is read
+     * from this batch ([battlefieldDepartures]) or, when the host left in an earlier one, from the
+     * snapshot the attachment kept of it ([EntitySnapshot.attachedHost][com.wingedsheep.engine.state.components.stack.EntitySnapshot.attachedHost]).
+     * Neither depends on where the host is now: a token has ceased to exist (CR 704.5d) and a card
+     * may have moved on. A host that never left triggers nothing.
      */
     fun detectDeadAuraAttachmentTriggers(
         state: GameState,
         statics: BattlefieldStaticsIndex,
         event: ZoneChangeEvent,
-        triggers: MutableList<PendingTrigger>
+        triggers: MutableList<PendingTrigger>,
+        battlefieldDepartures: Map<EntityId, ZoneChangeEvent> = emptyMap(),
     ) {
-        val attachedEntityId = event.lastKnown?.attachedTo ?: return
+        if (event.lastKnown?.attachedTo == null) return
+        val hostDeparture = hostDeparture(event, battlefieldDepartures)
+        val departedHost = event.lastKnown.attachedHost
+        val hostWentTo = hostDeparture?.toZone ?: departedHost?.leftTo ?: return
 
         val auraEntityId = event.entityId
         val info = resolveDyingEntity(state, event) ?: return
         val abilities = abilityResolver.getDepartedTriggeredAbilities(event, info.cardDefinitionId, state, statics)
         val controllerId = event.lastKnown.controllerId ?: event.ownerId
-        // The player tied to "enchanted creature dies" is the host's last-known controller (CR
-        // 608.2h) — the same player an Equipment's dies trigger reads off the host's own zone
-        // change — so Player.TriggeringPlayer / TargetChooser.TriggeringPlayer name a player, not
-        // the dead creature. When the host's snapshot is missing (it left alongside the Aura) this
-        // falls back to the host's owner — an approximation that is wrong only for a stolen host.
-        val hostControllerId = event.lastKnown.attachedHost?.controllerId
-            ?: state.getEntity(attachedEntityId)?.get<CardComponent>()?.ownerId
+        // The triggering player is the host's last-known controller (CR 608.2h), as for an
+        // Equipment's dies trigger.
+        val triggerContext = hostDeparture?.let(TriggerContext::fromEvent)
+            ?: departedHost?.let(TriggerContext::ofDepartedPermanent) ?: return
 
         for (ability in abilities) {
             if (ability.binding != TriggerBinding.ATTACHED) continue
             val trigger = ability.trigger
             if (trigger !is EventPattern.ZoneChangeEvent) continue
             if (trigger.from != null && trigger.from != Zone.BATTLEFIELD) continue
-            val toZone = trigger.to
-            if (toZone != null) {
-                // "Dies" / "is put into exile" trigger: verify the permanent actually went to that
-                // zone (a dies trigger doesn't fire when it was exiled or bounced, and vice versa).
-                val inTargetZone = state.turnOrder.any { attachedEntityId in state.getZone(it, toZone) }
-                if (!inTargetZone) continue
-            }
+            // "Dies" / "is put into exile": a dies trigger doesn't fire for a host that was exiled
+            // or bounced, and vice versa.
+            if ((trigger.to != null && trigger.to != hostWentTo) || trigger.excludeTo == hostWentTo) continue
             triggers.add(
                 PendingTrigger(
                     ability = ability,
                     sourceId = auraEntityId,
                     sourceName = info.name,
                     controllerId = controllerId,
-                    triggerContext = TriggerContext(
-                        triggeringEntityId = attachedEntityId,
-                        triggeringPlayerId = hostControllerId,
-                    )
+                    triggerContext = triggerContext,
                 )
             )
         }

@@ -483,6 +483,7 @@ class ZoneTransitionService(
         // permanent ("Destroy target creature. Its controller creates two Map tokens.").
         val lastKnownSnapshot = if (leavingBattlefield) {
             captureLastKnown(state, entityId, container, cardComponent, oldObject, controllerId, options)
+                .copy(leftTo = actualDestZone)
         } else null
         val lastKnownTypeLine = lastKnownSnapshot?.typeLine
         val lastKnownCounters = lastKnownSnapshot?.counters.orEmpty()

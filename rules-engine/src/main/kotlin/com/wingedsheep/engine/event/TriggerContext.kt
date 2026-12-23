@@ -729,9 +729,7 @@ data class TriggerContext(
         private fun fromZoneChangeEvent(
             event: ZoneChangeEvent,
         ): TriggerContext {
-            return TriggerContext(
-                triggeringEntityId = event.entityId,
-                triggeringLastKnownSnapshot = event.lastKnown,
+            return fromSnapshot(event.entityId, event.lastKnown).copy(
                 triggeringOrigin = if (event.toZone == Zone.BATTLEFIELD) event.newObject else event.oldObject,
                 triggeringObject = if (event.toZone in setOf(Zone.BATTLEFIELD, Zone.GRAVEYARD, Zone.EXILE, Zone.STACK, Zone.COMMAND)) event.newObject else event.oldObject,
                 triggeringBattlefieldTimestamp = event.lastKnown?.battlefieldEntryTimestamp
@@ -746,27 +744,48 @@ data class TriggerContext(
                 // An entry instead asks who put the object there. That player need not own or
                 // control the permanent (for example, returning another player's exiled card).
                 triggeringPlayerId = event.putOntoBattlefieldBy ?: event.lastKnown?.controllerId ?: event.ownerId,
-                counterCount = event.lastKnown?.plusOnePlusOneCounters?.takeIf { it > 0 },
-                totalCounterCount = event.lastKnown?.totalCounters?.takeIf { it > 0 },
-                minusOneMinusOneCounterCount = event.lastKnown?.minusOneMinusOneCounters?.takeIf { it > 0 },
                 xValue = event.xValue,
-                lastKnownPower = event.lastKnown?.power,
-                lastKnownToughness = event.lastKnown?.toughness,
-                lastKnownSubtypes = event.lastKnown?.subtypes?.takeIf { it.isNotEmpty() },
-                lastKnownCardTypes = event.lastKnown?.typeLine?.cardTypes
-                    ?.mapTo(mutableSetOf()) { it.name }?.takeIf { it.isNotEmpty() },
-                lastKnownSupertypes = event.lastKnown?.typeLine?.supertypes
-                    ?.mapTo(mutableSetOf()) { it.name }?.takeIf { it.isNotEmpty() },
-                lastKnownCounters = event.lastKnown?.counters?.takeIf { it.isNotEmpty() },
-                lastKnownDamageDealtByPlayers =
-                    event.lastKnown?.damageDealtByPlayers?.takeIf { it.isNotEmpty() },
-                lastKnownDamageSources = event.lastKnown?.damageSources?.takeIf { it.isNotEmpty() },
-                lastKnownBlockingOrBlockedByIds =
-                    event.lastKnown?.blockingOrBlockedByIds?.takeIf { it.isNotEmpty() },
-                lastKnownAttachmentIds = event.lastKnown?.attachmentIds?.takeIf { it.isNotEmpty() },
-                lastKnownChosenCreature = event.lastKnown?.chosenCreature,
             )
         }
+
+        /**
+         * A departed permanent as the triggering object, read from its last-known snapshot alone:
+         * "enchanted creature" for an Aura that followed its host in a later batch, when the host's
+         * own zone-change event is no longer at hand. Its "that player" is its last controller.
+         */
+        fun ofDepartedPermanent(snapshot: com.wingedsheep.engine.state.components.stack.EntitySnapshot): TriggerContext =
+            fromSnapshot(snapshot.entityId, snapshot).copy(
+                triggeringOrigin = snapshot.objectRef,
+                triggeringBattlefieldTimestamp = snapshot.battlefieldEntryTimestamp,
+                triggeringPlayerId = snapshot.controllerId ?: snapshot.ownerId,
+            )
+
+        /** The last-known facts of a triggering object, shared by every departure-shaped context. */
+        private fun fromSnapshot(
+            entityId: EntityId,
+            lastKnown: com.wingedsheep.engine.state.components.stack.EntitySnapshot?,
+        ): TriggerContext = TriggerContext(
+            triggeringEntityId = entityId,
+            triggeringLastKnownSnapshot = lastKnown,
+            counterCount = lastKnown?.plusOnePlusOneCounters?.takeIf { it > 0 },
+            totalCounterCount = lastKnown?.totalCounters?.takeIf { it > 0 },
+            minusOneMinusOneCounterCount = lastKnown?.minusOneMinusOneCounters?.takeIf { it > 0 },
+            lastKnownPower = lastKnown?.power,
+            lastKnownToughness = lastKnown?.toughness,
+            lastKnownSubtypes = lastKnown?.subtypes?.takeIf { it.isNotEmpty() },
+            lastKnownCardTypes = lastKnown?.typeLine?.cardTypes
+                ?.mapTo(mutableSetOf()) { it.name }?.takeIf { it.isNotEmpty() },
+            lastKnownSupertypes = lastKnown?.typeLine?.supertypes
+                ?.mapTo(mutableSetOf()) { it.name }?.takeIf { it.isNotEmpty() },
+            lastKnownCounters = lastKnown?.counters?.takeIf { it.isNotEmpty() },
+            lastKnownDamageDealtByPlayers =
+                lastKnown?.damageDealtByPlayers?.takeIf { it.isNotEmpty() },
+            lastKnownDamageSources = lastKnown?.damageSources?.takeIf { it.isNotEmpty() },
+            lastKnownBlockingOrBlockedByIds =
+                lastKnown?.blockingOrBlockedByIds?.takeIf { it.isNotEmpty() },
+            lastKnownAttachmentIds = lastKnown?.attachmentIds?.takeIf { it.isNotEmpty() },
+            lastKnownChosenCreature = lastKnown?.chosenCreature,
+        )
 
         private fun fromDamageDealtEvent(
             event: DamageDealtEvent,
