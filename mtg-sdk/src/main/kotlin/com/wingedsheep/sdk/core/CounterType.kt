@@ -1017,6 +1017,12 @@ value class CounterType(val name: String) {
         /** Corrosion compares the number of rust counters with each artifact's mana value. */
         val RUST = CounterType("RUST")
 
+        /** Homelands counters spent by Trade Caravan, Coral Reef, Orcish Mine and Serrated Arrows. */
+        val CURRENCY = CounterType("CURRENCY")
+        val POLYP = CounterType("POLYP")
+        val ORE = CounterType("ORE")
+        val ARROWHEAD = CounterType("ARROWHEAD")
+
         /**
          * Unity counter (AER — Call for Unity). A tally with no inherent rule: the revolt end-step
          * trigger puts one on the enchantment, and its static anthem gives creatures you control
@@ -1263,6 +1269,10 @@ value class CounterType(val name: String) {
             PREY,
             DEATH,
             RUST,
+            CURRENCY,
+            POLYP,
+            ORE,
+            ARROWHEAD,
             UNITY,
             VELOCITY,
             FEEDING,

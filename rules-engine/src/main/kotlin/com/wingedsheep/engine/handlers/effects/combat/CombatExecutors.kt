@@ -40,7 +40,7 @@ class CombatExecutors(
         MarkMustBlockExecutor(),
         GoadExecutor(),
         CanAttackDespiteDefenderThisTurnExecutor(),
-        RedirectNextDamageExecutor(),
+        RedirectNextDamageExecutor(amountEvaluator),
         RedirectDamageFromChosenSourceExecutor(),
         RedirectCombatDamageToControllerExecutor(),
         GrantAttackBlockTaxPerCreatureTypeExecutor(),

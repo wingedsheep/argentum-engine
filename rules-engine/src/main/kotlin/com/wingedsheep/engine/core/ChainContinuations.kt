@@ -66,8 +66,8 @@ data class ChainCopyCostContinuation(
 /**
  * Resume after the copying player selects a target for the chain copy.
  *
- * Creates a TriggeredAbilityOnStackComponent with ChainCopyEffect targeting
- * the selected entity, enabling recursive chaining.
+ * Creates a spell copy targeting the selected entity, enabling recursive chaining.
+ * For paid chains, the first selection can also be empty to decline the copy.
  *
  * @property effect The unified chain copy effect
  * @property copyControllerId The player who is creating the copy

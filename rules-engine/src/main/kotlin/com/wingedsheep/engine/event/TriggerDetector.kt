@@ -796,7 +796,7 @@ class TriggerDetector(
      */
     fun detectDelayedTriggers(state: GameState, step: Step): Pair<List<PendingTrigger>, Set<String>> {
         val matching = state.delayedTriggers.filter { delayed ->
-            delayed.trigger == null &&
+            delayed.trigger == null && !delayed.sourceWindowEnded(state) &&
                 delayed.fireAtStep?.let { delayed.stepScope.matches(it, step) } == true &&
                 // "your next end step" is the team's in a shared team turn (CR 805.4) — the
                 // non-representative head is never `activePlayerId`, so equality would strand
@@ -1315,7 +1315,7 @@ class TriggerDetector(
         events: List<EngineGameEvent>,
         triggers: MutableList<PendingTrigger>
     ) {
-        val eventBased = state.delayedTriggers.filter { it.trigger != null }
+        val eventBased = state.delayedTriggers.filter { it.trigger != null && !it.sourceWindowEnded(state) }
         if (eventBased.isEmpty()) return
 
         // A one-shot delayed trigger ([DelayedTriggeredAbility.fireOnce]) must fire at most
@@ -1629,6 +1629,10 @@ class TriggerDetector(
     ): Boolean {
         val specEvent = spec.event
         return when (specEvent) {
+            is EventPattern.UntapEvent ->
+                if (watchedEntityId != null) event is UntappedEvent && event.entityId == watchedEntityId &&
+                    isWatchedObject(watchedEntityId, watchedObject, state)
+                else matcher.matchesTrigger(specEvent, spec.binding, event, sourceId, controllerId, state)
             // Attack-declaration triggers are player-/filter-scoped, not entity-scoped, so they
             // reuse the canonical matcher rather than the watched-entity narrowing above.
             // Powers "when you next attack this turn, …" (YouAttackEvent) and the general

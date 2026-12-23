@@ -698,7 +698,7 @@ class TargetValidator(
 
         val projected = state.projectedState
 
-        if (projected.hasKeyword(entityId, Keyword.SHROUD)) {
+        if (HexproofSuppression.shroudStops(projected, entityId, casterId)) {
             val cardName = state.getEntity(entityId)?.get<CardComponent>()?.name ?: "target"
             return "$cardName has shroud"
         }

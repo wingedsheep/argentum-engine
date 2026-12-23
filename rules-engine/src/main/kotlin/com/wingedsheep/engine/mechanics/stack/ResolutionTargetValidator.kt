@@ -390,8 +390,7 @@ internal class ResolutionTargetValidator(
         requirement: TargetRequirement?,
         sourceSubtypes: Set<String>
     ): Boolean {
-        // Check shroud — can't be targeted by anyone (Rule 702.18)
-        if (projected.hasKeyword(target.entityId, "SHROUD")) return false
+        if (HexproofSuppression.shroudStops(projected, target.entityId, controllerId)) return false
 
         // "Can't be the target of spells" (Lurker) — spells only, so an ability
         // resolving against the same permanent is unaffected. Mirrors the cast-time

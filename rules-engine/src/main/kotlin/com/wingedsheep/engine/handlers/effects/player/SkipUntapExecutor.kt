@@ -51,10 +51,13 @@ class SkipUntapExecutor(
                 if (!effect.lockedAtResolution) pending.copy(permanents = pending.permanents + effect.permanents)
                 else {
                     val projected = state.projectedState
+                    // Samite Alchemist locks just the creature named at activation. Keep the
+                    // resolving ability's bindings while checking the affected player's board.
+                    val predicates = PredicateContext.fromEffectContext(context).copy(controllerId = targetPlayerId)
                     val locked = projected.getBattlefieldControlledBy(targetPlayerId).filter { id ->
                         predicateEvaluator.matches(
                             state, projected, id, effect.permanents,
-                            PredicateContext(controllerId = targetPlayerId)
+                            predicates
                         )
                     }.mapNotNull(state::objectRef)
                     pending.copy(objects = pending.objects + locked)

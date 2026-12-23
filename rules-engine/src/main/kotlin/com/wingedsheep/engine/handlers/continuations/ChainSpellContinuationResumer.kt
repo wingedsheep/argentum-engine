@@ -6,6 +6,7 @@ import com.wingedsheep.engine.handlers.effects.chain.ChainCopyExecutor
 import com.wingedsheep.engine.handlers.effects.library.KeywordActionAmountModifier
 import com.wingedsheep.engine.handlers.effects.composite.payManaCostFromPool
 import com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow
+import com.wingedsheep.engine.mechanics.stack.StackPlacement
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
@@ -228,6 +229,39 @@ class ChainSpellContinuationResumer(
             else -> ChosenTarget.Permanent(selectedTarget)
         }
 
+        // A chain copy is a spell (CR 707.10), including when it copies another copy.
+        // Keep the spell's own target binding so even nested or modal actions resolve it.
+        val sourceId = continuation.sourceId
+        val putResult = if (sourceId != null && state.spellOrLastKnown(sourceId) != null) {
+            StackPlacement.putSpellCopy(
+                state = state,
+                sourceSpellId = sourceId,
+                targets = listOf(chosenTarget),
+                controllerId = continuation.copyControllerId
+            )
+        } else {
+            putAbilityCopy(state, continuation, chosenTarget)
+        }
+
+        if (putResult.outcome !is Outcome.Done) {
+            return putResult
+        }
+
+        if (continuation.remainingCopies > 1) {
+            return presentTargetSelection(
+                putResult.state, putResult.events.toList(), continuation.copyControllerId, effect,
+                continuation.sourceId, checkForMore, copies = continuation.remainingCopies - 1
+            )
+        }
+        return checkForMore(putResult.state, putResult.events.toList())
+    }
+
+    private fun putAbilityCopy(
+        state: GameState,
+        continuation: ChainCopyTargetContinuation,
+        chosenTarget: ChosenTarget
+    ): ExecutionResult {
+        val effect = continuation.effect
         // Build the copy effect with BoundVariable target — update both the outer
         // ChainCopyEffect.target and the inner action's target so the copy resolves
         // against the new binding. When the card named its target, the copy's target is bound
@@ -271,19 +305,7 @@ class ChainSpellContinuationResumer(
         val targets = listOf(chosenTarget)
         val targetRequirements = listOf(copyTargetReq)
 
-        val putResult = services.stackResolver.putTriggeredAbility(effectiveState, ability, targets, targetRequirements)
-
-        if (putResult.outcome !is Outcome.Done) {
-            return putResult
-        }
-
-        if (continuation.remainingCopies > 1) {
-            return presentTargetSelection(
-                putResult.state, putResult.events.toList(), continuation.copyControllerId, effect,
-                continuation.sourceId, checkForMore, copies = continuation.remainingCopies - 1
-            )
-        }
-        return checkForMore(putResult.state, putResult.events.toList())
+        return services.stackResolver.putTriggeredAbility(effectiveState, ability, targets, targetRequirements)
     }
 
     // =========================================================================
@@ -411,17 +433,23 @@ class ChainSpellContinuationResumer(
             return checkForMore(state, priorEvents)
         }
 
+        // "If the player does, they may copy" is optional even after payment. Choosing
+        // the original legal target keeps it, while selecting nothing declines the copy.
+        // Additional copies from replacements only exist after accepting that instruction.
+        val mayDeclineCopy = effect.copyCost != null && copies == null
+        val name = spellNameOf(state, sourceId)
         val question = { decisionId: String -> SelectCardsDecision(
             id = decisionId,
             playerId = controllerId,
-            prompt = "Choose a target for the copy of ${spellNameOf(state, sourceId)}",
+            prompt = if (mayDeclineCopy) "Choose a target for the copy of $name, or decline to copy"
+                else "Choose a target for the copy of $name",
             context = DecisionContext(
                 sourceId = sourceId,
                 sourceName = spellNameOf(state, sourceId),
                 phase = DecisionPhase.RESOLUTION
             ),
             options = legalTargets,
-            minSelections = 1,
+            minSelections = if (mayDeclineCopy) 0 else 1,
             maxSelections = 1,
             useTargetingUI = true
         ) }

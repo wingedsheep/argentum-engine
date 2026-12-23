@@ -42,7 +42,7 @@ class RedirectionShieldRulesTest : ScenarioTestBase() {
                 protectedTargets = protected, redirectTo = EffectTarget.ContextTarget(0),
                 scope = RedirectScope.CONTINUOUS, protectedFilter = filter
             )
-            val result = RedirectNextDamageExecutor().execute(
+            val result = RedirectNextDamageExecutor(evaluator.amounts).execute(
                 state, effect,
                 EffectContext(
                     sourceId = findPermanent("Grizzly Bears"), controllerId = player1Id,

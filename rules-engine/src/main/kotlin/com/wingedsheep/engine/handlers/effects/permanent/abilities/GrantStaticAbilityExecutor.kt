@@ -14,6 +14,7 @@ import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
 import com.wingedsheep.sdk.scripting.LookAtTopOfLibrary
 import com.wingedsheep.sdk.scripting.PlayFromTopWithAlternativeCost
 import com.wingedsheep.sdk.scripting.StaticAbility
+import com.wingedsheep.sdk.scripting.SuppressHexproofForGroup
 import com.wingedsheep.sdk.scripting.effects.GrantStaticAbilityEffect
 import kotlin.reflect.KClass
 
@@ -36,6 +37,9 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
         effect: GrantStaticAbilityEffect,
         context: EffectContext
     ): EffectResult {
+        if (effect.ability is SuppressHexproofForGroup && context.isUnavailableBattlefieldSource(effect.target, state)) {
+            return EffectResult.success(state)
+        }
         val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.error(state, "No valid target for static ability grant")
 
@@ -130,6 +134,10 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
             val baked = ResolutionFilterBaker.bakePlayer(ability.handOwner, context, state)
             if (baked == ability.handOwner) ability else ability.copy(handOwner = baked)
         }
+        is SuppressHexproofForGroup -> ability.shroudInsteadFor?.let {
+            ability.copy(shroudInsteadFor = ResolutionFilterBaker.bakePlayer(it, context, state))
+        } ?: ability
+
         // Vines of Vastwood: "spells and abilities your opponents control can't target that
         // creature this turn" — a lock the caster holds, pinned to the creature the spell targeted.
         // The spell (and its targets) are gone by the time a later spell picks targets.

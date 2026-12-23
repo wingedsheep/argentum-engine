@@ -277,7 +277,7 @@ class TargetFinder(
             // Check hexproof/shroud
             if (projected.hasKeyword(entityId, Keyword.HEXPROOF) &&
                 HexproofSuppression.hexproofStops(state, projected, entityId, controllerId, predicateEvaluator)) continue
-            if (projected.hasKeyword(entityId, Keyword.SHROUD)) continue
+            if (HexproofSuppression.shroudStops(projected, entityId, controllerId)) continue
             // Check hexproof from color
             if (hasHexproofFromSource(state, projected, entityId, controllerId, sourceId)) continue
             // Check can't-be-targeted-by-abilities
@@ -317,7 +317,7 @@ class TargetFinder(
             // Check hexproof/shroud
             if (projected.hasKeyword(entityId, Keyword.HEXPROOF) &&
                 HexproofSuppression.hexproofStops(state, projected, entityId, controllerId, predicateEvaluator)) continue
-            if (projected.hasKeyword(entityId, Keyword.SHROUD)) continue
+            if (HexproofSuppression.shroudStops(projected, entityId, controllerId)) continue
             // Check hexproof from color
             if (hasHexproofFromSource(state, projected, entityId, controllerId, sourceId)) continue
             // Check can't-be-targeted-by-abilities
@@ -371,7 +371,7 @@ class TargetFinder(
                     HexproofSuppression.hexproofStops(state, projected, entityId, controllerId, predicateEvaluator)) {
                     return@filter false
                 }
-                if (projected.hasKeyword(entityId, Keyword.SHROUD)) {
+                if (HexproofSuppression.shroudStops(projected, entityId, controllerId)) {
                     return@filter false
                 }
                 // Check hexproof from color
@@ -425,7 +425,7 @@ class TargetFinder(
                 HexproofSuppression.hexproofStops(state, projected, entityId, controllerId, predicateEvaluator)) {
                 continue
             }
-            if (projected.hasKeyword(entityId, Keyword.SHROUD)) {
+            if (HexproofSuppression.shroudStops(projected, entityId, controllerId)) {
                 continue
             }
             // Check hexproof from color
@@ -523,7 +523,7 @@ class TargetFinder(
                 HexproofSuppression.hexproofStops(state, projected, entityId, controllerId, predicateEvaluator)) {
                 return@filter false
             }
-            if (projected.hasKeyword(entityId, Keyword.SHROUD)) {
+            if (HexproofSuppression.shroudStops(projected, entityId, controllerId)) {
                 return@filter false
             }
             // Check hexproof from color
@@ -649,7 +649,7 @@ class TargetFinder(
 
             if (projected.hasKeyword(entityId, Keyword.HEXPROOF) &&
                 HexproofSuppression.hexproofStops(state, projected, entityId, controllerId, predicateEvaluator)) continue
-            if (projected.hasKeyword(entityId, Keyword.SHROUD)) continue
+            if (HexproofSuppression.shroudStops(projected, entityId, controllerId)) continue
             // Check hexproof from color
             if (hasHexproofFromSource(state, projected, entityId, controllerId, sourceId)) continue
             if (hasCantBeTargetedRestriction(state, entityId, entityController, controllerId, targetingSourceType, sourceId)) continue

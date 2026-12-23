@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.combat.RedirectNextDamageExecutor
 import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
@@ -39,7 +40,7 @@ class FilteredRedirectShieldTest : ScenarioTestBase() {
                 protectedTargets = listOf(EffectTarget.Controller), redirectTo = EffectTarget.Self,
                 scope = RedirectScope.CONTINUOUS, sourceFilter = sourceFilter, damageType = damageType
             )
-            val result = RedirectNextDamageExecutor().execute(
+            val result = RedirectNextDamageExecutor(PredicateEvaluator(cardRegistry).amounts).execute(
                 state, effect, EffectContext(sourceId = findPermanent("Grizzly Bears"), controllerId = player1Id)
             )
             result.error shouldBe null

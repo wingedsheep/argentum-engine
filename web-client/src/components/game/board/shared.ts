@@ -937,6 +937,10 @@ export const PASSIVE_COUNTER_TYPES: readonly CounterType[] = [
   CounterType.PREY,
   CounterType.DEATH,
   CounterType.RUST,
+  CounterType.CURRENCY,
+  CounterType.POLYP,
+  CounterType.ORE,
+  CounterType.ARROWHEAD,
   // Call for Unity's anthem: creatures you control get +1/+1 for each one on it.
   CounterType.UNITY,
   // Daredevil Dragster's tally: at two it is sacrificed and its controller draws two cards.

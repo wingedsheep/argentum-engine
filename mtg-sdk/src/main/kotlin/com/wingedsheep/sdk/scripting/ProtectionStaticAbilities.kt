@@ -1,6 +1,7 @@
 package com.wingedsheep.sdk.scripting
 
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Color
@@ -998,7 +999,8 @@ enum class AsThoughDamageRecipients {
  *
  * Only spells and abilities this permanent's controller controls get the bypass, and it reaches
  * "hexproof from [quality]" as well (CR 702.11e). Does NOT suppress shroud (shroud still prevents
- * targeting by all players).
+ * targeting by all players), except in the explicit [shroudInsteadFor] form. That grant lets
+ * the named player target its holder through shroud while leaving hexproof intact.
  *
  * A resolving effect can hand it out for a duration with
  * [com.wingedsheep.sdk.dsl.Effects.GrantStaticAbility]; granted to a player
@@ -1010,9 +1012,13 @@ enum class AsThoughDamageRecipients {
 @Serializable
 data class SuppressHexproofForGroup(
     val filter: GroupFilter = GroupFilter.AllCreaturesOpponentsControl,
-    val players: Player? = null
+    val players: Player? = null,
+    /** On a permanent, ignore only its shroud for spells and abilities this player controls. */
+    val shroudInsteadFor: EffectTarget? = null
 ) : StaticAbility {
-    override val description: String =
+    override val description: String = if (shroudInsteadFor != null) {
+        "This permanent can be the target of spells and abilities controlled by ${shroudInsteadFor.description} as though it didn't have shroud"
+    } else
         (players?.let { "${it.description.replaceFirstChar(Char::uppercase)} and " } ?: "") +
             "${filter.description} can be targeted as though they didn't have hexproof"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {

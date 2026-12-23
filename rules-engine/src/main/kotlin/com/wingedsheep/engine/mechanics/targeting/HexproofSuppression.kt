@@ -7,7 +7,9 @@ import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.SuppressesHexproofForGroupComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.SuppressHexproofForGroup
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
@@ -24,6 +26,13 @@ import com.wingedsheep.sdk.scripting.references.Player
  * Hexproof bypass is per-caster: only suppressors controlled by [casterId] grant the bypass.
  */
 object HexproofSuppression {
+
+    /** Shroud stays on the permanent. Each live permission only exempts its named player. */
+    fun shroudStops(projected: ProjectedState, targetId: EntityId, casterId: EntityId): Boolean =
+        projected.hasKeyword(targetId, Keyword.SHROUD) && projected.liveStaticGrants.none { grant ->
+            grant.entityId == targetId && ((grant.ability as? SuppressHexproofForGroup)?.shroudInsteadFor
+                as? EffectTarget.SpecificEntity)?.entityId == casterId
+        }
 
     /**
      * Whether hexproof on [targetId], plain or "from [quality]", stops [casterId]'s spells and
@@ -77,6 +86,7 @@ object HexproofSuppression {
         if (projected.liveStaticGrants.isEmpty()) return printed
         val granted = projected.liveStaticGrants.asSequence().mapNotNull { grant ->
             val ability = grant.ability as? SuppressHexproofForGroup ?: return@mapNotNull null
+            if (ability.shroudInsteadFor != null) return@mapNotNull null
             val holder = grant.entityId
             val isPlayer = holder in state.turnOrder
             if (!isPlayer && holder !in battlefield) return@mapNotNull null
