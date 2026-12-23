@@ -1,10 +1,10 @@
 package com.wingedsheep.mtg.sets.definitions.tsp.cards
 
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 val Molder = card("Molder") {
     manaCost = "{X}{G}"
@@ -15,7 +15,7 @@ val Molder = card("Molder") {
     spell {
         val t = target(TargetFilter.ArtifactOrEnchantment.manaValueEqualsX())
         effect = Effects.Destroy(t, noRegenerate = true) then
-            Effects.GainLife(DynamicAmount.XValue)
+            Effects.GainLife(DynamicAmounts.xValue())
     }
 
     metadata {
