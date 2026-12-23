@@ -165,7 +165,7 @@ built from that worktree (\`just assay …\` recipes rebuild it) — a stale bin
    e. Add a short band section to oracle-assay/README.md in the house style: the family, probe vs delivered,
       what it found. Commit by explicit path, never \`git add -A\`: grammar + tests + README; then card fixes +
       goldens (if any); then \`just assay-bake\` and the verdict ledger JSON in its own commit.
-   f. Gate: \`just loop-gate\`, review, push, open a PR titled '[agent-loop: $MODEL] Assay: <band> band' whose body gives the
+   f. Commit, gate with \`just loop-gate\` and review together, push, open a PR titled '[agent-loop: $MODEL] Assay: <band> band' whose body gives the
       family and tail key, probe vs delivered, whole cards before -> after, differential before -> after with
       the classification counts, any card bugs fixed by name, that it came from an agentic loop driven by
       $MODEL, and that fixed cards were not play-tested beyond their existing tests.
@@ -283,12 +283,7 @@ while [ ! -e "$RUNS/assay.stop" ]; do
   log "iteration $N finished: ${LAST:-<no result>} ($STATS)"
   loop_session_release
 
-  # A session that ended on its protocol line finished its step; any "rate limit" in its text is
-  # its own prose (e.g. a Scryfall 429 it reported), not the harness stopping it.
-  if ! grep -qE '^(STEP [0-9]+ DONE|WAITING_CI|[A-Z]+_COMPLETE|STUCK)' <<<"$LAST" &&
-     grep -qiE 'usage limit|session limit|hit your limit|rate limit|overloaded|quota exceeded' <<<"$RESULT$(tail -5 "$TRANSCRIPT")"; then
-    log "limit reached — waiting 15 min"; sleep 900; continue
-  fi
+  loop_wait_if_refused "$LAST" "$RESULT" "$TRANSCRIPT" && continue
   if [ "$HARNESS" = codex ] && { [ "$SESSION_STATUS" -ne 0 ] || [ -z "$FINAL" ]; }; then
     log "Codex failed or returned no final message — see $TRANSCRIPT"
     tail -5 "$TRANSCRIPT"

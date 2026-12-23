@@ -113,7 +113,7 @@ echo "{\\"type\\":\\"result\\",\\"result\\":\\"$VERDICT\\",\\"num_turns\\":1,\\"
     def test_usage_limit_waits_then_honors_stop_file(self):
         result = self.run_loop("Dina Deck.txt", "astra", "--local", mode="limit")
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertEqual((self.root / "sleeps").read_text(), "900\n")
+        self.assertEqual((self.root / "sleeps").read_text(), "300\n")
         self.assertIn("stop file found", result.stdout)
 
 

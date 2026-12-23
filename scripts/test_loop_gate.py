@@ -35,6 +35,10 @@ class LoopGatePlanTest(unittest.TestCase):
         self.assertNotEqual(args[i + 1:i + 2], ["--tests"])  # the whole era, not one class
         self.assertNotIn(":mtg-sets:2024:tests:test", args)
 
+    def test_one_run_reports_every_failing_module(self):
+        self.assertIn("--continue", loop_gate.plan([ENGINE, CARD])[0])
+        self.assertNotIn("--continue", loop_gate.plan(["web-client/src/App.tsx"])[0])
+
     def test_rebless_rides_on_the_content_suite_only(self):
         args, _ = loop_gate.plan([CARD, GOLDEN])
         self.assertEqual(loop_gate.with_rebless(args)[-1], "-DupdateSnapshots=true")

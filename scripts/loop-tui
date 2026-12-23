@@ -857,7 +857,7 @@ class Screen:
             return lines
         if m := re.match(r"waiting for CI on PR #(\d+)", last):
             return [(f"waiting for CI on PR #{m.group(1)} — no session running", 0, ago, self.YELLOW)]
-        if "limit reached" in last or "no result" in last:
+        if any(w in last for w in ("limit reached", "no result", "NOT SIGNED IN", "API error")):
             return [(f"paused: {last}", self.YELLOW, ago, self.YELLOW)]
         if "building the next unit meanwhile" in last:
             return [(last, 0, ago, self.CYAN)]
