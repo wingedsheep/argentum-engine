@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 840" width="600" height="840">
+  <title>Squirrel · Green token creature · 1/1</title>
+  <defs>
+    <radialGradient id="sky" cy=".37" r=".68">
+      <stop stop-color="#c9f391"/><stop offset=".57" stop-color="#205b51"/><stop offset="1" stop-color="#091e2c"/>
+    </radialGradient>
+    <linearGradient id="metal" x2=".86" y2=".7">
+      <stop stop-color="#c9f391"/><stop offset=".42" stop-color="#205b51"/><stop offset="1" stop-color="#091e2c"/>
+    </linearGradient>
+    <clipPath id="art"><rect x="38" y="103" width="524" height="542" rx="9"/></clipPath>
+  </defs>
+  <rect width="600" height="840" rx="32" fill="#111217"/>
+  <rect x="21" y="21" width="558" height="798" rx="18" fill="#205b51" stroke="#c9f391" stroke-width="3"/>
+  <rect x="34" y="34" width="532" height="772" rx="12" fill="#091e2c"/>
+  <g clip-path="url(#art)" stroke="#c9f391" fill="#091e2c" stroke-width="3" stroke-linejoin="round">
+    <path fill="url(#sky)" d="M35 100H570V656H35Z"/>
+    <circle cx="308" cy="304" r="156" fill="#c9f391" opacity=".48"/>
+    <path opacity=".45" d="M0 394L95 299L156 375L235 275L358 431L466 260L516 338L600 247V680H0Z"/>
+    <path stroke="none" d="M0 480L76 398L262 499L354 416L445 437L553 368L610 399V653H0Z"/>
+    <path fill="url(#metal)" d="M0 531Q270 479 600 539V660H0Z"/>
+    <path fill="none" opacity=".47" d="M4 565Q320 520 586 568M59 608L240 596M250 622L539 590"/>
+    <path stroke-width="4" d="M300 516C190 571 99 500 90 403L106 425Q56 299 131 236L116 263Q178 149 302 185L282 189C381 201 378 299 316 320C249 344 212 268 272 258C220 235 176 322 239 379L285 419Z"/>
+    <path fill="none" d="M203 488Q114 416 160 316M143 350Q160 204 301 212M210 269C164 337 214 394 242 412"/>
+    <path fill="url(#metal)" stroke-width="4" d="M250 502Q207 440 279 391L334 350Q318 319 343 288L338 219Q374 233 381 270L393 236L405 278Q434 281 451 315L479 336Q475 364 430 364L405 379Q432 416 402 476L386 518L450 532L464 547H284Q244 538 250 502Z"/>
+    <path fill="#c9f391" opacity=".7" d="M439 351Q400 341 383 317Q368 333 371 357Q352 395 357 450L376 498Q413 429 395 377Z"/>
+    <path fill="#091e2c" d="M384 303Q403 284 417 310Q397 329 384 303ZM461 331L483 335L474 348Z"/>
+    <circle fill="#c9f391" cx="404" cy="302" r="3"/>
+    <path fill="#ad632e" d="M429 402Q476 366 503 409Q510 455 468 471Q431 464 429 402Z"/>
+    <path d="M426 412Q416 375 463 375L467 357L476 364L473 378Q505 380 504 402Z"/>
+    <path fill="#091e2c" d="M357 417Q386 423 421 407L450 418L434 423L448 429Q413 457 369 451M294 536Q330 532 378 541L392 552L269 554Q234 537 247 479Q268 425 321 448Q366 479 328 530Z"/>
+    <path fill="none" d="M343 239L355 281M411 343L462 358M436 345L511 323M436 350L521 350"/>
+  </g>
+  <g fill="#c9f391" font-family="serif">
+    <text x="54" y="81" font-size="40" font-weight="bold">Squirrel</text>
+    <text x="55" y="693" font-size="26" letter-spacing="2">TOKEN CREATURE</text>
+    <text x="55" y="760" font-size="28"></text>
+    <path stroke="#c9f391" d="M50 710H550"/>
+    <text x="535" y="769" font-size="44" text-anchor="end" font-weight="bold">1/1</text>
+  </g>
+</svg>

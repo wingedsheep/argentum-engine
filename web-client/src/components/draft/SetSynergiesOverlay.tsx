@@ -639,6 +639,42 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  WTH: {
+    setCode: 'WTH',
+    setName: 'Weatherlight',
+    archetypes: [
+      {
+        name: 'Air and Ground',
+        colors: ['W', 'U'],
+        keyCard: 'Cloud Djinn',
+        description: 'Hold off ground attacks with Foriysian Brigade while Duskrider Falcon and Cloud Djinn attack overhead.',
+      },
+      {
+        name: 'Graveyard Fuel',
+        colors: ['U', 'B'],
+        keyCard: 'Buried Alive',
+        description: 'Stock the graveyard for Barrow Ghoul with Buried Alive. Send Ophidian through when blockers phase out.',
+      },
+      {
+        name: 'Death Triggers',
+        colors: ['B', 'R'],
+        keyCard: 'Dingus Staff',
+        description: 'Trade creatures with Abyssal Gatekeeper and Bogardan Firefiend. Dingus Staff makes each death hurt its controller.',
+      },
+      {
+        name: 'Land Trades',
+        colors: ['R', 'G'],
+        keyCard: 'Fallow Wurm',
+        description: 'Discard a land to Fallow Wurm and return it with Harvest Wurm. Finish a race with Thunderbolt.',
+      },
+      {
+        name: 'Combat Tricks',
+        colors: ['G', 'W'],
+        keyCard: 'Familiar Ground',
+        description: 'Limit each attacker to one blocker with Familiar Ground. Use Briar Shield and Guided Strike to win those fights.',
+      },
+    ],
+  },
   FUT: {
     setCode: 'FUT',
     setName: 'Future Sight',
