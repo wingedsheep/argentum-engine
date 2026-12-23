@@ -4207,7 +4207,13 @@ object CardIntentAnalyzer {
         // style removal): the life goes to the controller of what the card answers — the opponent's
         // compensation, the answer's price, never a gain of ours.
         is GainLifeEffect -> if (effect.target == EffectTarget.TargetController) emptySet() else setOf(IntentTag.LIFEGAIN)
-        is DrainLifeEffect -> setOf(IntentTag.LIFEGAIN)
+        // "Each other player loses 2 life. You gain life equal to the life lost this way" (Urborg
+        // Syphon-Mage), "target player loses 2 life and you gain 2 life": a gain and a clock at once.
+        is DrainLifeEffect -> buildSet {
+            add(IntentTag.LIFEGAIN)
+            val from = (effect.from as? EffectTarget.PlayerRef)?.player
+            if (losesAnOpponent(effect.from) || from == Player.EachOtherPlayer || from == Player.Each) add(IntentTag.DAMAGE_TO_PLAYERS)
+        }
         // An exchange is carried out as a gain for the player whose total goes up (rule 701.12c),
         // and its controller only casts it to be that player: Psychic Transfer at 4 against 9.
         is ExchangeLifeTotalsEffect -> setOf(IntentTag.LIFEGAIN)
@@ -5079,6 +5085,9 @@ object CardIntentAnalyzer {
         val inner = effectTags(effect.body)
         return inner.isNotEmpty() && inner.all { it in OPPONENT_GIFTS }
     }
+
+    /** Whether [players] is us and our opponents alike, in whatever order. */
+    internal fun reachesEveryPlayer(players: Player): Boolean = players in SYMMETRIC_PLAYERS
 
     /** Whether a loop over [players] hands what its body's `you` gains to the ability's controller. */
     internal fun runsForYou(players: Player): Boolean = includesYou(players) && players != Player.EachTeammate

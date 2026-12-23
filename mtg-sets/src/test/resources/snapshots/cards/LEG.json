@@ -4257,11 +4257,21 @@
                                         "type": "ToZone",
                                         "zone": "Battlefield"
                                     }
+                                },
+                                {
+                                    "type": "FilterCollection",
+                                    "from": "selected2",
+                                    "filter": {
+                                        "statePredicates": [
+                                            "IsOnBattlefield"
+                                        ]
+                                    },
+                                    "storeMatching": "matching4"
                                 }
                             ]
                         },
                         "collectCollections": {
-                            "selected2": "collected4"
+                            "matching4": "collected5"
                         }
                     }
                 ]
@@ -4270,7 +4280,7 @@
                 "type": "WhileCondition",
                 "condition": {
                     "type": "CollectionContainsMatch",
-                    "collection": "collected4"
+                    "collection": "collected5"
                 }
             }
         }
