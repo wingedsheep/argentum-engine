@@ -1,2 +1,2 @@
-- #5364 The AI reads a card put onto the battlefield under "target player's control" (Yavimaya Dryad) as a gift to that player, so it names itself.
-- #5364 The AI drafts and builds with creatures that enter with stat counters as the body they really are, bigger (Phantom Wurm, Clockwork Beast) or smaller (Voracious Hatchling), and values "prevent that damage, remove a counter" shields.
+- #5365 The AI reads a card put onto the battlefield under "target player's control" (Yavimaya Dryad) as a gift to that player, so it names itself.
+- #5365 The AI drafts and builds with creatures that enter with stat counters as the body they really are, bigger (Phantom Wurm, Clockwork Beast) or smaller (Voracious Hatchling), and values "prevent that damage, remove a counter" shields.
