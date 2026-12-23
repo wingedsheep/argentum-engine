@@ -93,6 +93,45 @@ wait
 ANSWERED = '{"type":"assistant"}\n{"type":"result","result":"Summary: merged #7.\\n\\nSTEP 6 DONE"}'
 
 
+class WaitIfRefusedTest(unittest.TestCase):
+    """The messages are the ones real runs relaunched on thousands of times in a row."""
+
+    def wait_for(self, result):
+        with tempfile.NamedTemporaryFile("w", suffix=".jsonl") as transcript:
+            script = (f'log() {{ echo "LOG $*"; }}; sleep() {{ echo "SLEEP $1"; }}; source "{LIB}"; '
+                      'loop_wait_if_refused "$(tail -1 <<<"$1")" "$1" "$2" && echo WAITED || echo PROCEED')
+            return subprocess.run(["bash", "-c", script, "_", result, transcript.name],
+                                  capture_output=True, text=True, timeout=10, check=True).stdout
+
+    def test_every_kind_of_limit_waits(self):
+        for message in ("You've hit your individual spend limit · run /usage-credits to ask your admin",
+                        "You've hit your weekly limit · resets Oct 30 at 12pm (Europe/Amsterdam)",
+                        "You've hit your session limit · resets 1:20am (Europe/Amsterdam)"):
+            with self.subTest(message=message):
+                self.assertIn("SLEEP 300\nWAITED", self.wait_for(message))
+
+    def test_a_lost_login_waits_and_says_so(self):
+        for message in ("Not logged in · Please run /login",
+                        "Failed to authenticate: this login reached its time limit and cannot be renewed.",
+                        "Your organization has disabled Claude subscription access for Claude Code"):
+            with self.subTest(message=message):
+                out = self.wait_for(message)
+                self.assertIn("NOT SIGNED IN", out)
+                self.assertIn("SLEEP 300\nWAITED", out)
+
+    def test_an_unreachable_api_retries_soon(self):
+        self.assertIn("SLEEP 60\nWAITED", self.wait_for("API Error: Can't reach the API server (ENOTFOUND)"))
+
+    def test_a_finished_step_never_waits(self):
+        for last in ("STEP 7 DONE", "WAITING_CI", "SET_COMPLETE", "AI_READING_COMPLETE", "STUCK on G3"):
+            with self.subTest(last=last):
+                out = self.wait_for(f"Summary: Scryfall answered with a rate limit; Not logged in\n{last}")
+                self.assertEqual(out, "PROCEED\n")
+
+    def test_prose_about_logins_or_api_errors_is_not_a_refusal(self):
+        self.assertEqual(self.wait_for("The client showed Not logged in after an API Error."), "PROCEED\n")
+
+
 class RunReapedTest(unittest.TestCase):
     def run_session(self, events, kid_seconds=30):
         with tempfile.TemporaryDirectory() as root:

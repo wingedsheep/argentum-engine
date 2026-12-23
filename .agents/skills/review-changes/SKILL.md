@@ -113,8 +113,8 @@ Then decide the fan-out:
   tests: parallel Gradle runs thrash the box. Run the broader module suite if a
   registry/executor/evaluator signature changed. Confirm green yourself; don't trust the
   PR description. The one exception: a caller that ran the `verify` gate itself on this
-  exact head commit (the `set-loop` gate step) may tell you so — then don't re-run it;
-  report that gate and its result instead.
+  exact head commit, or is running it alongside this review (the `set-loop` gate step),
+  may tell you so — then don't re-run it; report that gate, and its result if it has one.
 
 ### When you can't spawn the reviewers yourself
 
