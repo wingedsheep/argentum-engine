@@ -617,6 +617,7 @@ Families:
 - `DelayedTriggerExpiry.EndOfTurn` — Remove the delayed trigger at the end of the current turn.
 - `DelayedTriggerExpiry.Never` — Never expire on a turn boundary — the delayed trigger persists across turns until it fires (pair with `fireOnce = true`) or the game ends.
 - `DelayedTriggerExpiry.UntilControllersNextTurn` — Remove the delayed trigger after the untap step of its **controller's** next turn — the delayed-trigger analogue of com.wingedsheep.sdk.scripting.Duration.UntilYourNextTurn, and expired on the same…
+- `DelayedTriggerExpiry.WhileSourceTapped` — Expires the first time the creating permanent untaps or leaves, even if tapped again.
 
 ## Duration
 
@@ -1060,7 +1061,7 @@ Families:
 - `RecordValueAsEnteredEffect(amount: DynamicAmount)` — Record amount on the entering permanent as the value it entered with — the non-choice sibling of PayAnyAmountOfLifeAsEntersEffect, read back the same way through com.wingedsheep.sdk.scripting.value…
 - `RedirectCombatDamageToControllerEffect(target: EffectTarget)`
 - `RedirectDamageFromChosenSourceEffect(protectedTarget: EffectTarget?, redirectTo: EffectTarget?, duration: Duration, amount: Int?, protectedFilter: GameObjectFilter?, scope: RedirectScope)` — Choose a damage source on resolution and redirect damage it would deal to the protected recipient(s).
-- `RedirectNextDamageEffect(protectedTargets: List<EffectTarget>, redirectTo: EffectTarget, amount: Int?, scope: RedirectScope, protectedFilter: GameObjectFilter?, optional: Boolean, fromSource: EffectTarget?, duration: Duration, sourceFilter: GameObjectFilter?, damageType: DamageType)` — Redirect damage that would be dealt to the protected targets (or a filtered class) for a duration.
+- `RedirectNextDamageEffect(protectedTargets: List<EffectTarget>, redirectTo: EffectTarget, amount: DynamicAmount?, scope: RedirectScope, protectedFilter: GameObjectFilter?, optional: Boolean, fromSource: EffectTarget?, duration: Duration, sourceFilter: GameObjectFilter?, damageType: DamageType)` — Redirect damage that would be dealt to the protected targets (or a filtered class) for a duration.
 - `RedistributeLifeTotalsEffect` — "Redistribute any number of players' life totals." (Reverse the Sands).
 - `ReduceMaximumHandSizeEffect(amount: DynamicAmount, target: EffectTarget)` — Reduces the target player's maximum hand size by amount for the rest of the game ("your maximum hand size is reduced by three for the rest of the game" — Inspired Idea).
 - `ReflexiveTriggerEffect(action: Effect, optional: Boolean, reflexiveEffect: Effect, reflexiveTargetRequirements: List<TargetRequirement>, hint: String?, descriptionOverride: String?)` — Reflexive trigger - "When you do, effect." Used for abilities that trigger from the resolution of another effect.
@@ -2107,8 +2108,8 @@ Families:
 - `SpendAnyManaTypeForSpells(filter: GameObjectFilter, asThoughAnyColor: Boolean)` — You can spend mana of any type to cast spells matching filter (CR 118.14 / 609.4b — the colored, hybrid, Phyrexian and colorless requirements of the spell's mana cost may each be paid with mana of…
 - `SpendManaAsColor(fromColor: Color?, toColor: Color?, players: Player, otherManaOnlyAsColorless: Boolean)` — players may spend fromColor mana as though it were toColor mana, for any mana payment (CR 609.4b).
 - `StationUsingToughness` — Creatures this permanent's controller controls that are tapped to activate a Station ability contribute their toughness (rather than their power), as long as toughness is greater than power.
-- `SuppressHexproofForGroup(filter: GroupFilter, players: Player?)` — Permanents matching filter, and the players named, can be the targets of spells and abilities you control as though they didn't have hexproof.
 - `SuppressLandwalkForGroup(landwalks: Set<Keyword>, filter: GroupFilter)` — Creatures matching filter can be blocked as though they didn't have landwalks — the landwalk evasion of CR 702.14 is ignored for them, and nothing else about the keywords changes.
+- `SuppressTargetingKeywordForGroup(filter: GroupFilter, players: Player?, keyword: Keyword)` — Permanents matching filter, and the players named, can be the targets of spells and abilities you control as though they didn't have keyword: hexproof (the default) or shroud.
 - `SuppressWardForGroup(filter: GroupFilter)` — Ward abilities of creatures matching filter don't trigger.
 - `SuppressZoneChangeTriggers(filter: GameObjectFilter, abilitiesOf: GameObjectFilter?, causes: Set<ZoneChangeTriggerCause>)` — Permanents matching filter entering the battlefield and/or dying (per causes) don't cause abilities to trigger.
 - `TransformPermanent(setCardTypes: Set<String>, setSubtypes: Set<String>, setColors: Set<Color>?, setName: String?, clearSubtypes: Boolean, filter: GroupFilter, setCreatureSubtypes: Set<String>)` — Transforms the enchanted permanent into a completely different card type identity.

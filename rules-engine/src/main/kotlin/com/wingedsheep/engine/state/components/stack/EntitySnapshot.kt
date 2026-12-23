@@ -167,6 +167,14 @@ data class EntitySnapshot(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val attachedHost: EntitySnapshot? = null,
     /**
+     * The zone this permanent went to as it left the battlefield, or null for a snapshot not taken
+     * on departure. Whether a departed host *died* is read from here: a token host has ceased to
+     * exist (CR 704.5d) before its Aura's "when enchanted creature dies" is checked.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val leftTo: com.wingedsheep.sdk.core.Zone? = null,
+    /**
      * True if this permanent had at least one Equipment attached when it left the battlefield. The
      * live attachment links are torn down by the exit cleanup, so leaves/dies triggers asking "was
      * it equipped?" must read last-known information (CR 608.2h). Backs the last-known leg of

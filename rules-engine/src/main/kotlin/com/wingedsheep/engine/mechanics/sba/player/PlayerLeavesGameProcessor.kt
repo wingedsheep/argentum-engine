@@ -257,6 +257,9 @@ object PlayerLeavesGameProcessor {
                 is FinishResolvingSpellContinuation -> onStack(it.spellObject)
                 is FinishResolvingAbilityContinuation -> onStack(it.abilityObject)
                 is EndResolutionControlContinuation -> true
+                // The leaver was choosing for someone else's free cast: that card still goes where
+                // an uncast card goes, without its grant.
+                is com.wingedsheep.engine.core.FinishFreeCastContinuation -> it.cast.casterId != leaver
                 else -> false
             }
         }

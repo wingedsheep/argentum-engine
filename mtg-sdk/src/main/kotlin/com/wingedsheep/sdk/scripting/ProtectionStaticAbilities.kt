@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.effects.protectionDescription
@@ -980,7 +981,8 @@ enum class AsThoughDamageRecipients {
 
 /**
  * Permanents matching [filter], and the [players] named, can be the targets of spells and abilities
- * you control as though they didn't have hexproof.
+ * you control as though they didn't have [keyword]: hexproof (the default) or shroud. The keyword
+ * itself stays on them, and the other one still applies.
  *
  * Used for Nowhere to Run: "Creatures your opponents control can be the targets of
  * spells and abilities as though they didn't have hexproof."
@@ -996,25 +998,34 @@ enum class AsThoughDamageRecipients {
  * `players = Player.EachOpponent` over a permanents-opponents-control [filter]. Null (the
  * default) leaves players' hexproof alone.
  *
- * Only spells and abilities this permanent's controller controls get the bypass, and it reaches
- * "hexproof from [quality]" as well (CR 702.11e). Does NOT suppress shroud (shroud still prevents
- * targeting by all players).
+ * Only spells and abilities this permanent's controller controls get the bypass. Ignoring hexproof
+ * reaches "hexproof from [quality]" as well (CR 702.11e).
  *
  * A resolving effect can hand it out for a duration with
  * [com.wingedsheep.sdk.dsl.Effects.GrantStaticAbility]; granted to a player
  * (`EffectTarget.Controller`) that player is the "you", and the bypass outlives the source.
  * Detection Tower — "{1}, {T}: Until end of turn, your opponents and creatures your opponents
- * control with hexproof can be the targets …" — grants it to its activator for end of turn.
+ * control with hexproof can be the targets …" — grants it to its activator for end of turn. A
+ * player-held grant can name one object: Autumn Willow — "Until end of turn, Autumn Willow can be
+ * the target of spells and abilities controlled by target player as though it didn't have shroud" —
+ * grants `keyword = Keyword.SHROUD` over `StatePredicate.IsEntity(EffectTarget.Self)` to the target
+ * player. The source is pinned as the grant resolves, and the grant ends when it leaves.
  */
-@SerialName("SuppressHexproofForGroup")
+@SerialName("SuppressTargetingKeywordForGroup")
 @Serializable
-data class SuppressHexproofForGroup(
+data class SuppressTargetingKeywordForGroup(
     val filter: GroupFilter = GroupFilter.AllCreaturesOpponentsControl,
-    val players: Player? = null
+    val players: Player? = null,
+    val keyword: Keyword = Keyword.HEXPROOF
 ) : StaticAbility {
+    init {
+        require(keyword == Keyword.HEXPROOF || keyword == Keyword.SHROUD) { "$keyword doesn't stop targeting" }
+        require(players == null || keyword == Keyword.HEXPROOF) { "Only players' hexproof can be ignored" }
+    }
+
     override val description: String =
         (players?.let { "${it.description.replaceFirstChar(Char::uppercase)} and " } ?: "") +
-            "${filter.description} can be targeted as though they didn't have hexproof"
+            "${filter.description} can be targeted as though they didn't have ${keyword.displayName.lowercase()}"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         return if (newFilter !== filter) copy(filter = newFilter) else this

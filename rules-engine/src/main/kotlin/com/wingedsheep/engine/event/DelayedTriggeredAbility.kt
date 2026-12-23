@@ -1,6 +1,8 @@
 package com.wingedsheep.engine.event
 
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
+import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.TriggerSpec
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerExpiry
@@ -147,8 +149,15 @@ data class DelayedTriggeredAbility(
     val stopCost: com.wingedsheep.sdk.core.ManaCost? = null,
     val stopPayerId: EntityId? = null,
     val stopPayerObject: com.wingedsheep.engine.state.ObjectRef? = null,
-    val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment()
-)
+    val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
+    /** Untap clock captured for a repeating trigger with a source-tapped expiry. */
+    val sourceUntapCount: Int? = null
+) {
+    fun sourceWindowEnded(state: GameState): Boolean =
+        expiry == DelayedTriggerExpiry.WhileSourceTapped &&
+            (!objectReferences.isCurrent(objectReferences.source, state) ||
+                !GrantDurationGate.sourceTapped(state, sourceId, sourceUntapCount))
+}
 
 /**
  * The pipeline a firing delayed trigger resolves in: its [DelayedTriggeredAbility.carriedCollections]

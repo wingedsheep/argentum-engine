@@ -57,6 +57,10 @@ class CounterTypeTest : DescribeSpec({
             CounterType.ECHO.printed shouldBe "echo"
             CounterType.VORTEX.printed shouldBe "vortex"
             CounterType.FUNGUS.printed shouldBe "fungus"
+            CounterType.CURRENCY.printed shouldBe "currency"
+            CounterType.POLYP.printed shouldBe "polyp"
+            CounterType.ORE.printed shouldBe "ore"
+            CounterType.ARROWHEAD.printed shouldBe "arrowhead"
             CounterType.RAD.printed shouldBe "rad"
             CounterType.GLYPH.printed shouldBe "glyph"
             CounterType.MATRIX.printed shouldBe "matrix"
@@ -157,7 +161,8 @@ class CounterTypeTest : DescribeSpec({
             CounterType.BRIBERY, CounterType.DEATH, CounterType.RUST,
             CounterType.HEALING, CounterType.PARALYZATION, CounterType.SLEIGHT, CounterType.MUSIC,
             CounterType.INFECTION, CounterType.WAGE, CounterType.MINUS_TWO_MINUS_ONE,
-            CounterType.ECHO, CounterType.VORTEX, CounterType.FUNGUS)
+            CounterType.ECHO, CounterType.VORTEX, CounterType.FUNGUS,
+            CounterType.CURRENCY, CounterType.POLYP, CounterType.ORE, CounterType.ARROWHEAD)
 
         /** The values of the retired `object Counters` string constants, verbatim. */
         val LEGACY_SPELLINGS: Map<CounterType, String> = mapOf(

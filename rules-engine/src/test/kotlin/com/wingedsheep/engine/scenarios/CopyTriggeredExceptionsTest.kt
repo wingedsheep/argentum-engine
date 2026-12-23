@@ -251,6 +251,9 @@ class CopyTriggeredExceptionsTest : FunSpec({
             toZone = Zone.GRAVEYARD, ownerId = d.player1,
             lastKnown = com.wingedsheep.engine.state.components.stack.EntitySnapshot(
                 entityId = aura, cardDefinitionId = copier.name, attachedTo = host,
+                attachedHost = com.wingedsheep.engine.state.components.stack.EntitySnapshot(
+                    entityId = host, leftTo = Zone.GRAVEYARD
+                ),
                 copyTriggeredAbilities = listOf(ability)
             )
         )

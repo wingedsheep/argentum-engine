@@ -1006,7 +1006,8 @@ data class SwapBlockingAssignmentsEffect(
  *
  * @property protectedTargets The entities protected by this redirection shield (e.g., Self + Controller)
  * @property redirectTo The target that will receive the redirected damage (chosen at activation)
- * @property amount If set, only redirect up to this many damage (e.g., "the next 1 damage"). Null = redirect all.
+ * @property amount If set, only redirect up to this much damage ("the next 1 damage", Hazduhr the
+ *   Abbot's "the next X damage"), evaluated once as the shield is made. Null = redirect all.
  * @property scope When the shield is used up (only meaningful when [amount] is null). See [RedirectScope].
  * @property protectedFilter Protect every permanent matching this filter, in addition to any
  *   [protectedTargets] — Blood of the Martyr's "any creature" ([GameObjectFilter.Creature]),
@@ -1036,7 +1037,7 @@ data class SwapBlockingAssignmentsEffect(
 data class RedirectNextDamageEffect(
     val protectedTargets: List<EffectTarget>,
     val redirectTo: EffectTarget,
-    val amount: Int? = null,
+    val amount: DynamicAmount? = null,
     val scope: RedirectScope = RedirectScope.NEXT_INSTANCE,
     val protectedFilter: GameObjectFilter? = null,
     /**
@@ -1055,9 +1056,22 @@ data class RedirectNextDamageEffect(
     val sourceFilter: GameObjectFilter? = null,
     val damageType: DamageType = DamageType.Any
 ) : Effect {
+    override fun runtimeDescription(resolver: (DynamicAmount) -> Int?): String {
+        val capacity = amount ?: return description
+        return resolver(capacity)?.let { description.replaceFirst(capacity.description, it.toString()) } ?: description
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val capacity = amount?.applyTextReplacement(replacer)
+        val recipients = protectedFilter?.applyTextReplacement(replacer)
+        val sources = sourceFilter?.applyTextReplacement(replacer)
+        if (capacity === amount && recipients === protectedFilter && sources === sourceFilter) return this
+        return copy(amount = capacity, protectedFilter = recipients, sourceFilter = sources)
+    }
+
     override val description: String = buildString {
         append(if (scope == RedirectScope.CONTINUOUS) "All " else "The next ")
-        if (amount != null) append("$amount ")
+        if (amount != null) append("${amount.description} ")
         if (damageType != DamageType.Any) append("${damageType.description} ")
         val recipients = when {
             protectedFilter != null -> (protectedTargets.map { it.description } +

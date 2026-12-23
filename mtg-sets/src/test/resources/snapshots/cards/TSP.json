@@ -4125,6 +4125,61 @@
     }
 }
 
+// Evangelize
+{
+    "name": "Evangelize",
+    "manaCost": "{4}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Buyback {2}{W}{W} (You may pay an additional {2}{W}{W} as you cast this spell. If you do, put this card into your hand as it resolves.)\nGain control of target creature of an opponent's choice they control.",
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{2}{W}{W}",
+            "displayPrefix": "Buyback",
+            "branchesEffect": false,
+            "declaredSlot": "BOUGHT_BACK"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "GainControl",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature ctrl:opponent"
+                },
+                "id": "t0",
+                "chooser": "ControllingOpponent"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "16",
+        "rarity": "RARE",
+        "artist": "Randy Elliott",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/f/0f58e1aa-587c-4f89-9552-1128c8c2da1a.jpg?1783943256",
+        "rulings": [
+            {
+                "date": "2006-09-25",
+                "text": "When you put the spell on the stack, you choose an opponent, then that opponent chooses the target. This is not a choice made on resolution."
+            },
+            {
+                "date": "2006-09-25",
+                "text": "The target of the spell is a creature the chosen opponent controls. As Evangelize resolves, if the target isn't a creature controlled by the chosen opponent, Evangelize won't resolve. If Evangelize's target is changed (via Shunt, for example), the new target must be a creature controlled by the chosen opponent."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Evil Eye of Urborg
 {
     "name": "Evil Eye of Urborg",
@@ -6010,6 +6065,73 @@
     },
     "colorIdentityOverride": [
         "GREEN"
+    ]
+}
+
+// Griffin Guide
+{
+    "name": "Griffin Guide",
+    "manaCost": "{2}{W}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature gets +2/+2 and has flying.\nWhen enchanted creature dies, create a 2/2 white Griffin creature token with flying.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Griffin Guide:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ATTACHED",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 2,
+                    "toughness": 2,
+                    "colors": [
+                        "WHITE"
+                    ],
+                    "creatureTypes": [
+                        "Griffin"
+                    ],
+                    "keywords": [
+                        "FLYING"
+                    ]
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 2
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "FLYING"
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "21",
+        "rarity": "UNCOMMON",
+        "artist": "Jim Nelson",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/1/e19a15d9-5899-4b84-9c00-345b19df53ae.jpg?1783943253",
+        "rulings": [
+            {
+                "date": "2022-12-08",
+                "text": "If Griffin Guide and the enchanted creature go to the graveyard at the same time, Griffin Guide's last ability will trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -9338,7 +9460,10 @@
                         "type": "BoundVariable",
                         "name": "t0"
                     },
-                    "amount": 1
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    }
                 },
                 "targetRequirements": [
                     {

@@ -10,7 +10,7 @@ import com.wingedsheep.engine.handlers.effects.stack.CopyForOtherPossibleTargets
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.state.components.identity.CopyOfComponent
 import com.wingedsheep.engine.state.components.stack.TargetsComponent
-import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
+import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.sdk.core.Color
@@ -277,8 +277,9 @@ class SpellCopyCountReplacementTest : FunSpec({
         d.submitCardSelection(d.player2, listOf(d.player1)).error shouldBe null
 
         d.isPaused shouldBe false
+        d.copiesOnStack() shouldBe 2
         d.state.stack.count {
-            d.state.getEntity(it)?.get<TriggeredAbilityOnStackComponent>()?.controllerId == d.player2
+            d.state.getEntity(it)?.get<SpellOnStackComponent>()?.casterId == d.player2
         } shouldBe 2
     }
 })

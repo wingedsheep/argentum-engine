@@ -16,6 +16,7 @@ import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.effects.AddColorlessManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddDynamicManaEffect
 import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
+import com.wingedsheep.sdk.scripting.effects.RemoveAllCountersOfTypeEffect
 import com.wingedsheep.sdk.scripting.effects.AddDynamicCountersEffect
 import com.wingedsheep.sdk.scripting.effects.AddManaEffect
 import com.wingedsheep.sdk.scripting.effects.CantBeRegeneratedEffect
@@ -264,6 +265,9 @@ class CreateDelayedTriggerExecutor(
             watchedRecipientId = watchedRecipientId,
             watchedRecipientObject = watchedRecipientObject,
             expiry = expiry,
+            sourceUntapCount = if (expiry == DelayedTriggerExpiry.WhileSourceTapped)
+                context.sourceUntapCount ?: com.wingedsheep.engine.core.untapCount(state.getEntity(sourceId))
+            else null,
             expiryPlayerId = expiryPlayerId,
             expiresAfterTurn = expiryPlayerId?.let { state.turnNumber + 1 },
             fireOnce = effect.trigger != null && effect.fireOnce,
@@ -670,6 +674,10 @@ class CreateDelayedTriggerExecutor(
             // Regent): bound like the effects above, so a creature that left the battlefield (died,
             // flickered) by the time the trigger fires gets nothing (CR 400.7).
             is AddCountersEffect -> {
+                val resolvedId = boundObjectId(effect.target, context, state, bound, lateBoundTriggering)
+                if (resolvedId != null) effect.copy(target = EffectTarget.SpecificEntity(resolvedId)) else effect
+            }
+            is RemoveAllCountersOfTypeEffect -> {
                 val resolvedId = boundObjectId(effect.target, context, state, bound, lateBoundTriggering)
                 if (resolvedId != null) effect.copy(target = EffectTarget.SpecificEntity(resolvedId)) else effect
             }

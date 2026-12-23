@@ -1030,6 +1030,12 @@ value class CounterType(val name: String) {
         val SLEIGHT = CounterType("SLEIGHT")
         val MUSIC = CounterType("MUSIC")
 
+        /** Homelands counters spent by Trade Caravan, Coral Reef, Orcish Mine and Serrated Arrows. */
+        val CURRENCY = CounterType("CURRENCY")
+        val POLYP = CounterType("POLYP")
+        val ORE = CounterType("ORE")
+        val ARROWHEAD = CounterType("ARROWHEAD")
+
         /**
          * Unity counter (AER — Call for Unity). A tally with no inherent rule: the revolt end-step
          * trigger puts one on the enchantment, and its static anthem gives creatures you control
@@ -1288,6 +1294,10 @@ value class CounterType(val name: String) {
             PARALYZATION,
             SLEIGHT,
             MUSIC,
+            CURRENCY,
+            POLYP,
+            ORE,
+            ARROWHEAD,
             UNITY,
             VELOCITY,
             FEEDING,

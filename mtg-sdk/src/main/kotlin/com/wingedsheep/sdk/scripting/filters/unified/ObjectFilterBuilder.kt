@@ -752,6 +752,10 @@ interface ObjectFilterBuilder<out Self> {
     /** Was declared as a blocker at least once this turn (CR 509.1). */
     fun blockedThisTurn() = withStatePredicate(StatePredicate.BlockedThisTurn)
 
+    /** A blocker of the specified attacker, in any combat this turn (Joven's Ferrets). */
+    fun blockedThisTurn(attacker: EffectTarget.SingleEntity) =
+        withStatePredicate(StatePredicate.BlockPairedWithEntity(attacker, BlockDirection.BLOCKED))
+
     /**
      * Was declared as an attacker at least once during the current combat (CR 508.1). Backed by a
      * per-entity marker stamped at attacker-declaration time; cleared when the combat phase ends.

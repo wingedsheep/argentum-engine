@@ -434,9 +434,8 @@ class TriggerDetector(
                 val attachedDeparture = selfZoneEvent && pending.ability.binding == TriggerBinding.ATTACHED &&
                     pending.triggerContext.triggeringEntityId != pending.sourceId
                 val triggeringZoneEvent = if (event is ZoneChangeEvent && pending.triggerContext.triggeringEntityId == event.entityId) event
-                    else if (attachedDeparture) events.take(eventIndex).filterIsInstance<ZoneChangeEvent>().lastOrNull {
-                        it.entityId == pending.triggerContext.triggeringEntityId && it.isBattlefieldDeparture
-                    } else null
+                    else if (attachedDeparture) deathAndLeaveDetector.hostDeparture(event, battlefieldDepartures)
+                    else null
                 val eventContext = (triggeringZoneEvent?.let(TriggerContext::fromEvent) ?: pending.triggerContext)
                     .let { ctx ->
                         // "When this enters, if it was kicked, …" — freeze the source's own
@@ -820,7 +819,7 @@ class TriggerDetector(
      */
     fun detectDelayedTriggers(state: GameState, step: Step): Pair<List<PendingTrigger>, Set<String>> {
         val matching = state.delayedTriggers.filter { delayed ->
-            delayed.trigger == null &&
+            delayed.trigger == null && !delayed.sourceWindowEnded(state) &&
                 delayed.fireAtStep?.let { delayed.stepScope.matches(it, step) } == true &&
                 // "your next end step" is the team's in a shared team turn (CR 805.4) — the
                 // non-representative head is never `activePlayerId`, so equality would strand
@@ -1339,7 +1338,7 @@ class TriggerDetector(
         events: List<EngineGameEvent>,
         triggers: MutableList<PendingTrigger>
     ) {
-        val eventBased = state.delayedTriggers.filter { it.trigger != null }
+        val eventBased = state.delayedTriggers.filter { it.trigger != null && !it.sourceWindowEnded(state) }
         if (eventBased.isEmpty()) return
 
         // A one-shot delayed trigger ([DelayedTriggeredAbility.fireOnce]) must fire at most
@@ -1645,7 +1644,7 @@ class TriggerDetector(
     ): Boolean {
         val specEvent = spec.event
         return when (specEvent) {
-            is com.wingedsheep.sdk.scripting.EventPattern.UntapEvent ->
+            is EventPattern.UntapEvent ->
                 if (watchedEntityId != null) event is UntappedEvent && event.entityId == watchedEntityId &&
                     isWatchedObject(watchedEntityId, watchedObject, state)
                 else matcher.matchesTrigger(specEvent, spec.binding, event, sourceId, controllerId, state)
@@ -2626,7 +2625,8 @@ class TriggerDetector(
             // ATTACHED zone-change triggers on auras that left with their creature, to any zone —
             // after it in an SBA, or alongside it (Farewell exiling both, CR 603.10a). Detected on
             // the AURA's zone change event using lastKnownAttachedTo.
-            deathAndLeaveDetector.detectDeadAuraAttachmentTriggers(state, index.statics, event, triggers)
+            deathAndLeaveDetector.detectDeadAuraAttachmentTriggers(
+                state, index.statics, event, triggers, battlefieldDepartures)
         }
 
         // A card returning to hand is absent from the graveyard's resident-source pass.

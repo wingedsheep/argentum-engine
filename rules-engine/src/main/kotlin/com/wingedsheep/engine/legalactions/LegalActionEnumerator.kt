@@ -6,6 +6,7 @@ import com.wingedsheep.engine.core.EngineServices
 import com.wingedsheep.engine.core.TurnManager
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.mechanics.targeting.ControllingOpponentTargets
 import com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow
 import com.wingedsheep.engine.legalactions.enumerators.*
 import com.wingedsheep.engine.mechanics.SplitSecond
@@ -136,7 +137,7 @@ class LegalActionEnumerator(
             offers.filterNot { SplitSecond.forbids(it.action, it.isManaAbility) }
         } else {
             offers
-        }
+        }.mapNotNull { leaveOpponentTargetsToOpponent(context, it) }
         return com.wingedsheep.engine.legalactions.enumerators.AdditionalManaForCountersOffer
             .annotate(context, flashChoices(context, permitted).flatMap { boundXAtSpellLimits(context, capXAtExactTargetCount(it)) }, predicateEvaluator = predicateEvaluator)
     }
@@ -168,6 +169,55 @@ class LegalActionEnumerator(
             ))
         }
         return expanded ?: offers
+    }
+
+    /**
+     * A target "of an opponent's choice" (Evangelize) isn't the caster's to pick: the handler asks an
+     * opponent once the spell is announced. Every casting rail lists it beside the caster's own
+     * targets, which proves it has a legal object; take it back out of the offer here, or drop the
+     * offer (null) when no opponent could make the choice.
+     */
+    private fun leaveOpponentTargetsToOpponent(context: EnumerationContext, offer: LegalAction): LegalAction? {
+        val cast = offer.action as? com.wingedsheep.engine.core.CastSpell ?: return offer
+        if (cast.castFaceDown || cast.chosenModes.isNotEmpty()) return offer
+        val state = context.state
+        val definition = state.getEntity(cast.cardId)
+            ?.get<com.wingedsheep.engine.state.components.identity.CardComponent>()
+            ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return offer
+        // A disturb, modal back-face or "cast it transformed" cast targets what its back face says.
+        val backFace = definition.backFace?.takeIf {
+            cast.useAlternativeCost && (cast.alternativeCostType == com.wingedsheep.engine.core.AlternativeCostType.DISTURB ||
+                cast.alternativeCostType == com.wingedsheep.engine.core.AlternativeCostType.MODAL_BACK_FACE) ||
+                state.mayPlayPermissions.any {
+                    it.castTransformed && it.controllerId == context.playerId && cast.cardId in it.cardIds
+                }
+        }
+        val requirements = com.wingedsheep.engine.handlers.actions.spell.ownTargetRequirements(
+            cast, com.wingedsheep.engine.mechanics.CastCharacteristics.definitionForCast(definition, cast) ?: definition, backFace
+        )
+        val theirs = requirements.indices.filter { ControllingOpponentTargets.isOpponentChosen(requirements[it]) }
+        if (theirs.isEmpty()) return offer
+        val theirInfos = context.targetUtils
+            .buildSpellTargetInfos(state, context.playerId, theirs.map { requirements[it] }, cast.cardId)
+        if (!context.targetUtils.allRequirementsSatisfied(theirInfos) || theirs.withIndex().any { (i, slot) ->
+                ControllingOpponentTargets.nobodyCanChoose(state, requirements[slot], context.playerId, theirInfos[i].validTargets)
+            }) return null
+        // The spell's own requirements lead the list; aura, awaken and splice targets follow them.
+        val own = offer.targetRequirements.orEmpty().filter { it.index !in theirs }
+            .mapIndexed { i, info -> info.copy(index = i) }
+        val first = own.firstOrNull()
+        val picked = theirs.sumOf { requirements[it].count }
+        return offer.copy(
+            validTargets = first?.validTargets,
+            requiresTargets = first != null,
+            targetCount = first?.maxTargets ?: 1,
+            minTargets = first?.minTargets ?: 1,
+            targetDescription = first?.description,
+            targetRequirements = own.surfacedRequirements(),
+            // Priced per target: the client counts only the caster's picks, so key the prices by those.
+            manaCostByTargetCount = offer.manaCostByTargetCount?.takeIf { first != null }
+                ?.mapKeys { (count, _) -> count - picked }?.filterKeys { it >= 0 },
+        )
     }
 
     /** Reuse every casting rail under an immutable declared-cost pricing context. */

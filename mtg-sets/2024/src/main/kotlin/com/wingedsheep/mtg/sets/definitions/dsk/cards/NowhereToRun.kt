@@ -5,7 +5,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.SuppressHexproofForGroup
+import com.wingedsheep.sdk.scripting.SuppressTargetingKeywordForGroup
 import com.wingedsheep.sdk.scripting.SuppressWardForGroup
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
@@ -41,7 +41,7 @@ val NowhereToRun = card("Nowhere to Run") {
     }
 
     staticAbility {
-        ability = SuppressHexproofForGroup(filter = GroupFilter.AllCreaturesOpponentsControl)
+        ability = SuppressTargetingKeywordForGroup(filter = GroupFilter.AllCreaturesOpponentsControl)
     }
 
     staticAbility {

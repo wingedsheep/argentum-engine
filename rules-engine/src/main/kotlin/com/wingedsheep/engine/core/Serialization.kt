@@ -276,6 +276,7 @@ val engineSerializersModule = SerializersModule {
         subclass(FinishResolvingSpellContinuation::class)
         subclass(FinishResolvingAbilityContinuation::class)
         subclass(FinishForcedPlayContinuation::class)
+        subclass(FinishFreeCastContinuation::class)
         subclass(ManaAbilitySourcesContinuation::class)
         subclass(ManaSpendingObligationsContinuation::class)
         subclass(ScopedManaProductionContinuation::class)
@@ -311,6 +312,7 @@ val engineSerializersModule = SerializersModule {
 
     polymorphic(AutomaticContinuation::class) {
         subclass(FinishForcedPlayContinuation::class)
+        subclass(FinishFreeCastContinuation::class)
         subclass(ManaAbilitySourcesContinuation::class)
         subclass(ManaSpendingObligationsContinuation::class)
         subclass(ScopedManaProductionContinuation::class)
@@ -563,8 +565,8 @@ val engineSerializersModule = SerializersModule {
         subclass(ActivateAbilityExileFromGraveyardContinuation::class)
         subclass(ActivateAbilityExileXFromGraveyardContinuation::class)
         subclass(ActivateAbilityDiscardXContinuation::class)
-        subclass(ActivateAbilityOpponentTargetContinuation::class)
-        subclass(ActivateAbilityOpponentChooserContinuation::class)
+        subclass(OpponentChosenTargetsContinuation::class)
+        subclass(OpponentTargetChooserContinuation::class)
         subclass(ActivateAbilitySacrificeContinuation::class)
         subclass(ActivateAbilityPutOnLibraryContinuation::class)
         subclass(ActivateAbilityRevealContinuation::class)

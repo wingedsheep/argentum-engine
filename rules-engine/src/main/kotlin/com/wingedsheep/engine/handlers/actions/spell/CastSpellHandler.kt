@@ -178,6 +178,7 @@ class CastSpellHandler(
     override val actionType: KClass<CastSpell> = CastSpell::class
     private val predicateEvaluator = conditionEvaluator.predicates
 
+    private val opponentTargets = com.wingedsheep.engine.handlers.actions.OpponentChosenTargets(targetFinder)
     private val zoneResolver = CastZoneResolver(cardRegistry, conditionEvaluator, legality)
     private val castPermissionUtils = com.wingedsheep.engine.legalactions.utils.CastPermissionUtils(
         cardRegistry, predicateEvaluator, conditionEvaluator
@@ -199,7 +200,7 @@ class CastSpellHandler(
     private val castValidator = CastValidator(
         cardRegistry, turnManager, costCalculator, alternativePaymentHandler, costHandler, targetValidator,
         conditionEvaluator, zoneResolver, castPermissionUtils, castCostTotaller, castCostPayer,
-        grantedKeywordResolver, predicateEvaluator, legality,
+        grantedKeywordResolver, predicateEvaluator, legality, targetFinder,
     )
     private val costEnumerationUtils = com.wingedsheep.engine.legalactions.utils.CostEnumerationUtils(
         manaSolver, costCalculator, predicateEvaluator, cardRegistry
@@ -536,6 +537,23 @@ class CastSpellHandler(
         )
     }
 
+    /**
+     * Ask an opponent for the targets "of an opponent's choice" (Evangelize), after the caster's own
+     * (CR 601.7b) and before any cost is paid.
+     */
+    private fun surfaceOpponentChosenTargets(
+        state: GameState,
+        action: CastSpell,
+        cardDef: com.wingedsheep.sdk.model.CardDefinition?,
+        transformedFace: com.wingedsheep.sdk.model.CardDefinition?,
+        cardComponent: CardComponent,
+    ): ExecutionResult? {
+        if (action.castFaceDown || action.opponentTargetChooserId != null) return null
+        val requirements = spellTargeting(state, action, cardDef, transformedFace).requirements
+            .applyTextReplacement(com.wingedsheep.engine.state.components.identity.TextChanges.forSpell(state, action.cardId))
+        return opponentTargets.ask(state, action, cardComponent.name, requirements)
+    }
+
     private fun chooseCastingOpponent(
         state: GameState,
         action: CastSpell,
@@ -602,6 +620,7 @@ class CastSpellHandler(
         val leg = com.wingedsheep.engine.mechanics.cost.spell.CostLegs.announced(action, cardDef)
         surfaceUnannouncedX(announcedState, action, cardDef)?.let { return it }
         pauseForUnannouncedModesOrTargets(announcedState, action, cardDef, cardComponent)?.let { return it }
+        surfaceOpponentChosenTargets(announcedState, action, cardDef, transformedFace, cardComponent)?.let { return it }
         surfaceUnannouncedDivision(announcedState, action, cardDef, transformedFace)?.let { return it }
         val authorization = castRecords.captureAuthorization(announcedState, action, cardComponent)
 
@@ -930,23 +949,12 @@ class CastSpellHandler(
             } else emptyMap()
 
         if (cardDef == null) return SpellTargeting(emptyList(), perMode, modalEffect)
-        // Adventure / split face cast (CR 715 / 709) — read targets from the face's script; a
-        // disturb cast reads the back face's (CR 712.8c). Mirrors validate().
-        val faceScriptForTargets = action.faceIndex?.let { cardDef.cardFaces.getOrNull(it)?.script }
-            ?: transformedFace?.script
         val baseTargetReqs = if (action.chosenModes.isNotEmpty() && modalEffect != null) {
             // Modal spell with modes chosen at cast time — the union of the per-mode requirements,
             // so resolution can re-check every targeted slot.
             action.chosenModes.flatMap { idx -> modalEffect.modes.getOrNull(idx)?.targetRequirements ?: emptyList() }
-        } else if (action.declaredCostSlot != null && cardDef.script.kickerTargetRequirements.isNotEmpty()) {
-            cardDef.script.kickerTargetRequirements
-        } else if (isCleaveCast(action, cardDef) && cardDef.script.cleaveTargetRequirements.isNotEmpty()) {
-            cardDef.script.cleaveTargetRequirements
-        } else if (isOverloadCast(action, cardDef)) {
-            // Overload (CR 702.96b): the overloaded spell doesn't target.
-            emptyList()
         } else {
-            (faceScriptForTargets ?: cardDef.script).targetRequirements
+            ownTargetRequirements(action, cardDef, transformedFace)
         }
         val requirements = buildList {
             addAll(baseTargetReqs)

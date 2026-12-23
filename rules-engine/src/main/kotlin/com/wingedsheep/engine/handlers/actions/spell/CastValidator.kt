@@ -39,6 +39,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.TargetingSourceType
+import com.wingedsheep.engine.handlers.continuations.entityIdToChosenTarget
 import com.wingedsheep.engine.handlers.actions.ActionHandler
 import com.wingedsheep.engine.handlers.costs.ForageCostResolver
 import com.wingedsheep.engine.handlers.effects.DamageUtils
@@ -72,6 +73,7 @@ import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.TapForGeneric
 import com.wingedsheep.engine.mechanics.mana.paymentSubtypesOf
 import com.wingedsheep.engine.mechanics.stack.StackResolver
+import com.wingedsheep.engine.mechanics.targeting.ControllingOpponentTargets
 import com.wingedsheep.engine.mechanics.targeting.TargetValidator
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -202,13 +204,15 @@ internal class CastValidator(
     private val castCostPayer: CastCostPayer,
     private val grantedKeywordResolver: com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver,
     private val predicateEvaluator: PredicateEvaluator,
-    private val legality: com.wingedsheep.engine.legality.LegalityKernel
+    private val legality: com.wingedsheep.engine.legality.LegalityKernel,
+    private val targetFinder: com.wingedsheep.engine.handlers.TargetFinder,
 ) {
 
     fun validate(inputState: GameState, action: CastSpell, duringResolution: Boolean = false): String? {
         if (action.declaredCostTimes > MAX_OPTIONAL_COST_REPEATS) {
             return "Optional cost payment count exceeds the engine safety limit"
         }
+        if (action.opponentTargetChooserId != null) return "Internal resume flag cannot be set by a player"
         if (com.wingedsheep.engine.mechanics.BestowCasts.selected(action) &&
             (action.castFaceDown || action.faceIndex != null || action.castFused)) return "Bestow cannot be combined with another face or face-down casting"
         if (com.wingedsheep.engine.mechanics.MutateCasts.selected(action) &&
@@ -274,11 +278,37 @@ internal class CastValidator(
         validateAnnouncements(state, action, cardDef)?.let { return it }
         validateOwedCosts(state, action, cardDef)?.let { return it }
         validateOptionalCostKeywords(state, action, cardComponent, cardDef, source)?.let { return it }
-        validateTotalCost(state, action, cardComponent, cardDef, source)?.let { return it }
+        validateTotalCost(state, action, cardComponent, cardDef, source)?.let { error ->
+            if (opponentPicks(state, action, cardDef, source).none { picks ->
+                    validateTotalCost(state, action.copy(targets = action.targets + picks), cardComponent, cardDef, source) == null
+                }) return error
+        }
         validateTargets(state, action, cardDef, source)?.let { return it }
         validateDamageDistribution(state, action, cardDef, source)?.let { return it }
         validateGraveyardLifeCost(state, action)?.let { return it }
         return validateTargetLifeTaxes(state, action)
+    }
+
+    /**
+     * What an opponent could still pick for this cast's targets "of an opponent's choice": one entry
+     * per legal pick, the other opponent-chosen slots filled with any legal one. The total cost is
+     * determined once every target is chosen (CR 601.2f), so a discount for each target (Hinata,
+     * Dawn-Crowned) counts these too. Empty when no opponent chooses.
+     */
+    private fun opponentPicks(
+        state: GameState, action: CastSpell, cardDef: CardDefinition?, source: CastSource,
+    ): Sequence<List<ChosenTarget>> {
+        if (cardDef == null || action.castFaceDown) return emptySequence()
+        val pools = ownTargetRequirements(action, cardDef, source.transformedFace)
+            .filter(ControllingOpponentTargets::isOpponentChosen)
+            .applyTextReplacement(TextChanges.forSpell(state, action.cardId))
+            .map { targetFinder.findLegalTargets(state, it, action.playerId, action.cardId, targetingSourceType = TargetingSourceType.SPELL) }
+        if (pools.isEmpty() || pools.any { it.isEmpty() }) return emptySequence()
+        return pools.indices.asSequence().flatMap { slot ->
+            pools[slot].asSequence().map { pick ->
+                pools.mapIndexed { i, pool -> entityIdToChosenTarget(state, if (i == slot) pick else pool.first()) }
+            }
+        }
     }
 
     /** The life a graveyard-cast permission charges (Festival of Embers) is life paid to cast. */
@@ -984,19 +1014,20 @@ internal class CastValidator(
             action.chosenModes.flatMap { modeIndex ->
                 modalEffect.modes.getOrNull(modeIndex)?.targetRequirements ?: emptyList()
             }
-        } else if (action.declaredCostSlot != null && cardDef.script.kickerTargetRequirements.isNotEmpty()) {
-            cardDef.script.kickerTargetRequirements
-        } else if (isCleaveCast(action, cardDef) && cardDef.script.cleaveTargetRequirements.isNotEmpty()) {
-            // Cleave (CR 702.148): removing bracketed text can change the legal target set (e.g.
-            // Fierce Retribution's "target [attacking] creature" → "target creature").
-            cardDef.script.cleaveTargetRequirements
-        } else if (isOverloadCast(action, cardDef)) {
-            // Overload (CR 702.96b): "target" became "each", so the spell takes no targets — and a
-            // client-supplied target list on an overloaded cast is malformed, not ignorable.
-            if (action.targets.isNotEmpty()) return TargetValidator.TargetGroupBinding(emptyList(), "An overloaded spell has no targets")
-            emptyList()
         } else {
-            effectiveScript.targetRequirements
+            // A client-supplied target list on an overloaded cast is malformed, not ignorable.
+            if (isOverloadCast(action, cardDef) && action.targets.isNotEmpty()) {
+                return TargetValidator.TargetGroupBinding(emptyList(), "An overloaded spell has no targets")
+            }
+            val own = ownTargetRequirements(action, cardDef, transformedFace)
+            // A target "of an opponent's choice" isn't the caster's to send: execute() asks an
+            // opponent for it, and their pick is checked as they make it.
+            val castersOwn = if (action.opponentTargetChooserId != null) own
+                else own.filterNot(ControllingOpponentTargets::isOpponentChosen)
+            if (castersOwn.isEmpty() && own.isNotEmpty() && action.targets.isNotEmpty()) {
+                return TargetValidator.TargetGroupBinding(emptyList(), "This spell's targets aren't chosen by its caster")
+            }
+            castersOwn
         }
         // Read through text-changing effects in force (CR 613.1c): the spell exists from 601.2a,
         // before its targets are chosen, so the enumerator offered targets against the changed text.

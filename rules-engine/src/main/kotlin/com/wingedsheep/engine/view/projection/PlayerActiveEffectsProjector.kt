@@ -1223,6 +1223,7 @@ internal class PlayerActiveEffectsProjector(
             is DelayedTriggerExpiry.EndOfPlayersNextTurn -> delayed.expiryPlayerId?.let { player ->
                 durationPhrase(state, Duration.EndOfYourNextTurn, player, delayed.expiresAfterTurn)
             }
+            DelayedTriggerExpiry.WhileSourceTapped -> "for as long as the source remains tapped"
             DelayedTriggerExpiry.Never, null -> null
         }
 

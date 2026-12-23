@@ -90,7 +90,10 @@ class EndedDurationExpiryCheck : StateBasedActionCheck {
         // one-way latch: revoke it the moment its source leaves the battlefield or changes hands.
         // A phased-out permanent that "can't phase in for as long as you control" its source
         // (The Phasing of Zhalfir) carries the same window as a lock on its PhasedOutComponent.
-        val prunedState = pruneEndedPhaseInLocks(pruneEndedMayPlayPermissions(pruneEndedGrants(state)))
+        // An untap or departure stops future firings. An ability already on the stack resolves normally.
+        val withActiveTriggers = if (state.delayedTriggers.none { it.sourceWindowEnded(state) }) state
+            else state.copy(delayedTriggers = state.delayedTriggers.filterNot { it.sourceWindowEnded(state) })
+        val prunedState = pruneEndedPhaseInLocks(pruneEndedMayPlayPermissions(pruneEndedGrants(withActiveTriggers)))
 
         if (prunedState.floatingEffects.isEmpty()) {
             return if (prunedState === state) ExecutionResult.success(state)

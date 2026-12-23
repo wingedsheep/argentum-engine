@@ -12379,7 +12379,7 @@
             }
         ],
         "staticAbilities": [
-            "SuppressHexproofForGroup",
+            "SuppressTargetingKeywordForGroup",
             "SuppressWardForGroup"
         ]
     },

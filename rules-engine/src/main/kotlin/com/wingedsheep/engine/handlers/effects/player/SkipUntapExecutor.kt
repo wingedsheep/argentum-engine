@@ -9,6 +9,7 @@ import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.SkipUntapComponent
 import com.wingedsheep.sdk.scripting.effects.SkipUntapEffect
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import kotlin.reflect.KClass
 
 /**
@@ -51,10 +52,20 @@ class SkipUntapExecutor(
                 if (!effect.lockedAtResolution) pending.copy(permanents = pending.permanents + effect.permanents)
                 else {
                     val projected = state.projectedState
-                    val locked = projected.getBattlefieldControlledBy(targetPlayerId).filter { id ->
+                    // Samite Alchemist locks just the creature named at activation. Keep the
+                    // resolving ability's bindings while checking the affected player's board.
+                    val predicates = PredicateContext.fromEffectContext(context).copy(controllerId = targetPlayerId)
+                    // "This creature doesn't untap during your next untap step" (Reveka) names one object,
+                    // held even if someone else controls it as this resolves: the untap step checks control.
+                    val namesOneObject = effect.permanents.statePredicates.any {
+                        it is StatePredicate.IsSource || it is StatePredicate.IsEntity
+                    }
+                    val candidates = if (namesOneObject) state.getBattlefield().toList()
+                        else projected.getBattlefieldControlledBy(targetPlayerId)
+                    val locked = candidates.filter { id ->
                         predicateEvaluator.matches(
                             state, projected, id, effect.permanents,
-                            PredicateContext(controllerId = targetPlayerId)
+                            predicates
                         )
                     }.mapNotNull(state::objectRef)
                     pending.copy(objects = pending.objects + locked)

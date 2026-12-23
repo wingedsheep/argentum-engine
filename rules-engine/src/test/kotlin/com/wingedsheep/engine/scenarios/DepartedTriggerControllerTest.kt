@@ -129,7 +129,7 @@ class DepartedTriggerControllerTest : FunSpec({
         val afterHost = depart(stolen, host, d.player1)
         // The Aura goes in the next state-based-action check, carrying its departed host (CR 608.2h).
         val auraDeath = event(afterHost, enchanted, aura.name, d.player1).let {
-            it.copy(lastKnown = it.lastKnown!!.copy(attachedTo = host, attachedHost = hostDeath.lastKnown))
+            it.copy(lastKnown = it.lastKnown!!.copy(attachedTo = host, attachedHost = hostDeath.lastKnown!!.copy(leftTo = Zone.GRAVEYARD)))
         }
         val trigger = d.services.triggerDetector
             .detectTriggers(depart(afterHost, enchanted, d.player1), listOf(auraDeath)).single { it.sourceId == enchanted }

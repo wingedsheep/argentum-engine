@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.handlers.effects.combat
 
 import com.wingedsheep.engine.core.EffectResult
+import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.mechanics.layers.Layer
@@ -21,7 +22,9 @@ import kotlin.reflect.KClass
  * effect's amount and [com.wingedsheep.sdk.scripting.effects.RedirectScope]; it expires with the
  * effect's duration ("this turn" by default), or as soon as its recipient leaves the battlefield.
  */
-class RedirectNextDamageExecutor : EffectExecutor<RedirectNextDamageEffect> {
+class RedirectNextDamageExecutor(
+    private val amountEvaluator: DynamicAmountEvaluator
+) : EffectExecutor<RedirectNextDamageEffect> {
 
     override val effectType: KClass<RedirectNextDamageEffect> = RedirectNextDamageEffect::class
 
@@ -56,10 +59,14 @@ class RedirectNextDamageExecutor : EffectExecutor<RedirectNextDamageEffect> {
             return EffectResult.error(state, "Could not resolve any protected targets for RedirectNextDamageEffect")
         }
 
+        // Capacity is fixed at resolution. X = 0 must never become an unlimited shield.
+        val amount = effect.amount?.let { amountEvaluator.evaluate(state, it, context) }
+        if (amount != null && amount <= 0) return EffectResult.success(state)
+
         val newState = state.addFloatingEffect(
             layer = Layer.ABILITY,
             modification = SerializableModification.RedirectNextDamage(
-                redirectToId, effect.amount, effect.scope, effect.protectedFilter, effect.optional,
+                redirectToId, amount, effect.scope, effect.protectedFilter, effect.optional,
                 chosenSource = fromSource,
                 // Keyed to objects, as RedirectDamageFromChosenSource's shield is: a protected or
                 // redirect-to permanent that leaves the battlefield ends the shield (CR 400.7) — a

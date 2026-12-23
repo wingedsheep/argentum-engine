@@ -13,6 +13,7 @@ import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.replacement.PendingReplacementRider
 import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
+import com.wingedsheep.sdk.scripting.SuppressTargetingKeywordForGroup
 import com.wingedsheep.sdk.scripting.RegenerateInsteadOfDestruction
 import com.wingedsheep.sdk.scripting.ReplaceDestructionWith
 import com.wingedsheep.engine.registry.CardRegistry
@@ -442,20 +443,32 @@ object ZoneMovementUtils {
     /**
      * A player-held targeting lock pinned to the leaving object at resolution — Vines of
      * Vastwood's "spells and abilities your opponents control can't target that creature this
-     * turn" — names that object only (CR 400.7): returned, it is a new object the lock never saw.
-     * A lock whose filter can now match nothing is dropped, so it stops showing on its holder.
+     * turn" — or permission (Autumn Willow's "can be the target … as though it didn't have shroud")
+     * names that object only (CR 400.7): returned, it is a new object the grant never saw.
+     * A grant whose filter can now match nothing is dropped, so it stops showing on its holder.
      */
     fun unpinPlayerTargetLocks(state: GameState, entityId: EntityId): GameState {
-        if (state.grantedStaticAbilities.none { it.ability is CardsInZonesCantBeTargeted }) return state
+        if (state.grantedStaticAbilities.none {
+                it.ability is CardsInZonesCantBeTargeted || it.ability is SuppressTargetingKeywordForGroup
+            }) return state
         var changed = false
         val updated = state.grantedStaticAbilities.mapNotNull { grant ->
-            val lock = grant.ability as? CardsInZonesCantBeTargeted ?: return@mapNotNull grant
             if (grant.entityId !in state.turnOrder) return@mapNotNull grant
-            val filter = ResolutionFilterBaker.unpin(lock.filter, entityId)
-            if (filter == lock.filter) return@mapNotNull grant
+            val held = grant.ability
+            val old = when (held) {
+                is CardsInZonesCantBeTargeted -> held.filter
+                is SuppressTargetingKeywordForGroup -> held.filter.baseFilter
+                else -> return@mapNotNull grant
+            }
+            val filter = ResolutionFilterBaker.unpin(old, entityId)
+            if (filter == old) return@mapNotNull grant
             changed = true
             if (filter.statePredicates.any { it == StatePredicate.Or(emptyList()) }) null
-            else grant.copy(ability = lock.copy(filter = filter))
+            else grant.copy(ability = when (held) {
+                is CardsInZonesCantBeTargeted -> held.copy(filter = filter)
+                is SuppressTargetingKeywordForGroup -> held.copy(filter = held.filter.copy(baseFilter = filter))
+                else -> held
+            })
         }
         return if (changed) state.copy(grantedStaticAbilities = updated) else state
     }
@@ -487,6 +500,8 @@ object ZoneMovementUtils {
      */
     fun cleanupReverseAttachmentLink(state: GameState, entityId: EntityId): GameState {
         val attachedTo = state.getEntity(entityId)?.get<AttachedToComponent>() ?: return state
+        // A token host has already ceased to exist (CR 704.5d); updating it would mint an empty entity.
+        if (state.getEntity(attachedTo.targetId) == null) return state
         return state.updateEntity(attachedTo.targetId) { container ->
             val attachments = container.get<AttachmentsComponent>()
             if (attachments != null) {

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.library
 
+import com.wingedsheep.engine.core.CancelDecisionResponse
 import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.core.SelectCardsDecision
@@ -166,6 +167,19 @@ class CastAnyNumberStoreCastToTest : FunSpec({
         d.submitDecision(me, OptionChosenResponse(d.pendingDecision!!.id, 0)).error shouldBe null
 
         withClue("the modal spell (mana value 3) was cast; its owner loses 3") { d.getLifeTotal(opp) shouldBe 17 }
+    }
+
+    test("a cast cancelled at its mode choice isn't recorded") {
+        val (d, me, opp) = setup()
+        val probe = d.putCardInGraveyard(opp, "Test Modal Probe")
+
+        d.castRaid(me)
+        d.submitCardSelection(me, listOf(probe)).error shouldBe null
+        d.submitDecision(me, CancelDecisionResponse(d.pendingDecision!!.id)).error shouldBe null
+
+        withClue("nothing was cast, so its owner loses no life") { d.getLifeTotal(opp) shouldBe 20 }
+        d.getGraveyard(opp) shouldContain probe
+        d.state.mayPlayPermissions.none { probe in it.cardIds } shouldBe true
     }
 
     test("declining before any cast records nothing") {
