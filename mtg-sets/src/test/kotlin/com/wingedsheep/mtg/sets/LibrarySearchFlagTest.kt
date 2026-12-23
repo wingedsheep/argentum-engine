@@ -33,7 +33,11 @@ class LibrarySearchFlagTest : FunSpec({
 
     val reminder = Regex("""\([^()]*\)""")
     val sentence = Regex("""\n+|(?<=[.])\s+(?=[A-Z•"“])""")
-    val printsSearch = Regex("""\bsearch(?:es)?\b[^.]*?\blibrar(?:y|ies)\b""", RegexOption.IGNORE_CASE)
+    // Phyrexian Portal searches a pile. Only the later shuffle names a library.
+    val printsSearch = Regex(
+        """\bsearch(?:es)?\b(?! the other pile\b)[^.]*?\blibrar(?:y|ies)\b""",
+        RegexOption.IGNORE_CASE
+    )
     val notOwnSearch = Regex(
         """can't search|cannot search|would search|can't cause\b[^.]*\bto search|""" +
             """\b(?:whenever|when|if)\b[^,]*\bsearch(?:es|ed)?\b[^,]*\blibrar(?:y|ies)\b[^,]*,""",
