@@ -202,8 +202,17 @@ class RepeatWhileExecutor(
             conditionEvaluator: ConditionEvaluator,
             bodyOutputs: BodyOutputs = BodyOutputs(),
         ): EffectResult {
-            val folded = foldPass(loop, bodyOutputs.collections)
-            val context = folded.effectContext
+            // A nested composite shadows its caller's keys. Only explicit nextIteration
+            // outputs change the corresponding input, for the condition and both repeat paths.
+            val initial = loop.effectContext
+            val inputs = initial.pipeline.storedNumbers
+            val updates = if (bodyOutputs.numbers.isEmpty()) emptyMap() else inputs.keys.mapNotNull { key ->
+                bodyOutputs.numbers[RepeatWhileEffect.nextValueKey(key)]?.let { key to it }
+            }.toMap()
+            val context = if (updates.isEmpty()) initial else initial.copy(
+                pipeline = initial.pipeline.copy(storedNumbers = inputs + updates)
+            )
+            val folded = foldPass(loop.copy(effectContext = context), bodyOutputs.collections)
             // A condition reads the loop's context merged with this pass's outputs — for the
             // check only, never for the next pass (see executeIteration).
             val conditionContext = if (bodyOutputs.isEmpty) context else context.copy(
@@ -239,15 +248,7 @@ class RepeatWhileExecutor(
                         executeIteration(
                             state = state,
                             loop = folded.copy(
-                                // A loop can update a number initialized by its caller, e.g. doubling
-                                // a stake on each pass. Keep pass-local outputs scoped to that pass.
-                                effectContext = context.copy(
-                                    resolutionDepth = context.resolutionDepth + 1,
-                                    pipeline = context.pipeline.copy(
-                                        storedNumbers = context.pipeline.storedNumbers +
-                                            bodyOutputs.numbers.filterKeys { it in context.pipeline.storedNumbers }
-                                    )
-                                )
+                                effectContext = context.copy(resolutionDepth = context.resolutionDepth + 1)
                             ),
                             effectExecutor = effectExecutor,
                             priorEvents = priorEvents,

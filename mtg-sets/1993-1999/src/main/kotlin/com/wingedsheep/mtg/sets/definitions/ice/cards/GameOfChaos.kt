@@ -27,8 +27,8 @@ val GameOfChaos = card("Game of Chaos") {
             fun outcome(winner: EffectTarget, loser: EffectTarget) =
                 Effects.GainLife(stake.amount, winner) then Effects.LoseLife(stake.amount, loser) then
                     Effects.May(
-                        effect = again.assign(DynamicAmounts.fixed(1)),
-                        otherwise = again.assign(DynamicAmounts.fixed(0)),
+                        effect = again.nextIteration(DynamicAmounts.fixed(1)),
+                        otherwise = again.nextIteration(DynamicAmounts.fixed(0)),
                         prompt = "Flip again for double the life?",
                         decisionMaker = winner
                     )
@@ -38,7 +38,7 @@ val GameOfChaos = card("Game of Chaos") {
                     wonEffect = outcome(EffectTarget.Controller, t),
                     lostEffect = outcome(t, EffectTarget.Controller)
                 ))
-                run(stake.assign(stake.amount * 2))
+                run(stake.nextIteration(stake.amount * 2))
                 RepeatCondition.WhileCondition(Conditions.CompareAmounts(again.amount, ComparisonOperator.GTE, 1))
             }
         }

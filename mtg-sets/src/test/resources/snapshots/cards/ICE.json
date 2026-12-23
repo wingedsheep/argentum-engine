@@ -7868,7 +7868,7 @@
                                             },
                                             "then": {
                                                 "type": "StoreNumber",
-                                                "name": "number1",
+                                                "name": "nextIteration:number1",
                                                 "amount": {
                                                     "type": "Fixed",
                                                     "amount": 1
@@ -7876,7 +7876,7 @@
                                             },
                                             "otherwise": {
                                                 "type": "StoreNumber",
-                                                "name": "number1",
+                                                "name": "nextIteration:number1",
                                                 "amount": {
                                                     "type": "Fixed",
                                                     "amount": 0
@@ -7916,7 +7916,7 @@
                                             },
                                             "then": {
                                                 "type": "StoreNumber",
-                                                "name": "number1",
+                                                "name": "nextIteration:number1",
                                                 "amount": {
                                                     "type": "Fixed",
                                                     "amount": 1
@@ -7924,7 +7924,7 @@
                                             },
                                             "otherwise": {
                                                 "type": "StoreNumber",
-                                                "name": "number1",
+                                                "name": "nextIteration:number1",
                                                 "amount": {
                                                     "type": "Fixed",
                                                     "amount": 0
@@ -7940,7 +7940,7 @@
                             },
                             {
                                 "type": "StoreNumber",
-                                "name": "number0",
+                                "name": "nextIteration:number0",
                                 "amount": {
                                     "type": "Multiply",
                                     "amount": {

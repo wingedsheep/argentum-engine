@@ -24777,7 +24777,7 @@ chooser combinator, and `SelectFromCollection` remains ordinary collection selec
 ### Running totals in repeated effects
 
 Use `val stake = storeNumber(DynamicAmounts.fixed(1))` before `repeatProcess`. Inside the loop,
-`run(stake.assign(stake.amount * 2))` updates the existing slot for the next pass. Numbers first
+`run(stake.nextIteration(stake.amount * 2))` supplies the next pass and its condition. Numbers first
 created inside the loop stay local to one pass. See Game of Chaos.
 
 ### Snow, landwalk and timing

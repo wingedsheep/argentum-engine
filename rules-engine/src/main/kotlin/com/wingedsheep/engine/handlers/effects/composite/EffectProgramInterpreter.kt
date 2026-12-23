@@ -302,11 +302,7 @@ class EffectProgramInterpreter(
             resultEvents,
             updatedCollections = context.pipeline.storedCollections - base.pipeline.storedCollections.keys,
             updatedSubtypeGroups = context.pipeline.storedSubtypeGroups - base.pipeline.storedSubtypeGroups.keys,
-            // NumberSlot.assign may change a key inherited from the enclosing program
-            // (e.g. a running stake). Publish changed values as well as new keys.
-            updatedStoredNumbers = context.pipeline.storedNumbers.filter { (key, value) ->
-                base.pipeline.storedNumbers[key] != value
-            },
+            updatedStoredNumbers = context.pipeline.storedNumbers - base.pipeline.storedNumbers.keys,
             updatedChosenValues = context.pipeline.chosenValues - base.pipeline.chosenValues.keys,
             updatedStringLists = context.pipeline.storedStringLists - base.pipeline.storedStringLists.keys,
             updatedSacrificedPermanents = context.sacrificedPermanents.drop(base.sacrificedPermanents.size),
