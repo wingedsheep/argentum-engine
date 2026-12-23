@@ -41,6 +41,7 @@ val PhyrexianPurge = card("Phyrexian Purge") {
         rarity = Rarity.RARE
         collectorNumber = "273"
         artist = "Robert Bliss"
+        flavorText = "Only those who have nothing have nothing to fear."
         imageUri = "https://cards.scryfall.io/normal/front/3/1/312bbc1b-4c2a-44c1-8e62-c0f94fd2ba8e.jpg?1562718334"
         ruling("2009-10-01", "The life payment is an additional cost, paid at the time you cast Phyrexian Purge. You don't get any life back if the spell is countered, or if one or more targets have become illegal.")
     }

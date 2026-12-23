@@ -12,13 +12,17 @@ class RedirectDamageFromChosenSourceExecutor : EffectExecutor<RedirectDamageFrom
     override val effectType: KClass<RedirectDamageFromChosenSourceEffect> = RedirectDamageFromChosenSourceEffect::class
 
     override fun execute(state: GameState, effect: RedirectDamageFromChosenSourceEffect, context: EffectContext): EffectResult {
-        val protected = context.resolveTarget(effect.protectedTarget, state) ?: return EffectResult.success(state)
-        val recipient = context.resolveTarget(effect.redirectTo, state) ?: return EffectResult.success(state)
+        val protected = effect.protectedTarget?.let {
+            context.resolveTarget(it, state) ?: return EffectResult.success(state)
+        }
+        val recipient = effect.redirectTo?.let {
+            context.resolveTarget(it, state) ?: return EffectResult.success(state)
+        }
         val choices = damageSourceChoices(state, context)
         if (choices.isEmpty()) return EffectResult.success(state)
         val continuation = RedirectDamageSourceContinuation(
-            context.controllerId, context.sourceId, protected, state.objectRef(protected),
-            recipient, state.objectRef(recipient), effect.duration, choices, context.objectReferences,
+            context.controllerId, context.sourceId, protected, protected?.let(state::objectRef),
+            recipient, recipient?.let(state::objectRef), effect.duration, choices, context.objectReferences,
             amount = effect.amount, protectedFilter = effect.protectedFilter,
             scope = effect.scope
         )

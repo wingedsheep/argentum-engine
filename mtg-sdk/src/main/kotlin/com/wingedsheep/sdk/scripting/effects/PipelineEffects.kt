@@ -839,6 +839,13 @@ sealed interface SelectionRestriction {
         override val description: String = "with total power $max or less"
     }
 
+    /** A nonempty selection must reach this much projected power. Selecting nothing declines. */
+    @SerialName("TotalPowerAtLeast")
+    @Serializable
+    data class TotalPowerAtLeast(val min: Int) : SelectionRestriction {
+        override val description: String = "with total power $min or greater"
+    }
+
     /**
      * At most one land of each basic land type (Plains/Island/Swamp/Mountain/Forest)
      * may be selected. A selected land claims *every* basic land type it has, so a dual

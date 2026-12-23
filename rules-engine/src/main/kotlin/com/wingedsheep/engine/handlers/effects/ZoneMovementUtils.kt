@@ -768,6 +768,11 @@ object ZoneMovementUtils {
         container.get<CardComponent>()
             ?: return EffectResult.error(state, "Not a card: $entityId")
 
+        // A phased-out permanent is treated as though it doesn't exist (CR 702.26b).
+        if (container.has<com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent>()) {
+            return EffectResult.success(state)
+        }
+
         // Check for indestructible - indestructible permanents can't be destroyed
         if (state.projectedState.hasKeyword(entityId, Keyword.INDESTRUCTIBLE)) {
             return EffectResult.success(state)

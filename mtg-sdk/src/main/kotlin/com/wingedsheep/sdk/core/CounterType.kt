@@ -121,6 +121,7 @@ value class CounterType(val name: String) {
         val TRAP = CounterType("TRAP")
         val FATE = CounterType("FATE")
         val DEPLETION = CounterType("DEPLETION")
+        val ECHO = CounterType("ECHO")
         val EGG = CounterType("EGG")
         val LORE = CounterType("LORE")
         val AIM = CounterType("AIM")
@@ -216,6 +217,7 @@ value class CounterType(val name: String) {
         val DREAM = CounterType("DREAM")
         val QUEST = CounterType("QUEST")
         val GROWTH = CounterType("GROWTH")
+        val VORTEX = CounterType("VORTEX")
         val TIME = CounterType("TIME")
         val FEATHER = CounterType("FEATHER")
         val HOURGLASS = CounterType("HOURGLASS")
@@ -678,6 +680,9 @@ value class CounterType(val name: String) {
          */
         val AGE = CounterType("AGE")
 
+        /** Mindbender Spores grants abilities that read and remove these markers. */
+        val FUNGUS = CounterType("FUNGUS")
+
         /**
          * Slime counter (VOW — Toxrill, the Corrosive). A pure marker with no inherent rule of its
          * own, like [STORAGE] and [HUNGER]: Toxrill's own static ability is what reads the tally
@@ -1127,6 +1132,7 @@ value class CounterType(val name: String) {
             TRAP,
             FATE,
             DEPLETION,
+            ECHO,
             EGG,
             LORE,
             AIM,
@@ -1160,6 +1166,7 @@ value class CounterType(val name: String) {
             DREAM,
             QUEST,
             GROWTH,
+            VORTEX,
             TIME,
             FEATHER,
             HOURGLASS,
@@ -1218,6 +1225,7 @@ value class CounterType(val name: String) {
             PRESSURE,
             TOWER,
             AGE,
+            FUNGUS,
             SLIME,
             OIL,
             JAVELIN,

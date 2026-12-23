@@ -1213,6 +1213,13 @@ data class BecomeBlockingEffect(
         else "${blocker.description} blocks ${attacker.description}"
 }
 
+/** CR 509.1h: the attacker becomes blocked without any creature blocking it. */
+@Serializable
+@SerialName("BecomeBlocked")
+data class BecomeBlockedEffect(val attacker: EffectTarget) : Effect {
+    override val description: String = "${attacker.description} becomes blocked"
+}
+
 /** Restrict blockers to a remembered collection of objects or a current characteristic filter. */
 @Serializable
 @SerialName("GrantCantBeBlockedExceptByCollection")

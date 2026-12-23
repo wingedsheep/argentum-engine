@@ -948,8 +948,9 @@ internal class CardProjector(
             // Get chosen color for "as enters, choose a color" permanents (e.g., Riptide Replicator)
             color = container.chosenColors().takeIf { it.isNotEmpty() }?.joinToString(" and ") { it.displayName },
             mode = chosenModeLabel(frame),
-            // Get chosen card name for "as enters, choose a card name" permanents (e.g., Petrified Hamlet)
-            cardName = container.chosenCardName(),
+            // Get chosen card names for "as enters, choose a card name" permanents (e.g., Petrified Hamlet;
+            // Null Chamber has two)
+            cardName = container.chosenCardNames().takeIf { it.isNotEmpty() }?.joinToString(" and "),
             // Get chosen card type for "choose a card type" permanents (e.g., Arachne, Psionic Weaver)
             cardType = container.chosenCardType(),
             // An as-enters number (Shapeshifter, Haktos the Unscarred); a Saga's is its read-ahead

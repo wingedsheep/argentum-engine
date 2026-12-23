@@ -1006,7 +1006,7 @@ class StateProjector {
         // the current state timestamp stands in — every printed graveyard or command-zone layer
         // static is a keyword or stat grant, whose order among same-layer effects doesn't change
         // the result.
-        for (zone in ZoneScopedStaticAbility.SUPPORTED_ZONES) for (playerId in state.turnOrder) {
+        for (zone in ZoneScopedStaticAbility.PLAYER_ZONES) for (playerId in state.turnOrder) {
             for (entityId in state.getZone(playerId, zone)) {
                 val container = state.getEntity(entityId) ?: continue
                 val zoneEffects = container.get<ZoneStaticEffectsComponent>()

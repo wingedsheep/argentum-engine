@@ -35,7 +35,7 @@ val NettletoothDjinn = card("Nettletooth Djinn") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "232"
         artist = "Janine Johnston"
-        flavorText = "\"The few of us who survived were denied entry to our camp for two days—so like the pox were the marks we bore.\"\n—Travelogue of Najat"
+        flavorText = "\"The few of us who survived were denied entry to our camp for two days—so like the pox were the marks we bore.\"\n—*Travelogue of Najat*"
         imageUri = "https://cards.scryfall.io/normal/front/7/b/7b5aa60d-91aa-4eee-9d13-55a357c8eced.jpg"
     }
 }

@@ -629,7 +629,10 @@ internal class AffectsFilterResolver(
         // The under-your-control form reads the static controller's entry log — plain per-player
         // history, no layered characteristic.
         is StatePredicate.EnteredThisTurn ->
-            if (predicate.underYourControl) {
+            if (predicate.castByYou) {
+                com.wingedsheep.engine.handlers.effects.PermanentEntryTracker
+                    .castThisTurnBy(state, entityId, sourceController)
+            } else if (predicate.underYourControl) {
                 com.wingedsheep.engine.handlers.effects.PermanentEntryTracker
                     .enteredThisTurnUnderControlOf(state, entityId, sourceController)
             } else {
@@ -669,6 +672,9 @@ internal class AffectsFilterResolver(
             com.wingedsheep.engine.core.ControlHistory.controlledSince(
                 state, entityId, projectedController(state, entityId, projectedValues), predicate.since,
             )
+        StatePredicate.AttackedYouThisTurn ->
+            container.get<com.wingedsheep.engine.state.components.combat.TimesAttackedThisTurnComponent>()
+                ?.attackedPlayersFor(state.turnNumber, state.objectRef(entityId))?.contains(sourceController) == true
         StatePredicate.AttackedThisTurn -> state.turnOrder.any { playerId ->
             state.getEntity(playerId)?.get<PlayerAttackersThisTurnComponent>()
                 ?.includes(state, entityId) == true

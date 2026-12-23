@@ -29,8 +29,17 @@ import kotlinx.serialization.Serializable
  */
 @SerialName("PayManaCost")
 @Serializable
-data class PayManaCostEffect(val cost: ManaCost, val waterbend: Boolean = false) : Effect {
-    override val description: String = if (waterbend) "Waterbend $cost" else "Pay $cost"
+data class PayManaCostEffect(
+    val cost: ManaCost,
+    val waterbend: Boolean = false,
+    val manaCostOf: EffectTarget? = null,
+    val genericReduction: Int = 0,
+) : Effect {
+    override val description: String = when {
+        manaCostOf != null -> "Pay its mana cost" + if (genericReduction > 0) " reduced by {$genericReduction}" else ""
+        waterbend -> "Waterbend $cost"
+        else -> "Pay $cost"
+    }
 }
 
 /**
@@ -294,6 +303,8 @@ data class AddManaOfChoiceEffect(
      * controller (the same player chooses either way).
      */
     val colorChosenByRecipient: Boolean = false,
+    /** Replace the output color after resolving the original choice and mana amount (Hall of Gemstone). */
+    val outputColor: Color? = null,
 ) : Effect {
     constructor(colorSet: ManaColorSet, amount: Int, restriction: ManaRestriction? = null) :
         this(colorSet, DynamicAmount.Fixed(amount), restriction)

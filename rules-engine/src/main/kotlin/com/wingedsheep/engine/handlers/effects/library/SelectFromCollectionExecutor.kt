@@ -150,6 +150,7 @@ class SelectFromCollectionExecutor(
                 is SelectionRestriction.OnePerCardName, is SelectionRestriction.OnePerPower,
                 is SelectionRestriction.OnePerManaValue,
                 is SelectionRestriction.TotalManaValueAtMost, is SelectionRestriction.TotalPowerAtMost,
+                is SelectionRestriction.TotalPowerAtLeast,
                 is SelectionRestriction.OnePerBasicLandType -> true
             }
         }
@@ -520,6 +521,11 @@ class SelectFromCollectionExecutor(
                     }
                     picked
                 }
+                is SelectionRestriction.TotalPowerAtLeast -> {
+                    // No nonempty choice can reach the floor if even all positive powers fall short.
+                    val available = eligibleCards.sumOf { (state.projectedState.getPower(it) ?: 0).coerceAtLeast(0) }
+                    if (available < restriction.min) 0 else Int.MAX_VALUE
+                }
                 is SelectionRestriction.TotalPowerAtMost -> {
                     // Greedy upper bound on the count: pick the lowest projected powers
                     // first. Any selection of more cards than this is unsatisfiable. Uses
@@ -658,7 +664,9 @@ class SelectFromCollectionExecutor(
                 typeLine = cardComponent?.typeLine?.toString() ?: "",
                 imageUri = null,
                 colors = if (cardComponent == null) emptyList() else state.projectedState.colorsOf(cardId).toList(),
-                power = cardComponent?.baseStats?.basePower,
+                power = if (effect.restrictions.any { it is SelectionRestriction.TotalPowerAtLeast }) {
+                    state.projectedState.getPower(cardId)
+                } else cardComponent?.baseStats?.basePower,
                 zone = state.logicalZone(cardId)?.zoneType
             )
         }
@@ -724,6 +732,8 @@ class SelectFromCollectionExecutor(
                     }
                 }
                 .singleOrNull()?.max,
+            minTotalPower = effect.restrictions.filterIsInstance<SelectionRestriction.TotalPowerAtLeast>()
+                .maxOfOrNull { it.min },
             maxTotalPower = effect.restrictions
                 .filterIsInstance<SelectionRestriction.TotalPowerAtMost>()
                 .also {

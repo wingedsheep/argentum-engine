@@ -27,7 +27,7 @@ val VaporousDjinn = card("Vaporous Djinn") {
     typeLine = "Creature — Djinn"
     power = 3
     toughness = 4
-    oracleText = "Flying\nAt the beginning of your upkeep, this creature phases out unless you pay {U}{U}."
+    oracleText = "Flying\nAt the beginning of your upkeep, this creature phases out unless you pay {U}{U}. (While it's phased out, it's treated as though it doesn't exist. It phases in before you untap during your next untap step.)"
 
     keywords(Keyword.FLYING)
 

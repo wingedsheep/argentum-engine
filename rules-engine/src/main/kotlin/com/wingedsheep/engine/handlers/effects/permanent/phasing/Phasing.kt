@@ -10,6 +10,7 @@ import com.wingedsheep.engine.state.components.battlefield.PhaseInLock
 import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.copiableCardComponent
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.EntityId
 
@@ -64,7 +65,8 @@ internal object Phasing {
     ): GameState {
         val projected = state.projectedState
         // An attachment phasing out both directly and indirectly follows its host (702.26h).
-        val groups = outgoing.associateWith { collectWithAttachments(state, it) }
+        val groups = outgoing.filterNot { projected.hasKeyword(it, AbilityFlag.CANT_PHASE_OUT) }
+            .associateWith { collectWithAttachments(state, it) }
         val indirect = groups.values.flatMapTo(mutableSetOf()) { it.drop(1) }
         var result = state
         for ((root, group) in groups) {
@@ -98,6 +100,8 @@ internal object Phasing {
         while (queue.isNotEmpty()) {
             val id = queue.removeFirst()
             if (!seen.add(id)) continue
+            // A protected attachment stays behind, as do the objects attached to it.
+            if (id != rootId && state.projectedState.hasKeyword(id, AbilityFlag.CANT_PHASE_OUT)) continue
             result.add(id)
             val attachments = state.getEntity(id)?.get<AttachmentsComponent>()?.attachedIds ?: emptyList()
             queue.addAll(attachments)

@@ -19,6 +19,7 @@ val AncestralMemories = card("Ancestral Memories") {
     manaCost = "{2}{U}{U}{U}"
     colorIdentity = "U"
     typeLine = "Sorcery"
+    oracleText = "Look at the top seven cards of your library. Put two of them into your hand and the rest into your graveyard."
     spell {
         effect = Patterns.Library.lookAtTopAndKeep(count = 7, keepCount = 2)
     }
@@ -28,5 +29,7 @@ val AncestralMemories = card("Ancestral Memories") {
         artist = "William Donohoe"
         flavorText = "\"Even the ancient storytellers proclaimed Zhalfir to be dominant over all Jamuraa. Kaervek's invasion shocked us all.\"\n—Hakim, Loreweaver"
         imageUri = "https://cards.scryfall.io/normal/front/b/1/b1d1298b-9f56-4540-8d6b-7eecfe38cf62.jpg"
+        ruling("2004-10-04", "If there are less than 7 cards in the library, look at all of them. Put two into your hand, and the rest in the graveyard.")
+        ruling("2004-10-04", "This is not considered a draw or a discard.")
     }
 }

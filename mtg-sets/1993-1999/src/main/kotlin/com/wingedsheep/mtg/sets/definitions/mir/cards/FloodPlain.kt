@@ -37,5 +37,6 @@ val FloodPlain = card("Flood Plain") {
         collectorNumber = "326"
         artist = "Pat Lewis"
         imageUri = "https://cards.scryfall.io/normal/front/7/b/7b7610f3-f182-404e-80b9-ccd94e174db0.jpg"
+        ruling("2004-10-04", "Because the “search” requires you to find a card with certain characteristics, you don't have to find the card if you don't want to.")
     }
 }

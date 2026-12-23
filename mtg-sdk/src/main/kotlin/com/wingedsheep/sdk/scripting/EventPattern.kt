@@ -2856,6 +2856,13 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         }
     }
 
+    /** A permanent's own phase-out trigger uses its abilities immediately before phasing out. */
+    @Serializable
+    @SerialName("PhasesOutEvent")
+    data object PhasesOutEvent : EventPattern {
+        override val description: String = "this permanent phases out"
+    }
+
     /**
      * When a permanent is turned face up.
      * Binding SELF = "when this is turned face up".

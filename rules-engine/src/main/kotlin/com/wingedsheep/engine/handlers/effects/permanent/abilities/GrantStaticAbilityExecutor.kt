@@ -112,6 +112,12 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
         context: EffectContext,
         state: GameState
     ): StaticAbility = when (ability) {
+        is com.wingedsheep.sdk.scripting.ReplaceLandManaColor -> {
+            val chosen = context.chosenColor
+            if (ability.coloredOnly && ability.produces == null && chosen != null) {
+                ability.copy(produces = com.wingedsheep.sdk.core.ManaSymbol.Colored(chosen))
+            } else ability
+        }
         is CantBeBlockedBy -> {
             val baked = ResolutionFilterBaker.bake(ability.blockerFilter, context, state)
             if (baked == ability.blockerFilter) ability else ability.copy(blockerFilter = baked)

@@ -18,6 +18,7 @@ import com.wingedsheep.engine.core.TappedEvent
 import com.wingedsheep.engine.core.TurnFaceUpEvent
 import com.wingedsheep.engine.core.UntappedEvent
 import com.wingedsheep.engine.core.PhasedInEvent
+import com.wingedsheep.engine.core.PhasedOutEvent
 import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.sdk.core.CardType
@@ -630,6 +631,7 @@ data class TriggerContext(
                     triggeringPlayerId = event.playerId,
                     manaProduced = event.amount
                 )
+                is PhasedOutEvent -> TriggerContext(triggeringEntityId = event.entityId)
                 is PhasedInEvent -> TriggerContext(triggeringEntityId = event.entityId)
                 is LifeChangedEvent -> TriggerContext(
                     triggeringEntityId = event.playerId,

@@ -34,7 +34,7 @@ val IgneousGolem = card("Igneous Golem") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "305"
         artist = "Adam Rex"
-        flavorText = "\"The creature rose from the mountain, its body weeping fire.\"\n—Afari, Tales"
+        flavorText = "\"The creature rose from the mountain, its body weeping fire.\"\n—Afari, *Tales*"
         imageUri = "https://cards.scryfall.io/normal/front/f/4/f44c5e24-98f9-4a4d-9ecc-c862363eb66d.jpg"
     }
 }

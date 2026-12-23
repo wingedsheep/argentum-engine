@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="700" height="980" viewBox="0 0 700 980">
+  <title>Wall — 0/2 Token Artifact Creature — Wall</title>
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2=".45" y2="1">
+      <stop stop-color="#fff1ae"/><stop offset=".32" stop-color="#ad7743"/>
+      <stop offset=".56" stop-color="#fff7c9"/><stop offset="1" stop-color="#895529"/>
+    </linearGradient>
+    <radialGradient id="sky" cy=".38" r=".73">
+      <stop stop-color="#e69855"/><stop offset=".62" stop-color="#8d4645"/>
+      <stop offset="1" stop-color="#272632"/>
+    </radialGradient>
+    <linearGradient id="enamel" x2=".8" y2=".34">
+      <stop stop-color="#272632"/><stop offset=".48" stop-color="#7e939c"/>
+      <stop offset=".69" stop-color="#272632"/><stop offset="1" stop-color="#110f18"/>
+    </linearGradient>
+    <clipPath id="window"><rect x="55" y="130" width="590" height="646" rx="5"/></clipPath>
+    <path id="spark" d="M0-17 3-3 12 0 3 3 0 17-3 3-12 0-3-3Z" fill="#fff4bf"/>
+  </defs>
+  <rect width="700" height="980" rx="36" fill="#12121b"/>
+  <rect x="26" y="26" width="648" height="928" rx="15" fill="url(#rim)"/>
+  <rect x="39" y="39" width="622" height="902" rx="9" fill="#272632" stroke="#1c151b" stroke-width="3"/>
+  <rect x="53" y="128" width="594" height="650" rx="6" fill="url(#sky)" stroke="#e7cd91" stroke-width="4"/>
+  <g clip-path="url(#window)">
+    <circle cx="350" cy="405" r="202" fill="none" stroke="#fff1bb" opacity=".5" stroke-width="2"/>
+    <circle cx="350" cy="405" r="210" fill="none" stroke="#fff1bb" opacity=".5" stroke-width="9" stroke-dasharray="1 16"/>
+    <use xlink:href="#spark" x="165" y="234"/>
+    <use xlink:href="#spark" x="563" y="309"/>
+    <use xlink:href="#spark" x="466" y="176"/>
+    <path d="M30 581 214 308 258 455 468 211 583 442 688 257V735H30Z" fill="#663349"/>
+    <path d="M350 305 457 201 475 263 447 257 436 300 408 279" fill="#ffd391"/>
+    <g id="block" stroke="#1f1e2b" stroke-width="7">
+      <path d="M49 340 138 370 205 350 199 463 349 502V806H30Z" fill="url(#enamel)"/>
+      <path d="M49 340 136 278 205 350 138 370Z" fill="url(#rim)"/>
+      <path d="M139 373V789M204 462 202 798M54 620 351 671M54 516 351 580M54 725 351 751" fill="none"/>
+      <path d="M164 412 182 464 161 507 148 457Z" fill="#ffc469"/>
+    </g>
+    <use xlink:href="#block" transform="translate(700 0) scale(-1 1)"/>
+    <path d="M245 810 271 389 350 310 429 389 455 810Z" fill="url(#enamel)" stroke="#211f28" stroke-width="10"/>
+    <path d="M350 314 416 393 350 457 284 393Z" fill="url(#rim)"/>
+    <path d="M350 465 416 393 433 781H350Z" fill="#211f28" opacity=".7"/>
+    <path d="M350 483 420 554 350 640 280 554Z" fill="url(#rim)" stroke="#211f28" stroke-width="7"/>
+    <path d="M350 498 393 552 350 610 309 552Z" fill="#242839"/>
+    <use xlink:href="#spark" transform="translate(350 553) scale(2)"/>
+  </g>
+  <g font-family="Georgia, serif" fill="#fff3d2">
+    <text x="66" y="103" font-size="53" font-weight="bold">Wall</text>
+    <path d="M560 82H640M600 55 627 82 600 109 573 82Z" fill="none" stroke="url(#rim)" stroke-width="2"/>
+    <use xlink:href="#spark" x="600" y="82"/>
+    <text x="65" y="827" font-size="30">Token Artifact Creature — Wall</text>
+    <path d="M55 850H645" stroke="url(#rim)" stroke-width="2"/>
+    <text x="65" y="905" font-size="33">Defender</text>
+    <rect x="498" y="866" width="144" height="60" rx="10" fill="url(#rim)"/>
+    <text x="570" y="913" text-anchor="middle" font-size="50" font-weight="bold" fill="#16111a">0/2</text>
+  </g>
+</svg>

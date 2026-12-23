@@ -45,6 +45,9 @@ enum class ChoiceSlot {
      */
     CARD_NAME,
 
+    /** A second independently chosen name (Null Chamber). */
+    SECOND_CARD_NAME,
+
     /**
      * A card type chosen as the object entered (e.g. Arachne, Psionic Weaver "choose a card type
      * other than creature"). Stored as a

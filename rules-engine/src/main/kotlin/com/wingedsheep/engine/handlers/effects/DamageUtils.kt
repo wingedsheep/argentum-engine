@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.core.GameLimits
 import com.wingedsheep.engine.state.components.battlefield.GrantsDamageAsThoughSourceHadComponent
 import com.wingedsheep.sdk.scripting.AsThoughDamageRecipients
 import com.wingedsheep.engine.mechanics.ControllerGrants
@@ -297,7 +298,7 @@ object DamageUtils {
             var lifeLossAmount = applyStaticLifeLossModification(newState, targetId, effectiveAmount, predicateEvaluator = zones.predicateEvaluator)
             lifeLossAmount = applyLifeLossFloors(newState, targetId, currentLife, lifeLossAmount, predicateEvaluator = zones.predicateEvaluator)
             val firstLoss = isFirstLifeLossThisTurn(newState, targetId)
-            val (written, newLife) = writeLifeReduction(newState, targetId, currentLife, currentLife - lifeLossAmount, zones.predicateEvaluator)
+            val (written, newLife) = writeLifeReduction(newState, targetId, currentLife, GameLimits.subClamped(currentLife, lifeLossAmount), zones.predicateEvaluator)
             // A loss a floor or replacement cancelled isn't a loss: it mustn't spend "first time this turn".
             newState = trackDamageReceivedByPlayer(
                 written, targetId, effectiveAmount, sourceId, isCombatDamage, causedLifeLoss = newLife < currentLife, sourceSnapshot = sourceSnapshot
@@ -658,7 +659,7 @@ object DamageUtils {
                 ?: com.wingedsheep.engine.state.components.player.LifeGainedAmountThisTurnComponent()
             container
                 .with(com.wingedsheep.engine.state.components.player.LifeGainedThisTurnComponent)
-                .with(com.wingedsheep.engine.state.components.player.LifeGainedAmountThisTurnComponent(existing.amount + amount))
+                .with(com.wingedsheep.engine.state.components.player.LifeGainedAmountThisTurnComponent(GameLimits.addClamped(existing.amount, amount)))
         }
     }
 
@@ -693,7 +694,7 @@ object DamageUtils {
                 .with(com.wingedsheep.engine.state.components.player.LifeLostThisTurnComponent)
                 .with(
                     com.wingedsheep.engine.state.components.player.LifeLostAmountThisTurnComponent(
-                        existing.amount + amount.coerceAtLeast(0)
+                        GameLimits.addClamped(existing.amount, amount.coerceAtLeast(0))
                     )
                 )
         }
@@ -749,11 +750,11 @@ object DamageUtils {
             // leaves every reduction with no loss to modify.
             var gain = amount
             forEachLifeLossReplacement<ModifyLifeLoss>(state, playerId, predicateEvaluator, { it.restrictions }) {
-                if (it.multiplier >= 1 && it.modifier >= 0) gain = gain * it.multiplier + it.modifier
+                if (it.multiplier >= 1 && it.modifier >= 0) gain = GameLimits.scaleClamped(gain, it.multiplier, it.modifier)
             }
             return gainLife(state, playerId, gain, predicateEvaluator = predicateEvaluator)
         }
-        val (written, newLife) = writeLifeReduction(state, playerId, currentLife, currentLife - lossAmount, predicateEvaluator)
+        val (written, newLife) = writeLifeReduction(state, playerId, currentLife, GameLimits.subClamped(currentLife, lossAmount), predicateEvaluator)
         if (newLife == currentLife && lossAmount > 0) return written to null
         val firstLoss = isFirstLifeLossThisTurn(written, playerId)
         val newState = markLifeLostThisTurn(written, playerId, currentLife - newLife)
@@ -809,6 +810,17 @@ object DamageUtils {
         if (projected.hasKeyword(sourceId, keyword)) return true
         val lastKnown = state.getEntity(sourceId)?.get<LastKnownPermanentComponent>() ?: return false
         return keyword.name in lastKnown.snapshot.keywords && sourceId !in state.getBattlefield()
+    }
+
+    /** Who [shield] sends the damage to: its fixed recipient, or the source's controller as the damage is dealt. */
+    internal fun redirectRecipient(
+        state: GameState,
+        shield: SerializableModification.RedirectNextDamage,
+        sourceSnapshot: EntitySnapshot? = null
+    ): EntityId {
+        if (!shield.redirectToSourceController) return shield.redirectToId
+        val source = shield.chosenSource?.reference ?: return shield.redirectToId
+        return damageSourceController(state, state.projectedState, source.entityId, sourceSnapshot) ?: shield.redirectToId
     }
 
     /** The damage object's controller, using its frozen characteristics after departure. */
@@ -958,7 +970,7 @@ object DamageUtils {
         // Presence guard stays per-player; the value is the team's shared total (CR 810.9a).
         if (state.getEntity(playerId)?.get<LifeTotalComponent>() == null) return state to null
         val currentLife = state.lifeTotal(playerId)
-        val newLife = currentLife + gainAmount
+        val newLife = GameLimits.addClamped(currentLife, gainAmount)
         // First life gain this turn for this player? Read before markLifeGainedThisTurn sets the
         // flag, so "whenever you gain life for the first time each turn" (Leech Collector) fires
         // only on the turn's first gaining event.
@@ -1942,7 +1954,7 @@ object DamageUtils {
             }
         }
 
-        return ShieldRedirection(workingState.copy(floatingEffects = updatedEffects), mod.redirectToId, redirectAmount, shield.id)
+        return ShieldRedirection(workingState.copy(floatingEffects = updatedEffects), redirectRecipient(workingState, mod), redirectAmount, shield.id)
     }
 
     /** What [checkDamageRedirection] found: destructures as (state, redirectTo, amount, shield). */
@@ -3047,8 +3059,7 @@ object DamageUtils {
 
         var modifiedAmount = amount
         forEachLifeLossReplacement<ModifyLifeLoss>(state, losingPlayerId, predicateEvaluator, { it.restrictions }) { effect ->
-            modifiedAmount = (modifiedAmount * effect.multiplier) + effect.modifier
-            if (modifiedAmount < 0) modifiedAmount = 0
+            modifiedAmount = GameLimits.scaleClamped(modifiedAmount, effect.multiplier, effect.modifier).coerceAtLeast(0)
         }
         return modifiedAmount
     }

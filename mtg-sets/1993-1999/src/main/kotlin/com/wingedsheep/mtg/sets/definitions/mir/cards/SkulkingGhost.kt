@@ -36,5 +36,7 @@ val SkulkingGhost = card("Skulking Ghost") {
         artist = "Robert Bliss"
         flavorText = "\"They exist only so long as the living take no notice.\"\n—Kifimbo, Shadow Guildmage"
         imageUri = "https://cards.scryfall.io/normal/front/f/8/f8ca7e96-0545-4f36-85c0-944d5c0b760a.jpg?1562722860"
+        ruling("2021-03-19", "Skulking Ghost's triggered ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered.")
+        ruling("2021-03-19", "If the spell that targets Skulking Ghost has no other targets, it won't resolve (because it no longer has a legal target after Gossamer Phantasm has been sacrificed).")
     }
 }

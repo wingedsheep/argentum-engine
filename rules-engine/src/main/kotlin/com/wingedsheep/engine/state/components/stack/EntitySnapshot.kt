@@ -9,6 +9,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
+import com.wingedsheep.engine.state.components.combat.BlockedComponent
 import com.wingedsheep.engine.state.components.combat.BlockingComponent
 import com.wingedsheep.engine.state.components.battlefield.DamageSourceLki
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -525,6 +526,7 @@ fun sourceChosenColors(
 val EntitySnapshot.chosenSubtype: String?
     get() = textChoices[com.wingedsheep.sdk.scripting.ChoiceSlot.CREATURE_TYPE]
         ?: textChoices[com.wingedsheep.sdk.scripting.ChoiceSlot.PLANESWALKER_TYPE]
+        ?: textChoices[com.wingedsheep.sdk.scripting.ChoiceSlot.LAND_TYPE]
 
 /**
  * How many mutating spells have merged with [entityId] (CR 702.140c): each merge adds exactly one
@@ -664,6 +666,8 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
         cardDefinitionId = container?.get<CardComponent>()?.cardDefinitionId,
         copyTriggeredAbilities = captureCopyTriggeredAbilities(state, entityId),
         textChanges = TextChanges.of(state, entityId),
+        blockingOrBlockedByIds = (container?.get<BlockedComponent>()?.blockerIds.orEmpty() +
+            container?.get<BlockingComponent>()?.blockedAttackerIds.orEmpty()).distinct(),
         wasAttacking = container?.has<AttackingComponent>() ?: false,
         wasBlocking = container?.has<BlockingComponent>() ?: false,
         wasBlockedThisTurn = !container?.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()

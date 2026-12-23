@@ -299,6 +299,7 @@ class DecisionHandler {
         prompt: String,
         minValue: Int,
         maxValue: Int,
+        practicalMax: Int? = null,
         phase: DecisionPhase = DecisionPhase.RESOLUTION,
         answer: AnswerContinuation,
     ): ExecutionResult {
@@ -313,7 +314,8 @@ class DecisionHandler {
                     phase = phase
                 ),
                 minValue = minValue,
-                maxValue = maxValue
+                maxValue = maxValue,
+                practicalMax = practicalMax
             ) },
             answer = answer,
         )

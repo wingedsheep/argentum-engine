@@ -21,8 +21,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 @SerialName("RedirectDamageFromChosenSource")
 data class RedirectDamageFromChosenSourceEffect(
-    val protectedTarget: EffectTarget,
-    val redirectTo: EffectTarget,
+    val protectedTarget: EffectTarget?,
+    val redirectTo: EffectTarget?,
     val duration: Duration = Duration.EndOfTurn,
     val amount: Int? = null,
     val protectedFilter: GameObjectFilter? = null,
@@ -36,19 +36,20 @@ data class RedirectDamageFromChosenSourceEffect(
     }
 
     override val description: String = buildString {
-        val recipients = protectedTarget.description +
+        val recipient = redirectTo?.description ?: "that source's controller"
+        val recipients = (protectedTarget?.description ?: "any recipient") +
             (protectedFilter?.let { " and/or ${it.pluralPermanentDescription}" } ?: "")
         val window = if (duration == Duration.EndOfTurn) "this turn" else duration.description
         if (scope == RedirectScope.CONTINUOUS) {
             append("All damage that would be dealt $window to $recipients by a source of your choice ")
-            append("is dealt to ${redirectTo.description} instead")
+            append("is dealt to $recipient instead")
         } else if (amount == null) {
             append("The next time a source of your choice would deal damage to $recipients ${duration.description}, ")
-            append("that source deals that damage to ${redirectTo.description} instead")
+            append("that source deals that damage to $recipient instead")
         } else {
             append("The next $amount damage that a source of your choice would deal to $recipients ")
             append(window)
-            append(" is dealt to ${redirectTo.description} instead")
+            append(" is dealt to $recipient instead")
         }
     }
 }

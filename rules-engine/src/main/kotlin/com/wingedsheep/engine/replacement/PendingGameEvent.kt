@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.replacement
 
+import com.wingedsheep.engine.core.GameLimits
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.state.GameState
@@ -147,7 +148,7 @@ sealed interface PendingGameEvent {
         override fun applyReplacement(effect: ReplacementEffect, state: GameState): ReplacementOutcome =
             when (effect) {
                 is ModifyLifeGain -> ReplacementOutcome.Modified(copy(
-                    amount = (amount * effect.multiplier + effect.modifier).coerceAtLeast(0)))
+                    amount = GameLimits.scaleClamped(amount, effect.multiplier, effect.modifier).coerceAtLeast(0)))
                 is ReplaceLifeGainWith -> ReplacementOutcome.Replaced(
                     com.wingedsheep.sdk.dsl.Effects.StoreNumber(ReplaceLifeGainWith.AMOUNT,
                         com.wingedsheep.sdk.scripting.values.DynamicAmount.Fixed(amount)) then effect.replacementEffect)

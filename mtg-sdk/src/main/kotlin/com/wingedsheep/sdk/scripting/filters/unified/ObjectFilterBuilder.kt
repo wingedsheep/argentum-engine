@@ -693,6 +693,9 @@ interface ObjectFilterBuilder<out Self> {
     /** Was on the battlefield untapped, as this same object, when this turn began. */
     fun startedTurnUntapped() = withStatePredicate(StatePredicate.StartedTurnUntapped)
 
+    /** A permanent that resulted from a spell you cast this turn, regardless of who controls it now. */
+    fun youCastThisTurn() = withStatePredicate(StatePredicate.EnteredThisTurn(castByYou = true))
+
     /**
      * Entered the battlefield under your control this turn, as this same object — whoever controls
      * it now (Shaile, Dean of Radiance).
@@ -716,6 +719,7 @@ interface ObjectFilterBuilder<out Self> {
      * Survives leaving combat; cleared at end-of-turn cleanup.
      */
     fun attackedThisTurn() = withStatePredicate(StatePredicate.AttackedThisTurn)
+    fun attackedYouThisTurn() = withStatePredicate(StatePredicate.AttackedYouThisTurn)
 
     /**
      * Was declared as attacking a battle at least once this turn (War Historian). The

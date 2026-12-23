@@ -38,5 +38,6 @@ val SearingSpearAskari = card("Searing Spear Askari") {
         artist = "Richard Kane Ferguson"
         flavorText = "When the other soldiers of Zhalfir fall, the askaris will yet stand."
         imageUri = "https://cards.scryfall.io/normal/front/5/c/5cf66916-7f6b-412f-acd6-f96ad4539a46.jpg"
+        ruling("2004-10-04", "The ability only does something if used before blockers are declared. You can use it afterwards but to no useful effect.")
     }
 }

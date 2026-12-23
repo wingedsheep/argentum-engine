@@ -40,6 +40,16 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     tryIf: 'free spells, graveyard tricks and high-stakes combat',
   },
   {
+    id: 'set-mir',
+    date: '2026-12-23',
+    kind: 'set',
+    setCode: 'MIR',
+    title: 'Mirage is complete',
+    body:
+      "Draft the start of the Mirage block. Lead with flanking Knights, keep Tidal Wave ready for an ambush, and plan your attacks around creatures that phase in and out.",
+    tryIf: 'old-school combat tricks and planning around phasing',
+  },
+  {
     id: 'set-vis',
     date: '2026-12-22',
     kind: 'set',

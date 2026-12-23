@@ -20,6 +20,7 @@ val VolcanicDragon = card("Volcanic Dragon") {
     manaCost = "{4}{R}{R}"
     colorIdentity = "R"
     typeLine = "Creature — Dragon"
+    oracleText = "Flying, haste"
     power = 4
     toughness = 4
     keywords(Keyword.FLYING, Keyword.HASTE)

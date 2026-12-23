@@ -24,6 +24,7 @@ val SpittingEarth = card("Spitting Earth") {
     manaCost = "{1}{R}"
     colorIdentity = "R"
     typeLine = "Sorcery"
+    oracleText = "Spitting Earth deals damage to target creature equal to the number of Mountains you control."
     spell {
         val t = target(TargetFilter.Creature)
         effect = Effects.DealDamage(

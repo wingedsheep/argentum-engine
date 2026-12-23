@@ -25,6 +25,11 @@ class PayManaCostExecutor(
         state: GameState,
         effect: PayManaCostEffect,
         context: EffectContext
-    ): EffectResult =
-        payManaCostFromPool(state, context.controllerId, effect.cost, cardRegistry, predicateEvaluator = predicateEvaluator)
+    ): EffectResult {
+        // Only the MayPay gate resolves a referenced cost; anywhere else it would silently cost nothing.
+        if (effect.manaCostOf != null) {
+            return EffectResult.error(state, "PayManaCostEffect.manaCostOf is supported only as a Gate.MayPay cost")
+        }
+        return payManaCostFromPool(state, context.controllerId, effect.cost, cardRegistry, predicateEvaluator = predicateEvaluator)
+    }
 }

@@ -37,5 +37,6 @@ val RockyTarPit = card("Rocky Tar Pit") {
         collectorNumber = "329"
         artist = "Jeff Miracola"
         imageUri = "https://cards.scryfall.io/normal/front/1/e/1e21c347-7aaf-42ae-abf3-f1283c5b54e6.jpg"
+        ruling("2004-10-04", "Because the “search” requires you to find a card with certain characteristics, you don't have to find the card if you don't want to.")
     }
 }

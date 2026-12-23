@@ -22,7 +22,7 @@ class ChooseNumberHandler : AiDecisionHandler<ChooseNumberDecision> {
         state: ClientGameState,
         labels: Map<EntityId, String>
     ) {
-        sb.appendLine("Choose a number between ${decision.minValue} and ${decision.maxValue}.")
+        sb.appendLine("Choose a number between ${decision.practicalRange.first} and ${decision.practicalRange.last}.")
         sb.appendLine("Reply with the number.")
     }
 
@@ -32,7 +32,7 @@ class ChooseNumberHandler : AiDecisionHandler<ChooseNumberDecision> {
         state: ClientGameState,
         parser: AiResponseParser
     ): DecisionResponse? {
-        val number = parser.parseNumber(response, decision.minValue, decision.maxValue) ?: return null
+        val number = parser.parseNumber(response, decision.practicalRange.first, decision.practicalRange.last) ?: return null
         return NumberChosenResponse(decisionId = decision.id, number = number)
     }
 

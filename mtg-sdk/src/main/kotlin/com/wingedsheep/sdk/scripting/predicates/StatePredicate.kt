@@ -469,10 +469,15 @@ sealed interface StatePredicate {
      */
     @SerialName("EnteredThisTurn")
     @Serializable
-    data class EnteredThisTurn(val underYourControl: Boolean = false) : Entity {
-        override val description: String =
-            if (underYourControl) "entered the battlefield under your control this turn"
-            else "entered the battlefield this turn"
+    data class EnteredThisTurn(
+        val underYourControl: Boolean = false,
+        val castByYou: Boolean = false
+    ) : Entity {
+        override val description: String = when {
+            castByYou -> "you cast this turn"
+            underYourControl -> "entered the battlefield under your control this turn"
+            else -> "entered the battlefield this turn"
+        }
     }
 
     /**
@@ -831,6 +836,13 @@ sealed interface StatePredicate {
     @Serializable
     data object AttackedThisTurn : History {
         override val description: String = "attacked this turn"
+    }
+
+    /** Declared as attacking you directly this turn. Attacks on battles or planeswalkers do not count. */
+    @SerialName("AttackedYouThisTurn")
+    @Serializable
+    data object AttackedYouThisTurn : History {
+        override val description: String = "attacked you this turn"
     }
 
     /**

@@ -173,6 +173,9 @@ class DecisionResponder(
                 else -> {}
             }
         }
+        if (decision is YesNoDecision && LifeAuction.mustPass(state, decision)) {
+            return YesNoResponse(decision.id, choice = false)
+        }
         // Try card-specific advisor first
         val sourceName = decision.context.sourceName
         if (sourceName != null) {
@@ -599,6 +602,16 @@ class DecisionResponder(
         // A pick that must stay inside one selection group (reveal cards that share a color) is
         // answered over that group alone, so every ranking below stays legal.
         val decision = offered.narrowedToSelectionGroup()
+        if (decision.minTotalPower != null) {
+            val projected = state.projectedState
+            val selected = decision.powerPayment { projected.getPower(it) ?: 0 }
+            val payment = CardsSelectedResponse(decision.id, selected)
+            if (selected.isEmpty() || decision.minSelections > 0) return payment
+            val decline = CardsSelectedResponse(decision.id, emptyList())
+            val payScore = evaluateChoice(state, simulator.simulateDecision(state, payment), playerId)
+            val declineScore = evaluateChoice(state, simulator.simulateDecision(state, decline), playerId)
+            return if (payScore > declineScore) payment else decline
+        }
         if (decision.selectionLimits != null) {
             val allocation = CounterAllocation.fullPayment(decision)
             val decline = CardsSelectedResponse(decision.id, emptyList())
@@ -1346,16 +1359,18 @@ class DecisionResponder(
         decision: ChooseNumberDecision,
         playerId: EntityId
     ): DecisionResponse {
-        val range = decision.maxValue - decision.minValue
+        val min = decision.practicalRange.first
+        val max = decision.practicalRange.last
+        val range = max - min
         val candidates = when {
-            range <= 10 -> (decision.minValue..decision.maxValue).toList()
-            range <= 50 -> (decision.minValue..decision.maxValue step (range / 10).coerceAtLeast(1)).toList() +
-                listOf(decision.maxValue)
+            range <= 10 -> (min..max).toList()
+            range <= 50 -> (min..max step (range / 10).coerceAtLeast(1)).toList() +
+                listOf(max)
             // "Any number" (Volcano Hellion's "an amount of damage of your choice to you and target
             // creature"): the bounds alone are 0 and a lethal amount, so the small amounts that do
             // the work — exactly enough to kill the target — are tried one by one too.
-            else -> (decision.minValue..decision.minValue + SMALL_NUMBER_SPAN).toList() +
-                listOf(decision.maxValue, decision.minValue + range / 2)
+            else -> (min..min + SMALL_NUMBER_SPAN).toList() +
+                listOf(max, min + range / 2)
         }
 
         val best = candidates.maxByOrNull { n ->

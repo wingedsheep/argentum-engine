@@ -1013,6 +1013,59 @@
     ]
 }
 
+// Flare
+{
+    "name": "Flare",
+    "manaCost": "{2}{R}",
+    "typeLine": "Instant",
+    "oracleText": "Flare deals 1 damage to any target.\nDraw a card at the beginning of the next turn's upkeep.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "CreateDelayedTrigger",
+                    "step": "UPKEEP",
+                    "effect": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    },
+                    "timing": "NextTurn"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "AnyTarget",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "185",
+        "artist": "Drew Tucker",
+        "flavorText": "\"I strive for elegance and speed in my work.\"\n—Jaya Ballard, Task Mage",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/5/d5350236-7bd2-462d-9768-50087626c764.jpg?1783947490"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Folk of the Pines
 {
     "name": "Folk of the Pines",
@@ -3269,6 +3322,95 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Ray of Command
+{
+    "name": "Ray of Command",
+    "manaCost": "{3}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Untap target creature an opponent controls and gain control of it until end of turn. That creature gains haste until end of turn. When you lose control of the creature, tap it.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "TapUntap",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "tap": false
+                },
+                {
+                    "type": "GainControl",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "duration": "EndOfTurn"
+                },
+                {
+                    "type": "GrantKeyword",
+                    "keyword": "HASTE",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                {
+                    "type": "CreateDelayedTrigger",
+                    "effect": {
+                        "type": "TapUntap",
+                        "target": "TriggeringEntity"
+                    },
+                    "trigger": {
+                        "event": {
+                            "type": "ControlChangeEvent",
+                            "direction": "LOST"
+                        }
+                    },
+                    "watchedTarget": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "expiry": "DelayedTriggerExpiry.Never",
+                    "fireOnce": true
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "creature ctrl:opponent"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "92",
+        "artist": "Harold McNeill",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/3/638abe5f-2a8a-42ca-bcdf-a52a3df66946.jpg?1783947510",
+        "rulings": [
+            {
+                "date": "2008-10-01",
+                "text": "You tap the creature when you lose control of it for any reason — because Ray of Command’s effect ends, or because a spell or ability causes another player to gain control of it."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "You may target an untapped creature with Ray of Command."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "The creature returns to the opponent when the “until end of turn” effect wears off during the cleanup step. It taps during the Cleanup step (if it is not already tapped), so any abilities triggered off it tapping happen at that time."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
