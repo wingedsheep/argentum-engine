@@ -62,6 +62,7 @@ import com.wingedsheep.sdk.scripting.effects.ChooseOptionEffect
 import com.wingedsheep.sdk.scripting.effects.EachPermanentBecomesCopyOfTargetEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.CreateDelayedTriggerEffect
+import com.wingedsheep.sdk.scripting.effects.DelayedTriggerTiming
 import com.wingedsheep.sdk.scripting.effects.CreateGlobalTriggeredAbilityEffect
 import com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerExpiry
@@ -649,6 +650,11 @@ internal object ExpiringGrantWindow {
         /** The spell is an instant: a hexproof grant can wait for a target — see [nothingCanSpend]. */
         canWaitForATarget: Boolean = false,
     ): Boolean = effects.isNotEmpty() && effects.all { effect ->
+        // A free redirection granted until cleanup can wait until a fight is underway
+        // or there's a spell or ability to answer. The recipient need not be in combat.
+        if (readKeywordGrants && grantsDamageRedirection(effect)) {
+            return@all state.stack.isEmpty() && state.getBattlefield().none { inFightNow(state, it) }
+        }
         nothingCanSpend(
             state, playerId, effect,
             sourceId = null,
@@ -665,6 +671,10 @@ internal object ExpiringGrantWindow {
             canWaitForATarget = canWaitForATarget,
         )
     }
+
+    fun grantsDamageRedirection(effect: Effect): Boolean =
+        effect is GrantActivatedAbilityEffect && effect.duration == Duration.EndOfTurn &&
+            effect.ability.cost == AbilityCost.Free && effect.ability.effect is RedirectNextDamageEffect
 
     /**
      * Whether an instant's **combat lever is thrown away** here while the card it draws is not —
@@ -728,7 +738,13 @@ internal object ExpiringGrantWindow {
      */
     private fun cantripLevers(effect: Effect): Effect? {
         val steps = (effect as? CompositeEffect)?.takeIf { !it.stopOnError }?.effects ?: return null
-        val (riders, levers) = steps.partition { it is DrawCardsEffect || it is LearnEffect }
+        // A card drawn at the next upkeep (Gorilla War Cry) is still the cantrip rider.
+        val (riders, levers) = steps.partition {
+            it is DrawCardsEffect || it is LearnEffect ||
+                (it is CreateDelayedTriggerEffect && it.step == Step.UPKEEP &&
+                    it.timing == DelayedTriggerTiming.NEXT_TURN && it.trigger == null &&
+                    it.effect == DrawCardsEffect(1, EffectTarget.Controller))
+        }
         if (riders.isEmpty() || levers.isEmpty()) return null
         if (riders.any { it is DrawCardsEffect && it.target != EffectTarget.Controller }) return null
         val lever = levers.singleOrNull() ?: CompositeEffect(levers)

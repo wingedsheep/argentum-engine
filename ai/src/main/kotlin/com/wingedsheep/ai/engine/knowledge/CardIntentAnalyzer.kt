@@ -935,6 +935,10 @@ object CardIntentAnalyzer {
             (if (exilesChosenGraveyardTargetsToUse(effect, requirements)) listOf(RECAST_FROM_OUR_GRAVEYARD) else emptyList()) +
             // Wildest Dreams' "return X target cards from your graveyard to your hand" pipeline.
             (if (returnsChosenGraveyardTargetsToHand(effect, requirements)) listOf(RECAST_FROM_OUR_GRAVEYARD) else emptyList()) +
+            (if (recyclesChosenGraveyardTargets(effect, requirements)) {
+                val owner = TargetPolarityAnalyzer.objectFilter(requirements.single())?.baseFilter?.controllerPredicate
+                listOf(if (owner == ControllerPredicate.OwnedByOpponent) GRAVEYARD_HATE_LEAF else RECYCLE_INTO_LIBRARY)
+            } else emptyList()) +
             // Harness the Storm's "you may cast target card … from your graveyard (you still pay its costs)".
             (if (castsChosenGraveyardTargetsPaying(effect, requirements)) listOf(RECAST_FROM_OUR_GRAVEYARD) else emptyList()) +
             payoff.flatMap { leaf ->
@@ -1502,6 +1506,16 @@ object CardIntentAnalyzer {
             val move = leaf as? MoveCollectionEffect ?: return@any false
             val to = move.destination as? CardDestination.ToZone ?: return@any false
             move.from in chosen && to.zone == Zone.HAND && to.player == Player.You
+        }
+    }
+
+    /** Putting the selected graveyard cards on top sets up a redraw, or spoils an opponent's draw. */
+    internal fun recyclesChosenGraveyardTargets(effect: Effect, requirements: List<TargetRequirement>): Boolean {
+        if (requirements.singleOrNull()?.let(TargetPolarityAnalyzer::objectFilter)?.zone != Zone.GRAVEYARD) return false
+        val chosen = TargetPolarityAnalyzer.allChosenTargets(effect)
+        return EffectWalker.payoffLeaves(effect).filterIsInstance<MoveCollectionEffect>().any { move ->
+            val to = move.destination as? CardDestination.ToZone
+            move.from in chosen && to?.zone == Zone.LIBRARY && to.placement == ZonePlacement.Top
         }
     }
 
@@ -2820,6 +2834,16 @@ object CardIntentAnalyzer {
                 (source.player == Player.TargetPlayer || source.player == Player.TargetOpponent)
             ) graveyardOf[leaf.storeAs] = source.player
         }
+        // Returning the top card of our graveyard to the bottom of our library (Soldevi Digger).
+        val own = leaves.filterIsInstance<GatherCardsEffect>().filter {
+            it.source == CardSource.FromZone(Zone.GRAVEYARD)
+        }.map { it.storeAs }
+        if (own.isNotEmpty() && leaves.filterIsInstance<FilterCollectionEffect>().any { filter ->
+                filter.from in own && filter.collectionFilter == CollectionFilter.LastAdded && leaves.any {
+                    it is MoveCollectionEffect && it.from == filter.storeMatching &&
+                        it.destination == CardDestination.ToZone(Zone.LIBRARY, Player.You, ZonePlacement.Bottom)
+                }
+            }) return setOf(IntentTag.RECURSION)
         if (graveyardOf.isEmpty()) return emptySet()
         val shuffled = leaves.mapNotNullTo(HashSet()) { leaf ->
             val move = leaf as? MoveCollectionEffect ?: return@mapNotNullTo null
@@ -4008,6 +4032,9 @@ object CardIntentAnalyzer {
         is DrawCardsEffect, is DrawUpToEffect -> setOf(IntentTag.DRAW)
         // Surveil is scry whose bottom is the graveyard: the same look at the top, the same card flow.
         is ScryEffect, is SurveilEffect -> setOf(IntentTag.CARD_SELECTION)
+        // An aimed shuffle resets a stacked library, just as reordering its top changes the next draw.
+        is ShuffleLibraryEffect -> if (effect.target == EffectTarget.Controller ||
+            effect.target == EffectTarget.PlayerRef(Player.You)) emptySet() else setOf(IntentTag.CARD_SELECTION)
         // "Copy that card and you may cast the copy" (God-Eternal Kefnet, Shiko): the copy is a
         // spell the controller gets on top of the cards they hold — card advantage, read as a draw.
         is CopyCardIntoCollectionEffect, is CopyCollectionIntoCollectionEffect -> setOf(IntentTag.DRAW)
@@ -5122,7 +5149,8 @@ object CardIntentAnalyzer {
 
     private fun namesAPlayer(target: EffectTarget): Boolean = when (target) {
         is EffectTarget.PlayerRef, is EffectTarget.ControllerOfPipelineTarget, EffectTarget.Controller, EffectTarget.TargetController,
-        EffectTarget.ControllerOfTriggeringEntity, EffectTarget.ControllerOfDamageSource -> true
+        EffectTarget.ControllerOfTriggeringEntity, EffectTarget.ControllerOfDamageSource,
+        is EffectTarget.LastDamageSourceController -> true
         // "… to the player or planeswalker it's attacking" (Hellrider, Mage Slayer): the defender an
         // attacker was declared against — a clock on the opponent, never an answer to a creature.
         is EffectTarget.AttackedBy -> true
@@ -5288,7 +5316,7 @@ object CardIntentAnalyzer {
         // "… deals 2 damage to enchanted artifact's controller" (Gremlin Infestation): a player.
         is EffectTarget.PlayerRef, is EffectTarget.ControllerOfPipelineTarget, EffectTarget.Controller, EffectTarget.TargetController,
         EffectTarget.ControllerOfTriggeringEntity, EffectTarget.ControllerOfDamageSource,
-        EffectTarget.Self -> false
+        is EffectTarget.LastDamageSourceController, EffectTarget.Self -> false
         else -> true
     }
 
@@ -7004,6 +7032,7 @@ object CardIntentAnalyzer {
      * its attacker.
      */
     private val COMBAT_KEYWORDS = setOf(
+        Keyword.BANDING,
         Keyword.FIRST_STRIKE, Keyword.DOUBLE_STRIKE, Keyword.DEATHTOUCH, Keyword.LIFELINK,
         Keyword.VIGILANCE, Keyword.HASTE,
         // Damage dealt as -1/-1 counters (Barbed Bloodletter's "gains wither"): the blocker it

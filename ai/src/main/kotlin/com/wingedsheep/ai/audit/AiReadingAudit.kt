@@ -529,7 +529,14 @@ object AiReadingAudit {
                             // would deal this turn", Soul Parry; Feint): the single-target silence run
                             // once per target, so it needs no hold either.
                             (leaf is ForEachEffect && (leaf.space is IterationSpace.Players || leaf.space == IterationSpace.Targets) &&
-                                EffectWalker.leaves(leaf.body).let { body -> body.isNotEmpty() && body.all { it is PreventDamageEffect } }) ||
+                                EffectWalker.leaves(leaf.body).let { body ->
+                                    // Energy Arc untaps each recipient too. Both the untap and any
+                                    // damage prevented are reflected on the simulated board.
+                                    body.any { it is PreventDamageEffect } && body.all {
+                                        it is PreventDamageEffect || (leaf.space == IterationSpace.Targets &&
+                                            it is TapUntapEffect && !it.tap && it.target == EffectTarget.ContextTarget(0))
+                                    }
+                                }) ||
                             // A death-return grant (Verdant Rebirth, Feign Death): HoldPolicy holds
                             // it for the removal it answers or the fight its target is in.
                             (ExpiringGrantWindow.returnsFromDeathThisTurn(leaf) && IntentTag.PROTECTION in intent.tags) ||
@@ -570,6 +577,7 @@ object AiReadingAudit {
                             // fight is left; the floor asks it of the whole spell, not one leaf — of
                             // the half cast, for a split, Adventure or prepare face.
                             (holdReadsCastOf(card, script) && ExpiringGrantWindow.readsSpellKeywordGrant(spell)) ||
+                            (holdReadsCastOf(card, script) && ExpiringGrantWindow.grantsDamageRedirection(spell)) ||
                             // The same floor for a granted dies trigger (Showstopper): spent only if
                             // the creature dies before cleanup — in a fight or to the stack.
                             (holdReadsCastOf(card, script) && ExpiringGrantWindow.readsSpellDeathGrant(spell)) ||
@@ -863,7 +871,10 @@ object AiReadingAudit {
         val tags = CardIntentAnalyzer.analyzeEffect(root, reqs, turnAhead = turnAhead, ownPile = ownPile, pileCast = pileCast, source = source, opposingTriggeringEntity = opposingTriggeringEntity).tags
         // Card selection alone doesn't read an ability: scry is a rider on half the cards that
         // carry it, so a scry beside an unread payoff must not hide that payoff from the audit.
-        if ((tags - IntentTag.CARD_SELECTION).isNotEmpty()) {
+        // A targeted shuffle can be the entire ability (Soldier of Fortune).
+        if ((tags - IntentTag.CARD_SELECTION).isNotEmpty() ||
+            (root is ShuffleLibraryEffect && IntentTag.CARD_SELECTION in tags)
+        ) {
             sink += Finding(Check.INTENT, read = true, reason = "knows what it's for: ${tags.sorted().joinToString(", ", transform = ::tagPhrase)}")
             return
         }
@@ -1274,7 +1285,7 @@ object AiReadingAudit {
         // "Shuffle your library" on its own (Madblind Mountain, the Shadowmoor "-blind" lands) only
         // randomizes the controller's own draws — no target, nothing to answer, nothing to hold.
         // Inside a pipeline it is plumbing, and the gather and move around it still name the pipeline.
-        // A shuffle aimed at another player (undoing their stacked top) stays flagged.
+        // Aimed shuffles have a separate card-selection reading.
         if (leaf is ShuffleLibraryEffect && (leaf.target == EffectTarget.Controller || leaf.target == EffectTarget.PlayerRef(Player.You))) return true
         // "This land enters tapped" — the price of an unrevealed card, unpaid life or an unbeheld
         // Jace (Auntie's Hovel, Multiversal Passage, Theorist's Sanctum): a turn's delay on the
@@ -1783,7 +1794,8 @@ object AiReadingAudit {
     /** The targets [CardIntentAnalyzer] reads as a player rather than a permanent (its `hitsAnotherPermanent`). */
     private fun isPlayerTarget(target: EffectTarget): Boolean = when (target) {
         is EffectTarget.PlayerRef, is EffectTarget.ControllerOfPipelineTarget, EffectTarget.Controller, EffectTarget.TargetController,
-        EffectTarget.ControllerOfTriggeringEntity, EffectTarget.ControllerOfDamageSource -> true
+        EffectTarget.ControllerOfTriggeringEntity, EffectTarget.ControllerOfDamageSource,
+        is EffectTarget.LastDamageSourceController -> true
         else -> false
     }
 
@@ -1914,6 +1926,15 @@ object AiReadingAudit {
      */
     private fun noIntentPipeline(label: String, stages: List<Effect>): Boolean {
         if (label in NO_INTENT_PIPELINES) return true
+        // Loss of a linked store (Gustha's Scepter) and paying or defaulting on upkeep
+        // with our own library (Thought Lash) are costs, with no target or payoff to pursue.
+        if (label == LINKED_EXILE_PIPELINE + "graveyard)" && stages.filterIsInstance<GatherCardsEffect>().all {
+                it.source is CardSource.FromLinkedExile
+            }) return true
+        if (label == "Pipeline(TopOfLibrary|library→exile)" && stages.filterIsInstance<GatherCardsEffect>().all {
+                val source = it.source
+                source == CardSource.FromZone(Zone.LIBRARY) || (source is CardSource.TopOfLibrary && source.player == Player.You)
+            }) return true
         // A target player's own graveyard card put back on top of their library (Guiding Spirit): our
         // redraw or their dead draw. Which side it is aimed at is the polarity check's, and nothing is answered.
         if (label == "Pipeline(graveyard→library)") {
