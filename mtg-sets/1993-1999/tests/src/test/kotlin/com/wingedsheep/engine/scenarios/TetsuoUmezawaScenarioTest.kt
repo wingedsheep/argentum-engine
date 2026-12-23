@@ -126,7 +126,6 @@ class TetsuoUmezawaScenarioTest : ScenarioTestBase() {
                 game.declareAttackers(mapOf("Hill Giant" to 2)).error shouldBe null
                 game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
                 game.declareBlockers(mapOf("Grizzly Bears" to listOf("Hill Giant"))).error shouldBe null
-                game.passPriority() // the defender passes; the attacker gets priority in the same step
 
                 val tetsuo = game.findPermanent("Tetsuo Umezawa")!!
                 val bears = game.findPermanent("Grizzly Bears")!!

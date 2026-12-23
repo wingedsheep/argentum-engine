@@ -2,7 +2,6 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.EngineServices
-import com.wingedsheep.engine.core.PassPriority
 import com.wingedsheep.engine.legalactions.LegalActionEnumerator
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.ZoneKey
@@ -130,7 +129,6 @@ class FertileGroundAnyColorAffordabilityTest : FunSpec({
         driver.declareAttackers(attacker, listOf(goblin), defender)
         driver.passPriorityUntil(Step.DECLARE_BLOCKERS)
         driver.declareBlockers(defender, mapOf(lions to listOf(goblin)))
-        driver.submit(PassPriority(defender))
 
         // Active player now holds the pre-damage priority window (where Chaotic Strike is legal).
         driver.state.priorityPlayerId shouldBe attacker

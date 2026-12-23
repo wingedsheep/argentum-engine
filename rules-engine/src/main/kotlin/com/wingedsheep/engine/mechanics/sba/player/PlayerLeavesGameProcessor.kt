@@ -13,6 +13,8 @@ import com.wingedsheep.engine.mechanics.initiative.InitiativeService
 import com.wingedsheep.engine.mechanics.monarch.MonarchService
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.isResolving
+import com.wingedsheep.engine.mechanics.combat.CombatDeclarationControl
+import com.wingedsheep.engine.mechanics.combat.CombatDefenders
 import com.wingedsheep.engine.mechanics.combat.CombatRemovalHelper
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.combat.BlockedComponent
@@ -24,6 +26,7 @@ import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComp
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.effects.CombatDeclaration
 
 /**
  * Applies the "leaving the game" processing for a player who has lost (CR 800.4a–c).
@@ -176,6 +179,11 @@ object PlayerLeavesGameProcessor {
             s.getEntity(priorityHolder)?.has<PlayerLostComponent>() == true
         ) {
             s = s.withPriority(priorityHolder)
+        }
+        //    A leaver who still owed blocks was holding up the declaration round, not a priority
+        //    window: the round moves on to the next defender, or to the active player (CR 509.2).
+        if (CombatDeclarationControl.owedDeclaration(state, leaver) == CombatDeclaration.BLOCKERS) {
+            s = CombatDefenders.handOnAfterBlockDeclaration(s)
         }
 
         // 8. Mark the leave processing done so the SBA loop never re-applies it.

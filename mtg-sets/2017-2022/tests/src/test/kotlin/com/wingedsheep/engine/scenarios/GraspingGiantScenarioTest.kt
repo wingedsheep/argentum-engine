@@ -88,6 +88,7 @@ class GraspingGiantScenarioTest : ScenarioTestBase() {
                 game.submitDecision(OrderedResponse(decision.id, decision.objects))
             }
 
+            game.passPriority() // the active player passes first (CR 509.2)
             game.castSpell(2, "Murder", game.findPermanent("Grasping Giant")!!).error shouldBe null
             game.resolveAll()
 

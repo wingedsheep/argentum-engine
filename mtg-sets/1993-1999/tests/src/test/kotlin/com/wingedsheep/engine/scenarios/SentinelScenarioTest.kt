@@ -42,7 +42,6 @@ class SentinelScenarioTest : ScenarioTestBase() {
                 game.declareAttackers(mapOf("Sentinel" to 2)).error shouldBe null
                 game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
                 game.declareBlockers(mapOf("Hill Giant" to listOf("Sentinel"))).error shouldBe null
-                game.passPriority() // the defender passes; the attacker gets priority in the same step
 
                 val sentinel = game.findPermanent("Sentinel")!!
                 val giant = game.findPermanent("Hill Giant")!!

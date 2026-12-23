@@ -204,7 +204,11 @@ class FrozenBaselineTest : FunSpec({
          * `", opponentTargetChooserId=null"` stripped from the recorded action text, this branch
          * reproduces the previous golden `6015e5ad7fa5247a` exactly. Seat 1 still wins on turn 20
          * at life -8 / 16.
+         *
+         * Re-blessed 2026-12-23 because the engine's combat moved: once blockers are declared the
+         * active player gets priority first (CR 509.2), so the two passes of every declare
+         * blockers step swap. Seat 1 still wins on turn 20 at life -8 / 16.
          */
-        private const val GOLDEN_HASH = "1dea7d27a40bc9d5"
+        private const val GOLDEN_HASH = "960509d9af202f90"
     }
 }

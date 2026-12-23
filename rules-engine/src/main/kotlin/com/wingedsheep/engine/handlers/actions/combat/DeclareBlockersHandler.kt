@@ -49,23 +49,7 @@ class DeclareBlockersHandler(
         } ?: combatManager.declareBlockers(state, action.playerId, action.blockers)
         if (result.error != null || result.pendingDecision != null ||
             result.events.any { it is com.wingedsheep.engine.core.TeamBlockerChoiceEvent }) return result
-        return ExecutionResult.success(handToNextUndeclaredDefender(result.newState), result.events)
-    }
-
-    /**
-     * CR 802.4 / 509.1: with more than one defending player, each declares blockers in APNAP order
-     * and nobody receives priority until every declaration is in. The declare-blockers round is
-     * driven by the priority baton, so after one defender declares, the baton goes straight to the
-     * next defender who still owes a declaration — not on a lap of the table, where a seat that is
-     * not being attacked would get a real priority window (and could Giant Growth the next
-     * defender's would-be blocker) before that defender has declared. Once every defender has
-     * declared the baton stays with the last declarer, exactly as before.
-     */
-    private fun handToNextUndeclaredDefender(state: GameState): GameState {
-        val next = CombatDefenders.defendingPlayersInApnapOrder(state).firstOrNull { defender ->
-            state.getEntity(defender)?.has<BlockersDeclaredThisCombatComponent>() != true
-        } ?: return state
-        return state.withPriority(next)
+        return ExecutionResult.success(CombatDefenders.handOnAfterBlockDeclaration(result.newState), result.events)
     }
 
     companion object {

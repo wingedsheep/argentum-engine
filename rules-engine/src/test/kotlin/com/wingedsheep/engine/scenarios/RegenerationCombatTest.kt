@@ -187,10 +187,7 @@ class RegenerationCombatTest : FunSpec({
 
         driver.declareBlockers(opponent, mapOf(blocker to listOf(attacker))).outcome shouldBe Outcome.Done
 
-        // After blockers declared, non-active player (blocker) has priority. Pass to active player.
-        driver.passPriority(opponent)
-
-        // Now active player has priority. Cast Lightning Bolt on blocker.
+        // After blockers are declared the active player has priority. Cast Lightning Bolt on blocker.
         driver.giveMana(activePlayer, Color.RED, 1)
         driver.castSpell(activePlayer, bolt, listOf(blocker)).outcome shouldBe Outcome.Done
 
@@ -249,10 +246,7 @@ class RegenerationCombatTest : FunSpec({
 
         driver.declareBlockers(opponent, mapOf(blocker to listOf(attacker))).outcome shouldBe Outcome.Done
 
-        // After blockers declared, non-active player has priority. Pass to active player.
-        driver.passPriority(opponent)
-
-        // Now active player has priority. Cast Lightning Bolt on blocker.
+        // After blockers are declared the active player has priority. Cast Lightning Bolt on blocker.
         driver.giveMana(activePlayer, Color.RED, 1)
         driver.castSpell(activePlayer, bolt, listOf(blocker)).outcome shouldBe Outcome.Done
 
@@ -306,10 +300,7 @@ class RegenerationCombatTest : FunSpec({
 
         driver.declareBlockers(opponent, mapOf(blocker to listOf(attacker))).outcome shouldBe Outcome.Done
 
-        // After blockers declared, non-active player has priority. Pass to active player.
-        driver.passPriority(opponent)
-
-        // Now active player has priority. Cast Lightning Bolt on blocker to trigger regen.
+        // After blockers are declared the active player has priority. Cast Lightning Bolt on blocker to trigger regen.
         driver.giveMana(activePlayer, Color.RED, 1)
         driver.castSpell(activePlayer, bolt, listOf(blocker)).outcome shouldBe Outcome.Done
 

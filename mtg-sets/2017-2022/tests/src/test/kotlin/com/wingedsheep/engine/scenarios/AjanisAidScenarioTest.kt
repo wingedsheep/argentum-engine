@@ -68,6 +68,7 @@ class AjanisAidScenarioTest : ScenarioTestBase() {
             game.declareAttackers(mapOf("Grizzly Bears" to 2, "Savannah Lions" to 2)).error shouldBe null
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
             game.declareNoBlockers().error shouldBe null
+            game.passPriority() // the active player passes first (CR 509.2)
 
             val aid = game.findPermanent("Ajani's Aid")!!
             game.execute(ActivateAbility(game.player2Id, aid, sacAbility)).error shouldBe null

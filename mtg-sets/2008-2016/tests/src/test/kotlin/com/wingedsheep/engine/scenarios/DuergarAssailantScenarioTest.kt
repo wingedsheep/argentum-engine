@@ -47,7 +47,6 @@ class DuergarAssailantScenarioTest : ScenarioTestBase() {
             game.declareAttackers(mapOf("Grizzly Bears" to 2)).error shouldBe null
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
             game.declareBlockers(mapOf("Savannah Lions" to listOf("Grizzly Bears"))).error shouldBe null
-            game.passPriority() // the defender passes; the attacker gets priority in the same step
 
             withClue("Llanowar Elves is neither attacking nor blocking") {
                 sacrificeAt(elves).error shouldNotBe null

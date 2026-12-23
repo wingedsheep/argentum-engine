@@ -1,7 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.EngineServices
-import com.wingedsheep.engine.core.PassPriority
 import com.wingedsheep.engine.legalactions.LegalActionEnumerator
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -20,7 +19,7 @@ import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 
 /**
- * CR 509.3 / 508.4 — after the defending player declares blockers, the ACTIVE player
+ * CR 509.2 — after the defending player declares blockers, the ACTIVE player
  * receives priority in the declare-blockers step. That window is where combat tricks
  * (e.g. Giant Growth) are cast, BEFORE the combat damage step. This pins down whether
  * the combat-board refactor preserved it.
@@ -31,41 +30,6 @@ class DeclareBlockersPriorityWindowTest : FunSpec({
         val driver = GameTestDriver()
         driver.registerCards(TestCards.all)
         return driver
-    }
-
-    test("active player gets a priority window in declare blockers before combat damage") {
-        val driver = createDriver()
-        driver.initMirrorMatch(deck = Deck.of("Forest" to 40))
-        val attacker = driver.activePlayer!!
-        val defender = if (attacker == driver.player1) driver.player2 else driver.player1
-
-        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
-        val beast = driver.putCreatureOnBattlefield(attacker, "Centaur Courser")   // 3/3
-        val blocker = driver.putCreatureOnBattlefield(defender, "Savannah Lions")  // 2/1
-        driver.removeSummoningSickness(beast)
-
-        driver.passPriorityUntil(Step.DECLARE_ATTACKERS)
-        driver.declareAttackers(attacker, listOf(beast), defender)
-        driver.passPriorityUntil(Step.DECLARE_BLOCKERS)
-
-        // Single blocker on a single attacker → no resolution board; damage would be
-        // applied automatically when the step advances to COMBAT_DAMAGE.
-        driver.declareBlockers(defender, mapOf(blocker to listOf(beast)))
-
-        // After blocks are committed, the defending player holds priority (no pending decision).
-        driver.state.pendingDecision.shouldBeNull()
-        driver.state.priorityPlayerId shouldBe defender
-
-        // Defending player passes. CR: priority should now pass to the ACTIVE player,
-        // still in the declare-blockers step, with NO combat damage dealt yet.
-        driver.submit(PassPriority(defender))
-
-        driver.state.pendingDecision.shouldBeNull()
-        driver.currentStep shouldBe Step.DECLARE_BLOCKERS
-        driver.state.priorityPlayerId shouldBe attacker
-        // No damage dealt: the 2/1 blocker is unharmed and still on the battlefield.
-        driver.getCardName(blocker) shouldBe "Savannah Lions"
-        driver.getLifeTotal(defender) shouldBe 20
     }
 
     test("attacker's combat trick is an affordable, targetable legal action at the declare-blockers window") {
@@ -86,7 +50,6 @@ class DeclareBlockersPriorityWindowTest : FunSpec({
         driver.declareAttackers(attacker, listOf(beast), defender)
         driver.passPriorityUntil(Step.DECLARE_BLOCKERS)
         driver.declareBlockers(defender, mapOf(blocker to listOf(beast)))
-        driver.submit(PassPriority(defender))
 
         // Active player now holds priority in declare blockers (pre-damage window).
         driver.state.priorityPlayerId shouldBe attacker
@@ -145,7 +108,6 @@ class DeclareBlockersPriorityWindowTest : FunSpec({
         // Both blockers block both attackers (the user's exact board shape).
         driver.declareBlockers(defender, mapOf(b1 to listOf(a1, a2), b2 to listOf(a1, a2)))
         driver.state.pendingDecision.shouldBeNull()  // ordering folded into the board, no pause
-        driver.submit(PassPriority(defender))
 
         // The active player must get the pre-damage window with the trick available.
         driver.state.priorityPlayerId shouldBe attacker

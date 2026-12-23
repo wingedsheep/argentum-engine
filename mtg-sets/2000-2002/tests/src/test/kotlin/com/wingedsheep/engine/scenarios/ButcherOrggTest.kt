@@ -424,9 +424,7 @@ class ButcherOrggTest : FunSpec({
         driver.declareBlockers(opponent, mapOf(blocker to listOf(orgg))).outcome shouldBe Outcome.Done
 
         // Remove the only creature blocking Butcher Orgg before the combat damage step. The
-        // defending player holds priority right after declaring blockers, so pass it to the
-        // attacker, who burns the blocker down.
-        driver.passPriority(opponent)
+        // attacker has priority right after blockers are declared, and burns the blocker down.
         driver.castSpell(activePlayer, bolt, listOf(blocker)).outcome shouldBe Outcome.Done
         driver.bothPass()  // resolve Lightning Bolt
         driver.findPermanent(opponent, "Grizzly Bears") shouldBe null

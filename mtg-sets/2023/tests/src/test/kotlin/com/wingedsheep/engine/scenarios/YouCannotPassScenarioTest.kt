@@ -29,7 +29,6 @@ class YouCannotPassScenarioTest : ScenarioTestBase() {
             game.declareAttackers(mapOf("Naban, Dean of Iteration" to 2))
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
             game.declareBlockers(mapOf("Grizzly Bears" to listOf("Naban, Dean of Iteration")))
-            game.passPriority() // blocking player passes; active player (P1) gets priority
 
             val target = game.findPermanent("Grizzly Bears")!!
             game.castSpell(1, "You Cannot Pass!", target).error shouldBe null
@@ -53,7 +52,6 @@ class YouCannotPassScenarioTest : ScenarioTestBase() {
             game.declareAttackers(mapOf("Grizzly Bears" to 2))
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
             game.declareBlockers(mapOf("Naban, Dean of Iteration" to listOf("Grizzly Bears")))
-            game.passPriority()
 
             // The attacker (blocked by a legendary) is a legal target.
             game.castSpell(1, "You Cannot Pass!", game.findPermanent("Grizzly Bears")!!).error shouldBe null
@@ -77,7 +75,6 @@ class YouCannotPassScenarioTest : ScenarioTestBase() {
             game.declareAttackers(mapOf("Naban, Dean of Iteration" to 2))
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
             game.declareBlockers(mapOf("Grizzly Bears" to listOf("Naban, Dean of Iteration")))
-            game.passPriority()
 
             // The bystander did not block or get blocked by anything — illegal target.
             val bystander = game.findPermanent("Savannah Lions")!!
