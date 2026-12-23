@@ -123,6 +123,9 @@ data class ZoneChangeEvent(
      */
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val hadLostGraveyardAbilities: Boolean = false,
+    /** The player who put this permanent onto the battlefield, when different from its owner. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val putOntoBattlefieldBy: EntityId? = null,
 ) : GameEvent {
     /** A meld partner arrives as a card; it is not another permanent leaving (CR 712.21). */
     val isBattlefieldDeparture: Boolean get() = fromZone == Zone.BATTLEFIELD && meldedPermanent == null

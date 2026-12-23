@@ -31,9 +31,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # `forks` is the number of test JVMs per test task (default 1). Raise it only for a group whose
+        # single test task leaves the runner's 4 cores idle; groups with two test tasks already run
+        # them side by side.
         include:
           - name: engine            # the engine's own tests (card scenarios are the groups below)
             tasks: ":rules-engine:test"
+            forks: 3
           # Card scenarios, one chronological slice of eras per runner. Sized for the corpus once the
           # remaining sets are finished, not just today's: 2017-2022 is the largest era module and sets
           # the floor, so no group is planned to outgrow it. Split that era module when it becomes the
@@ -44,6 +48,7 @@ jobs:
             tasks: ":mtg-sets:2003-2007:tests:test :mtg-sets:2008-2016:tests:test"
           - name: scenarios-2017-22
             tasks: ":mtg-sets:2017-2022:tests:test"
+            forks: 3
           - name: scenarios-2023-24
             tasks: ":mtg-sets:2023:tests:test :mtg-sets:2024:tests:test"
           - name: scenarios-2025-26
@@ -57,7 +62,10 @@ jobs:
           - name: content           # card definitions: snapshots, card lint, printing checks
             tasks: ":mtg-sets:test"
           - name: ai                # AI advisors, deckbuild/draft heuristics
-            tasks: ":ai:test"
+            tasks: ":ai:test -PaiTests=fast"
+            forks: 2
+          - name: ai-simulation     # the few AI tests that play whole games or read every card
+            tasks: ":ai:test -PaiTests=simulation"
           - name: tools             # gym RL env (mtgish tooling is legacy and not gated in CI)
             tasks: ":gym:test :gym-server:test :gym-trainer:test"
     name: test (${{ matrix.name }})
@@ -131,7 +139,7 @@ jobs:
           JSTACK="${JAVA_HOME}/bin/jstack"
           WATCHDOG_TIMEOUT=$((20 * 60))
 
-          ./gradlew ${{ matrix.tasks }} &
+          ./gradlew ${{ matrix.tasks }} -PtestForks=${{ matrix.forks || 1 }} -PkotlinBackendThreads=4 &
           BUILD_PID=$!
 
           (

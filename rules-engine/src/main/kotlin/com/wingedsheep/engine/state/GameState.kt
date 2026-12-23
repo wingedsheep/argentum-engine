@@ -437,6 +437,9 @@ data class GameState(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val enlistmentsThisCombat: List<ObjectRef> = emptyList(),
 
+    /** One object reference per regeneration replacement actually applied, including departed objects. */
+    val regenerationsThisTurn: List<ObjectRef> = emptyList(),
+
     /**
      * Cards currently being discarded *by a spell or ability*, mapped to that spell/ability's
      * controller. Recorded by the discard sites (`ZoneTransitionService.discardCards` and the
@@ -1661,7 +1664,7 @@ data class GameState(
     fun withLifeTotal(playerId: EntityId, newLife: Int): GameState =
         updateEntity(teamLifeOwnerOf(playerId)) { container ->
             container.with(
-                com.wingedsheep.engine.state.components.identity.LifeTotalComponent(newLife)
+                com.wingedsheep.engine.state.components.identity.LifeTotalComponent(com.wingedsheep.engine.core.GameLimits.clamp(newLife))
             )
         }
 
@@ -1670,7 +1673,7 @@ data class GameState(
      * state. Equivalent to `withLifeTotal(playerId, lifeTotal(playerId) + delta)`.
      */
     fun adjustLife(playerId: EntityId, delta: Int): GameState =
-        withLifeTotal(playerId, lifeTotal(playerId) + delta)
+        withLifeTotal(playerId, com.wingedsheep.engine.core.GameLimits.addClamped(lifeTotal(playerId), delta))
 
     /**
      * Returns the player who currently has *input authority* for [playerId] — that is,

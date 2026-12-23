@@ -33,7 +33,12 @@ val CursedTotem = card("Cursed Totem") {
         rarity = Rarity.RARE
         collectorNumber = "299"
         artist = "D. Alexander Gregory"
-        flavorText = "Pass me from soul to soul / soldier to herder, herder to beast, beast to soil / until I am everywhere. / Then pass me those souls. —Totem inscription (translated)"
+        flavorText = "Pass me from soul to soul / soldier to herder, herder to beast, beast to soil / until I am everywhere. / Then pass me those souls.\n—Totem inscription (translated)"
         imageUri = "https://cards.scryfall.io/normal/front/c/c/cc99ee76-45b6-4f1d-b0b0-7da8775ca90c.jpg?1562721911"
+        ruling("2021-06-18", "Cursed Totem doesn't stop players from activating abilities of creature cards that aren't on the battlefield, such as cycling or unearth.")
+        ruling("2021-06-18", "Cursed Totem stops players from activating mana abilities of creatures.")
+        ruling("2021-06-18", "Other abilities of creatures, including static abilities and triggered abilities, are unaffected.")
+        ruling("2021-06-18", "Activated abilities of noncreature permanents that would make them become creatures (such as a Vehicle's crew ability) can still be activated. Once they become creatures, any abilities they have cannot be activated.")
+        ruling("2016-06-08", "Activated abilities contain a colon. They're generally written “[Cost]: [Effect].” Some keywords are activated abilities and will have colons in their reminder text.")
     }
 }

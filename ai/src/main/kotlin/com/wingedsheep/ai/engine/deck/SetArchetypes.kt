@@ -304,6 +304,38 @@ object SetArchetypes {
                     "Put Willow Faerie or Faerie Noble into play at the end of the opponent’s turn. Protect the ground with Abbey Matron."),
             )
         ),
+        "ALL" to SetSynergies(
+            setCode = "ALL",
+            setName = "Alliances",
+            archetypes = listOf(
+                Archetype("Air and Ambush", listOf(Color.WHITE, Color.BLUE),
+                    "Attack with Wild Aesthir and Storm Crow. Save Energy Arc to untap your team and stop a counterattack."),
+                Archetype("Library Control", listOf(Color.BLUE, Color.BLACK),
+                    "Use Stench of Decay to clear small attackers. Find the answer you need with Lim-Dûl’s Vault and draw it with Soldevi Sage."),
+                Archetype("Discard and Return", listOf(Color.BLACK, Color.RED),
+                    "Discard Death Spark to keep Lim-Dûl’s Paladin in play. Arrange a creature above the Spark to get it back."),
+                Archetype("Trample Rush", listOf(Color.RED, Color.GREEN),
+                    "Send in Gorilla Berserkers and Yavimaya Ants. Save Surge of Strength until the opponent commits their blockers."),
+                Archetype("Build a Band", listOf(Color.GREEN, Color.WHITE),
+                    "Turn spare lands into counters with Nature’s Blessing. Give a creature banding so you can assign combat damage on defense."),
+            )
+        ),
+        "MIR" to SetSynergies(
+            setCode = "MIR",
+            setName = "Mirage",
+            archetypes = listOf(
+                Archetype("Air Patrol", listOf(Color.WHITE, Color.BLUE),
+                    "Use Femeref Healer to protect your blockers while Hazerider Drake attacks overhead. Keep Tidal Wave ready for a big ground attacker."),
+                Archetype("Vanishing Fliers", listOf(Color.BLUE, Color.BLACK),
+                    "Remove key blockers with Dark Banishing. Use Haunting Apparition and Merfolk Raiders to attack while the coast is clear."),
+                Archetype("Burn and Flanking", listOf(Color.BLACK, Color.RED),
+                    "Put the opponent on the defensive with flanking Knights. Kaervek's Purge turns their most expensive blocker into a final burst of damage."),
+                Archetype("Survive the Twister", listOf(Color.RED, Color.GREEN),
+                    "Draft sturdy creatures and hold back a threat. Regenerate Jungle Troll before casting Savage Twister."),
+                Archetype("Life Races", listOf(Color.GREEN, Color.WHITE),
+                    "Attack with Zebra Unicorn to gain life, then untap it with Alarum to block. Bring in larger green creatures as the ground fills up."),
+            )
+        ),
         "FUT" to SetSynergies(
             setCode = "FUT",
             setName = "Future Sight",

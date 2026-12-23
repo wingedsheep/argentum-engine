@@ -18,6 +18,7 @@ import com.wingedsheep.engine.core.TappedEvent
 import com.wingedsheep.engine.core.TurnFaceUpEvent
 import com.wingedsheep.engine.core.UntappedEvent
 import com.wingedsheep.engine.core.PhasedInEvent
+import com.wingedsheep.engine.core.PhasedOutEvent
 import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.sdk.core.CardType
@@ -630,6 +631,7 @@ data class TriggerContext(
                     triggeringPlayerId = event.playerId,
                     manaProduced = event.amount
                 )
+                is PhasedOutEvent -> TriggerContext(triggeringEntityId = event.entityId)
                 is PhasedInEvent -> TriggerContext(triggeringEntityId = event.entityId)
                 is LifeChangedEvent -> TriggerContext(
                     triggeringEntityId = event.playerId,
@@ -741,7 +743,9 @@ data class TriggerContext(
                 // what "that creature's controller" / "they" mean in a dies/leaves trigger, so
                 // Player.TriggeringPlayer resolves to the dying creature's controller rather than
                 // (previously) falling through to the dead creature's entity id.
-                triggeringPlayerId = event.lastKnown?.controllerId ?: event.ownerId,
+                // An entry instead asks who put the object there. That player need not own or
+                // control the permanent (for example, returning another player's exiled card).
+                triggeringPlayerId = event.putOntoBattlefieldBy ?: event.lastKnown?.controllerId ?: event.ownerId,
                 counterCount = event.lastKnown?.plusOnePlusOneCounters?.takeIf { it > 0 },
                 totalCounterCount = event.lastKnown?.totalCounters?.takeIf { it > 0 },
                 minusOneMinusOneCounterCount = event.lastKnown?.minusOneMinusOneCounters?.takeIf { it > 0 },

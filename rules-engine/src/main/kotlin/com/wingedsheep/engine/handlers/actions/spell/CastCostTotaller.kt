@@ -111,7 +111,9 @@ internal class CastCostTotaller(
 
         // Add kicker/offspring mana cost if kicked (only for mana-based kicker/offspring; not
         // applicable with alternative costs).
-        if (!playForFree && !action.useAlternativeCost) {
+        if ((!playForFree && !action.useAlternativeCost) ||
+            action.declaredCostSlot == com.wingedsheep.sdk.scripting.ChoiceSlot.ADDITIONAL_COST_PAID
+        ) {
             // Summed over every declared cost: "Kicker [A] and/or [B]" kicked with both pays both
             // (CR 702.33b); a single-cost declaration is the one-element case.
             val kickerManaCost = optionalCostsManaPaid(
@@ -121,7 +123,7 @@ internal class CastCostTotaller(
                         state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator
                     )
                 ),
-                action.declaredCostTimes
+                action.declaredCostTimes, action.declaredSecondCostTimes
             )
             if (kickerManaCost != null) {
                 effectiveCost = ManaCost(effectiveCost.symbols + kickerManaCost.symbols)

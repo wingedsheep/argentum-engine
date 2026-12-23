@@ -48,7 +48,8 @@ internal fun AbilityCost.firstExileForTotalAtomOrNull(): CostAtom.ExileFromGrave
 internal fun AbilityCost.hasExileAtom(): Boolean = when (this) {
     // A processor-style ExileFrom (destination = GRAVEYARD) exiles nothing, so it names no
     // "exiled as a cost" card.
-    is AbilityCost.Atom -> (atom as? CostAtom.ExileFrom)?.exiles == true || atom is CostAtom.ExileFromGraveyardForTotal
+    is AbilityCost.Atom -> (atom as? CostAtom.ExileFrom)?.exiles == true || atom is CostAtom.ExileFromGraveyardForTotal ||
+        atom is CostAtom.ExileTopOfLibrary
     is AbilityCost.Composite -> costs.any { it.hasExileAtom() }
     else -> false
 }
@@ -91,11 +92,6 @@ internal fun AbilityCost.touchesTapSymbol(): Boolean {
     return costTouchesTapSymbol(this) ||
         (this is AbilityCost.Composite && costs.any(costTouchesTapSymbol))
 }
-
-/** Whether this cost taps the creature the source is attached to (bare or inside a composite). */
-internal fun AbilityCost.hasTapAttachedCreatureCost(): Boolean =
-    this is AbilityCost.TapAttachedCreature ||
-        (this is AbilityCost.Composite && costs.any { it is AbilityCost.TapAttachedCreature })
 
 /**
  * Whether this cost removes the source from its current zone — a self-exile, self-sacrifice, or

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="700" height="980" viewBox="0 0 700 980">
+  <title>Tombspawn — 2/2 Token Creature — Zombie</title>
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2=".45" y2="1">
+      <stop stop-color="#fff1ae"/><stop offset=".32" stop-color="#ad7743"/>
+      <stop offset=".56" stop-color="#fff7c9"/><stop offset="1" stop-color="#895529"/>
+    </linearGradient>
+    <radialGradient id="sky" cy=".38" r=".73">
+      <stop stop-color="#c2f39e"/><stop offset=".62" stop-color="#29635c"/>
+      <stop offset="1" stop-color="#21152d"/>
+    </radialGradient>
+    <linearGradient id="enamel" x2=".8" y2=".34">
+      <stop stop-color="#21152d"/><stop offset=".48" stop-color="#6f6784"/>
+      <stop offset=".69" stop-color="#21152d"/><stop offset="1" stop-color="#110f18"/>
+    </linearGradient>
+    <clipPath id="window"><rect x="55" y="130" width="590" height="646" rx="5"/></clipPath>
+    <path id="spark" d="M0-17 3-3 12 0 3 3 0 17-3 3-12 0-3-3Z" fill="#fff4bf"/>
+  </defs>
+  <rect width="700" height="980" rx="36" fill="#12121b"/>
+  <rect x="26" y="26" width="648" height="928" rx="15" fill="url(#rim)"/>
+  <rect x="39" y="39" width="622" height="902" rx="9" fill="#21152d" stroke="#1c151b" stroke-width="3"/>
+  <rect x="53" y="128" width="594" height="650" rx="6" fill="url(#sky)" stroke="#e7cd91" stroke-width="4"/>
+  <g clip-path="url(#window)">
+    <circle cx="350" cy="405" r="202" fill="none" stroke="#fff1bb" opacity=".5" stroke-width="2"/>
+    <circle cx="350" cy="405" r="210" fill="none" stroke="#fff1bb" opacity=".5" stroke-width="9" stroke-dasharray="1 16"/>
+    <use xlink:href="#spark" x="165" y="234"/>
+    <use xlink:href="#spark" x="563" y="309"/>
+    <use xlink:href="#spark" x="466" y="176"/>
+    <circle cx="350" cy="393" r="152" fill="#daf4ba"/>
+    <path d="M35 638V362L101 229 170 362V600L200 580V392L285 350 285 744H460V502L503 478 541 502V330L614 249 689 330V796H30Z" fill="#242539"/>
+    <path d="M73 582V369Q104 303 131 369V550M572 600V360Q603 281 638 360V590" fill="#468077"/>
+    <path d="M20 779 33 703 139 622 291 562 391 543 524 597 671 717V804Z" fill="url(#enamel)" stroke="#21182e" stroke-width="12"/>
+    <g transform="rotate(-10 352 460)">
+      <path d="M285 527 265 612 344 667 430 580 408 492Z" fill="#367367" stroke="#1b2336" stroke-width="9"/>
+      <path d="M251 456Q200 350 300 311Q433 263 469 370L451 470 462 513 407 539 395 588 312 588 280 521 235 485Z"
+            fill="#719878" stroke="#18182f" stroke-width="11"/>
+      <path d="M266 432 274 370 319 327 398 315 435 362 399 340 366 390 322 372Z" fill="#b6c38f"/>
+      <path d="M264 403 334 442 318 472 280 464 259 438ZM447 398 366 439 383 464 414 462 448 436ZM357 455 333 500 367 493Z" fill="#18182e"/>
+      <path d="M270 424 320 443 291 453ZM433 420 380 440 403 451Z" fill="#bcff6b"/>
+      <path d="M282 510Q354 550 421 507L407 550 319 570Z" fill="#20213a"/>
+      <path d="M309 519 314 550M335 527 338 565M360 527 363 560M386 520 389 551" fill="none" stroke="#d3c588" stroke-width="13"/>
+      <path d="M356 300 328 337 366 338 340 373" fill="none" stroke="#2e4449" stroke-width="8"/>
+    </g>
+    <path d="M73 627 199 513 306 640 494 540 623 715 437 628 336 741 239 626Z" fill="#252139"/>
+    <path d="M48 705Q138 628 284 711T682 648V774H44Z" fill="#60aba0" opacity=".55"/>
+    <path d="M28 771Q192 661 347 737T665 706V782H30Z" fill="#1f293e"/>
+  </g>
+  <g font-family="Georgia, serif" fill="#fff3d2">
+    <text x="66" y="103" font-size="53" font-weight="bold">Tombspawn</text>
+    <path d="M560 82H640M600 55 627 82 600 109 573 82Z" fill="none" stroke="url(#rim)" stroke-width="2"/>
+    <use xlink:href="#spark" x="600" y="82"/>
+    <text x="65" y="827" font-size="30">Token Creature — Zombie</text>
+    <path d="M55 850H645" stroke="url(#rim)" stroke-width="2"/>
+    <text x="65" y="905" font-size="33">Haste</text>
+    <rect x="498" y="866" width="144" height="60" rx="10" fill="url(#rim)"/>
+    <text x="570" y="913" text-anchor="middle" font-size="50" font-weight="bold" fill="#16111a">2/2</text>
+  </g>
+</svg>

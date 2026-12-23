@@ -12,6 +12,8 @@ import com.wingedsheep.sdk.scripting.util.quantify
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.values.Aggregation
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.values.EntityNumericProperty
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -79,7 +81,8 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
      * nonnegative [DynamicAmount.Fixed], or a [DynamicAmount.CommanderColorIdentityCount] or a
      * `DynamicAmounts.count` for `Player.You` (a cost is priced for its payer alone) — Hand of
      * Vecna's "Equip—Pay 1 life for each card in your hand" is
-     * `PayLife(DynamicAmounts.cardsInYourHand())`.
+     * `PayLife(DynamicAmounts.cardsInYourHand())`. A price per counter on the source
+     * is a positive multiple of `DynamicAmounts.countersOnSelf(type)`.
      */
     @SerialName("AtomPayLife")
     @Serializable
@@ -89,9 +92,10 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
         init {
             require(amount is DynamicAmount.Fixed && amount.amount >= 0 ||
                 amount is DynamicAmount.CommanderColorIdentityCount && amount.player == Player.You ||
-                amount is DynamicAmount.Aggregate && amount.aggregation == Aggregation.COUNT && amount.player == Player.You) {
+                amount is DynamicAmount.Aggregate && amount.aggregation == Aggregation.COUNT && amount.player == Player.You ||
+                sourceCounterPrice(amount) != null) {
                 "Life costs require a nonnegative fixed amount, your commanders' color-identity count, " +
-                    "or a count of your own objects"
+                    "a count of your own objects, or a price per counter on the source"
             }
         }
 
@@ -103,7 +107,20 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
             // "the number of cards in your hand" -> "pay 1 life for each card in your hand"
             is DynamicAmount.Aggregate -> "pay 1 life for each " + amount.description.removePrefix("the number of ")
                 .replaceFirst(DynamicAmount.pluralize(amount.filter.description), amount.filter.description.ifEmpty { "card" })
-            else -> "pay life equal to ${amount.description}"
+            else -> sourceCounterPrice(amount)?.let { (n, counter) ->
+                val type = counter.counterType?.let { "${it.printed} " }.orEmpty()
+                "pay $n life for each ${type}counter on this permanent"
+            } ?: "pay life equal to ${amount.description}"
+        }
+
+        companion object {
+            /** A price per counter on the source. Targets and resolution-only amounts cannot be priced. */
+            fun sourceCounterPrice(amount: DynamicAmount): Pair<Int, EntityNumericProperty.CounterCount>? {
+                val factor = (amount as? DynamicAmount.Multiply)?.multiplier ?: 1
+                val value = (amount as? DynamicAmount.Multiply)?.amount ?: amount
+                if (factor <= 0 || value !is DynamicAmount.EntityProperty || value.entity != EffectTarget.Self) return null
+                return factor to (value.numericProperty as? EntityNumericProperty.CounterCount ?: return null)
+            }
         }
     }
 
@@ -536,6 +553,9 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
         /** True for the untap mirror ("untap N tapped … you control"). */
         val untaps: Boolean get() = direction == TapCostDirection.UNTAP
 
+        val opponentControlled: Boolean get() =
+            untaps && filter.controllerPredicate == com.wingedsheep.sdk.scripting.predicates.ControllerPredicate.ControlledByOpponent
+
         override val description: String get() = buildString {
             val verb = if (untaps) "untap" else "tap"
             val state = if (untaps) "tapped" else "untapped"
@@ -549,7 +569,7 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
                 count == 1 -> append("${if (untaps) "a" else "an"} $state $noun")
                 else -> append(quantify(count, "${if (excludeSelf) "other " else ""}$state $noun"))
             }
-            append(" you control")
+            append(if (opponentControlled) " an opponent controls" else " you control")
             if (sharedCreatureType) append(" that share a creature type")
         }
 

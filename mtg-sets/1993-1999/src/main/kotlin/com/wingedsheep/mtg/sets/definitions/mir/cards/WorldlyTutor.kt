@@ -33,7 +33,8 @@ val WorldlyTutor = card("Worldly Tutor") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "255"
         artist = "David O'Connor"
-        flavorText = "\"Aselbo soon had the rhino eating from his palm and the snake waiting at his heels.\"\n—Afari, Tales"
+        flavorText = "\"Aselbo soon had the rhino eating from his palm and the snake waiting at his heels.\"\n—Afari, *Tales*"
         imageUri = "https://cards.scryfall.io/normal/front/f/0/f00115bc-b551-4bf5-a121-bebb37201575.jpg"
+        ruling("2004-10-04", "Because the \"search\" requires you to find a card with certain characteristics, you don't have to find the card if you don't want to.")
     }
 }

@@ -119,7 +119,9 @@ def plan(files: list[str]) -> tuple[list[str], bool]:
             args += ["--tests", cls]
     if args:
         args += ["-x", ":mtgish-tooling:test", "-x", ":mtgish-tooling:testClasses",
-                 "-x", ":mtgish-tooling:compileTestKotlin"]
+                 "-x", ":mtgish-tooling:compileTestKotlin",
+                 # Report every failing module in one run, not one per re-run of the gate.
+                 "--continue"]
     web = any(f.startswith("web-client/") for f in files)
     return args, web
 

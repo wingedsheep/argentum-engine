@@ -839,6 +839,13 @@ sealed interface SelectionRestriction {
         override val description: String = "with total power $max or less"
     }
 
+    /** A nonempty selection must reach this much projected power. Selecting nothing declines. */
+    @SerialName("TotalPowerAtLeast")
+    @Serializable
+    data class TotalPowerAtLeast(val min: Int) : SelectionRestriction {
+        override val description: String = "with total power $min or greater"
+    }
+
     /**
      * At most one land of each basic land type (Plains/Island/Swamp/Mountain/Forest)
      * may be selected. A selected land claims *every* basic land type it has, so a dual
@@ -1452,7 +1459,9 @@ data class ChoosePileEffect(
     val prompt: String? = null,
     val additionalPiles: List<String> = emptyList(),
     val additionalPileLabels: List<String> = additionalPiles.indices.map { "Pile ${it + 3}" },
-    val atRandom: Boolean = false
+    val atRandom: Boolean = false,
+    /** Only pile sizes are public to the player choosing a face-down pile. */
+    val faceDown: Boolean = false,
 ) : Effect {
     init {
         require(additionalPileLabels.size == additionalPiles.size) {

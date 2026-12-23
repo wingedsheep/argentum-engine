@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 840" width="600" height="840">
+  <title>Splinter · Green token creature · 1/1</title>
+  <defs>
+    <radialGradient id="sky" cy=".37" r=".68">
+      <stop stop-color="#c9f391"/><stop offset=".57" stop-color="#205b51"/><stop offset="1" stop-color="#091e2c"/>
+    </radialGradient>
+    <linearGradient id="metal" x2=".86" y2=".7">
+      <stop stop-color="#c9f391"/><stop offset=".42" stop-color="#205b51"/><stop offset="1" stop-color="#091e2c"/>
+    </linearGradient>
+    <clipPath id="art"><rect x="38" y="103" width="524" height="542" rx="9"/></clipPath>
+  </defs>
+  <rect width="600" height="840" rx="32" fill="#111217"/>
+  <rect x="21" y="21" width="558" height="798" rx="18" fill="#205b51" stroke="#c9f391" stroke-width="3"/>
+  <rect x="34" y="34" width="532" height="772" rx="12" fill="#091e2c"/>
+  <g clip-path="url(#art)" stroke="#c9f391" fill="#091e2c" stroke-width="3" stroke-linejoin="round">
+    <path fill="url(#sky)" d="M35 100H570V656H35Z"/>
+    <circle cx="308" cy="304" r="156" fill="#c9f391" opacity=".48"/>
+    <path opacity=".45" d="M0 394L95 299L156 375L235 275L358 431L466 260L516 338L600 247V680H0Z"/>
+    <path stroke="none" d="M0 480L76 398L262 499L354 416L445 437L553 368L610 399V653H0Z"/>
+    <path fill="url(#metal)" d="M0 531Q270 479 600 539V660H0Z"/>
+    <path fill="none" opacity=".47" d="M4 565Q320 520 586 568M59 608L240 596M250 622L539 590"/>
+    <g transform="translate(289 385) rotate(30)">
+      <path d="M-12 12L-235-119L-132 5L-192-11L-73 80L-160 51L-51 146L-13 94 M17 28L207-172L161-30L220-83L124 46L189 2L67 138L17 97"/>
+      <path fill="url(#metal)" stroke-width="6" d="M0-261L32-11L61-120L14 163L-5 253L-25 111L-72-61L-29-24Z"/>
+      <path d="M-22 26L3-174L21 40L-1 121Z"/>
+      <path fill="#c9f391" d="M-22 18L0 33L26 7L9 68L-11 73Z"/>
+    </g>
+  </g>
+  <g fill="#c9f391" font-family="serif">
+    <text x="54" y="81" font-size="40" font-weight="bold">Splinter</text>
+    <text x="55" y="693" font-size="26" letter-spacing="2">TOKEN CREATURE</text>
+    <text x="55" y="760" font-size="21">Flying, cumulative upkeep {G}</text>
+    <path stroke="#c9f391" d="M50 710H550"/>
+    <text x="535" y="769" font-size="44" text-anchor="end" font-weight="bold">1/1</text>
+  </g>
+</svg>

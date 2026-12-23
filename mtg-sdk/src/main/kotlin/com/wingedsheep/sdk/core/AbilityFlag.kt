@@ -15,6 +15,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class AbilityFlag(val displayName: String) {
     // ── Evasion flags ───────────────────────────────────────────
+    MUST_ATTACK_WITH_OTHERS("If a creature you control attacks, this creature also attacks if able"),
     CANT_BE_BLOCKED("Can't be blocked"),
     CANT_BE_BLOCKED_BY_MORE_THAN_ONE("Can't be blocked by more than one creature"),
 
@@ -99,6 +100,9 @@ enum class AbilityFlag(val displayName: String) {
      * in TargetValidator. Granted by effects like Guardian Beast.
      */
     CANT_BE_ENCHANTED("Can't be enchanted"),
+
+    /** Prevents both direct and indirect phasing out (Spatial Binding). */
+    CANT_PHASE_OUT("Can't phase out"),
 
     /**
      * Other players can't gain control of this permanent. Enforced in the control-change executors

@@ -230,13 +230,6 @@ leaves a concrete concern. Updating the PR can proceed with full regression cove
 This exception takes precedence over the `verify` skill's default suite requirements; disclose which
 local checks ran and which were left to CI.
 
-## Deprecated: `:mtgish-tooling`
-
-The `just coverage*` recipes and [`mtgish-tooling/`](mtgish-tooling/README.md) are the legacy
-mtgish-IR pipeline that [Argentum Assay](oracle-assay/README.md) replaced. They still build, but nothing
-in the workflow depends on them (see Hard rules). For triage use `just assay-report --rank tail` and the
-Set Completion view's Assay-ready badges; for a head start on a card use `just assay compile`.
-
 ## Documentation index
 
 | Doc | Topic |

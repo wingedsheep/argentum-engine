@@ -304,33 +304,6 @@
     ]
 }
 
-// Aesthir Glider
-{
-    "name": "Aesthir Glider",
-    "manaCost": "{3}",
-    "typeLine": "Artifact Creature — Bird Construct",
-    "oracleText": "Flying\nThis creature can't block.",
-    "creatureStats": {
-        "power": 2,
-        "toughness": 1
-    },
-    "keywords": [
-        "FLYING"
-    ],
-    "script": {
-        "staticAbilities": [
-            "CantBlock"
-        ]
-    },
-    "metadata": {
-        "collectorNumber": "209",
-        "artist": "James Paick",
-        "flavorText": "An ancient device recovered from a thawing glacier high in the Karplusan mountains.",
-        "imageUri": "https://cards.scryfall.io/normal/front/2/5/25afd4a7-4253-4a4e-a105-e92f64460faa.jpg?1562732855"
-    },
-    "colorIdentityOverride": []
-}
-
 // Amaranthine Wall
 {
     "name": "Amaranthine Wall",

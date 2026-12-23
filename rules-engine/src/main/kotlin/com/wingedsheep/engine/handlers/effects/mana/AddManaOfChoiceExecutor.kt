@@ -141,6 +141,7 @@ class AddManaOfChoiceExecutor(
         val amount = amountEvaluator.evaluate(state, effect.amount, context.copy(chosenColor = color))
         if (amount <= 0) return EffectResult.success(state)
 
+        val produced = effect.outputColor ?: color
         // When riders are attached but no restriction is specified, store the mana as
         // restricted entries under [ManaRestriction.AnySpend] so riders are preserved
         // through the pool while the mana itself remains spendable on anything.
@@ -150,15 +151,15 @@ class AddManaOfChoiceExecutor(
         var newState = state.updateEntity(recipientId) { container ->
             val pool = container.get<ManaPoolComponent>() ?: ManaPoolComponent()
             val updated = if (effectiveRestriction != null) {
-                pool.addRestricted(color, amount, effectiveRestriction, effect.riders)
+                pool.addRestricted(produced, amount, effectiveRestriction, effect.riders)
             } else {
-                pool.add(color, amount)
+                pool.add(produced, amount)
             }
             container.with(updated)
         }
 
         newState = if (effectiveRestriction == null) {
-            ManaProvenanceTracker.tagAddedMana(newState, recipientId, context.sourceId, amount, color, context)
+            ManaProvenanceTracker.tagAddedMana(newState, recipientId, context.sourceId, amount, produced, context)
         } else {
             ManaProvenanceTracker.tagAddedRestrictedMana(newState, recipientId, context.sourceId, amount, context)
         }
@@ -168,11 +169,11 @@ class AddManaOfChoiceExecutor(
             playerId = recipientId,
             sourceId = context.sourceId,
             sourceName = sourceName,
-            white = if (color == Color.WHITE) amount else 0,
-            blue = if (color == Color.BLUE) amount else 0,
-            black = if (color == Color.BLACK) amount else 0,
-            red = if (color == Color.RED) amount else 0,
-            green = if (color == Color.GREEN) amount else 0,
+            white = if (produced == Color.WHITE) amount else 0,
+            blue = if (produced == Color.BLUE) amount else 0,
+            black = if (produced == Color.BLACK) amount else 0,
+            red = if (produced == Color.RED) amount else 0,
+            green = if (produced == Color.GREEN) amount else 0,
             colorless = 0,
         )
         return EffectResult.success(newState, listOf(event))

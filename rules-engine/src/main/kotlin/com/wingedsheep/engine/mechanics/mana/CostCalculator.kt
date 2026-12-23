@@ -1,4 +1,5 @@
 package com.wingedsheep.engine.mechanics.mana
+import com.wingedsheep.engine.mechanics.forEachStackStatic
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureOf
 import com.wingedsheep.engine.state.components.battlefield.chosenSubtype
 import com.wingedsheep.engine.state.components.battlefield.chosenColors
@@ -460,13 +461,16 @@ class CostCalculator(
         // The Ur-Dragon is in the command zone or on the battlefield, …"), pre-lowered onto the card
         // at creation, so this is one component read per card in those zones — the command zone
         // holds a commander or two. Only the entry for the zone the card is actually in counts.
-        for (zone in ZoneScopedStaticAbility.SUPPORTED_ZONES) for (playerId in state.turnOrder) {
+        for (zone in ZoneScopedStaticAbility.PLAYER_ZONES) for (playerId in state.turnOrder) {
             for (entityId in state.getZone(playerId, zone)) {
                 if (entityId == castCardId) continue
                 val zoneStatics = state.getEntity(entityId)?.get<ZoneStaticEffectsComponent>() ?: continue
                 if (state.projectedState.hasLostAbilitiesInGraveyard(entityId)) continue
                 zoneStatics.costModifiersByZone[zone]?.forEach { results += entityId to it }
             }
+        }
+        state.forEachStackStatic<ModifySpellCost>(cardRegistry) { id, _, modifier ->
+            if (id != castCardId) results += id to modifier
         }
         return results
     }
@@ -483,9 +487,12 @@ class CostCalculator(
         state.projectedState.getController(sourceId)?.let { return it }
         val source = state.getEntity(sourceId) ?: return null
         if (source.has<EmblemStaticAbilityComponent>()) return source.get<ControllerComponent>()?.playerId
+        if (sourceId in state.stack) {
+            return source.get<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>()?.casterId
+        }
         if (!source.has<ZoneStaticEffectsComponent>()) return null
         val ownerId = source.get<CardComponent>()?.ownerId ?: return null
-        val inScopedZone = ZoneScopedStaticAbility.SUPPORTED_ZONES.any { zone ->
+        val inScopedZone = ZoneScopedStaticAbility.PLAYER_ZONES.any { zone ->
             sourceId in state.getZone(com.wingedsheep.engine.state.ZoneKey(ownerId, zone))
         }
         return if (inScopedZone) ownerId else null

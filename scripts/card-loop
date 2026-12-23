@@ -150,8 +150,8 @@ already in the corpus is READY and needs only its \`Printing\` row in <CODE>
 \`just check-card-printing\` on each says when a canonical sits in a later set than its earliest real printing and
 must be relocated."
 
-BATCH="Take up to 15 '## Ready' cards in list order. Hand them to ONE subagent (two, each with half, if more than
-   eight cards) that reads the add-card skill and SDK reference once and implements the cards one after another,
+BATCH="Take up to 15 '## Ready' cards in list order. Hand them to ONE subagent (two at the same time, each with half,
+   if more than eight cards) that reads the add-card skill and SDK reference once and implements the cards one after another,
    writing files only — no git, no \`just\`, no builds; the single gate is the only build. Use the add-card skill:
    each canonical in its earliest real printing's set, \`Printing\` rows in every scaffolded set that reprints it
    (\`scripts/generate-reprints.py --since origin/main\`), a scenario test only when add-card says the card earns one
@@ -259,11 +259,11 @@ $TRIAGE
    into the triage file (re-verify any existing gap line a card would join — they go stale), order '## Gaps' by
    dependencies first, then most cards unlocked. Remove the worktree. Stop after writing it.
 6. No PR open, '## Ready' is empty, and an unticked gap has all deps \`[x]\` -> engine gap. \`git fetch\`, new
-   worktree + '$PREFIX' branch from origin/main. $GAP Gate, commit, review, push, open a PR titled
+   worktree + '$PREFIX' branch from origin/main. $GAP Commit, gate and review together, push, open a PR titled
    '[agent-loop: $MODEL] <capability> for $SLUG' whose body names the gap, the cards it unlocks, the
    gate run, and that nothing was play-tested. Record the unit in the ledger.
 7. No PR open, '## Ready' has cards -> card batch. \`git fetch\`, new worktree + '$PREFIX' branch from origin/main.
-   $BATCH Gate once with \`just loop-gate --rebless\` and \`just check-card-printing\` per card, commit, push, and open
+   $BATCH Run \`just check-card-printing\` per card, commit, gate with \`just loop-gate --rebless\` and review together, push, and open
    a PR titled '[agent-loop: $MODEL] Add <N> cards from $SLUG' whose body has a table of the cards
    (card, canonical set + number, what it's built from), dropped cards with the gap they need, the gate run, and
    that nothing was play-tested. Record the unit in the ledger.
@@ -389,12 +389,7 @@ while [ ! -e "$RUNS/$NAME.stop" ]; do
   log "iteration $N finished: ${LAST:-<no result>} ($STATS)"
   loop_session_release
 
-  # A session that ended on its protocol line finished its step; any "rate limit" in its text is
-  # its own prose (e.g. a Scryfall 429 it reported), not the harness stopping it.
-  if ! grep -qE '^(STEP [0-9]+ DONE|WAITING_CI|[A-Z]+_COMPLETE|STUCK)' <<<"$LAST" &&
-     grep -qiE 'usage limit|session limit|hit your limit|rate limit|overloaded|quota exceeded' <<<"$RESULT$(tail -5 "$TRANSCRIPT")"; then
-    log "limit reached — waiting 15 min"; sleep 900; continue
-  fi
+  loop_wait_if_refused "$LAST" "$RESULT" "$TRANSCRIPT" && continue
   if [ "$HARNESS" = codex ] && { [ "$SESSION_STATUS" -ne 0 ] || [ -z "$FINAL" ]; }; then
     log "Codex failed or returned no final message — see $TRANSCRIPT"
     tail -5 "$TRANSCRIPT"

@@ -83,7 +83,8 @@ object GrantDurationGate {
 
     /** The ability-removal half of [activatedGrantLive], for a reader that leaves durations to the latch. */
     fun activatedGrantLost(projected: ProjectedState, grant: GrantedActivatedAbility): Boolean =
-        projected.abilityGrantLost(grant.entityId, grant.timestamp, grant.ability.isManaAbility)
+        projected.abilityGrantLost(grant.entityId, grant.timestamp, grant.ability.isManaAbility) ||
+            (grant.restrictedActivatorId != null && projected.getController(grant.entityId) != grant.restrictedActivatorId)
 
     /**
      * Whether a *source-keyed* "for as long as …" gate still holds for the grant/effect made by

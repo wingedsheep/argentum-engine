@@ -161,7 +161,7 @@ worktree: the set worktree, or an older per-branch 'loop-$CODE-*' worktree that 
    the gaps file under '## Assay-ready' as \`dropped: <card> — <reason>\`, add it to '## Gaps' or '## Ready', and
    never sweep it again. One definition file and one scenario test file per authored card. Gate per Stage 5
    (\`just loop-gate --rebless\` in place of \`just build\` and a separate rebless, moving only your cards, \`just assay-differential\` with only the delta
-   classified, \`just check-card-printing\`), then re-run \`just assay-ready $CODE\` on the branch. Commit, review, push and open
+   classified, \`just check-card-printing\`), then re-run \`just assay-ready $CODE\` on the branch. Review it alongside the gate, push and open
    a PR titled '[agent-loop: $MODEL] Add <N> Assay-ready <set name> cards' whose body carries the split, the
    before/after differential triple, the before/after assay-ready count, dropped cards with reasons, and that
    nothing was play-tested. Record the unit and its after-count in the ledger; a sweep with cards left over gets
@@ -169,20 +169,22 @@ worktree: the set worktree, or an older per-branch 'loop-$CODE-*' worktree that 
 6. No PR open, sweep \`[x]\` or \`[!]\`, an unticked gap whose deps are all \`[x]\` -> engine gap. \`git fetch\`, new 'loop-$CODE-' branch in the set worktree,
    from origin/main. Take the first such gap, mark it \`[~]\`, and build it with the add-feature skill: the capability,
    its SDK reference entry, engine tests, plus one or two of the cards it unlocks as proof (one scenario test file
-   per card). Gate, commit, review, push, open a PR titled '[agent-loop: $MODEL] <capability> for <set name>' whose body
+   per card). Commit, gate and review together, push, open a PR titled '[agent-loop: $MODEL] <capability> for <set name>' whose body
    names the gap, the cards it unlocks, the gate run, and that nothing was play-tested. Record the unit in the ledger.
 7. No PR open, sweep \`[x]\` or \`[!]\`, no buildable gap left -> card batch. \`git fetch\`, new 'loop-$CODE-' branch in the set worktree, from origin/main. Take up
    to 15 unimplemented cards from '## Ready', grouped by colour or theme. Give each card its own implementer
-   subagent (pair two cards only when one is a near-copy of the other), one after another, waiting for each to
-   return: a subagent that implements card after card re-reads every earlier card's context on each call, so a
-   fresh agent per card is cheaper than a shared one. Each follows the add-card skill through Step 6 and Step 9,
+   subagent (pair two cards only when one is a near-copy of the other): a subagent that implements card after card re-reads
+   every earlier card's context on each call, so a fresh agent per card is cheaper than a shared one. Keep TWO
+   running at a time, never more (the machine is shared): start the next card as soon as one returns. Run
+   \`just assay parse \"<first card>\"\` yourself before launching any, so they don't both rebuild Assay. Two cards that
+   would edit the same existing file, or need the same unscaffolded set, never run at the same time. Each follows the add-card skill through Step 6 and Step 9,
    writing files only (one definition file and one scenario test file per card): no git, no Gradle builds, no
    tests — skip Step 7 (manual UI check, done once per unit) and Step 10 (the AI check, run once per unit by the
    PR LIFECYCLE's AI CHECK below — never skipped); the single gate below is the only build
    and runs every new test class. \`just assay\`, \`just where\` and \`just check-card-printing\` are fine. A card that turns out to need
    new vocabulary — or could only ship as a \"known approximation\" (an engine path, mana type or event that
    doesn't match the printed text exactly) — is dropped from the batch and added to '## Gaps' as a new \`[ ]\` gap — the next iteration builds
-   it before more cards. Gate once with \`just loop-gate --rebless\`, commit, review, push, open a PR titled
+   it before more cards. Commit, gate with \`just loop-gate --rebless\` and review together, push, open a PR titled
    '[agent-loop: $MODEL] Add <N> <set name> cards' whose body lists the cards, the gate run, and that nothing was
    play-tested. Record the unit in the ledger. When '## Ready' holds no more than this batch, the batch takes the set
    to 100%: it also finishes the set per docs/finishing-a-set.md (see SET COMPLETION) and is titled
@@ -193,7 +195,7 @@ worktree: the set worktree, or an older per-branch 'loop-$CODE-*' worktree that 
    from origin/main, and work through docs/finishing-a-set.md: drop \`incomplete\`, \`just sdk-tail\` table in the body,
    and — unless \`sealedSupported = false\` — Set guide profile, archetypes (both files, lockstep, \`SetArchetypesTest\`
    case), booster collation verified against the official article with a real-pool test, AI ratings; then the What's
-   new entry. Run that doc's gates plus \`just loop-gate\`, commit, review, push, open a PR titled
+   new entry. Commit, run that doc's gates plus \`just loop-gate\` and review together, push, open a PR titled
    '[agent-loop: $MODEL] Finish <set name>: archetypes + draftable' and record the unit in the ledger.
 
 
@@ -369,12 +371,7 @@ while [ ! -e "$RUNS/$CODE.stop" ]; do
   log "iteration $N finished: ${LAST:-<no result>} ($STATS)"
   loop_session_release
 
-  # A session that ended on its protocol line finished its step; any "rate limit" in its text is
-  # its own prose (e.g. a Scryfall 429 it reported), not the harness stopping it.
-  if ! grep -qE '^(STEP [0-9]+ DONE|WAITING_CI|[A-Z]+_COMPLETE|STUCK)' <<<"$LAST" &&
-     grep -qiE 'usage limit|session limit|hit your limit|rate limit|overloaded|quota exceeded' <<<"$RESULT$(tail -5 "$TRANSCRIPT")"; then
-    log "limit reached — waiting 15 min"; sleep 900; continue
-  fi
+  loop_wait_if_refused "$LAST" "$RESULT" "$TRANSCRIPT" && continue
   if [ "$HARNESS" = codex ] && { [ "$SESSION_STATUS" -ne 0 ] || [ -z "$FINAL" ]; }; then
     log "Codex failed or returned no final message — see $TRANSCRIPT"
     tail -5 "$TRANSCRIPT"

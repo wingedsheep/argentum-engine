@@ -469,10 +469,15 @@ sealed interface StatePredicate {
      */
     @SerialName("EnteredThisTurn")
     @Serializable
-    data class EnteredThisTurn(val underYourControl: Boolean = false) : Entity {
-        override val description: String =
-            if (underYourControl) "entered the battlefield under your control this turn"
-            else "entered the battlefield this turn"
+    data class EnteredThisTurn(
+        val underYourControl: Boolean = false,
+        val castByYou: Boolean = false
+    ) : Entity {
+        override val description: String = when {
+            castByYou -> "you cast this turn"
+            underYourControl -> "entered the battlefield under your control this turn"
+            else -> "entered the battlefield this turn"
+        }
     }
 
     /**
@@ -833,6 +838,13 @@ sealed interface StatePredicate {
         override val description: String = "attacked this turn"
     }
 
+    /** Declared as attacking you directly this turn. Attacks on battles or planeswalkers do not count. */
+    @SerialName("AttackedYouThisTurn")
+    @Serializable
+    data object AttackedYouThisTurn : History {
+        override val description: String = "attacked you this turn"
+    }
+
     /**
      * Was declared as attacking a **battle** at least once during the current turn — "as long as
      * it attacked a battle this turn" (War Historian). The battle-scoped sibling of
@@ -1079,6 +1091,9 @@ sealed interface StatePredicate {
     ) : History {
         override val description: String
             get() {
+                if (direction == BlockDirection.BLOCKED_BY && partner == GameObjectFilter.Any) {
+                    return "that was blocked this turn"
+                }
                 val noun = partner.description
                 val partnerText = (if (noun.firstOrNull()?.lowercaseChar() in VOWELS) "an " else "a ") + noun
                 return when (direction) {

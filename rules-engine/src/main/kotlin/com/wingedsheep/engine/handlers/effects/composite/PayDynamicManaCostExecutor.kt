@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.composite
 
+import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
@@ -26,6 +27,7 @@ import kotlin.reflect.KClass
  */
 class PayDynamicManaCostExecutor(
     private val cardRegistry: CardRegistry,
+    private val effectExecutor: (GameState, Effect, EffectContext) -> EffectResult,
     private val dynamicAmountEvaluator: DynamicAmountEvaluator
 ) : EffectExecutor<PayDynamicManaCostEffect> {
 
@@ -45,7 +47,7 @@ class PayDynamicManaCostExecutor(
             .resolvePlayerTarget(EffectTarget.PlayerRef(effect.payer), context, state)
             ?: context.controllerId
 
-        return payManaCostFromPool(state, playerId, dynamicManaCost(amount, effect), cardRegistry, predicateEvaluator = dynamicAmountEvaluator.predicates)
+        return payManaCostFromPool(state, playerId, dynamicManaCost(amount, effect), cardRegistry, predicateEvaluator = dynamicAmountEvaluator.predicates, effectExecutor = effectExecutor)
     }
 
     companion object {

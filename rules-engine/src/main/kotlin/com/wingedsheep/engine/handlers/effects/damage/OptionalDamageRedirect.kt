@@ -9,6 +9,7 @@ import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.handlers.effects.DamageUtils
 import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.state.GameState
@@ -120,7 +121,8 @@ object OptionalDamageRedirect {
         floating: ActiveFloatingEffect,
         mod: SerializableModification.RedirectNextDamage,
         targetId: EntityId,
-        predicateEvaluator: PredicateEvaluator
+        predicateEvaluator: PredicateEvaluator,
+        recipient: EntityId = DamageUtils.redirectRecipient(state, mod)
     ): Boolean {
         val projected = state.projectedState
         fun validRecipient(id: EntityId): Boolean = id in state.turnOrder ||
@@ -128,22 +130,22 @@ object OptionalDamageRedirect {
         if (mod.chosenSource != null) {
             // Damage already headed for the shield's own recipient has nowhere else to go. Without
             // this an every-recipient shield (Reverberation) would redirect its redirected damage again.
-            if (targetId == mod.redirectToId) return false
+            if (targetId == recipient) return false
             if (mod.protectedRef != null && !state.isCurrentObject(mod.protectedRef)) return false
             if (!validRecipient(targetId)) return false
         }
         // The recipient as an object: one that left and came back is a new object (CR 400.7).
         if (mod.redirectToRef != null && !state.isCurrentObject(mod.redirectToRef)) return false
-        if (state.getEntity(mod.redirectToId) == null) return false
+        if (state.getEntity(recipient) == null) return false
         // CR 614.9: damage isn't redirected to a permanent that has left the battlefield or is no
         // longer a battle, creature or planeswalker — Gideon's Sacrifice's "(if it's still a creature
         // or planeswalker)", and every other redirection shield's unprinted equivalent.
-        if (!validRecipient(mod.redirectToId)) return false
+        if (!validRecipient(recipient)) return false
         val filter = mod.protectedFilter
         return if (filter != null) {
             // The listed targets and the filtered class together: Gideon's Sacrifice's "you and
             // permanents you control" lists the player and filters the permanents.
-            targetId != mod.redirectToId && (targetId in floating.effect.affectedEntities ||
+            targetId != recipient && (targetId in floating.effect.affectedEntities ||
                 targetId in state.getBattlefield() && predicateEvaluator.matches(
                     state, projected, targetId, filter,
                     PredicateContext(controllerId = floating.controllerId, sourceId = floating.sourceId)

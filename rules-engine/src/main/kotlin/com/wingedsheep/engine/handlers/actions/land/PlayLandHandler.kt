@@ -1,5 +1,8 @@
 package com.wingedsheep.engine.handlers.actions.land
 
+import com.wingedsheep.engine.core.LandEntryPaymentContinuation
+import com.wingedsheep.engine.handlers.effects.EntryPayment
+import com.wingedsheep.engine.handlers.effects.EntryCharacteristics
 import com.wingedsheep.engine.state.components.battlefield.liveStaticAbilities
 import com.wingedsheep.engine.legality.LegalityKernel
 import com.wingedsheep.engine.core.ExecutionResult
@@ -203,7 +206,10 @@ class PlayLandHandler(
             .askIfUnasked(state, played.state) { com.wingedsheep.engine.core.PlayLandReplay(action) } ?: played
     }
 
-    private fun executePlay(state: GameState, action: PlayLand): ExecutionResult {
+    internal fun afterEntryPayment(state: GameState, action: PlayLand, paid: Boolean): ExecutionResult =
+        executePlay(state, action, paid)
+
+    private fun executePlay(state: GameState, action: PlayLand, paid: Boolean? = null): ExecutionResult {
         val container = state.getEntity(action.cardId)
             ?: return ExecutionResult.error(state, "Card not found")
 
@@ -356,9 +362,39 @@ class PlayLandHandler(
                 )
             }
         )
-        if (entryRedirect.destinationZone != Zone.BATTLEFIELD) {
+        // Resolve the sacrifice on the original state, while the land is still in its old
+        // zone. Replay only the play, not its legality checks (sacrificing may remove a grant).
+        var destination = entryRedirect.destinationZone
+        if (destination == Zone.BATTLEFIELD && paid != true) {
+            val clause = EntryPayment.clauseOf(cardRegistry.getCard(printedCardComponent.cardDefinitionId))
+            if (clause != null && !EntryCharacteristics.wouldLoseAllAbilities(
+                    state, action.cardId, entryControllerId, cardRegistry, predicateEvaluator
+                )
+            ) {
+                EntryPayment.sacrificeAll(
+                    state, entryControllerId, action.cardId, clause.cost,
+                    com.wingedsheep.engine.handlers.effects.ZoneTransitionService(cardRegistry, predicateEvaluator),
+                )?.let { sacrifice ->
+                    val result = executePlay(sacrifice.state, action, paid = true)
+                    return result.copy(events = sacrifice.events + result.events)
+                }
+                if (paid == null && EntryPayment.canPay(
+                        state, action.playerId, clause.cost, action.cardId, cardRegistry, predicateEvaluator
+                    )
+                ) {
+                    return EntryPayment.ask(
+                        state, action.playerId, action.cardId, printedCardComponent.name, clause.cost,
+                        predicateEvaluator, LandEntryPaymentContinuation(action, clause.cost), optional = clause.paymentOptional,
+                    )
+                }
+                destination = if (fromZone == Zone.GRAVEYARD) fromZone else
+                    com.wingedsheep.engine.handlers.effects.ZoneMovementUtils.checkZoneChangeRedirect(
+                        newState, action.cardId, fromZone, Zone.GRAVEYARD, predicateEvaluator = predicateEvaluator
+                    ).destinationZone
+            }
+        }
+        if (destination != Zone.BATTLEFIELD) {
             val ownerId = printedCardComponent.ownerId ?: action.playerId
-            val destination = entryRedirect.destinationZone
             newState = spendPlayAllowances(state, newState, action, fromZone)
                 .updateEntity(action.cardId) { c ->
                     c.without<ControllerComponent>()
@@ -379,7 +415,7 @@ class PlayLandHandler(
             )
             return ExecutionResult.success(
                 newState.tick(),
-                listOfNotNull(redirectedEvent, riderPlayEventFor(state, action, fromZone), landPlayedEvent)
+                listOfNotNull(redirectedEvent.takeIf { destination != fromZone }, riderPlayEventFor(state, action, fromZone), landPlayedEvent)
             )
         }
 
@@ -544,6 +580,7 @@ class PlayLandHandler(
                     fromZone,
                     Zone.BATTLEFIELD,
                     cardComponent.ownerId ?: action.playerId,
+                    putOntoBattlefieldBy = action.playerId.takeIf { it != (cardComponent.ownerId ?: action.playerId) },
                     oldObject = state.objectRef(action.cardId),
                     newObject = enteredObject,
                 )
@@ -756,7 +793,7 @@ class PlayLandHandler(
                         entryOldObject = state.objectRef(action.cardId),
                         entryNewObject = enteredObject,
                         carryEvents = events,
-                        cardNameOptions = if (firstChoice.choiceType == ChoiceType.CARD_NAME) {
+                        cardNameOptions = if (firstChoice.choiceType.isCardName) {
                             com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements.cardNameOptions(newState, cardRegistry, entryControllerId, firstChoice)
                         } else emptyList(),
                         syntheticRiot = firstChoice === syntheticRiotChoice,
@@ -778,6 +815,7 @@ class PlayLandHandler(
             fromZone,
             Zone.BATTLEFIELD,
             cardComponent.ownerId ?: action.playerId,
+            putOntoBattlefieldBy = action.playerId.takeIf { it != (cardComponent.ownerId ?: action.playerId) },
             oldObject = state.objectRef(action.cardId),
             newObject = enteredObject,
         )

@@ -18,6 +18,8 @@ import com.wingedsheep.engine.legalactions.TapForPowerCreatureData
 import com.wingedsheep.engine.legalactions.TargetInfo
 import com.wingedsheep.engine.handlers.actions.spell.chosenKickersLabel
 import com.wingedsheep.engine.handlers.actions.spell.MAX_OPTIONAL_COST_REPEATS
+import com.wingedsheep.engine.handlers.actions.spell.hasSplitManaCost
+import com.wingedsheep.engine.handlers.actions.spell.splitManaLabel
 import com.wingedsheep.engine.handlers.actions.spell.optionalCostDeclarations
 import com.wingedsheep.engine.handlers.actions.spell.optionalCostsAdditionalPaid
 import com.wingedsheep.engine.handlers.actions.spell.optionalCostsManaPaid
@@ -826,6 +828,8 @@ class CastSpellEnumerator(
             )
             val modalEffect = spellEffect as? ModalEffect
             when {
+                modalEffect?.modeChooser == com.wingedsheep.sdk.scripting.references.Player.ChosenOpponent ->
+                    emitUntargetedCasts(context, primaryFace, result)
                 modalEffect != null -> emitModalCasts(context, primaryFace, modalEffect, result)
                 targetReqs.isNotEmpty() -> emitTargetedCasts(context, primaryFace, result)
                 else -> emitUntargetedCasts(context, primaryFace, result)
@@ -2698,7 +2702,12 @@ class CastSpellEnumerator(
                 // rises, so the first unaffordable count past one ends the run; a once-only cost
                 // has the single count 1.
                 val repeatable = kickers.any { it.multi }
-                for (times in 1..(if (repeatable) MAX_OPTIONAL_COST_REPEATS else 1)) {
+                val split = kickers.hasSplitManaCost()
+                val maxPayments = if (repeatable) MAX_OPTIONAL_COST_REPEATS else 1
+                // Each row fixes the second cost and adds repetitions of the first until
+                // unaffordable. Once the second cost alone is too expensive, no rows remain.
+                rates@ for (second in 0..(if (split) maxPayments else 0))
+                for (times in maxOf(1, second)..maxPayments) {
                     val additionalCostKicker = kickers.firstOrNull { it.additionalCost != null }
                     val offspringAbility = kickers.firstOrNull { it.keyword == Keyword.OFFSPRING }
                     val collectEvidenceAtom = (
@@ -2717,7 +2726,7 @@ class CastSpellEnumerator(
                     // declaration, so it only applies to the variant that declares it.
                     // Priced by target count against the kicked spell's own requirements.
                     val kickedManaCost = optionalCostsManaPaid(
-                        kickers.filter { it.manaCost != null && it.keyword != Keyword.OFFSPRING }, times
+                        kickers.filter { it.manaCost != null && it.keyword != Keyword.OFFSPRING }, times, second
                     ) ?: offspringAbility?.manaCost
                     val kickedPricing = priceKickedCast(
                         context, cardId, cardDef, declaredSlot, kickedManaCost,
@@ -2795,7 +2804,10 @@ class CastSpellEnumerator(
                     }
 
                     val canAffordKicked = canAffordKickedMana && canPayKickerAdditionalCost
-                    if (times > 1 && !canAffordKicked) break
+                    if (times > 1 && !canAffordKicked) {
+                        if (times == second) break@rates
+                        break
+                    }
                     val canAffordKickedX = canAffordKicked && (!kickedHasXCost || (kickedMaxAffordableX ?: 0) >= kickedMinX)
 
                     // Build target info — use kickerTargetRequirements if available
@@ -2838,7 +2850,11 @@ class CastSpellEnumerator(
                         else -> "Kicked"
                     }
                     // "Replicate ×2" — the count is the whole choice for a repeatable cost.
-                    val castLabel = if (repeatable) "$kickLabel ×$times" else kickLabel
+                    val castLabel = when {
+                        split -> splitManaLabel(kickers, times, second)
+                        repeatable -> "$kickLabel ×$times"
+                        else -> kickLabel
+                    }
 
                     // The damage or damage prevention the kicked spell effect divides as it is cast
                     val kickerSpellEffect = cardDef.script.kickerSpellEffect ?: cardDef.script.spellEffect
@@ -2907,7 +2923,7 @@ class CastSpellEnumerator(
                         result.add(LegalAction(
                             actionType = "CastSpellModal",
                             description = "Cast ${cardComponent.name} ($castLabel)",
-                            action = CastSpell(playerId, cardId, declaredCostSlot = declaredSlot, declaredCostTimes = times, declaredCostIndices = declaredIndices),
+                            action = CastSpell(playerId, cardId, declaredCostSlot = declaredSlot, declaredCostTimes = times, declaredSecondCostTimes = second, declaredCostIndices = declaredIndices),
                             affordable = canAffordKickedX,
                             manaCostString = kickedCostString,
                             manaCostByTargetCount = kickedCostByTargetCount,
@@ -2958,7 +2974,7 @@ class CastSpellEnumerator(
                                 result.add(LegalAction(
                                     actionType = "CastWithKicker",
                                     description = "Cast ${cardComponent.name} ($castLabel)",
-                                    action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), declaredCostSlot = declaredSlot, declaredCostTimes = times, declaredCostIndices = declaredIndices),
+                                    action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), declaredCostSlot = declaredSlot, declaredCostTimes = times, declaredSecondCostTimes = second, declaredCostIndices = declaredIndices),
                                     affordable = canAffordKickedX,
                                     manaCostString = kickedCostString,
                                     manaCostByTargetCount = kickedCostByTargetCount,
@@ -2977,7 +2993,7 @@ class CastSpellEnumerator(
                                 result.add(LegalAction(
                                     actionType = "CastWithKicker",
                                     description = "Cast ${cardComponent.name} ($castLabel)",
-                                    action = CastSpell(playerId, cardId, declaredCostSlot = declaredSlot, declaredCostTimes = times, declaredCostIndices = declaredIndices),
+                                    action = CastSpell(playerId, cardId, declaredCostSlot = declaredSlot, declaredCostTimes = times, declaredSecondCostTimes = second, declaredCostIndices = declaredIndices),
                                     validTargets = firstReqInfo.validTargets,
                                     requiresTargets = true,
                                     targetCount = firstReqInfo.maxTargets,
@@ -3004,7 +3020,7 @@ class CastSpellEnumerator(
                         result.add(LegalAction(
                             actionType = "CastWithKicker",
                             description = "Cast ${cardComponent.name} ($castLabel)",
-                            action = CastSpell(playerId, cardId, declaredCostSlot = declaredSlot, declaredCostTimes = times, declaredCostIndices = declaredIndices),
+                            action = CastSpell(playerId, cardId, declaredCostSlot = declaredSlot, declaredCostTimes = times, declaredSecondCostTimes = second, declaredCostIndices = declaredIndices),
                             affordable = canAffordKickedX,
                             manaCostString = kickedCostString,
                             manaCostByTargetCount = kickedCostByTargetCount,

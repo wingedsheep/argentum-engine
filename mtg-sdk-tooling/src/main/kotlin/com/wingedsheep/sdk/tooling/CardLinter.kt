@@ -1,5 +1,7 @@
 package com.wingedsheep.sdk.tooling
 
+import com.wingedsheep.sdk.scripting.targets.TargetChooser
+import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.dsl.Triggers
@@ -29,7 +31,7 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
  *   binding, a [com.wingedsheep.sdk.scripting.ChoiceSlot] that misses because of a typo, a missing
  *   writer, or a reference into the wrong ability's scope.
  * - **Shape-based** — a reference that can't resolve given what the card *is*: a
- *   `TargetChooser` outside the kinds of ability that honor it ([checkOpponentChoosers]), an
+ *   `TargetChooser` where nothing honors it ([checkOpponentChoosers]), an
  *   `EntityMatches` role the evaluator doesn't dispatch, or an attach-scope filter on a card that
  *   can never be attached ([checkAttachedScope]).
  *
@@ -118,6 +120,7 @@ object CardLinter {
         lintDefinition(card.name, fullTree, explicitTree, slots, findings)
         checkSlots(card.name, slots, findings)
         checkOpponentChoosers(card.name, explicitTree, withinActivatedAbility = false, findings)
+        checkOpponentChosenSpellTargets(card, findings)
         checkDynamicTargetCounts(card.name, explicitTree, findings)
         checkAttachedScope(card, findings)
         checkAttachedTriggerHost(card.name, fullTree, findings)
@@ -597,15 +600,46 @@ object CardLinter {
     }
 
     /**
+     * The shapes of an opponent-chosen target on a spell that no cast could announce: beside modes
+     * (a modal spell takes only its modes' targets), with a variable number of targets (the two
+     * players' picks are matched up by fixed counts), or two `ControllingOpponent` targets.
+     */
+    private fun checkOpponentChosenSpellTargets(card: CardDefinition, findings: MutableList<CardValidationError>) {
+        val scripts = listOf(card.script) + card.cardFaces.map { it.script } + listOfNotNull(card.backFace?.script)
+        for (script in scripts) {
+            val requirements = script.targetRequirements
+            val theirs = requirements.filter {
+                it.chooser == TargetChooser.Opponent || it.chooser == TargetChooser.ControllingOpponent
+            }
+            if (theirs.isEmpty()) continue
+            val problem = when {
+                script.spellEffect is ModalEffect -> "beside a modal effect, whose modes' targets replace it"
+                requirements.any { it.minCount != it.count || it.optional || it.unlimited } ->
+                    "beside a requirement with a variable number of targets"
+                theirs.count { it.chooser == TargetChooser.ControllingOpponent } > 1 ->
+                    "twice as TargetChooser.ControllingOpponent; a spell takes at most one"
+                else -> continue
+            }
+            findings.add(
+                CardValidationError.UnsupportedOpponentChooser(
+                    cardName = card.name,
+                    message = "'${card.name}' uses a target of an opponent's choice $problem. The cast could never announce it."
+                )
+            )
+        }
+    }
+
+    /**
      * Flag a [com.wingedsheep.sdk.scripting.targets.TargetChooser] requirement in a context the
-     * engine doesn't route to that chooser. Each chooser is honored by exactly one announcement
-     * path, and in the wrong context the controller would silently choose the target instead — so
+     * engine doesn't route to that chooser. Each chooser is honored by particular announcement
+     * paths, and in the wrong context the controller would silently choose the target instead — so
      * catch it at card load rather than mis-resolve:
      *
-     * - `Opponent` ("… of an opponent's choice") — activated *or* triggered abilities. Both
-     *   announcement paths pin the deciding opponent before raising the target decision (with more
-     *   than one opponent, the controller picks which); nothing else does.
-     * - `ControllingOpponent` ("… of an opponent's choice they control") — the same two paths.
+     * - `Opponent` ("… of an opponent's choice") — activated and triggered abilities, and the
+     *   printed targets of a non-modal spell. These announcement paths pin the deciding opponent
+     *   before raising the target decision (with more than one opponent, the controller picks
+     *   which); a mode, a kicker or cleave variant and an Aura's enchant target don't.
+     * - `ControllingOpponent` ("… of an opponent's choice they control") — the same paths.
      * - `TriggeringPlayer` / `ControllerOfTriggeringEntity` — triggered abilities only, because
      *   both are read off a trigger context that nothing else has.
      * - `Random` ("… chosen at random") — activated or triggered abilities: both announcement
@@ -624,7 +658,9 @@ object CardLinter {
         element: JsonElement,
         withinActivatedAbility: Boolean,
         findings: MutableList<CardValidationError>,
-        withinTriggeredAbility: Boolean = false
+        withinTriggeredAbility: Boolean = false,
+        withinSpellTargets: Boolean = false,
+        parentKey: String? = null
     ) {
         when (element) {
             is JsonObject -> {
@@ -632,14 +668,18 @@ object CardLinter {
                 val chooser = (element["chooser"] as? JsonPrimitive)?.contentOrNull
                 if (type in CHOOSER_BEARING_TARGET_TYPES) {
                     val misplaced = when (chooser) {
-                        "Opponent", "ControllingOpponent", "Random" -> !withinActivatedAbility && !withinTriggeredAbility
+                        "Opponent", "ControllingOpponent" ->
+                            !withinActivatedAbility && !withinTriggeredAbility && !withinSpellTargets
+                        "Random" -> !withinActivatedAbility && !withinTriggeredAbility
                         "TriggeringPlayer", "ControllerOfTriggeringEntity" -> !withinTriggeredAbility
                         else -> false
                     }
                     if (misplaced) {
-                        val expected =
-                            if (chooser in setOf("Opponent", "ControllingOpponent", "Random")) "an activated or triggered ability"
-                            else "a triggered ability"
+                        val expected = when (chooser) {
+                            "Opponent", "ControllingOpponent" -> "a non-modal spell's own targets or an activated or triggered ability"
+                            "Random" -> "an activated or triggered ability"
+                            else -> "a triggered ability"
+                        }
                         // Name the printed wording, not just the enum: that is what lets an author
                         // recognise the clause they were modelling.
                         val wording = when (chooser) {
@@ -669,13 +709,17 @@ object CardLinter {
                         findings,
                         withinTriggeredAbility ||
                             key == "triggeredAbilities" || key == "addedTriggeredAbilities" ||
-                            key == "stateTriggeredAbilities"
+                            key == "stateTriggeredAbilities",
+                        // A card's or face's `script.targetRequirements` — not a mode's, a kicked
+                        // or cleaved variant's, or an Aura's enchant target.
+                        withinSpellTargets || (parentKey == "script" && key == "targetRequirements"),
+                        parentKey = key
                     )
                 }
             }
             is JsonArray -> element.forEach {
                 checkOpponentChoosers(
-                    cardName, it, withinActivatedAbility, findings, withinTriggeredAbility
+                    cardName, it, withinActivatedAbility, findings, withinTriggeredAbility, withinSpellTargets
                 )
             }
             else -> {}
@@ -1060,6 +1104,7 @@ object CardLinter {
         "CREATURE_TYPE" to "CREATURE_TYPE",
         "PLANESWALKER_TYPE" to "PLANESWALKER_TYPE",
         "BASIC_LAND_TYPE" to "LAND_TYPE",
+        "LAND_TYPE" to "LAND_TYPE",
         "MODE" to "MODE",
         "CREATURE_ON_BATTLEFIELD" to "CREATURE",
         "OPPONENT" to "OPPONENT",
@@ -1117,10 +1162,11 @@ object CardLinter {
         val modeIdReads = mutableListOf<String>()
         /** How many kicker costs the card lists — two ("Kicker [A] and/or [B]") declare FIRST/SECOND_KICKER. */
         var kickerCosts = 0
+        var repeatableManaCosts = 0
     }
 
     /** One pass over the whole card (all faces) collecting slot declarations and reads. */
-    private fun collectSlots(element: JsonElement, slots: SlotUsage, hasGiftRecipient: Boolean = false) {
+    private fun collectSlots(element: JsonElement, slots: SlotUsage, hasCastOpponent: Boolean = false) {
         when (element) {
             is JsonObject -> {
                 val type = element.typeName()
@@ -1136,7 +1182,7 @@ object CardLinter {
                 // A reader with an explicit `slot` field (the default is omitted from the JSON) reads
                 // that slot instead — Stenn's CardTypeEqualsChosenComponent(MODE).
                 slotReaders[type]?.let {
-                    if (type == "ChosenOpponent" && hasGiftRecipient) return@let
+                    if (type == "ChosenOpponent" && hasCastOpponent) return@let
                     val slot = (element["slot"] as? JsonPrimitive)?.contentOrNull ?: it
                     slots.reads.add(slot to type.orEmpty())
                 }
@@ -1162,6 +1208,16 @@ object CardLinter {
                         slots.declared.add("FIRST_KICKER")
                         slots.declared.add("SECOND_KICKER")
                     }
+                    // A pair of independently repeatable mana costs records both the total
+                    // and the portion paid at the second rate (Primitive Justice).
+                    if (declaredSlot == "ADDITIONAL_COST_PAID" &&
+                        (element["multi"] as? JsonPrimitive)?.booleanOrNull == true &&
+                        element["manaCost"] != null && element["manaCost"] !is JsonNull &&
+                        (element["additionalCost"] == null || element["additionalCost"] is JsonNull) &&
+                        ++slots.repeatableManaCosts == 2
+                    ) {
+                        slots.declared.add("SECOND_ADDITIONAL_COST_PAID")
+                    }
                 }
                 if (type == "SourceChosenModeIs") {
                     (element["modeId"] as? JsonPrimitive)?.contentOrNull
@@ -1174,11 +1230,17 @@ object CardLinter {
                 // Only the promised mode's effect can read the spell's cast-time recipient.
                 // Declaring OPPONENT card-wide would also bless a read in the no-gift branch.
                 val giftMode = (element["giftKind"] as? JsonPrimitive)?.contentOrNull != null
+                // "An opponent chooses one" binds that player for every offered mode,
+                // including its targets. The chooser field declares the binding itself.
+                val opponentChooses = type == "Modal" &&
+                    (element["modeChooser"] as? JsonObject)?.typeName() == "ChosenOpponent"
                 element.forEach { (key, child) ->
-                    collectSlots(child, slots, hasGiftRecipient || (giftMode && key == "effect"))
+                    val bound = hasCastOpponent || (giftMode && key == "effect") ||
+                        (opponentChooses && (key == "modeChooser" || key == "modes"))
+                    collectSlots(child, slots, bound)
                 }
             }
-            is JsonArray -> element.forEach { collectSlots(it, slots, hasGiftRecipient) }
+            is JsonArray -> element.forEach { collectSlots(it, slots, hasCastOpponent) }
             else -> {}
         }
     }
@@ -1632,12 +1694,13 @@ object CardLinter {
          * choice slot: statics like Cover of Darkness pair `EntersWithChoice(CREATURE_TYPE)` with
          * a `chosenSubtypeKey = "chosenCreatureType"` group filter, no pipeline write involved.
          * A planeswalker-type choice reads back the same way under `chosenPlaneswalkerType`
-         * (Deification).
+         * (Deification), as does a land type under `chosenLandType` (Shimmer).
          */
         fun satisfiedBySlot(read: Access): Boolean =
             read.space == Space.CHOSEN && (
                 (read.name == "chosenCreatureType" && "CREATURE_TYPE" in slots.declared) ||
-                    (read.name == "chosenPlaneswalkerType" && "PLANESWALKER_TYPE" in slots.declared)
+                    (read.name == "chosenPlaneswalkerType" && "PLANESWALKER_TYPE" in slots.declared) ||
+                    (read.name == "chosenLandType" && "LAND_TYPE" in slots.declared)
                 )
 
         /**

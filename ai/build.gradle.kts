@@ -43,3 +43,28 @@ tasks.withType<Test>().configureEach {
     // then OutOfMemoryError in PuzzleSuiteTest). Give it headroom.
     if (System.getProperty("eclCollect") != "true") maxHeapSize = "3g"
 }
+
+// The test classes that play whole games or read every card: a dozen of ~850, but over half the
+// suite's time. CI runs them on their own runner with `-PaiTests=simulation` and everything else with
+// `-PaiTests=fast`, which is defined as "not in this list", so a new or renamed class always runs in
+// one of the two. Without the property, `:ai:test` runs everything.
+val simulationTests = listOf(
+    "arena.*",
+    "assist.DraftsimAdvisorTest",
+    "audit.AiCardRatingTest",
+    "audit.AiReadingAuditSnapshotTest",
+    "engine.HiddenIdentityRandomGamesTest",
+    "engine.SealedDeckGeneratorTest",
+    "engine.StaticPriorPlayoutsTest",
+    "puzzles.BlockSurvivalPropertyTest",
+    "puzzles.CombatTradePropertyTest",
+).map { "com.wingedsheep.ai.$it" }
+
+tasks.named<Test>("test") {
+    when (val part = project.findProperty("aiTests")) {
+        null -> {}
+        "simulation" -> filter { simulationTests.forEach(::includeTestsMatching) }
+        "fast" -> filter { simulationTests.forEach(::excludeTestsMatching) }
+        else -> throw GradleException("aiTests must be 'fast' or 'simulation', not '$part'")
+    }
+}

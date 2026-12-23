@@ -43,15 +43,36 @@ import com.wingedsheep.sdk.scripting.costs.PayCost
  *
  * [ZoneTransitionService.moveToZone] holds the other half: a card carrying the replacement that
  * reaches the battlefield without [ZoneEntryOptions.paidToEnter] goes to its owner's graveyard
- * instead. **Open gaps**, where that fallback is reached unasked: a land being *played*
- * (`PlayLandHandler` bypasses the zone transition), a Leyline-style opening-hand start, and a meld or
+ * instead. **Open gaps**, where that fallback is reached unasked: a Leyline-style opening-hand start, and a meld or
  * "return it transformed" entry. No printed card with this replacement can reach them today.
  */
 object EntryPayment {
 
+    /** "Sacrifice each ... then put this onto the battlefield" has no payment prompt.
+     * Use the batch sacrifice path shared with devour so the old permanents are gone before
+     * the arriving permanent is placed, including on returns and searches. */
+    fun sacrificeAll(
+        state: GameState,
+        payer: EntityId,
+        source: EntityId,
+        cost: PayCost,
+        zones: ZoneTransitionService,
+    ): PermanentEntryReplacements.DevourSacrifice? {
+        val all = (cost as? PayCost.Atom)?.atom as? CostAtom.SacrificeAll ?: return null
+        val context = com.wingedsheep.engine.handlers.PredicateContext(payer, sourceId = source)
+        val sacrificed = state.getBattlefield().filter { id ->
+            id != source && state.projectedState.getController(id) == payer &&
+                com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, id) &&
+                zones.predicateEvaluator.matches(state, state.projectedState, id, all.filter, context)
+        }
+        return PermanentEntryReplacements.sacrificeForDevour(state, zones, payer, sacrificed)
+    }
+
     /** The cost [cardDef]'s own [EntersOnlyIfPaid] asks for, or null when it has none. */
-    fun costOf(cardDef: CardDefinition?): PayCost? =
-        cardDef?.script?.replacementEffects?.filterIsInstance<EntersOnlyIfPaid>()?.firstOrNull()?.cost
+    fun clauseOf(cardDef: CardDefinition?): EntersOnlyIfPaid? =
+        cardDef?.script?.replacementEffects?.filterIsInstance<EntersOnlyIfPaid>()?.firstOrNull()
+
+    fun costOf(cardDef: CardDefinition?): PayCost? = clauseOf(cardDef)?.cost
 
     /**
      * The life [cardDef]'s own shock-land clause asks for — "As this land enters, you may pay 2 life.
@@ -122,9 +143,11 @@ object EntryPayment {
         answer: AnswerContinuation,
         events: List<GameEvent> = emptyList(),
         declinedEntersTapped: Boolean = false,
+        optional: Boolean = true,
     ): ExecutionResult {
         val clause = cost.description.replaceFirstChar { it.uppercase() }
-        val prompt = if (declinedEntersTapped) "$clause to have $cardName enter untapped?"
+        val prompt = if (!optional) "$clause to put $cardName onto the battlefield."
+        else if (declinedEntersTapped) "$clause to have $cardName enter untapped?"
         else "$clause to put $cardName onto the battlefield? If you don't, it goes to the graveyard."
         val context = DecisionContext(sourceId = sourceId, sourceName = cardName, phase = DecisionPhase.RESOLUTION)
         val candidates = selectionCandidates(state, payerId, cost, sourceId, predicateEvaluator)
@@ -137,7 +160,7 @@ object EntryPayment {
                         prompt = prompt,
                         context = context,
                         options = candidates,
-                        minSelections = 0,
+                        minSelections = if (optional) 0 else costPaymentCount(cost),
                         maxSelections = costPaymentCount(cost),
                         useTargetingUI = candidates.any { it in state.getBattlefield() },
                     )
@@ -251,7 +274,12 @@ object EffectEntryPayments {
             if (answered.entryChoices[id]?.paidToEnter != null) continue
             val card = state.getEntity(id)?.get<com.wingedsheep.engine.state.components.identity.CardComponent>() ?: continue
             val enteringDef = EntryPayment.enteringDefinition(state, id, answered.entryCopies[id], registry, predicateEvaluator, controller)
-            val onlyIfPaid = EntryPayment.costOf(enteringDef)
+            val clause = EntryPayment.clauseOf(enteringDef)?.takeUnless {
+                EntryCharacteristics.wouldLoseAllAbilities(state, id, controller, registry, predicateEvaluator)
+            }
+            val onlyIfPaid = clause?.cost
+            // No decision. The transition pays this once, just before moving the entrant.
+            if ((onlyIfPaid as? PayCost.Atom)?.atom is CostAtom.SacrificeAll) continue
             // A shock land ("As this land enters, you may pay 2 life. If you don't, it enters
             // tapped.") pays the same way; declining taps it instead of binning it. Not asked when
             // the move enters it tapped anyway, or when a battlefield static (Blood Moon) strips
@@ -271,6 +299,7 @@ object EffectEntryPayments {
                     state, controller, id, card.name, cost, predicateEvaluator,
                     com.wingedsheep.engine.core.EffectEntryPaymentContinuation(effect, answered, id, controller, cost),
                     declinedEntersTapped = untappedLife != null,
+                    optional = clause?.paymentOptional ?: true,
                 )
             )
         }

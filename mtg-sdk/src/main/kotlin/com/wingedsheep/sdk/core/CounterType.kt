@@ -91,6 +91,8 @@ value class CounterType(val name: String) {
         /** +2/+2 counter (FEM — Soul Exchange). */
         val PLUS_TWO_PLUS_TWO = CounterType("PLUS_TWO_PLUS_TWO")
 
+        /** -2/-1 counter (ALL — Contagion). */
+        val MINUS_TWO_MINUS_ONE = CounterType("MINUS_TWO_MINUS_ONE")
         /** -2/-2 counter (FEM — Ebon Praetor). */
         val MINUS_TWO_MINUS_TWO = CounterType("MINUS_TWO_MINUS_TWO")
         val LOYALTY = CounterType("LOYALTY")
@@ -119,6 +121,7 @@ value class CounterType(val name: String) {
         val TRAP = CounterType("TRAP")
         val FATE = CounterType("FATE")
         val DEPLETION = CounterType("DEPLETION")
+        val ECHO = CounterType("ECHO")
         val EGG = CounterType("EGG")
         val LORE = CounterType("LORE")
         val AIM = CounterType("AIM")
@@ -214,6 +217,7 @@ value class CounterType(val name: String) {
         val DREAM = CounterType("DREAM")
         val QUEST = CounterType("QUEST")
         val GROWTH = CounterType("GROWTH")
+        val VORTEX = CounterType("VORTEX")
         val TIME = CounterType("TIME")
         val FEATHER = CounterType("FEATHER")
         val HOURGLASS = CounterType("HOURGLASS")
@@ -676,6 +680,9 @@ value class CounterType(val name: String) {
          */
         val AGE = CounterType("AGE")
 
+        /** Mindbender Spores grants abilities that read and remove these markers. */
+        val FUNGUS = CounterType("FUNGUS")
+
         /**
          * Slime counter (VOW — Toxrill, the Corrosive). A pure marker with no inherent rule of its
          * own, like [STORAGE] and [HUNGER]: Toxrill's own static ability is what reads the tally
@@ -1086,6 +1093,10 @@ value class CounterType(val name: String) {
          */
         val FILIBUSTER = CounterType("FILIBUSTER")
 
+        /** Alliances tallies for Diseased Vermin and Rogue Skycaptain. */
+        val INFECTION = CounterType("INFECTION")
+        val WAGE = CounterType("WAGE")
+
         /**
          * Eyeball counter (DKA — Jar of Eyeballs). Passive tally with no inherent rule: the artifact's
          * own "whenever a creature you control dies" trigger adds two, and removing all of them is the
@@ -1106,6 +1117,7 @@ value class CounterType(val name: String) {
             MINUS_ZERO_MINUS_TWO,
             PLUS_ONE_PLUS_TWO,
             PLUS_TWO_PLUS_TWO,
+            MINUS_TWO_MINUS_ONE,
             MINUS_TWO_MINUS_TWO,
             LOYALTY,
             DEFENSE,
@@ -1126,6 +1138,7 @@ value class CounterType(val name: String) {
             TRAP,
             FATE,
             DEPLETION,
+            ECHO,
             EGG,
             LORE,
             AIM,
@@ -1159,6 +1172,7 @@ value class CounterType(val name: String) {
             DREAM,
             QUEST,
             GROWTH,
+            VORTEX,
             TIME,
             FEATHER,
             HOURGLASS,
@@ -1217,6 +1231,7 @@ value class CounterType(val name: String) {
             PRESSURE,
             TOWER,
             AGE,
+            FUNGUS,
             SLIME,
             OIL,
             JAVELIN,
@@ -1282,6 +1297,8 @@ value class CounterType(val name: String) {
             BLAZE,
             EON,
             FILIBUSTER,
+            INFECTION,
+            WAGE,
             EYEBALL,
             BRIBERY,
         )

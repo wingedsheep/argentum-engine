@@ -90,9 +90,9 @@ class SubmitDecisionHandler(
                 result.state.activePlayerId ?: action.playerId
             answer.placesTrigger() || answer is TurnedFaceUpChoiceContinuation ||
                 answer is com.wingedsheep.engine.core.TurnedFaceUpCopyContinuation -> state.priorityPlayerId ?: result.state.activePlayerId ?: action.playerId
-            // An opponent answered for the player activating ("… of an opponent's choice"): the
-            // activator receives priority once the ability is on the stack (CR 117.3c).
-            answer is ActivateAbilityOpponentTargetContinuation -> answer.action.playerId
+            // An opponent answered for the player casting or activating ("… of an opponent's
+            // choice"): that player receives priority once the object is on the stack (CR 117.3c).
+            answer is OpponentChosenTargetsContinuation -> answer.announcement.action.playerId
             else -> action.playerId
         }
         val settled = if (finishedInStep && !finishedBlockerPiles) result.state.withPriority(recipient) else result.state

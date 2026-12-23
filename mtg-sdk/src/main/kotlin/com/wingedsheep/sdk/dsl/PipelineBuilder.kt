@@ -1167,7 +1167,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         otherName: String? = null,
         additionalPiles: List<CollectionSlot> = emptyList(),
         additionalPileLabels: List<String> = additionalPiles.indices.map { "Pile ${it + 3}" },
-        atRandom: Boolean = false
+        atRandom: Boolean = false,
+        faceDown: Boolean = false,
     ): PileSlots {
         val index = nextIndex()
         val chosen = CollectionSlot(slotKey("chosenPile", index, chosenName))
@@ -1183,7 +1184,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
             prompt = prompt,
             additionalPiles = additionalPiles.map { it.key },
             additionalPileLabels = additionalPileLabels,
-            atRandom = atRandom
+            atRandom = atRandom,
+            faceDown = faceDown,
         )
         return PileSlots(chosen, other)
     }

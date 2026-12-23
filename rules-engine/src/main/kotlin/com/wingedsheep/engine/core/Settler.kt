@@ -82,16 +82,18 @@ class Settler(
      * was created from (CR 729.5), and the main game settles in turn: its own triggers and
      * state-based actions only see the events of its own game. The events returned are every
      * game's, in order, for the players to see.
+     *
+     * [before] is the state the action started from ([StaticControlChanges]).
      */
-    fun settle(executed: ExecutionResult): ExecutionResult {
-        val settled = settleThisGame(executed)
+    fun settle(executed: ExecutionResult, before: GameState): ExecutionResult {
+        val settled = settleThisGame(executed, before)
         if (settled.outcome is Outcome.Rejected || !settled.state.gameOver) return settled
         val ended = subgames?.takeIf { settled.state.mainGame != null }?.end(settled.state) ?: return settled
-        val main = settle(ended)
+        val main = settle(ended, ended.state)
         return main.copy(events = settled.events + main.events)
     }
 
-    private fun settleThisGame(executed: ExecutionResult): ExecutionResult {
+    private fun settleThisGame(executed: ExecutionResult, before: GameState): ExecutionResult {
         if (executed.outcome is Outcome.Rejected) return executed
         if (executed.state.gameOver) return executed.copy(state = executed.state.withoutPendingTriggers())
         val current = restartIfRequested(executed)
@@ -115,9 +117,13 @@ class Settler(
         if (state.pendingTriggers.isEmpty() && state.triggersBeingPlaced.isEmpty() &&
             result.events.all { it is PriorityChangedEvent }) return result
 
+        // A restarted game shares no permanents with the one it replaced.
+        val (announced, announcedEvents) = if (current !== executed) state to result.events
+            else StaticControlChanges.publish(before, state, result.events)
+
         // A permanent asked what to copy as it's turned face up hasn't finished turning face up:
         // its turn-up event waits on the question, so what triggers on it sees the copy.
-        val (parked, events) = com.wingedsheep.engine.handlers.effects.TurnedFaceUpChoice.park(state, result.events)
+        val (parked, events) = com.wingedsheep.engine.handlers.effects.TurnedFaceUpChoice.park(announced, announcedEvents)
 
         // Once the triggers are queued, a Siege's defeat trigger spares it on its own (CR 704.5v);
         // the pre-detection marker combat damage armed is spent.
@@ -150,7 +156,7 @@ class Settler(
         if (checked.step != Step.CLEANUP) return drained.copy(state = checked)
         val acted = checked.stack.isNotEmpty() || drained.events.size > eventsBeforeDrain
         if (acted) return drained.copy(state = checked.withPriority(activePlayer))
-        val nextTurn = settleThisGame(turnManager.passTurn(checked))
+        val nextTurn = settleThisGame(turnManager.passTurn(checked), checked)
         return nextTurn.copy(events = drained.events + nextTurn.events)
     }
 
@@ -161,7 +167,7 @@ class Settler(
      */
     private fun startSubgame(main: GameState, mainEvents: List<GameEvent>): ExecutionResult {
         val started = subgames!!.start(main)
-        val sub = settleThisGame(started)
+        val sub = settleThisGame(started, started.state)
         return sub.copy(events = mainEvents + sub.events)
     }
 
@@ -262,12 +268,13 @@ class Settler(
                     state,
                     state.pendingTriggers.mapNotNull { it.objectReferences.origin }.toSet()
                 )
-                events += sba.events
-                state = sba.state
+                val (afterSba, sbaEvents) = StaticControlChanges.publish(state, sba.state, sba.events)
+                events += sbaEvents
+                state = afterSba
                 // SBA-caused triggers join the queue whether or not the SBA stopped for a choice (the
                 // legend rule); the ones already waiting stay put until the choice is answered.
-                state = ControlHistory.record(CounterHistory.record(state, sba.events), sba.events)
-                state = state.enqueue(triggerDetector.detectTriggers(state, sba.events))
+                state = ControlHistory.record(CounterHistory.record(state, sbaEvents), sbaEvents)
+                state = state.enqueue(triggerDetector.detectTriggers(state, sbaEvents))
                 if (sba.outcome is Outcome.Rejected) return ExecutionResult(state, events, sba.outcome)
                 if (sba.pendingDecision != null) return ExecutionResult.propagatePause(state, events)
                 if (state.gameOver) return ExecutionResult.success(state.withoutPendingTriggers(), events)

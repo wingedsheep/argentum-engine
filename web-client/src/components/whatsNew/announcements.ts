@@ -37,7 +37,27 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     title: 'Homelands is complete',
     body:
       "Draft eight-card packs from Ulgrotha. Raise a flock under Serra Aviary, call in Minotaurs with Didgeridoo, or wear down an attacker with Giant Oyster.",
+    tryIf: 'tribal decks, repeatable damage and grinding creature combat',
+  },
+  {
+    id: 'set-all',
+    date: '2026-12-23',
+    kind: 'set',
+    setCode: 'ALL',
+    title: 'Alliances is complete',
+    body:
+      "Open twelve-card packs from the thawing Ice Age. Race the rising upkeep on Yavimaya Ants, bring back Death Spark, or catch a spell with Force of Will while tapped out.",
     tryIf: 'free spells, graveyard tricks and high-stakes combat',
+  },
+  {
+    id: 'set-mir',
+    date: '2026-12-23',
+    kind: 'set',
+    setCode: 'MIR',
+    title: 'Mirage is complete',
+    body:
+      "Draft the start of the Mirage block. Lead with flanking Knights, keep Tidal Wave ready for an ambush, and plan your attacks around creatures that phase in and out.",
+    tryIf: 'old-school combat tricks and planning around phasing',
   },
   {
     id: 'set-vis',

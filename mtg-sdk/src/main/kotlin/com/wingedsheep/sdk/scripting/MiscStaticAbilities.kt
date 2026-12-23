@@ -194,6 +194,9 @@ data class ZoneScopedStaticAbility(
         require(activeZones.isNotEmpty() && SUPPORTED_ZONES.containsAll(activeZones)) {
             "ZoneScopedStaticAbility.activeZones must be a non-empty subset of $SUPPORTED_ZONES, was $activeZones"
         }
+        require(Zone.STACK !in activeZones || ability is ModifySpellCost || ability is GrantActivatedAbility) {
+            "Only spell cost modifiers and activated ability grants are read from spells on the stack"
+        }
     }
 
     override val description: String
@@ -205,8 +208,9 @@ data class ZoneScopedStaticAbility(
     }
 
     companion object {
-        /** The non-battlefield zones the engine scans for zone-scoped static abilities. */
-        val SUPPORTED_ZONES: Set<Zone> = setOf(Zone.GRAVEYARD, Zone.COMMAND)
+        /** Per-player zones. The stack is shared and has a separate spell reader. */
+        val PLAYER_ZONES: Set<Zone> = setOf(Zone.GRAVEYARD, Zone.COMMAND)
+        val SUPPORTED_ZONES: Set<Zone> = PLAYER_ZONES + Zone.STACK
     }
 }
 
@@ -362,9 +366,7 @@ data class OverrideEnchantedLandManaColor(
  *   `EffectTarget.Self` is this static's source). Used by Overabundance ("…and this enchantment
  *   deals 1 damage to the player"). Like the bonus mana itself this is a triggered mana ability
  *   that resolves immediately without the stack, so the rider must not require targeting input.
- *   The rider runs only on the manual mana-ability path; auto-tapping for a cost adds the mirror
- *   mana via the solver but skips the rider, matching how the engine already treats mana-ability
- *   side effects (e.g. City of Brass's damage) during automatic payment.
+ *   The rider runs however the source was tapped for mana, manually or to pay a cost.
  * @property whenProducing Restricts which produced-mana types cause the bonus to fire (default
  *   [TappedForManaType.ANY] — the historical behavior). [TappedForManaType.COLORLESS] models
  *   "tap a land for {C}" (Ultima); [TappedForManaType.COLORED] models "tap … for colored mana".
@@ -579,6 +581,8 @@ data class ReplaceLandManaColor(
      * Null (the default) replaces mana of any type ("instead of any other type").
      */
     val replaces: Color? = null,
+    /** Replace colored mana only, leaving {C} intact. A grant binds [produces] to the chosen color. */
+    val coloredOnly: Boolean = false,
 ) : StaticAbility {
     init {
         require(produces == null || produces is ManaSymbol.Colored || produces is ManaSymbol.Colorless) {
@@ -593,12 +597,16 @@ data class ReplaceLandManaColor(
         append("If ${describeObjectForEvent(filter)} is tapped for mana, it produces ")
         append(
             when (produces) {
-                null -> "mana of a color of its controller's choice"
+                null -> if (coloredOnly) "mana of the chosen color" else "mana of a color of its controller's choice"
                 is ManaSymbol.Colorless -> "colorless mana"
                 else -> produces.toString()
             }
         )
-        append(if (replaces != null) " instead of ${replaces.name.lowercase()} mana" else " instead of any other type")
+        append(when {
+            replaces != null -> " instead of ${replaces.name.lowercase()} mana"
+            coloredOnly -> " instead of any other color"
+            else -> " instead of any other type"
+        })
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {

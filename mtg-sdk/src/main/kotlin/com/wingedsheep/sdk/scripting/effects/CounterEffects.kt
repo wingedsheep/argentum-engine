@@ -749,10 +749,13 @@ data class DistributeCountersAmongTargetsEffect(
     val totalCounters: DynamicAmount,
     val counterType: CounterType = CounterType.PLUS_ONE_PLUS_ONE,
     val minPerTarget: Int = 1,
-    val upTo: Boolean = false
+    val upTo: Boolean = false,
+    /** Remove as many counters of this kind as were actually placed, at this next step. */
+    val removeAtStep: com.wingedsheep.sdk.core.Step? = null
 ) : Effect {
     override val description: String =
-        "Distribute ${if (upTo) "up to " else ""}${totalCounters.description} ${counterType.printed} counters among targets"
+        "Distribute ${if (upTo) "up to " else ""}${totalCounters.description} ${counterType.printed} counters among targets" +
+            (removeAtStep?.let { ". Remove that many at the beginning of the next ${it.name.lowercase()} step" } ?: "")
 }
 
 /**

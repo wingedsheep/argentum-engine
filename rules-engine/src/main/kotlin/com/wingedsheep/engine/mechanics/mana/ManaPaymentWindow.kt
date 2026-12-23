@@ -225,7 +225,7 @@ object ManaPaymentWindow {
                 val actual = actualSources[sourceId] ?: return FloatResult(state, emptyList(), paid = false)
                 if (spellContext != null && actual.restriction?.isSatisfiedBy(spellContext) == false) return FloatResult(state, emptyList(), paid = false)
                 val tag = ManaProvenanceTracker.sourceTag(current, sourceId)
-                val tapped = tapOrSacrifice(zones, current, sourceId, source, playerId,
+                val tapped = tapOrSacrifice(services, current, sourceId, source, playerId,
                     producedAmount = source.manaAmount + actual.compositeBonusMana.values.sum())
                 current = tapped.first
                 events.addAll(tapped.second)
@@ -296,7 +296,7 @@ object ManaPaymentWindow {
      * either way so "becomes tapped" triggers see the tap sub-cost.
      */
     private fun tapOrSacrifice(
-        zones: ZoneTransitionService,
+        services: com.wingedsheep.engine.core.EngineServices,
         state: GameState,
         sourceId: EntityId,
         source: ManaSourceOption,
@@ -304,7 +304,7 @@ object ManaPaymentWindow {
         producedAmount: Int,
     ): Pair<GameState, List<GameEvent>> {
         if (!source.requiresSacrifice) {
-            return ManaAbilityLifeCost.tapForManaPayingLife(zones, state, sourceId, fallbackControllerId,
+            return services.manaAbilitySideEffectExecutor.tapForManaPayingLife(state, sourceId, fallbackControllerId,
                 ManaAbilityLifeCost.creditedProduction(source.producesColors, producedAmount))
         }
         val controller = state.getEntity(sourceId)
@@ -319,7 +319,7 @@ object ManaPaymentWindow {
         )
         val preState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
             .trackPermanentSacrifice(state, listOf(sourceId), controller)
-        val transition = zones.moveToZone(preState, sourceId, com.wingedsheep.sdk.core.Zone.GRAVEYARD)
+        val transition = services.zones.moveToZone(preState, sourceId, com.wingedsheep.sdk.core.Zone.GRAVEYARD)
         events.add(com.wingedsheep.engine.core.PermanentsSacrificedEvent(controller, listOf(sourceId)))
         events.addAll(transition.events)
         return transition.state to events

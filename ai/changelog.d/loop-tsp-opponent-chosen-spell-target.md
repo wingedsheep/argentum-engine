@@ -1,0 +1,1 @@
+- #5358 Drafts a spell that steals "a creature of an opponent's choice" (Evangelize) as an edict rather than a steal of its pick. Asked for that target by an opponent's spell, it gives up its least valuable creature.

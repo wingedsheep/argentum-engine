@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.support
 
+import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.mtg.sets.MtgSetCatalog
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.model.CardDefinition
@@ -770,6 +771,33 @@ object TestCards {
         com.wingedsheep.mtg.sets.definitions.custom.MomirVigSimicVisionary,
     )
 
-    val all: List<CardDefinition> =
-        MtgSetCatalog.all.flatMap { it.cards + it.basicLands } + testOnlyCards
+    /**
+     * Every card in the catalog plus the test-only ones. `TestCards.all + myCard` is still a
+     * [TestCardPool], so [GameTestDriver.registerCards] recognises it and layers a test's own cards
+     * over [corpusRegistry] instead of indexing the whole corpus again.
+     */
+    val all: TestCardPool =
+        TestCardPool(MtgSetCatalog.all.flatMap { it.cards + it.basicLands } + testOnlyCards, emptyList())
+
+    /**
+     * [all], indexed once per test JVM. Building this index takes ~15 ms, and nearly every test used
+     * to build its own, which was about half of the engine suite's running time. Shared by every
+     * test, so never register into it: layer over it with `CardRegistry(parent = …)`.
+     */
+    internal val corpusRegistry: CardRegistry by lazy { CardRegistry().apply { register(all.corpus) } }
+}
+
+/** [corpus] followed by the [extras] a test added to it; reads as the plain concatenation. */
+class TestCardPool internal constructor(
+    internal val corpus: List<CardDefinition>,
+    internal val extras: List<CardDefinition>,
+) : AbstractList<CardDefinition>() {
+    override val size: Int get() = corpus.size + extras.size
+
+    override fun get(index: Int): CardDefinition =
+        if (index < corpus.size) corpus[index] else extras[index - corpus.size]
+
+    operator fun plus(card: CardDefinition): TestCardPool = TestCardPool(corpus, extras + card)
+
+    operator fun plus(cards: Iterable<CardDefinition>): TestCardPool = TestCardPool(corpus, extras + cards)
 }

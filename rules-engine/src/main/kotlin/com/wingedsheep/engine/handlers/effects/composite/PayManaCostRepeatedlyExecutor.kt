@@ -13,6 +13,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.PayManaCostRepeatedlyEffect
 import kotlin.reflect.KClass
 
@@ -43,7 +44,8 @@ import kotlin.reflect.KClass
 class PayManaCostRepeatedlyExecutor(
     private val cardRegistry: CardRegistry,
     private val decisionHandler: DecisionHandler = DecisionHandler(),
-    private val predicateEvaluator: PredicateEvaluator
+    private val predicateEvaluator: PredicateEvaluator,
+    private val effectExecutor: (GameState, Effect, EffectContext) -> EffectResult,
 ) : EffectExecutor<PayManaCostRepeatedlyEffect> {
 
     override val effectType: KClass<PayManaCostRepeatedlyEffect> = PayManaCostRepeatedlyEffect::class
@@ -61,7 +63,7 @@ class PayManaCostRepeatedlyExecutor(
         }
 
         if (cap == 1) {
-            val paid = payManaCostFromPool(state, playerId, effect.cost, cardRegistry, predicateEvaluator = predicateEvaluator)
+            val paid = payManaCostFromPool(state, playerId, effect.cost, cardRegistry, predicateEvaluator = predicateEvaluator, effectExecutor = effectExecutor)
             if (paid.error != null) return paid
             return paid.copy(updatedStoredNumbers = paid.updatedStoredNumbers + (effect.storeCountAs to 1))
         }

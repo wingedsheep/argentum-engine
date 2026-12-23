@@ -33,7 +33,7 @@ import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 class LibraryAndZoneContinuationResumer(
     private val services: com.wingedsheep.engine.core.EngineServices,
     private val targetFinder: TargetFinder
-) : ContinuationResumerModule {
+) : ContinuationResumerModule, AutoResumerModule {
 
     private val castSpellHandler: CastSpellHandler get() = services.castSpellHandler
     private val effectRunner: com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter
@@ -62,6 +62,18 @@ class LibraryAndZoneContinuationResumer(
         resumer(CastFromCollectionHalfContinuation::class, ::resumeCastFromCollectionHalf),
         resumer(CastAnyNumberFromCollectionContinuation::class, ::resumeCastAnyNumberFromCollection)
     )
+
+    override fun autoResumers(): List<AutoResumer<*>> = listOf(
+        autoResumer(FinishFreeCastContinuation::class) { state, frame, events, checkForMore ->
+            val cast = frame.cast
+            if (cast.cardId in state.stack) checkForMore(publishCast(state, cast), events)
+            else failCastFromCollection(state, cast) { next, more -> checkForMore(next, events + more) }
+        }
+    )
+
+    /** Hand the card just cast to the frame beneath, so an "if you do" (Kaervek) sees it was. */
+    private fun publishCast(state: GameState, cast: CastFromCollectionTargetsContinuation): GameState =
+        exposeCollectionsToNextFrame(state, cast.storeCastTo?.let { mapOf(it to listOf(cast.cardId)) }.orEmpty())
 
     fun resumeGraveyardOrder(state: GameState, continuation: GraveyardOrderContinuation,
         response: DecisionResponse, checkForMore: CheckForMore): ExecutionResult {
@@ -541,6 +553,7 @@ class LibraryAndZoneContinuationResumer(
                             val mv = manaValueOf(cardId)
                             mv != null && mv !in claimedManaValues
                         }
+                        is SelectionRestriction.TotalPowerAtLeast,
                         is SelectionRestriction.ReducedMinimumIfMatches -> true
                         is SelectionRestriction.MaxAffordablePayment ->
                             // A pure count cap, already folded into the decision's maxSelections
@@ -584,6 +597,7 @@ class LibraryAndZoneContinuationResumer(
                             is SelectionRestriction.OnePerManaValue -> {
                                 manaValueOf(cardId)?.let { claimedManaValues += it }
                             }
+                            is SelectionRestriction.TotalPowerAtLeast,
                             is SelectionRestriction.ReducedMinimumIfMatches -> {
                                 // Response validation enforces the conditional minimum.
                             }
@@ -1082,9 +1096,12 @@ class LibraryAndZoneContinuationResumer(
         if (castResult.pendingDecision != null) {
             // The cast paused (for target / X / mode selection). The leftover
             // bottoming is already done; let the cast's own continuations finish
-            // the cast on resume.
+            // the cast on resume, and bottom this card too if it isn't cast after all.
             return ExecutionResult.propagatePause(
-                castResult.state,
+                castResult.state.withFreeCastFinish(stateForCast, CastFromCollectionTargetsContinuation(
+                    cardId = continuation.cascadeCardId, casterId = continuation.playerId,
+                    grantedPermissionId = permId, onCastFailure = FreeCastFallback.BOTTOM_OF_LIBRARY,
+                )),
                 bottomEvents + castResult.events
             )
         }
@@ -1253,8 +1270,15 @@ class LibraryAndZoneContinuationResumer(
         }
 
         if (castResult.pendingDecision != null) {
-            // The cast paused (targets / X); the pre-pushed follow-up runs when it resumes.
-            return ExecutionResult.propagatePause(castResult.state, bottomEvents + castResult.events)
+            // The cast paused (targets / X); the pre-pushed follow-up runs when it resumes, after the
+            // card goes to hand if it isn't cast after all.
+            return ExecutionResult.propagatePause(
+                castResult.state.withFreeCastFinish(stateReady, CastFromCollectionTargetsContinuation(
+                    cardId = discovered, casterId = continuation.playerId,
+                    grantedPermissionId = permId, onCastFailure = FreeCastFallback.HAND,
+                )),
+                bottomEvents + castResult.events
+            )
         }
 
         // Cast succeeded synchronously; checkForMore drains the pre-pushed follow-up continuation
@@ -1426,13 +1450,7 @@ class LibraryAndZoneContinuationResumer(
         groupCounts: List<Int>?,
         checkForMore: CheckForMore
     ): ExecutionResult {
-        // Publish the cast card to the frame beneath *before* casting: a cast that pauses again
-        // (X, kicker, a mode) pushes its own frame on top, so it can't be published afterwards.
-        // A cast that fails to initiate falls back to `state`, which never saw the record.
-        val castCollections = continuation.storeCastTo?.let { mapOf(it to listOf(continuation.cardId)) }
-            ?: emptyMap()
-        val stateForCast = exposeCollectionsToNextFrame(state, castCollections)
-            .copy(priorityPlayerId = continuation.casterId)
+        val stateForCast = state.copy(priorityPlayerId = continuation.casterId)
         val castResult = castSpellHandler.execute(
             stateForCast,
             CastSpell(
@@ -1448,12 +1466,13 @@ class LibraryAndZoneContinuationResumer(
 
         if (castResult.error != null) return failCastFromCollection(state, continuation, checkForMore)
 
-        // The cast initiated, and the frame beneath already holds the cast card, so an enclosing
-        // Effects.IfYouDo (Kaervek's "If you do, you lose 2 life") sees a non-empty collection.
+        // A cast that pauses again (X, kicker, a mode) is published, or undone, once it is settled.
         if (castResult.pendingDecision != null) {
-            return ExecutionResult.propagatePause(castResult.state, castResult.events)
+            return ExecutionResult.propagatePause(
+                castResult.state.withFreeCastFinish(stateForCast, continuation), castResult.events
+            )
         }
-        return checkForMore(castResult.state, castResult.events)
+        return checkForMore(publishCast(castResult.state, continuation), castResult.events)
     }
 
     /**

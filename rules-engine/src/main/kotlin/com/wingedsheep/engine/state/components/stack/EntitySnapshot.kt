@@ -9,6 +9,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
+import com.wingedsheep.engine.state.components.combat.BlockedComponent
 import com.wingedsheep.engine.state.components.combat.BlockingComponent
 import com.wingedsheep.engine.state.components.battlefield.DamageSourceLki
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -266,6 +267,8 @@ data class EntitySnapshot(
      * [com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsBlocking].
      */
     val wasBlocking: Boolean = false,
+    /** Attacker-side history independent of whether combat has already ended. */
+    val wasBlockedThisTurn: Boolean = false,
     /**
      * What this permanent was attacking when it left the battlefield — the player, planeswalker or
      * battle its `AttackingComponent` named. The id half of [wasAttacking], and CR 802.2a is why it
@@ -523,6 +526,7 @@ fun sourceChosenColors(
 val EntitySnapshot.chosenSubtype: String?
     get() = textChoices[com.wingedsheep.sdk.scripting.ChoiceSlot.CREATURE_TYPE]
         ?: textChoices[com.wingedsheep.sdk.scripting.ChoiceSlot.PLANESWALKER_TYPE]
+        ?: textChoices[com.wingedsheep.sdk.scripting.ChoiceSlot.LAND_TYPE]
 
 /**
  * How many mutating spells have merged with [entityId] (CR 702.140c): each merge adds exactly one
@@ -662,8 +666,11 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
         cardDefinitionId = container?.get<CardComponent>()?.cardDefinitionId,
         copyTriggeredAbilities = captureCopyTriggeredAbilities(state, entityId),
         textChanges = TextChanges.of(state, entityId),
+        blockingOrBlockedByIds = (container?.get<BlockedComponent>()?.blockerIds.orEmpty() +
+            container?.get<BlockingComponent>()?.blockedAttackerIds.orEmpty()).distinct(),
         wasAttacking = container?.has<AttackingComponent>() ?: false,
         wasBlocking = container?.has<BlockingComponent>() ?: false,
+        wasBlockedThisTurn = container?.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()?.becameBlocked == true,
         enteredOnTurn = com.wingedsheep.engine.handlers.effects.PermanentEntryTracker.enteredOnTurn(state, container),
         // CR 700.9, frozen like the zone-exit snapshot: a cost that sacrifices or exiles the
         // source wipes its counters and attachments before "if it's modified" is read.

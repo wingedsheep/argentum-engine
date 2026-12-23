@@ -146,21 +146,21 @@ Triage format ($RUNS/commander-gaps.md), three sections:
 6. No PR open, the current deck has no '## Ready' cards left, and an unticked gap that blocks it has all deps \`[x]\`
    -> engine gap. \`git fetch\`, new worktree + 'loop-cmdr-' branch from origin/main. Take the first such gap, mark it
    \`[~]\`, and build it with the add-feature skill: the capability, its SDK reference entry, engine tests, plus one or
-   two of the cards it unlocks as proof (one scenario test file per card). Gate, commit, review, push, open a PR titled
+   two of the cards it unlocks as proof (one scenario test file per card). Commit, gate and review together, push, open a PR titled
    '[agent-loop: $MODEL] <capability> for Commander staples' whose body names the gap, the cards and decks it
    unlocks, the gate run, and that nothing was play-tested. Record the unit in the ledger.
 7. No PR open, '## Ready' has cards in the current deck or a later one -> card batch. \`git fetch\`, new worktree +
    'loop-cmdr-' branch from origin/main, regenerate the queue there. Take up to 15 '## Ready' cards in queue order
    (the current deck first, most widely played first, then spill into the next decks). Hand them to ONE subagent
-   (two, each with half, if more than eight cards) that reads the add-card skill and SDK reference once and
+   (two at the same time, each with half, if more than eight cards) that reads the add-card skill and SDK reference once and
    implements the cards one after another, writing files only — no git, no `just`, no builds; the single gate is
    the only build. Use the add-card skill: each canonical in its earliest real printing's set, \`Printing\` rows in
    every scaffolded set that reprints it (\`scripts/generate-reprints.py --since origin/main\`), a scenario test only
    when add-card says the card earns one (one test file per card, never a shared one). A card that turns out to need
    new vocabulary — or could only ship as a \"known approximation\" (an engine path, mana type or event that
-   doesn't match the printed text exactly) — is dropped from the batch and added to '## Gaps' as a new \`[ ]\` gap. Gate once with \`just loop-gate\`
-   (\`just loop-gate\`, \`just rebless-cards\` moving only your cards, \`just check-card-printing\` per card), regenerate the
-   queue to see which decks became playable, commit, push, and open a PR titled
+   doesn't match the printed text exactly) — is dropped from the batch and added to '## Gaps' as a new \`[ ]\` gap. Run
+   \`just check-card-printing\` per card, commit, gate with \`just loop-gate --rebless\` (only your cards may move) and
+   review together, regenerate the queue to see which decks became playable, push, and open a PR titled
    '[agent-loop: $MODEL] Add <N> Commander staples' whose body has a table of the cards (card, real decks running it,
    canonical set + number, what it's built from), the decks this PR makes fully playable, dropped cards with the
    gap they need, the gate run, and that nothing was play-tested. Record the unit in the ledger.
@@ -289,12 +289,7 @@ while [ ! -e "$RUNS/commander.stop" ]; do
   log "iteration $N finished: ${LAST:-<no result>} ($STATS)"
   loop_session_release
 
-  # A session that ended on its protocol line finished its step; any "rate limit" in its text is
-  # its own prose (e.g. a Scryfall 429 it reported), not the harness stopping it.
-  if ! grep -qE '^(STEP [0-9]+ DONE|WAITING_CI|[A-Z]+_COMPLETE|STUCK)' <<<"$LAST" &&
-     grep -qiE 'usage limit|session limit|hit your limit|rate limit|overloaded|quota exceeded' <<<"$RESULT$(tail -5 "$TRANSCRIPT")"; then
-    log "limit reached — waiting 15 min"; sleep 900; continue
-  fi
+  loop_wait_if_refused "$LAST" "$RESULT" "$TRANSCRIPT" && continue
   if [ "$HARNESS" = codex ] && { [ "$SESSION_STATUS" -ne 0 ] || [ -z "$FINAL" ]; }; then
     log "Codex failed or returned no final message — see $TRANSCRIPT"
     tail -5 "$TRANSCRIPT"

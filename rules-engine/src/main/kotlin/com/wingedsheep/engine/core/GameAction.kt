@@ -96,6 +96,8 @@ data class CastSpell(
      * Ignored when [declaredCostSlot] is null.
      */
     val declaredCostTimes: Int = 1,
+    /** How many of those payments use the second of two repeatable mana costs. */
+    val declaredSecondCostTimes: Int = 0,
     /**
      * Which of the card's optional costs under [declaredCostSlot] this cast pays, by printed
      * position (0 = first). Only meaningful for a card that lists two costs under one slot —
@@ -148,6 +150,8 @@ data class CastSpell(
      * caster to choose one before payment. The recipient is independent of targets.
      */
     val giftRecipient: EntityId? = null,
+    /** The opponent who chose the mode, recorded by the casting continuation. */
+    val modeChooserId: EntityId? = null,
     /**
      * Cards in the caster's hand revealed and **spliced** onto this spell (CR 702.47a), in the order
      * their text will be added — the order the effects happen in, after the main spell's own effects
@@ -259,6 +263,14 @@ data class CastSpell(
     val topLibraryCastRider: com.wingedsheep.sdk.scripting.effects.ManaSpellRider? = null,
     /** Use this card's flash permission with delayed sacrifice. Null prefers a free timing grant. */
     val useFlashSacrifice: Boolean? = null,
+    /**
+     * Internal resume marker: the opponent who picked this spell's targets "of an opponent's choice"
+     * (Evangelize), now merged into [targets]. Until it is set, [targets] holds only the caster's own
+     * and the cast pauses for the opponent's; a target that opponent has to control is then bound to
+     * them. Only the engine's resumer sets it, re-entering via execute(); validate() rejects a
+     * client action that carries it, as for [ActivateAbility.opponentTargetChooserId].
+     */
+    val opponentTargetChooserId: EntityId? = null,
 ) : GameAction
 
 /**

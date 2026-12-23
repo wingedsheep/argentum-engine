@@ -2357,8 +2357,11 @@ object Effects {
     fun GrantActivatedAbility(
         ability: ActivatedAbility,
         target: EffectTarget,
-        duration: Duration = Duration.EndOfTurn
-    ): Effect = com.wingedsheep.sdk.scripting.effects.GrantActivatedAbilityEffect(ability, target, duration)
+        duration: Duration = Duration.EndOfTurn,
+        restrictActivationTo: EffectTarget? = null
+    ): Effect = com.wingedsheep.sdk.scripting.effects.GrantActivatedAbilityEffect(
+        ability, target, duration, restrictActivationTo
+    )
 
     /** Every permanent matching [filter] gains an activated ability until [duration] ends (Song of Freyalise). */
     fun GrantActivatedAbilityToGroup(
@@ -2894,10 +2897,14 @@ object Effects {
      * Distribute counters among targets from context.
      * "Distribute N counters among one or more target creatures."
      */
-    fun DistributeCountersAmongTargets(totalCounters: Int, counterType: CounterType = CounterType.PLUS_ONE_PLUS_ONE, minPerTarget: Int = 1): Effect =
-        com.wingedsheep.sdk.scripting.effects.DistributeCountersAmongTargetsEffect(
-            DynamicAmount.Fixed(totalCounters), counterType, minPerTarget
-        )
+    fun DistributeCountersAmongTargets(
+        totalCounters: Int,
+        counterType: CounterType = CounterType.PLUS_ONE_PLUS_ONE,
+        minPerTarget: Int = 1,
+        removeAtStep: com.wingedsheep.sdk.core.Step? = null
+    ): Effect = DistributeCountersAmongTargets(
+        DynamicAmount.Fixed(totalCounters), counterType, minPerTarget, removeAtStep = removeAtStep
+    )
 
     /**
      * Distribute a dynamically-sized pool of counters among targets from context.
@@ -2911,8 +2918,10 @@ object Effects {
         counterType: CounterType = CounterType.PLUS_ONE_PLUS_ONE,
         minPerTarget: Int = 1,
         upTo: Boolean = false,
-    ): Effect =
-        com.wingedsheep.sdk.scripting.effects.DistributeCountersAmongTargetsEffect(totalCounters, counterType, minPerTarget, upTo)
+        removeAtStep: com.wingedsheep.sdk.core.Step? = null,
+    ): Effect = com.wingedsheep.sdk.scripting.effects.DistributeCountersAmongTargetsEffect(
+        totalCounters, counterType, minPerTarget, upTo, removeAtStep
+    )
 
     /**
      * Distribute [totalCounters] new counters among permanents matching [filter], chosen at
@@ -3200,6 +3209,10 @@ object Effects {
         riders: Set<ManaSpellRider> = emptySet(),
         expiry: com.wingedsheep.sdk.scripting.effects.ManaExpiry = com.wingedsheep.sdk.scripting.effects.ManaExpiry.END_OF_TURN,
     ): Effect = AddColorlessManaEffect(DynamicAmount.Fixed(amount), restriction, riders, expiry)
+
+    /** A payment for [MayPay] based on the object's actual mana cost, preserving colored symbols. */
+    fun PayManaCostOf(target: EffectTarget, genericReduction: Int = 0): Effect =
+        PayManaCostEffect(ManaCost.ZERO, manaCostOf = target, genericReduction = genericReduction)
 
     /**
      * Pay a mana cost at resolution — the payment inside a gate or a reflexive trigger ("you may
@@ -5202,12 +5215,13 @@ object Effects {
         countsAsModalSpell: Boolean = true,
         mayChooseNone: Boolean = false,
         eachModeTargetsDifferent: Boolean = false,
-        chooseAtRandom: Boolean = false
+        chooseAtRandom: Boolean = false,
+        modeChooser: Player = Player.You,
     ): Effect = ModalEffect(
         modes, chooseCount, minChooseCount, allowRepeat, additionalManaCostPerExtraMode,
         additionalCostPerExtraMode, chooseAllIfBlightPaid, dynamicChooseCount, dynamicMinChooseCount,
         excludePreviouslyChosenModes, excludeModesChosenThisTurn, countsAsModalSpell,
-        mayChooseNone, eachModeTargetsDifferent, chooseAtRandom
+        mayChooseNone, eachModeTargetsDifferent, chooseAtRandom, modeChooser
     )
 
     /**
@@ -6024,8 +6038,12 @@ object Effects {
      * the targeted spell's controller and counter it — pair with a `TargetSpell` requirement:
      * `Effects.OpenLifeBid(Effects.CounterSpell(), Player.ControllerOf("target spell"))`.
      */
-    fun OpenLifeBid(onWin: Effect, participant: Player = Player.AnOpponent): Effect =
-        OpenLifeBidEffect(onWin = onWin, participant = participant)
+    fun OpenLifeBid(
+        onWin: Effect,
+        participant: Player = Player.AnOpponent,
+        openingBid: Int = 1,
+        anyWinner: Boolean = false
+    ): Effect = OpenLifeBidEffect(onWin, participant, openingBid, anyWinner)
 
     /**
      * Counter target spell or activated/triggered ability. Used by cards like
@@ -7542,10 +7560,12 @@ object Effects {
      * damage to [protectedTarget] (and every permanent matching [protectedFilter]) to [redirectTo]:
      * its next instance (Beacon of Destiny), with [amount] the next [amount] damage it would deal
      * (Harm's Way), or with [scope] `CONTINUOUS` all of it for the [duration] (Kor Dirge).
+     * A null [protectedTarget] covers any recipient. A null [redirectTo] redirects damage to
+     * the chosen source's controller at damage time (Reflect Damage).
      */
     fun RedirectDamageFromChosenSource(
-        protectedTarget: EffectTarget,
-        redirectTo: EffectTarget,
+        protectedTarget: EffectTarget?,
+        redirectTo: EffectTarget?,
         duration: Duration = Duration.EndOfTurn,
         amount: Int? = null,
         protectedFilter: GameObjectFilter? = null,
@@ -7600,6 +7620,10 @@ object Effects {
      */
     fun BecomeBlocking(blocker: EffectTarget, attacker: EffectTarget, entering: Boolean = false): Effect =
         com.wingedsheep.sdk.scripting.effects.BecomeBlockingEffect(blocker, attacker, entering)
+
+    /** Mark an attacker as blocked without a blocking creature (CR 509.1h). */
+    fun BecomeBlocked(attacker: EffectTarget): Effect =
+        com.wingedsheep.sdk.scripting.effects.BecomeBlockedEffect(attacker)
 
     /**
      * Remove a creature from combat.

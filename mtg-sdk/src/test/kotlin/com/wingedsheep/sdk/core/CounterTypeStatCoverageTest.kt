@@ -20,8 +20,8 @@ class CounterTypeStatCoverageTest : DescribeSpec({
 
     describe("the stat counters") {
 
-        it("finds all twelve by their printed shape") {
-            statKinds.size shouldBe 12
+        it("finds all thirteen by their printed shape") {
+            statKinds.size shouldBe 13
             statKinds shouldContainAll listOf(CounterType.PLUS_ONE_PLUS_ONE, CounterType.MINUS_TWO_MINUS_TWO)
         }
 
@@ -43,6 +43,7 @@ class CounterTypeStatCoverageTest : DescribeSpec({
                 kind.ptDelta != (p to t)
             }.shouldBeEmpty()
             CounterType.MINUS_ZERO_MINUS_TWO.ptDelta shouldBe (0 to -2)
+            CounterType.MINUS_TWO_MINUS_ONE.ptDelta shouldBe (-2 to -1)
             CounterType.PLUS_ONE_PLUS_TWO.ptDelta shouldBe (1 to 2)
         }
 

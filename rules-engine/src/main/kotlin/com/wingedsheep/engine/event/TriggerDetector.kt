@@ -18,6 +18,9 @@ import com.wingedsheep.engine.core.ControlChangedEvent
 import com.wingedsheep.engine.core.DoorUnlockedEvent
 import com.wingedsheep.engine.core.DamageDealtEvent
 import com.wingedsheep.engine.core.PermanentsSacrificedEvent
+import com.wingedsheep.engine.core.PhasedOutEvent
+import com.wingedsheep.engine.core.PhasedInEvent
+import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
 import com.wingedsheep.engine.core.ReflexiveAbilityTriggeredEvent
 import com.wingedsheep.engine.core.SpellCastEvent
 import com.wingedsheep.engine.core.ZoneChangeEvent
@@ -385,6 +388,23 @@ class TriggerDetector(
         // The batch-wide look-back detectors below read every granter the batch took away.
         val lookBackIndex = departedGrantIndex(indexBefore, departedGrants)
 
+        // CR 603.10b. Reconstruct the pre-phasing battlefield once for the simultaneous
+        // status change. Auras that phased out with a permanent still affect its triggers.
+        val beforePhasing = if (events.any { it is PhasedOutEvent }) {
+            var before = state
+            for (change in events.asReversed()) {
+                when (change) {
+                    is PhasedOutEvent -> before = before.updateEntity(change.entityId) { it.without<PhasedOutComponent>() }
+                    is PhasedInEvent -> {
+                        val controller = state.projectedState.getController(change.entityId) ?: continue
+                        before = before.updateEntity(change.entityId) { it.with(PhasedOutComponent(controller)) }
+                    }
+                    else -> Unit
+                }
+            }
+            before to buildTriggerIndex(before)
+        } else null
+
         for ((eventIndex, event) in events.withIndex()) {
             // DrawEvent firing counts are derived from CardsDrawnThisTurnComponent, which `state`
             // holds at its POST-batch value. When one execution emits several CardsDrawnEvents for
@@ -403,8 +423,12 @@ class TriggerDetector(
                 if (event is PermanentsSacrificedEvent || (eventIndex < removalLeftAt && !departure)) indexBefore else index,
                 departedGrants.filter { it.presentAt(eventIndex, event) },
             )
-            val detected = detectTriggersForEvent(state, event, eventIndexed, samePlayerDrawsLaterInBatch, battlefieldDepartures, indexBefore)
-                .let { foldSimultaneousEvents(it, event, triggers, foldedSlots, damageInstruction) }
+            val matching = if (event is PhasedOutEvent && beforePhasing != null) {
+                detectTriggersForEvent(beforePhasing.first, event, beforePhasing.second)
+            } else {
+                detectTriggersForEvent(state, event, eventIndexed, samePlayerDrawsLaterInBatch, battlefieldDepartures, indexBefore)
+            }
+            val detected = foldSimultaneousEvents(matching, event, triggers, foldedSlots, damageInstruction)
             triggers.addAll(detected.mapNotNull { pending ->
                 val selfZoneEvent = event is ZoneChangeEvent && event.entityId == pending.sourceId
                 val attachedDeparture = selfZoneEvent && pending.ability.binding == TriggerBinding.ATTACHED &&
@@ -1780,6 +1804,14 @@ class TriggerDetector(
                 if (event !is com.wingedsheep.engine.core.BlockingRelationshipsEvent) return false
                 if (watchedEntityId != null) return false
                 event.newBlockers.any { delayedBlockerMatches(specEvent, it, controllerId, sourceId, state) }
+            }
+            // CR 509.3c: the watched attacker became blocked, once regardless of the number
+            // of blockers (including zero if a spell made it blocked).
+            is EventPattern.BecomesBlockedEvent -> {
+                if (event !is com.wingedsheep.engine.core.BlockingRelationshipsEvent) return false
+                val watched = watchedEntityId ?: return false
+                specEvent.filter == null && watched in event.newlyBlockedAttackers &&
+                    isWatchedObject(watched, watchedObject, state)
             }
             // Goblin Flotilla's "this combat" rider. Entity-scoped: the watched creature must be
             // in combat with somebody; which partners it fired for is decided by the fan-out above.
@@ -5862,9 +5894,8 @@ class TriggerDetector(
     }
 
     /**
-     * Detect "when you gain control of this from another player" triggers.
-     * Fires on the permanent whose control just changed, when the new controller
-     * is different from the old controller.
+     * Detect "when you gain control of this from another player" (Risky Move) and "when you lose
+     * control of this" triggers on the permanent whose control just changed.
      */
     private fun detectControlChangeTriggers(
         state: GameState,
@@ -5882,21 +5913,21 @@ class TriggerDetector(
         val abilities = abilityResolver.getTriggeredAbilities(entityId, cardComponent.cardDefinitionId, state, statics)
 
         for (ability in abilities) {
-            val controlTrigger = ability.trigger as? EventPattern.ControlChangeEvent
-            // Resident "when you gain control of this" self-trigger (Risky Move): only the GAINED
-            // direction fires here, where the *new* controller controls the ability. A LOST-shaped
-            // ControlChangeEvent is exclusively an entity-scoped delayed trigger (Stolen Uniform).
-            if (controlTrigger != null &&
-                controlTrigger.direction == com.wingedsheep.sdk.scripting.ControlChangeDirection.GAINED &&
-                ability.binding == TriggerBinding.SELF
-            ) {
-                // The new controller controls this triggered ability
+            if (ability.binding != TriggerBinding.SELF) continue
+            for (pattern in controlChangeAtoms(ability.trigger)) {
+                // "When you lose control of this" looks back in time (CR 603.10): the player who
+                // controlled it just before the change controls the trigger (Gustha's Scepter).
+                val controllerId = when (pattern.direction) {
+                    com.wingedsheep.sdk.scripting.ControlChangeDirection.GAINED -> event.newControllerId
+                    com.wingedsheep.sdk.scripting.ControlChangeDirection.LOST -> event.oldControllerId
+                }
+                if (pattern.requireOpponent && event.newControllerId !in state.getOpponents(event.oldControllerId)) continue
                 triggers.add(
                     PendingTrigger(
                         ability = ability,
                         sourceId = entityId,
                         sourceName = cardComponent.name,
-                        controllerId = event.newControllerId,
+                        controllerId = controllerId,
                         triggerContext = TriggerContext(
                             triggeringEntityId = entityId,
                             triggeringPlayerId = event.newControllerId
@@ -5905,6 +5936,13 @@ class TriggerDetector(
                 )
             }
         }
+    }
+
+    /** The control-change half of a trigger, alone or inside `Triggers.or`. */
+    private fun controlChangeAtoms(pattern: EventPattern): List<EventPattern.ControlChangeEvent> = when (pattern) {
+        is EventPattern.ControlChangeEvent -> listOf(pattern)
+        is EventPattern.AnyOf -> pattern.events.flatMap(::controlChangeAtoms)
+        else -> emptyList()
     }
 
     /**

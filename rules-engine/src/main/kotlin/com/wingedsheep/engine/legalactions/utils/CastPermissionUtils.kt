@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.utils
 
+import com.wingedsheep.engine.mechanics.forEachStackStatic
 import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.state.components.battlefield.liveStaticAbilities
@@ -1706,6 +1707,16 @@ class CastPermissionUtils(
         if (state.getEntity(entityId) == null) return emptyList()
 
         val result = mutableListOf<StaticGrantedAbility>()
+
+        state.forEachStackStatic<GrantActivatedAbility>(cardRegistry) { spellId, controller, grant ->
+            if (state.logicalZone(entityId)?.zoneType == grant.recipientZone &&
+                predicateEvaluator.matchesStaticGroup(state, projected, spellId, entityId, grant.filter, controller)
+            ) {
+                // Each spell copy is a distinct granter, even when it has the same printed ability.
+                val id = com.wingedsheep.sdk.scripting.AbilityId("${grant.ability.id.value}:${spellId.value}")
+                result.add(StaticGrantedAbility(grant.ability.copy(id = id), spellId))
+            }
+        }
 
         for (permanentId in projected.staticAbilityHolders(state, cardRegistry)) {
             val container = state.getEntity(permanentId) ?: continue

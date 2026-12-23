@@ -151,6 +151,8 @@ class ManaAbilityEnumerator(
                 // mana source that `ActivateAbilityHandler.validate` would then reject.
                 if (context.castPermissionUtils.isPowerUpActivationRestricted(state, ability)) continue
 
+                if (ability.requiresPriority && (!state.hasPriority(playerId) || state.pendingDecision != null)) continue
+
                 // "Activate only as a sorcery" on a mana ability (Grinning Ignus, CR 602.5d) — still a
                 // mana ability, but offered only when its controller could cast a sorcery. Asks the
                 // same TurnManager check as ActivationValidator.checkSorcerySpeedTiming, whose
@@ -439,6 +441,7 @@ class ManaAbilityEnumerator(
                         minX = if (hasNonManaX) ability.minimumXValue else 0,
                         additionalCostInfo = costInfo,
                         requiresManaColorChoice = pickChoiceEffect(ability.effect)?.colorSet !is ManaColorSet.SacrificedLand &&
+                            pickChoiceEffect(ability.effect)?.colorSet !is ManaColorSet.UntappedLand &&
                             (ability.effect is AddManaOfChoiceEffect ||
                             (ability.effect is CompositeEffect &&
                                 (ability.effect as CompositeEffect).effects.any {
@@ -586,7 +589,8 @@ class ManaAbilityEnumerator(
         context: EnumerationContext,
     ): List<Color>? {
         val choice = pickChoiceEffect(effect) ?: return null
-        if (choice.colorSet is ManaColorSet.AnyColor || choice.colorSet is ManaColorSet.SacrificedLand) return null
+        if (choice.colorSet is ManaColorSet.AnyColor || choice.colorSet is ManaColorSet.SacrificedLand ||
+            choice.colorSet is ManaColorSet.UntappedLand) return null
         return ManaColorSetResolver.resolve(
             colorSet = choice.colorSet,
             state = state,

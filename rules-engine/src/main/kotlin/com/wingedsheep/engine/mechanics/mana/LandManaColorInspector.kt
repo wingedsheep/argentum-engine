@@ -258,7 +258,7 @@ object LandManaColorInspector {
         when (colorSet) {
             is ManaColorSet.AnyColor -> out.addAll(Color.entries)
             is ManaColorSet.Specific -> out.addAll(colorSet.colors)
-            is ManaColorSet.SacrificedLand -> Unit
+            is ManaColorSet.SacrificedLand, is ManaColorSet.UntappedLand -> Unit
             is ManaColorSet.SourceChosenColor -> {
                 sourceContainer.chosenColor()?.let { out.add(it) }
             }

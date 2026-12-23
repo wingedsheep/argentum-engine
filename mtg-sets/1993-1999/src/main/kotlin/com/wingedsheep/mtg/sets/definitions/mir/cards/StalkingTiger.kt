@@ -20,6 +20,7 @@ val StalkingTiger = card("Stalking Tiger") {
     manaCost = "{3}{G}"
     colorIdentity = "G"
     typeLine = "Creature — Cat"
+    oracleText = "This creature can't be blocked by more than one creature."
     power = 3
     toughness = 3
     staticAbility {

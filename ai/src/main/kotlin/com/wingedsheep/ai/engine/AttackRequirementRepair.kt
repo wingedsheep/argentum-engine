@@ -4,6 +4,7 @@ import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.combat.OpponentsMustAttackYouRequirement
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.model.EntityId
 
 /**
@@ -42,7 +43,7 @@ object AttackRequirementRepair {
         canAttack: (EntityId, EntityId) -> Boolean = { _, _ -> true },
     ): Map<EntityId, EntityId> {
         val required = requiredPlayers(state, cardRegistry, playerId)
-        if (required.isEmpty()) return plan
+        if (required.isEmpty()) return withJoiningAttackers(state, plan, validAttackers, canAttack)
         val projected = state.projectedState
         val repaired = plan.toMutableMap()
         for (player in required) {
@@ -58,6 +59,29 @@ object AttackRequirementRepair {
             val pick = spare.firstOrNull() ?: redirectable.firstOrNull() ?: continue
             repaired[pick] = player
         }
-        return repaired
+        return withJoiningAttackers(state, repaired, validAttackers, canAttack)
+    }
+
+    /**
+     * Adds every creature that must attack whenever another of its controller's creatures does
+     * ([AbilityFlag.MUST_ATTACK_WITH_OTHERS], Ekundu Cyclops) to a nonempty [plan]. The requirement
+     * depends on the plan, so the engine can't list it as mandatory up front.
+     */
+    fun withJoiningAttackers(
+        state: GameState,
+        plan: Map<EntityId, EntityId>,
+        validAttackers: List<EntityId>,
+        canAttack: (EntityId, EntityId) -> Boolean,
+    ): Map<EntityId, EntityId> {
+        if (plan.isEmpty()) return plan
+        val projected = state.projectedState
+        val joining = validAttackers.filter {
+            it !in plan && projected.hasKeyword(it, AbilityFlag.MUST_ATTACK_WITH_OTHERS)
+        }
+        if (joining.isEmpty()) return plan
+        val defenders = (plan.values + state.turnOrder).distinct()
+        return plan + joining.mapNotNull { attacker ->
+            defenders.firstOrNull { canAttack(attacker, it) }?.let { attacker to it }
+        }
     }
 }

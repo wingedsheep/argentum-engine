@@ -492,7 +492,7 @@ data class CastFromCollectionHalfContinuation(
  * @property cardId The card being cast for free
  * @property casterId The controller of the effect (also the decision-maker)
  * @property storeCastTo When set, the cast card's id is published to this pipeline collection
- *   once the cast initiates, so an enclosing `Effects.IfYouDo` can gate a follow-up.
+ *   once the card is cast, so an enclosing `Effects.IfYouDo` can gate a follow-up.
  * @property grantedPermissionId The [com.wingedsheep.engine.state.permissions.MayPlayPermission]
  *   created for this synthesized cast, so a failed cast can revoke exactly that grant (a blanket
  *   per-card removal could clobber an unrelated permission covering the same card).
@@ -531,6 +531,17 @@ data class CastFromCollectionAnnounceXContinuation(
     val pending: CastFromCollectionTargetsContinuation,
     val castTransformed: Boolean = false,
 ) : AnswerContinuation
+
+/**
+ * Finishes a synthesized cast that paused after it was started (a mode, X, an opponent's target).
+ * Sits beneath the cast's own questions: with the card on the stack it publishes
+ * [CastFromCollectionTargetsContinuation.storeCastTo]; if the cast was cancelled or couldn't be
+ * paid, it revokes the grant and sends the card where [cast] says an uncast card goes.
+ */
+@Serializable
+data class FinishFreeCastContinuation(
+    val cast: CastFromCollectionTargetsContinuation,
+) : AutomaticContinuation
 
 /**
  * Disposition of the card when a synthesized free cast fails to initiate after target

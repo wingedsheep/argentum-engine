@@ -59,6 +59,12 @@ sealed interface EntityNumericProperty {
         override val description: String = "the number of times it has attacked this turn"
     }
 
+    @SerialName("RegenerationsThisTurn")
+    @Serializable
+    data object RegenerationsThisTurn : EntityNumericProperty {
+        override val description: String = "the number of times it regenerated this turn"
+    }
+
     /**
      * How many times this permanent has mutated — the number of mutating creature spells that have
      * merged with it (CR 702.140c), whether each went over or under. "Where X is the number of times

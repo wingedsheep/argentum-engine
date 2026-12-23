@@ -31,7 +31,7 @@ val FallowEarth = card("Fallow Earth") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "214"
         artist = "Janine Johnston"
-        flavorText = "\". . . and when the farmer awoke the next morning, all the seeds from his field were once again in their sacks.\"\n—Afari, Tales"
+        flavorText = "\". . . and when the farmer awoke the next morning, all the seeds from his field were once again in their sacks.\"\n—Afari, *Tales*"
         imageUri = "https://cards.scryfall.io/normal/front/1/4/1482c390-69cf-484e-a06c-8d63f770c7de.jpg"
     }
 }

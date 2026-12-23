@@ -100,7 +100,9 @@ function NumberPickerUI({
             </button>
           </div>
           <p className={styles.stepperRangeHint}>
-            {decision.minValue} – {decision.maxValue}
+            {decision.practicalMax != null
+              ? `${decision.minValue} or more`
+              : `${decision.minValue} – ${decision.maxValue}`}
           </p>
         </>
       ) : (

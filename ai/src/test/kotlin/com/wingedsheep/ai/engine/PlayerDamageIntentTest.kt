@@ -25,6 +25,7 @@ class PlayerDamageIntentTest : ScenarioTestBase() {
                 EffectTarget.PlayerRef(Player.You),
                 EffectTarget.ControllerOfTriggeringEntity,
                 EffectTarget.ControllerOfDamageSource,
+                EffectTarget.LastDamageSourceController(com.wingedsheep.sdk.scripting.GameObjectFilter.InstantOrSorcery),
             )) {
                 val intent = CardIntentAnalyzer.analyzeEffect(Effects.DealDamage(3, target))
                 intent.tags shouldBe setOf(IntentTag.DAMAGE_TO_PLAYERS)

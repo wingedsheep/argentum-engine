@@ -91,3 +91,10 @@ data class EntersOnlyIfPaidSpellContinuation(
     val payerId: EntityId,
     val cost: com.wingedsheep.sdk.scripting.costs.PayCost,
 ) : AnswerContinuation
+
+/** Holds a land play before its zone change while the player selects the entry payment. */
+@Serializable
+data class LandEntryPaymentContinuation(
+    val action: PlayLand,
+    val cost: com.wingedsheep.sdk.scripting.costs.PayCost,
+) : AnswerContinuation

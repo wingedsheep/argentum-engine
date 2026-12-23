@@ -27,6 +27,7 @@ import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
 import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.engine.mechanics.mana.replaceColoredMana
 import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.MultiplyManaOnSourceTap
@@ -98,7 +99,9 @@ internal class ActivatedManaAbilityResolver(
         val cardComponent = activation.cardComponent
         val costsTap = activation.effectiveCost.hasTapCost()
         var currentState = state
-        var finalEffect = bindSacrificedLand(effect, stateBeforeActivation, sacrificedSnapshots)
+        var finalEffect = bindCostLand(
+            effect, stateBeforeActivation, sacrificedSnapshots, state, action.costPayment?.tappedPermanents.orEmpty()
+        )
 
         // A mana ability is still an *activated* ability (CR 605.3), so activating one is an
         // activation event like any other — Elrond, Moon-Reader's "whenever you activate an
@@ -143,8 +146,14 @@ internal class ActivatedManaAbilityResolver(
         // is subject to applies in turn, each to the previous one's output — fixed ones in
         // battlefield order, free-choice ones last (ManaSolver.replacedLandMana folds the same way),
         // so Pulse of Llanowar over a Gnomes-hit Plains still offers every colour.
-        for (colorReplacement in manaColorReplacementsFor(currentState, action.sourceId).sortedBy { it.produces == null }) {
-            finalEffect = replaceProducedMana(finalEffect, colorReplacement)
+        if (costsTap) {
+            val replacements = manaColorReplacementsFor(stateBeforeActivation, action.sourceId)
+            for (replacement in replacements.sortedBy { it.produces == null }) {
+                val symbol = replacement.produces
+                finalEffect = if (replacement.coloredOnly && symbol is ManaSymbol.Colored) {
+                    finalEffect.replaceColoredMana(symbol.color)
+                } else replaceProducedMana(finalEffect, replacement)
+            }
         }
         // Multiplicative mana replacement (Virtue of Strength: "If you tap a basic land for
         // mana, it produces three times as much of that mana instead"). Scaling the resolving
@@ -170,8 +179,9 @@ internal class ActivatedManaAbilityResolver(
         val context = EffectContext(
             // A mana ability doesn't use the stack; its effect is a program this resolver starts.
             programOrigin = com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter.startedBy(ActivatedManaAbilityResolver::class),
-            // A choice determined by the land just sacrificed can only be made on resolution.
-            chosenModes = if ((effect as? AddManaOfChoiceEffect)?.colorSet is ManaColorSet.SacrificedLand)
+            // The land chosen to pay the cost determines the available mana types at resolution.
+            chosenModes = if ((effect as? AddManaOfChoiceEffect)?.colorSet is ManaColorSet.SacrificedLand ||
+                (effect as? AddManaOfChoiceEffect)?.colorSet is ManaColorSet.UntappedLand)
                 emptyList() else action.chosenModes.orEmpty(),
             modeTargetsOrdered = action.modeTargetsOrdered,
             sourceId = action.sourceId,
@@ -312,22 +322,29 @@ internal class ActivatedManaAbilityResolver(
     }
 
     /** Inspect the paid land before it changed zones, including temporary and granted abilities. */
-    private fun bindSacrificedLand(
+    private fun bindCostLand(
         effect: Effect,
         before: GameState,
-        sacrifices: List<EntitySnapshot>
+        sacrifices: List<EntitySnapshot>,
+        after: GameState,
+        untapped: List<EntityId>,
     ): Effect {
         if (effect is CompositeEffect) {
-            return effect.copy(effects = effect.effects.map { bindSacrificedLand(it, before, sacrifices) })
+            return effect.copy(effects = effect.effects.map { bindCostLand(it, before, sacrifices, after, untapped) })
         }
         if (effect !is AddManaOfChoiceEffect) return effect
-        val source = effect.colorSet as? ManaColorSet.SacrificedLand ?: return effect
-        val id = sacrifices.getOrNull(source.index)?.entityId ?: return effect
+        val (id, state, includeColorless) = when (val source = effect.colorSet) {
+            is ManaColorSet.SacrificedLand ->
+                Triple(sacrifices.getOrNull(source.index)?.entityId ?: return effect, before, source.includeColorless)
+            is ManaColorSet.UntappedLand ->
+                Triple(untapped.getOrNull(source.index) ?: return effect, after, source.includeColorless)
+            else -> return effect
+        }
         val colors = LandManaColorInspector.colorsLandCouldProduce(
-            before, before.projectedState, id, cardRegistry, predicateEvaluator
+            state, state.projectedState, id, cardRegistry, predicateEvaluator
         )
-        if (!source.includeColorless || !LandManaColorInspector.landCouldProduceColorless(
-                before, before.projectedState, id, cardRegistry, predicateEvaluator
+        if (!includeColorless || !LandManaColorInspector.landCouldProduceColorless(
+                state, state.projectedState, id, cardRegistry, predicateEvaluator
             )) {
             return effect.copy(colorSet = ManaColorSet.Specific(colors))
         }
@@ -463,7 +480,7 @@ internal class ActivatedManaAbilityResolver(
         landId: EntityId
     ): List<ReplaceLandManaColor> {
         var matched: MutableList<ReplaceLandManaColor>? = null
-        for (entityId in state.getBattlefield()) {
+        for (entityId in state.getBattlefield() + state.turnOrder) {
             val printed = state.functioningPrintedStatics(entityId, cardRegistry)
             // Granted statics too — a durational "{U}: … until end of turn" mana rule (Deep Water)
             // or an indefinite one on a targeted land (Quarum Trench Gnomes) lives only in
@@ -471,7 +488,8 @@ internal class ActivatedManaAbilityResolver(
             val granted = state.projectedState.liveStaticGrantsOn(entityId)
             for (staticAbility in if (granted.isEmpty()) printed else printed + granted) {
                 val replacement = staticAbility as? ReplaceLandManaColor ?: continue
-                val staticController = state.projectedState.getController(entityId) ?: continue
+                val staticController = state.projectedState.getController(entityId)
+                    ?: entityId.takeIf { it in state.turnOrder } ?: continue
                 val filterContext = PredicateContext(controllerId = staticController, sourceId = entityId)
                 if (predicateEvaluator.matches(state, state.projectedState, landId, replacement.filter, filterContext)) {
                     (matched ?: mutableListOf<ReplaceLandManaColor>().also { matched = it }).add(replacement)

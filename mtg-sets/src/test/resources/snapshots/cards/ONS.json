@@ -10095,36 +10095,6 @@
     ]
 }
 
-// Meddle
-{
-    "name": "Meddle",
-    "manaCost": "{1}{U}",
-    "typeLine": "Instant",
-    "oracleText": "If target spell has only one target and that target is a creature, change that spell's target to another creature.",
-    "script": {
-        "spellEffect": "ChangeSpellTarget",
-        "targetRequirements": [
-            {
-                "type": "TargetObject",
-                "filter": {
-                    "baseFilter": {},
-                    "zone": "Stack"
-                },
-                "id": "t0"
-            }
-        ]
-    },
-    "metadata": {
-        "collectorNumber": "92",
-        "rarity": "UNCOMMON",
-        "artist": "Pete Venters",
-        "imageUri": "https://cards.scryfall.io/normal/front/6/8/685edfe8-9770-47c6-95fb-0816f3126f04.jpg?1562919580"
-    },
-    "colorIdentityOverride": [
-        "BLUE"
-    ]
-}
-
 // Menacing Ogre
 {
     "name": "Menacing Ogre",

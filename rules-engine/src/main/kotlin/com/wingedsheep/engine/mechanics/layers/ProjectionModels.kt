@@ -34,7 +34,7 @@ data class ContinuousEffectSourceComponent(
  * every zone, and its readers get it straight off the card without a definition lookup: the
  * registry-free [StateProjector] collects [effectsByZone] (layer effects), and
  * [com.wingedsheep.engine.mechanics.mana.CostCalculator] collects [costModifiersByZone]. Both scan
- * exactly [com.wingedsheep.sdk.scripting.ZoneScopedStaticAbility.SUPPORTED_ZONES], reading only the
+ * exactly [com.wingedsheep.sdk.scripting.ZoneScopedStaticAbility.PLAYER_ZONES], reading only the
  * entry for the zone the card is in. The battlefield never reads it.
  */
 @Serializable

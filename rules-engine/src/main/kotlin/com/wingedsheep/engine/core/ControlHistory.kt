@@ -174,13 +174,16 @@ object ControlHistory {
 
     // Mirrors the static and floating sources read by StateProjector.collectContinuousEffects.
     private fun hasControlEffects(state: GameState): Boolean =
-        state.floatingEffects.any { it.effect.layer == Layer.CONTROL } ||
-            state.zones.any { (zone, ids) ->
-                zone.zoneType == Zone.BATTLEFIELD && ids.any { id ->
-                    state.getEntity(id)?.get<ContinuousEffectSourceComponent>()
-                        ?.effects?.any { it.layer == Layer.CONTROL } == true
-                }
+        state.floatingEffects.any { it.effect.layer == Layer.CONTROL } || hasStaticControlEffects(state)
+
+    /** Some permanent, functioning or not, prints a control-changing static ability (Control Magic). */
+    internal fun hasStaticControlEffects(state: GameState): Boolean =
+        state.zones.any { (zone, ids) ->
+            zone.zoneType == Zone.BATTLEFIELD && ids.any { id ->
+                state.getEntity(id)?.get<ContinuousEffectSourceComponent>()
+                    ?.effects?.any { it.layer == Layer.CONTROL } == true
             }
+        }
 
     // Phased-out permanents have no projection entry, but their battlefield visit continues.
     private fun controller(state: GameState, projected: ProjectedState?, id: EntityId): EntityId? =

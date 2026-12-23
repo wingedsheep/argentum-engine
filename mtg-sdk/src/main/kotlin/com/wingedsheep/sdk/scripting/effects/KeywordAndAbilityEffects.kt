@@ -190,11 +190,14 @@ data class GrantStateTriggeredAbilityEffect(
 data class GrantActivatedAbilityEffect(
     val ability: ActivatedAbility,
     val target: EffectTarget,
-    val duration: Duration = Duration.EndOfTurn
+    val duration: Duration = Duration.EndOfTurn,
+    /** An additional restriction on activation, resolved when the grant is made. */
+    val restrictActivationTo: EffectTarget? = null
 ) : Effect, SelfReferentialDescription {
     override val descriptionTemplate: String = buildString {
         append("${target.selfNounToken} gains \"${ability.description}\"")
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
+        restrictActivationTo?.let { append(". Only ${it.description} may activate this ability.") }
     }
     override val description: String get() = defaultResolvedDescription
 

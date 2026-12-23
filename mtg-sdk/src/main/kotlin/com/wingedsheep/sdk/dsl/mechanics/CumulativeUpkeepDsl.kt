@@ -1,11 +1,14 @@
 package com.wingedsheep.sdk.dsl
 
+import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.conditions.Condition
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -31,12 +34,17 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * The full mana cost is paid at once, including mixed costs such as {U}{R}.
  */
 fun CardBuilder.cumulativeUpkeep(cost: ManaCost) {
+    triggeredAbilities += cumulativeUpkeepAbility(cost)
+    keywordSet.add(Keyword.CUMULATIVE_UPKEEP)
+}
+
+/** The same cumulative upkeep trigger for a token's copiable abilities. */
+fun cumulativeUpkeepAbility(cost: ManaCost): TriggeredAbility {
     require(cost.cmc > 0 && cost.symbols.all { it is ManaSymbol.Generic || it is ManaSymbol.Colored }) {
         "Cumulative upkeep requires a positive generic or colored mana cost"
     }
     val age = DynamicAmounts.countersOn(EffectTarget.Self, CounterType.AGE)
-    keywordSet.add(Keyword.CUMULATIVE_UPKEEP)
-    triggeredAbility {
+    return grantedTriggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
         interveningIf = Conditions.SourceInZone(Zone.BATTLEFIELD)
         effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
@@ -48,5 +56,35 @@ fun CardBuilder.cumulativeUpkeep(cost: ManaCost) {
             )
         description = "Cumulative upkeep $cost (At the beginning of your upkeep, put an age counter on " +
             "this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)"
+    }
+}
+
+/**
+ * Nonmana cumulative upkeep. [cost] describes the entire payment, evaluated after adding
+ * the age counter. An unaffordable [canPay] skips the offer. [whenUnpaid] goes on the stack
+ * separately, so the permanent has already been sacrificed when players can respond.
+ */
+fun CardBuilder.cumulativeUpkeep(
+    cost: Effect,
+    costText: String,
+    whenUnpaid: Effect? = null,
+    canPay: Condition? = null,
+) {
+    keywordSet.add(Keyword.CUMULATIVE_UPKEEP)
+    triggeredAbility {
+        trigger = Triggers.you.beginningOf(Step.UPKEEP)
+        interveningIf = Conditions.SourceInZone(Zone.BATTLEFIELD)
+        val sacrifice = Effects.SacrificeTarget(EffectTarget.Self)
+        val unpaid = whenUnpaid?.let {
+            Effects.ReflexiveTrigger(action = sacrifice, reflexiveEffect = it, optional = false)
+        } ?: sacrifice
+        val offer = Effects.May(
+            effect = cost,
+            otherwise = unpaid,
+            prompt = "Pay cumulative upkeep ($costText for each age counter), or sacrifice this permanent?",
+        )
+        effect = Effects.AddCounters(CounterType.AGE, 1, EffectTarget.Self) then
+            (canPay?.let { Effects.If(it, offer, unpaid) } ?: offer)
+        description = "Cumulative upkeep—$costText."
     }
 }

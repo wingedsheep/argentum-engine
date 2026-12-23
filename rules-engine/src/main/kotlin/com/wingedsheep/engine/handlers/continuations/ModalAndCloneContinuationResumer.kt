@@ -33,6 +33,22 @@ class ModalAndCloneContinuationResumer(
 ) : ContinuationResumerModule {
     private val dynamicAmountEvaluator = services.dynamicAmountEvaluator
 
+    private fun resumeLandEntryPayment(
+        state: GameState,
+        continuation: LandEntryPaymentContinuation,
+        response: DecisionResponse,
+        checkForMore: CheckForMore,
+    ): ExecutionResult {
+        val action = continuation.action
+        val settled = com.wingedsheep.engine.handlers.effects.EntryPayment.settle(
+            state, response, action.playerId, action.cardId, continuation.cost, services.costPaymentService
+        ) ?: return ExecutionResult.error(state, "Unexpected response to land entry payment")
+        val result = services.playLandHandler.afterEntryPayment(settled.state, action, settled.paid)
+        val events = settled.events + result.events
+        if (result.outcome !is Outcome.Done) return result.copy(events = events)
+        return checkForMore(result.state, events)
+    }
+
     override fun resumers(): List<ContinuationResumer<*>> = listOf(
         resumer(ModalContinuation::class, ::resumeModal),
         resumer(ModalTargetContinuation::class, ::resumeModalTarget),
@@ -40,6 +56,7 @@ class ModalAndCloneContinuationResumer(
         resumer(GrantedEntryCopyOrderContinuation::class, ::resumeGrantedEntryCopyOrder),
         resumer(EffectEntryChoiceContinuation::class, ::resumeEffectEntryChoice),
         resumer(EffectEntryPaymentContinuation::class, ::resumeEffectEntryPayment),
+        resumer(LandEntryPaymentContinuation::class, ::resumeLandEntryPayment),
         resumer(EntersOnlyIfPaidSpellContinuation::class, ::resumeEntersOnlyIfPaidSpell),
         resumer(EffectDiscardDestinationContinuation::class, ::resumeEffectDiscardDestination),
         resumer(EffectDiscardOrderContinuation::class, ::resumeEffectDiscardOrder),
@@ -895,7 +912,7 @@ class ModalAndCloneContinuationResumer(
                     newState, entityId, continuation.controllerId, finalCardComponent, choice,
                     continuation.fromZone,
                     carryEvents = outEvents,
-                    cardNameOptions = if (choice.choiceType == com.wingedsheep.sdk.scripting.ChoiceType.CARD_NAME) {
+                    cardNameOptions = if (choice.choiceType.isCardName) {
                         com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements.cardNameOptions(newState, services.cardRegistry, continuation.controllerId, choice)
                     } else emptyList(),
                     entryOldObject = continuation.entryOldObject, entryNewObject = continuation.entryNewObject,
@@ -997,7 +1014,8 @@ class ModalAndCloneContinuationResumer(
                     )
                 }
             }
-            com.wingedsheep.sdk.scripting.ChoiceType.BASIC_LAND_TYPE -> {
+            com.wingedsheep.sdk.scripting.ChoiceType.BASIC_LAND_TYPE,
+            com.wingedsheep.sdk.scripting.ChoiceType.LAND_TYPE -> {
                 if (response !is OptionChosenResponse) {
                     return ExecutionResult.error(state, "Expected option chosen response for land type choice")
                 }
@@ -1027,7 +1045,8 @@ class ModalAndCloneContinuationResumer(
                     c.withCastChoice(ChoiceSlot.PLAYER, ChoiceValue.EntityChoice(chosenPlayer))
                 }
             }
-            com.wingedsheep.sdk.scripting.ChoiceType.CARD_NAME -> {
+            com.wingedsheep.sdk.scripting.ChoiceType.CARD_NAME,
+            com.wingedsheep.sdk.scripting.ChoiceType.SECOND_CARD_NAME -> {
                 if (response !is OptionChosenResponse) {
                     return ExecutionResult.error(state, "Expected option chosen response for card name choice")
                 }
@@ -1041,7 +1060,7 @@ class ModalAndCloneContinuationResumer(
                     val chosenName = continuation.cardNames.getOrNull(response.optionIndex)
                         ?: return ExecutionResult.error(state, "Invalid card name index: ${response.optionIndex}")
                     state.updateEntity(spellId) { c ->
-                        c.withCastChoice(ChoiceSlot.CARD_NAME, ChoiceValue.TextChoice(chosenName))
+                        c.withCastChoice(continuation.choiceType.cardNameSlot, ChoiceValue.TextChoice(chosenName))
                     }
                 }
             }
@@ -1268,7 +1287,7 @@ class ModalAndCloneContinuationResumer(
         for (nextChoice in nextChoices) {
             com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements.pauseForEntersWithChoice(
                 newState, entityId, continuation.controllerId, cardComponent!!, nextChoice, continuation.fromZone,
-                cardNameOptions = if (nextChoice.choiceType == com.wingedsheep.sdk.scripting.ChoiceType.CARD_NAME) {
+                cardNameOptions = if (nextChoice.choiceType.isCardName) {
                     com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements.cardNameOptions(newState, services.cardRegistry, continuation.controllerId, nextChoice)
                 } else emptyList(),
                 entryOldObject = continuation.entryOldObject, entryNewObject = continuation.entryNewObject,

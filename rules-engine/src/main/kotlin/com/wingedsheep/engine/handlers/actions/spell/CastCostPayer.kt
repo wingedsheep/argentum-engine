@@ -194,7 +194,7 @@ internal class CastCostPayer(
         // with the other additional costs ([CastAdditionalCosts.owedAdditionalCosts]).
         val isForageCast = additionalCosts.isForageCast(ledger.state, action)
         payGraveyardLifeCost(ledger)
-        payTargetLifeTaxes(ledger)
+        payTargetLifeTaxes(ledger)?.let { return CastPaymentOutcome.Failed(it) }
 
         return CastPaymentOutcome.Paid(
             CastPayment(
@@ -391,18 +391,23 @@ internal class CastCostPayer(
     /**
      * Life owed to opponents' ModifySpellCost abilities for what this spell targets (e.g. Terror of
      * the Peaks: "Spells your opponents cast that target this creature cost an additional 3 life to
-     * cast.").
+     * cast."). Returns an error when the caster can't pay it (CR 119.4): validation judged only the
+     * targets the caster chose, not one an opponent picked afterwards.
      */
-    private fun payTargetLifeTaxes(ledger: SpellCostLedger) {
+    private fun payTargetLifeTaxes(ledger: SpellCostLedger): String? {
         val action = ledger.action
-        if (action.targets.isEmpty()) return
+        if (action.targets.isEmpty()) return null
         val additionalLifeCost = costCalculator.calculateAdditionalLifeCost(ledger.state, action.playerId, action.targets)
-        if (additionalLifeCost <= 0) return
-        LifePaymentService.pay(zones, ledger.state, action.playerId, additionalLifeCost)
-            ?.let { (afterPayment, paymentEvents) ->
-                ledger.state = afterPayment
-                ledger.events.addAll(paymentEvents)
-            }
+        if (additionalLifeCost <= 0) return null
+        if (!ledger.state.canPayLife(action.playerId, additionalLifeCost, LifePaymentPurpose.CAST_SPELL)) {
+            return "Cannot pay additional life cost"
+        }
+        val (afterPayment, paymentEvents) =
+            LifePaymentService.pay(zones, ledger.state, action.playerId, additionalLifeCost)
+                ?: return "Cannot pay additional life cost"
+        ledger.state = afterPayment
+        ledger.events.addAll(paymentEvents)
+        return null
     }
 
     /**

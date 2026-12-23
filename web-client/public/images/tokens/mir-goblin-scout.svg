@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="700" height="980" viewBox="0 0 700 980">
+  <title>Goblin Scout — 1/1 Token Creature — Goblin Scout</title>
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2=".45" y2="1">
+      <stop stop-color="#fff1ae"/><stop offset=".32" stop-color="#ad7743"/>
+      <stop offset=".56" stop-color="#fff7c9"/><stop offset="1" stop-color="#895529"/>
+    </linearGradient>
+    <radialGradient id="sky" cy=".38" r=".73">
+      <stop stop-color="#ffdc80"/><stop offset=".62" stop-color="#c45728"/>
+      <stop offset="1" stop-color="#4c191c"/>
+    </radialGradient>
+    <linearGradient id="enamel" x2=".8" y2=".34">
+      <stop stop-color="#4c191c"/><stop offset=".48" stop-color="#a5472c"/>
+      <stop offset=".69" stop-color="#4c191c"/><stop offset="1" stop-color="#110f18"/>
+    </linearGradient>
+    <clipPath id="window"><rect x="55" y="130" width="590" height="646" rx="5"/></clipPath>
+    <path id="spark" d="M0-17 3-3 12 0 3 3 0 17-3 3-12 0-3-3Z" fill="#fff4bf"/>
+  </defs>
+  <rect width="700" height="980" rx="36" fill="#12121b"/>
+  <rect x="26" y="26" width="648" height="928" rx="15" fill="url(#rim)"/>
+  <rect x="39" y="39" width="622" height="902" rx="9" fill="#4c191c" stroke="#1c151b" stroke-width="3"/>
+  <rect x="53" y="128" width="594" height="650" rx="6" fill="url(#sky)" stroke="#e7cd91" stroke-width="4"/>
+  <g clip-path="url(#window)">
+    <circle cx="350" cy="405" r="202" fill="none" stroke="#fff1bb" opacity=".5" stroke-width="2"/>
+    <circle cx="350" cy="405" r="210" fill="none" stroke="#fff1bb" opacity=".5" stroke-width="9" stroke-dasharray="1 16"/>
+    <use xlink:href="#spark" x="165" y="234"/>
+    <use xlink:href="#spark" x="563" y="309"/>
+    <use xlink:href="#spark" x="466" y="176"/>
+    <circle cx="350" cy="405" r="162" fill="#ffdd7d"/>
+    <path d="M39 411 130 274 244 535 506 160 690 515V800H40Z" fill="#943135"/>
+    <path d="M423 277 506 160 608 355 536 296 514 320 488 256 465 293Z" fill="#ffd68c"/>
+    <path d="M35 516 121 414 181 513 246 449 317 662 531 296 566 399 692 309V790H41Z" fill="#521e31"/>
+    <path d="M150 741 224 589 331 510 436 566 470 705 589 763 360 770Z" fill="url(#enamel)" stroke="#26162c" stroke-width="12"/>
+    <path d="M303 549 286 496Q235 502 179 348L269 400Q295 312 391 330L427 408 502 460 436 472 435 528 394 568Z"
+          fill="#8d9b41" stroke="#26162c" stroke-width="12"/>
+    <path d="M226 401 295 446 267 458ZM348 417 418 427 397 453Z" fill="#48312f"/>
+    <path d="M378 431 409 434 399 445Z" fill="#ffea73"/>
+    <path d="M339 493 450 481 415 513 365 516Z" fill="#26162c"/>
+    <path d="M379 520 363 484 401 514M416 504 427 468 432 494Z" fill="#ffe7ae"/>
+    <path d="M242 372Q305 257 412 325L438 403 337 389 286 419Z" fill="url(#enamel)" stroke="#26162c" stroke-width="11"/>
+    <path d="M258 368Q360 307 424 372L443 409Q341 372 281 405Z" fill="url(#rim)" stroke="#35182b" stroke-width="6"/>
+    <path d="M308 332Q246 276 154 276L76 320 175 314 152 336Z" fill="#e58538" stroke="#4a1724" stroke-width="7"/>
+    <path d="M234 556 255 512 391 562 449 541 420 613 310 669Z" fill="#bf4823" stroke="#391d26" stroke-width="8"/>
+    <path d="M227 567 349 714 392 728 248 542Z" fill="url(#rim)"/>
+    <path d="M479 780 562 401" stroke="#d38a48" stroke-width="16"/>
+    <path d="M544 440 534 389 588 311 590 400Z" fill="url(#rim)" stroke="#38172d" stroke-width="7"/>
+    <path d="M404 647 489 585 499 540 552 534 563 600 429 710Z" fill="#8d9b41" stroke="#26162c" stroke-width="11"/>
+    <path d="M46 727 184 709 294 748 433 712 547 727 665 652V787H43Z" fill="#23172b"/>
+  </g>
+  <g font-family="Georgia, serif" fill="#fff3d2">
+    <text x="66" y="103" font-size="53" font-weight="bold">Goblin Scout</text>
+    <path d="M560 82H640M600 55 627 82 600 109 573 82Z" fill="none" stroke="url(#rim)" stroke-width="2"/>
+    <use xlink:href="#spark" x="600" y="82"/>
+    <text x="65" y="827" font-size="30">Token Creature — Goblin Scout</text>
+    <path d="M55 850H645" stroke="url(#rim)" stroke-width="2"/>
+    <text x="65" y="905" font-size="33">Mountainwalk</text>
+    <rect x="498" y="866" width="144" height="60" rx="10" fill="url(#rim)"/>
+    <text x="570" y="913" text-anchor="middle" font-size="50" font-weight="bold" fill="#16111a">1/1</text>
+  </g>
+</svg>

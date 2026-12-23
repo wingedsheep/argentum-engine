@@ -50,6 +50,11 @@ class SacrificeTargetExecutor(private val zones: ZoneTransitionService) : Effect
             return EffectResult.success(state)
         }
 
+        // The zone list still holds phased-out permanents, which nothing can affect (CR 702.26b).
+        if (targetId !in state.getBattlefield()) {
+            return EffectResult.success(state)
+        }
+
         // "This can't be sacrificed" (projected AbilityFlag) — the sacrifice simply doesn't
         // happen. Backs Zurgo, Thunder's Decree keeping its Mobilize Warrior tokens past the
         // end step. The mobilize delayed-sacrifice trigger still fires; it just no-ops here.

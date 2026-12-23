@@ -618,6 +618,9 @@ sealed interface KeywordAbility {
             // label to hang a "Prefix—cost" shape on: the cards print the additional cost in full
             // (CR 701.59, "As an additional cost to cast this spell, you may collect evidence 6").
             // The unnamed "you may <cost>" additional cost has no keyword either, and prints the same way.
+            declaredSlot == ChoiceSlot.ADDITIONAL_COST_PAID && manaCost != null && additionalCost == null ->
+                "As an additional cost to cast this spell, you may pay $manaCost" +
+                    if (multi) " any number of times." else "."
             declaredSlot == ChoiceSlot.EVIDENCE_COLLECTED || declaredSlot == ChoiceSlot.ADDITIONAL_COST_PAID ->
                 "As an additional cost to cast this spell, you may " +
                     "${additionalCost?.description?.replaceFirstChar { it.lowercase() }}."

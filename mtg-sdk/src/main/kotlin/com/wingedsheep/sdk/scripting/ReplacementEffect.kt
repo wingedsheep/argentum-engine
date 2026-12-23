@@ -4,6 +4,8 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.scripting.conditions.Condition
+import com.wingedsheep.sdk.scripting.costs.CostAtom
+import com.wingedsheep.sdk.scripting.costs.PayCost
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.core.CounterType
@@ -821,13 +823,12 @@ data class OnEnterRun(
  * wherever it was (the stack, a hand, exile, a library) to its owner's graveyard — or stays in the
  * graveyard it was being returned from — so no enters or leaves trigger and no as-enters choice
  * happens. Paid, the cost is paid first and the card then enters normally. With nothing to pay
- * with, nothing is asked and it goes to the graveyard. The payment is always optional ("you may").
+ * with, nothing is asked and it goes to the graveyard. [paymentOptional] distinguishes "you may" from a mandatory sacrifice.
  *
  * Read off the card as it would exist on the battlefield (CR 614.12), so a permanent entering as a
  * copy of Mox Diamond is asked too. Asked on every entry path that can meet it — a resolving spell,
  * an effect putting it onto the battlefield, a duration return ("until this leaves the
- * battlefield") — except a land being *played*, an open gap no printed card with this replacement
- * reaches today.
+ * battlefield"), and a land being played.
  *
  * Not [OnEnterRun]: that runs *after* the permanent is already on the battlefield, so "if you
  * don't" could only make it leave again — firing enters and leaves triggers that never happen.
@@ -841,13 +842,22 @@ data class OnEnterRun(
 @Serializable
 data class EntersOnlyIfPaid(
     val cost: com.wingedsheep.sdk.scripting.costs.PayCost,
+    val paymentOptional: Boolean = true,
     override val appliesTo: EventPattern = EventPattern.ZoneChangeEvent(
         filter = GameObjectFilter.Any,
         to = Zone.BATTLEFIELD
     )
 ) : ReplacementEffect {
-    override val description: String =
-        "If this permanent would enter, you may ${cost.description} instead. If you do, put it onto " +
+    companion object {
+        /** No choice and no failure branch. Sacrificing an empty set still allows entry. */
+        fun sacrificingAll(filter: GameObjectFilter) =
+            EntersOnlyIfPaid(PayCost.Atom(CostAtom.SacrificeAll(filter)), paymentOptional = false)
+    }
+
+    override val description: String = if ((cost as? PayCost.Atom)?.atom is CostAtom.SacrificeAll)
+        "If this permanent would enter, instead ${cost.description}, then put it onto the battlefield"
+    else
+        "If this permanent would enter, ${if (paymentOptional) "you may " else ""}${cost.description} instead. If you do, put it onto " +
             "the battlefield. If you don't, put it into its owner's graveyard"
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
@@ -3048,6 +3058,8 @@ enum class ChoiceType {
      * and read by [com.wingedsheep.sdk.scripting.SetEnchantedLandTypeFromChosen].
      */
     BASIC_LAND_TYPE,
+    /** Any land subtype, including nonbasic ones such as Desert and Gate. */
+    LAND_TYPE,
     /**
      * Choose an opponent (e.g., Jihad: "As this enchantment enters, choose a color
      * and an opponent"). Stored on the permanent in a
@@ -3088,7 +3100,17 @@ enum class ChoiceType {
      * [com.wingedsheep.sdk.scripting.effects.ChooseNumberForSourceEffect] (used for a later upkeep
      * re-choice into the same slot). Set [EntersWithChoice.minValue] / [EntersWithChoice.maxValue].
      */
-    NUMBER
+    NUMBER,
+
+    /** A second card name. Its own ordinal lets chained entry choices resume independently. */
+    SECOND_CARD_NAME;
+
+    val isCardName: Boolean get() = this == CARD_NAME || this == SECOND_CARD_NAME
+    val cardNameSlot: ChoiceSlot get() = when (this) {
+        CARD_NAME -> ChoiceSlot.CARD_NAME
+        SECOND_CARD_NAME -> ChoiceSlot.SECOND_CARD_NAME
+        else -> error("$this is not a card name choice")
+    }
 }
 
 /**
@@ -3119,6 +3141,7 @@ enum class CardNamePool {
     LAND,
     NONLAND,
     NONBASIC_LAND,
+    EXCEPT_BASIC_LAND,
     ARTIFACT,
     NONARTIFACT_NONLAND,
     NONCREATURE_NONLAND,
@@ -3131,6 +3154,7 @@ enum class CardNamePool {
             LAND -> "a land card name"
             NONLAND -> "a nonland card name"
             NONBASIC_LAND -> "a nonbasic land card name"
+            EXCEPT_BASIC_LAND -> "a card name other than a basic land card name"
             ARTIFACT -> "an artifact card name"
             NONARTIFACT_NONLAND -> "a nonartifact, nonland card name"
             NONCREATURE_NONLAND -> "a noncreature, nonland card name"
@@ -3415,6 +3439,7 @@ data class EntersWithChoice(
                 "As this permanent enters, choose $labels"
             }
         }
+        ChoiceType.LAND_TYPE -> "As this permanent enters, choose a land type"
         ChoiceType.BASIC_LAND_TYPE -> if (chooser == Player.AnOpponent) {
             "As this permanent enters, an opponent chooses a basic land type"
         } else {
@@ -3432,7 +3457,7 @@ data class EntersWithChoice(
         } else {
             "As this permanent enters, choose a player"
         }
-        ChoiceType.CARD_NAME -> if (cardNameSource == CardNameSource.OPPONENTS_REVEALED_HANDS) {
+        ChoiceType.CARD_NAME, ChoiceType.SECOND_CARD_NAME -> if (cardNameSource == CardNameSource.OPPONENTS_REVEALED_HANDS) {
             val chooses = if (chooser == Player.AnOpponent) "An opponent chooses" else "You choose"
             val kind = cardNamePool.nounPhrase.removeSuffix(" name") // "a nonland card name" -> "a nonland card"
             "As this permanent enters, each opponent reveals their hand. $chooses the name of $kind revealed this way"

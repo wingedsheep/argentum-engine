@@ -53,11 +53,19 @@ class CastModalContinuationResumer(
      * from Cascade, Etali or a "cast any number" loop — must hand control back to the resolution
      * that started the cast once the cast is done (or cancelled), or the rest of that effect never
      * runs. A cast that pauses again keeps its own question; a cast from hand has nothing beneath.
+     *
+     * A cast made mid-resolution that turns out illegal — a cost its caster can't pay — is undone
+     * (CR 734.1) and takes its "if you don't cast it" branch. Rejecting the answer instead would
+     * leave the player on a question no answer satisfies. [state] is from before anything was paid.
      */
-    private inline fun finishCast(checkForMore: CheckForMore, cast: () -> ExecutionResult): ExecutionResult {
+    private inline fun finishCast(state: GameState, checkForMore: CheckForMore, cast: () -> ExecutionResult): ExecutionResult {
         val result = cast()
-        return if (result.outcome is com.wingedsheep.engine.core.Outcome.Done) checkForMore(result.state, result.events)
-        else result
+        return when {
+            result.outcome is com.wingedsheep.engine.core.Outcome.Done -> checkForMore(result.state, result.events)
+            result.error != null && state.peekContinuation() is com.wingedsheep.engine.core.FinishFreeCastContinuation ->
+                checkForMore(state, emptyList())
+            else -> result
+        }
     }
 
     private fun resumeChooseX(
@@ -69,7 +77,7 @@ class CastModalContinuationResumer(
         val action = continuation.baseCastAction
         val x = (response as? com.wingedsheep.engine.core.NumberChosenResponse)?.number?.coerceAtLeast(0)
             ?: return ExecutionResult.error(state, "Expected a number for X")
-        return finishCast(checkForMore) { castSpellHandler.execute(state.withPriority(action.playerId), action.copy(xValue = x)) }
+        return finishCast(state, checkForMore) { castSpellHandler.execute(state.withPriority(action.playerId), action.copy(xValue = x)) }
     }
 
     private fun resumeDivideDamage(
@@ -81,7 +89,7 @@ class CastModalContinuationResumer(
         val action = continuation.baseCastAction
         val split = (response as? com.wingedsheep.engine.core.DistributionResponse)?.distribution
             ?: return ExecutionResult.error(state, "Expected a damage division")
-        return finishCast(checkForMore) {
+        return finishCast(state, checkForMore) {
             castSpellHandler.execute(state.withPriority(action.playerId), action.copy(damageDistribution = split))
         }
     }
@@ -95,13 +103,15 @@ class CastModalContinuationResumer(
         val action = continuation.baseCastAction
         val casting = state.withPriority(action.playerId)
         if (response is CancelDecisionResponse) {
-            return finishCast(checkForMore) { ExecutionResult.success(casting) }
+            return finishCast(state, checkForMore) { ExecutionResult.success(casting) }
         }
         val recipient = (response as? OptionChosenResponse)?.optionIndex
             ?.let { continuation.opponents.getOrNull(it) }
-            ?: return ExecutionResult.error(state, "Invalid gift recipient")
-        return finishCast(checkForMore) {
-            castSpellHandler.execute(casting, action.copy(giftRecipient = recipient))
+            ?: return ExecutionResult.error(state, "Invalid opponent")
+        return finishCast(state, checkForMore) {
+            val bound = if (continuation.choosingMode) action.copy(modeChooserId = recipient)
+                else action.copy(giftRecipient = recipient)
+            castSpellHandler.execute(casting, bound)
         }
     }
 
@@ -113,12 +123,12 @@ class CastModalContinuationResumer(
     ): ExecutionResult {
         val action = continuation.baseCastAction
         if (response is CancelDecisionResponse) {
-            return finishCast(checkForMore) { ExecutionResult.success(state.withPriority(action.playerId)) }
+            return finishCast(state, checkForMore) { ExecutionResult.success(state.withPriority(action.playerId)) }
         }
         val index = (response as? OptionChosenResponse)?.optionIndex
             ?.let { continuation.offeredIndices.getOrNull(it) }
             ?: return ExecutionResult.error(state, "Invalid additional-cost branch")
-        return finishCast(checkForMore) { castSpellHandler.execute(state.withPriority(action.playerId), action.copy(
+        return finishCast(state, checkForMore) { castSpellHandler.execute(state.withPriority(action.playerId), action.copy(
             additionalCostChoices = action.additionalCostChoices + (continuation.slot to index)
         )) }
     }
@@ -134,7 +144,7 @@ class CastModalContinuationResumer(
         val leg = (response as? OptionChosenResponse)?.optionIndex
             ?.let { continuation.offeredLegs.getOrNull(it) }
             ?: return ExecutionResult.error(state, "Invalid additional-cost choice")
-        return finishCast(checkForMore) { castSpellHandler.execute(state.withPriority(action.playerId), action.copy(costLeg = leg)) }
+        return finishCast(state, checkForMore) { castSpellHandler.execute(state.withPriority(action.playerId), action.copy(costLeg = leg)) }
     }
 
     /**
@@ -151,7 +161,7 @@ class CastModalContinuationResumer(
         checkForMore: CheckForMore
     ): ExecutionResult {
         if (response is CancelDecisionResponse) {
-            return finishCast(checkForMore) { ExecutionResult.success(state.withPriority(continuation.casterId)) }
+            return finishCast(state, checkForMore) { ExecutionResult.success(state.withPriority(continuation.casterId)) }
         }
         if (response !is CardsSelectedResponse) {
             return ExecutionResult.error(state, "Expected card selection response for additional-cost payment")
@@ -161,7 +171,7 @@ class CastModalContinuationResumer(
             continuation.costKind,
             response.selectedCards
         )
-        return finishCast(checkForMore) { castSpellHandler.execute(state.withPriority(continuation.casterId), finalAction) }
+        return finishCast(state, checkForMore) { castSpellHandler.execute(state.withPriority(continuation.casterId), finalAction) }
     }
 
     fun resumeCastModalModeSelection(
@@ -171,8 +181,11 @@ class CastModalContinuationResumer(
         checkForMore: CheckForMore
     ): ExecutionResult {
         if (response is CancelDecisionResponse) {
+            if (continuation.baseCastAction.modeChooserId != null) {
+                return ExecutionResult.error(state, "The opponent must choose a mode")
+            }
             // Pause happened before any cost was paid — safe to bail without mutations.
-            return finishCast(checkForMore) { ExecutionResult.success(state.withPriority(continuation.casterId)) }
+            return finishCast(state, checkForMore) { ExecutionResult.success(state.withPriority(continuation.casterId)) }
         }
         if (response !is OptionChosenResponse) {
             return ExecutionResult.error(state, "Expected option response for modal cast-time mode selection")
@@ -210,7 +223,7 @@ class CastModalContinuationResumer(
                 minChooseCount = continuation.minChooseCount,
                 allowRepeat = continuation.allowRepeat
             )
-            return finishCast(checkForMore) { castSpellHandler.presentCastModalModeDecision(
+            return finishCast(state, checkForMore) { castSpellHandler.presentCastModalModeDecision(
                 state = state,
                 cardId = continuation.cardId,
                 casterId = continuation.casterId,
@@ -225,8 +238,8 @@ class CastModalContinuationResumer(
 
         // All modes picked — transition to target selection (skipping modes with no
         // target requirements) or finalize directly.
-        return finishCast(checkForMore) { castSpellHandler.presentCastModalTargetDecision(
-            state = state,
+        return finishCast(state, checkForMore) { castSpellHandler.presentCastModalTargetDecision(
+            state = state.withPriority(continuation.casterId),
             cardId = continuation.cardId,
             casterId = continuation.casterId,
             cardName = cardName,
@@ -245,7 +258,7 @@ class CastModalContinuationResumer(
         checkForMore: CheckForMore
     ): ExecutionResult {
         if (response is CancelDecisionResponse) {
-            return finishCast(checkForMore) { ExecutionResult.success(state.withPriority(continuation.casterId)) }
+            return finishCast(state, checkForMore) { ExecutionResult.success(state.withPriority(continuation.casterId)) }
         }
         if (response !is TargetsResponse) {
             return ExecutionResult.error(state, "Expected targets response for modal cast-time target selection")
@@ -262,8 +275,8 @@ class CastModalContinuationResumer(
 
         val cardName = state.getEntity(continuation.cardId)?.get<CardComponent>()?.name ?: "modal spell"
 
-        return finishCast(checkForMore) { castSpellHandler.presentCastModalTargetDecision(
-            state = state,
+        return finishCast(state, checkForMore) { castSpellHandler.presentCastModalTargetDecision(
+            state = state.withPriority(continuation.casterId),
             cardId = continuation.cardId,
             casterId = continuation.casterId,
             cardName = cardName,

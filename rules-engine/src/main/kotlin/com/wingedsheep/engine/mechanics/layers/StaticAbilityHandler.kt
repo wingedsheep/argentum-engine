@@ -237,7 +237,9 @@ class StaticAbilityHandler(
         fun lowerZoneScoped(staticAbilities: List<StaticAbility>): ZoneStaticEffectsComponent? {
             val scoped = staticAbilities.filterIsInstance<ZoneScopedStaticAbility>()
             if (scoped.isEmpty()) return null
-            val zones = scoped.flatMapTo(LinkedHashSet()) { it.activeZones }
+            // Stack statics are read from the spell at query time, including copies.
+            val zones = scoped.flatMapTo(LinkedHashSet()) { it.activeZones } - com.wingedsheep.sdk.core.Zone.STACK
+            if (zones.isEmpty()) return null
             val effects = LinkedHashMap<com.wingedsheep.sdk.core.Zone, List<ContinuousEffectData>>()
             val costModifiers = LinkedHashMap<com.wingedsheep.sdk.core.Zone, List<ModifySpellCost>>()
             for (zone in zones) {

@@ -100,6 +100,10 @@ object GameLimits {
     /** Saturating `a * b`. */
     fun mulClamped(a: Int, b: Int): Int = clampLong(a.toLong() * b.toLong())
 
+    /** Saturating `amount * multiplier + modifier`, the shape of every "twice that much plus N" replacement. */
+    fun scaleClamped(amount: Int, multiplier: Int, modifier: Int): Int =
+        clampLong(amount.toLong() * multiplier + modifier)
+
     /**
      * Saturating `base^exponent`. A non-positive exponent yields `1` (since `x⁰ = 1`); the
      * running product is clamped each step, so a large exponent (e.g. Mathemagics with a huge X)

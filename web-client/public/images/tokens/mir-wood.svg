@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="700" height="980" viewBox="0 0 700 980">
+  <title>Wood — 0/1 Token Creature — Wall</title>
+  <defs>
+    <linearGradient id="rim" x1="0" y1="0" x2=".45" y2="1">
+      <stop stop-color="#fff1ae"/><stop offset=".32" stop-color="#ad7743"/>
+      <stop offset=".56" stop-color="#fff7c9"/><stop offset="1" stop-color="#895529"/>
+    </linearGradient>
+    <radialGradient id="sky" cy=".38" r=".73">
+      <stop stop-color="#e2ea78"/><stop offset=".62" stop-color="#3c8663"/>
+      <stop offset="1" stop-color="#152b26"/>
+    </radialGradient>
+    <linearGradient id="enamel" x2=".8" y2=".34">
+      <stop stop-color="#152b26"/><stop offset=".48" stop-color="#877138"/>
+      <stop offset=".69" stop-color="#152b26"/><stop offset="1" stop-color="#110f18"/>
+    </linearGradient>
+    <clipPath id="window"><rect x="55" y="130" width="590" height="646" rx="5"/></clipPath>
+    <path id="spark" d="M0-17 3-3 12 0 3 3 0 17-3 3-12 0-3-3Z" fill="#fff4bf"/>
+  </defs>
+  <rect width="700" height="980" rx="36" fill="#12121b"/>
+  <rect x="26" y="26" width="648" height="928" rx="15" fill="url(#rim)"/>
+  <rect x="39" y="39" width="622" height="902" rx="9" fill="#152b26" stroke="#1c151b" stroke-width="3"/>
+  <rect x="53" y="128" width="594" height="650" rx="6" fill="url(#sky)" stroke="#e7cd91" stroke-width="4"/>
+  <g clip-path="url(#window)">
+    <circle cx="350" cy="405" r="202" fill="none" stroke="#fff1bb" opacity=".5" stroke-width="2"/>
+    <circle cx="350" cy="405" r="210" fill="none" stroke="#fff1bb" opacity=".5" stroke-width="9" stroke-dasharray="1 16"/>
+    <use xlink:href="#spark" x="165" y="234"/>
+    <use xlink:href="#spark" x="563" y="309"/>
+    <use xlink:href="#spark" x="466" y="176"/>
+    <g id="log">
+      <path d="M-42 400 -33 108 1 0 40 104 48 400Z" fill="url(#enamel)" stroke="#152c28" stroke-width="7"/>
+      <path d="M-33 108 1 0 40 104 7 117Z" fill="url(#rim)"/>
+      <path d="M7 117 1 0 40 104Z" fill="#956040"/>
+      <path d="M-12 116Q-29 231 6 293T-13 417M12 246Q31 209 19 144M-19 215 0 167" fill="none" stroke="#3f2d26" stroke-width="6"/>
+    </g>
+    <path d="M210 481Q170 241 93 110M61 332Q224 465 382 453M582 612Q528 208 698 214" fill="none" stroke="#1e4834" stroke-width="51"/>
+    <use xlink:href="#log" transform="translate(38 274) rotate(-12) scale(1.3 1.6)"/>
+    <use xlink:href="#log" transform="translate(176 331) rotate(-6) scale(1.2 1.5)"/>
+    <use xlink:href="#log" transform="translate(308 244) rotate(4) scale(1.6 1.6)"/>
+    <use xlink:href="#log" transform="translate(412 298) rotate(-3) scale(1.4 1.6)"/>
+    <use xlink:href="#log" transform="translate(542 234) rotate(3) scale(1.3 1.7)"/>
+    <use xlink:href="#log" transform="translate(662 333) rotate(8) scale(1.1 1.5)"/>
+    <path d="M30 502 666 555 667 638 32 580Z" fill="#45382f" stroke="#191b1a" stroke-width="7"/>
+    <path d="M34 537 662 592M99 526 456 553M244 585 641 607" stroke="#a18442" stroke-width="4"/>
+    <path d="M50 737Q230 802 280 628T550 515 676 378" stroke="#659637" stroke-width="18" fill="none"/>
+    <g id="leaves">
+      <path d="M0 0Q-94 7-109-82Q-26-89 0 0Q12-94 79-107Q88-21 0 0Z" fill="#84b639" stroke="#214d2b" stroke-width="6"/>
+      <path d="M-82-59 -4-4 56-80" stroke="#e3d968" stroke-width="4" fill="none"/>
+    </g>
+    <use xlink:href="#leaves" transform="translate(268 671)"/>
+    <use xlink:href="#leaves" transform="translate(556 519) rotate(26) scale(.8)"/>
+    <use xlink:href="#leaves" transform="translate(127 284) rotate(-50)"/>
+  </g>
+  <g font-family="Georgia, serif" fill="#fff3d2">
+    <text x="66" y="103" font-size="53" font-weight="bold">Wood</text>
+    <path d="M560 82H640M600 55 627 82 600 109 573 82Z" fill="none" stroke="url(#rim)" stroke-width="2"/>
+    <use xlink:href="#spark" x="600" y="82"/>
+    <text x="65" y="827" font-size="30">Token Creature — Wall</text>
+    <path d="M55 850H645" stroke="url(#rim)" stroke-width="2"/>
+    <text x="65" y="905" font-size="33">Defender</text>
+    <rect x="498" y="866" width="144" height="60" rx="10" fill="url(#rim)"/>
+    <text x="570" y="913" text-anchor="middle" font-size="50" font-weight="bold" fill="#16111a">0/1</text>
+  </g>
+</svg>

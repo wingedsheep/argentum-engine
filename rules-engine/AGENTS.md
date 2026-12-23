@@ -9,7 +9,6 @@ specific cards.
 ```bash
 just test-rules                                    # All rules-engine tests
 just test-class CreatureStatsTest                  # Specific test class
-./gradlew :rules-engine:test --tests "MyTest"      # Gradle equivalent
 ```
 
 ## Where to look

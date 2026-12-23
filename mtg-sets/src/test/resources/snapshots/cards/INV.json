@@ -10233,56 +10233,6 @@
     ]
 }
 
-// Quirion Elves
-{
-    "name": "Quirion Elves",
-    "manaCost": "{1}{G}",
-    "typeLine": "Creature — Elf Druid",
-    "oracleText": "As this creature enters, choose a color.\n{T}: Add {G}.\n{T}: Add one mana of the chosen color.",
-    "creatureStats": {
-        "power": 1,
-        "toughness": 1
-    },
-    "script": {
-        "activatedAbilities": [
-            {
-                "id": "Quirion Elves:1",
-                "cost": "CostTap",
-                "effect": {
-                    "type": "AddMana",
-                    "color": "GREEN"
-                },
-                "timing": "ManaAbility",
-                "isManaAbility": true
-            },
-            {
-                "id": "Quirion Elves:2",
-                "cost": "CostTap",
-                "effect": {
-                    "type": "AddManaOfChoice",
-                    "colorSet": "ManaColorSet.SourceChosenColor"
-                },
-                "timing": "ManaAbility",
-                "isManaAbility": true
-            }
-        ],
-        "replacementEffects": [
-            {
-                "type": "EntersWithChoice",
-                "choiceType": "COLOR"
-            }
-        ]
-    },
-    "metadata": {
-        "collectorNumber": "203",
-        "artist": "Douglas Shuler",
-        "imageUri": "https://cards.scryfall.io/normal/front/c/6/c660a748-82a9-4d6a-8023-56aeafe1bdce.jpg?1562934752"
-    },
-    "colorIdentityOverride": [
-        "GREEN"
-    ]
-}
-
 // Quirion Sentinel
 {
     "name": "Quirion Sentinel",

@@ -24,7 +24,7 @@ val ViashinoWarrior = card("Viashino Warrior") {
         rarity = Rarity.COMMON
         collectorNumber = "200"
         artist = "Roger Raupp"
-        flavorText = "\"When traveling the Great Desert avoid wearing the scales of lizards, for the Viashino rule the sands and look poorly on the skinning of their cousins.\"\n—Zhalfirin Guide to the Desert"
+        flavorText = "\"When traveling the Great Desert avoid wearing the scales of lizards, for the Viashino rule the sands and look poorly on the skinning of their cousins.\"\n—*Zhalfirin Guide to the Desert*"
         imageUri = "https://cards.scryfall.io/normal/front/4/9/4947cbf9-69dc-44e3-a22e-a6129f331f3c.jpg"
     }
 }

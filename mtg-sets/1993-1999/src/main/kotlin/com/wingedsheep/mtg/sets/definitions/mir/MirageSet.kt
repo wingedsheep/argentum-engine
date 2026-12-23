@@ -2,6 +2,8 @@ package com.wingedsheep.mtg.sets.definitions.mir
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.limited.BoosterStrategy
+import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -24,7 +26,9 @@ object MirageSet : MtgSet {
     override val displayName = "Mirage"
     override val releaseDate = "1996-10-08"
     override val block = "Mirage"
-    override val incomplete = true
+
+    // The original packs have no mythic or basic land slot (mtg.wtf/pack/mir).
+    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)
@@ -38,12 +42,15 @@ object MirageSet : MtgSet {
         CardDiscovery.findPrintingsIn(CARDS_PACKAGE)
     }
 
-    /**
-     * Mirage predates token *cards* — Scryfall has no `tmir` set to sync from — so its
-     * token art is self-hosted under `web-client/public/images/tokens/` and declared here, the
-     * same route Invasion, Apocalypse and Odyssey take.
-     */
+    // Mirage predates printed tokens. Match later printings where available and supply
+    // local images for tokens without a corresponding printing.
     override val tokenArt: List<TokenPrinting> = listOf(
+        TokenPrinting(
+            name = "Cat",
+            imageUri = "https://cards.scryfall.io/normal/front/7/e/7ebd7482-0f67-4afa-ba82-bf12e7e07b30.jpg?1783906758",
+        ),
+        TokenPrinting(name = "Goblin Scout", imageUri = "/images/tokens/mir-goblin-scout.svg"),
+        TokenPrinting(name = "Insect", imageUri = "/images/tokens/mir-insect.svg"),
         TokenPrinting(
             name = "Pegasus",
             imageUri = "/images/tokens/mir-pegasus.jpeg",
@@ -51,6 +58,26 @@ object MirageSet : MtgSet {
             toughness = 1,
             colors = setOf(Color.WHITE),
         ),
+        TokenPrinting(
+            name = "Spirit",
+            imageUri = "https://cards.scryfall.io/normal/front/0/6/06a96ac2-94a4-4b1c-a3c5-add1a3112cb2.jpg?1789737345",
+        ),
+        TokenPrinting(name = "Tombspawn", imageUri = "/images/tokens/mir-tombspawn.svg"),
+        TokenPrinting(
+            name = "Wall",
+            imageUri = "/images/tokens/mir-wall.svg",
+            power = 0,
+            toughness = 2,
+            colors = emptySet(),
+        ),
+        TokenPrinting(
+            name = "Wall",
+            imageUri = "https://cards.scryfall.io/normal/front/3/5/353aaec9-79fb-4b83-b4f4-8c7dc2a6b1c1.jpg?1783935621",
+            power = 5,
+            toughness = 5,
+            colors = setOf(Color.BLUE),
+        ),
+        TokenPrinting(name = "Wood", imageUri = "/images/tokens/mir-wood.svg"),
     )
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.mir.cards"
