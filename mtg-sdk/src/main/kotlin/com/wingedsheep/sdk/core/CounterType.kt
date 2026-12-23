@@ -1024,6 +1024,12 @@ value class CounterType(val name: String) {
         /** Corrosion compares the number of rust counters with each artifact's mana value. */
         val RUST = CounterType("RUST")
 
+        /** Ice Age counters for Fylgja, Dread Wight, Chromatic Armor and Musician. */
+        val HEALING = CounterType("HEALING")
+        val PARALYZATION = CounterType("PARALYZATION")
+        val SLEIGHT = CounterType("SLEIGHT")
+        val MUSIC = CounterType("MUSIC")
+
         /** Homelands counters spent by Trade Caravan, Coral Reef, Orcish Mine and Serrated Arrows. */
         val CURRENCY = CounterType("CURRENCY")
         val POLYP = CounterType("POLYP")
@@ -1284,6 +1290,10 @@ value class CounterType(val name: String) {
             PREY,
             DEATH,
             RUST,
+            HEALING,
+            PARALYZATION,
+            SLEIGHT,
+            MUSIC,
             CURRENCY,
             POLYP,
             ORE,

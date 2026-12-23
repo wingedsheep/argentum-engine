@@ -111,6 +111,7 @@ internal class ManaAbilityActivationGate(
         }
 
         private fun changesManaAbilityCosts(ability: StaticAbility): Boolean = when (ability) {
+            is com.wingedsheep.sdk.scripting.SacrificePerManaSymbol -> true
             is IncreaseActivatedAbilityCost -> taxesManaAbilities(ability)
             is ReduceActivatedAbilityCost -> !ability.excludeManaAbilities
             else -> false

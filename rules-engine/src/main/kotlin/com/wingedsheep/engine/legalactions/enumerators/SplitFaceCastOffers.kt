@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
@@ -53,7 +54,7 @@ internal object SplitFaceCastOffers {
         if (!context.castTimingAllows(cardId, faceDef)) return
 
         // The half's own additional costs: an unpayable one makes the half uncastable.
-        val faceCosts = face.script.additionalCosts
+        val faceCosts = face.script.additionalCosts + ManaSymbolCosts.spell(state, faceDef.manaCost)
         val (costsPayable, costInfo) = if (faceCosts.isEmpty()) true to null
             else additionalCostPresentation(SpellCostEnumeration(context, cardId), faceCosts)
         if (!costsPayable) return

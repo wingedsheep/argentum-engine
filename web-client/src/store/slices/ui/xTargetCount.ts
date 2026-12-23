@@ -10,6 +10,9 @@ import type { LegalActionTargetInfo } from '@/types/messages'
 /** The X the pending cast or activation announced, or null before (or without) one. */
 export function announcedX(action: GameAction | null | undefined): number | null {
   if (action == null) return null
+  if (action.type === 'CastSpell' && action.additionalCostPayment?.payXLifeAmount != null) {
+    return action.additionalCostPayment.payXLifeAmount
+  }
   if (action.type === 'CastSpell' || action.type === 'ActivateAbility' || action.type === 'TurnFaceUp') {
     return typeof action.xValue === 'number' ? action.xValue : null
   }

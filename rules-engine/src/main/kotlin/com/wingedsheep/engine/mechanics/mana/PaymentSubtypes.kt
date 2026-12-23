@@ -28,6 +28,7 @@ internal fun spellPaymentContextFor(
     cardComponent: CardComponent,
     isKicked: Boolean = false,
     isFromExile: Boolean = false,
+    spellCard: com.wingedsheep.engine.state.ObjectRef? = null,
     isFromHand: Boolean = true,
     isFromGraveyard: Boolean = false,
     // Any player's graveyard, the caster's own included ("from a graveyard").
@@ -52,6 +53,7 @@ internal fun spellPaymentContextFor(
     colors = colors,
     subtypes = paymentSubtypesOf(cardComponent),
     isFromExile = isFromExile,
+    spellCard = spellCard,
     isFromHand = isFromHand,
     isFromGraveyard = isFromGraveyard,
     isFromAnyGraveyard = isFromAnyGraveyard,

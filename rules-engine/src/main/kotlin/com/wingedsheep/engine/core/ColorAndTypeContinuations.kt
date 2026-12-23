@@ -72,7 +72,10 @@ data class AnyColorTapBonus(
     val controllerId: EntityId,
     val amount: Int,
     /** The bonus's full size at tap time, so a multi-unit prompt can say which unit it is asking for. */
-    val total: Int = amount
+    val total: Int = amount,
+    /** With a fixed color the controller chooses whether to add the mana instead of its color. */
+    val fixedColor: com.wingedsheep.sdk.core.Color? = null,
+    val restriction: com.wingedsheep.sdk.scripting.effects.ManaRestriction? = null
 )
 
 /**

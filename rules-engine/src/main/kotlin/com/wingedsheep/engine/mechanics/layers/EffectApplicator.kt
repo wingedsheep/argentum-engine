@@ -597,7 +597,9 @@ internal class EffectApplicator(
                         val context = EffectContext(
                             sourceId = effect.sourceId,
                             controllerId = controllerId,
-                            affectedEntityId = entityId
+                            affectedEntityId = entityId,
+                            defendingPlayerId = com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
+                                .defendingPlayerOfAttacker(state, entityId)
                         )
                         val intermediateProjected = buildIntermediateProjectedState(state, projectedValues)
                         val powerMod = dynamicAmountEvaluator.evaluate(state, mod.powerBonus, context, intermediateProjected)

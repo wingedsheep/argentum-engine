@@ -238,6 +238,39 @@ class ProjectedState(
 ) {
     private val projectedValues: ProjectedValuesMap = ProjectedValuesMap.of(projectedValues)
 
+    /** Additional nonmana costs read at announcement (CR 601.2f, 602.2b). */
+    internal val symbolTaxes by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        buildList<com.wingedsheep.sdk.scripting.SacrificePerManaSymbol> {
+            for (id in baseState.getBattlefield()) {
+                for (ability in getStaticAbilities(id)) {
+                    if (ability is com.wingedsheep.sdk.scripting.SacrificePerManaSymbol) add(ability)
+                }
+            }
+        }
+    }
+
+    /** The board's `CantAttackUnlessPermanentCost` statics, gathered on first use by `AttackPermanentCosts`. */
+    internal var attackPermanentCosts:
+        List<com.wingedsheep.engine.mechanics.combat.CombatStaticScan.Entry<com.wingedsheep.sdk.scripting.CantAttackUnlessPermanentCost>>? = null
+
+    private var damageColorMask: Set<String>? = null
+
+    /** Only damage prevention, protection and damage replacement see this view of the colors.
+     * Triggers inspecting the source, targeting, etc. continue to use its actual colors. */
+    internal fun damageColors(colors: Set<String>): Set<String> {
+        if (colors.isEmpty()) return colors
+        val mask = damageColorMask ?: buildSet {
+            for (holder in baseState.getBattlefield()) {
+                for (ability in getStaticAbilities(holder)) {
+                    if (ability is com.wingedsheep.sdk.scripting.ColorlessDamageSources) {
+                        ability.colors.mapTo(this) { it.name }
+                    }
+                }
+            }
+        }.also { damageColorMask = it }
+        return if (mask.isNotEmpty() && colors.any { it in mask }) emptySet() else colors
+    }
+
     /** This projection as that of [state], for which [ProjectionReuse] has found it still holds. */
     internal fun carriedTo(state: GameState): ProjectedState =
         ProjectedState(state, projectedValues, readsOnlyPermanents = true).also {

@@ -416,6 +416,7 @@ interface ObjectFilterBuilder<out Self> {
 
     /** Must have the snow supertype — "snow land", "snow permanent" (CR 205.4g). */
     fun snow() = withCardPredicate(CardPredicate.IsSnow)
+    fun nonsnow() = withCardPredicate(CardPredicate.Not(CardPredicate.IsSnow))
 
     /** Must not be a basic land ("nonbasic land", e.g. Rocket Volley, Shivan Harvest). */
     fun nonbasic() = withCardPredicate(CardPredicate.Not(CardPredicate.IsBasicLand))

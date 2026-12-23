@@ -62,9 +62,11 @@ data class DrawCardsEffect(
 @SerialName("LookAtTargetHand")
 @Serializable
 data class LookAtTargetHandEffect(
-    val target: EffectTarget = EffectTarget.PlayerRef(Player.TargetPlayer)
+    val target: EffectTarget = EffectTarget.PlayerRef(Player.TargetPlayer),
+    val randomCount: Int? = null
 ) : Effect {
-    override val description: String = "Look at ${target.description}'s hand"
+    override val description: String = if (randomCount == null) "Look at ${target.description}'s hand"
+        else "Look at $randomCount random card(s) in ${target.description}'s hand"
 }
 
 /**

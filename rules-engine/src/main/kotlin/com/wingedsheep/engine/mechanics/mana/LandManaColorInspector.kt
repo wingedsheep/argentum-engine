@@ -66,10 +66,25 @@ object LandManaColorInspector {
     }
 
     /**
-     * The colors a single land could produce via any of its mana abilities.
-     * Returns the empty set for non-lands.
+     * The colors a single land could produce via any of its mana abilities, after any replacement of
+     * the mana that land makes (CR 106.7). Returns the empty set for non-lands.
      */
     fun colorsLandCouldProduce(
+        state: GameState,
+        projected: ProjectedState,
+        entityId: EntityId,
+        cardRegistry: CardRegistry,
+        predicateEvaluator: PredicateEvaluator,
+        visiting: Set<EntityId> = emptySet(),
+    ): Set<Color> {
+        val colors = unreplacedColors(state, projected, entityId, cardRegistry, predicateEvaluator, visiting)
+        val rules = LandManaReplacement.rulesFor(state, entityId, cardRegistry, predicateEvaluator)
+        if (rules.isEmpty()) return colors
+        val colorless = unreplacedColorless(state, projected, entityId, cardRegistry, predicateEvaluator, visiting)
+        return LandManaReplacement.producible(if (colorless) colors + null else colors, rules).filterNotNull().toSet()
+    }
+
+    private fun unreplacedColors(
         state: GameState,
         projected: ProjectedState,
         entityId: EntityId,
@@ -100,6 +115,21 @@ object LandManaColorInspector {
      * False for non-lands.
      */
     fun landCouldProduceColorless(
+        state: GameState,
+        projected: ProjectedState,
+        entityId: EntityId,
+        cardRegistry: CardRegistry,
+        predicateEvaluator: PredicateEvaluator,
+        visiting: Set<EntityId> = emptySet(),
+    ): Boolean {
+        val colorless = unreplacedColorless(state, projected, entityId, cardRegistry, predicateEvaluator, visiting)
+        val rules = LandManaReplacement.rulesFor(state, entityId, cardRegistry, predicateEvaluator)
+        if (rules.isEmpty()) return colorless
+        val colors = unreplacedColors(state, projected, entityId, cardRegistry, predicateEvaluator, visiting)
+        return null in LandManaReplacement.producible(if (colorless) colors + null else colors, rules)
+    }
+
+    private fun unreplacedColorless(
         state: GameState,
         projected: ProjectedState,
         entityId: EntityId,

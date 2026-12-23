@@ -264,7 +264,7 @@ data class AnyPlayerMayPayContinuation(
     val cost: PayCost?,
     val consequence: Effect? = null,
     val consequenceIfNonePaid: Effect? = null,
-    /** The free choice's yes/no question (null [cost]); unused for a payment. */
+    /** The yes/no question of a free choice (null [cost]) or a life payment that words its own. */
     val prompt: String? = null,
     /** Pipeline collection the consequence reads the paying player from (`PipelineTarget`). */
     val storePayerAs: String? = null,

@@ -378,8 +378,17 @@ data class AdditionalManaOnSourceTap(
     val color: Color? = null,
     val amount: DynamicAmount = DynamicAmount.Fixed(1),
     val rider: Effect? = null,
-    val whenProducing: TappedForManaType = TappedForManaType.ANY
+    val whenProducing: TappedForManaType = TappedForManaType.ANY,
+    /** "That player **may** add …": they add all of [amount] or none. Needs a fixed [color]. */
+    val optional: Boolean = false,
+    /** What the added mana may be spent on (Snowfall: only cumulative upkeep costs). Needs [optional]. */
+    val restriction: com.wingedsheep.sdk.scripting.effects.ManaRestriction? = null
 ) : StaticAbility {
+    init {
+        require(!optional || color != null) { "An optional mana bonus needs a fixed color" }
+        require(restriction == null || optional) { "Only an optional mana bonus carries a spending restriction" }
+    }
+
     override val description: String = buildString {
         append("Whenever a ")
         append(sourceFilter.description)
@@ -394,6 +403,10 @@ data class AdditionalManaOnSourceTap(
         )
         append(", ")
         when {
+            optional && color != null -> {
+                append("that player may add an additional ${amount.description} {${color.symbol}}.")
+                restriction?.let { append(" ${it.description}.") }
+            }
             color == null && whenProducing == TappedForManaType.COLORLESS ->
                 append("add an additional {C}.")
             color == null && whenProducing == TappedForManaType.CHOSEN_COLOR ->
@@ -2163,6 +2176,26 @@ data class UntapFilteredDuringOtherUntapSteps(
 @Serializable
 data object UntapSelfDuringOtherUntapSteps : ProjectedStaticAbility {
     override val description: String = "Untap this permanent during each other player's untap step"
+}
+
+/** An extra sacrifice for each matching symbol in a spell's mana cost or an activation cost. */
+@Serializable
+@SerialName("SacrificePerManaSymbol")
+data class SacrificePerManaSymbol(val color: Color, val filter: GameObjectFilter) : ProjectedStaticAbility {
+    override val description: String =
+        "Spells and activated abilities cost an additional sacrifice of a ${filter.description} " +
+            "for each {${color.symbol}} in their mana or activation cost"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility =
+        copy(color = replacer.replaceColor(color), filter = filter.applyTextReplacement(replacer))
+}
+
+/** Replaces this permanent's normal untap with removing all counters of one kind (CR 614). */
+@SerialName("ReplaceUntapWithCounterRemoval")
+@Serializable
+data class ReplaceUntapWithCounterRemoval(val counterType: CounterType) : ProjectedStaticAbility {
+    override val description: String =
+        "If this permanent would untap during its controller's untap step, remove all ${counterType.printed} counters from it instead"
 }
 
 /**

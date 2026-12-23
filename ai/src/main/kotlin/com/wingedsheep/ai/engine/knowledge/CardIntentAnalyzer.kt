@@ -1791,6 +1791,14 @@ object CardIntentAnalyzer {
         ownPile: Boolean = false,
         pileCast: Set<IntentTag> = emptySet(),
     ): Set<IntentTag> = buildSet {
+        // Untapping the source in exchange for untapping an opposing permanent (Soldevi Golem)
+        // makes our otherwise locked creature available for combat again.
+        val exchange = if (root is GatedEffect && root.gate is Gate.MayDecide && root.otherwise == null) root.then else root
+        if (exchange is CompositeEffect && exchange.effects.size == 2 &&
+            exchange.effects.all { it is TapUntapEffect && !it.tap } &&
+            exchange.effects.any { it is TapUntapEffect && it.target == EffectTarget.Self } &&
+            exchange.effects.any { it is TapUntapEffect && hitsAnotherPermanent(it.target) }
+        ) add(IntentTag.COMBAT_ENHANCEMENT)
         addAll(digTags(root, turnAhead))
         addAll(pileFillTags(root, pileCast))
         addAll(pileReleaseTags(root, pileCast))
@@ -2653,9 +2661,12 @@ object CardIntentAnalyzer {
         val targeted = setOf(Player.TargetPlayer, Player.TargetOpponent)
         val gathers = leaves.filterIsInstance<GatherCardsEffect>().filter {
             val top = it.source as? CardSource.TopOfLibrary
-            top != null && top.player in targeted && !top.isMill && !top.isScry && !top.isSurveil
+            top != null && (top.player in targeted || top.player is Player.BoundVariable ||
+                top.player is Player.ContextPlayer) && !top.isMill && !top.isScry && !top.isSurveil
         }
-        if (gathers.isEmpty()) return false
+        // The random split leaves a second collection. We still decide the order of
+        // the cards returned to the top (Orcish Librarian), even with no player slot.
+        if (gathers.isEmpty()) return ordersRandomRemainder(leaves)
         return gathers.all { gather ->
             val player = (gather.source as CardSource.TopOfLibrary).player
             val moves = leaves.filterIsInstance<MoveCollectionEffect>().filter { it.from == gather.storeAs }
@@ -2664,6 +2675,19 @@ object CardIntentAnalyzer {
                 to != null && to.zone == Zone.LIBRARY && to.player == player && to.placement == ZonePlacement.Top &&
                     (move.order == CardOrder.ControllerChooses || move.order == CardOrder.OwnerChooses)
             } && leaves.none { it is SelectFromCollectionEffect && it.from == gather.storeAs }
+        }
+    }
+
+    private fun ordersRandomRemainder(leaves: List<Effect>): Boolean {
+        val top = leaves.filterIsInstance<GatherCardsEffect>().singleOrNull() ?: return false
+        if ((top.source as? CardSource.TopOfLibrary)?.player != Player.You) return false
+        val split = leaves.filterIsInstance<SelectFromCollectionEffect>().singleOrNull() ?: return false
+        if (split.from != top.storeAs || split.selection !is SelectionMode.Random) return false
+        return leaves.filterIsInstance<MoveCollectionEffect>().any { move ->
+            val destination = move.destination as? CardDestination.ToZone
+            move.from == split.storeRemainder && destination?.zone == Zone.LIBRARY &&
+                destination.placement == ZonePlacement.Top && destination.player == Player.You &&
+                move.order in setOf(CardOrder.ControllerChooses, CardOrder.OwnerChooses)
         }
     }
 
@@ -3815,6 +3839,26 @@ object CardIntentAnalyzer {
         else -> leafTagsOf(effect)
     }
 
+    /** Upkeep choices that unlock attackers and payments to avert a forced attack. */
+    private fun paymentChoiceIntent(effect: GatedEffect): IntentTag? {
+        if (effect.gate !is Gate.MayPay) return null
+        val paid = EffectWalker.leaves(effect.then)
+        if (paid.any { it is TapUntapEffect && !it.tap && it.target == EffectTarget.EnchantedCreature }) {
+            // Its controller buying it back each upkeep is the way out of a lock (Paralyze), not a boost.
+            return if (effect.decisionMaker == EffectTarget.PlayerRef(Player.TriggeringPlayer)) IntentTag.UNTAP_LOCK
+            else IntentTag.COMBAT_ENHANCEMENT
+        }
+        if (effect.decisionMaker != EffectTarget.PlayerRef(Player.ActivePlayer)) return null
+        val unpaid = effect.otherwise
+        if (unpaid != null && EffectWalker.leaves(unpaid).any { it is MarkMustAttackEffect }) {
+            return IntentTag.FORCED_ATTACK
+        }
+        val paidUntap = paid.filterIsInstance<ForEachEffect>().any { each ->
+            EffectWalker.leaves(each.body).any { it is TapUntapEffect && !it.tap && it.target == EffectTarget.IterationEntity }
+        }
+        return if (paidUntap) IntentTag.UNTAP_LOCK else null
+    }
+
     private fun leafTagsOf(effect: Effect): Set<IntentTag> = when (effect) {
         // "If a source you control would deal damage this turn, it deals double that damage
         // instead" (Insult): a one-sided multiplier for the turn — the same payoff a DoubleDamage
@@ -4192,7 +4236,7 @@ object CardIntentAnalyzer {
         is AmassEffect -> setOf(IntentTag.TOKEN_MAKER)
 
         is AddManaEffect, is AddColorlessManaEffect, is AddDynamicManaEffect,
-        is AddManaOfChoiceEffect, is PlayAdditionalLandsEffect -> setOf(IntentTag.RAMP)
+        is AddManaOfChoiceEffect, is AddNotedManaEffect, is PlayAdditionalLandsEffect -> setOf(IntentTag.RAMP)
         // "You have no maximum hand size for the rest of the game" (Praetor's Counsel, Tamiyo the
         // Moon Sage's −8 emblem), "…until your next turn" (Enter the Infinite): the static's one-shot form.
         is RemoveMaximumHandSizeEffect ->
@@ -4224,6 +4268,11 @@ object CardIntentAnalyzer {
         is GrantNextSpellRiderEffect -> nextSpellRiderTags(effect.rider)
 
         is RegenerateEffect, is HealDamageEffect -> setOf(IntentTag.PROTECTION)
+        // Shutting off regeneration lets lethal combat damage stick. It does not kill on its own.
+        is CantBeRegeneratedEffect -> setOf(IntentTag.COMBAT_ENHANCEMENT)
+        is AddCardTypeEffect -> if (effect.cardType == "SNOW") setOf(IntentTag.RECOLOR) else emptySet()
+        // The stored payment is delayed mana, even if the separate tap ability restricts spending.
+        is NoteManaSpentEffect -> setOf(IntentTag.RAMP)
         // "You gain protection from everything until your next turn" (The One Ring, Teferi's
         // Protection): the player-side shield, read as [GrantHexproofToController]'s static form is.
         is com.wingedsheep.sdk.scripting.effects.GrantPlayerProtectionEffect ->
@@ -4253,7 +4302,8 @@ object CardIntentAnalyzer {
         // payoff, as [SkipUntapEffect] reads it; which side it lands on is the polarity check's. On
         // the source or its host ("it doesn't untap", Stitcher's Graft's attacker) it is a price.
         is GrantKeywordEffect ->
-            if (effect.keyword == AbilityFlag.CANT_PHASE_OUT.name) setOf(IntentTag.PROTECTION)
+            if (effect.keyword == Keyword.CUMULATIVE_UPKEEP.name) setOf(IntentTag.UPKEEP_TAX)
+            else if (effect.keyword == AbilityFlag.CANT_PHASE_OUT.name) setOf(IntentTag.PROTECTION)
             else if (effect.keyword in LOCKED_TAPPED_FLAGS &&
                 (effect.target is EffectTarget.BoundVariable || effect.target is EffectTarget.ContextTarget ||
                     // "Whenever this blocks a creature, that creature doesn't untap…" (Wall of Frost,
@@ -4288,7 +4338,10 @@ object CardIntentAnalyzer {
         is GrantStaticAbilityEffect -> {
             val ability = effect.ability
             val grant = (ability as? ConditionalStaticAbility)?.ability ?: ability
-            if (ability is ReplaceLandManaColor) setOf(IntentTag.MANA_DENIAL, IntentTag.SYMMETRIC_RULE)
+            if (grant is com.wingedsheep.sdk.scripting.RemoveCardType && grant.cardType == "SNOW") setOf(IntentTag.RECOLOR)
+            else if (grant is com.wingedsheep.sdk.scripting.CreaturesDamagedBySourceAreDoomed && grant.cantBeRegenerated)
+                setOf(IntentTag.COMBAT_ENHANCEMENT)
+            else if (ability is ReplaceLandManaColor) setOf(IntentTag.MANA_DENIAL, IntentTag.SYMMETRIC_RULE)
             else if (grant is GrantKeyword && grant.keyword in LOCKED_TAPPED_FLAGS &&
                 hitsAnotherPermanent(effect.target)
             ) setOf(IntentTag.TAPPER)
@@ -4344,7 +4397,7 @@ object CardIntentAnalyzer {
         // "Target creature must be blocked this turn if able" / "all creatures able to block it do
         // so" (Magitek Scythe, Lure effects): the attacker picks its fight, or drags every blocker
         // off the rest of the team. Read for our attacker; nobody lures their opponent's creature.
-        is MustBeBlockedEffect -> setOf(IntentTag.COMBAT_ENHANCEMENT)
+        is SwapBlockingAssignmentsEffect, is MustBeBlockedEffect -> setOf(IntentTag.COMBAT_ENHANCEMENT)
         // "Creatures your opponents control block this turn if able" (Brutal Hordechief): the lure
         // turned on a whole side — their creatures thrown into blocks they would not choose.
         is MustBlockGroupEffect ->
@@ -4666,6 +4719,13 @@ object CardIntentAnalyzer {
         // permanent grant — one until end of turn still waits on its event, so the HoldPolicy card-flow
         // windows must not see it as the payoff — and only a helpful one, which is ours to hold.
         is GrantTriggeredAbilityEffect -> buildSet {
+            // An added upkeep payment to keep a creature alive puts its controller under a tax.
+            if (EffectWalker.leaves(effect.ability.effect).filterIsInstance<GatedEffect>().any { gate ->
+                    gate.gate is Gate.MayPay && gate.otherwise?.let { unpaid ->
+                        isSelfSacrifice(unpaid) || (unpaid is MoveToZoneEffect && unpaid.target == EffectTarget.Self &&
+                            unpaid.destination == Zone.GRAVEYARD)
+                    } == true
+                }) add(IntentTag.UPKEEP_TAX)
             if (returnsItselfWhenItLeaves(effect.ability)) add(IntentTag.PROTECTION)
             val ability = effect.ability
             val granted = analyzeEffect(ability.effect, ability.allTargetRequirements).tags
@@ -4713,8 +4773,10 @@ object CardIntentAnalyzer {
         // branches do — which, with one branch empty, is nothing.
         is GatedEffect -> {
             val otherwise = effect.otherwise
+            val payment = paymentChoiceIntent(effect)
+            if (payment != null) setOf(payment)
             // An opponent paying to avoid damage makes this reach conditional.
-            if (effect.gate is Gate.MayPay && otherwise is DealDamageEffect &&
+            else if (effect.gate is Gate.MayPay && otherwise is DealDamageEffect &&
                 otherwise.target == effect.decisionMaker && effect.decisionMaker == EffectTarget.PlayerRef(Player.ChosenOpponent)
             ) setOf(IntentTag.DAMAGE_TO_PLAYERS)
             else if (effect.decisionMaker == null || otherwise == null) emptySet()
@@ -5104,6 +5166,8 @@ object CardIntentAnalyzer {
      * self-grown flash creature [IntentTag.PUMP] would make [AmbushWindow] stop holding it.
      */
     private fun counterTags(type: CounterType, target: EffectTarget): Set<IntentTag> {
+        if (type == CounterType.WIND && target == EffectTarget.TriggeringEntity) return setOf(IntentTag.UNTAP_LOCK)
+        if (type == CounterType.MUSIC && hitsAnotherPermanent(target)) return setOf(IntentTag.UPKEEP_TAX)
         // "Target player gets a poison counter" (Hand of the Praetors), "its controller gets a
         // poison counter" (Relic Putrescence's tap trigger): ten of them lose the game, so each one
         // is the same clock on an opponent as face damage. One on its own controller is a price.
@@ -5737,6 +5801,11 @@ object CardIntentAnalyzer {
     internal fun staticTags(static: StaticAbility): Set<IntentTag> = tagsOf(static)
 
     private fun tagsOf(static: StaticAbility): Set<IntentTag> = when (static) {
+        // Only damage checks see these altered source colors. The rule applies on both sides.
+        is com.wingedsheep.sdk.scripting.ColorlessDamageSources -> setOf(IntentTag.SYMMETRIC_RULE)
+        is com.wingedsheep.sdk.scripting.SacrificePerManaSymbol ->
+            setOf(IntentTag.SPELL_TAX, IntentTag.SYMMETRIC_RULE)
+        is ReplaceLandManaColor -> setOf(IntentTag.MANA_DENIAL, IntentTag.SYMMETRIC_RULE)
         is ConditionalStaticAbility -> tagsOf(static.ability)
         // "You can't lose the game and your opponents can't win the game" (Platinum Angel, Gideon of
         // the Trials' emblem): a shield over its controller rather than any permanent — the game

@@ -463,7 +463,7 @@ data class ExertAsItAttacks(
  * The declaration is illegal up front when the controller doesn't control enough matching
  * permanents to pay (a cost you can't pay can't be paid), and otherwise the declare-attackers step
  * pauses for the choice of which to pay with, in the same window the generic-mana [AttackTax]
- * pauses to be paid. The attacking creature itself is never eligible.
+ * pauses to be paid. The attacking creature itself is never eligible, except under an [attackers] tax.
  *
  * Unlike [CantAttackOrBlockUnlessPay] this has no blocking half: the printed lines are attack-only,
  * and a blocking sibling would need its own pause in the blocker step.
@@ -474,8 +474,17 @@ data class CantAttackUnlessPermanentCost(
     val filter: GameObjectFilter,
     val count: Int = 1,
     val action: AttackPermanentCostAction = AttackPermanentCostAction.SACRIFICE,
+    /**
+     * Null: only this creature owes the cost. Otherwise every attacking creature matching this filter does,
+     * whoever controls it — "Green creatures can't attack unless their controller sacrifices a land for each
+     * green creature they control that's attacking" (Flooded Woodlands). An attacker may then pay with itself.
+     */
+    val attackers: GameObjectFilter? = null,
 ) : StaticAbility {
-    override val description: String = when (action) {
+    override val description: String = if (attackers != null) {
+        "${attackers.description} can't attack unless their controller sacrifices " +
+            "$count ${filter.description} for each such attacker"
+    } else when (action) {
         AttackPermanentCostAction.SACRIFICE ->
             "can't attack unless you sacrifice $count ${filter.description}"
         AttackPermanentCostAction.RETURN_TO_HAND ->
@@ -484,7 +493,8 @@ data class CantAttackUnlessPermanentCost(
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newAttackers = attackers?.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newAttackers !== attackers) copy(filter = newFilter, attackers = newAttackers) else this
     }
 }
 
@@ -553,9 +563,11 @@ data class CantAttackUnless(
 @Serializable
 data class CantAttackUnlessCoAttacker(
     val coAttackerFilter: com.wingedsheep.sdk.scripting.GameObjectFilter,
-    val filter: GroupFilter = GroupFilter.source()
+    val filter: GroupFilter = GroupFilter.source(),
+    val minimum: Int = 1
 ) : StaticAbility {
-    override val description: String = "can't attack unless ${coAttackerFilter.description} also attacks"
+    override val description: String = if (minimum == 1) "can't attack unless ${coAttackerFilter.description} also attacks"
+        else "can't attack unless at least $minimum other creatures also attack"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         return if (newFilter !== filter) copy(filter = newFilter) else this
@@ -634,9 +646,11 @@ data class CantBlockUnless(
 @Serializable
 data class CantBlockUnlessCoBlocker(
     val coBlockerFilter: com.wingedsheep.sdk.scripting.GameObjectFilter,
-    val filter: GroupFilter = GroupFilter.source()
+    val filter: GroupFilter = GroupFilter.source(),
+    val minimum: Int = 1
 ) : StaticAbility {
-    override val description: String = "can't block unless ${coBlockerFilter.description} also blocks"
+    override val description: String = if (minimum == 1) "can't block unless ${coBlockerFilter.description} also blocks"
+        else "can't block unless at least $minimum other creatures also block"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         return if (newFilter !== filter) copy(filter = newFilter) else this
@@ -737,11 +751,21 @@ data class CantAttackOrBlockUnlessPay(
      * evaluation source.
      */
     val appliesToBlocking: Boolean = true,
+    val appliesToAttacking: Boolean = true,
+    /** Only charge for blocking if at least one assigned attacker matches (Hipparion). */
+    val blockedAttackers: GameObjectFilter? = null,
 ) : StaticAbility {
     override val description: String = buildString {
-        append("can't attack")
-        if (appliesToBlocking) append(" or block")
+        append("can't ")
+        if (appliesToAttacking) append("attack")
+        if (appliesToAttacking && appliesToBlocking) append(" or ")
+        if (appliesToBlocking) append("block")
+        blockedAttackers?.let { append(" ${it.description}") }
         append(" unless you pay {${amount.description}}")
+    }
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val filter = blockedAttackers?.applyTextReplacement(replacer)
+        return if (filter === blockedAttackers) this else copy(blockedAttackers = filter)
     }
 }
 

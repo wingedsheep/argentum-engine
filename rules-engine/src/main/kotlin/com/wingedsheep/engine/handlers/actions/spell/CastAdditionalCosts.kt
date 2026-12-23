@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.actions.spell
 
+import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.engine.mechanics.BeamMeUp
@@ -79,7 +80,10 @@ class CastAdditionalCosts(
         val faceDefinition = action.faceIndex?.let { cardDef?.cardFaces?.getOrNull(it) }
             ?.let { face -> cardDef?.let { costCalculator.faceCharacteristics(it, face) } }
         val costDefinition = faceDefinition ?: cardDef
-        if (costDefinition != null) addAll(additionalCostsForModes(costDefinition, action))
+        if (costDefinition != null) {
+            addAll(additionalCostsForModes(costDefinition, action))
+            if (!action.castFaceDown) addAll(ManaSymbolCosts.spell(state, costDefinition.manaCost))
+        }
         val slotDefinition = if (action.alternativeCostType == AlternativeCostType.ESCAPE) costDefinition else cardDef
         declaredSlotCost(state, action, slotDefinition)?.let { add(it) }
         if (action.useAlternativeCost && cardDef != null) {

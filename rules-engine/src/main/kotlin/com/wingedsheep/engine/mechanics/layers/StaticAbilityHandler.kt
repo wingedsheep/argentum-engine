@@ -184,6 +184,8 @@ import com.wingedsheep.sdk.scripting.SuppressWardForGroup
 import com.wingedsheep.sdk.scripting.UntapDuringOtherUntapSteps
 import com.wingedsheep.sdk.scripting.UntapFilteredDuringOtherUntapSteps
 import com.wingedsheep.sdk.scripting.UntapLimitPerStep
+import com.wingedsheep.sdk.scripting.SacrificePerManaSymbol
+import com.wingedsheep.sdk.scripting.ReplaceUntapWithCounterRemoval
 import com.wingedsheep.sdk.scripting.UntapSelfDuringOtherUntapSteps
 import com.wingedsheep.sdk.scripting.conditions.Exists
 import com.wingedsheep.sdk.scripting.conditions.IsYourTurn
@@ -829,6 +831,7 @@ class StaticAbilityHandler(
             is ModifySpellCost -> if (ability.optionalLifePayment != null) ContinuousEffectData(
                 modification = Modification.GrantStaticAbility(ability), affectsFilter = AffectsFilter.Self,
             ) else null
+            is com.wingedsheep.sdk.scripting.ColorlessDamageSources,
             is com.wingedsheep.sdk.scripting.Enlist -> ContinuousEffectData(
                 modification = Modification.GrantStaticAbility(ability),
                 affectsFilter = AffectsFilter.Self,
@@ -850,6 +853,8 @@ class StaticAbilityHandler(
             // and a ConditionalStaticAbility gate is honored by projection itself.
             // Read by the untap step (BeginningPhaseManager) from each permanent's projected statics,
             // so a printed one and one granted by GrantStaticAbility (Urban Burgeoning) both count.
+            is SacrificePerManaSymbol,
+            is ReplaceUntapWithCounterRemoval,
             is UntapSelfDuringOtherUntapSteps -> ContinuousEffectData(
                 modification = Modification.GrantStaticAbility(ability),
                 affectsFilter = AffectsFilter.Self,

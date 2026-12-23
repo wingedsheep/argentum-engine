@@ -15,6 +15,7 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.scripting.effects.AddManaOfChoiceEffect
 import com.wingedsheep.sdk.scripting.effects.ManaRestriction
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -141,7 +142,11 @@ class AddManaOfChoiceExecutor(
         val amount = amountEvaluator.evaluate(state, effect.amount, context.copy(chosenColor = color))
         if (amount <= 0) return EffectResult.success(state)
 
-        val produced = effect.outputColor ?: color
+        val produced: Color? = when (val output = effect.output) {
+            null -> color
+            is ManaSymbol.Colored -> output.color
+            else -> null
+        }
         // When riders are attached but no restriction is specified, store the mana as
         // restricted entries under [ManaRestriction.AnySpend] so riders are preserved
         // through the pool while the mana itself remains spendable on anything.
@@ -153,7 +158,7 @@ class AddManaOfChoiceExecutor(
             val updated = if (effectiveRestriction != null) {
                 pool.addRestricted(produced, amount, effectiveRestriction, effect.riders)
             } else {
-                pool.add(produced, amount)
+                if (produced == null) pool.addColorless(amount) else pool.add(produced, amount)
             }
             container.with(updated)
         }
@@ -174,7 +179,7 @@ class AddManaOfChoiceExecutor(
             black = if (produced == Color.BLACK) amount else 0,
             red = if (produced == Color.RED) amount else 0,
             green = if (produced == Color.GREEN) amount else 0,
-            colorless = 0,
+            colorless = if (produced == null) amount else 0,
         )
         return EffectResult.success(newState, listOf(event))
     }

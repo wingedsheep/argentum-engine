@@ -91,6 +91,27 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Ice Age follows the five allied gold uncommons" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("ice"))
+
+        synergies.setName shouldBe "Ice Age"
+        synergies.archetypes.map { it.name } shouldContainExactly listOf(
+            "Kjeldoran Skies",
+            "Removal and Evasion",
+            "Direct Damage",
+            "Big Creatures",
+            "Bands and Reinforcements",
+        )
+        synergies.archetypes.map { it.colors.toSet() } shouldContainExactly listOf(
+            setOf(Color.WHITE, Color.BLUE),
+            setOf(Color.BLUE, Color.BLACK),
+            setOf(Color.BLACK, Color.RED),
+            setOf(Color.RED, Color.GREEN),
+            setOf(Color.GREEN, Color.WHITE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Rise of the Eldrazi models seven colour-pair plans from its mechanics, none tribal" {
         val synergies = requireNotNull(SetArchetypes.getForSet("roe"))
 

@@ -14,9 +14,15 @@ class ManaExecutors(
     /** Providers: both are built from the whole engine graph, this module's registry included. */
     private val legalActionEnumerator: () -> com.wingedsheep.engine.legalactions.LegalActionEnumerator,
     private val activateAbilityHandler: () -> com.wingedsheep.engine.handlers.actions.ability.ActivateAbilityHandler,
+    private val executeEffect: (
+        com.wingedsheep.engine.state.GameState, com.wingedsheep.sdk.scripting.effects.Effect,
+        com.wingedsheep.engine.handlers.EffectContext,
+    ) -> com.wingedsheep.engine.core.EffectResult,
 ) : ExecutorModule {
     override fun executors(): List<EffectExecutor<*>> = listOf(
         AddManaExecutor(amountEvaluator),
+        NoteManaSpentExecutor(),
+        AddNotedManaExecutor(amountEvaluator, executeEffect),
         AddColorlessManaExecutor(amountEvaluator),
         AddManaOfChoiceExecutor(cardRegistry, amountEvaluator),
         AddDynamicManaExecutor(amountEvaluator = amountEvaluator),

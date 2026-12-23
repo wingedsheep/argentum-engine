@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.enumerators
 
+import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.mechanics.cost.spell.AnyNumberForCostReductionCostKind
 import com.wingedsheep.engine.legalactions.surfacedRequirements
@@ -285,7 +286,7 @@ class CastSpellEnumerator(
 
             // Check additional cost payability — each cost kind contributes its candidates to one
             // combined offer and says whether it can be paid.
-            val additionalCosts = cardDef.script.additionalCosts
+            val additionalCosts = cardDef.script.additionalCosts + ManaSymbolCosts.spell(state, cardDef.manaCost)
             val offer = SpellCostOffer()
             val costEnv = SpellCostEnumeration(context, cardId)
             if (!SpellCosts.enumerateAll(costEnv, additionalCosts, offer)) continue
@@ -2202,8 +2203,11 @@ class CastSpellEnumerator(
         actions: List<LegalAction>
     ): List<LegalAction> = actions.map { la ->
         val cs = la.action as? CastSpell
-        val maxX = la.maxAffordableX
-        if (cs == null || !la.hasXCost || !la.requiresDamageDistribution || maxX == null || cs.xValue != null) {
+        // The cost of a division can also be life (Fire Covenant). Its own picker announces
+        // X before targeting and reads these totals in exactly the same way as a mana-paid X.
+        val maxX = if (la.hasXCost) la.maxAffordableX else
+            la.additionalCostInfo?.takeIf { it.costType == "PayXLife" }?.payXLifeMaxX
+        if (cs == null || !la.requiresDamageDistribution || maxX == null || cs.xValue != null) {
             return@map la
         }
         val cardDef = context.state.getEntity(cs.cardId)?.get<CardComponent>()?.name
@@ -3826,7 +3830,7 @@ class CastSpellEnumerator(
         val cachedSources = context.availableManaSources
         // The face's own additional costs, enumerated like the primary cast's: an unpayable one
         // makes the face uncastable, a payable one publishes its picker on the offer.
-        val faceCosts = face.script.additionalCosts
+        val faceCosts = face.script.additionalCosts + ManaSymbolCosts.spell(state, faceDef.manaCost)
         val costOffer = SpellCostOffer()
         val costsPayable = SpellCosts.enumerateAll(SpellCostEnumeration(context, cardId), faceCosts, costOffer)
         // The face's own "costs {N} less for each … this way" discount (Awaken the Blood Avatar),

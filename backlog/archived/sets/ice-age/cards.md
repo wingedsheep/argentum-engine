@@ -1,0 +1,409 @@
+# Ice Age (ICE) - Card Checklist
+
+**Set Size:** 372 cards
+**Release Date:** June 3, 1995
+**Implemented:** 372 / 372
+
+| Section    | Total | Done |
+|------------|-------|------|
+| White      | 56    | 56   |
+| Blue       | 56    | 56   |
+| Black      | 56    | 56   |
+| Red        | 56    | 56   |
+| Green      | 56    | 56   |
+| Multicolor | 25    | 25   |
+| Artifact   | 45    | 45   |
+| Land       | 23    | 23   |
+
+> Verify status anytime with `scripts/card-status --set ICE` (and `--list`). That command's count is authoritative — keep this file's `Implemented:` line in sync (`just fix-backlog`) as boxes are checked. The set's mechanics are catalogued in [`mechanics.md`](mechanics.md).
+
+---
+
+### White
+- [x] Adarkar Unicorn
+- [x] Arctic Foxes
+- [x] Arenson's Aura
+- [x] Armor of Faith
+- [x] Battle Cry
+- [x] Black Scarab
+- [x] Blessed Wine
+- [x] Blinking Spirit
+- [x] Blue Scarab
+- [x] Call to Arms
+- [x] Caribou Range
+- [x] Circle of Protection: Black
+- [x] Circle of Protection: Blue
+- [x] Circle of Protection: Green
+- [x] Circle of Protection: Red
+- [x] Circle of Protection: White
+- [x] Cold Snap
+- [x] Cooperation
+- [x] Death Ward
+- [x] Disenchant
+- [x] Drought
+- [x] Elvish Healer
+- [x] Enduring Renewal
+- [x] Energy Storm
+- [x] Formation
+- [x] Fylgja
+- [x] General Jarkeld
+- [x] Green Scarab
+- [x] Hallowed Ground
+- [x] Heal
+- [x] Hipparion
+- [x] Justice
+- [x] Kelsinko Ranger
+- [x] Kjeldoran Elite Guard
+- [x] Kjeldoran Guard
+- [x] Kjeldoran Knight
+- [x] Kjeldoran Phalanx
+- [x] Kjeldoran Royal Guard
+- [x] Kjeldoran Skycaptain
+- [x] Kjeldoran Skyknight
+- [x] Kjeldoran Warrior
+- [x] Lightning Blow
+- [x] Lost Order of Jarkeld
+- [x] Mercenaries
+- [x] Order of the Sacred Torch
+- [x] Order of the White Shield
+- [x] Prismatic Ward
+- [x] Rally
+- [x] Red Scarab
+- [x] Sacred Boon
+- [x] Seraph
+- [x] Shield Bearer
+- [x] Snow Hound
+- [x] Swords to Plowshares
+- [x] Warning
+- [x] White Scarab
+
+### Blue
+- [x] Arnjlot's Ascent
+- [x] Balduvian Conjurer
+- [x] Balduvian Shaman
+- [x] Binding Grasp
+- [x] Brainstorm
+- [x] Breath of Dreams
+- [x] Clairvoyance
+- [x] Counterspell
+- [x] Deflection
+- [x] Dreams of the Dead
+- [x] Enervate
+- [x] Errant Minion
+- [x] Essence Flare
+- [x] Force Void
+- [x] Glacial Wall
+- [x] Hydroblast
+- [x] Iceberg
+- [x] Icy Prison
+- [x] Illusionary Forces
+- [x] Illusionary Presence
+- [x] Illusionary Terrain
+- [x] Illusionary Wall
+- [x] Illusions of Grandeur
+- [x] Infuse
+- [x] Krovikan Sorcerer
+- [x] Magus of the Unseen
+- [x] Mesmeric Trance
+- [x] Mistfolk
+- [x] Musician
+- [x] Mystic Might
+- [x] Mystic Remora
+- [x] Phantasmal Mount
+- [x] Polar Kraken
+- [x] Portent
+- [x] Power Sink
+- [x] Ray of Command
+- [x] Ray of Erasure
+- [x] Reality Twist
+- [x] Sea Spirit
+- [x] Shyft
+- [x] Sibilant Spirit
+- [x] Silver Erne
+- [x] Sleight of Mind
+- [x] Snow Devil
+- [x] Snowfall
+- [x] Soldevi Machinist
+- [x] Soul Barrier
+- [x] Thunder Wall
+- [x] Updraft
+- [x] Wind Spirit
+- [x] Winter's Chill
+- [x] Word of Undoing
+- [x] Wrath of Marit Lage
+- [x] Zur's Weirding
+- [x] Zuran Enchanter
+- [x] Zuran Spellcaster
+
+### Black
+- [x] Abyssal Specter
+- [x] Ashen Ghoul
+- [x] Brine Shaman
+- [x] Burnt Offering
+- [x] Cloak of Confusion
+- [x] Dance of the Dead
+- [x] Dark Banishing
+- [x] Dark Ritual
+- [x] Demonic Consultation
+- [x] Dread Wight
+- [x] Drift of the Dead
+- [x] Fear
+- [x] Flow of Maggots
+- [x] Foul Familiar
+- [x] Gangrenous Zombies
+- [x] Gaze of Pain
+- [x] Gravebind
+- [x] Hecatomb
+- [x] Hoar Shade
+- [x] Howl from Beyond
+- [x] Hyalopterous Lemure
+- [x] Icequake
+- [x] Infernal Darkness
+- [x] Infernal Denizen
+- [x] Kjeldoran Dead
+- [x] Knight of Stromgald
+- [x] Krovikan Elementalist
+- [x] Krovikan Fetish
+- [x] Krovikan Vampire
+- [x] Legions of Lim-Dûl
+- [x] Leshrac's Rite
+- [x] Leshrac's Sigil
+- [x] Lim-Dûl's Cohort
+- [x] Lim-Dûl's Hex
+- [x] Mind Ravel
+- [x] Mind Warp
+- [x] Mind Whip
+- [x] Minion of Leshrac
+- [x] Minion of Tevesh Szat
+- [x] Mole Worms
+- [x] Moor Fiend
+- [x] Necropotence
+- [x] Norritt
+- [x] Oath of Lim-Dûl
+- [x] Pestilence Rats
+- [x] Pox
+- [x] Seizures
+- [x] Songs of the Damned
+- [x] Soul Burn
+- [x] Soul Kiss
+- [x] Spoils of Evil
+- [x] Spoils of War
+- [x] Stench of Evil
+- [x] Stromgald Cabal
+- [x] Touch of Death
+- [x] Withering Wisps
+
+### Red
+- [x] Aggression
+- [x] Anarchy
+- [x] Avalanche
+- [x] Balduvian Barbarians
+- [x] Balduvian Hydra
+- [x] Barbarian Guides
+- [x] Battle Frenzy
+- [x] Bone Shaman
+- [x] Brand of Ill Omen
+- [x] Chaos Lord
+- [x] Chaos Moon
+- [x] Conquer
+- [x] Curse of Marit Lage
+- [x] Dwarven Armory
+- [x] Errantry
+- [x] Flame Spirit
+- [x] Flare
+- [x] Game of Chaos
+- [x] Glacial Crevasses
+- [x] Goblin Mutant
+- [x] Goblin Sappers
+- [x] Goblin Ski Patrol
+- [x] Goblin Snowman
+- [x] Grizzled Wolverine
+- [x] Imposing Visage
+- [x] Incinerate
+- [x] Jokulhaups
+- [x] Karplusan Giant
+- [x] Karplusan Yeti
+- [x] Lava Burst
+- [x] Melee
+- [x] Melting
+- [x] Meteor Shower
+- [x] Mountain Goat
+- [x] Mudslide
+- [x] Márton Stromgald
+- [x] Orcish Cannoneers
+- [x] Orcish Conscripts
+- [x] Orcish Farmer
+- [x] Orcish Healer
+- [x] Orcish Librarian
+- [x] Orcish Lumberjack
+- [x] Orcish Squatters
+- [x] Panic
+- [x] Pyroblast
+- [x] Pyroclasm
+- [x] Sabretooth Tiger
+- [x] Shatter
+- [x] Stone Rain
+- [x] Stone Spirit
+- [x] Stonehands
+- [x] Tor Giant
+- [x] Total War
+- [x] Vertigo
+- [x] Wall of Lava
+- [x] Word of Blasting
+
+### Green
+- [x] Aurochs
+- [x] Balduvian Bears
+- [x] Blizzard
+- [x] Brown Ouphe
+- [x] Chub Toad
+- [x] Dire Wolves
+- [x] Earthlore
+- [x] Elder Druid
+- [x] Essence Filter
+- [x] Fanatical Fever
+- [x] Folk of the Pines
+- [x] Forbidden Lore
+- [x] Forgotten Lore
+- [x] Foxfire
+- [x] Freyalise Supplicant
+- [x] Freyalise's Charm
+- [x] Freyalise's Winds
+- [x] Fyndhorn Brownie
+- [x] Fyndhorn Elder
+- [x] Fyndhorn Elves
+- [x] Fyndhorn Pollen
+- [x] Giant Growth
+- [x] Gorilla Pack
+- [x] Hot Springs
+- [x] Hurricane
+- [x] Johtull Wurm
+- [x] Juniper Order Druid
+- [x] Lhurgoyf
+- [x] Lure
+- [x] Maddening Wind
+- [x] Nature's Lore
+- [x] Pale Bears
+- [x] Pygmy Allosaurus
+- [x] Pyknite
+- [x] Regeneration
+- [x] Rime Dryad
+- [x] Ritual of Subdual
+- [x] Scaled Wurm
+- [x] Shambling Strider
+- [x] Snowblind
+- [x] Stampede
+- [x] Stunted Growth
+- [x] Tarpan
+- [x] Thermokarst
+- [x] Thoughtleech
+- [x] Tinder Wall
+- [x] Touch of Vitae
+- [x] Trailblazer
+- [x] Venomous Breath
+- [x] Wall of Pine Needles
+- [x] Whiteout
+- [x] Wiitigo
+- [x] Wild Growth
+- [x] Woolly Mammoths
+- [x] Woolly Spider
+- [x] Yavimaya Gnats
+
+### Multicolor
+- [x] Altar of Bone
+- [x] Centaur Archer
+- [x] Chromatic Armor
+- [x] Diabolic Vision
+- [x] Earthlink
+- [x] Elemental Augury
+- [x] Essence Vortex
+- [x] Fiery Justice
+- [x] Fire Covenant
+- [x] Flooded Woodlands
+- [x] Fumarole
+- [x] Ghostly Flame
+- [x] Giant Trap Door Spider
+- [x] Glaciers
+- [x] Hymn of Rebirth
+- [x] Kjeldoran Frostbeast
+- [x] Merieke Ri Berit
+- [x] Monsoon
+- [x] Mountain Titan
+- [x] Reclamation
+- [x] Skeleton Ship
+- [x] Spectral Shield
+- [x] Storm Spirit
+- [x] Stormbind
+- [x] Wings of Aesthir
+
+### Artifact
+- [x] Adarkar Sentinel
+- [x] Aegis of the Meek
+- [-] Amulet of Quoz  (not planned: ante)
+- [x] Arcum's Sleigh
+- [x] Arcum's Weathervane
+- [x] Arcum's Whistle
+- [x] Barbed Sextant
+- [x] Baton of Morale
+- [x] Celestial Sword
+- [x] Crown of the Ages
+- [x] Despotic Scepter
+- [x] Elkin Bottle
+- [x] Fyndhorn Bow
+- [x] Goblin Lyre
+- [x] Hematite Talisman
+- [x] Ice Cauldron
+- [x] Icy Manipulator
+- [x] Infinite Hourglass
+- [x] Jester's Cap
+- [x] Jester's Mask
+- [x] Jeweled Amulet
+- [x] Lapis Lazuli Talisman
+- [x] Malachite Talisman
+- [x] Nacre Talisman
+- [x] Naked Singularity
+- [x] Onyx Talisman
+- [x] Pentagram of the Ages
+- [x] Pit Trap
+- [x] Runed Arch
+- [x] Shield of the Ages
+- [x] Skull Catapult
+- [x] Snow Fortress
+- [x] Soldevi Golem
+- [x] Soldevi Simulacrum
+- [x] Staff of the Ages
+- [x] Sunstone
+- [x] Time Bomb
+- [x] Urza's Bauble
+- [x] Vexing Arcanix
+- [x] Vibrating Sphere
+- [x] Walking Wall
+- [x] Wall of Shields
+- [x] War Chariot
+- [x] Whalebone Glider
+- [x] Zuran Orb
+
+### Land
+- [x] Adarkar Wastes
+- [x] Brushland
+- [x] Forest
+- [x] Glacial Chasm
+- [x] Halls of Mist
+- [x] Ice Floe
+- [x] Island
+- [x] Karplusan Forest
+- [x] Land Cap
+- [x] Lava Tubes
+- [x] Mountain
+- [x] Plains
+- [x] River Delta
+- [x] Snow-Covered Forest
+- [x] Snow-Covered Island
+- [x] Snow-Covered Mountain
+- [x] Snow-Covered Plains
+- [x] Snow-Covered Swamp
+- [x] Sulfurous Springs
+- [x] Swamp
+- [x] Timberline Ridge
+- [x] Underground River
+- [x] Veldt

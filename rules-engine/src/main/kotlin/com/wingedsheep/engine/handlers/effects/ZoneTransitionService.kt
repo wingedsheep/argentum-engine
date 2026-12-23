@@ -1286,6 +1286,7 @@ class ZoneTransitionService(
             battlefieldEntryTimestamp = container.get<BattlefieldEntryTimestampComponent>()?.timestamp,
             manaValue = com.wingedsheep.engine.state.components.stack.permanentManaValue(state, entityId),
             timesMutated = com.wingedsheep.engine.state.components.stack.timesMutatedOf(state, entityId).takeIf { it > 0 },
+            damagedCreatureIds = com.wingedsheep.engine.state.components.stack.creaturesDamagedBy(state, entityId),
             power = lastKnownPower,
             toughness = lastKnownToughness,
             basePower = state.projectedState.getBasePower(entityId),

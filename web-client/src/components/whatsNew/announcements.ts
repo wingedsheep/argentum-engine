@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-ice',
+    date: '2026-12-23',
+    kind: 'set',
+    setCode: 'ICE',
+    title: 'Ice Age is complete',
+    body:
+      "Draft fifteen-card packs with Incinerate, Brainstorm and Swords to Plowshares. Build a Kjeldoran band or race the rising cost of Illusionary Forces.",
+    tryIf: 'combat tricks, cumulative upkeep and high-stakes combat',
+  },
+  {
     id: 'set-hml',
     date: '2026-12-23',
     kind: 'set',

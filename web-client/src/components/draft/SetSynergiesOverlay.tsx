@@ -639,6 +639,42 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  ICE: {
+    setCode: 'ICE',
+    setName: 'Ice Age',
+    archetypes: [
+      {
+        name: 'Kjeldoran Skies',
+        colors: ['W', 'U'],
+        keyCard: 'Wings of Aesthir',
+        description: 'Hold the ground with Shield Bearer and Glacial Wall. Give your largest attacker flying with Wings of Aesthir.',
+      },
+      {
+        name: 'Removal and Evasion',
+        colors: ['U', 'B'],
+        keyCard: 'Essence Vortex',
+        description: 'Attack with Abyssal Specter while Dark Banishing and Essence Vortex clear blockers.',
+      },
+      {
+        name: 'Direct Damage',
+        colors: ['B', 'R'],
+        keyCard: 'Fire Covenant',
+        description: 'Trade life for a clear battlefield with Fire Covenant. Finish the game with Soul Burn or Lava Burst.',
+      },
+      {
+        name: 'Big Creatures',
+        colors: ['R', 'G'],
+        keyCard: 'Giant Trap Door Spider',
+        description: 'Use Fyndhorn Elves to get ahead on mana. Keep Giant Trap Door Spider ready to catch an attacker while your Wurms attack.',
+      },
+      {
+        name: 'Bands and Reinforcements',
+        colors: ['G', 'W'],
+        keyCard: 'Hymn of Rebirth',
+        description: 'Block in groups with Kjeldoran Warrior and Woolly Spider. Return the best creature from either graveyard with Hymn of Rebirth.',
+      },
+    ],
+  },
   FUT: {
     setCode: 'FUT',
     setName: 'Future Sight',

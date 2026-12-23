@@ -70,7 +70,9 @@ data class DealDamageEffect(
      * "each player dealt damage this way" (Chandra, Roaring Flame's −7: each such player gets an
      * emblem). A recipient whose damage was wholly prevented is not in it.
      */
-    val storeDamagedAs: String? = null
+    val storeDamagedAs: String? = null,
+    /** Only for damage this instruction deals to a creature. Other recipients remain unrestricted. */
+    val creatureDamageCantBePreventedOrRedirected: Boolean = false
 ) : Effect {
     /** Convenience constructor for fixed amounts */
     constructor(amount: Int, target: EffectTarget, cantBePrevented: Boolean = false, damageSource: EffectTarget? = null)

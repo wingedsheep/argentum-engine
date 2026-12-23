@@ -124,7 +124,7 @@ Families:
 - `ActivationRestriction.ControlledSinceYourMostRecentTurn` — Restrict activation to when the source has been under the activating player's control continuously since the beginning of their most recent turn — i.e. the "summoning sickness" condition (CR 302.6)…
 - `ActivationRestriction.DuringPhase(phase: Phase)` — Restrict activation to during a specific phase.
 - `ActivationRestriction.DuringStep(step: Step)` — Restrict activation to during a specific step.
-- `ActivationRestriction.MaxPerTurn(count: Int)` — Restrict activation to at most count times per turn.
+- `ActivationRestriction.MaxPerTurn(count: Int, dynamicCount: DynamicAmount?)` — Restrict activation to at most count times per turn.
 - `ActivationRestriction.Once` — Restrict activation to only once ever (for the lifetime of the permanent).
 - `ActivationRestriction.OncePerTurn` — Restrict activation to once per turn.
 - `ActivationRestriction.OnlyDuringYourTurn` — Restrict activation to only during your turn.
@@ -376,7 +376,7 @@ Families:
 - `CastChoiceMade(slot: ChoiceSlot)` — Condition: a value was locked in for slot when the source was cast / as it entered.
 - `CollectionContainsMatch(collection: String, filter: GameObjectFilter)` — Condition: "if a card in the named collection matches filter" Checks whether any entity in a stored pipeline collection matches the given filter.
 - `CollectionSharesCardType(collection: String, all: Boolean)` — Condition: "if two cards in the named collection share a card type" (or, with all, every card).
-- `ColorIsMostCommon(color: Color)` — Condition: "As long as color is the most common color among all permanents, or is tied for most common".
+- `ColorIsMostCommon(color: Color?, player: Player, filter: GameObjectFilter, includeTies: Boolean)` — Condition: "As long as color is the most common color among all permanents, or is tied for most common".
 - `Compare(left: DynamicAmount, operator: ComparisonOperator, right: DynamicAmount)` — Generic numeric comparison condition.
 - `ControlledCreatureDiedThisTurnCondition` — Intervening-if condition (Rule 603.4): "if a creature died under your control this turn".
 - `ControllerTurnsTakenAtMost(threshold: Int)` — Condition: "it's threshold or less of the controller's turn of the game".
@@ -631,7 +631,7 @@ Families:
 - `Duration.NextUse(sourceDescription: String)` — Effect is consumed the first time it is used, or ends at end of turn if not consumed: the first time its replacement effect is applied, or — on a granted `MayCastFromGraveyard` — the first graveyar…
 - `Duration.Permanent` — Effect is permanent (static abilities, auras while attached).
 - `Duration.UntilAffectedOwnersNextTurn` — Effect lasts until the beginning of the affected card's **owner's** next turn — "until that player's next turn" where "that player" is the player whose hand the card went to (Firestorm Phoenix).
-- `Duration.UntilAfterAffectedControllersNextUntap(count: Int)` — Effect lasts through the affected entity's controller's next count untap steps, then expires.
+- `Duration.UntilAfterAffectedControllersNextUntap(count: Int, beforeUntap: Boolean)` — Effect lasts through the affected entity's controller's next count untap steps, then expires.
 - `Duration.UntilCondition(conditionDescription: String)` — Effect lasts until a condition is met.
 - `Duration.UntilNextEndStep` — Effect lasts until the beginning of the next end step (the *next* one — never the end step it was created in).
 - `Duration.UntilPhase(phase: String)` — Effect lasts until a specific phase.
@@ -746,7 +746,8 @@ Families:
 - `AddDynamicManaEffect(amountSource: DynamicAmount, allowedColors: Set<Color>, restriction: ManaRestriction?, expiry: ManaExpiry, differentColors: Boolean)` — Add dynamic mana effect where the amount is determined at resolution time.
 - `AddMainPhaseEffect(after: ExtraPhaseAnchor)` — Insert a single additional (postcombat) main phase into the current turn.
 - `AddManaEffect(color: Color, amount: DynamicAmount, restriction: ManaRestriction?, expiry: ManaExpiry, riders: Set<ManaSpellRider>)` — Add mana effect.
-- `AddManaOfChoiceEffect(colorSet: ManaColorSet, amount: DynamicAmount, restriction: ManaRestriction?, riders: Set<ManaSpellRider>, recipient: EffectTarget, colorChosenByRecipient: Boolean, outputColor: Color?)` — Add mana of a color the player chooses from a ManaColorSet resolved at resolution time.
+- `AddManaOfChoiceEffect(colorSet: ManaColorSet, amount: DynamicAmount, restriction: ManaRestriction?, riders: Set<ManaSpellRider>, recipient: EffectTarget, colorChosenByRecipient: Boolean, output: ManaSymbol?)` — Add mana of a color the player chooses from a ManaColorSet resolved at resolution time.
+- `AddNotedManaEffect(onlyToCastLinkedCard: Boolean, justOne: Boolean)` — Add the mana NoteManaSpentEffect last noted on this permanent.
 - `AddOneManaOfEachColorAmongEffect(filter: GameObjectFilter, restriction: ManaRestriction?, colorSource: ManaColorSource)` — Add one mana of each color found among a set of game objects.
 - `AddSubtypeEffect(subtype: String, target: EffectTarget, duration: Duration, fromChosenValueKey: String?)` — Add a subtype to a target permanent (any type — creature, land, etc.).
 - `AllowLoyaltyActivationsThisTurnEffect(target: EffectTarget, times: Int)` — "You may activate loyalty abilities of target times times this turn rather than only once" — a one-shot, per-planeswalker relaxation of the once-per-turn loyalty rule (CR 606.3) for the rest of the…
@@ -848,7 +849,7 @@ Families:
 - `CreateTokenEffect(count: DynamicAmount, power: Int, toughness: Int, colors: Set<Color>, creatureTypes: Set<String>, keywords: Set<Keyword>, name: String?, imageUri: String?, controller: EffectTarget?, dynamicPower: DynamicAmount?, dynamicToughness: DynamicAmount?, tapped: Boolean, attacking: Boolean, legendary: Boolean, artifactToken: Boolean, enchantmentToken: Boolean, staticAbilities: List<StaticAbility>, triggeredAbilities: List<TriggeredAbility>, activatedAbilities: List<ActivatedAbility>, exileAtStep: Step?, sacrificeAtStep: Step?, initialCounters: Map<CounterType, Int>, colorsFromChoice: ChoiceSlot?, creatureTypesFromChoice: ChoiceSlot?, stampCreator: Boolean, numericKeywords: List<KeywordAbility.Numeric>, attackDefender: EnteringAttackDefender, attackedPlayer: EffectTarget?, triggeredAbilitiesOf: List<String>, devour: EntersWithDevour?, templateSource: TokenTemplateSource)` — Create token effect.
 - `DamageCantBePreventedThisTurnEffect` — Turn-scoped "Damage can't be prevented this turn" (CR 615.6 — a prevention effect can't apply to damage that can't be prevented).
 - `DamageToTargetCantBePreventedThisTurnEffect(target: EffectTarget)` — "Damage that would be dealt to target this turn can't be prevented or dealt instead to another permanent or player." — the *per-recipient* form of DamageCantBePreventedThisTurnEffect (Whippoorwill).
-- `DealDamageEffect(amount: DynamicAmount, target: EffectTarget, cantBePrevented: Boolean, damageSource: EffectTarget?, excessToController: Boolean, excessDamageVariable: String?, damageDealtVariable: String?, storeDamagedAs: String?)` — Deal damage to a target.
+- `DealDamageEffect(amount: DynamicAmount, target: EffectTarget, cantBePrevented: Boolean, damageSource: EffectTarget?, excessToController: Boolean, excessDamageVariable: String?, damageDealtVariable: String?, storeDamagedAs: String?, creatureDamageCantBePreventedOrRedirected: Boolean)` — Deal damage to a target.
 - `DealDamagePerEntityInZoneEffect(entityIds: List<EntityId>, collectionName: String?, zone: Zone, damagePerEntity: Int, target: EffectTarget, damageSource: EffectTarget?)` — Deal damage to a target for each entity from a tracked collection that is still in a given zone.
 - `DestroyAllEquipmentOnTargetEffect(target: EffectTarget)` — Destroy all Equipment attached to the target permanent.
 - `DiscoverEffect(amount: DynamicAmount, storeDiscoveredAs: String?, thenEffect: Effect?)` — Discover N (CR 701.57).
@@ -974,7 +975,7 @@ Families:
 - `GrantStaticAbilityEffect(ability: StaticAbility, target: EffectTarget, duration: Duration, gainsAbility: Boolean)` — Grant a static ability to a target until end of turn.
 - `GrantSuspendEffect(target: EffectTarget)` — Mark target as suspended (CR 702.62) — the engine attaches the suspended marker component so the card gains the countdown and last-counter cast triggered abilities while in exile (see com.wingedshe…
 - `GrantToEnchantedCreatureTypeGroupEffect(powerModifier: Int, toughnessModifier: Int, keyword: Keyword?, protectionColors: Set<Color>, duration: Duration)` — Grant stats and/or a keyword to the enchanted creature and all other creatures that share a creature type with it.
-- `GrantTriggeredAbilityEffect(ability: TriggeredAbility, target: EffectTarget, duration: Duration)` — Grant a triggered ability to a target until end of turn.
+- `GrantTriggeredAbilityEffect(ability: TriggeredAbility, target: EffectTarget, duration: Duration, onlyIfAbsent: Boolean)` — Grant a triggered ability to a target until end of turn.
 - `HealDamageEffect(target: EffectTarget)` — Remove all damage marked on target permanent, right now — "all damage already dealt to it is healed" / "remove all damage from it".
 - `HijackNextTurnEffect(target: EffectTarget, scope: HijackScope)` — The ability's controller controls the target player during a scoped future window — either that player's next **turn** (HijackScope.NextTurn) or their next **combat phase** (HijackScope.NextCombatP…
 - `IncrementAbilityResolutionCountEffect` — Increments the ability resolution count on the source permanent.
@@ -987,7 +988,7 @@ Families:
 - `LockLifeLossEffect(target: EffectTarget, duration: Duration)` — Lock target player's life loss — they can't lose life for duration (CR 119.8): damage and "lose N life" leave their total unchanged, an exchange or redistribution can't lower it, and a cost that pa…
 - `LockPlayerCountersEffect(target: EffectTarget, duration: Duration)` — Lock target player's counters — "that player can't get counters" for duration (CR 122.1: players can have counters too).
 - `LookAtFaceDownEffect(target: EffectTarget, scope: FaceDownLookScope)` — Look at face-down creature(s).
-- `LookAtTargetHandEffect(target: EffectTarget)` — Look at target player's hand.
+- `LookAtTargetHandEffect(target: EffectTarget, randomCount: Int?)` — Look at target player's hand.
 - `LoseAllCreatureTypesEffect(target: EffectTarget, duration: Duration)` — Remove all creature types from a target creature.
 - `LoseGameEffect(target: EffectTarget, message: String?)` — Target player loses the game.
 - `LoseLifeEffect(amount: DynamicAmount, target: EffectTarget, origin: LifeLossOrigin, storeLostAs: String?)` — Lose life effect.
@@ -1021,6 +1022,7 @@ Families:
 - `MustBlockGroupEffect(filter: GroupFilter, duration: Duration)` — All creatures matching a filter block this turn if able — Brutal Hordechief's "creatures your opponents control block this turn if able".
 - `MutualDamageEffect(target1: EffectTarget, target2: EffectTarget, stat: CreatureStat)` — Each of two creatures deals damage equal to its stat to the other, simultaneously — "Each of those creatures deals damage equal to its toughness to the other" (Grim Contest).
 - `NoteCreatureTypeEffect(storeAs: String, prompt: String?, options: List<String>, secret: Boolean)` — "Note a creature type that hasn't been noted for this <source>." (LTR — Long List of the Ents) Prompts the controller to pick a creature type, with the source's *current* set of already-noted types…
+- `NoteManaSpentEffect(linkedCard: String?)` — Remember this activation's actual payment, optionally associated with a card just exiled.
 - `NoteNumberForSourceEffect(amount: DynamicAmount, slot: ChoiceSlot)` — "Note <a number>" for the source permanent — evaluate amount once and write it **durably on the source permanent** in its cast-choices bag under slot, replacing any prior value; read it back later…
 - `OpenLifeBidEffect(onWin: Effect, participant: Player, openingBid: Int, anyWinner: Boolean)` — The caster opens at openingBid.
 - `OpponentGuessesTopCardKindEffect(onGuessedRight: Effect, onGuessedWrong: Effect, chooser: Chooser, guesser: Chooser)` — "Choose land or nonland.
@@ -1029,7 +1031,7 @@ Families:
 - `PayAnyAmountOfLifeAsEntersEffect(maxAmount: DynamicAmount)` — "Pay any amount of life" up to maxAmount, as a permanent enters — Nameless Race.
 - `PayCountersEffect(counterType: CounterType, player: Player, storeAmountAs: String)` — A player pays any amount of counterType counters they currently have (0..their current total) — CR 107.14's "pay {E}" generalized to a player-chosen amount rather than a fixed one, and to any playe…
 - `PayDynamicLifeEffect(amount: DynamicAmount, payer: Player)` — Pay life equal to a DynamicAmount, evaluated at payment/resolution time (e.g. "pay life equal to its power").
-- `PayDynamicManaCostEffect(amount: DynamicAmount, payer: Player, costPerUnit: ManaCost)` — Non-optional payment of costPerUnit a *dynamically computed* number of times during resolution — the dynamic, payer-parametric twin of PayManaCostEffect.
+- `PayDynamicManaCostEffect(amount: DynamicAmount, payer: Player, costPerUnit: ManaCost, cumulativeUpkeep: Boolean)` — Non-optional payment of costPerUnit a *dynamically computed* number of times during resolution — the dynamic, payer-parametric twin of PayManaCostEffect.
 - `PayExactCountersEffect(counterType: CounterType, amount: DynamicAmount, player: Player)` — Pay an exact number of player counters, evaluated from the resolving effect's context.
 - `PayLifeEffect(amount: Int)` — Pay life cost effect.
 - `PayManaCostEffect(cost: ManaCost, waterbend: Boolean, manaCostOf: EffectTarget?, genericReduction: Int)` — Non-optional mana payment during resolution.
@@ -1122,7 +1124,7 @@ Families:
 - `StormCopyEffect(copyCount: Int, spellEffect: Effect?, spellTargetRequirements: List<TargetRequirement>, spellName: String)` — Create copies of a spell on the stack (Storm mechanic).
 - `SurveilEffect(count: Int)` — "Surveil count" (CR 701.25) as a single compact node — the surveil twin of ScryEffect.
 - `SuspectEffect(target: EffectTarget, duration: Duration)` — Suspect the target (CR 701.60) — the whole mechanic in one effect: the named "suspected" designation, plus the menace and "this creature can't block" it carries for as long as it stays suspected.
-- `SwapBlockingAssignmentsEffect` — Swap what two blocking creatures are blocking — Sorrow's Path's "if each of those creatures could block all creatures that the other is blocking, remove both of them from combat.
+- `SwapBlockingAssignmentsEffect(targets: CombatDeclaration)` — Swap what two blocking creatures are blocking — Sorrow's Path's "if each of those creatures could block all creatures that the other is blocking, remove both of them from combat.
 - `SwitchPowerToughnessEffect(target: EffectTarget, duration: Duration)` — Switch power and toughness after all other stat changes, for the chosen duration.
 - `TakeDesignationEffect(designation: PlayerDesignation, target: EffectTarget)` — "target becomes the monarch" (Conspiracy: Take the Crown, CR 725) / "target takes the initiative" (CR 726) — hand a single-holder PlayerDesignation to a player.
 - `TakeExtraTurnEffect(loseAtEndStep: Boolean, target: EffectTarget, powerUpAbilitiesCantBeActivated: Boolean, damageCantBePrevented: Boolean, skipUntapStep: Boolean)` — Take an extra turn after this one, optionally with a rider that applies **during that turn**.
@@ -1469,6 +1471,7 @@ Families:
 - `ManaRestriction.ColorlessSpellsOrAbilitiesOnly(allowSpells: Boolean, allowAbilities: Boolean, permanentSourcesOnly: Boolean)` — "Spend this mana only to cast colorless spells or activate abilities of colorless sources." The colorless counterpart of CardTypeSpellsOrAbilitiesOnly, with the same three axes: - allowSpells — a s…
 - `ManaRestriction.CostsContainingSymbolOnly(symbol: ManaSymbol)` — "Spend this mana only on costs that contain symbol" — {X} (Rosheen, Roaring Prophet) or {C} (Cultivator Drone's "pay a cost that contains {C}").
 - `ManaRestriction.CreatureSpellsOnly` — "Spend this mana only to cast creature spells."
+- `ManaRestriction.CumulativeUpkeepOnly` — "Spend this mana only to pay cumulative upkeep costs" (Adarkar Unicorn).
 - `ManaRestriction.DisturbCostOnly` — "Spend this mana only to pay a disturb cost." Satisfied only by casting a spell for its disturb alternative cost (CR 702.146a — cast transformed from the graveyard).
 - `ManaRestriction.EquipAbilityActivationOnly` — "Spend this mana only to activate equip abilities." Satisfied only by paying the cost of an **equip** ability (CR 702.6a — "Cost: Attach this permanent to target creature you control.
 - `ManaRestriction.FaceDownSpellsOnly` — "Spend this mana only to cast face-down spells." Satisfied by casting a card face down for its morph (CR 702.37a) or disguise (CR 702.168a) cost — a spell with no name and no characteristics but "2…
@@ -1477,6 +1480,7 @@ Families:
 - `ManaRestriction.KickedSpellsOnly` — "Spend this mana only to cast kicked spells."
 - `ManaRestriction.LegendarySpellsOnly(creatureOnly: Boolean)` — "Spend this mana only to cast legendary spells." Matches spells with the Legendary supertype (Great Hall of the Citadel, Delighted Halfling).
 - `ManaRestriction.OfChosenType(creatureOnly: Boolean)` — "Spend this mana only to cast a creature spell of the chosen type" — the *unbound* form of SubtypeSpellsOrAbilitiesOnly, for a card that chose a creature type as it entered (CR 614.12 "as enters" c…
+- `ManaRestriction.SpecificCard(cardId: EntityId?, generation: Long?)` — The recorded exile visit, so moving out of exile and back does not refresh eligibility.
 - `ManaRestriction.SpellsOfChosenColor(exactColorCount: Int)` — "Spend this mana only to cast spells of the chosen color with exactly exactColorCount colors" — Throne of Eldraine's "Spend this mana only to cast monocolored spells of that color" is `SpellsOfChos…
 - `ManaRestriction.SpellsOnly` — "Spend this mana only to cast spells." Any spell qualifies; ability activations and special actions (turning a permanent face up, unlocking a door) don't.
 - `ManaRestriction.SpellsWithExactColorCount(count: Int, includingColor: Color?)` — "Spend this mana only to cast spells with exactly count colors." Matches a spell whose colors (CR 105.2) number exactly count, read off the spell being cast — a hybrid pip counts both its colors.
@@ -1783,6 +1787,7 @@ Families:
 - `StatePredicate.BecameTappedOnlyOnceThisTurn` — This permanent has **become tapped exactly once so far this turn** — the live, state-side reading of "if it's the first time that creature has become tapped this turn" (Captain America, Living Lege…
 - `StatePredicate.BlockPairedWithEntity(reference: EffectTarget.SingleEntity, direction: BlockDirection, window: BlockHistoryWindow)` — This creature was paired in a block with the creature reference names during window — the current turn, or only the combat in progress — in the given direction; the relational sibling of BlockPaire…
 - `StatePredicate.BlockPairedWithMatchingThisTurn(partner: GameObjectFilter, direction: BlockDirection)` — This creature was paired in a block, in the given direction, with a creature that matched partner at the moment of the pairing, at some point during the current turn.
+- `StatePredicate.BlockedOrWasBlockedSinceLastUpkeep` — Blocked or was blocked since its controller's last upkeep, across turns (Wiitigo).
 - `StatePredicate.BlockedThisCombat` — Was declared as a blocker at least once during the current combat (CR 509.1).
 - `StatePredicate.BlockedThisTurn` — Was declared as a blocker at least once **this turn** (CR 509.1).
 - `StatePredicate.ControlledContinuouslySince(since: ControlMark)` — Controlled by its current controller without interruption from the moment since names — as this same object, so entering, blinking or any control interruption breaks it and regaining control doesn'…
@@ -1890,7 +1895,7 @@ Families:
 - `AdditionalETBOrLTBTriggers(filter: GameObjectFilter, mustBeYouControl: Boolean, directions: Set<BattlefieldDirection>, description: String)` — When a permanent matching filter crosses the battlefield boundary in one of directions, triggered abilities of permanents controlled by this ability's controller that fired from that event trigger…
 - `AdditionalLifeGainTriggers` — If you gaining life causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time (CR 603.2d) — Dr.
 - `AdditionalManaForEntryCounters(spellFilter: GameObjectFilter, counterType: CounterType)` — "As an additional cost to cast spellFilter spells, you may pay any amount of mana.
-- `AdditionalManaOnSourceTap(sourceFilter: GameObjectFilter, color: Color?, amount: DynamicAmount, rider: Effect?, whenProducing: TappedForManaType)` — Whenever a permanent matching sourceFilter is tapped for mana, the tapping player adds amount additional mana to their pool.
+- `AdditionalManaOnSourceTap(sourceFilter: GameObjectFilter, color: Color?, amount: DynamicAmount, rider: Effect?, whenProducing: TappedForManaType, optional: Boolean, restriction: ManaRestriction?)` — Whenever a permanent matching sourceFilter is tapped for mana, the tapping player adds amount additional mana to their pool.
 - `AdditionalManaOnTap(color: Color?, amount: DynamicAmount, anyColor: Boolean)` — Whenever enchanted land is tapped for mana, its controller adds additional mana.
 - `AdditionalSourceTriggers(sourceFilter: GameObjectFilter, excludeSelf: Boolean, alsoSource: Boolean, condition: Condition?, description: String)` — If a triggered ability of a permanent matching sourceFilter you control triggers, it triggers an additional time.
 - `AlternativeCrewCost(counterType: CounterType, filter: GameObjectFilter)` — You may remove a counterType counter from a filter you control rather than pay this Vehicle's crew cost (Heart of Kiran: a loyalty counter from a planeswalker).
@@ -1911,10 +1916,10 @@ Families:
 - `CanOnlyAttackAlone(filter: GroupFilter)` — "This creature can only attack alone" (Master of Cruelties): a declaration that has this creature attacking along with any other creature is illegal (CR 508.1c).
 - `CanOnlyBlockCreaturesWith(blockerFilter: GameObjectFilter, filter: GroupFilter)` — This creature can only block creatures matching a filter.
 - `CantAttack(filter: GroupFilter)` — Prevents the affected permanents from attacking.
-- `CantAttackOrBlockUnlessPay(amount: DynamicAmount, appliesToBlocking: Boolean)` — This permanent can't attack or block unless its controller pays amount generic mana for it (CR 508.1a / 509.1a — the payment is part of the cost of declaring it).
+- `CantAttackOrBlockUnlessPay(amount: DynamicAmount, appliesToBlocking: Boolean, appliesToAttacking: Boolean, blockedAttackers: GameObjectFilter?)` — This permanent can't attack or block unless its controller pays amount generic mana for it (CR 508.1a / 509.1a — the payment is part of the cost of declaring it).
 - `CantAttackUnless(condition: Condition, filter: GroupFilter, coversPlaneswalkers: Boolean)` — The creatures filter covers can't attack unless condition holds, read relative to the defender each attacker is declared against (CR 508.1c): `Player.DefendingPlayer` in the condition is the player…
-- `CantAttackUnlessCoAttacker(coAttackerFilter: GameObjectFilter, filter: GroupFilter)` — This creature can't attack unless another creature being declared as an attacker in the same declaration matches coAttackerFilter.
-- `CantAttackUnlessPermanentCost(filter: GameObjectFilter, count: Int, action: AttackPermanentCostAction)` — This creature can't attack unless its controller pays count permanents matching filter they control, the way action names, as attackers are declared — Leviathan's "this creature can't attack unless…
+- `CantAttackUnlessCoAttacker(coAttackerFilter: GameObjectFilter, filter: GroupFilter, minimum: Int)` — This creature can't attack unless another creature being declared as an attacker in the same declaration matches coAttackerFilter.
+- `CantAttackUnlessPermanentCost(filter: GameObjectFilter, count: Int, action: AttackPermanentCostAction, attackers: GameObjectFilter?)` — This creature can't attack unless its controller pays count permanents matching filter they control, the way action names, as attackers are declared — Leviathan's "this creature can't attack unless…
 - `CantAttackYou(filter: GroupFilter, coversPlaneswalkers: Boolean)` — The affected permanents can't attack **you** — and, with coversPlaneswalkers, planeswalkers you control — but stay free to attack anyone else (CR 508.1c).
 - `CantBeAttackedBy(attackerFilter: GameObjectFilter)` — Creatures matching attackerFilter can't attack the controller of this permanent — the general defender-side attack restriction (CR 508.1c).
 - `CantBeAttackedWhileAttached` — The source permanent can't be chosen as an attack defender while it is attached to another permanent.
@@ -1925,7 +1930,7 @@ Families:
 - `CantBeBlockedByMoreThan(maxBlockers: Int, filter: GroupFilter)` — This creature can't be blocked by more than N creatures.
 - `CantBeBlockedExceptBy(blockerFilter: GameObjectFilter, filter: GroupFilter)` — This creature can't be blocked except by creatures matching the filter.
 - `CantBeBlockedIfCastSpellType(spellFilter: GameObjectFilter, filter: GroupFilter)` — This creature can't be blocked if its controller has cast a spell matching the given filter this turn.
-- `CantBeBlockedIfDefenderControls(permanentFilter: GameObjectFilter, minCount: Int, filter: GroupFilter)` — This creature can't be blocked as long as the **defending player** controls at least minCount permanents matching permanentFilter — the landwalk shape generalized past land types.
+- `CantBeBlockedIfDefenderControls(permanentFilter: GameObjectFilter, minCount: Int, filter: GroupFilter, landwalk: Boolean)` — This creature can't be blocked as long as the **defending player** controls at least minCount permanents matching permanentFilter — the landwalk shape generalized past land types.
 - `CantBeBlockedUnlessAllDefendersBlock(filter: GroupFilter)` — This creature can't be blocked unless **every** creature the defending player controls blocks it (Tromokratis).
 - `CantBeBlockedUnlessDefenderSharesCreatureType(minSharedCount: Int, filter: GroupFilter)` — This creature can't be blocked unless defending player controls N or more creatures that share a creature type.
 - `CantBeBlockedWhilePropertyAtMost(maxValue: Int, properties: Set<EntityNumericProperty>, filter: GroupFilter)` — Creatures matching filter can't be blocked while every stat in properties is at most maxValue — the "small creatures slip through" evasion, in both the scopes it is printed in: - **Tetsuko Umezawa,…
@@ -1937,7 +1942,7 @@ Families:
 - `CantBlock(filter: GroupFilter)` — Prevents the affected permanents from blocking.
 - `CantBlockCreaturesWithGreaterPower(filter: GroupFilter)` — This creature can't block creatures with power greater than this creature's power.
 - `CantBlockUnless(condition: Condition, filter: GroupFilter)` — This creature can't block unless a condition is met.
-- `CantBlockUnlessCoBlocker(coBlockerFilter: GameObjectFilter, filter: GroupFilter)` — This creature can't block unless another creature being declared as a blocker in the same declaration matches coBlockerFilter.
+- `CantBlockUnlessCoBlocker(coBlockerFilter: GameObjectFilter, filter: GroupFilter, minimum: Int)` — This creature can't block unless another creature being declared as a blocker in the same declaration matches coBlockerFilter.
 - `CantCastSpellsSharingColorWithLastCast` — Players can't cast a spell that shares a color with the spell most recently cast this turn.
 - `CantEnterTheBattlefield(filter: GameObjectFilter, fromZones: Set<Zone>?)` — Cards matching filter can't enter the battlefield from fromZones — an entry prohibition (CR 101.2: the "can't" wins over whatever effect directs the move).
 - `CantPhaseIn` — "Permanents can't phase in" — a phase-in prohibition (CR 702.26c: phasing in is the status change back to "phased in"; CR 101.2: the "can't" wins over the rule or effect that would phase it in).
@@ -1946,6 +1951,7 @@ Families:
 - `CascadeMayPutOntoBattlefield(filter: GameObjectFilter, tapped: Boolean)` — "As you cascade, you may put a land card from among the exiled cards onto the battlefield tapped." (Averna, the Chaos Bloom) — a rider on every cascade (CR 702.85b) its controller resolves, read wh…
 - `CastSpellTypesFromTopOfLibrary(filter: GameObjectFilter, maxCastsPerTurn: Int?, additionalCost: AdditionalCost?, castThisWayRider: ManaSpellRider?)` — You may cast spells matching a filter from the top of your library.
 - `ChangeAllColorWordsToChosenColor` — "All instances of color words in the text of spells and permanents are changed to the chosen color word." (Swirl the Mists) A global Layer 3 text-changing effect (CR 613.1c, CR 612).
+- `ColorlessDamageSources(colors: Set<Color>)` — A matching source deals damage as though it were colorless (Ghostly Flame).
 - `CompositeStaticAbility(abilities: List<StaticAbility>)` — A single static ability whose one continuous effect spans multiple Rule 613 layers, expressed as a bundle of component static abilities that share one identity (CR 613.6).
 - `ConditionalStaticAbility(ability: StaticAbility, condition: Condition)` — A static ability that only applies when a condition is met.
 - `ControlEnchantedPermanent` — You control enchanted permanent.
@@ -2080,6 +2086,7 @@ Families:
 - `RemoveCardType(cardType: String, filter: GroupFilter)` — Removes a card type (e.g., "CREATURE") from the target permanent.
 - `RemoveKeywordStatic(keyword: String, filter: GroupFilter, cantHaveOrGain: Boolean)` — Removes a keyword from the affected permanents (continuous static ability).
 - `ReplaceLandManaColor(filter: GameObjectFilter, produces: ManaSymbol?, replaces: Color?, coloredOnly: Boolean)` — Lands matching filter produce other mana instead of their normal mana — a replacement on the land's mana ability's output (the land still taps as a mana ability).
+- `ReplaceUntapWithCounterRemoval(counterType: CounterType)` — Replaces this permanent's normal untap with removing all counters of one kind (CR 614).
 - `RestrictCardsDrawnPerTurn(affected: Player, maxPerTurn: Int)` — A per-turn cap on how many cards a player can draw (CR 121.2b): "Each opponent can't draw more than one card each turn." (Narset, Parter of Veils; Leovold, Emissary of Trest), "Each player can't dr…
 - `RestrictSpellsCastPerTurn(maxPerTurn: Int, affected: Player, spellFilter: GameObjectFilter)` — A per-turn cap on how many spells a player can cast, scoped along the affected who-axis — a Player reference read relative to the source's controller, the same axis PlayersCantCastSpells and Restri…
 - `RestrictVenturesPerTurn(affected: Player, maxPerTurn: Int)` — A per-turn cap on how many times a player can venture into the dungeon (CR 701.49): "Each opponent can't venture into the dungeon more than once each turn." (Keen-Eared Sentry).
@@ -2087,6 +2094,7 @@ Families:
 - `RevealFirstDrawEachTurn(yourTurnsOnly: Boolean, optional: Boolean)` — Reveal the first card the controller draws each turn.
 - `RevealTopOfLibrary` — Play with the top card of your library revealed (to all players), without granting any permission to play it from there.
 - `RollAdditionalDice(extraDice: Int)` — The die-roll replacement (CR 614.1a — an "instead" effect is a replacement effect): when the controller would roll one or more dice, they roll that many plus extraDice instead and ignore the extraD…
+- `SacrificePerManaSymbol(color: Color, filter: GameObjectFilter)` — An extra sacrifice for each matching symbol in a spell's mana cost or an activation cost.
 - `SetBasePowerToughnessDynamicStatic(power: DynamicAmount, toughness: DynamicAmount, filter: GroupFilter)` — Sets the base power and toughness of a group of creatures to dynamic amounts — a characteristic-defining ability (CDA) that recomputes continuously rather than snapshotting the value once at creati…
 - `SetBasePowerToughnessStatic(power: Int?, toughness: Int?, filter: GroupFilter)` — Sets the base power and/or toughness of a group of creatures to fixed values.
 - `SetColors(colors: Set<Color>, filter: GroupFilter, offBattlefield: Player?)` — "filter are colors" — a Layer 5 color-*setting* effect (CR 613.1e): the affected objects' colors become exactly colors, replacing whatever they were; an empty set is "are colorless".

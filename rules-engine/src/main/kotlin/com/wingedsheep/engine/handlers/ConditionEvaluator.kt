@@ -818,8 +818,22 @@ class ConditionEvaluator(
 
             // Board-derived only — no targets/triggering/kicker — so it works identically in
             // resolution and projection (required for the djinn `ConditionalStaticAbility` gate).
-            is ColorIsMostCommon ->
-                condition.color.name in mostCommonColors(state, ctx.projectedStateFor(state))
+            is ColorIsMostCommon -> {
+                val color = condition.color ?: ctx.sourceId?.let { state.getEntity(it)?.chosenColor() }
+                val projected = ctx.projectedStateFor(state)
+                val counted = if (condition.player == Player.Each && condition.filter == GameObjectFilter.Permanent) {
+                    state.getBattlefield()
+                } else {
+                    val controllers = playersInScope(state, condition.player, ctx)
+                    val predicateContext = PredicateContext(controllerId = ctx.controllerId ?: ctx.sourceId ?: return false, sourceId = ctx.sourceId)
+                    state.getBattlefield().filter { id ->
+                        projected.getController(id) in controllers &&
+                            predicates.matches(state, projected, id, condition.filter, predicateContext)
+                    }
+                }
+                val leaders = mostCommonColors(state, projected, counted)
+                color != null && color.name in leaders && (condition.includeTies || leaders.size == 1)
+            }
 
             // Composites recurse with the same ctx.
             is AllConditions -> condition.conditions.all { evaluate(state, it, ctx) }
@@ -1379,9 +1393,25 @@ class ConditionEvaluator(
         condition: Exists,
         ctx: ConditionEvaluationContext
     ): Boolean {
+        // "Only if defending player controls …" on an ability whose source isn't attacking: with several
+        // defending players the ability's controller chooses which one is meant (CR 802.2a), so the
+        // condition holds if it holds for any of them — asked per player, since "controls no …" isn't
+        // "nobody controls …".
+        if (condition.player is Player.DefendingPlayer && boundDefendingPlayer(state, ctx) == null) {
+            return com.wingedsheep.engine.mechanics.combat.CombatDefenders.allDefendingPlayersInApnapOrder(state)
+                .ifEmpty { listOf(null) }
+                .any { defender ->
+                    (countExistsCtx(state, condition, ctx, cap = 1, unboundDefender = defender) > 0) != condition.negate
+                }
+        }
         val found = countExistsCtx(state, condition, ctx, cap = 1) > 0
         return if (condition.negate) !found else found
     }
+
+    /** The defending player bound by the context (an attack check, a trigger) or by the attacking source. */
+    private fun boundDefendingPlayer(state: GameState, ctx: ConditionEvaluationContext): EntityId? =
+        (ctx as? Resolution)?.effectContext?.let { TargetResolutionUtils.resolveDefendingPlayer(it, state) }
+            ?: TargetResolutionUtils.defendingPlayerOfTriggerOrSource(state, null, ctx.sourceId)
 
     /**
      * How many objects match [condition]'s zone + filter, stopping once [cap] of them are found.
@@ -1393,7 +1423,8 @@ class ConditionEvaluator(
         state: GameState,
         condition: Exists,
         ctx: ConditionEvaluationContext,
-        cap: Int
+        cap: Int,
+        unboundDefender: EntityId? = null
     ): Int {
         if (cap <= 0) return 0
         val controllerId = ctx.controllerId
@@ -1426,13 +1457,9 @@ class ConditionEvaluator(
             is Player.ChosenPlayer -> listOfNotNull(ctx.sourceId?.let { state.getEntity(it)?.chosenPlayer() })
             // Defender-relative conditions (CantAttackUnless "defending player controls…"):
             // the defender is bound into the EffectContext by the attack legality check, or
-            // read from the source's attack assignment once combat is underway. No defender
-            // in scope -> empty (the condition fails rather than leaking to other players).
-            is Player.DefendingPlayer -> listOfNotNull(
-                (ctx as? Resolution)?.effectContext?.let {
-                    TargetResolutionUtils.resolveDefendingPlayer(it, state)
-                }
-            )
+            // read from the source's attack assignment once combat is underway. For a nonattacker
+            // [evaluateExistsCtx] asks about each defending player in turn.
+            is Player.DefendingPlayer -> listOfNotNull(boundDefendingPlayer(state, ctx) ?: unboundDefender)
             // Everything else — "target player", "that player" (ContextPlayer), a bound or
             // triggering player — goes through the shared resolver at resolution time. Falling
             // back to the controller here made "until that player's hand is empty" read *your*
@@ -2596,9 +2623,13 @@ class ConditionEvaluator(
      * projected-state color strings (`Color.name`); a multicolored permanent contributes to each
      * of its colors. Empty when no permanent has a color.
      */
-    private fun mostCommonColors(state: GameState, projected: ProjectedState): Set<String> {
+    private fun mostCommonColors(
+        state: GameState,
+        projected: ProjectedState,
+        permanents: Iterable<EntityId> = state.getBattlefield()
+    ): Set<String> {
         val colorCounts = mutableMapOf<String, Int>()
-        for (permanentId in state.getBattlefield()) {
+        for (permanentId in permanents) {
             for (color in projected.getColors(permanentId)) {
                 colorCounts[color] = (colorCounts[color] ?: 0) + 1
             }

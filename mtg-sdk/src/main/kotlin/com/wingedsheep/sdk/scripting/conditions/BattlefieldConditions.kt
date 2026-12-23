@@ -398,7 +398,17 @@ data class TargetSharesMostCommonColor(
  */
 @SerialName("ColorIsMostCommon")
 @Serializable
-data class ColorIsMostCommon(val color: Color) : Condition {
-    override val description: String =
-        "as long as ${color.displayName.lowercase()} is the most common color among all permanents, or is tied for most common"
+data class ColorIsMostCommon(
+    /** Null means the color chosen as this permanent entered. */
+    val color: Color? = null,
+    val player: Player = Player.Each,
+    val filter: GameObjectFilter = GameObjectFilter.Permanent,
+    val includeTies: Boolean = true
+) : Condition {
+    override val description: String = buildString {
+        append("as long as ${color?.displayName?.lowercase() ?: "the chosen color"} is the most common color")
+        if (includeTies) append(", or is tied for most common,")
+        append(" among ${filter.description}")
+        if (player != Player.Each) append(" controlled by ${player.description}")
+    }
 }

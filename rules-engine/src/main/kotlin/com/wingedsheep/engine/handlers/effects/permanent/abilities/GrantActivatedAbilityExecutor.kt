@@ -4,10 +4,13 @@ import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.event.GrantedActivatedAbility
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.legality.LegalityKernel
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.AbilityId
+import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.effects.GrantActivatedAbilityEffect
 import kotlin.reflect.KClass
@@ -58,7 +61,7 @@ class GrantActivatedAbilityExecutor : EffectExecutor<GrantActivatedAbilityEffect
         val grant = GrantedActivatedAbility(
             restrictedActivatorId = activator,
             entityId = targetId,
-            ability = effect.ability,
+            ability = effect.ability.ownInstance(state),
             duration = effect.duration,
             sourceId = context.sourceId,
             sourceObject = exiledSourceObject(state, effect, context),
@@ -72,6 +75,13 @@ class GrantActivatedAbilityExecutor : EffectExecutor<GrantActivatedAbilityEffect
 
         return EffectResult.success(newState)
     }
+
+    /**
+     * Two grants of an ability with an activation limit are two abilities, each with its own limit (two
+     * Touches of Vitae), but the limit is counted per ability id, so this grant gets an id of its own.
+     */
+    private fun ActivatedAbility.ownInstance(state: GameState): ActivatedAbility =
+        if (!LegalityKernel.hasActivationCountLimit(this)) this else copy(id = AbilityId("${id.value}@${state.timestamp}"))
 
     /**
      * For [Duration.UntilSourceCastFromExile], the source card's current exile object — the one

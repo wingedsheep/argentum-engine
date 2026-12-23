@@ -725,10 +725,22 @@ internal class CastValidator(
             state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator
         )
 
+    /** A Pay-X-life cost defines X before targets and division are announced, just like {X}. */
+    internal fun announcedX(action: CastSpell, cardDef: CardDefinition): Int? =
+        if (cardDef.script.additionalCosts.any { it is AdditionalCost.PayXLife }) {
+            action.additionalCostPayment?.payXLifeAmount ?: 0
+        } else action.xValue
+
     private fun validateAnnouncements(state: GameState, action: CastSpell, cardDef: CardDefinition?): String? {
         if (cardDef == null) return null
         if (cardDef.script.castRestrictions.isNotEmpty()) {
             legality.castRestrictionsFailure(state, action.playerId, cardDef.script.castRestrictions)?.let { return it }
+        }
+        if (action.xValue != null && action.xValue != announcedX(action, cardDef)) {
+            return "X must match the amount of life paid"
+        }
+        legality.definedSpellXValues(state, action.playerId, action.cardId, cardDef.script)?.let { choices ->
+            if ((action.xValue ?: 0) !in choices) return "X must be one of ${choices.sorted()}"
         }
         legality.spellXMaximum(state, action.playerId, action.cardId, cardDef.script)?.let { cap ->
             if ((action.xValue ?: 0) > cap) return "X can't be greater than $cap"
@@ -912,10 +924,9 @@ internal class CastValidator(
             if (!costCalculator.hasFreeCastPermission(state, action.playerId, cardDef, castCostTotaller.castSourceZone(state, action.cardId))) {
                 return "'Without paying its mana cost' is not available (gate closed or no source on the battlefield)"
             }
-            // CR 107.3b — casting an {X} spell without paying its mana cost leaves 0 as the only
-            // legal choice for X. The enumerator never asks for X on this variant; a client that
-            // announces one anyway is refused rather than handed a free X.
-            if ((action.xValue ?: 0) > 0 && cardComponent.manaCost.hasX) {
+            // CR 107.3b applies only to chosen X. A value defined by the spell itself
+            // still applies even if the mana cost isn't paid (CR 107.3c).
+            if ((action.xValue ?: 0) > 0 && cardComponent.manaCost.hasX && cardDef?.script?.xDefinedByOpponent == null) {
                 return "X must be 0 when casting a spell without paying its mana cost"
             }
         }
@@ -1058,14 +1069,14 @@ internal class CastValidator(
                 val size = modalEffect!!.modes.getOrNull(mode)?.targetRequirements?.size ?: 0
                 targetValidator.bindTargetGroups(
                     state, modeTargets, targetRequirements.subList(cursor, cursor + size), action.playerId,
-                    sourceColors, sourceSubtypes, action.cardId, action.xValue, TargetingSourceType.SPELL,
+                    sourceColors, sourceSubtypes, action.cardId, announcedX(action, cardDef), TargetingSourceType.SPELL,
                     declaredCostSlot = action.declaredCostSlot, declaredCostTimes = action.declaredCostTimes,
                 ).also { cursor += size }
             }
             val tailTargets = action.targets.drop(union.size)
             val tail = targetValidator.bindTargetGroups(
                 state, tailTargets, targetRequirements.subList(cursor, targetRequirements.size), action.playerId,
-                sourceColors, sourceSubtypes, action.cardId, action.xValue, TargetingSourceType.SPELL,
+                sourceColors, sourceSubtypes, action.cardId, announcedX(action, cardDef), TargetingSourceType.SPELL,
                 declaredCostSlot = action.declaredCostSlot, declaredCostTimes = action.declaredCostTimes,
             )
             (perMode + tail).firstNotNullOfOrNull { it.error }?.let {
@@ -1086,7 +1097,7 @@ internal class CastValidator(
             sourceColors = sourceColors,
             sourceSubtypes = sourceSubtypes,
             sourceId = action.cardId,
-            xValue = action.xValue,
+            xValue = announcedX(action, cardDef),
             targetingSourceType = TargetingSourceType.SPELL,
             explicitCounts = action.targetGroupCounts ?: modeCounts,
             declaredCostSlot = action.declaredCostSlot,
@@ -1153,9 +1164,12 @@ internal class CastValidator(
         if (division == null) {
             return if (distribution != null) "This spell does not divide anything among its targets" else null
         }
-        val required = AnnouncedDivision.mustBeAnnouncedAtCast(division)
+        val required = AnnouncedDivision.mustBeAnnouncedAtCast(division) || cardDef.script.xDefinedByOpponent != null
         val unit = AnnouncedDivision.unit(division) ?: "damage"
         val dividedTargets = dividedTargets(state, action, cardDef, division, source.transformedFace)
+        if (dividedTargets.isEmpty() && (announcedX(action, cardDef) ?: 0) > 0 &&
+            (cardDef.script.xDefinedByOpponent != null || cardDef.script.additionalCosts.any { it is AdditionalCost.PayXLife })
+        ) return "A positive division requires at least one target"
         if (distribution == null) {
             // A counter division submitted without a split divides at resolution, as an activation's does.
             return if (required && dividedTargets.size > 1) {
@@ -1165,7 +1179,7 @@ internal class CastValidator(
         if (distribution.keys != dividedTargets.map { it.toEntityId() }.toSet()) {
             return "Distribution targets must match chosen targets"
         }
-        val context = EffectContext(sourceId = action.cardId, controllerId = action.playerId, xValue = action.xValue)
+        val context = EffectContext(sourceId = action.cardId, controllerId = action.playerId, xValue = announcedX(action, cardDef))
         val total = AnnouncedDivision.total(state, division, context, predicateEvaluator.amounts, cardDef.script.castTimeCaptures)
         val totalDistributed = distribution.values.sum()
         if (totalDistributed != total) {

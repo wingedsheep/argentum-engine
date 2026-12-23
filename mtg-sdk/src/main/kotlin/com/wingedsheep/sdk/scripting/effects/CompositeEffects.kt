@@ -1528,6 +1528,11 @@ data class RepeatWhileEffect(
         val newBody = body.applyTextReplacement(replacer)
         return if (newBody !== body) copy(body = newBody) else this
     }
+
+    companion object {
+        /** A distinct output so a loop can pass a number forward without overwriting its input. */
+        fun nextValueKey(input: String): String = "nextIteration:$input"
+    }
 }
 
 // =============================================================================

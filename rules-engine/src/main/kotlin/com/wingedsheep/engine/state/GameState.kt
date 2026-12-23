@@ -124,6 +124,9 @@ data class GameState(
      * [com.wingedsheep.engine.core.ControlHistory]; a player with no upkeep yet has no entry.
      */
     val controlAtUpkeepStart: Map<EntityId, UpkeepControl> = emptyMap(),
+    /** Per player, battlefield visits that blocked or became blocked since that player's last upkeep. */
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val blocksSinceUpkeep: Map<EntityId, Map<EntityId, ObjectRef>> = emptyMap(),
 
     /** Current phase */
     val phase: Phase = Phase.BEGINNING,

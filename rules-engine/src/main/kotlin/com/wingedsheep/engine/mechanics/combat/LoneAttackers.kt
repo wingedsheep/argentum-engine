@@ -3,6 +3,7 @@ package com.wingedsheep.engine.mechanics.combat
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CanOnlyAttackAlone
@@ -31,7 +32,16 @@ object LoneAttackers {
      */
     fun isLoneOnly(state: GameState, projected: ProjectedState, entityId: EntityId, cardRegistry: CardRegistry): Boolean {
         val printed = state.functioningPrintedStatics(entityId, cardRegistry)
-        return (printed + projected.liveStaticGrantsOn(entityId)).any { it is CanOnlyAttackAlone && it.filter.scope is Scope.Self }
+        if ((printed + projected.liveStaticGrantsOn(entityId)).any { it is CanOnlyAttackAlone && it.filter.scope is Scope.Self }) {
+            return true
+        }
+        // Errantry restricts its host directly. Removing the creature's own abilities
+        // leaves the restriction in place until the Aura loses its ability or detaches.
+        val attachments = state.getEntity(entityId)?.get<AttachmentsComponent>()?.attachedIds ?: return false
+        return attachments.any { attachment ->
+            val statics = state.functioningPrintedStatics(attachment, cardRegistry) + projected.liveStaticGrantsOn(attachment)
+            statics.any { it is CanOnlyAttackAlone && it.filter.scope is Scope.AttachedTo }
+        }
     }
 
     /** The creatures of [candidates] that can only attack alone, in their order. */
