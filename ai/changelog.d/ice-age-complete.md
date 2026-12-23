@@ -1,1 +1,1 @@
-- The AI drafts Ice Age, recognizes upkeep taxes and stored mana, and times land animation and temporary landwalk for combat.
+- #5366 The AI drafts Ice Age, recognizes upkeep taxes and stored mana, times land animation and temporary landwalk for combat, and reads Paralyze as a lock instead of a combat boost.
