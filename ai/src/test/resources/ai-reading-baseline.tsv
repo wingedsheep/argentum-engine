@@ -9463,6 +9463,7 @@ Greatbow Doyen
 Greater Auramancy
 Greater Basilisk
 Greater Forgeling
+Greater Gargadon
 Greater Good
 Greater Mossdog
 Greater Realm of Preservation
@@ -10699,6 +10700,7 @@ Hylderblade
 Hymn of Rebirth
 Hymn of the Faller
 Hymn to Tourach
+Hypergenesis
 Hyperion Blacksmith
 Hypersonic Dragon
 Hypnotic Cloud
@@ -10788,6 +10790,7 @@ Igneous Inspiration
 Igneous Pouncer
 Ignis Scientia
 Ignite Disorder
+Ignite Memories
 Ignite the Beacon
 Ignite the Future
 Ignoble Hierarch
@@ -11486,6 +11489,7 @@ Jaws of Defeat
 Jaws of Stone
 Jaxis, the Troublemaker
 Jaya Ballard
+Jaya Ballard, Task Mage
 Jaya's Firenado
 Jaya's Greeting
 Jaya's Immolating Inferno
@@ -13289,6 +13293,7 @@ Magus of the Mirror
 Magus of the Moat
 Magus of the Moon
 Magus of the Order
+Magus of the Scroll
 Magus of the Tabernacle
 Magus of the Unseen
 Magus of the Vineyard
@@ -15143,6 +15148,7 @@ Noose Constrictor
 Noosegraf Mob
 Nori, Teller of Tales
 Norika Yamazaki, the Poet
+Norin the Wary
 Norin, Swift Survivalist	intent: GrantMayPlayFromExileEffect; intent: Pipeline(Entity→exile)
 Norman Osborn
 Norn's Annex
@@ -15872,6 +15878,7 @@ Parasitic Strix
 Parcel Myr
 Parcelbeast
 Pardic Collaborator
+Pardic Dragon
 Pardic Lancer
 Pardic Swordsmith
 Pardic Wanderer
@@ -17594,6 +17601,7 @@ Reinforced Bulwark
 Reinforced Ronin
 Reinforcements
 Reins of the Vinesteed
+Reiterate
 Reiterating Bolt
 Reito Lantern
 Reito Sentinel
@@ -19267,6 +19275,7 @@ Send to Sleep
 Sengir Autocrat
 Sengir Bats
 Sengir Connoisseur
+Sengir Nosferatu
 Sengir Vampire
 Sensation Gorger
 Sensei Golden-Tail	intent: AddCountersEffect; intent: AddCreatureTypeEffect; intent: GrantKeywordEffect; polarity: AddCountersEffect; polarity: AddCreatureTypeEffect; polarity: GrantKeywordEffect
@@ -20037,6 +20046,7 @@ Skitterbeam Battalion
 Skittering Heartstopper
 Skittering Horror
 Skittering Invasion
+Skittering Monstrosity
 Skittering Precursor
 Skittering Skirge
 Skittering Surveyor
@@ -20054,6 +20064,7 @@ Skrelv, Defector Mite	combat: GrantCantBeBlockedByChosenColorEffect
 Skulduggery
 Skulking Ghost
 Skulking Killer
+Skulking Knight
 Skull Catapult
 Skull Fracture
 Skull Prophet
@@ -21281,6 +21292,7 @@ Stone-Seeder Hierophant
 Stone-Throwing Devils
 Stonebinder's Familiar
 Stonebound Mentor
+Stonebrow, Krosan Hero
 Stonecloaker
 Stonecoil Serpent
 Stonefare Crocodile
@@ -23316,6 +23328,7 @@ Training Drone
 Training Grounds
 Training Regimen
 Trait Doctoring
+Traitor's Clutch
 Traitor's Roar
 Traitorous Blood
 Traitorous Greed
@@ -23990,6 +24003,7 @@ Urborg Repossession
 Urborg Scavengers
 Urborg Shambler
 Urborg Skeleton
+Urborg Syphon-Mage
 Urborg Volcano
 Urborg, Tomb of Yawgmoth
 Urdnan, Dromoka Warrior
@@ -25163,6 +25177,7 @@ Whack
 Whalebone Glider
 Wharf Infiltrator
 Wheel and Deal
+Wheel of Fate
 Wheel of Fortune
 Wheel of Potential
 Wheel of Sun and Moon
