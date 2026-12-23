@@ -43,16 +43,15 @@ class FyndhornDruidScenarioTest : ScenarioTestBase() {
                 .withCardOnBattlefield(1, "Fyndhorn Druid")
                 .withCardOnBattlefield(1, "Mountain")
                 .withCardInHand(1, "Lightning Bolt")
-                .withCardInHand(1, "Dazzling Beauty")
-                .withLandsOnBattlefield(1, "Plains", 3)
-                .withCardInLibrary(1, "Plains")
+                .withCardInHand(2, "Dazzling Beauty")
+                .withLandsOnBattlefield(2, "Plains", 3)
                 .build()
             val druid = game.findPermanent("Fyndhorn Druid")!!
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_ATTACKERS)
             game.declareAttackers(mapOf("Fyndhorn Druid" to 2)).error shouldBe null
             game.passUntilPhase(Phase.COMBAT, Step.DECLARE_BLOCKERS)
             game.declareBlockers(emptyMap()).error shouldBe null
-            game.castSpell(1, "Dazzling Beauty", druid).error shouldBe null
+            game.castSpell(2, "Dazzling Beauty", druid).error shouldBe null
             game.resolveStack()
             game.castSpell(1, "Lightning Bolt", druid).error shouldBe null
             game.resolveStack()

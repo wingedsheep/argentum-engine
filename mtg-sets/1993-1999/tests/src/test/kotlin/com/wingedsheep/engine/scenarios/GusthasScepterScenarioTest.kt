@@ -31,21 +31,25 @@ class GusthasScepterScenarioTest : ScenarioTestBase() {
             game.isInGraveyard(1, "Forest") shouldBe true
         }
 
-        test("losing control puts the linked card into its owner's graveyard") {
-            val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Gustha's Scepter").withCardInHand(1, "Forest")
-                .withCardInHand(2, "Steal Artifact").withLandsOnBattlefield(2, "Island", 4)
-                .withCardInLibrary(1, "Forest").withCardInLibrary(2, "Island").build()
-            val scepter = game.findPermanent("Gustha's Scepter")!!
-            game.activate().error shouldBe null
-            game.resolveStack()
-            game.selectCards(game.findCardsInHand(1, "Forest")).error shouldBe null
-            game.passUntilPhase(Phase.ENDING, Step.END)
-            game.passUntilPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
-            game.castSpell(2, "Steal Artifact", scepter).error shouldBe null
-            game.resolveStack()
-            game.state.projectedState.getController(scepter) shouldBe game.player2Id
-            game.isInGraveyard(1, "Forest") shouldBe true
+        // One takes control as it resolves, the other through an Aura's static ability.
+        for ((thief, land) in listOf("Hijack" to "Mountain", "Steal Artifact" to "Island")) {
+            test("losing control to $thief puts the linked card into its owner's graveyard") {
+                val game = scenario().withPlayers()
+                    .withCardOnBattlefield(1, "Gustha's Scepter").withCardInHand(1, "Forest")
+                    .withCardInHand(1, "Shatter") // a second card, so the exile is a real choice
+                    .withCardInHand(2, thief).withLandsOnBattlefield(2, land, 4)
+                    .withCardInLibrary(1, "Forest").withCardInLibrary(2, "Island").build()
+                val scepter = game.findPermanent("Gustha's Scepter")!!
+                game.activate().error shouldBe null
+                game.resolveStack()
+                game.selectCards(game.findCardsInHand(1, "Forest")).error shouldBe null
+                game.passUntilPhase(Phase.ENDING, Step.END)
+                game.passUntilPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                game.castSpell(2, thief, scepter).error shouldBe null
+                game.resolveStack()
+                game.state.projectedState.getController(scepter) shouldBe game.player2Id
+                game.isInGraveyard(1, "Forest") shouldBe true
+            }
         }
     }
 }

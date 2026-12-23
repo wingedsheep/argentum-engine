@@ -28,15 +28,15 @@ class AiReadingServiceTest : FunSpec({
     }
 
     test("an implemented card is read from the engine's own definition, ability by ability") {
-        val service = AiReadingService(registryOf("Battering Ram"))
-        val card = service.implemented("Battering Ram").shouldNotBeNull()
+        val service = AiReadingService(registryOf("Demonic Hordes"))
+        val card = service.implemented("Demonic Hordes").shouldNotBeNull()
         val view = service.read(card)
         view.readFully shouldBe false
         view.abilities.count { it.readFully } shouldBe 1
-        val banding = view.abilities.single { !it.readFully }
-        banding.kind shouldBe "TRIGGERED"
-        banding.findings.any { it.check == "intent" && !it.read } shouldBe true
-        view.flags shouldBe listOf("intent: GrantKeywordEffect")
+        val upkeep = view.abilities.single { !it.readFully }
+        upkeep.kind shouldBe "TRIGGERED"
+        upkeep.findings.any { it.check == "intent" && !it.read } shouldBe true
+        view.flags shouldBe listOf("intent: PayOrSufferEffect")
     }
 
     test("an unimplemented card Assay compiles is read as a preview of Assay's definition") {
@@ -56,12 +56,12 @@ class AiReadingServiceTest : FunSpec({
     }
 
     test("the corpus index answers per card and per set once built, and nothing before") {
-        val service = AiReadingService(registryOf("Lightning Bolt", "Battering Ram"))
+        val service = AiReadingService(registryOf("Lightning Bolt", "Demonic Hordes"))
         eventually(30.seconds) {
             service.corpusReady() shouldBe true
         }
         service.readsFully("Lightning Bolt") shouldBe true
-        service.readsFully("Battering Ram") shouldBe false
+        service.readsFully("Demonic Hordes") shouldBe false
         service.readsFully("Not A Card") shouldBe null
         val summary = service.setSummary()
         summary.ready shouldBe true
