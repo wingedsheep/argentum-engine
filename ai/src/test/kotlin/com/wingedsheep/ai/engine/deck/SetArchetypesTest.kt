@@ -48,6 +48,7 @@ class SetArchetypesTest : StringSpec({
         )
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
+
     "Alliances follows the five allied gold uncommons" {
         val synergies = requireNotNull(SetArchetypes.getForSet("all"))
 

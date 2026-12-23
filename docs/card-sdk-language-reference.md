@@ -1933,7 +1933,7 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   then `run(Effects.ForEachPlayer(damaged.asPlayers, Effects.CreateGlobalTriggeredAbility(…, emblem = true)))`
   — the damage to every opponent is still one simultaneous event.
 - `DamageCantBePreventedThisTurn(target)` — the per-recipient form of the turn-wide shutoff (Whippoorwill).
-- `RedirectNextDamage(protectedTargets, redirectTo, amount?, scope, protectedFilter?, optional, fromSource?, duration = EndOfTurn, sourceFilter?, damageType = Any, dynamicAmount?)`,
+- `RedirectNextDamage(protectedTargets, redirectTo, amount?, scope, protectedFilter?, optional, fromSource?, duration = EndOfTurn, sourceFilter?, damageType = Any)`,
   `RedirectCombatDamageToController(target = Self)`,
   `RemoveDamageShield(target)` — the redirect / shield-removal effects.
 - An atomic `DealDamage` body in `ForEachTarget`, `ForEachTargetOf`, `ForEachPlayer`, `ForEachInGroup` or
@@ -4908,14 +4908,14 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   permanent matching it to `protectedTarget`, judged at damage time with the shield's controller as
   "you". Harm's Way = `val victim = target(Targets.Any); RedirectDamageFromChosenSource(EffectTarget.Controller,
   victim, amount = 2, protectedFilter = GameObjectFilter.Permanent.youControl())`.
-- `RedirectNextDamageEffect(protectedTargets, redirectTo, amount, scope, protectedFilter, optional, fromSource, duration, sourceFilter, damageType, dynamicAmount)` —
+- `RedirectNextDamageEffect(protectedTargets, redirectTo, amount, scope, protectedFilter, optional, fromSource, duration, sourceFilter, damageType)` —
   redirection shield (CR 614.9): while active, damage that would be dealt to any of `protectedTargets` (or to
   any permanent matching `protectedFilter`, see below) is dealt to `redirectTo` instead. Installed as a
   floating effect lasting `duration` (`Duration.EndOfTurn` by default — "this turn") and checked during
   damage resolution; a `redirectTo` permanent that leaves the battlefield ends it (CR 400.7).
-  Use `amount` for a fixed capacity or `dynamicAmount` for a capacity evaluated once on resolution.
-  **Hazduhr the Abbot** uses `dynamicAmount = DynamicAmounts.xValue()` to redirect the next X damage.
-  A capacity of zero makes no shield. Omitting both amounts redirects all matching damage. **`scope` decides when an unlimited shield is
+  `amount` caps the redirected damage (`null` = redirect all). It is a `DynamicAmount` evaluated once on
+  resolution — **Hazduhr the Abbot** passes `DynamicAmounts.xValue()` for "the next X damage" — and the
+  facade also takes a plain number. A capacity of zero makes no shield. **`scope` decides when an unlimited shield is
   used up** (a capacity shield, `amount != null`, is always used up once its capacity hits 0 — CR 615.7):
   - `RedirectScope.NEXT_INSTANCE` (default) — one source's damage instance, then gone.
     Source selection uses `RedirectDamageFromChosenSourceEffect` instead.
@@ -12548,23 +12548,25 @@ staticAbility {
   creature** card grants protection from artifacts *and* from creatures. An empty pile grants nothing,
   which is the right reading of a declined "may" imprint — which is also why this can't be modelled as
   printed `Keyword.Protection` scopes. (Mirror Golem)
-- `SuppressHexproofForGroup(filter = AllCreaturesOpponentsControl, players = null)` — "[filter] (and the
-  [players]) can be the targets of spells and abilities you control as though they didn't have hexproof".
-  Only this permanent's controller gets the bypass; it reaches "hexproof from [quality]" too (CR 702.11e)
-  but never shroud. `filter` covers permanents (Nowhere to Run: `AllCreaturesOpponentsControl`); `players`
+- `SuppressTargetingKeywordForGroup(filter = AllCreaturesOpponentsControl, players = null, keyword = Keyword.HEXPROOF)`
+  — "[filter] (and the [players]) can be the targets of spells and abilities you control as though they
+  didn't have [keyword]", hexproof or `Keyword.SHROUD`. Only this permanent's controller gets the bypass;
+  the hexproof form reaches "hexproof from [quality]" too (CR 702.11e). Each form leaves the other keyword
+  working, and `players` goes with hexproof only. `filter` covers permanents (Nowhere to Run: `AllCreaturesOpponentsControl`); `players`
   — a `Player` read relative to the controller — covers players' hexproof, every player-targeting reader
   asking `ControllerHexproof.appliesAgainst`. **Kaya, Bane of the Dead** — "your opponents and permanents
-  your opponents control with hexproof …" — is `SuppressHexproofForGroup(GroupFilter(GameObjectFilter.Permanent
+  your opponents control with hexproof …" — is `SuppressTargetingKeywordForGroup(GroupFilter(GameObjectFilter.Permanent
   .opponentControls()), players = Player.EachOpponent)`. Checked again at resolution, so a target chosen
   through it becomes illegal once the permanent leaves. "Until end of turn, …" from a resolving ability
-  is the same static handed out with `Effects.GrantStaticAbility(SuppressHexproofForGroup(...),
+  is the same static handed out with `Effects.GrantStaticAbility(SuppressTargetingKeywordForGroup(...),
   EffectTarget.Controller, Duration.EndOfTurn)`: the activating player holds it, so it lasts the turn
   even after the source leaves (CR 611.2a) — **Detection Tower** (`AllCreaturesOpponentsControl`,
   `players = Player.EachOpponent`).
-  **Autumn Willow** uses the separate `shroudInsteadFor` option. Grant
-  `SuppressHexproofForGroup(GroupFilter.source(), shroudInsteadFor = player)` to `EffectTarget.Self`
-  with `gainsAbility = false`. Resolution locks in the targeted player. Only that player may ignore
-  the holder's shroud for the duration. The keyword stays in place and hexproof still applies.
+  **Autumn Willow** — "until end of turn, Autumn Willow can be the target of spells and abilities
+  controlled by target player as though it didn't have shroud" — grants
+  `SuppressTargetingKeywordForGroup(GroupFilter(GameObjectFilter.Permanent.withStatePredicate(StatePredicate.IsSource)),
+  keyword = Keyword.SHROUD)` to the target player. In a player-held grant `IsSource` is pinned to the
+  ability's source as it resolves, and the grant ends when that permanent leaves.
 - `GrantHexproofFromToGroup(scope, filter = attachedCreature())` — "[filter] have hexproof from [scope]"
   (CR 702.11d): adds the same projected `HEXPROOF_FROM_*` keyword a printed `KeywordAbility.Hexproof(scope)`
   uses (`HexproofFromRules.keywordsFor`), so it blocks targeting by matching spells and abilities

@@ -13,16 +13,12 @@ import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
-import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
-import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.costs.PayCost
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.targets.AnyTarget
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.targets.TargetPlayer
 
 class ChainSpellContinuationResumer(
@@ -231,17 +227,15 @@ class ChainSpellContinuationResumer(
 
         // A chain copy is a spell (CR 707.10), including when it copies another copy.
         // Keep the spell's own target binding so even nested or modal actions resolve it.
+        // The spell is still on the stack while it resolves; with nothing to copy, no copy is made.
         val sourceId = continuation.sourceId
-        val putResult = if (sourceId != null && state.spellOrLastKnown(sourceId) != null) {
-            StackPlacement.putSpellCopy(
-                state = state,
-                sourceSpellId = sourceId,
-                targets = listOf(chosenTarget),
-                controllerId = continuation.copyControllerId
-            )
-        } else {
-            putAbilityCopy(state, continuation, chosenTarget)
-        }
+        if (sourceId == null || state.spellOrLastKnown(sourceId) == null) return checkForMore(state, emptyList())
+        val putResult = StackPlacement.putSpellCopy(
+            state = state,
+            sourceSpellId = sourceId,
+            targets = listOf(chosenTarget),
+            controllerId = continuation.copyControllerId
+        )
 
         if (putResult.outcome !is Outcome.Done) {
             return putResult
@@ -254,58 +248,6 @@ class ChainSpellContinuationResumer(
             )
         }
         return checkForMore(putResult.state, putResult.events.toList())
-    }
-
-    private fun putAbilityCopy(
-        state: GameState,
-        continuation: ChainCopyTargetContinuation,
-        chosenTarget: ChosenTarget
-    ): ExecutionResult {
-        val effect = continuation.effect
-        // Build the copy effect with BoundVariable target — update both the outer
-        // ChainCopyEffect.target and the inner action's target so the copy resolves
-        // against the new binding. When the card named its target, the copy's target is bound
-        // under that same name, so every read of the handle inside the action — including a
-        // player-typed one (`handle.asPlayer`) that [replaceActionTarget] can't rewrite — sees
-        // the new target.
-        val bindingName = (effect.target as? EffectTarget.BoundVariable)?.name ?: "chainTarget"
-        val newTarget = EffectTarget.BoundVariable(bindingName)
-        val updatedAction = replaceActionTarget(effect.action, newTarget)
-        val copyEffect = effect.copy(target = newTarget, action = updatedAction)
-
-        // Build the target requirement with the binding id
-        val copyTargetReq = when (val req = effect.copyTargetRequirement) {
-            is TargetObject -> req.copy(id = bindingName)
-            is TargetPlayer -> req.copy(id = bindingName)
-            is AnyTarget -> req.copy(id = bindingName)
-            else -> req
-        }
-
-        // 700.2g: propagate chosen modes from the source spell if it was modal.
-        // Targets are re-chosen via the chain target flow, so modeTargetsOrdered
-        // is not inherited (the copy controller picks a new target above).
-        val sourceSpell = continuation.sourceId?.let { state.getEntity(it)?.get<SpellOnStackComponent>() }
-        val (effectiveState, sourceId) = if (continuation.sourceId != null) {
-            state to continuation.sourceId
-        } else {
-            val (id, s) = state.newEntity()
-            s to id
-        }
-        val ability = TriggeredAbilityOnStackComponent(
-            sourceId = sourceId,
-            objectReferences = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(captured = true, origin = state.objectRef(sourceId), source = state.objectRef(sourceId)),
-            sourceName = spellNameOf(state, continuation.sourceId),
-            controllerId = continuation.copyControllerId,
-            effect = copyEffect,
-            description = "Copy of ${spellNameOf(state, continuation.sourceId)}",
-            chosenModes = sourceSpell?.chosenModes ?: emptyList(),
-            modeTargetRequirements = sourceSpell?.modeTargetRequirements ?: emptyMap()
-        )
-
-        val targets = listOf(chosenTarget)
-        val targetRequirements = listOf(copyTargetReq)
-
-        return services.stackResolver.putTriggeredAbility(effectiveState, ability, targets, targetRequirements)
     }
 
     // =========================================================================
@@ -532,21 +474,5 @@ class ChainSpellContinuationResumer(
         return presentTargetSelection(
             newState, events, controllerId, effect, sourceId, checkForMore
         )
-    }
-
-    /**
-     * Replace the target in a known inner action effect so the chain copy
-     * resolves against the new target binding.
-     *
-     * CompositeEffect (discard pipeline) converts targets to Player enums at
-     * construction time, so it doesn't need updating.
-     */
-    private fun replaceActionTarget(action: Effect, newTarget: EffectTarget): Effect {
-        return when (action) {
-            is MoveToZoneEffect -> action.copy(target = newTarget)
-            is DealDamageEffect -> action.copy(target = newTarget)
-            is PreventDamageEffect -> action.copy(target = newTarget)
-            else -> action
-        }
     }
 }

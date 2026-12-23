@@ -5,7 +5,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
-import com.wingedsheep.sdk.scripting.SuppressHexproofForGroup
+import com.wingedsheep.sdk.scripting.SuppressTargetingKeywordForGroup
 import com.wingedsheep.sdk.scripting.TimingRule
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
@@ -39,7 +39,7 @@ val DetectionTower = card("Detection Tower") {
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{1}"), Costs.Tap)
         effect = Effects.GrantStaticAbility(
-            SuppressHexproofForGroup(
+            SuppressTargetingKeywordForGroup(
                 filter = GroupFilter.AllCreaturesOpponentsControl,
                 players = Player.EachOpponent
             ),

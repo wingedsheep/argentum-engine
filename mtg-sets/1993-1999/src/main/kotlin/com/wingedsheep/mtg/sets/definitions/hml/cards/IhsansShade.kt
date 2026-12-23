@@ -4,7 +4,6 @@ import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.ProtectionScope
 
 val IhsansShade = card("Ihsan's Shade") {
     manaCost = "{3}{B}{B}{B}"
@@ -14,7 +13,7 @@ val IhsansShade = card("Ihsan's Shade") {
     toughness = 5
     oracleText = "Protection from white"
 
-    keywordAbility(KeywordAbility.Protection(ProtectionScope.Color(Color.WHITE)))
+    keywordAbility(KeywordAbility.protectionFrom(Color.WHITE))
 
     metadata {
         rarity = Rarity.UNCOMMON

@@ -20,7 +20,7 @@ val WinterSky = card("Winter Sky") {
                 GroupFilter.AllCreatures,
                 Effects.DealDamage(1, EffectTarget.IterationEntity)
             ) then Effects.ForEachPlayer(Player.Each, Effects.DealDamage(1, EffectTarget.Controller)),
-            lostEffect = Effects.ForEachPlayer(Player.Each, Effects.DrawCards(1))
+            lostEffect = Effects.ForEachPlayer(Player.ActivePlayerFirst, Effects.DrawCards(1))
         )
     }
 

@@ -14,7 +14,7 @@ import com.wingedsheep.sdk.scripting.CardsInZonesCantBeTargeted
 import com.wingedsheep.sdk.scripting.LookAtTopOfLibrary
 import com.wingedsheep.sdk.scripting.PlayFromTopWithAlternativeCost
 import com.wingedsheep.sdk.scripting.StaticAbility
-import com.wingedsheep.sdk.scripting.SuppressHexproofForGroup
+import com.wingedsheep.sdk.scripting.SuppressTargetingKeywordForGroup
 import com.wingedsheep.sdk.scripting.effects.GrantStaticAbilityEffect
 import kotlin.reflect.KClass
 
@@ -37,9 +37,6 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
         effect: GrantStaticAbilityEffect,
         context: EffectContext
     ): EffectResult {
-        if (effect.ability is SuppressHexproofForGroup && context.isUnavailableBattlefieldSource(effect.target, state)) {
-            return EffectResult.success(state)
-        }
         val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.error(state, "No valid target for static ability grant")
 
@@ -54,11 +51,18 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
         // one to. The holder then only supplies the "you" of any controller predicate in the
         // static's own filters; it is not the thing the static acts on.
         if (state.turnOrder.contains(targetId)) {
+            val held = if (ability is SuppressTargetingKeywordForGroup) {
+                // Autumn Willow: "this creature" is the ability's source, but read off the grant
+                // later it would name the player holding it. Gone already, there is nothing to free.
+                val pinned = ResolutionFilterBaker.pinSource(ability.filter.baseFilter, context, state)
+                    ?: return EffectResult.success(state)
+                ability.copy(filter = ability.filter.copy(baseFilter = pinned))
+            } else ability
             return EffectResult.success(
                 state.copy(
                     grantedStaticAbilities = state.grantedStaticAbilities + GrantedStaticAbility(
                         entityId = targetId,
-                        ability = ability,
+                        ability = held,
                         duration = effect.duration,
                         sourceId = context.sourceId,
                         controllerId = context.controllerId
@@ -140,10 +144,10 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
             val baked = ResolutionFilterBaker.bakePlayer(ability.handOwner, context, state)
             if (baked == ability.handOwner) ability else ability.copy(handOwner = baked)
         }
-        is SuppressHexproofForGroup -> ability.shroudInsteadFor?.let {
-            ability.copy(shroudInsteadFor = ResolutionFilterBaker.bakePlayer(it, context, state))
-        } ?: ability
-
+        is SuppressTargetingKeywordForGroup -> {
+            val baked = ResolutionFilterBaker.bake(ability.filter, context, state)
+            if (baked == ability.filter) ability else ability.copy(filter = baked)
+        }
         // Vines of Vastwood: "spells and abilities your opponents control can't target that
         // creature this turn" — a lock the caster holds, pinned to the creature the spell targeted.
         // The spell (and its targets) are gone by the time a later spell picks targets.

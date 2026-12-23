@@ -7577,7 +7577,7 @@ object Effects {
 
     /**
      * Redirect damage that would be dealt to [protectedTargets] to [redirectTo] instead — the next
-     * [amount] or [dynamicAmount] damage, or all damage under [scope] if both are null.
+     * [amount] damage, counted once as the shield is made, or all of it under [scope] when null.
      * [fromSource] narrows it to damage dealt by one object (Shimian Night Stalker); with it set, an
      * empty [protectedTargets] covers every recipient (Reverberation). [protectedFilter] protects a
      * class of permanents instead of a list (Blood of the Martyr, Ascent of the Worthy), and
@@ -7586,19 +7586,25 @@ object Effects {
     fun RedirectNextDamage(
         protectedTargets: List<EffectTarget>,
         redirectTo: EffectTarget,
-        amount: Int? = null,
+        amount: DynamicAmount? = null,
         scope: com.wingedsheep.sdk.scripting.effects.RedirectScope = com.wingedsheep.sdk.scripting.effects.RedirectScope.NEXT_INSTANCE,
         protectedFilter: com.wingedsheep.sdk.scripting.GameObjectFilter? = null,
         optional: Boolean = false,
         fromSource: EffectTarget? = null,
         duration: com.wingedsheep.sdk.scripting.Duration = com.wingedsheep.sdk.scripting.Duration.EndOfTurn,
         sourceFilter: com.wingedsheep.sdk.scripting.GameObjectFilter? = null,
-        damageType: com.wingedsheep.sdk.scripting.events.DamageType = com.wingedsheep.sdk.scripting.events.DamageType.Any,
-        dynamicAmount: DynamicAmount? = null
+        damageType: com.wingedsheep.sdk.scripting.events.DamageType = com.wingedsheep.sdk.scripting.events.DamageType.Any
     ): Effect = com.wingedsheep.sdk.scripting.effects.RedirectNextDamageEffect(
         protectedTargets, redirectTo, amount, scope, protectedFilter, optional, fromSource, duration,
-        sourceFilter, damageType, dynamicAmount
+        sourceFilter, damageType
     )
+
+    /** [RedirectNextDamage] for a printed number: "the next 1 damage". */
+    fun RedirectNextDamage(
+        protectedTargets: List<EffectTarget>,
+        redirectTo: EffectTarget,
+        amount: Int
+    ): Effect = RedirectNextDamage(protectedTargets, redirectTo, DynamicAmount.Fixed(amount))
 
     /** All combat damage [target] would deal this turn is dealt to its controller instead (Goblin Psychopath). */
     fun RedirectCombatDamageToController(target: EffectTarget = EffectTarget.Self): Effect =

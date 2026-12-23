@@ -2499,7 +2499,7 @@
                 "effect": {
                     "type": "GrantStaticAbility",
                     "ability": {
-                        "type": "SuppressHexproofForGroup",
+                        "type": "SuppressTargetingKeywordForGroup",
                         "players": "EachOpponent"
                     },
                     "target": "Controller"

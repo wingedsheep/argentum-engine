@@ -60,7 +60,7 @@ class RedirectNextDamageExecutor(
         }
 
         // Capacity is fixed at resolution. X = 0 must never become an unlimited shield.
-        val amount = effect.dynamicAmount?.let { amountEvaluator.evaluate(state, it, context) } ?: effect.amount
+        val amount = effect.amount?.let { amountEvaluator.evaluate(state, it, context) }
         if (amount != null && amount <= 0) return EffectResult.success(state)
 
         val newState = state.addFloatingEffect(

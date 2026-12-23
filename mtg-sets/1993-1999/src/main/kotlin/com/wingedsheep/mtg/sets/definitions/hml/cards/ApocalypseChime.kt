@@ -1,13 +1,10 @@
 package com.wingedsheep.mtg.sets.definitions.hml.cards
 
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val ApocalypseChime = card("Apocalypse Chime") {
     manaCost = "{2}"
@@ -18,9 +15,8 @@ val ApocalypseChime = card("Apocalypse Chime") {
 
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{2}"), Costs.Tap, Costs.SacrificeSelf)
-        effect = Effects.ForEachInGroup(
-            GroupFilter(GameObjectFilter.Permanent.nontoken().originallyPrintedInSet("HML")),
-            Effects.Move(EffectTarget.IterationEntity, Zone.GRAVEYARD, byDestruction = true),
+        effect = Effects.DestroyAll(
+            GameObjectFilter.Permanent.nontoken().originallyPrintedInSet("HML"),
             noRegenerate = true
         )
     }

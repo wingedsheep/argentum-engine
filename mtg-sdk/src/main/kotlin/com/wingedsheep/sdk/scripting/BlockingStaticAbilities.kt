@@ -530,7 +530,7 @@ data class CanBlockAsThoughUntapped(
  * declaration by `LandwalkSuppression`, never through projection. A text change (Magical Hack)
  * rewrites the land type a basic landwalk names, the way it rewrites the keyword itself.
  *
- * Closest neighbours: [SuppressHexproofForGroup] suppresses a keyword for *targeting*, and
+ * Closest neighbours: [SuppressTargetingKeywordForGroup] suppresses a keyword for *targeting*, and
  * [CanBlockAsThoughUntapped] lifts one blocking rule for the *blocker*; neither reads an attacker's
  * evasion keyword.
  *

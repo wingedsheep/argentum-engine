@@ -50,7 +50,7 @@ import com.wingedsheep.sdk.scripting.CantBlock
 import com.wingedsheep.sdk.scripting.MustAttack
 import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.EntersWithCounters
-import com.wingedsheep.sdk.scripting.SuppressHexproofForGroup
+import com.wingedsheep.sdk.scripting.SuppressTargetingKeywordForGroup
 import com.wingedsheep.sdk.scripting.effects.ChainCopyEffect
 import com.wingedsheep.sdk.scripting.GrantCardType
 import com.wingedsheep.sdk.scripting.GrantKeyword
@@ -3136,8 +3136,7 @@ object TargetPolarityAnalyzer {
             // this turn" (Vines of Vastwood): a lock the caster holds, pinned to the slot it names
             // — a shield for that creature, like a one-turn hexproof.
             is GrantStaticAbilityEffect -> {
-                val permitted = (leaf.ability as? SuppressHexproofForGroup)?.shroudInsteadFor
-                if (permitted != null) return listOf(permitted to TargetPolarity.BENEFICIAL)
+                if (leaf.ability is SuppressTargetingKeywordForGroup) return listOf(leaf.target to TargetPolarity.BENEFICIAL)
                 val shielded = pinnedTargetLockSlot(leaf.ability)
                 when {
                     leaf.ability is AdditionalSourceTriggers -> leaf.target to TargetPolarity.BENEFICIAL

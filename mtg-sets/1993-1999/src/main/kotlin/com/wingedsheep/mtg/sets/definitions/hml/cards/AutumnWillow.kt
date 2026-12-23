@@ -6,9 +6,10 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.SuppressHexproofForGroup
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.SuppressTargetingKeywordForGroup
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 
 val AutumnWillow = card("Autumn Willow") {
     manaCost = "{4}{G}{G}"
@@ -26,9 +27,11 @@ val AutumnWillow = card("Autumn Willow") {
         cost = Costs.Mana("{G}")
         val player = target(Targets.Player)
         effect = Effects.GrantStaticAbility(
-            SuppressHexproofForGroup(filter = GroupFilter.source(), shroudInsteadFor = player),
-            EffectTarget.Self,
-            gainsAbility = false
+            SuppressTargetingKeywordForGroup(
+                filter = GroupFilter(GameObjectFilter.Permanent.withStatePredicate(StatePredicate.IsSource)),
+                keyword = Keyword.SHROUD
+            ),
+            player
         )
         description = "{G}: Until end of turn, Autumn Willow can be the target of spells and abilities " +
             "controlled by target player as though it didn't have shroud."

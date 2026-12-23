@@ -25,7 +25,7 @@ val HazduhrTheAbbot = card("Hazduhr the Abbot") {
         effect = Effects.RedirectNextDamage(
             protectedTargets = listOf(creature),
             redirectTo = EffectTarget.Self,
-            dynamicAmount = DynamicAmounts.xValue()
+            amount = DynamicAmounts.xValue()
         )
     }
 

@@ -390,7 +390,7 @@ internal class ResolutionTargetValidator(
         requirement: TargetRequirement?,
         sourceSubtypes: Set<String>
     ): Boolean {
-        if (HexproofSuppression.shroudStops(projected, target.entityId, controllerId)) return false
+        if (HexproofSuppression.shroudStops(state, projected, target.entityId, controllerId, predicateEvaluator)) return false
 
         // "Can't be the target of spells" (Lurker) — spells only, so an ability
         // resolving against the same permanent is unaffected. Mirrors the cast-time

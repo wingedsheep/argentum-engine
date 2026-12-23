@@ -56,5 +56,27 @@ class AutumnWillowScenarioTest : ScenarioTestBase() {
             game.passUntilPhase(Phase.BEGINNING, Step.UPKEEP)
             (game.castSpell(2, "Unsummon", willow).error != null) shouldBe true
         }
+
+        test("permission names only the Willow that granted it, not the card once it returns") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Autumn Willow")
+                .withLandsOnBattlefield(1, "Forest", 1)
+                .withLandsOnBattlefield(1, "Plains", 1)
+                .withCardInHand(1, "Cloudshift")
+                .withCardInHand(1, "Giant Growth")
+                .withLandsOnBattlefield(1, "Forest", 1)
+                .build()
+            val willow = game.findPermanent("Autumn Willow")!!
+            game.execute(ActivateAbility(
+                game.player1Id, willow, cardRegistry.getCard("Autumn Willow")!!.activatedAbilities.single().id,
+                listOf(ChosenTarget.Player(game.player1Id))
+            )).error shouldBe null
+            game.resolveStack()
+            game.castSpell(1, "Cloudshift", willow).error shouldBe null
+            game.resolveStack()
+            val returned = game.findPermanent("Autumn Willow")!!
+            (game.castSpell(1, "Giant Growth", returned).error != null) shouldBe true
+            game.state.grantedStaticAbilities shouldBe emptyList()
+        }
     }
 }

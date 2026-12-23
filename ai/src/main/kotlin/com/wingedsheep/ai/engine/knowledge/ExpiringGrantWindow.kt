@@ -104,7 +104,7 @@ import com.wingedsheep.sdk.scripting.effects.SwitchPowerToughnessEffect
 import com.wingedsheep.sdk.scripting.effects.TapUntapEffect
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.engine.mechanics.targeting.HexproofSuppression
-import com.wingedsheep.sdk.scripting.SuppressHexproofForGroup
+import com.wingedsheep.sdk.scripting.SuppressTargetingKeywordForGroup
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
@@ -228,7 +228,9 @@ internal object ExpiringGrantWindow {
         if (activation != null && permitsTargetingSource(ability.effect)) {
             val beneficiary = (activation.targets.singleOrNull() as? ChosenTarget.Player)?.playerId
             if (beneficiary != playerId ||
-                !HexproofSuppression.shroudStops(state.projectedState, activation.sourceId, playerId)
+                intents.predicates?.let {
+                    HexproofSuppression.shroudStops(state, state.projectedState, activation.sourceId, playerId, it)
+                } != true
             ) return true
             val projected = state.projectedState
             val context = PredicateContext(controllerId = playerId)
@@ -1127,7 +1129,9 @@ internal object ExpiringGrantWindow {
 
     fun permitsTargetingSource(effect: Effect): Boolean =
         effect is GrantStaticAbilityEffect && effect.duration == Duration.EndOfTurn &&
-            effect.target == EffectTarget.Self && (effect.ability as? SuppressHexproofForGroup)?.shroudInsteadFor != null
+            (effect.ability as? SuppressTargetingKeywordForGroup)?.let {
+                it.keyword == Keyword.SHROUD && StatePredicate.IsSource in it.filter.baseFilter.statePredicates
+            } == true
 
     /**
      * [canStillFight] for a grant that does not come from an activation — no source of ours taps

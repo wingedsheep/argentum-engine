@@ -1572,18 +1572,19 @@ data class CantBeBlockedWhilePropertyAtMostComponent(
 
 /**
  * Marks a permanent as suppressing hexproof for permanents matching any of [filters] and for the
- * players any of [players] names.
+ * players any of [players] names, and shroud for permanents matching any of [shroudFilters].
  *
- * Stores one filter (and at most one player reference) per [SuppressHexproofForGroup] static
+ * Stores one filter (and at most one player reference) per [SuppressTargetingKeywordForGroup] static
  * ability on the permanent so multiple such abilities stack correctly. Each is evaluated with the
  * permanent's controller as the "you" context.
  *
- * Created by [StaticAbilityHandler] from [SuppressHexproofForGroup] static abilities.
+ * Created by [StaticAbilityHandler] from [SuppressTargetingKeywordForGroup] static abilities.
  */
 @Serializable
 data class SuppressesHexproofForGroupComponent(
     val filters: List<GroupFilter>,
-    val players: List<com.wingedsheep.sdk.scripting.references.Player> = emptyList()
+    val players: List<com.wingedsheep.sdk.scripting.references.Player> = emptyList(),
+    val shroudFilters: List<GroupFilter> = emptyList()
 ) : Component
 
 /**

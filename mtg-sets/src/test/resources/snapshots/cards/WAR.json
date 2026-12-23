@@ -9574,7 +9574,7 @@
         ],
         "staticAbilities": [
             {
-                "type": "SuppressHexproofForGroup",
+                "type": "SuppressTargetingKeywordForGroup",
                 "filter": {
                     "baseFilter": "permanent ctrl:opponent"
                 },

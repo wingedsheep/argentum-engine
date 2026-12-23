@@ -997,9 +997,9 @@ data object SwapBlockingAssignmentsEffect : Effect {
  *
  * @property protectedTargets The entities protected by this redirection shield (e.g., Self + Controller)
  * @property redirectTo The target that will receive the redirected damage (chosen at activation)
- * @property amount Fixed capacity (e.g., "the next 1 damage").
- * @property dynamicAmount Capacity evaluated once at resolution instead of [amount] (Hazduhr the Abbot).
- * @property scope When the shield is used up if neither capacity is set. See [RedirectScope].
+ * @property amount If set, only redirect up to this much damage ("the next 1 damage", Hazduhr the
+ *   Abbot's "the next X damage"), evaluated once as the shield is made. Null = redirect all.
+ * @property scope When the shield is used up (only meaningful when [amount] is null). See [RedirectScope].
  * @property protectedFilter Protect every permanent matching this filter, in addition to any
  *   [protectedTargets] — Blood of the Martyr's "any creature" ([GameObjectFilter.Creature]),
  *   Ascent of the Worthy's "creatures you control" (`Creature.youControl()`, "you" being the
@@ -1028,7 +1028,7 @@ data object SwapBlockingAssignmentsEffect : Effect {
 data class RedirectNextDamageEffect(
     val protectedTargets: List<EffectTarget>,
     val redirectTo: EffectTarget,
-    val amount: Int? = null,
+    val amount: DynamicAmount? = null,
     val scope: RedirectScope = RedirectScope.NEXT_INSTANCE,
     val protectedFilter: GameObjectFilter? = null,
     /**
@@ -1045,30 +1045,24 @@ data class RedirectNextDamageEffect(
     val fromSource: EffectTarget? = null,
     val duration: Duration = Duration.EndOfTurn,
     val sourceFilter: GameObjectFilter? = null,
-    val damageType: DamageType = DamageType.Any,
-    val dynamicAmount: DynamicAmount? = null
+    val damageType: DamageType = DamageType.Any
 ) : Effect {
-    init {
-        require(amount == null || dynamicAmount == null) { "Specify only one redirection capacity" }
-    }
-
     override fun runtimeDescription(resolver: (DynamicAmount) -> Int?): String {
-        val capacity = dynamicAmount ?: return description
+        val capacity = amount ?: return description
         return resolver(capacity)?.let { description.replaceFirst(capacity.description, it.toString()) } ?: description
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
-        val capacity = dynamicAmount?.applyTextReplacement(replacer)
+        val capacity = amount?.applyTextReplacement(replacer)
         val recipients = protectedFilter?.applyTextReplacement(replacer)
         val sources = sourceFilter?.applyTextReplacement(replacer)
-        if (capacity === dynamicAmount && recipients === protectedFilter && sources === sourceFilter) return this
-        return copy(dynamicAmount = capacity, protectedFilter = recipients, sourceFilter = sources)
+        if (capacity === amount && recipients === protectedFilter && sources === sourceFilter) return this
+        return copy(amount = capacity, protectedFilter = recipients, sourceFilter = sources)
     }
 
     override val description: String = buildString {
         append(if (scope == RedirectScope.CONTINUOUS) "All " else "The next ")
-        if (amount != null) append("$amount ")
-        if (dynamicAmount != null) append("${dynamicAmount.description} ")
+        if (amount != null) append("${amount.description} ")
         if (damageType != DamageType.Any) append("${damageType.description} ")
         val recipients = when {
             protectedFilter != null -> (protectedTargets.map { it.description } +
