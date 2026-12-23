@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-all',
+    date: '2026-12-23',
+    kind: 'set',
+    setCode: 'ALL',
+    title: 'Alliances is complete',
+    body:
+      "Open twelve-card packs from the thawing Ice Age. Race the rising upkeep on Yavimaya Ants, bring back Death Spark, or catch a spell with Force of Will while tapped out.",
+    tryIf: 'free spells, graveyard tricks and high-stakes combat',
+  },
+  {
     id: 'set-vis',
     date: '2026-12-22',
     kind: 'set',

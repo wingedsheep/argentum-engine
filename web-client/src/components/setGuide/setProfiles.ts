@@ -202,6 +202,24 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Enemy-colour pairs', inPlay: 'Gold commons like Marsh Goblins and Scarwood Goblins reward unusual pairs such as black-red and red-green.' },
     ],
   },
+  ALL: {
+    tagline: 'An opponent with no untapped lands can still spoil your best attack.',
+    setting: 'As the glaciers recede, the people of Kjeldor and Balduvia confront a common enemy in the necromancer Lim-Dûl.',
+    gameplay: 'A spare card of the right color can pay for a surprise spell like Pyrokinesis. Creatures with cumulative upkeep push you to attack before the next payment comes due. Twelve-card packs reward a clear plan and a spare mana sink.',
+    tips: [
+      'Keep a red card in hand for Pyrokinesis. Splitting four damage between two creatures helps cover the extra card you spent.',
+      'Count the next upkeep payment before committing to Yavimaya Ants. Sometimes one swing for five is enough.',
+      'Put a creature directly above Death Spark in your graveyard to buy it back during upkeep.',
+    ],
+    tryIf: 'surprise spells, graveyard tricks and tight combat decisions',
+    power: 2, speed: 3, complexity: 4,
+    themes: ['aggro', 'flyers', 'graveyard'],
+    mechanics: [
+      { name: 'Cumulative upkeep', inPlay: 'Each upkeep adds an age counter. Pay once per counter or sacrifice the permanent.' },
+      { name: 'Alternative costs', inPlay: 'Exile another card from your hand to cast spells like Force of Will without spending mana.' },
+      { name: 'Banding', inPlay: 'Attack together in a band and decide how blockers divide their damage.' },
+    ],
+  },
   VIS: {
     tagline: 'Flanking punishes small blockers. Phasing opens a gap in the air every other turn.',
     setting: 'As the war against Kaervek spreads across Jamuraa, a vision from Teferi brings old rivals together.',

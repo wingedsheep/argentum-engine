@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 840" width="600" height="840">
+  <title>Orb · Blue token creature · X/X</title>
+  <defs>
+    <radialGradient id="sky" cy=".37" r=".68">
+      <stop stop-color="#8be8fc"/><stop offset=".57" stop-color="#135285"/><stop offset="1" stop-color="#081937"/>
+    </radialGradient>
+    <linearGradient id="metal" x2=".86" y2=".7">
+      <stop stop-color="#8be8fc"/><stop offset=".42" stop-color="#135285"/><stop offset="1" stop-color="#081937"/>
+    </linearGradient>
+    <clipPath id="art"><rect x="38" y="103" width="524" height="542" rx="9"/></clipPath>
+  </defs>
+  <rect width="600" height="840" rx="32" fill="#111217"/>
+  <rect x="21" y="21" width="558" height="798" rx="18" fill="#135285" stroke="#8be8fc" stroke-width="3"/>
+  <rect x="34" y="34" width="532" height="772" rx="12" fill="#081937"/>
+  <g clip-path="url(#art)" stroke="#8be8fc" fill="#081937" stroke-width="3" stroke-linejoin="round">
+    <path fill="url(#sky)" d="M35 100H570V656H35Z"/>
+    <circle cx="308" cy="304" r="156" fill="#8be8fc" opacity=".48"/>
+    <path opacity=".45" d="M0 394L95 299L156 375L235 275L358 431L466 260L516 338L600 247V680H0Z"/>
+    <path stroke="none" d="M0 480L76 398L262 499L354 416L445 437L553 368L610 399V653H0Z"/>
+    <path fill="url(#metal)" d="M0 531Q270 479 600 539V660H0Z"/>
+    <path fill="none" opacity=".47" d="M4 565Q320 520 586 568M59 608L240 596M250 622L539 590"/>
+    <g transform="translate(302 350) rotate(-29)">
+      <circle r="161" fill="url(#metal)" stroke-width="7"/>
+      <circle r="116" fill="url(#sky)" stroke-width="3"/>
+      <ellipse rx="233" ry="63" fill="none" stroke-width="7"/>
+      <ellipse rx="66" ry="213" fill="none" transform="rotate(52)"/>
+      <path fill="#8be8fc" d="M0-117L20-23L108 0L20 18L0 118L-16 22L-98 0L-16-22Z"/>
+      <circle cx="160" cy="-49" r="16" fill="#8be8fc"/>
+    </g>
+  </g>
+  <g fill="#8be8fc" font-family="serif">
+    <text x="54" y="81" font-size="40" font-weight="bold">Orb</text>
+    <text x="55" y="693" font-size="26" letter-spacing="2">TOKEN CREATURE</text>
+    <text x="55" y="760" font-size="28">Flying</text>
+    <path stroke="#8be8fc" d="M50 710H550"/>
+    <text x="535" y="769" font-size="44" text-anchor="end" font-weight="bold">X/X</text>
+  </g>
+</svg>
