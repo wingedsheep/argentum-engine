@@ -107,6 +107,51 @@ class SpellCostsTest : RulesTest({
         }
     }
 
+    section("Additional costs that choose or give") {
+        fact("one of two costs") {
+            val either = Costs.additional.Choice(Costs.additional.SacrificePermanent(Filter.Artifact), Costs.additional.DiscardCards())
+            val (rock, card) = you.controls(artifact()) to you.holds(land())
+            cast(either, costs(discarding = listOf(card)))
+            (rock.zone to card.zone) shouldBe (Zone.BATTLEFIELD to Zone.GRAVEYARD)
+            cast(either, costs(sacrificing = listOf(rock)))
+            illegal { you.casts(costing(either)) }
+        }
+        rule("701.68a", "blighting, or paying more mana") {
+            val bear = you.controls(creature(4, 4))
+            val either = Costs.additional.BlightOrPay(2, "{1}")
+            val spell = instant(text = { additionalCost(either) }) { effect = Effects.If(Conditions.BlightWasPaid, gainLife()) }
+            you.resolves(spell, paying = "{1}")
+            (you.life to bear.stats) shouldBe (20 to (4 to 4))
+            you.resolves(spell, paying = "", with = { copy(additionalCostPayment = costs(blighting = listOf(bear))) })
+            (you.life to bear.stats) shouldBe (21 to (2 to 2))
+        }
+        rule("701.68a", "blighting X, up to your greatest toughness") {
+            val bear = you.controls(creature(4, 4))
+            val soul = costing(Costs.additional.BlightVariable(), life = DynamicAmounts.castChoice(ChoiceSlot.BLIGHT_AMOUNT))
+            fun blight(x: Int) = you.resolves(soul, with = { copy(additionalCostPayment = costs(blighting = listOf(bear)).copy(blightAmount = x)) })
+            illegal { blight(5) }
+            blight(3)
+            (you.life to bear.stats) shouldBe (23 to (1 to 1))
+        }
+        fact("choosing a creature you control or a creature card in your hand") {
+            val brute = you.holds(creature(5, 5))
+            val emergence = instant(text = {
+                additionalCost(Costs.additional.ChooseEntity(mapOf(Zone.BATTLEFIELD to creatures, Zone.HAND to creatures), captureSnapshot = true))
+            }) { effect = Effects.GainLife(DynamicAmounts.propertyOf(EffectTarget.PipelineTarget("chosen"), EntityNumericProperty.Power)) }
+            you.resolves(emergence, with = { copy(additionalCostPayment = costs(beholding = listOf(brute))) })
+            you.life shouldBe 25
+        }
+        fact("beholding a card and exiling it") {
+            val card = you.holds(creature(1, 1))
+            cast(AdditionalCost.BeholdAndExile(creatures), costs(beholding = listOf(card)))
+            card.zone shouldBe Zone.EXILE
+        }
+        fact("an opponent gaining life") {
+            you.resolves(costing(Costs.additional.OthersGainLife(3)))
+            (you.life to opponent.life) shouldBe (21 to 23)
+        }
+    }
+
     section("When a spell may be cast") {
         fun limited(limit: SpellBuilder.() -> Unit) = instant { limit(); effect = gainLife() }
         fact("only during a step or phase, or if something is true") {
@@ -155,6 +200,31 @@ class SpellCostsTest : RulesTest({
             resolve()
             other.inGraveyard shouldBe true
             opponent.battlefield shouldBe emptyList()
+        }
+        rule("702.21a", "counters, evidence, or several costs at once") {
+            val bear = warded(WardCost.PlayerCounters(CounterType.POISON, 5))
+            yes()
+            resolve()
+            opponent.counters(CounterType.POISON) shouldBe 5
+            bear.inGraveyard shouldBe true
+            warded(WardCost.CollectEvidence(4)) { hasInGraveyard(artifact("{4}")) }
+            if (decision is YesNoDecision) yes()
+            if (decision is SelectCardsDecision) choose(opponent.graveyard.first { it.printed.manaCost.cmc == 4 })
+            resolve()
+            opponent.exile.size shouldBe 1
+            warded(WardCost.Composite(listOf(WardCost.Mana("{2}"), WardCost.Life(2)))) { addMana("{2}") }
+            pay()
+            yes()
+            resolve()
+            (opponent.life to opponent.floatingMana) shouldBe (18 to 0)
+        }
+        rule("702.21a", "one of two costs") {
+            val bear = warded(WardCost.Choice(listOf(WardCost.Discard(), WardCost.Life(2)))) { holds(land()) }
+            chooseOption(1)
+            if (decision is YesNoDecision) yes()
+            resolve()
+            opponent.life shouldBe 18
+            bear.inGraveyard shouldBe true
         }
     }
 

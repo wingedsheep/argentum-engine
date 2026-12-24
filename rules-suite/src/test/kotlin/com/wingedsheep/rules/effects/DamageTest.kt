@@ -206,4 +206,38 @@ class DamageTest : RulesTest({
             you.life shouldBe 18
         }
     }
+
+
+    section("Preventing it by source") {
+        val bolt = damageSpell(3)
+        rule("615.1", "from sources of a kind") {
+            you.does(Effects.PreventDamage(direction = PreventionDirection.FromTarget, sources = PreventionSourceFilter.Matching(creatures)))
+            val bear = opponent.controls(creature(2, 2))
+            opponent.does(bear, you) { from, to -> Effects.DealDamage(2, to, damageSource = from) }
+            you.life shouldBe 20
+            opponent.resolves(bolt, you)
+            you.life shouldBe 17
+        }
+        rule("615.1", "from one creature, or one source of your choice") {
+            val (bear, wolf) = List(2) { opponent.controls(creature(2, 2)) }
+            fun bites(from: Obj) = opponent.does(from, you) { source, to -> Effects.DealDamage(2, to, damageSource = source) }
+            you.does(bear) { Effects.PreventDamage(sources = PreventionSourceFilter.Specific(it)) }
+            bites(bear)
+            you.life shouldBe 20
+            bites(wolf)
+            you.life shouldBe 18
+            you.does(Effects.PreventDamage(sources = PreventionSourceFilter.Chosen()))
+            choose(wolf)
+            bites(wolf)
+            you.life shouldBe 18
+        }
+        rule("615.1", "from whatever targets it") {
+            val bear = you.controls(creature(2, 9))
+            you.does(bear) { Effects.PreventDamage(target = it, sources = PreventionSourceFilter.TargetingRecipient) }
+            opponent.resolves(bolt, bear)
+            bear.damage shouldBe 0
+            opponent.does(Effects.ForEachInGroup(Group(creatures)) { Effects.DealDamage(1, it) })
+            bear.damage shouldBe 1
+        }
+    }
 })

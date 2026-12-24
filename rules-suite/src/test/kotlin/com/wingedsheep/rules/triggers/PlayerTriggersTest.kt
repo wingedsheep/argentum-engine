@@ -134,17 +134,7 @@ class PlayerTriggersTest : RulesTest({
             chooseOption("Tomb of Annihilation")
         }
         fires("you complete a dungeon", Triggers.you.completesADungeon()) {
-            you.does(Effects.VentureIntoTheDungeon())
-            chooseOption("Tomb of Annihilation")
-            repeat(8) {
-                resolve()
-                if (you.counters(CounterType.ENERGY) == 0 && decision == null) you.does(Effects.VentureIntoTheDungeon())
-                when (val asked = decision) {
-                    is ChooseOptionDecision -> chooseOption(asked.options.lastIndex)
-                    is SelectCardsDecision -> choose(*asked.options.take(asked.minSelections).map(::obj).toTypedArray())
-                    else -> Unit
-                }
-            }
+            completeADungeon()
         }
         fires("you solve a Case", Triggers.you.solvesACase()) {
             you.controls(permanent("Enchantment — Case") { toSolve(Conditions.YouControl(Filter.Enchantment)) })

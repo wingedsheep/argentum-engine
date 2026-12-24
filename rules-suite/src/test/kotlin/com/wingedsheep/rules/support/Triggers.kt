@@ -1,7 +1,10 @@
 package com.wingedsheep.rules.support
 
+import com.wingedsheep.engine.core.ChooseOptionDecision
+import com.wingedsheep.engine.core.SelectCardsDecision
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.dsl.CardBuilder
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.scripting.TriggerSpec
 import io.kotest.matchers.shouldBe
@@ -37,4 +40,18 @@ fun RulesTest.Section.itself(
     resolve()
     decision shouldBe null
     you.counters(CounterType.ENERGY) shouldBe times
+}
+
+/** You venture through the Tomb of Annihilation, room by room, until it's completed. */
+fun Game.completeADungeon() {
+    you.does(Effects.VentureIntoTheDungeon())
+    chooseOption("Tomb of Annihilation")
+    while (count(DynamicAmounts.dungeonsCompleted()) == 0) {
+        when (val asked = decision) {
+            is ChooseOptionDecision -> chooseOption(asked.options.lastIndex)
+            is SelectCardsDecision -> choose(*asked.options.take(asked.minSelections).map(::obj).toTypedArray())
+            null -> if (stackSize > 0) resolve() else you.does(Effects.VentureIntoTheDungeon())
+            else -> error("Unexpected on the way through a dungeon: $asked")
+        }
+    }
 }
