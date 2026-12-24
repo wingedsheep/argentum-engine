@@ -111,6 +111,28 @@ class AmountTest : RulesTest({
             count(Amount.AggregateZone(Player.You, Zone.GRAVEYARD, creatures)) shouldBe 2
             count(Amount.AggregateZone(Player.You, Zone.GRAVEYARD, aggregation = Aggregation.DISTINCT_TYPES)) shouldBe 2
         }
+        fact("how many different ones there are") {
+            fun mine(filter: Filter = anything) = DynamicAmounts.battlefield(Player.You, filter)
+            you.controls(land("Basic Land — Forest"))
+            you.controls(land("Land — Forest Island", name = "dual"))
+            repeat(2) { you.controls(creature(2, 2, cost = "{G}{W}", name = "twin")).withCounters(CounterType.CHARGE, 1) }
+            you.controls(creature(2, 5, cost = "{U}")).withCounters(CounterType.CHARGE, 1).withCounters(CounterType.SHIELD, 2)
+            you.controls(planeswalker(3)); you.controls(permanent("Legendary Planeswalker — Jace") { startingLoyalty = 1 })
+            count(DynamicAmounts.domain()) shouldBe 2
+            count(DynamicAmounts.colorPairsAmongPermanents()) shouldBe 1
+            count(Amount.AggregateBattlefield(Player.You, creatures, Aggregation.DISTINCT_COUNTER_TYPES)) shouldBe 2
+            count(mine(creatures).totalCounters()) shouldBe 5
+            count(mine(creatures).distinctValues(CardNumericProperty.POWER)) shouldBe 1
+            count(mine(creatures).distinctValues(CardNumericProperty.TOUGHNESS)) shouldBe 2
+            count(mine(creatures).distinctValues(CardNumericProperty.COLOR_COUNT)) shouldBe 2
+            count(mine(creatures).largestSameNameGroup()) shouldBe 2
+            count(DynamicAmounts.planeswalkerTypes()) shouldBe 1
+        }
+        fact("different mana costs and permanent types in a graveyard") {
+            listOf(creature(1, 1, cost = "{1}{G}"), creature(1, 1, cost = "{G}{1}"), artifact("{2}"), spell(idle, "{2}"), land()).forEach { you.hasInGraveyard(it) }
+            count(DynamicAmounts.zone(Player.You, Zone.GRAVEYARD, Filter.Nonland).distinctManaCosts()) shouldBe 2
+            count(Amount.AggregateZone(Player.You, Zone.GRAVEYARD, aggregation = Aggregation.DISTINCT_PERMANENT_TYPES)) shouldBe 3
+        }
         rule("700.5", "devotion counts colored symbols, and a hybrid symbol once") {
             you.controls(creature(1, 1, cost = "{1}{G}{G}"))
             you.controls(creature(1, 1, cost = "{G/W}"))
@@ -161,6 +183,11 @@ class AmountTest : RulesTest({
             opponent.resolves(aura(), bear)
             its(Its.AttachmentCount(AttachmentKind.AURA, Player.You), bear) shouldBe 1
             its(Its.AttachmentCount(AttachmentKind.AURA, Player.Each), bear) shouldBe 2
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            you.activates(you.controls(equipment()), bear)
+            resolve()
+            its(Its.AttachmentCount(AttachmentKind.EQUIPMENT, Player.You), bear) shouldBe 1
+            its(Its.AttachmentCount(AttachmentKind.ANY, Player.Each), bear) shouldBe 3
         }
         fact("its combat") {
             val brute = you.controls(creature(3, 9) { keywordAbility(KeywordAbility.bushido(2)) })
