@@ -82,6 +82,26 @@ object Vocabulary {
         return names.map { Class.forName(it, false, Effect::class.java.classLoader) }
     }
 
-    /** Leaves with nothing to test, each with the reason. A leaf the engine acts on never belongs here. */
-    val EXEMPT: Map<String, String> = emptyMap()
+    /**
+     * Leaves no card can carry, because only the engine builds them while carrying out a keyword or
+     * a special action. Each names the rule elsewhere in this suite that depends on it.
+     */
+    val EXEMPT: Map<String, String> = mapOf(
+        "Effect: BecomeCrewedEffect" to "crewing a Vehicle",
+        "Effect: EmitClashedEventEffect" to "the trigger 'you clash'",
+        "Effect: EmitConnivedEventEffect" to "the trigger 'a creature connives'",
+        "Effect: EmitDiscoveredEventEffect" to "the trigger 'you discover'",
+        "Effect: EmitExploredEventEffect" to "the trigger 'a creature explores'",
+        "Effect: EmitKeywordCostPaidEventEffect" to "the triggers for foraging and collecting evidence",
+        "Effect: EmitScriedEventEffect" to "the trigger 'you scry'",
+        "Effect: EmitSurveiledEventEffect" to "the trigger 'you surveil'",
+        "Effect: EncodeOnCreatureEffect" to "cipher",
+        "Effect: LevelUpClassEffect" to "Classes gaining a level",
+        "Effect: MarkEnduringReturnEffect" to "enduring",
+        "Effect: StormCopyEffect" to "storm",
+        "Effect: WardCounterEffect" to "ward",
+        "Effect: WarpExileEffect" to "warp",
+        "EventPattern: EventPattern.CardPlayedFromPermissionEvent" to "playing a card from exile",
+        "EventPattern: EventPattern.StateConditionMetEvent" to "state triggers",
+    )
 }

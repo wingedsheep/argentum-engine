@@ -288,26 +288,6 @@ sealed interface Duration {
     }
 
     /**
-     * Effect lasts until a specific phase.
-     * Example: "Until your next end step"
-     */
-    @SerialName("UntilPhase")
-    @Serializable
-    data class UntilPhase(val phase: String) : Duration {
-        override val description = "until the $phase"
-    }
-
-    /**
-     * Effect lasts until a condition is met.
-     * Example: "Until that creature leaves the battlefield"
-     */
-    @SerialName("UntilCondition")
-    @Serializable
-    data class UntilCondition(val conditionDescription: String) : Duration {
-        override val description = "until $conditionDescription"
-    }
-
-    /**
      * Effect lasts through the affected entity's controller's next [count] untap steps, then expires.
      * Used for "doesn't untap during its controller's next untap step" effects (Crippling Chill,
      * Mercurial Kite) and, with `count = 2`, "… next two untap steps" (Telekinesis).
@@ -628,7 +608,4 @@ object Durations {
 
     fun whileAffectedHasCounter(counterType: CounterType) =
         Duration.WhileAffectedHasCounter(counterType)
-
-    fun untilPhase(phase: String) = Duration.UntilPhase(phase)
-    fun until(condition: String) = Duration.UntilCondition(condition)
 }

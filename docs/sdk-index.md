@@ -632,9 +632,7 @@ Families:
 - `Duration.Permanent` — Effect is permanent (static abilities, auras while attached).
 - `Duration.UntilAffectedOwnersNextTurn` — Effect lasts until the beginning of the affected card's **owner's** next turn — "until that player's next turn" where "that player" is the player whose hand the card went to (Firestorm Phoenix).
 - `Duration.UntilAfterAffectedControllersNextUntap(count: Int, beforeUntap: Boolean)` — Effect lasts through the affected entity's controller's next count untap steps, then expires.
-- `Duration.UntilCondition(conditionDescription: String)` — Effect lasts until a condition is met.
 - `Duration.UntilNextEndStep` — Effect lasts until the beginning of the next end step (the *next* one — never the end step it was created in).
-- `Duration.UntilPhase(phase: String)` — Effect lasts until a specific phase.
 - `Duration.UntilSourceCastFromExile` — Effect lasts until the effect's source *card* is cast from exile — "Target land gains '{T}: Add {C}{C}' until this card is cast from exile" (Emrakul, the Exigent Doom), where the card exiled itself…
 - `Duration.UntilTurnedFaceDown` — Effect lasts until the affected permanent is turned face down — "until this creature is turned face down, it becomes a copy of that creature" (Vesuvan Shapeshifter).
 - `Duration.UntilYourNextTurn` — Effect lasts until the beginning of your next turn.
