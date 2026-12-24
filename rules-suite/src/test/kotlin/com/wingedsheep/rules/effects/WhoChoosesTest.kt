@@ -1,0 +1,197 @@
+package com.wingedsheep.rules.effects
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/** Which player makes a choice, and who gets to see what is chosen from. */
+class WhoChoosesTest : RulesTest({
+    val bear = creature(2, 2)
+    fun Game.asked() = seat(decision!!.playerId)
+
+    /** Of three cards on top of your library, [chooser] picks one; [knowing] sets the ability up so that this is your opponent. */
+    fun choosingOne(chooser: Chooser): Effect = Effects.Pipeline {
+        val card = chooseExactly(1, gather(CardSource.TopOfLibrary(3, Player.You)), chooser = chooser, alwaysPrompt = true)
+        exile(card)
+    }
+
+    section("A card, by") {
+        fun Game.opponentPicks() {
+            asked() shouldBe opponent
+            choose(you.library.first())
+            resolve()
+            you.exile.size shouldBe 1
+        }
+        fact("an opponent chosen for it", players = 3) {
+            you.does(Effects.ChooseOpponent() then choosingOne(Chooser.ChosenOpponent))
+            chooseOption("Player 2")
+            opponentPicks()
+        }
+        fact("the controller of the target") {
+            you.does(opponent.controls(bear)) { choosingOne(Chooser.ControllerOfTarget) }
+            opponentPicks()
+        }
+        fact("the defending player") {
+            attack(you.controls(creature(2, 2) { triggeredAbility { trigger = Triggers.self.attacks(); effect = choosingOne(Chooser.DefendingPlayer) } }))
+            resolve()
+            opponentPicks()
+        }
+        fact("the player who set it off") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.anyPlayer.casts(); effect = choosingOne(Chooser.TriggeringPlayer) } })
+            opponent.casts(spell(Effects.Nothing))
+            resolve()
+            opponentPicks()
+        }
+        fact("the controller of the permanent that set it off") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.a(Filter.Creature).dies(); effect = choosingOne(Chooser.ControllerOfTriggeringEntity) } })
+            you.does(opponent.controls(bear)) { Effects.Destroy(it) }
+            opponentPicks()
+        }
+        fact("the controller of what it is chosen from") {
+            val (first, second) = List(2) { opponent.controls(bear) }
+            you.does(Effects.Pipeline {
+                sacrifice(chooseExactly(1, gather(Filter.Creature), chooser = Chooser.ControllerOfSelection, alwaysPrompt = true))
+            })
+            asked() shouldBe opponent
+            choose(second)
+            resolve()
+            opponent.creatures shouldBe listOf(first)
+        }
+        fact("the ability's controller, though each player is looked at in turn") {
+            val dead = seats.map { seat -> List(2) { seat.hasInGraveyard(bear) } }
+            you.does(Effects.ForEachPlayer(Player.Each, Effects.Pipeline {
+                exile(chooseExactly(1, gather(CardSource.FromZone(Zone.GRAVEYARD, Player.You, Filter.Creature)), chooser = Chooser.SourceController, alwaysPrompt = true))
+            }))
+            for (cards in dead) { asked() shouldBe you; choose(cards[1]) }
+            resolve()
+            seats.map { it.exile.size } shouldBe listOf(1, 1)
+        }
+    }
+
+    section("A target, by") {
+        fun pinger(chooser: TargetChooser, trigger: TriggerSpec) = enchantment {
+            triggeredAbility { this.trigger = trigger; val it = target(TargetFilter.Creature, chooser = chooser); effect = Effects.Destroy(it) }
+        }
+        fun Game.opponentAims(at: Obj) {
+            resolve()
+            asked() shouldBe opponent
+            chooseTargets(at)
+            resolve()
+            at.onBattlefield shouldBe false
+        }
+        rule("603.3d", "the player who set it off") {
+            val bears = List(2) { you.controls(bear) }
+            you.controls(pinger(TargetChooser.TriggeringPlayer, Triggers.anyPlayer.gainsLife()))
+            opponent.does(gainLife())
+            opponentAims(bears[1])
+        }
+        rule("603.3d", "the controller of the permanent that set it off") {
+            you.controls(pinger(TargetChooser.ControllerOfTriggeringEntity, Triggers.a(Filter.Creature).becomesTapped()))
+            val bears = List(2) { opponent.controls(bear) }
+            opponent.does(bears[0]) { Effects.Tap(it) }
+            opponentAims(bears[1])
+        }
+        rule("601.2c", "an opponent, of a creature they control") {
+            val (mine, theirs) = you.controls(creature(4, 4)) to List(2) { opponent.controls(bear) }
+            val arena = you.controls(artifact { activatedAbility {
+                cost = Costs.Free
+                val yours = target(TargetFilter.CreatureYouControl)
+                val chosen = target(TargetFilter.CreatureOpponentControls, chooser = TargetChooser.ControllingOpponent)
+                effect = Effects.Fight(yours, chosen)
+            } })
+            you.activates(arena, mine)
+            asked() shouldBe opponent
+            chooseTargets(theirs[1])
+            resolve()
+            theirs[1].onBattlefield shouldBe false
+        }
+        fact("chance") {
+            val gun = you.controls(artifact { activatedAbility { cost = Costs.Free; effect = Effects.DealDamage(2, target(AnyTarget(chooser = TargetChooser.Random))) } })
+            you.controls(creature(1, 9)); opponent.controls(creature(1, 9))
+            you.activates(gun)
+            decision shouldBe null
+            resolve()
+            val hurt = seats.sumOf { 20 - it.life } + seats.flatMap { it.creatures }.sumOf { it.damage }
+            hurt shouldBe 2
+        }
+        fact("chance, as it resolves, and not as a target") {
+            val gem = you.controls(artifact())
+            you.does(Effects.Pipeline {
+                val player = selectTarget(TargetPlayer(), nonTargeting = true, atRandom = true)
+                run(Effects.GiveControl(gather(CardSource.BattlefieldMatching(Filter.Artifact)).asTarget, player.asTarget))
+            })
+            decision shouldBe null
+            gem.onBattlefield shouldBe true
+        }
+        rule("601.2c", "as part of a trigger's effect, a creature with hexproof can't be it") {
+            opponent.controls(creature(2, 2, Keyword.HEXPROOF))
+            val soft = opponent.controls(bear)
+            you.does(Effects.Pipeline { run(Effects.Destroy(selectTarget(TargetObject(filter = TargetFilter.Creature)).asTarget)) })
+            if (decision != null) chooseTargets(soft)
+            resolve()
+            opponent.creatures.size shouldBe 1
+            soft.onBattlefield shouldBe false
+        }
+    }
+
+    section("The order cards go in") {
+        rule("401.4", "their owner's, on the bottom of a library") {
+            val (first, second) = List(2) { opponent.controls(bear) }
+            you.does(Effects.ForEachPlayer(Player.Each, Effects.Pipeline {
+                toLibraryBottom(gather(CardSource.BattlefieldMatching(Filter.Creature.ownedByYou())), order = CardOrder.OwnerChooses)
+            }))
+            asked() shouldBe opponent
+            choose(second, first)
+            resolve()
+            opponent.library.takeLast(2) shouldBe listOf(second, first)
+        }
+        fact("yours, on top") {
+            val cards = you.library.take(3)
+            you.does(Patterns.Library.lookAtTopAndReorder(3))
+            choose(*cards.reversed().toTypedArray())
+            resolve()
+            you.library.take(3) shouldBe cards.reversed()
+        }
+    }
+
+    section("Who sees them") {
+        fact("no one, face down in exile, or whoever exiled them") {
+            val hidden = you.hasOnTopOfLibrary(bear)
+            you.does(Effects.Pipeline { exile(gather(CardSource.TopOfLibrary(1), lookAudience = LookAudience.None), faceDown = FaceDownMode.HIDDEN) })
+            (you.sees(hidden) to opponent.sees(hidden)) shouldBe (false to false)
+            val known = you.hasOnTopOfLibrary(bear)
+            you.does(Effects.Pipeline {
+                move(gather(CardSource.TopOfLibrary(1)), CardDestination.ToZone(Zone.EXILE), faceDown = FaceDownMode.HIDDEN, lookableInExile = true)
+            })
+            (you.sees(known) to opponent.sees(known)) shouldBe (true to false)
+        }
+        fact("everyone, once turned face up") {
+            val hidden = you.hasOnTopOfLibrary(bear)
+            val box = you.controls(artifact {
+                activatedAbility { cost = Costs.Free; effect = Effects.Pipeline { exile(gather(CardSource.TopOfLibrary(1)), faceDown = FaceDownMode.HIDDEN, linkToSource = true) } }
+                activatedAbility { cost = Costs.Free; effect = Effects.Pipeline { turnFaceUp(gather(CardSource.FromLinkedExile())) } }
+            })
+            you.activates(box); resolve()
+            opponent.sees(hidden) shouldBe false
+            you.activates(box, index = 1); resolve()
+            opponent.sees(hidden) shouldBe true
+        }
+    }
+})
