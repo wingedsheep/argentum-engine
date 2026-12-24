@@ -1,6 +1,8 @@
 package com.wingedsheep.rules.support
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
+import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
@@ -88,10 +90,39 @@ class Game(
     fun submit(action: GameAction) {
         Vocabulary.record(action)
         check(decision == null || action is SubmitDecision) { "Answer the pending decision first: $decision" }
-        val offered = move(action)?.takeUnless { action is CastSpell && action.targets.any(::isHiddenCard) }?.let { driver.legalActions(action.playerId).filter { it.affordable }.map { offer -> move(offer.action) } }
+        val offers = move(action)?.takeUnless { action is CastSpell && action.targets.any(::isHiddenCard) }
+            ?.let { wanted -> driver.legalActions(action.playerId).filter { it.affordable && move(it.action) == wanted } }
+        val automatic = withAutomaticPayment(action)?.let { automatic ->
+            val before = state
+            driver.submit(automatic).error.also { driver.replaceState(before) }
+        }
         val result = driver.submit(action)
         result.error?.let { throw IllegalMove("${action::class.simpleName}: $it") }
-        if (offered != null && move(action) !in offered) throw AssertionError("The engine accepted a move it doesn't offer: $action")
+        if (offers != null) checkOffered(action, offers)
+        if (automatic != null) throw AssertionError("Automatic payment fails where paying by hand works: $automatic for $action")
+    }
+
+    /** A move the engine accepts has to be one it offers, with the same targets: that is all a player gets to choose from. */
+    private fun checkOffered(action: GameAction, offers: List<LegalAction>) {
+        if (offers.isEmpty()) throw AssertionError("The engine accepted a move it doesn't offer: $action")
+        val targets = when (action) {
+            is CastSpell -> action.targets
+            is ActivateAbility -> action.targets
+            else -> emptyList()
+        }
+        val offered = offers.flatMap { offer -> offer.validTargets.orEmpty() + offer.targetRequirements.orEmpty().flatMap { it.validTargets } }
+        if (offered.isEmpty()) return // its targets are chosen later, with its modes
+        targets.map { it.toEntityId() }.filter { it !in offered }.let {
+            if (it.isNotEmpty()) throw AssertionError("The engine accepted a target it doesn't offer: $it for $action")
+        }
+    }
+
+    /** [action] with its mana left to the engine, if it says how to pay. */
+    private fun withAutomaticPayment(action: GameAction): GameAction? = when (action) {
+        is CastSpell -> action.takeIf { it.paymentStrategy == PaymentStrategy.FromPool }?.copy(paymentStrategy = PaymentStrategy.AutoPay)
+        is ActivateAbility -> action.takeIf { it.paymentStrategy == PaymentStrategy.FromPool }?.copy(paymentStrategy = PaymentStrategy.AutoPay)
+        is CycleCard -> action.takeIf { it.paymentStrategy == PaymentStrategy.FromPool }?.copy(paymentStrategy = PaymentStrategy.AutoPay)
+        else -> null
     }
 
     /** No real spell targets a card in a hand or library, so the engine offers none that does; some tests here do. */
