@@ -230,6 +230,12 @@ class PlayerReplacementTest : RulesTest({
             you.does(Effects.Surveil(1))
             pending<SelectCardsDecision>().options.size shouldBe 3
         }
+        rule("701.48a", "something else instead, if you like") {
+            you.controls(replacing(ReplaceKeywordAction(gainLife(), LearnEvent(), optional = true)))
+            you.does(Patterns.Mechanic.learn())
+            yes()
+            you.life shouldBe 21
+        }
     }
 
     section("Countering and destroying") {

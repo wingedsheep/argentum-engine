@@ -68,6 +68,18 @@ class CombatTriggersTest : RulesTest({
             if (decision != null) chooseOption(0)
             attackEach(it to siege)
         }
+        fact("you, or a planeswalker of yours, are attacked") {
+            val walker = you.controls(planeswalker(5))
+            you.controls(enchantment {
+                countsEach(Triggers.you.isAttacked(defenders = AttackedDefenders.EACH_PLANESWALKER_YOU_CONTROL))
+                triggeredAbility { trigger = Triggers.you.isAttacked(defenders = AttackedDefenders.YOU_AND_PLANESWALKERS_YOU_CONTROL); effect = gainLife(10) }
+            })
+            val (one, other) = List(2) { opponent.controls(creature(1, 1)) }
+            advanceTo(Step.DECLARE_ATTACKERS, opponent)
+            attackEach(one to walker, other to you)
+            resolve()
+            (you.counters(CounterType.ENERGY) to you.life) shouldBe (1 to 30)
+        }
     }
 
     section("Blocking") {

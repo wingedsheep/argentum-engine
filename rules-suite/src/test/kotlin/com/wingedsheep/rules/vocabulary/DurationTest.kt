@@ -230,5 +230,12 @@ class DurationTest : RulesTest({
             opponent.resolves(spell)
             opponent.life shouldBe 22
         }
+        fact("until its controller's next untap step") {
+            val land = opponent.controls(land("Basic Land — Forest"))
+            you.does(land) { Effects.SetLandType("Swamp", it, duration = Duration.UntilAfterAffectedControllersNextUntap(beforeUntap = true)) }
+            land.subtypes shouldBe setOf("Swamp")
+            advanceTo(Step.UPKEEP, opponent)
+            land.subtypes shouldBe setOf("Forest")
+        }
     }
 })

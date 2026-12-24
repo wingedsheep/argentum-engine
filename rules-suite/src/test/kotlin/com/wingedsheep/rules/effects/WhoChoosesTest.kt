@@ -193,5 +193,14 @@ class WhoChoosesTest : RulesTest({
             you.activates(box, index = 1); resolve()
             opponent.sees(hidden) shouldBe true
         }
+        fact("every face-down creature a player controls") {
+            val hidden = opponent.hasOnTopOfLibrary(creature(5, 5))
+            opponent.does(Patterns.Library.lookAtTopAndKeep(count = 1, keepCount = 1, keepDestination = CardDestination.ToZone(Zone.BATTLEFIELD),
+                restDestination = CardDestination.ToZone(Zone.LIBRARY, placement = ZonePlacement.Bottom), keepFaceDown = FaceDownMode.CLOAK))
+            if (decision != null) choose(hidden)
+            (hidden.stats to you.sees(hidden)) shouldBe ((2 to 2) to false)
+            you.does(opponent) { Effects.LookAtFaceDown(it, FaceDownLookScope.ALL_CONTROLLED_BY_TARGET_PLAYER) }
+            you.sees(hidden) shouldBe true
+        }
     }
 })

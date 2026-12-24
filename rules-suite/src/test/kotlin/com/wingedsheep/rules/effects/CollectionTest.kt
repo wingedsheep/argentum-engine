@@ -391,6 +391,16 @@ class CollectionTest : RulesTest({
             choose(cards[0], cards[1])
             you.exile.size shouldBe 2
         }
+        fact("shown among all the cards looked at, one for each color you have") {
+            val (red, green) = you.hasOnTopOfLibrary(creature(1, 1, cost = "{R}")) to you.hasOnTopOfLibrary(creature(1, 1, cost = "{G}"))
+            you.controls(creature(1, 1, cost = "{R}"))
+            you.does(Effects.Pipeline {
+                exile(chooseUpTo(3, from = gather(CardSource.TopOfLibrary(3)), showAllCards = true, filter = Filter.Creature, alwaysPrompt = true,
+                    restrictions = listOf(SelectionRestriction.OnePerColor(matchControllerPermanentColors = true))))
+            })
+            choose(red)
+            listOf(red, green).map { it.zone } shouldBe listOf(Zone.EXILE, Zone.LIBRARY)
+        }
     }
 
     section("Sorting into piles") {
@@ -557,6 +567,38 @@ class CollectionTest : RulesTest({
                 }
             })
             listOf(you.life, opponent.life) shouldBe listOf(26, 21)
+        }
+        fact("untapped together") {
+            val lands = List(2) { you.controls(land(), tapped = true) }
+            you.does(Effects.Pipeline { run(Effects.TapCollection(gather(Filter.Land), tap = false)) })
+            lands.map { it.isTapped } shouldBe listOf(false, false)
+        }
+        fact("no longer kept with it") {
+            val dead = List(2) { you.hasInGraveyard(creature(1, 1)) }
+            val purgatory = you.controls(artifact {
+                activatedAbility { cost = Costs.Free; effect = Effects.Pipeline { exile(gather(Zone.GRAVEYARD, filter = Filter.Creature), linkToSource = true) } }
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.Pipeline { move(chooseExactly(1, from = gather(CardSource.FromLinkedExile())), CardDestination.ToZone(Zone.BATTLEFIELD), unlinkFromSource = true) }
+                }
+            })
+            you.activates(purgatory)
+            resolve()
+            you.activates(purgatory, index = 1)
+            resolve()
+            choose(dead[0])
+            you.does(dead[0]) { Effects.Exile(it) }
+            you.activates(purgatory, index = 1)
+            resolve()
+            decision shouldBe null
+            dead.map { it.zone } shouldBe listOf(Zone.EXILE, Zone.BATTLEFIELD)
+        }
+        fact("revealed to the others only") {
+            val cards = List(2) { you.hasOnTopOfLibrary(land()) }
+            you.does(Effects.Pipeline { move(gather(CardSource.TopOfLibrary(1)), CardDestination.ToZone(Zone.HAND), revealed = true, revealToSelf = false) })
+            you.does(Effects.Pipeline { reveal(gather(CardSource.TopOfLibrary(1)), revealToSelf = false) })
+            cards.map { it.zone } shouldBe listOf(Zone.LIBRARY, Zone.HAND)
+            opponent.sees(cards[1]) shouldBe true
         }
     }
 

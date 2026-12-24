@@ -75,6 +75,24 @@ class SpellTextTest : RulesTest({
             opponent.resolves(counterSpell, spell)
             spell.zone shouldBe Zone.GRAVEYARD
         }
+        fact("the first spell of a name chosen before") {
+            val prophecy = permanent("Enchantment — Saga") {
+                sagaChapter(1) {
+                    effect = Effects.ChooseCardName(storeAs = "chosenOption", recordOnSource = true) then Effects.CreateDelayedTrigger(
+                        trigger = Triggers.you.castsNth(1, Filter.Any.namedFromChosenComponent()), effect = Effects.DrawCards(2), fireOnce = true, expiry = DelayedTriggerExpiry.EndOfTurn,
+                    )
+                }
+                sagaChapter(2) { effect = gainLife() }
+            }
+            val named = instant { effect = gainLife() }
+            register(named)
+            you.resolves(prophecy)
+            chooseOption(named.name)
+            you.does(gainLife())
+            you.hand.size shouldBe 0
+            you.resolves(named)
+            you.hand.size shouldBe 2
+        }
     }
 
     section("Instead, if another cost was paid") {
@@ -219,6 +237,15 @@ class SpellTextTest : RulesTest({
             you.casts(card, paying = "")
             resolve()
             card.onBattlefield shouldBe true
+        }
+        fact("cast as though it had flash for its alternative cost") {
+            val ambusher = creature(2, 3, cost = "{1}{G}", text = {
+                selfAlternativeCost = SelfAlternativeCost(manaCost = ManaCost.ZERO, condition = Conditions.YouControl(Filter.Artifact), asThoughFlash = true)
+            })
+            you.controls(artifact())
+            advanceTo(Step.BEGIN_COMBAT)
+            illegal { you.casts(ambusher) }
+            you.resolves(ambusher, paying = "", with = via(AlternativeCostType.SELF_ALTERNATIVE)).onBattlefield shouldBe true
         }
     }
 

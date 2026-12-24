@@ -114,5 +114,9 @@ class CardFramesTest : RulesTest({
             you.activates(jace)
             jace.counters(CounterType.LOYALTY) shouldBe 4
         }
+        rule("107.3m", "enters with X loyalty counters") {
+            you.resolves(permanent("Legendary Planeswalker — Nissa", "{X}{G}") { loyaltyIsX = true }, x = 4, paying = "{4}{G}")
+                .counters(CounterType.LOYALTY) shouldBe 4
+        }
     }
 })

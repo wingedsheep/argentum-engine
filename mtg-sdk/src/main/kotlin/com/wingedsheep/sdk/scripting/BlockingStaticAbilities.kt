@@ -32,6 +32,11 @@ data class CantBeBlocked(
     val filter: GroupFilter = GroupFilter.source()
 ) : StaticAbility {
     override val description: String = "This creature can't be blocked."
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -54,6 +59,13 @@ data class CantBeBlockedBy(
     val filter: GroupFilter = GroupFilter.source()
 ) : StaticAbility {
     override val description: String = "can't be blocked by ${blockerFilter.description}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newBlockerFilter = blockerFilter.applyTextReplacement(replacer)
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newBlockerFilter === blockerFilter && newFilter === filter) this
+        else copy(blockerFilter = newBlockerFilter, filter = newFilter)
+    }
 }
 
 /**
@@ -73,6 +85,13 @@ data class CantBeBlockedExceptBy(
     val filter: GroupFilter = GroupFilter.source()
 ) : StaticAbility {
     override val description: String = "can't be blocked except by ${blockerFilter.description}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newBlockerFilter = blockerFilter.applyTextReplacement(replacer)
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newBlockerFilter === blockerFilter && newFilter === filter) this
+        else copy(blockerFilter = newBlockerFilter, filter = newFilter)
+    }
 }
 
 /**
@@ -93,6 +112,11 @@ data class CantBeBlockedByFewerThan(
     val filter: GroupFilter = GroupFilter.source()
 ) : StaticAbility {
     override val description: String = "can't be blocked except by $minBlockers or more creatures"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -110,6 +134,11 @@ data class CantBeBlockedUnlessAllDefendersBlock(
     val filter: GroupFilter = GroupFilter.source()
 ) : StaticAbility {
     override val description: String = "can't be blocked unless all creatures defending player controls block it"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -133,6 +162,13 @@ data class CanOnlyBlockCreaturesWith(
     val filter: GroupFilter = GroupFilter.source()
 ) : StaticAbility {
     override val description: String = "can block only ${blockerFilter.description}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newBlockerFilter = blockerFilter.applyTextReplacement(replacer)
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newBlockerFilter === blockerFilter && newFilter === filter) this
+        else copy(blockerFilter = newBlockerFilter, filter = newFilter)
+    }
 }
 
 /**
@@ -245,6 +281,11 @@ data class CantBlockCreaturesWithGreaterPower(
     val filter: GroupFilter = GroupFilter.source()
 ) : StaticAbility {
     override val description: String = "can't block creatures with power greater than this creature's power"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -271,6 +312,11 @@ data class CantBeBlockedByCreaturesWithLessPower(
         } else {
             "creatures with power less than this creature's power can't block ${filter.description}"
         }
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -289,6 +335,11 @@ data class CantBeBlockedByMoreThan(
     override val description: String = "can't be blocked by more than ${
         if (maxBlockers == 1) "one creature" else "$maxBlockers creatures"
     }"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -339,6 +390,11 @@ data class CantBeBlockedWhilePropertyAtMost(
                 "Equipped creature can't be blocked as long as its $propertyDescription is $maxValue or less"
             else -> "Creatures you control with $propertyDescription $maxValue or less can't be blocked"
         }
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -360,6 +416,13 @@ data class CantBeBlockedIfCastSpellType(
     val filter: GroupFilter = GroupFilter.source()
 ) : StaticAbility {
     override val description: String = "can't be blocked if you've cast a ${spellFilter.description} spell this turn"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newSpellFilter = spellFilter.applyTextReplacement(replacer)
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newSpellFilter === spellFilter && newFilter === filter) this
+        else copy(spellFilter = newSpellFilter, filter = newFilter)
+    }
 }
 
 /**
@@ -416,6 +479,13 @@ data class CanBlockAdditionalForCreatureGroup(
     } else {
         "${filter.description} can block an additional $count creature${if (count > 1) "s" else ""} each combat"
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        val newDynamicCount = dynamicCount?.applyTextReplacement(replacer)
+        return if (newFilter === filter && newDynamicCount === dynamicCount) this
+        else copy(filter = newFilter, dynamicCount = newDynamicCount)
+    }
 }
 
 /**
@@ -434,6 +504,11 @@ data class CantBeBlockedUnlessDefenderSharesCreatureType(
     val filter: GroupFilter = GroupFilter.source()
 ) : StaticAbility {
     override val description: String = "can't be blocked unless defending player controls $minSharedCount or more creatures that share a creature type"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -470,8 +545,10 @@ data class CantBeBlockedIfDefenderControls(
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newPermanentFilter = permanentFilter.applyTextReplacement(replacer)
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        return if (newPermanentFilter === permanentFilter && newFilter === filter) this
+        else copy(permanentFilter = newPermanentFilter, filter = newFilter)
     }
 }
 

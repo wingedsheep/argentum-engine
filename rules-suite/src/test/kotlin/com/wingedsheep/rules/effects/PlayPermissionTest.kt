@@ -86,6 +86,14 @@ class PlayPermissionTest : RulesTest({
             resolve()
             you.canCast(card) shouldBe false
         }
+        fact("until your next end step, even this turn's") {
+            val card = you.hasInExile(instant { effect = gainLife() })
+            you.does(card) { Effects.Pipeline { run(Effects.GrantMayPlayFromExile(gather(CardSource.ChosenTargets), expiry = MayPlayExpiry.UntilNextEndStep)) } }
+            you.canCast(card) shouldBe true
+            advanceTo(Step.UPKEEP, opponent)
+            opponent.does(gainLife())
+            you.canCast(card) shouldBe false
+        }
     }
 
     section("At what price") {
@@ -170,6 +178,14 @@ class PlayPermissionTest : RulesTest({
             you.life shouldBe 17
             illegal { you.casts(artifact("{3}"), paying = "", with = via(AlternativeCostType.GRANTED)) }
         }
+        fact("by waterbending its mana value") {
+            val card = you.hasInExile(instant("{U}{U}") { effect = gainLife() })
+            you.does(card) { Effects.Pipeline { run(Effects.WaterbendCastFromExile(gather(CardSource.ChosenTargets))) } }
+            val helpers = List(2) { you.controls(artifact()) }
+            you.casts(card, paying = "") { copy(alternativePayment = AlternativePaymentChoice(tapForGenericPermanents = helpers.map { it.id }.toSet())) }
+            resolve()
+            you.life shouldBe 21
+        }
     }
 
     section("As the effect resolves") {
@@ -235,6 +251,19 @@ class PlayPermissionTest : RulesTest({
             if (decision is SelectCardsDecision) choose()
             resolve()
             you.life shouldBe 23
+        }
+        fact("lands too, a copy that has to be cast, or a creature face down") {
+            val (land, spell) = you.hasInGraveyard(land()) to you.hasInGraveyard(instant("{4}") { effect = gainLife() })
+            you.does(Effects.Pipeline { castOneForFree(gather(Zone.GRAVEYARD, filter = Filter.Instant), required = true) })
+            resolve()
+            (you.life to spell.zone) shouldBe (21 to Zone.GRAVEYARD)
+            val bear = you.holds(creature(5, 5, cost = "{5}"))
+            you.does(Effects.Pipeline { run(Effects.CastFaceDownFromCollection(gather(Zone.HAND, filter = Filter.Creature), turnsFaceUpInstead = true)) })
+            resolve()
+            (bear.zone to bear.stats) shouldBe (Zone.BATTLEFIELD to (2 to 2))
+            you.does(Effects.Pipeline { run(Effects.PlayAnyNumberFromCollectionWithoutPayingCost(gather(Zone.GRAVEYARD, filter = Filter.Land))) })
+            choose(land)
+            land.onBattlefield shouldBe true
         }
     }
 
@@ -320,6 +349,12 @@ class PlayPermissionTest : RulesTest({
             spell.zone shouldBe Zone.EXILE
             advanceTo(Step.PRECOMBAT_MAIN, opponent)
             spell.zone shouldBe Zone.HAND
+        }
+        fact("on the bottom of the library") {
+            val spell = you.hasInGraveyard(instant { effect = gainLife() })
+            you.does(spell) { Effects.Pipeline { run(Effects.CastFromCollection(gather(CardSource.ChosenTargets), insteadOfGraveyard = AfterResolveDestination.BOTTOM_OF_LIBRARY)) } }
+            resolve()
+            you.library.last() shouldBe spell
         }
     }
 

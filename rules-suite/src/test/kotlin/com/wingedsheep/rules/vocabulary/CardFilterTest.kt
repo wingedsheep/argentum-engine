@@ -232,5 +232,27 @@ class CardFilterTest : RulesTest({
             (onCreature in could) shouldBe true
             (onLand in could) shouldBe false
         }
+        fact("sharing a name with any permanent, or a card in your graveyard, itself included") {
+            val twin = artifact()
+            val theirs = opponent.controls(twin)
+            val held = you.holds(twin)
+            val odd = you.holds(artifact())
+            matching(Filter.Any.sharingNameWithPermanent(), source = held) shouldBe setOf(theirs, held)
+            val buried = you.hasInGraveyard(land())
+            matching(Filter.Any.sharingNameWithCardInYour(Zone.GRAVEYARD)) shouldBe setOf(buried)
+            odd.zone shouldBe Zone.HAND
+        }
+        fact("a total of power and toughness, or a different number") {
+            val (one, other) = you.controls(creature(2, 2)) to you.controls(creature(1, 1))
+            matching(Filter.Creature.compareNumericProperty(CardNumericProperty.TOTAL_POWER_AND_TOUGHNESS, ComparisonOperator.LT, DynamicAmounts.fixed(4))) shouldBe setOf(other)
+            you.controls(creature(3, 3) {
+                staticAbility { ability = GrantProtectionFromToGroup(ProtectionScope.ManaValue(ComparisonOperator.NEQ, 2), GroupFilter.source()) }
+            }).let { haktos ->
+                illegal { you.casts(damageSpell(1, cost = "{1}"), haktos) }
+                you.resolves(damageSpell(1, cost = "{2}"), haktos)
+                haktos.damage shouldBe 1
+            }
+            one.onBattlefield shouldBe true
+        }
     }
 }) 

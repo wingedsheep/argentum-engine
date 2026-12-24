@@ -61,6 +61,19 @@ class CombatStaticsTest : RulesTest({
             illegal { block(one to attacker, two to attacker) }
             block(one to attacker)
         }
+        rule("702.14c", "landwalk of a chosen kind") {
+            opponent.controls(land("Land — Desert"))
+            val (guide, wall) = you.controls(creature(2, 2)) to opponent.controls(creature(0, 4))
+            you.does(guide) { target ->
+                Effects.Pipeline {
+                    val type = chooseOption(OptionType.LAND_TYPE)
+                    run(Effects.GrantStaticAbility(CantBeBlockedIfDefenderControls(Filter.Land.withSubtypeFromVariable(type), landwalk = true), target))
+                }
+            }
+            chooseOption("Desert")
+            attack(guide)
+            illegal { block(wall to guide) }
+        }
     }
 
     section("Blocking") {

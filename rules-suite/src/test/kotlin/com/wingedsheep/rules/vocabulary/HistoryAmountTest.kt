@@ -149,6 +149,20 @@ class HistoryAmountTest : RulesTest({
             resolve()
             you.life shouldBe 21
         }
+        fact("damage dealt to it by others of its name") {
+            val effigy = creature(2, 5, name = "Test Effigy") {
+                triggeredAbility {
+                    trigger = Triggers.self.dies()
+                    effect = Effects.GainLife(DynamicAmounts.lastKnownDamageDealtToSource(sourceFilter = Filter.Any.named("Test Effigy"), excludeSelf = true))
+                }
+            }
+            val (one, other) = you.controls(effigy) to opponent.controls(effigy)
+            attack(one)
+            block(other to one)
+            advanceTo(Step.POSTCOMBAT_MAIN)
+            opponent.resolves(destroySpell, one)
+            you.life shouldBe 22
+        }
     }
 
     section("What it was before it left") {
@@ -196,6 +210,21 @@ class HistoryAmountTest : RulesTest({
             count(DynamicAmounts.opponentsAttackedThisCombat()) shouldBe 2
             combatDamage()
             count(DynamicAmounts.playersDealtCombatDamageThisTurn(Player.EachOpponent)) shouldBe 2
+        }
+        rule("309.7", "different dungeons completed, and differently named doors") {
+            repeat(2) { completeADungeon() }
+            count(DynamicAmounts.dungeonsCompleted()) shouldBe 2
+            count(DynamicAmounts.dungeonsCompleted(distinctNames = true)) shouldBe 1
+        }
+        fact("differently named unlocked doors") {
+            val room = card("Den // Vault") {
+                layout = CardLayout.SPLIT
+                face("Den") { manaCost = "{1}"; typeLine = "Enchantment — Room" }
+                face("Vault") { manaCost = "{2}"; typeLine = "Enchantment — Room" }
+            }
+            repeat(2) { you.casts(room, paying = "{1}") { copy(faceIndex = 0) }; resolve() }
+            count(Amount.UnlockedDoors(Player.You, distinctNames = true)) shouldBe 1
+            count(Amount.UnlockedDoors(Player.You)) shouldBe 2
         }
     }
 })

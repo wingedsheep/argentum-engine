@@ -125,6 +125,13 @@ class PlayerStaticsTest : RulesTest({
             }, paying = "{1}") { copy(faceIndex = 0) }
             you.takes("{2}") { UnlockRoomDoor(it, room.id, RoomFaceId("Cellar"), PaymentStrategy.FromPool) }
         }
+        fact("opponents can cast spells from their hands only") {
+            you.controls(static(PlayersCantCastSpells(Player.EachOpponent, fromZones = PlayersCantCastSpells.OUTSIDE_HAND)))
+            val buried = opponent.hasInGraveyard(spell(gainLife()))
+            opponent.controls(static(MayCastFromGraveyard(Filter.Any)))
+            illegal { opponent.casts(buried) }
+            opponent.casts(spell(gainLife()))
+        }
     }
 
     section("Hidden and revealed") {

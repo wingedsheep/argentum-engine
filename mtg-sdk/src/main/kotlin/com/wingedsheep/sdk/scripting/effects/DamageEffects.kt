@@ -168,7 +168,9 @@ data class AmplifyDamageThisTurnEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newBonus = bonus.applyTextReplacement(replacer)
-        return if (newBonus !== bonus) copy(bonus = newBonus) else this
+        val newAppliesTo = (appliesTo.applyTextReplacement(replacer) as EventPattern.DamageEvent)
+        return if (newBonus === bonus && newAppliesTo === appliesTo) this
+        else copy(bonus = newBonus, appliesTo = newAppliesTo)
     }
 }
 
@@ -284,6 +286,12 @@ data class DividedDamageEffect(
             "Deal damage equal to ${dynamicTotal.description} divided as you choose among the targets"
         else
             "Deal $totalDamage damage divided as you choose among $minTargets to $maxTargets target creatures"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newDynamicTotal = dynamicTotal?.applyTextReplacement(replacer)
+        return if (newDynamicTotal === dynamicTotal) this
+        else copy(dynamicTotal = newDynamicTotal)
+    }
 }
 
 /**
@@ -312,6 +320,11 @@ data class DistributeDamageAmongCollectionEffect(
 ) : Effect {
     override val description: String =
         "${damageSource.description} deals damage equal to ${amount.description} divided among those permanents"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAmount = amount.applyTextReplacement(replacer)
+        return if (newAmount === amount) this else copy(amount = newAmount)
+    }
 }
 
 /**

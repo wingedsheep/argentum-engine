@@ -126,5 +126,10 @@ class StateBasedActionsTest : RulesTest({
             you.does(token) { Effects.ReturnToHand(it) }
             you.hand.map { it.id } shouldNotContain token.id
         }
+        rule("704.5k", "of the world permanents, only the newest stays") {
+            val old = you.controls(permanent("World Enchantment"))
+            val new = you.resolves(permanent("World Enchantment"))
+            listOf(old, new).map { it.onBattlefield } shouldBe listOf(false, true)
+        }
     }
 })

@@ -85,6 +85,11 @@ class ObjectTriggersTest : RulesTest({
             advanceTo(Step.DECLARE_ATTACKERS)
             attack(other)
         }
+        itself("tapped for teamwork", Triggers.self.becomesTapped(TapReason.TEAMWORK)) { agent ->
+            you.does(agent) { Effects.Tap(it) }
+            you.does(agent) { Effects.Untap(it) }
+            you.casts(sorcery(text = { teamwork(2) }) { effect = gainLife() }, with = paying(ChoiceSlot.TEAMWORK, costs = costs(choosing = listOf(agent))))
+        }
     }
 
     section("Counters and attachments") {

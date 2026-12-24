@@ -82,6 +82,12 @@ class ConditionTest : RulesTest({
             holds(IsNight) shouldBe true
             holds(IsDay) shouldBe false
         }
+        fact("a step of anyone's turn") {
+            val upkeep = IsInStep(listOf(Step.UPKEEP), yoursOnly = false)
+            holds(upkeep) shouldBe false
+            advanceTo(Step.UPKEEP, opponent)
+            holds(upkeep) shouldBe true
+        }
     }
 
     section("The board") {
@@ -190,6 +196,21 @@ class ConditionTest : RulesTest({
             you.casts(spell(idle))
             holds(OpponentSpellOnStack) shouldBe false
             holds(OpponentSpellOnStack, by = opponent) shouldBe true
+        }
+        fact("a player you may target: an opponent, or one damaged by this at some time", players = 3) {
+            val vermin = you.controls(creature(1, 1) {
+                triggeredAbility {
+                    trigger = Triggers.you.beginningOf(Step.UPKEEP)
+                    val it = target(TargetPlayer(restriction = Conditions.All(Conditions.candidateIsOpponentOf(Player.ActivePlayer), Conditions.candidateWasDealtDamageBySource())))
+                    effect = Effects.LoseLife(5, it)
+                }
+            })
+            attack(vermin, defender = thirdPlayer)
+            combatDamage()
+            advanceTo(Step.UPKEEP, opponent)
+            advanceTo(Step.UPKEEP, you)
+            resolve()
+            (opponent.life to thirdPlayer.life) shouldBe (20 to 14)
         }
     }
 

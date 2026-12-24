@@ -112,6 +112,30 @@ class CharacteristicsTest : RulesTest({
             illegal { you.casts(damageSpell(1, "{U}"), knight) }
             you.casts(damageSpell(0, "{R}"), knight)
         }
+        rule("612.2", "or a basic land type") {
+            val lord = you.controls(creature(1, 1) { staticAbility { ability = CantBeBlockedIfDefenderControls(Filter.Land.withSubtype("Forest"), landwalk = true) } })
+            val wall = opponent.controls(creature(0, 4))
+            opponent.controls(land("Basic Land — Island"))
+            you.does(lord) { Effects.ChangeWordInText(setOf(TextWordCategory.BASIC_LAND_TYPE), it) }
+            changeWord("Forest", "Island")
+            attack(lord)
+            illegal { block(wall to lord) }
+        }
+        rule("612.2", "or the creature type an evasion ability names") {
+            val stalker = you.controls(creature(1, 1) { staticAbility { ability = CantBeBlockedBy(creatures.withSubtype("Elf")) } })
+            val rat = opponent.controls(creature(1, 1, type = "Creature — Rat"))
+            you.does(stalker) { Effects.ChangeCreatureTypeText(it) }
+            changeWord("Elf", "Rat")
+            attack(stalker)
+            illegal { block(rat to stalker) }
+        }
+        rule("612.2", "or the creature type a trigger watches for") {
+            val caller = you.controls(creature(1, 1) { triggeredAbility { trigger = Triggers.you.casts(Filter.Any.withSubtype("Elf")); effect = gainLife() } })
+            you.does(caller) { Effects.ChangeCreatureTypeText(it) }
+            changeWord("Elf", "Rat")
+            you.resolves(creature(1, 1, type = "Creature — Rat"))
+            you.life shouldBe 21
+        }
     }
 
     section("Becoming something else") {
@@ -164,6 +188,15 @@ class CharacteristicsTest : RulesTest({
             (bear has Keyword.FLYING) shouldBe true
             dragon.stats shouldBe (6 to 6)
         }
+        fact("legendary, or a creature, without losing its abilities") {
+            val rock = you.controls(artifact { keywords(Keyword.INDESTRUCTIBLE) })
+            you.does(rock) {
+                Effects.BecomeArtifact(target = it, cardTypes = null, subtypes = null, colors = null, loseAllAbilities = false, name = "Vitu-Ghazi", duration = Duration.Permanent)
+            }
+            (rock.name to (rock has Keyword.INDESTRUCTIBLE)) shouldBe ("Vitu-Ghazi" to true)
+            you.does(Effects.MassAnimate(filter = Filter.Artifact.notCreature().youControl(), power = DynamicAmounts.fixed(2), toughness = DynamicAmounts.fixed(2), loseAllAbilities = false))
+            (rock.isCreature to (rock has Keyword.INDESTRUCTIBLE)) shouldBe (true to true)
+        }
     }
 
     section("Power and toughness") {
@@ -188,6 +221,16 @@ class CharacteristicsTest : RulesTest({
             resolve()
             you.life shouldBe 7
             giant.power shouldBe 20
+        }
+        fact("as big as something keeps being, this turn") {
+            val marvel = you.controls(creature(1, 1))
+            val rocks = DynamicAmounts.count(Player.You, Zone.BATTLEFIELD, Filter.Artifact)
+            you.does(marvel) { Effects.SetBasePower(it, rocks, Duration.EndOfTurn, reevaluateContinuously = true) }
+            marvel.power shouldBe 0
+            repeat(2) { you.controls(artifact()) }
+            marvel.power shouldBe 2
+            advanceToNextTurn()
+            marvel.power shouldBe 1
         }
     }
 
@@ -308,6 +351,21 @@ class CharacteristicsTest : RulesTest({
             (bear has Keyword.MENACE) shouldBe true
             you.does(bear) { Effects.NoLongerSuspected(it) }
             (bear has Keyword.MENACE) shouldBe false
+        }
+        fact("a triggered ability once only, or an ability it gets without gaining it") {
+            val musician = you.controls(creature(1, 1))
+            val lesson = targeting(TargetFilter.Creature) {
+                Effects.GrantTriggeredAbility(grantedTriggeredAbility { trigger = Triggers.you.beginningOf(Step.END); effect = gainLife() }, it, Duration.Permanent, onlyIfAbsent = true)
+            }
+            repeat(2) { you.resolves(lesson, musician) }
+            advanceTo(Step.END)
+            resolve()
+            you.life shouldBe 21
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            val wall = opponent.controls(creature(3, 3))
+            you.does(musician) { Effects.GrantStaticAbility(CantBeBlockedBy(creatures.powerAtLeast(3)), it, gainsAbility = false) }
+            attack(musician)
+            illegal { block(wall to musician) }
         }
     }
 })

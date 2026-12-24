@@ -63,5 +63,9 @@ class DeathtouchTest : RulesTest({
 - A full run fails when a sealed SDK type is used by no test, and lists them in
   `build/reports/unused-vocabulary.txt`. A type only the engine builds goes in `Vocabulary.EXEMPT` with the rule that
   depends on it.
+- The same run fails when a real card sets an *option* (an on/off switch or an enum value) that no test sets. An option
+  the engine only passes along goes in `Vocabulary.PARAMETERS`. An option no card uses yet isn't seen: that one is on you.
 
-Neither gate sees a new *option* on an existing type. That one is on you.
+Every accepted move is also checked against what players are offered: the engine must list it as a legal action, with
+those targets, as affordable, and auto-pay must manage it wherever paying by hand did. A test that fails there has
+found a move a player could make but would never see.

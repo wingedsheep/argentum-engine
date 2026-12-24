@@ -204,6 +204,17 @@ class PlayerEffectsTest : RulesTest({
             chooseOption(1)
             (opponent.library.indexOf(one) to opponent.library.last()) shouldBe (1 to other)
         }
+        rule("701.22a", "scry or surveil as many as something counts") {
+            repeat(2) { you.controls(artifact()) }
+            val cards = List(3) { you.hasOnTopOfLibrary(land()) }
+            you.does(Effects.Scry(DynamicAmounts.battlefield(Player.You, Filter.Artifact).count()))
+            choose(cards[2])
+            if (decision != null) choose(cards[1])
+            you.library.last() shouldBe cards[2]
+            you.does(Effects.Pipeline { toHand(runStoringCollection { Patterns.Library.surveil(1, storeGraveyardAs = it) }) })
+            choose(cards[1])
+            cards[1].zone shouldBe Zone.HAND
+        }
     }
 
     section("Winning and losing") {

@@ -58,6 +58,16 @@ class ObjectEffectsTest : RulesTest({
             you.does(orb) { Effects.GainControlByMostOfSubtype(Subtype.CLERIC, it) }
             orb.controller shouldBe opponent
         }
+        fact("whoever has the least life, or one of them you choose", players = 3) {
+            val keeper = you.controls(creature(4, 4) { activatedAbility { cost = Costs.Free; effect = Effects.GainControlByLowestLife() } })
+            opponent.life = 10
+            thirdPlayer.life = 10
+            you.activates(keeper)
+            resolve()
+            if (decision is ChooseOptionDecision) chooseOption("Player 3") else choose(thirdPlayer)
+            resolve()
+            keeper.controller shouldBe thirdPlayer
+        }
     }
 
     section("Zones") {
@@ -115,6 +125,42 @@ class ObjectEffectsTest : RulesTest({
             you.does(bear) { Effects.ExileAndGrantOwnerPlayPermission(it, opponentCostIncrease = 2) }
             advanceTo(Step.PRECOMBAT_MAIN, opponent)
             opponent.casts(bear, paying = "{3}")
+        }
+        fact("sacrificed, but not itself, or so many for each player, or by its controller") {
+            val taskmaster = you.controls(creature(4, 3) { activatedAbility { cost = Costs.Free; effect = Effects.SacrificeOwn(Filter.Creature, excludeSource = true) } })
+            you.activates(taskmaster)
+            resolve()
+            taskmaster.onBattlefield shouldBe true
+            val snack = you.controls(creature(1, 1))
+            you.activates(taskmaster)
+            resolve()
+            listOf(taskmaster.onBattlefield, snack.onBattlefield) shouldBe listOf(true, false)
+            val theirs = opponent.controls(creature(1, 1))
+            you.does(theirs) { Effects.SacrificeTarget(it, sacrificedByItsController = true) }
+            theirs.inGraveyard shouldBe true
+            repeat(2) { opponent.controls(artifact()) }
+            repeat(2) { you.controls(artifact()) }
+            you.does(Effects.Sacrifice(Filter.Artifact, DynamicAmounts.battlefield(Player.You, Filter.Artifact.tapped()).count(), EffectTarget.PlayerRef(Player.ActivePlayerFirst), countPerPlayer = true))
+            listOf(you, opponent).map { seat -> seat.battlefield.count { !it.isCreature } } shouldBe listOf(2, 2)
+        }
+        rule("701.19c", "destroyed without regeneration") {
+            fun troll() = you.controls(creature(2, 2)).also { troll -> you.does(troll) { Effects.Regenerate(it) } }
+            val first = troll()
+            you.does(Effects.DestroyAll(Filter.Creature))
+            first.onBattlefield shouldBe true
+            you.does(Effects.DestroyAll(Filter.Creature, noRegenerate = true))
+            first.inGraveyard shouldBe true
+            val second = troll()
+            you.does(Effects.ForEachInGroup(Group(Filter.Creature), Effects.Move(EffectTarget.IterationEntity, Zone.GRAVEYARD, byDestruction = true), noRegenerate = true))
+            second.inGraveyard shouldBe true
+        }
+        fact("destroyed, but not the target, or not the one that triggered it") {
+            val bears = List(3) { opponent.controls(creature(2, 2)) }
+            you.does(bears[0]) { Patterns.Group.destroyAll(Group(Filter.Creature).otherThanTarget()) }
+            bears.map { it.onBattlefield } shouldBe listOf(true, false, false)
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.a(Filter.Creature).enters(); effect = Effects.DestroyAll(Filter.Creature, excludeTriggering = true) } })
+            val new = you.resolves(creature(1, 1))
+            listOf(bears[0], new).map { it.onBattlefield } shouldBe listOf(false, true)
         }
     }
 

@@ -205,6 +205,18 @@ class AmountTest : RulesTest({
             combatDamage()
             its(Its.DamageDealtThisTurn, brute) shouldBe 5 // bushido made it 5/11
         }
+        fact("Curses on the enchanted player") {
+            fun curse() = permanent("Enchantment — Aura Curse", cost = "{0}") {
+                auraTarget = Targets.Player
+                triggeredAbility {
+                    trigger = Triggers.player(Player.EnchantedPlayer).beginningOf(Step.UPKEEP)
+                    effect = Effects.DealDamage(DynamicAmounts.cursesAttachedToEnchantedPlayer(), EffectTarget.PlayerRef(Player.EnchantedPlayer))
+                }
+            }
+            repeat(2) { you.resolves(curse(), opponent) }
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            opponent.life shouldBe 16
+        }
     }
 
     section("This turn and this game") {

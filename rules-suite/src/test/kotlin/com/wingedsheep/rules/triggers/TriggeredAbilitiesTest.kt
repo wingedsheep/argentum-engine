@@ -96,6 +96,28 @@ class TriggeredAbilitiesTest : RulesTest({
             opponent.resolves(destroySpell, beast)
             you.life shouldBe 21
         }
+        fact("asked as it triggers rather than as it resolves") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.a(Filter.Artifact).enters(); effect = Effects.May(gainLife(), inlineOnTrigger = true) } })
+            you.casts(artifact())
+            advanceToDecision()
+            yes()
+            resolve()
+            you.life shouldBe 21
+        }
+        fact("a chance to respond to your own trigger is flagged for whoever would skip it") {
+            val resonator = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Free
+                    val ability = target(TargetFilter.TriggeredAbilityOnStack.youControl())
+                    effect = Effects.CopyTargetTriggeredAbility(ability)
+                    holdPriority = true
+                }
+            })
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.a(Filter.Artifact).enters(); effect = gainLife() } })
+            you.casts(artifact())
+            resolveTop()
+            driver.legalActions(you.id).single { (it.action as? ActivateAbility)?.sourceId == resonator.id }.holdPriority shouldBe true
+        }
     }
 
     section("Whose") {

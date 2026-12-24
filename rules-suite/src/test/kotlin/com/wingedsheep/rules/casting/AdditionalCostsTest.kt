@@ -220,5 +220,24 @@ class AdditionalCostsTest : RulesTest({
             illegal { you.casts(card, paying = "{1}", with = via(FLASHBACK)) }
             you.casts(card, paying = "{1}", with = via(FLASHBACK, costs(sacrificing = listOf(fodder))))
         }
+        rule("701.59a", "evidence for the mana value of its targets") {
+            val target = opponent.controls(artifact("{3}"))
+            val necropsy = instant(text = { additionalCost(Costs.additional.CollectEvidenceForTargetsTotalManaValue) }) {
+                val it = target(TargetFilter.Artifact)
+                effect = Effects.Destroy(it)
+            }
+            val evidence = List(2) { you.hasInGraveyard(artifact("{2}")) }
+            illegal { you.casts(necropsy, target) { copy(additionalCostPayment = costs(exiling = evidence.take(1))) } }
+            you.resolves(necropsy, target) { copy(additionalCostPayment = costs(exiling = evidence)) }
+            target.inGraveyard shouldBe true
+        }
+        rule("702.138a", "other cards with so many card types among them") {
+            val goyf = you.hasInGraveyard(creature(2, 2) { keywordAbility(KeywordAbility.escape("{1}", Costs.additional.ExileOtherCardsWithCardTypes(2))) })
+            val fuel = listOf(artifact(), enchantment()).map { you.hasInGraveyard(it) }
+            illegal { you.casts(goyf, paying = "{1}", with = via(AlternativeCostType.ESCAPE, costs(exiling = listOf(goyf, fuel[0])))) }
+            you.casts(goyf, paying = "{1}", with = via(AlternativeCostType.ESCAPE, costs(exiling = fuel)))
+            resolve()
+            goyf.onBattlefield shouldBe true
+        }
     }
 })

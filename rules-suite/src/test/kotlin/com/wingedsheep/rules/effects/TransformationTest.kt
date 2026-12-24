@@ -91,6 +91,27 @@ class TransformationTest : RulesTest({
             you.does(scholar) { Effects.Unprepare(it) }
             you.exile shouldBe emptyList()
         }
+        fact("exiled and returned with its front face up") {
+            val (front, back) = creature(1, 1) to creature(5, 5, cost = "") {
+                activatedAbility { cost = Costs.Free; effect = Effects.ExileAndReturnTransformed(returnAs = ReturnFace.FRONT) }
+            }
+            val eikon = you.controls(CardDefinition.doubleFacedPermanent(front, back))
+            you.does(eikon) { Effects.Transform(it) }
+            eikon.stats shouldBe (5 to 5)
+            you.activates(eikon)
+            resolve()
+            eikon.stats shouldBe (1 to 1)
+        }
+        rule("701.42a", "a melded pair can enter tapped and attacking") {
+            register(creature(9, 9, name = "Whole Engine") { meldOf("Mishra", "Dragon Engine") })
+            val engine = you.controls(creature(1, 1, name = "Dragon Engine"))
+            val mishra = you.controls(creature(1, 1, name = "Mishra") {
+                triggeredAbility { trigger = Triggers.you.attacks(); effect = Effects.Meld(Filter.Creature.named("Dragon Engine"), into = "Whole Engine", tappedAndAttacking = true) }
+            })
+            attack(mishra, engine)
+            combatDamage()
+            opponent.life shouldBe 11
+        }
     }
 
     section("Back as an Aura, or no longer one") {
@@ -148,6 +169,47 @@ class TransformationTest : RulesTest({
             necromancy.onBattlefield shouldBe true
             you.does(bear) { Effects.Destroy(it) }
             necromancy.inGraveyard shouldBe true
+        }
+        fact("a dead creature returns on its other face, tapped, or attached to a player as a curse") {
+            val back = land()
+            val god = you.controls(CardDefinition.doubleFacedPermanent(
+                creature(6, 6) { triggeredAbility { trigger = Triggers.self.dies(); effect = Effects.ReturnSelfFromGraveyardTransformed(tapped = true) } }, back,
+            ))
+            opponent.resolves(destroySpell, god)
+            listOf(god.onBattlefield, god.isTapped, god.isCreature) shouldBe listOf(true, true, false)
+            val host = you.controls(creature(2, 2))
+            val curse = permanent("Enchantment — Aura Curse", cost = "") {
+                auraTarget = Targets.Player
+                triggeredAbility {
+                    trigger = Triggers.player(Player.EnchantedPlayer).beginningOf(Step.UPKEEP)
+                    effect = Effects.DealDamage(DynamicAmounts.cursesAttachedToEnchantedPlayer(), EffectTarget.PlayerRef(Player.EnchantedPlayer))
+                }
+            }
+            val grace = you.resolves(CardDefinition.doubleFacedPermanent(aura {
+                triggeredAbility {
+                    trigger = Triggers.attached.dies()
+                    val cursed = target(Targets.Opponent)
+                    effect = Effects.ReturnSelfToBattlefieldAttached(target = cursed, transformed = true)
+                }
+            }, curse), host)
+            opponent.resolves(destroySpell, host)
+            if (decision != null) chooseTargets(opponent)
+            resolve()
+            grace.subtypes shouldBe setOf("Aura", "Curse")
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            opponent.life shouldBe 19
+        }
+        fact("a dead creature returns as an Aura that keeps its other abilities") {
+            val host = you.controls(creature(1, 1))
+            val troll = you.controls(creature(4, 4, Keyword.TRAMPLE) {
+                triggeredAbility {
+                    trigger = Triggers.self.dies()
+                    effect = Effects.PutOntoBattlefieldAsAura(Filter.Creature, grantedStaticAbilities = listOf(ModifyStats(3, 3)), losesOtherAbilities = false)
+                }
+            })
+            opponent.resolves(destroySpell, troll)
+            if (decision != null) choose(host)
+            listOf(host.stats, troll.isCreature, troll has Keyword.TRAMPLE) shouldBe listOf(4 to 4, false, true)
         }
     }
 

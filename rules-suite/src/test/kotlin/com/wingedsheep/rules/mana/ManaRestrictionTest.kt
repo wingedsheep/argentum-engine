@@ -159,6 +159,7 @@ class ManaRestrictionTest : RulesTest({
         only(Only.ForetellOnly, foretelling)
         only(Only.UnlockDoorOnly, unlocking)
         only(Only.TurnPermanentsFaceUpOnly(), unmorphing)
+        only(Only.TurnPermanentsFaceUpOnly(procedures = setOf(FaceDownMode.MORPH)), unmorphing)
         only(Only.ClassLevelUpOnly, levelling)
         only(Only.CumulativeUpkeepOnly)
     }

@@ -865,6 +865,11 @@ data class ForceExileMultiZoneEffect(
 ) : Effect {
     override val description: String =
         "Exile ${count.description} permanents you control or cards from your hand or graveyard"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newCount = count.applyTextReplacement(replacer)
+        return if (newCount === count) this else copy(count = newCount)
+    }
 }
 
 /**

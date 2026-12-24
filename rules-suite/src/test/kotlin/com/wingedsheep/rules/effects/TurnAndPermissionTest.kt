@@ -229,6 +229,17 @@ class TurnAndPermissionTest : RulesTest({
             you.does(gainLife()) // the third spell this turn
             you.life shouldBe 20 + 2
         }
+        fact("only the next spell costs less") {
+            you.does(Effects.ReduceNextSpellCost(DynamicAmounts.fixed(1)))
+            you.casts(spell(gainLife(), "{2}"), paying = "{1}")
+            illegal { you.casts(spell(gainLife(), "{2}"), paying = "{1}") }
+        }
+        fact("the next card played, as though it had flash") {
+            advanceTo(Step.BEGIN_COMBAT)
+            you.does(Effects.GrantFlashToNextCardPlayed(Filter.Creature))
+            you.resolves(creature(1, 1)).onBattlefield shouldBe true
+            illegal { you.casts(creature(1, 1)) }
+        }
     }
 
     section("Casting from the graveyard") {

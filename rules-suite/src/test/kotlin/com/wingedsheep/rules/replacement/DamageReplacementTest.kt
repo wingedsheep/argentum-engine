@@ -127,5 +127,15 @@ class DamageReplacementTest : RulesTest({
             opponent.resolves(damageSpell(2), conjurant)
             (conjurant.counters() to conjurant.damage) shouldBe (1 to 0)
         }
+        fact("a creature it damaged can't be regenerated") {
+            val shaman = you.controls(creature(2, 2))
+            you.does(shaman) { Effects.GrantStaticAbility(CreaturesDamagedBySourceAreDoomed(exileInsteadOfDying = false), it) }
+            val troll = opponent.controls(creature(2, 2))
+            opponent.does(troll) { Effects.Regenerate(it) }
+            attack(shaman)
+            block(troll to shaman)
+            combatDamage()
+            troll.zone shouldBe Zone.GRAVEYARD
+        }
     }
 })

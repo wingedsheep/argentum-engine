@@ -44,9 +44,10 @@ fun RulesTest.Section.itself(
 
 /** You venture through the Tomb of Annihilation, room by room, until it's completed. */
 fun Game.completeADungeon() {
+    val before = count(DynamicAmounts.dungeonsCompleted())
     you.does(Effects.VentureIntoTheDungeon())
     chooseOption("Tomb of Annihilation")
-    while (count(DynamicAmounts.dungeonsCompleted()) == 0) {
+    while (count(DynamicAmounts.dungeonsCompleted()) == before) {
         when (val asked = decision) {
             is ChooseOptionDecision -> chooseOption(asked.options.lastIndex)
             is SelectCardsDecision -> choose(*asked.options.take(asked.minSelections).map(::obj).toTypedArray())

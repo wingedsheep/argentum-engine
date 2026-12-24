@@ -308,6 +308,22 @@ class ManaProductionTest : RulesTest({
             }
             you.pool.colorless shouldBe 2
         }
+        fact("for your devotion to a color you choose") {
+            you.controls(creature(1, 1, cost = "{G}{G}{R}"))
+            val nykthos = you.controls(land { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddAnyColorMana(DynamicAmounts.devotionToChosenColor()) } })
+            you.activates(nykthos)
+            chooseColor(Color.GREEN)
+            you.pool.green shouldBe 2
+        }
+        rule("702.167c", "of each color among the cards it was crafted from") {
+            val back = artifact(cost = "") { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddOneManaOfEachCraftedMaterialColor() } }
+            val bird = you.controls(CardDefinition.doubleFacedPermanent(artifact { craft(Filter.Creature, "{5}", count = 1) }, back))
+            val fuel = you.hasInGraveyard(creature(1, 1, cost = "{R}{G}"))
+            you.activates(bird, paying = "{5}") { copy(costPayment = costs(exiling = listOf(fuel))) }
+            resolve()
+            you.activates(bird)
+            (you.pool.red to you.pool.green) shouldBe (1 to 1)
+        }
     }
 
     section("Spent as though it were something else") {

@@ -152,6 +152,9 @@ class CostModificationTest : RulesTest({
             you.resolves(creature(1, 1, cost = "{3}"), paying = "{2}")
             you.resolves(creature(1, 1, cost = "{3}", type = "Artifact Creature — Golem"), paying = "{1}")
         }
+        lessFor("creatures you attacked with", Per.CreaturesThatAttackedThisTurn(yoursOnly = true), 1) {
+            attack(you.controls(creature(1, 1))); combatDamage()
+        }
     }
 
     section("Taxes and discounts on colored mana and life") {

@@ -102,5 +102,16 @@ class CommanderTest : RulesTest({
                 if (decision == null) you.does(path) { Effects.Untap(it) }
             }
         }
+        val ninja = creature(4, 4, cost = "{5}", type = "Legendary Creature — Ninja") { commanderNinjutsu("{U}") }
+        rule("702.49d", "commander ninjutsu, from the command zone", format = Format.Commander(), commander = ninja) {
+            val scout = you.controls(creature(1, 1))
+            val yuriko = commander()
+            attack(scout)
+            block()
+            you.activates(yuriko, index = 1, paying = "{U}") { copy(costPayment = costs(returning = listOf(scout))) }
+            resolve()
+            combatDamage()
+            opponent.life shouldBe 36
+        }
     }
 })

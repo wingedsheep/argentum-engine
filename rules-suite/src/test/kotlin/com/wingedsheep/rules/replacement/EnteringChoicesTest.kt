@@ -151,6 +151,33 @@ class EnteringChoicesTest : RulesTest({
             chooseOption("1/5")
             shifter.stats shouldBe (1 to 5)
         }
+        fact("a card type, after a look at an opponent's hand") {
+            val held = opponent.holds(artifact())
+            you.casts(creature(3, 3) {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    effect = Effects.ChooseCardTypeForSource(allowedCardTypes = listOf("Artifact", "Instant"), lookAtOpponentHand = true)
+                }
+                staticAbility { ability = ModifySpellCost(SpellCostTarget.AnyCaster(Filter.Any.ofChosenCardTypeComponent()), CostModification.IncreaseGeneric(1)) }
+            })
+            advanceToDecision()
+            you.sees(held) shouldBe true
+            chooseOption("Artifact")
+            illegal { you.casts(artifact()) }
+            you.casts(artifact(), paying = "{1}")
+        }
+        fact("a color, for as long as an opponent has the most of it") {
+            val herald = you.controls(enchantment {
+                replacementEffect(EntersWithChoice(ChoiceType.COLOR))
+                val leads = ColorIsMostCommon(player = Player.EachOpponent, filter = Filter.Permanent, color = Color.RED, includeTies = false)
+                staticAbility { ability = ModifyStats(1, 1, Group(Filter.Creature)); condition = leads }
+            })
+            val red = opponent.controls(creature(1, 1, cost = "{R}"))
+            red.power shouldBe 2
+            opponent.controls(creature(1, 1, cost = "{G}"))
+            red.power shouldBe 1
+            herald.onBattlefield shouldBe true
+        }
     }
 
     section("What it copies") {

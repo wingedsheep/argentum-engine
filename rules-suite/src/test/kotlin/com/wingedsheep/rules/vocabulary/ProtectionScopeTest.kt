@@ -48,6 +48,7 @@ class ProtectionScopeTest : RulesTest({
         from("a supertype", ProtectionScope.Supertype("Legendary"), mage(type = "Legendary Creature — Wizard"), mage())
         from("mana values of a size", ProtectionScope.ManaValue(ComparisonOperator.GTE, 3), kill("{3}"), kill("{2}"))
         from("mana values of a parity", ProtectionScope.ManaValueParity(Parity.ODD), kill("{3}"), kill("{2}"))
+        from("mana values of the other parity", ProtectionScope.ManaValueParity(Parity.EVEN), kill("{2}"), kill("{3}"))
         rule("702.16b", "permanents cast this turn") {
             val old = you.controls(mage())
             val new = you.resolves(mage())

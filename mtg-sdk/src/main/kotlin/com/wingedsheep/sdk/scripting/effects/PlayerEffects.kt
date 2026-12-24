@@ -63,6 +63,11 @@ data class SkipUntapEffect(
             "${describeSkippedPermanents(permanents).replaceFirstChar { it.uppercase() }} ${target.description} " +
                 "controls don't untap during their next untap step"
         }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newPermanents = permanents.applyTextReplacement(replacer)
+        return if (newPermanents === permanents) this else copy(permanents = newPermanents)
+    }
 }
 
 /**
@@ -128,7 +133,10 @@ data class RecordValueAsEnteredEffect(
 ) : Effect {
     override val description: String = "record ${amount.description} as the value it entered with"
 
-    override fun applyTextReplacement(replacer: TextReplacer): Effect = this
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAmount = amount.applyTextReplacement(replacer)
+        return if (newAmount === amount) this else copy(amount = newAmount)
+    }
 }
 
 /**
@@ -218,6 +226,11 @@ data class PlayAdditionalLandsEffect(
         is DynamicAmount.Fixed ->
             "You may play up to ${c.amount} additional land${if (c.amount != 1) "s" else ""} this turn"
         else -> "You may play ${c.description} additional lands this turn"
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newCount = count.applyTextReplacement(replacer)
+        return if (newCount === count) this else copy(count = newCount)
     }
 }
 
@@ -394,6 +407,11 @@ data class AddAdditionalUpkeepStepsEffect(
 ) : Effect {
     override val description: String =
         "You get ${amount.description} additional upkeep step(s) after this ${if (afterThisStep) "step" else "phase"}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAmount = amount.applyTextReplacement(replacer)
+        return if (newAmount === amount) this else copy(amount = newAmount)
+    }
 }
 
 /**
@@ -418,6 +436,11 @@ data class AddAdditionalEndStepsEffect(
     val amount: DynamicAmount
 ) : Effect {
     override val description: String = "There ${if (amount.description == "1") "is" else "are"} ${amount.description} additional end step(s) after this step"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAmount = amount.applyTextReplacement(replacer)
+        return if (newAmount === amount) this else copy(amount = newAmount)
+    }
 }
 
 /**
@@ -544,6 +567,11 @@ data class RestartGameEffect(
         if (exempt != null) append(", leaving the exempted cards in exile")
         if (afterRestart != null) append(". Then ${afterRestart.description.replaceFirstChar { it.lowercase() }}")
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAfterRestart = afterRestart?.applyTextReplacement(replacer)
+        return if (newAfterRestart === afterRestart) this else copy(afterRestart = newAfterRestart)
+    }
 }
 
 /**
@@ -574,6 +602,11 @@ data class PlaySubgameEffect(
     override val description: String = buildString {
         append("Players play a Magic subgame, using their libraries as their decks")
         if (afterSubgame != null) append(". Then ${afterSubgame.description.replaceFirstChar { it.lowercase() }}")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAfterSubgame = afterSubgame?.applyTextReplacement(replacer)
+        return if (newAfterSubgame === afterSubgame) this else copy(afterSubgame = newAfterSubgame)
     }
 }
 
@@ -689,6 +722,11 @@ data class SkipNextTurnEffect(
         append(target.description.replaceFirstChar { it.uppercase() })
         append(" skips their next ")
         append(if (count == DynamicAmount.Fixed(1)) "turn" else "${count.description} turns")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newCount = count.applyTextReplacement(replacer)
+        return if (newCount === count) this else copy(count = newCount)
     }
 }
 
@@ -1272,6 +1310,11 @@ data class GrantDamageBonusEffect(
         append("If ${sourceFilter.description} ${target.description} controls would deal damage to a permanent or player")
         append(", it deals that much damage plus $bonusAmount instead")
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newSourceFilter = sourceFilter.applyTextReplacement(replacer)
+        return if (newSourceFilter === sourceFilter) this else copy(sourceFilter = newSourceFilter)
+    }
 }
 
 // =============================================================================
@@ -1323,6 +1366,11 @@ data class GrantSpellKeywordEffect(
 ) : Effect {
     override val description: String =
         "${spellFilter.description} spells you cast have ${keyword.displayName.lowercase()}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newSpellFilter = spellFilter.applyTextReplacement(replacer)
+        return if (newSpellFilter === spellFilter) this else copy(spellFilter = newSpellFilter)
+    }
 }
 
 /**
@@ -1504,6 +1552,11 @@ data class CreatePermanentEmblemEffect(
     val emblemDescription: String
 ) : Effect {
     override val description: String = "You get an emblem with \"$emblemDescription\""
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newGroupFilter = groupFilter.applyTextReplacement(replacer)
+        return if (newGroupFilter === groupFilter) this else copy(groupFilter = newGroupFilter)
+    }
 }
 
 /**

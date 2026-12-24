@@ -92,6 +92,22 @@ class DamageTest : RulesTest({
             you.does(Effects.Pipeline { run(Effects.FightPairs(gather(Filter.Creature.youControl()), gather(Filter.Creature.opponentControls()))) })
             (mine + theirs).map { it.damage } shouldBe listOf(1, 1, 1, 1)
         }
+        fact("as though with infect, but only to you") {
+            opponent.controls(static(DamageAsThoughSourceHad(Keyword.INFECT, AsThoughDamageRecipients.YOU)))
+            val bear = you.controls(creature(3, 3))
+            you.resolves(damageSpell(2), opponent)
+            you.resolves(damageSpell(2), bear)
+            listOf(opponent.life, opponent.counters(CounterType.POISON), bear.damage) shouldBe listOf(20, 2, 2)
+        }
+        rule("601.2d", "divided among any number of targets") {
+            val (one, other) = List(2) { opponent.controls(creature(0, 9)) }
+            you.casts(instant("{X}") {
+                target = AnyTarget(minCount = 0, unlimited = true, dynamicMaxCount = DynamicAmounts.xValue())
+                effect = Effects.DividedDamage(total = 0, dynamicTotal = DynamicAmounts.xValue())
+            }, one, other, opponent, x = 5) { copy(damageDistribution = mapOf(one.id to 1, other.id to 1, opponent.id to 3)) }
+            resolve()
+            listOf(one.damage, other.damage, opponent.life) shouldBe listOf(1, 1, 17)
+        }
     }
 
     section("Preventing it") {
