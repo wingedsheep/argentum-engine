@@ -113,6 +113,14 @@ class EachPermanentBecomesCopyOfTargetExecutor(
             affected = affected.filter { it == hostId }
         }
 
+        // Here the duration refers to the source of the copied characteristics.
+        val copyAnchor = if (effect.duration is Duration.WhileSourceTapped) {
+            if (targetId !in state.getBattlefield() ||
+                state.getEntity(targetId)?.has<com.wingedsheep.engine.state.components.battlefield.TappedComponent>() != true
+            ) return EffectResult.success(state)
+            targetId
+        } else attachedSourceId
+
         if (affected.isEmpty()) {
             return EffectResult.success(state)
         }
@@ -128,15 +136,26 @@ class EachPermanentBecomesCopyOfTargetExecutor(
         // Anything else degrades to permanent.
         var newState = state
         val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
+        // For "except it has this ability" on a reflexive trigger, the copiable text
+        // includes the enclosing trigger and its payment, not just the "when you do" part.
+        val retainedTrigger = if (effect.exceptions.retainResolvingTriggeredAbility) {
+            val source = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>() }
+            val abilities = source?.let {
+                cardRegistry.getCard(it.cardDefinitionId)?.triggeredAbilities.orEmpty() + it.copyTriggeredAbilities
+            }.orEmpty()
+            abilities.firstOrNull {
+                (it.effect as? com.wingedsheep.sdk.scripting.effects.ReflexiveTriggerEffect)?.reflexiveEffect == effect
+            } ?: context.resolvingTriggeredAbility
+        } else null
         for (entityId in affected) {
             newState = becomeCopyInPlace(
                 newState, entityId, targetCard, effect.exceptions, effect.duration, context.controllerId,
-                cardRegistry, context.resolvingTriggeredAbility, attachedSourceId,
+                cardRegistry, retainedTrigger, copyAnchor,
             ) ?: continue
 
             events.add(com.wingedsheep.engine.core.CopiableCharacteristicsChangedEvent(entityId))
 
-            if (effect.exceptions.retainResolvingTriggeredAbility && context.resolvingTriggeredAbility != null) {
+            if (retainedTrigger != null) {
                 events.add(com.wingedsheep.engine.core.CopiableTriggeredAbilityAddedEvent(entityId))
             }
 

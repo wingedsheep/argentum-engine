@@ -89,14 +89,16 @@ class ChooseActionEffectExecutor(
         // An opponent's "sacrifice or discard or …" can't be answered by an action the chooser is
         // protected from (Tamiyo, Collector of Tales) — that option isn't offered. Public.
         val cause = context.effectControllerId ?: context.controllerId
-        val allowed = labelled.filterNot { choice ->
+        // A villainous choice explicitly permits either answer, even if an instruction
+        // is impossible. The selected branch still obeys all prohibitions when it executes.
+        val allowed = if (effect.villainous) labelled else labelled.filterNot { choice ->
             val action = CompelledActionImmunity.actionCompelledBy(choice.effect) ?: return@filterNot false
             CompelledActionImmunity.appliesTo(state, choosingPlayerId, cause, action, predicateEvaluator)
         }
-        val publiclyFeasible = allowed.filter { choice ->
+        val publiclyFeasible = if (effect.villainous) allowed else allowed.filter { choice ->
             checkFeasibility(state, choosingPlayerId, choice.feasibilityCheck, predicateEvaluator, manaSolver, publicOnly = true, context = context)
         }
-        val feasibleChoices = publiclyFeasible.filter { choice ->
+        val feasibleChoices = if (effect.villainous) publiclyFeasible else publiclyFeasible.filter { choice ->
             isFeasible(state, choosingPlayerId, choice.feasibilityCheck, context)
         }
 
@@ -118,7 +120,8 @@ class ChooseActionEffectExecutor(
         val decision = { decisionId: String -> ChooseOptionDecision(
             id = decisionId,
             playerId = choosingPlayerId,
-            prompt = "Choose one for ${sourceName ?: "ability"}",
+            prompt = if (effect.villainous) "Face a villainous choice for ${sourceName ?: "this ability"}"
+                else "Choose one for ${sourceName ?: "ability"}",
             context = DecisionContext(
                 sourceId = context.sourceId,
                 sourceName = sourceName,

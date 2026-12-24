@@ -8,11 +8,6 @@ import com.wingedsheep.sdk.model.Printing
 /**
  * Starter Commander Decks
  *
- * Scaffolded to host the earliest real printing of cards later reprinted in other sets (e.g.
- * Sphinx of Enlightenment, reprinted in Bloomburrow Commander — its Game Night 2019 printing is a
- * box set, which doesn't count as a real printing). Intentionally incomplete relative to the
- * official product — only cards with a canonical [CardDefinition] or a [Printing] row here are
- * present.
  *
  * Set Code: SCD
  * Release Date: 2022-12-02

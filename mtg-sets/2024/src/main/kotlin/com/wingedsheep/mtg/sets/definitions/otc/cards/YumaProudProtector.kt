@@ -46,6 +46,7 @@ val YumaProudProtector = card("Yuma, Proud Protector") {
             creatureTypes = setOf("Plant", "Warrior"),
             colors = setOf(Color.GREEN),
             keywords = setOf(Keyword.REACH),
+            imageUri = "https://cards.scryfall.io/normal/front/e/8/e8d52626-dc94-4897-9c4a-3e1988fb5e11.jpg?1783911675"
         )
     }
 

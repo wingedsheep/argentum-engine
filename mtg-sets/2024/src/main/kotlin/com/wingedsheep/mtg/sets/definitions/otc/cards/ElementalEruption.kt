@@ -21,6 +21,7 @@ val ElementalEruption = card("Elemental Eruption") {
             creatureTypes = setOf("Dragon", "Elemental"),
             colors = setOf(Color.RED),
             keywords = setOf(Keyword.FLYING, Keyword.PROWESS),
+            imageUri = "https://cards.scryfall.io/normal/front/a/5/a59cf525-c9b6-4dc1-9f98-199436fb90f4.jpg?1783911679"
         )
     }
 

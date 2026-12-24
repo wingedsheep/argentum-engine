@@ -755,6 +755,7 @@ data class ManaPool(
      * Eligible tagged mana is considered first; without a context only AnySpend entries qualify.
      */
     fun canPay(cost: ManaCost, spellContext: SpellPaymentContext? = null): Boolean {
+        cost.colorlessHybridChoices()?.let { choices -> return choices.any { canPay(it, spellContext) } }
         if (allocatesExactly(cost, spellContext)) return allocateFloating(cost, spellContext) != null
         if (substitutes(cost, spellContext)) {
             return payPartialWithSpending(cost, spellContext, allowMonoHybridGeneric = true).remainingCost.symbols.all { it is ManaSymbol.X }
@@ -851,6 +852,7 @@ data class ManaPool(
      * Eligible tagged mana is spent first; without a context only AnySpend entries qualify.
      */
     fun pay(cost: ManaCost, spellContext: SpellPaymentContext? = null): ManaPool? {
+        cost.colorlessHybridChoices()?.let { choices -> return choices.firstNotNullOfOrNull { pay(it, spellContext) } }
         if (allocatesExactly(cost, spellContext)) return allocateFloating(cost, spellContext)?.pool
         if (substitutes(cost, spellContext)) {
             val partial = payPartialWithSpending(cost, spellContext, allowMonoHybridGeneric = true)
@@ -973,6 +975,11 @@ data class ManaPool(
      * Eligible tagged mana is spent first; without a context only AnySpend entries qualify.
      */
     fun payPartial(cost: ManaCost, spellContext: SpellPaymentContext? = null): PartialPaymentResult {
+        if (cost.symbols.any { it is ManaSymbol.MonocolorHybrid && it.colorlessAlternative }) {
+            allocateFloating(cost, spellContext)?.let {
+                return PartialPaymentResult(it.pool, ManaCost(cost.symbols.filterIsInstance<ManaSymbol.X>()), it.spent)
+            }
+        }
         if (allocatesExactly(cost, spellContext)) {
             allocateFloating(cost, spellContext)?.let {
                 return PartialPaymentResult(it.pool, ManaCost(cost.symbols.filterIsInstance<ManaSymbol.X>()), it.spent)
@@ -1166,7 +1173,8 @@ data class ManaPool(
                 is ManaSymbol.Colored -> colors(symbol.color)
                 is ManaSymbol.Phyrexian -> colors(symbol.color)
                 is ManaSymbol.Hybrid, is ManaSymbol.HybridPhyrexian -> colors(symbol.color1, symbol.color2)
-                is ManaSymbol.MonocolorHybrid -> colors(symbol.color)
+                is ManaSymbol.MonocolorHybrid -> if (symbol.colorlessAlternative) colors(symbol.color) + listOf(null)
+                    else colors(symbol.color)
                 is ManaSymbol.Colorless -> listOf(null) + spendingColors[null].orEmpty().filterNotNull()
                 else -> emptyList()
             }
@@ -1230,7 +1238,7 @@ data class ManaPool(
             val symbol = symbols[i]
             // Partial payment must preserve the colored alternative for the later source pass.
             // Full-pool payment can select generic once that entire alternative is available.
-            if (allowMonoHybridGeneric && symbol is ManaSymbol.MonocolorHybrid) {
+            if (allowMonoHybridGeneric && symbol is ManaSymbol.MonocolorHybrid && !symbol.colorlessAlternative) {
                 val fallback = ManaCost(listOf(ManaSymbol.Generic(symbol.generic)))
                 val paid = pool.payPartial(fallback, context)
                 if (paid.remainingCost.isEmpty()) {

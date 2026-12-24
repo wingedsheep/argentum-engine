@@ -141,6 +141,9 @@ value class SubtypeGroupsSlot(val key: String)
 value class StringListSlot(val key: String)
 
 /** Match objects with a subtype in the list stored in [slot]. */
+fun GameObjectFilter.inCollection(slot: CollectionSlot): GameObjectFilter =
+    withStatePredicate(com.wingedsheep.sdk.scripting.predicates.StatePredicate.InStoredCollection(slot.key))
+
 fun GameObjectFilter.withSubtypeInStoredList(slot: StringListSlot): GameObjectFilter = withSubtypeInStoredList(slot.key)
 
 /** Match objects with no subtype in the list stored in [slot] ("…that aren't of a type chosen this way"). */

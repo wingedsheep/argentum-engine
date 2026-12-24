@@ -48,12 +48,13 @@ object MiracleGrants {
 
         // Granted miracle applies only to cards currently in the controller's hand.
         if (cardId !in state.getZone(ZoneKey(playerId, Zone.HAND))) return null
-        return findGrantedMiracle(state, cardId, playerId, cardRegistry, predicateEvaluator)
+        return findGrantedMiracle(state, cardId, cardDef, playerId, cardRegistry, predicateEvaluator)
     }
 
     private fun findGrantedMiracle(
         state: GameState,
         cardId: EntityId,
+        cardDef: CardDefinition?,
         playerId: EntityId,
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator
@@ -64,7 +65,9 @@ object MiracleGrants {
             for (ability in def.script.staticAbilities) {
                 if (ability !is GrantMiracleToCardsInHand) continue
                 if (predicateEvaluator.matches(state, state.projectedState, cardId, ability.filter, context)) {
-                    return KeywordAbility.Miracle(ability.cost)
+                    val cost = ability.cost ?: cardDef?.takeUnless { it.hasNoManaCost }?.manaCost
+                        ?.reduceGeneric(ability.genericReduction) ?: continue
+                    return KeywordAbility.Miracle(cost)
                 }
             }
         }

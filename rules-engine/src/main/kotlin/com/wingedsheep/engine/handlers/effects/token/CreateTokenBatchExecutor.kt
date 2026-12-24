@@ -165,7 +165,7 @@ class CreateTokenBatchExecutor(
         controller: com.wingedsheep.sdk.model.EntityId,
     ) = when (group) {
         is CreateTokenEffect -> creatureTokens.identity(state, group, context).prospective(group, controller)
-        is CreatePredefinedTokenEffect -> cardRegistry.getCard(group.tokenType)
+        is CreatePredefinedTokenEffect -> predefinedTokens.definitionAtCreation(state, group, context)
             ?.let { predefinedTokens.prospectiveToken(it, group, controller) }
         else -> null
     }

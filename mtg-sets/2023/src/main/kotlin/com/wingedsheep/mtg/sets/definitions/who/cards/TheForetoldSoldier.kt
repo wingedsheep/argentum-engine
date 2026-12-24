@@ -2,13 +2,12 @@ package com.wingedsheep.mtg.sets.definitions.who.cards
 
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.ManaCost
-import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.MustBeBlocked
-import com.wingedsheep.sdk.scripting.effects.MoveToZoneEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val TheForetoldSoldier = card("The Foretold Soldier") {
@@ -31,7 +30,7 @@ val TheForetoldSoldier = card("The Foretold Soldier") {
 
     triggeredAbility {
         trigger = Triggers.self.dealsDamage()
-        effect = MoveToZoneEffect(EffectTarget.Self, Zone.EXILE, foretellCost = ManaCost.parse("{1}{G}"))
+        effect = Effects.Foretell(EffectTarget.Self, ManaCost.parse("{1}{G}"))
     }
 
     keywordAbility(KeywordAbility.foretell("{1}{G}"))

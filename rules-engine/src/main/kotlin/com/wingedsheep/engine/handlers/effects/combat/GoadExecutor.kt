@@ -65,7 +65,9 @@ class GoadExecutor : EffectExecutor<GoadEffect> {
         }
 
         val newGoaders = (existing?.goaderIds ?: emptySet()) + goaderId
-        val newState = state.updateEntity(targetId) { it.with(GoadedComponent(newGoaders)) }
+        val permanent = existing?.permanentGoaders.orEmpty()
+        val lasting = if (effect.duration == com.wingedsheep.sdk.scripting.Duration.Permanent) permanent + goaderId else permanent
+        val newState = state.updateEntity(targetId) { it.with(GoadedComponent(newGoaders, lasting)) }
 
         val creatureName = state.getEntity(targetId)?.get<CardComponent>()?.name ?: "Creature"
         val goaderName = state.getEntity(goaderId)?.get<PlayerComponent>()?.name ?: "Player"

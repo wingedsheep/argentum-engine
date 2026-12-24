@@ -27,6 +27,7 @@ val BroodmateTyrant = card("Broodmate Tyrant") {
             creatureTypes = setOf("Dragon"),
             colors = setOf(Color.RED),
             keywords = setOf(Keyword.FLYING),
+            imageUri = "https://cards.scryfall.io/normal/front/5/7/57b8e825-eef6-4d37-892a-6e28597679ee.jpg?1783911125"
         )
     }
 

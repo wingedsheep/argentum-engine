@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.Mode
@@ -36,12 +37,12 @@ val KamahlsWill = card("Kamahl's Will") {
                     ),
                     target = TargetObject(filter = TargetFilter(GameObjectFilter.Land.youControl()), unlimited = true),
                 ),
-                Mode.withTarget(
+                mode("Your creatures each deal damage to target creature an opponent controls") {
+                    val chosen = target(TargetFilter.Creature.opponentControls())
                     effect = Effects.ForEachInGroup(GroupFilter.AllCreaturesYouControl) {
-                        Effects.DealDamage(DynamicAmounts.powerOf(it), EffectTarget.ContextTarget(0), damageSource = it)
-                    },
-                    target = TargetObject(filter = TargetFilter.Creature.opponentControls()),
-                ),
+                        Effects.DealDamage(DynamicAmounts.powerOf(it), chosen, damageSource = it)
+                    }
+                },
             ),
             dynamicChooseCount = DynamicAmounts.conditional(Conditions.YouControl(GameObjectFilter.Permanent.commander()), 2, 1),
             dynamicMinChooseCount = DynamicAmounts.fixed(1),

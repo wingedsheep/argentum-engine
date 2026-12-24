@@ -328,6 +328,10 @@ class CoreAutoResumerModule(
         // decision (e.g. "sacrifice a creature" needing target selection) — emit the reflexive
         // trigger event now instead of resolving it inline (CR 603.12).
         autoResumer(ReflexiveTriggerTargetContinuation::class) { state, continuation, events, checkForMore ->
+            val prior = continuation.requireNewSacrifice
+            if (prior != null && continuation.effectContext.sacrificedPermanents.size <= prior) {
+                return@autoResumer checkForMore(state, events)
+            }
             val event = com.wingedsheep.engine.handlers.effects.composite.ReflexiveTriggerEffectExecutor
                 .buildReflexiveTriggeredEvent(
                     state,

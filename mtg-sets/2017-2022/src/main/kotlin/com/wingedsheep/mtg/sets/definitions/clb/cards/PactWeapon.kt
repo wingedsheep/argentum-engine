@@ -35,7 +35,7 @@ val PactWeapon = card("Pact Weapon") {
         effect = Effects.Pipeline {
             val shown = gather(CardSource.TopOfLibrary(DynamicAmounts.fixed(1), Player.You), revealed = true)
             run(Effects.DrawCards(1))
-            val value = DynamicAmounts.manaValueSumOf(shown.key)
+            val value = DynamicAmounts.manaValueSumOf(shown)
             run(Effects.ModifyStats(value, value, EffectTarget.TriggeringEntity) then Effects.LoseLife(value, EffectTarget.Controller))
         }
     }

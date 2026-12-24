@@ -150,6 +150,7 @@ class SelectFromCollectionExecutor(
                 is SelectionRestriction.OnePerCardName, is SelectionRestriction.OnePerPower,
                 is SelectionRestriction.OnePerManaValue,
                 is SelectionRestriction.TotalManaValueAtMost, is SelectionRestriction.TotalPowerAtMost,
+                is SelectionRestriction.DistinctCardTypesAtLeast,
                 is SelectionRestriction.TotalPowerAtLeast,
                 is SelectionRestriction.OnePerBasicLandType -> true
             }
@@ -524,6 +525,12 @@ class SelectFromCollectionExecutor(
                     }
                     picked
                 }
+                is SelectionRestriction.DistinctCardTypesAtLeast -> {
+                    val types = eligibleCards.flatMapTo(mutableSetOf()) {
+                        state.getEntity(it)?.get<CardComponent>()?.typeLine?.cardTypes.orEmpty()
+                    }
+                    if (types.size < restriction.min) 0 else Int.MAX_VALUE
+                }
                 is SelectionRestriction.TotalPowerAtLeast -> {
                     // No nonempty choice can reach the floor if even all positive powers fall short.
                     val available = eligibleCards.sumOf { (state.projectedState.getPower(it) ?: 0).coerceAtLeast(0) }
@@ -736,6 +743,8 @@ class SelectFromCollectionExecutor(
                     }
                 }
                 .singleOrNull()?.max,
+            minDistinctCardTypes = effect.restrictions.filterIsInstance<SelectionRestriction.DistinctCardTypesAtLeast>()
+                .maxOfOrNull { it.min },
             minTotalPower = effect.restrictions.filterIsInstance<SelectionRestriction.TotalPowerAtLeast>()
                 .maxOfOrNull { it.min },
             maxTotalPower = effect.restrictions

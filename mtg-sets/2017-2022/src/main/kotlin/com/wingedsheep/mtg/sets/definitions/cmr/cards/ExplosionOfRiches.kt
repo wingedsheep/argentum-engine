@@ -4,7 +4,6 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import com.wingedsheep.sdk.scripting.targets.TargetChooser
 import com.wingedsheep.sdk.scripting.targets.TargetOpponent
 
@@ -19,9 +18,10 @@ val ExplosionOfRiches = card("Explosion of Riches") {
         val draw = Effects.ReflexiveTrigger(
             action = Effects.DrawCards(1),
             optional = false,
-            reflexiveTargetRequirements = listOf(TargetOpponent(chooser = TargetChooser.Random)),
-            reflexiveEffect = Effects.DealDamage(5, EffectTarget.ContextTarget(0)),
-        )
+        ) {
+            val chosen = target(TargetOpponent(chooser = TargetChooser.Random))
+            effect = Effects.DealDamage(5, chosen)
+        }
         effect = draw then Effects.ForEachPlayer(Player.EachOtherPlayer, Effects.May(draw, prompt = "Draw a card?"))
     }
 

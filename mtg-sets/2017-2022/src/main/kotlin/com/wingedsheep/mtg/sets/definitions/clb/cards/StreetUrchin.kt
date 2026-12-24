@@ -2,14 +2,13 @@ package com.wingedsheep.mtg.sets.definitions.clb.cards
 
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.grantedActivatedAbility
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantActivatedAbility
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.targets.AnyTarget
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val StreetUrchin = card("Street Urchin") {
     manaCost = "{1}{R}"
@@ -20,11 +19,11 @@ val StreetUrchin = card("Street Urchin") {
 
     staticAbility {
         ability = GrantActivatedAbility(
-            ability = ActivatedAbility(
-                cost = Costs.Composite(Costs.Mana("{1}"), Costs.SacrificeAnother(GameObjectFilter.Creature or GameObjectFilter.Artifact)),
-                effect = Effects.DealDamage(1, EffectTarget.ContextTarget(0)),
-                targetRequirements = listOf(AnyTarget())
-            ),
+            ability = grantedActivatedAbility {
+                cost = Costs.Composite(Costs.Mana("{1}"), Costs.SacrificeAnother(GameObjectFilter.Creature or GameObjectFilter.Artifact))
+                val chosen = target(Targets.Any)
+                effect = Effects.DealDamage(1, chosen)
+            },
             filter = GroupFilter(GameObjectFilter.Creature.commander().ownedByYou())
         )
     }

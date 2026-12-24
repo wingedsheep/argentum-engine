@@ -5,11 +5,10 @@ import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.effects.Mode
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.targets.TargetObject
 
 val GnostroVoiceOfTheCrags = card("Gnostro, Voice of the Crags") {
     manaCost = "{1}{U}{R}{W}"
@@ -27,10 +26,10 @@ val GnostroVoiceOfTheCrags = card("Gnostro, Voice of the Crags") {
         effect = Effects.Modal(
             modes = listOf(
                 Mode.noTarget(Patterns.Library.scry(DynamicAmounts.spellsCastThisTurn())),
-                Mode.withTarget(
-                    target = TargetObject(filter = TargetFilter.Creature),
-                    effect = Effects.DealDamage(DynamicAmounts.spellsCastThisTurn(), EffectTarget.ContextTarget(0)),
-                ),
+                mode("Deal damage to target creature") {
+                    val chosen = target(TargetFilter.Creature)
+                    effect = Effects.DealDamage(DynamicAmounts.spellsCastThisTurn(), chosen)
+                },
                 Mode.noTarget(Effects.GainLife(DynamicAmounts.spellsCastThisTurn())),
             ),
         )

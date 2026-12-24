@@ -5,17 +5,15 @@ import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.grantedTriggeredAbility
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
-import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.events.AttackPredicate
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.targets.TargetObject
 
 val HardyOutlander = card("Hardy Outlander") {
     manaCost = "{1}{G}"
@@ -27,12 +25,12 @@ val HardyOutlander = card("Hardy Outlander") {
 
     staticAbility {
         ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.self.attacks(setOf(AttackPredicate.DefenderIsPlayer)),
-                interveningIf = Conditions.CompareAmounts(DynamicAmounts.lifeTotal(Player.DefendingPlayer), ComparisonOperator.GTE, DynamicAmounts.greatestAmongPlayers(DynamicAmounts.lifeTotal(Player.Candidate), Player.EachOpponent)),
-                targetRequirement = TargetObject(filter = TargetFilter.OtherCreatureYouControl),
-                effect = Effects.ModifyStats(DynamicAmounts.sourcePower(), DynamicAmounts.sourcePower(), EffectTarget.ContextTarget(0))
-            ),
+            ability = grantedTriggeredAbility {
+                trigger = Triggers.self.attacks(setOf(AttackPredicate.DefenderIsPlayer))
+                interveningIf = Conditions.CompareAmounts(DynamicAmounts.lifeTotal(Player.DefendingPlayer), ComparisonOperator.GTE, DynamicAmounts.greatestAmongPlayers(DynamicAmounts.lifeTotal(Player.Candidate), Player.EachOpponent))
+                val chosen = target(TargetFilter.OtherCreatureYouControl)
+                effect = Effects.ModifyStats(DynamicAmounts.sourcePower(), DynamicAmounts.sourcePower(), chosen)
+            },
             filter = GroupFilter(GameObjectFilter.Creature.commander().ownedByYou())
         )
     }

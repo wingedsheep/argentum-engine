@@ -560,7 +560,9 @@ data class PlayerAttackedPlayersThisTurnComponent(
  */
 @Serializable
 data class GoadedComponent(
-    val goaderIds: Set<EntityId>
+    val goaderIds: Set<EntityId>,
+    /** Goads that survive their controller's next turn, until the creature changes zones. */
+    val permanentGoaders: Set<EntityId> = emptySet()
 ) : Component
 
 /** Object identities that have blocked this attacker during the current combat, even after departure. */

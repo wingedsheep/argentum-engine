@@ -5,9 +5,9 @@ import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.plus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 val FirstFamily = card("First Family") {
     manaCost = "{2}{G}{U}"
@@ -23,7 +23,7 @@ val FirstFamily = card("First Family") {
                 Conditions.Any(Conditions.YouControl(GameObjectFilter.Permanent.withColor(color)), Conditions.YouCastSpellsThisTurn(1, matching)),
                 1, 0
             )
-        }.reduce { a, b -> DynamicAmount.Add(a, b) }
+        }.reduce { a, b -> a + b }
         effect = Effects.DrawCards(colors) then Effects.GainLife(colors)
     }
 

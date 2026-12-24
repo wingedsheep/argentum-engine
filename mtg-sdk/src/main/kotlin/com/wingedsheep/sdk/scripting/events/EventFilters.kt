@@ -446,7 +446,7 @@ sealed interface SpellCastPredicate {
      */
     @SerialName("SpellCouldTargetOther")
     @Serializable
-    data class CouldTargetOther(val filter: GameObjectFilter) : SpellCastPredicate {
+    data class CouldTargetOther(val filter: GameObjectFilter, val differentController: Boolean = false) : SpellCastPredicate {
         override val description = "that could target another ${filter.description}"
     }
 

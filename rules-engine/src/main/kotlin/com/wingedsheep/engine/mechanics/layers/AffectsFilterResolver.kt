@@ -465,6 +465,7 @@ internal class AffectsFilterResolver(
         StatePredicate.IsUntapped -> !container.has<TappedComponent>()
         StatePredicate.IsPrepared -> container.has<PreparedComponent>()
         StatePredicate.IsAttacking -> container.has<AttackingComponent>()
+        StatePredicate.AttackingOrBlockingAlone -> com.wingedsheep.engine.state.components.stack.attackingOrBlockingAlone(state, entityId)
         StatePredicate.IsAttackingAlone -> container.has<AttackingComponent>() &&
             state.getBattlefield().none {
                 it != entityId && state.getEntity(it)?.has<AttackingComponent>() == true
@@ -1105,8 +1106,8 @@ internal class AffectsFilterResolver(
         is CardPredicate.PowerEquals -> (projected?.power ?: card.baseStats?.basePower) == predicate.value
         // Null until layer 7 has snapshotted it; an affects-filter resolved before then (layers 2–6)
         // falls back to the printed value, which is what a base P/T is before 7a/7b apply.
-        is CardPredicate.BasePowerEquals -> (projected?.basePower ?: card.baseStats?.basePower) == predicate.value
-        is CardPredicate.BaseToughnessEquals -> (projected?.baseToughness ?: card.baseStats?.baseToughness) == predicate.value
+        is CardPredicate.BasePowerEquals -> predicate.matches(projected?.basePower ?: card.baseStats?.basePower)
+        is CardPredicate.BaseToughnessEquals -> predicate.matches(projected?.baseToughness ?: card.baseStats?.baseToughness)
         is CardPredicate.ToughnessAtMost -> (projected?.toughness ?: card.baseStats?.baseToughness ?: 0) <= predicate.max
         is CardPredicate.ToughnessAtLeast -> (projected?.toughness ?: card.baseStats?.baseToughness ?: 0) >= predicate.min
         is CardPredicate.ToughnessEquals -> (projected?.toughness ?: card.baseStats?.baseToughness) == predicate.value

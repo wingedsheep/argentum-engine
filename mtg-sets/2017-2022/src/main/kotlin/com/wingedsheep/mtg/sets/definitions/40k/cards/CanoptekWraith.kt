@@ -37,7 +37,7 @@ val CanoptekWraith = card("Canoptek Wraith") {
                     val land = chooseExactly(1, lands, prompt = "Choose a land you control")
                     val name = storeCardName(land)
                     run(Patterns.Library.searchLibrary(
-                        filter = GameObjectFilter.BasicLand.namedFromVariable(name.key), count = 2,
+                        filter = GameObjectFilter.BasicLand.namedFromVariable(name), count = 2,
                         destination = SearchDestination.BATTLEFIELD, entersTapped = true
                     ))
                 }

@@ -3,6 +3,7 @@ package com.wingedsheep.mtg.sets.definitions.clb.cards
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.plus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.CostModification
 import com.wingedsheep.sdk.scripting.CostReductionSource
@@ -13,7 +14,6 @@ import com.wingedsheep.sdk.scripting.SpellCostTarget
 import com.wingedsheep.sdk.scripting.effects.WardCost
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 val SailorsBane = card("Sailors' Bane") {
     manaCost = "{7}{U}{U}"
@@ -29,7 +29,7 @@ val SailorsBane = card("Sailors' Bane") {
     staticAbility {
         ability = ModifySpellCost(
             target = SpellCostTarget.SelfCast,
-            modification = CostModification.ReduceGenericBy(CostReductionSource.Dynamic(DynamicAmount.Add(DynamicAmounts.zone(Player.You, Zone.EXILE, GameObjectFilter.Instant or GameObjectFilter.Sorcery or GameObjectFilter.Any.withCardPredicate(CardPredicate.HasAdventure)).count(), DynamicAmounts.zone(Player.You, Zone.GRAVEYARD, GameObjectFilter.Instant or GameObjectFilter.Sorcery or GameObjectFilter.Any.withCardPredicate(CardPredicate.HasAdventure)).count())))
+            modification = CostModification.ReduceGenericBy(CostReductionSource.Dynamic(DynamicAmounts.zone(Player.You, Zone.EXILE, GameObjectFilter.Instant or GameObjectFilter.Sorcery or GameObjectFilter.Any.withCardPredicate(CardPredicate.HasAdventure)).count() + DynamicAmounts.zone(Player.You, Zone.GRAVEYARD, GameObjectFilter.Instant or GameObjectFilter.Sorcery or GameObjectFilter.Any.withCardPredicate(CardPredicate.HasAdventure)).count()))
         )
     }
 

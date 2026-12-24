@@ -545,6 +545,20 @@ object PredefinedTokens {
         }
     }
 
+    val MarkOfTheRani = card("Mark of the Rani") {
+        typeLine = "Enchantment — Aura"
+        colorIndicator = "R"
+        oracleText = "Enchant creature\nEnchanted creature gets +2/+2 and is goaded."
+        auraTarget = TargetObject(filter = TargetFilter.Creature)
+
+        staticAbility { ability = ModifyStats(2, 2, Filters.EnchantedCreature) }
+        staticAbility { ability = com.wingedsheep.sdk.scripting.Goaded() }
+
+        metadata {
+            imageUri = "https://cards.scryfall.io/normal/front/7/a/7a4c1206-c36f-4fb4-9014-e8a822c97085.jpg?1783914716"
+        }
+    }
+
     val VirtuousRole = card("Virtuous Role") {
         typeLine = "Enchantment — Aura Role"
         oracleText = "Enchant creature\nEnchanted creature gets +1/+1 for each enchantment you control."
@@ -1024,6 +1038,46 @@ object PredefinedTokens {
 
         metadata {
             imageUri = "https://cards.scryfall.io/normal/front/a/3/a3803365-ed78-409f-8ca5-7aa3634faf76.jpg?1783907677"
+        }
+    }
+
+    val TheBlackjack = card("The Blackjack") {
+        typeLine = "Legendary Artifact — Vehicle"
+        oracleText = "Flying, crew 2"
+        power = 3
+        toughness = 3
+
+        keywords(Keyword.FLYING)
+        keywordAbility(KeywordAbility.crew(2))
+
+        metadata {
+            imageUri = "https://cards.scryfall.io/normal/front/a/f/af39ce29-47bb-42bf-8d3d-224bdce96a83.jpg?1783906141"
+        }
+    }
+
+    /** Stridehangar Automaton adds this token once per artifact token creation event. */
+    val Thopter = card("Thopter") {
+        typeLine = "Artifact Creature — Thopter"
+        oracleText = "Flying"
+        power = 1
+        toughness = 1
+        keywords(Keyword.FLYING)
+
+        metadata {
+            imageUri = "https://cards.scryfall.io/normal/front/7/8/78e52380-13a1-44fe-b762-e71261cac3d0.jpg?1738355254"
+        }
+    }
+
+    /** The creating effect sets this Vehicle's base stats to the amount of energy paid. */
+    val NalaarAetherjet = card("Nalaar Aetherjet") {
+        typeLine = "Artifact — Vehicle"
+        oracleText = "Flying\nCrew 2"
+        keywords(Keyword.FLYING)
+        keywordAbility(KeywordAbility.crew(2))
+
+        metadata {
+            imageUri = "https://cards.scryfall.io/normal/front/8/f/8f712a61-12c3-4d8e-93be-2b00dce4acbc.jpg?1783907669"
+            artist = "Victor Sales"
         }
     }
 
@@ -1677,6 +1731,7 @@ object PredefinedTokens {
         SorcererRole,
         MonsterRole,
         VirtuousRole,
+        MarkOfTheRani,
         RoyalRole,
         CursedRole,
         WickedRole,
@@ -1696,6 +1751,9 @@ object PredefinedTokens {
         Pest,
         PhyrexianMite,
         Vehicle,
+        TheBlackjack,
+        Thopter,
+        NalaarAetherjet,
         Zeppelin,
         TheVoid,
         Redwing,

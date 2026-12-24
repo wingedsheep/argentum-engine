@@ -1168,7 +1168,9 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   counters, where X is the activated ability's chosen variable-cost value. Use
   `Costs.RemoveXCounters()` (the default) to remove X counters of any type. By default the removal
   is spread across permanents matching `filter` — the player is asked to distribute it, the
-  Retribution of the Ancients shape. Pass **`self = true`** for "remove any number of counters from
+  Retribution of the Ancients shape. With **`singleObject = true`** the player can mix counter
+  kinds on one matching permanent (Moxite Refinery). The largest qualifying pile caps X.
+  Pass **`self = true`** for "remove any number of counters from
   ~" (The Astonishing Ant-Man), where the counters come off the ability's own source: that takes
   the direct payment path and caps X by the source's own counters. **X = 0 is legal even if the
   source has never had counters**; removing zero leaves counters unchanged and emits no counter-removal
@@ -1855,7 +1857,7 @@ serialized shape; the facade for each is:
 | `CopyTargetSpellEffect` | `Effects.CopyTargetSpell` |
 | `CounterEffect` | `Effects.CounterSpell()` / `CounterUnlessPays("{N}")` / `CounterTriggeringSpell(destination)` / `CounterAbility()` / `CounterTriggeringAbility()` / `CounterTargetingSource()` |
 | `CreateDelayedTriggerEffect` | `Effects.CreateDelayedTrigger` |
-| `CreatePredefinedTokenEffect` | `Effects.CreatePredefinedToken(type, count)` (or `CreateTreasure` / `CreateFood` / `CreateMapToken`) |
+| `CreatePredefinedTokenEffect` | `Effects.CreatePredefinedToken(type, count)` (or `CreateTreasure` / `CreateFood` / `CreateMapToken`). Pass `dynamicPower` and `dynamicToughness` together to set copiable base stats at creation, including for Vehicle tokens. |
 | `InvestigateEffect` | `Effects.Investigate(count, controller?)` |
 | `CreateTokenCopyOfChosenPermanentEffect` | `Effects.CreateTokenCopyOfChosenPermanent` |
 | `CreateTokenCopyOfSourceEffect` | `Effects.CreateTokenCopyOfSelf` |
@@ -4288,7 +4290,10 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 - `GameObjectFilter.Creature.goaded()` (`StatePredicate.IsGoaded`) reads whether any player
   goads the creature, including continuous goad effects. Death triggers read the designation at
   departure. A blocking restriction also checks continuous goad after power modifiers apply.
+- `GrantKeyword(AbilityFlag.CANT_REMOVE_STUN_COUNTERS.name, group)` prevents both explicit removal
+  and consumption during an untap. The permanent remains tapped while its stun counter is protected.
 - `Effects.Goad(target = ContextTarget(0))` (`GoadEffect`) — goad target creature (CR 701.15).
+  Pass `duration = Duration.Permanent` for “goaded for the rest of the game” (Rendmaw).
   In a pipeline, `goad(target)` returns a collection containing the creature only if this player
   newly goaded it. Use `forEachInGroupCollecting` to count creatures goaded this way (Kaima).
   Tags the creature with `GoadedComponent(goaderIds: Set<EntityId>)`; the effect's controller at
@@ -15873,6 +15878,8 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   sites were collapsible into a single owner, `FlashTypeGrants`: with one implementation behind both,
   teaching *it* to unwrap fixes every gated flash grant at once and none of them can drift. Fold the
   gate into the type only where no such shared owner exists.
+- Unlocked Room doors grant alternative costs just like other permanents. Access Maze combines
+  `Costs.additional.PayLifeEqualToManaValueOfSpell` with a {0} mana payment once during each of your turns.
 - `GrantAlternativeCastingCost(cost, additionalCosts = emptyList(), spellFilter = Any, asThoughFlash = false, oncePerTurn = false, duringYourTurnOnly = false)` — a battlefield permission to
   substitute a different cost for a spell's mana cost (CR 118.9a): "You may pay {W}{U}{B}{R}{G}
   rather than pay the mana cost for spells you cast" (**Jodah, Archmage Eternal**; Leyline of
@@ -17384,6 +17391,8 @@ MacCready, Lamplight Mayor (granted).
   instant and sorcery card in your hand has miracle {2}"); `MiracleGrants.effectiveMiracle` is the
   single source of truth consulted by the draw loop and cast handler (printed wins, else
   the first matching battlefield grant on a permanent the player controls).
+  `GrantMiracleToCardsInHand(filter, genericReduction = 4)` derives the alternative cost from
+  each drawn card's own cost, removing at most four generic mana (Aminatou, Veil Piercer).
   **Gating `GrantMiracleToCardsInHand` with a condition is silently inert today.**
   `staticAbility { condition = … }` wraps the ability in a `ConditionalStaticAbility`, and
   `MiracleGrants` matches the bare type without unwrapping it — so the grant never applies rather
@@ -20055,6 +20064,8 @@ forbids `DynamicAmount.X` in card definitions.
   `triggerCountersRemoved()`, `triggerDiscoverValue()`, `triggerManaProduced()`, `triggeringSpellManaValue()`,
   `manaSpentOnTriggeringSpell()`, `modesChosenOnTriggeringSpell()`, `lastKnownPlusOneCounters()`,
   `lastKnownCounterCount()`, `linkedExileCardCount()`, `linkedExileDistinctCardTypeCount()`,
+  `triggeringSpellTargetCount()` (distinct objects and players targeted by the triggering spell),
+  `triggeringSpellPermanentOrPlayerTargetCount()` (only its permanent and player targets),
   `targetCount()`, `additionalCostExiledCount()`, `permanentsTappedAsCost()`, `discardedAsCostTotalManaValue()`, `colorsSpentOnTriggeringSpell()`,
   `xValueOfTriggeringSpell()`, `timesTriggeringSpellWasKicked()`, `diedBatchTotalPower()`, `preventedDamage()`, `wouldBeDamage()`.
 
@@ -21952,6 +21963,10 @@ Set `requiresPriority = true` on an activated mana ability with “Activate only
 Lion's Eye Diamond resolves immediately when activated, but cannot be used during a payment.
 
 ### Optional sacrifices with a power requirement
+
+`SelectionRestriction.DistinctCardTypesAtLeast(4)` requires at least four different types among
+the cards selected. An artifact creature contributes two. Choosing nothing declines an optional
+selection. The decision exposes `minDistinctCardTypes` and the server checks the selected cards.
 
 `SelectionRestriction.TotalPowerAtLeast(12)` requires a nonempty selection to reach twelve
 total power. Phyrexian Dreadnought uses `chooseAnyNumber` so the player can also decline.
@@ -25362,3 +25377,34 @@ For Reed Richards, Smartest Man, `DrawEvent(firstInDrawStep = DrawStepFirstCard.
 ### Player-held restrictions
 
 For Willie Lumpkin, Postman, grant `CantAttackYou` to the affected player for `Duration.DuringAffectedPlayersNextTurn`. The grant keeps the source controller as the protected player. It applies only to attackers that the affected player controls during their next turn, including creatures acquired that turn.
+
+### Murders at Karlov Manor Commander interactions
+
+- `GameObjectFilter.surveilledThisTurn()` checks the player and the current graveyard arrival. A card kept on top during surveil and milled later does not qualify. `MayCastFromGraveyard` with `Costs.additional.PayLifeEqualToManaValueOfSpell` replaces the base mana cost with life while retaining taxes and additional costs. Use `playsLands = true` to include land plays.
+- `turnedFaceUpThisTurn()` follows a permanent that actually changed status. `AdditionalSourceTriggers(cause = AbilityTriggerCause.TURNED_FACE_UP, …)` duplicates matching triggers. `Effects.ReduceNextSpellCost` accepts `GameObjectFilter.Creature.faceDown()` for a one-shot disguise or morph discount.
+- `CreateTokenEffect.dynamicInitialCounters` evaluates the initial counter amounts before creating the batch. `GrantKeyword(Keyword.UNLEASH, …)` offers an independent entry choice for each grant alongside granted riot. Pair the keyword grant with `CantBlock` for the corresponding group with +1/+1 counters.
+- `Patterns.Mechanic.clashWith(Player.DefendingPlayer)` fixes the opponent for reveal, library placement and scoring. `Triggers.oneOrMore(…).dealCombatDamageToOneOrMoreOpponents(anyController = true)` lets an opponent's creatures supply the damage.
+- `DynamicAmounts.playersLost()` counts eliminated seats. `Effects.RemoveGoad` clears goad designations from resolved goad actions. Continuous goad effects retain their own durations. `CounterType.DUTY` can anchor `Duration.WhileAffectedHasCounter`. `DynamicAmounts.powerSumOf(slot)` sums projected power using `CardMeasure.Power`.
+- `secretVote(players, excludeVoter = true)` leaves each voter out of their ballot. `opponentsSecretlyChoose("Silence", "Snitch")` returns one player collection per option and does not count as voting.
+- Gather `Zone.STACK` for spells and abilities in a retargeting loop. `Effects.GatherOtherPossibleTargets` stores legal alternatives for a copy. After selection and payment, pass the chosen collection to `Effects.CopyForEachOtherPossibleTarget(…, among = chosen)`.
+
+### Doctor Who and Modern Horizons 3 Commander
+
+- `Effects.TimeTravel()` visits suspended cards you own in exile and permanents you control with
+  time counters. For each object you may add a counter, remove one or leave it alone.
+  `Effects.CastForSuspendCost(slot)` offers a cast using the printed suspend cost. It does not
+  suspend the card. `Effects.Foretell(target, cost)` moves the object into exile face down and
+  records its foretell cost.
+- `Effects.VillainousChoice(choices, player)` gives the named player all branches, including
+  choices whose instructions can only be carried out in part. Use `Effects.ChooseAction` for
+  ordinary choices. For The Toymaker’s Trap, `guessUnusedNumber` restricts the controller’s
+  secret choice to numbers that have not been chosen on earlier turns.
+- `Triggers.oneOrMore(GameObjectFilter.Permanent).phaseOut()` groups objects that phase out together. Use
+  `Triggers.self.phasesOut()` for a card that triggers when it phases out itself.
+- Use `runStoringCollection` to give alternative branches a single output. `Effects.GatherInto`
+  writes a branch's card source into that slot. `Effects.StorePlayerIn` records a player who
+  accepted an offer. Both compose with `collectFrom` for player-by-player choices.
+- `DynamicAmounts.zone(player, zone).distinctPermanentTypes()` counts distinct permanent card
+  types across that zone. `Effects.ReduceSpellCosts` accepts a player for discounts granted to
+  someone else. `Effects.CopyForChosenOtherPossibleTarget` can include players and restrict
+  choices to the specified other defender and permanents they control.

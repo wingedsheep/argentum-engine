@@ -117,11 +117,13 @@ sealed interface ManaSpellRider {
     data class TriggersWhenSpent(
         override val spellFilter: GameObjectFilter,
         val effect: Effect,
+        val alsoOnActivation: Boolean = false,
     ) : ManaSpellRider {
         override val outcome: String get() = effect.description.replaceFirstChar { it.lowercase() }
 
         override val description: String =
-            "When you spend this mana to cast ${article(spellFilter.description)} spell, $outcome"
+            if (alsoOnActivation) "When you spend this mana to cast a spell or activate an ability, $outcome"
+            else "When you spend this mana to cast ${article(spellFilter.description)} spell, $outcome"
     }
 
     /**

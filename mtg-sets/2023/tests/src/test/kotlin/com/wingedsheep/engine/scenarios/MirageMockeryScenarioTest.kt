@@ -34,7 +34,7 @@ class MirageMockeryScenarioTest : ScenarioTestBase() {
             game.resolveStack()
             val copies = game.state.getBattlefield().filter { game.state.getEntity(it)!!.has<TokenComponent>() }
             copies.size shouldBe 2
-            copies.map { game.state.projectedState.getPower(it) }.sorted() shouldBe listOf(0, 2)
+            copies.map { game.state.projectedState.getPower(it) }.filterNotNull().sorted() shouldBe listOf(0, 2)
         }
     }
 }

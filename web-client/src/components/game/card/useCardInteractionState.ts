@@ -1,6 +1,6 @@
 import { useShallow } from 'zustand/react/shallow'
 import { useGameStore, type GameStore } from '@/store/gameStore.ts'
-import { totalAllocated } from '@/store/slices/ui/distributionSlice.ts'
+import { counterSourceLocked, totalAllocated } from '@/store/slices/ui/distributionSlice.ts'
 import type { EntityId } from '@/types'
 import { bandIsLegal, mergedBand } from '@/utils/combatBands'
 import type { CounterRemovalCreatureInfo } from '@/types/messages.ts'
@@ -232,8 +232,10 @@ export function selectCardInteraction(state: GameStore, input: CardInteractionIn
   const counterDist = state.counterDistributionState
   const counterCreature = counterDist?.creatures.find((c) => c.entityId === cardId)
   const counterDistInner = counterCreature != null ? counterDist?.distribution[cardId] : undefined
-  const counterDistFull = counterCreature != null && counterDist?.requiredTotal != null &&
-    totalAllocated(counterDist.distribution) >= counterDist.requiredTotal
+  const counterDistFull = counterCreature != null && counterDist != null && (
+    counterSourceLocked(counterDist, cardId) ||
+    (counterDist.requiredTotal != null && totalAllocated(counterDist.distribution) >= counterDist.requiredTotal)
+  )
 
   // Selection-based payments
   const mana = state.manaSelectionState

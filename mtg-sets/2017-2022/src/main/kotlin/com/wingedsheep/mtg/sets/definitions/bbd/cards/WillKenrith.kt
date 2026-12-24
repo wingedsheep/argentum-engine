@@ -10,7 +10,6 @@ import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.sdk.scripting.TriggeredAbility
-import com.wingedsheep.sdk.scripting.effects.ModifySpellCostsEffect
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -38,7 +37,7 @@ val WillKenrith = card("Will Kenrith") {
 
     loyaltyAbility(-2) {
         val t = target(Targets.Player)
-        effect = Effects.DrawCards(2, t) then ModifySpellCostsEffect(GameObjectFilter.Instant or GameObjectFilter.Sorcery or GameObjectFilter.Planeswalker, DynamicAmounts.fixed(2), Duration.UntilYourNextTurn, Player.TargetPlayer)
+        effect = Effects.DrawCards(2, t) then Effects.ReduceSpellCosts(GameObjectFilter.Instant or GameObjectFilter.Sorcery or GameObjectFilter.Planeswalker, DynamicAmounts.fixed(2), Duration.UntilYourNextTurn, t.asPlayer)
     }
 
     loyaltyAbility(-8) {

@@ -22,7 +22,7 @@ val ForTheAncestors = card("For the Ancestors") {
             val type = noteCreatureType()
             val top = gather(CardSource.TopOfLibrary(6))
             val chosen = chooseAnyNumber(
-                top, filter = GameObjectFilter.Any.withSubtypeFromVariable(type.key),
+                top, filter = GameObjectFilter.Any.withSubtypeFromVariable(type),
                 prompt = "Choose cards of the chosen type to reveal and put into your hand",
                 showAllCards = true
             )

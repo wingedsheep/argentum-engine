@@ -15,7 +15,7 @@ val TendoIceBridge = card("Tendo Ice Bridge") {
         "{T}: Add {C}.\n" +
         "{T}, Remove a charge counter from this land: Add one mana of any color."
 
-    replacementEffect(EntersWithCounters(counterType = CounterType.CHARGE, count = 1))
+    replacementEffect(EntersWithCounters(counterType = CounterType.CHARGE, count = 1, selfOnly = true))
 
     activatedAbility {
         cost = Costs.Tap

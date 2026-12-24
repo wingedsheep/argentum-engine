@@ -4,13 +4,13 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 val MisterFantastic = card("Mister Fantastic") {
     manaCost = "{2}{U}"
@@ -34,7 +34,7 @@ val MisterFantastic = card("Mister Fantastic") {
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{R}{G}{W}{U}"), Costs.Tap)
         val t = target(TargetFilter.TriggeredAbilityOnStack.youControl())
-        effect = Effects.CopyTargetSpellOrAbility(t, DynamicAmount.Fixed(2))
+        effect = Effects.CopyTargetSpellOrAbility(t, DynamicAmounts.fixed(2))
         holdPriority = true
     }
 

@@ -63,7 +63,7 @@ class CreatePredefinedTokenExecutor(
         context: EffectContext,
         rootEffect: com.wingedsheep.sdk.scripting.effects.Effect
     ): EffectResult {
-        val cardDef = cardRegistry.getCard(effect.tokenType)
+        val cardDef = definitionAtCreation(state, effect, context)
             ?: return EffectResult.error(state, "No CardDefinition registered for predefined token '${effect.tokenType}'")
 
         // A named controller that resolves to nobody ("its controller" after an "up to one
@@ -272,6 +272,23 @@ class CreatePredefinedTokenExecutor(
             state = newState,
             events = events,
             updatedCollections = mapOf(CREATED_TOKENS to createdTokenIds)
+        )
+    }
+
+    /** Resolve X/X before replacement effects inspect the would-be token (CR 111.3). */
+    internal fun definitionAtCreation(
+        state: GameState,
+        effect: CreatePredefinedTokenEffect,
+        context: EffectContext,
+    ): com.wingedsheep.sdk.model.CardDefinition? {
+        val definition = cardRegistry.getCard(effect.tokenType) ?: return null
+        val power = effect.dynamicPower ?: return definition
+        val toughness = effect.dynamicToughness ?: return definition
+        return definition.copy(
+            creatureStats = com.wingedsheep.sdk.model.CreatureStats(
+                amountEvaluator.evaluate(state, power, context),
+                amountEvaluator.evaluate(state, toughness, context),
+            )
         )
     }
 

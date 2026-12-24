@@ -31,6 +31,7 @@ val SophiaDoggedDetective = card("Sophia, Dogged Detective") {
             colors = setOf(Color.GREEN),
             keywords = setOf(Keyword.TRAMPLE),
             name = "Tiny", legendary = true,
+            imageUri = "https://cards.scryfall.io/normal/front/3/0/3001822e-56ed-4090-b6c1-ca4e2e728bee.jpg?1783912614"
         )
     }
 

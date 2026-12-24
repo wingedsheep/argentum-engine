@@ -567,10 +567,17 @@ data class GrantEmergeToOwnSpells(
 @Serializable
 data class GrantMiracleToCardsInHand(
     val filter: GameObjectFilter,
-    val cost: ManaCost
+    val cost: ManaCost? = null,
+    /** Without a fixed cost, derive the miracle cost from the drawn card's mana cost. */
+    val genericReduction: Int = 0
 ) : StaticAbility {
+    init {
+        require(genericReduction >= 0 && (cost == null || genericReduction == 0))
+    }
+
     override val description: String =
-        "${filter.description.replaceFirstChar { it.uppercase() }} in your hand have miracle $cost"
+        "${filter.description.replaceFirstChar { it.uppercase() }} in your hand have miracle " +
+            (cost?.toString() ?: "for their mana cost reduced by {$genericReduction}")
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         return if (newFilter !== filter) copy(filter = newFilter) else this
@@ -792,11 +799,15 @@ data class MayCastFromGraveyard(
     val grantedAbilityOnEntry: TriggeredAbility? = null,
     val withAnyManaColor: Boolean = false,
     /** A permanent played under this permission is exiled if it would leave the battlefield. */
-    val exileOnLeave: Boolean = false
+    val exileOnLeave: Boolean = false,
+    /** Once each for land plays and casts, instead of a shared allowance. */
+    val separateLandAllowance: Boolean = false,
+    /** A permanent cast using this grant enters tapped. */
+    val entersTapped: Boolean = false,
 ) : StaticAbility {
     /** True when this grant carries a cast-this-way entry rider (finality counter / added subtype / granted ability). */
     val hasEntryRider: Boolean
-        get() = entersWithCounter != null || addedSubtypeOnEntry != null || grantedAbilityOnEntry != null || exileOnLeave
+        get() = entersWithCounter != null || addedSubtypeOnEntry != null || grantedAbilityOnEntry != null || exileOnLeave || entersTapped
 
     override val description: String = buildString {
         when {
@@ -810,9 +821,12 @@ data class MayCastFromGraveyard(
         if (topOnly) append("the top of ")
         append(if (fromAnyGraveyard) "any graveyard" else "your graveyard")
         if (lifeCost > 0) append(" by paying $lifeCost life in addition to their other costs")
-        if (additionalCost != null) {
+        if (additionalCost is AdditionalCost.PayLifeEqualToManaValueOfSpell) {
+            append(". Pay life equal to the spell's mana value rather than paying its mana cost")
+        } else if (additionalCost != null) {
             append(" by ${additionalCost.description.replaceFirstChar { it.lowercase() }} in addition to paying their other costs")
         }
+        if (entersTapped) append(". Permanents cast this way enter tapped")
         if (withAnyManaColor) append(". You may spend mana as though it were mana of any color to cast those spells")
         if (entersWithCounter != null || addedSubtypeOnEntry != null) {
             append(". If you do, it enters")

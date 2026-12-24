@@ -307,6 +307,13 @@ sealed interface Duration {
         override val description = "until $conditionDescription"
     }
 
+    /** Begins only while the triggering player is monarch and ends on the next succession. */
+    @Serializable
+    @SerialName("WhileTriggeringPlayerIsMonarch")
+    data object WhileTriggeringPlayerIsMonarch : Duration {
+        override val description = "for as long as that player is the monarch"
+    }
+
     /**
      * Effect lasts through the affected entity's controller's next [count] untap steps, then expires.
      * Used for "doesn't untap during its controller's next untap step" effects (Crippling Chill,

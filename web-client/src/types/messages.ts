@@ -478,6 +478,7 @@ export interface SelectCardsDecision extends PendingDecisionBase {
   readonly maxTotalPower?: number | null
   /** A nonempty selection must have at least this much projected power. */
   readonly minTotalPower?: number | null
+  readonly minDistinctCardTypes?: number | null
   /** Conditional lower minimums for choices like "select two unless one matches this subset". */
   readonly conditionalMinimums?: readonly ConditionalSelectionMinimum[]
   /**
@@ -1562,6 +1563,7 @@ export interface AdditionalCostInfo {
    * `RemoveCountersFromYourCreatures` costs (e.g. Dawnhand Dissident's cast cost).
    */
   readonly distributedCounterRemovalTotal?: number
+  readonly counterRemovalSingleObject?: boolean
   /**
    * Combined battlefield + graveyard candidate pool for an `AbilityCost.Craft` sub-cost
    * (CR 702.167a-b). The activator picks `craftMinCount`+ of these to exile alongside the

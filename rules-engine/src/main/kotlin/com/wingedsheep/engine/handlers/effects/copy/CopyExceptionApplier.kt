@@ -107,6 +107,14 @@ object CopyExceptionApplier {
             val flat = apply(base, exceptions.copy(conditional = emptyList()), resolvingTrigger, copierColors, copierStats)
             return exceptions.conditional.fold(flat) { copy, clause -> applyIf(copy, clause, copierColors, copierStats) }
         }
+        if (exceptions.numericKeywordsIfAbsent.isNotEmpty()) {
+            val added = exceptions.numericKeywordsIfAbsent.filterNot { it.keyword in base.baseKeywords }
+            return apply(base, exceptions.copy(
+                addedNumericKeywords = exceptions.addedNumericKeywords + added,
+                addedKeywords = exceptions.addedKeywords + added.map { it.keyword },
+                numericKeywordsIfAbsent = emptyList()
+            ), resolvingTrigger, copierColors, copierStats)
+        }
         val addedTriggers = exceptions.addedTriggeredAbilities +
             if (exceptions.retainResolvingTriggeredAbility && resolvingTrigger != null) listOf(resolvingTrigger)
             else emptyList()
@@ -178,7 +186,8 @@ object CopyExceptionApplier {
         exceptions: CopyExceptions,
         registry: com.wingedsheep.engine.registry.CardRegistry? = null,
     ): ComponentContainer {
-        val numeric = source.copiableNumericKeywords(registry) + exceptions.addedNumericKeywords
+        val numeric = source.copiableNumericKeywords(registry) + exceptions.addedNumericKeywords +
+            exceptions.numericKeywordsIfAbsent.filterNot { it.keyword in source.get<CardComponent>()?.baseKeywords.orEmpty() }
         return CardEntityFactory.applyNumericKeywords(
             copy.without<ToxicComponent>().without<NumericKeywordValuesComponent>(),
             numeric,

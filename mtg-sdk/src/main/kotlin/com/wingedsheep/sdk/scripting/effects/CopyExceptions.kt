@@ -129,6 +129,8 @@ data class CopyExceptions(
     val conditional: List<IfCardType> = emptyList(),
     /** Copiable keyword exceptions such as Mirage Phalanx's loss of soulbond. */
     val removedKeywords: Set<Keyword> = emptySet(),
+    /** "Except it has [keyword] if that creature doesn't have [keyword]". */
+    val numericKeywordsIfAbsent: List<com.wingedsheep.sdk.scripting.KeywordAbility.Numeric> = emptyList(),
 ) {
     /**
      * "if it's a [cardType], [exceptions]" — one [CopyExceptions.conditional] clause. Its
@@ -207,6 +209,7 @@ data class CopyExceptions(
             noManaCost = noManaCost || base.noManaCost,
             startingLoyalty = startingLoyalty ?: base.startingLoyalty,
             addedNumericKeywords = base.addedNumericKeywords + addedNumericKeywords,
+            numericKeywordsIfAbsent = base.numericKeywordsIfAbsent + numericKeywordsIfAbsent,
             retainResolvingTriggeredAbility = base.retainResolvingTriggeredAbility || retainResolvingTriggeredAbility,
             addedTriggeredAbilities = base.addedTriggeredAbilities + addedTriggeredAbilities,
             addedStaticAbilities = base.addedStaticAbilities + addedStaticAbilities,
@@ -275,6 +278,10 @@ data class CopyExceptions(
         }
         if (addedKeywords.isNotEmpty()) {
             add("it has ${addedKeywords.joinToString(", ") { it.name.lowercase().replace('_', ' ') }}")
+        }
+        for (numeric in numericKeywordsIfAbsent) {
+            val keyword = numeric.keyword.displayName.lowercase()
+            add("it has $keyword ${numeric.n} if it doesn't have $keyword")
         }
         for (numeric in addedNumericKeywords) add("it has ${numeric.keyword.displayName.lowercase()} ${numeric.n}")
         if (noManaCost) add("it has no mana cost")

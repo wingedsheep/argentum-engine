@@ -407,7 +407,7 @@ class ActivatedAbilityEnumerator(
                     prebuiltCostInfo,
                     tapBatchMaxActivations,
                     removeCountersAtom
-                ).withFixedCounterRemovalTotal(removeCountersAtom)
+                ).withCounterRemovalRules(removeCountersAtom)
                     ?.let { SameNameDiscardCost.withNameGroups(state, it) }
 
                 // "Exile an instant or sorcery spell you control" (Nivmagus Elemental) is only
@@ -1692,10 +1692,11 @@ class ActivatedAbilityEnumerator(
      * Commander Data's "Remove three counters from among creatures you control" skipped the
      * picker and was refused with "Counter removal total (0) does not match required count (3)".
      */
-    private fun AdditionalCostData?.withFixedCounterRemovalTotal(atom: CostAtom.RemoveCounters?): AdditionalCostData? {
+    private fun AdditionalCostData?.withCounterRemovalRules(atom: CostAtom.RemoveCounters?): AdditionalCostData? {
         if (this == null || atom == null || atom.self || counterRemovalCreatures.isEmpty()) return this
-        val fixed = (atom.count as? DynamicAmount.Fixed)?.amount ?: return this
-        return if (fixed > 0) copy(distributedCounterRemovalTotal = fixed) else this
+        val fixed = (atom.count as? DynamicAmount.Fixed)?.amount ?: 0
+        if (fixed <= 0 && !atom.singleObject) return this
+        return copy(distributedCounterRemovalTotal = fixed, counterRemovalSingleObject = atom.singleObject)
     }
 
     /**

@@ -9,7 +9,6 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val ConcordWithTheKami = card("Concord with the Kami") {
@@ -23,7 +22,7 @@ val ConcordWithTheKami = card("Concord with the Kami") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.END)
-        effect = ModalEffect(
+        effect = Effects.Modal(
             chooseCount = 3, minChooseCount = 1,
             modes = listOf(
                 mode("Put a +1/+1 counter on target creature with a counter on it") {

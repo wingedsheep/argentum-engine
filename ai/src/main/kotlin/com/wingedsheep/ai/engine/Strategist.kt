@@ -2825,7 +2825,7 @@ class Strategist(
             state, payerId, intents, SelectionCostPayment.discardsByManaValue(state, gameAction, intents),
             SelectionCostPayment.tapsForPayoff(state, gameAction, intents),
         )
-        val xValue = (gameAction as? CastSpell)?.xValue ?: 0
+        val xValue = (gameAction as? CastSpell)?.xValue ?: (gameAction as? ActivateAbility)?.xValue ?: 0
         val discountPicks = if (info.reductionPerPick > 0 && gameAction is CastSpell && !action.hasXCost) {
             costReductionPicks(state, action, gameAction.playerId, info, existing, cheapestFirst)
         } else null

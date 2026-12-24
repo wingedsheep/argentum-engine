@@ -8,9 +8,7 @@ import com.wingedsheep.sdk.model.Printing
 /**
  * Innistrad: Midnight Hunt Commander (2021)
  *
- * Commander preconstructed decks released alongside Innistrad: Midnight Hunt. Scaffolded to hold the
- * canonical [CardDefinition] for cards that first appeared here (e.g. Wilhelt, the Rotcleaver and
- * the other new cards of the Undead Unleashed and Coven Counters decks).
+ * Commander preconstructed decks released alongside Innistrad: Midnight Hunt.
  *
  * Set Code: MIC
  * Release Date: September 24, 2021

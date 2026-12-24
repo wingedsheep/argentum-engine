@@ -372,6 +372,8 @@ data class SelectCardsDecision(
     val maxTotalPower: Int? = null,
     /** Minimum sum of projected powers of a nonempty selection. As with [minTotalManaValue], zero picks decline. */
     val minTotalPower: Int? = null,
+    /** A nonempty selection must cover this many different card types. */
+    val minDistinctCardTypes: Int? = null,
     /** Conditional lower minimums for decisions like "discard two unless one is a creature". */
     val conditionalMinimums: List<ConditionalSelectionMinimum> = emptyList(),
     /**

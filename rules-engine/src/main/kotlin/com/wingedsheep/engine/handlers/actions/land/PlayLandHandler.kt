@@ -224,7 +224,7 @@ class PlayLandHandler(
         // Remove from hand, library, exile, or graveyard (whichever zone the card is in)
         val handZone = ZoneKey(action.playerId, Zone.HAND)
         val libraryZone = ZoneKey(action.playerId, Zone.LIBRARY)
-        val graveyardZone = ZoneKey(action.playerId, Zone.GRAVEYARD)
+        val graveyardZone = ZoneKey(printedCardComponent.ownerId ?: action.playerId, Zone.GRAVEYARD)
         val sideboardZone = ZoneKey(action.playerId, Zone.SIDEBOARD)
         // Check all exile zones since cards may be in another player's exile (Villainous Wealth)
         val exileOwner = state.turnOrder.firstOrNull { pid ->
@@ -246,6 +246,8 @@ class PlayLandHandler(
         }
         val sourceZoneKey = if (fromZone == Zone.EXILE && exileOwner != null) {
             ZoneKey(exileOwner, Zone.EXILE)
+        } else if (fromZone == Zone.GRAVEYARD) {
+            graveyardZone
         } else if (fromZone == Zone.LIBRARY && otherLibraryOwner != null) {
             ZoneKey(otherLibraryOwner, Zone.LIBRARY)
         } else if (fromZone == Zone.HAND && otherHandOwner != null) {
@@ -267,18 +269,19 @@ class PlayLandHandler(
         // Muldrotha never spends the grant's allowance or attaches its rider. Read off the pre-play
         // `state`, while the card is still in the graveyard.
         val graveyardLandGrant = if (fromZone == Zone.GRAVEYARD &&
-            !hasOtherGraveyardLandPermission(state, action.playerId, action.cardId)
+            (graveyardZone.ownerId != action.playerId || !hasOtherGraveyardLandPermission(state, action.playerId, action.cardId))
         ) zoneResolver.graveyardLandPlayGrant(state, action.playerId, action.cardId) else null
         if (graveyardLandGrant != null && graveyardLandGrant.second.oncePerTurn) {
-            // The same marker the cast path stamps, which is what makes a land play and a cast
-            // share one per-turn allowance.
             newState = newState.updateEntity(graveyardLandGrant.first) { c ->
-                c.with(com.wingedsheep.engine.state.components.battlefield.MayCastFromGraveyardUsedThisTurnComponent)
+                if (graveyardLandGrant.second.separateLandAllowance) {
+                    val used = c.get<GraveyardPlayPermissionUsedComponent>() ?: GraveyardPlayPermissionUsedComponent()
+                    c.with(used.withUsedType(CardType.LAND.name))
+                } else c.with(com.wingedsheep.engine.state.components.battlefield.MayCastFromGraveyardUsedThisTurnComponent)
             }
         }
 
         // Record Muldrotha graveyard land permission usage
-        if (fromZone == Zone.GRAVEYARD) {
+        if (fromZone == Zone.GRAVEYARD && graveyardZone.ownerId == action.playerId) {
             newState = recordGraveyardPlayPermissionUsage(newState, action.playerId, CardType.LAND.name)
         }
         // Mark the zone it entered from for ETB conditions (Oscorp Industries: "when this land
@@ -930,8 +933,7 @@ class PlayLandHandler(
         cardId: EntityId
     ): Boolean {
         val graveyardZone = ZoneKey(playerId, Zone.GRAVEYARD)
-        if (cardId !in state.getZone(graveyardZone)) return false
-        if (hasOtherGraveyardLandPermission(state, playerId, cardId)) return true
+        if (cardId in state.getZone(graveyardZone) && hasOtherGraveyardLandPermission(state, playerId, cardId)) return true
         // Serra Paragon's shared "play a land or cast a permanent spell" grant.
         return zoneResolver.graveyardLandPlayGrant(state, playerId, cardId) != null
     }

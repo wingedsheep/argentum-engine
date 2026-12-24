@@ -4,16 +4,15 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.grantedTriggeredAbility
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.CastSpellTypesFromTopOfLibrary
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.LookAtTopOfLibrary
-import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.targets.TargetObject
 
 val GaleaKindlerOfHope = card("Galea, Kindler of Hope") {
     manaCost = "{1}{G}{W}{U}"
@@ -33,11 +32,11 @@ val GaleaKindlerOfHope = card("Galea, Kindler of Hope") {
     }
 
     val equipment = GameObjectFilter.Artifact.withSubtype("Equipment")
-    val attachOnEntry = TriggeredAbility.create(
-        trigger = Triggers.self.enters(),
-        targetRequirement = TargetObject(filter = TargetFilter.CreatureYouControl),
-        effect = Effects.AttachEquipment(EffectTarget.ContextTarget(0))
-    )
+    val attachOnEntry = grantedTriggeredAbility {
+        trigger = Triggers.self.enters()
+        val chosen = target(TargetFilter.CreatureYouControl)
+        effect = Effects.AttachEquipment(chosen)
+    }
 
     staticAbility {
         ability = CastSpellTypesFromTopOfLibrary(

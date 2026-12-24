@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.plus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeyword
@@ -14,7 +15,6 @@ import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 val BhaalLordOfMurder = card("Bhaal, Lord of Murder") {
     manaCost = "{2}{B}{R}{G}"
@@ -29,7 +29,7 @@ val BhaalLordOfMurder = card("Bhaal, Lord of Murder") {
 
     staticAbility {
         ability = GrantKeyword(Keyword.INDESTRUCTIBLE, GroupFilter.source())
-        condition = Conditions.CompareAmounts(DynamicAmount.Add(DynamicAmounts.lifeTotal(Player.You), DynamicAmounts.lifeTotal(Player.You)), ComparisonOperator.LTE, DynamicAmounts.startingLifeTotal())
+        condition = Conditions.CompareAmounts(DynamicAmounts.lifeTotal(Player.You) + DynamicAmounts.lifeTotal(Player.You), ComparisonOperator.LTE, DynamicAmounts.startingLifeTotal())
     }
 
     triggeredAbility {

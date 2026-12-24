@@ -433,7 +433,7 @@ class GatedEffectExecutor(
             predicateEvaluator = predicateEvaluator
         ).filterNot {
             (cost.excludeSource && it == context.sourceId) ||
-                !com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it)
+                !com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it, context)
         }
 
     /**
@@ -600,6 +600,11 @@ class GatedEffectExecutor(
 
         if (!gate.spend) {
             return effectExecutor(state, effect.then, context)
+        }
+        // A mana grant for zero never produces mana, so it leaves a later main phase eligible.
+        val mana = effect.then as? com.wingedsheep.sdk.scripting.effects.AddManaOfChoiceEffect
+        if (mana != null && dynamicAmountEvaluator.evaluate(state, mana.amount, context) <= 0) {
+            return EffectResult.success(state)
         }
 
         val stamped = if (sourceId != null && state.getEntity(sourceId) != null) {

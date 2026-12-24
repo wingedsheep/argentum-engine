@@ -3248,7 +3248,7 @@ class CastFromZoneEnumerator(
             // options read differently when riders differ.
             val riderSelection = GraveyardCastRiderSelection(
                 permission.entersWithCounter, permission.addedSubtypeOnEntry, permission.exileCastThisWay,
-                permission.additionalCost, permission.grantedAbilityOnEntry, permission.withAnyManaColor, permission.exileOnLeave
+                permission.additionalCost, permission.grantedAbilityOnEntry, permission.withAnyManaColor, permission.exileOnLeave, permission.entersTapped
             )
             val riderSuffix = graveyardRiderSuffix(permission)
 
@@ -3310,7 +3310,7 @@ class CastFromZoneEnumerator(
                 )
 
                 // Collapse permissions indistinguishable to the player (same card, life cost, rider, extra cost).
-                if (!emitted.add("$cardId|${form.faceIndex}|$lifeCost|${permission.entersWithCounter}|${permission.addedSubtypeOnEntry}|${permission.exileCastThisWay}|${permission.additionalCost}|${permission.grantedAbilityOnEntry}|${permission.withAnyManaColor}|${permission.exileOnLeave}")) continue
+                if (!emitted.add("$cardId|${form.faceIndex}|$lifeCost|${permission.entersWithCounter}|${permission.addedSubtypeOnEntry}|${permission.exileCastThisWay}|${permission.additionalCost}|${permission.grantedAbilityOnEntry}|${permission.withAnyManaColor}|${permission.exileOnLeave}|${permission.entersTapped}")) continue
 
                 val pricing = listedPricing.reducedBy(owed.maxReduction)
                 fun payable(cost: ManaCost) = if (permission.withAnyManaColor) cost.relaxColoredRequirements() else cost
@@ -3404,6 +3404,7 @@ class CastFromZoneEnumerator(
             permission.entersWithCounter?.let { add("enters with a ${it.name.lowercase()} counter") }
             permission.addedSubtypeOnEntry?.let { add("becomes a $it") }
             if (permission.exileOnLeave) add("exile it if it would leave the battlefield")
+            if (permission.entersTapped) add("enters tapped")
             permission.grantedAbilityOnEntry?.let { add("gains \"${it.description}\"") }
         }
         if (parts.isEmpty()) return ""

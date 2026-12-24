@@ -175,6 +175,12 @@ sealed interface StatePredicate {
         override val description: String = "attacking alone"
     }
 
+    @SerialName("AttackingOrBlockingAlone")
+    @Serializable
+    data object AttackingOrBlockingAlone : Entity {
+        override val description: String = "attacking or blocking alone"
+    }
+
     @SerialName("IsAttacking")
     @Serializable
     data object IsAttacking : Entity {
@@ -1989,6 +1995,13 @@ sealed interface StatePredicate {
     @Serializable
     data object ExiledWithSource : Entity {
         override val description: String = "exiled with this permanent"
+    }
+
+    /** Membership in the cards carried into a reflexive trigger's targeting context. */
+    @SerialName("InStoredCollection")
+    @Serializable
+    data class InStoredCollection(val key: String) : Entity {
+        override val description: String = "among those cards"
     }
 
     /**

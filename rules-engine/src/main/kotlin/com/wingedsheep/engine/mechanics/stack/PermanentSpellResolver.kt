@@ -172,6 +172,9 @@ internal class PermanentSpellResolver(
             newState = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
                 .linkExiledToSource(newState, spellId, redirect.linkSourceId)
         }
+        val shuffle = destZone == Zone.LIBRARY && redirect.libraryPlacementFor(destZone) ==
+            com.wingedsheep.engine.handlers.effects.LibraryPlacement.Shuffled
+        if (shuffle) newState = SpellZoneMoves.shuffleOwnerLibrary(newState, ownerId)
         val (afterRider, riderEvents) = redirect.additionalEffect
             ?.takeIf { destZone == redirect.destinationZone }
             ?.let { extra ->
@@ -180,7 +183,9 @@ internal class PermanentSpellResolver(
                     sourceId = redirect.effectSourceId, riderTiming = redirect.riderTiming
                 )
             } ?: (newState to emptyList())
-        return ExecutionResult.success(afterRider, listOf(event) + riderEvents)
+        val shuffled = if (shuffle) listOf(LibraryShuffledEvent(ownerId, causeControllerId = redirect.effectControllerId))
+            else emptyList()
+        return ExecutionResult.success(afterRider, listOf(event) + shuffled + riderEvents)
     }
 
     /**

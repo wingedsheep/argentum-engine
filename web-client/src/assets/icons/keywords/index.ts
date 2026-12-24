@@ -123,6 +123,7 @@ export const counterManaClass: Record<string, string> = {
   MINUS_ZERO_MINUS_TWO: 'counter-minus',
   LOYALTY: 'counter-loyalty',
   CHARGE: 'counter-charge',
+  RALLY: 'counter-charge',
   GEM: 'counter-charge',
   GOLD: 'counter-gold',
   PLAGUE: 'counter-skull',

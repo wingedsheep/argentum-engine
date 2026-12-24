@@ -714,6 +714,10 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
         @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val allowedTypes: Set<CounterType> = emptySet(),
+        /** "From an object" allows mixing counter kinds but never mixing objects. */
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val singleObject: Boolean = false,
     ) : CostAtom {
         fun accepts(type: CounterType): Boolean =
             if (allowedTypes.isNotEmpty()) type in allowedTypes else counterType == null || counterType == type
@@ -744,7 +748,7 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
                 else -> throw IllegalArgumentException("Unsupported DynamicAmount type: ${count::class.simpleName}")
             }
             if (self) append(" from this permanent")
-            else if (isSingle) {
+            else if (isSingle || singleObject) {
                 append(" from ${filter.indefiniteArticle} ${filter.description} you control")
                 if (exileFilter != null) append(" or ${exiledNoun(exileFilter)} you own")
             } else {
@@ -1215,10 +1219,7 @@ sealed interface CardMeasure {
      */
     val unitLabel: String
 
-    /**
-     * The card's mana value (CR 202.3) — the measure collect evidence N uses
-     * ("with total mana value N or greater", CR 701.59a).
-     */
+    /** Projected power for a battlefield object, or its printed power elsewhere. */
     @SerialName("MeasurePower")
     @Serializable
     data object Power : CardMeasure {
@@ -1226,6 +1227,17 @@ sealed interface CardMeasure {
         override val unitLabel: String get() = "power"
     }
 
+    @SerialName("MeasureToughness")
+    @Serializable
+    data object Toughness : CardMeasure {
+        override fun thresholdPhrase(minTotal: Int): String = "total toughness $minTotal or greater"
+        override val unitLabel: String get() = "toughness"
+    }
+
+    /**
+     * The card's mana value (CR 202.3) — the measure collect evidence N uses
+     * ("with total mana value N or greater", CR 701.59a).
+     */
     @SerialName("MeasureManaValue")
     @Serializable
     data object ManaValue : CardMeasure {

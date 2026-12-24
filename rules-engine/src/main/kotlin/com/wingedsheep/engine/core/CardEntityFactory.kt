@@ -134,6 +134,15 @@ object CardEntityFactory {
             }
         }
 
+        cardDef.creatureOutsideBattlefield?.let { extra ->
+            val card = result.get<CardComponent>()!!
+            result = result.with(card.copy(
+                creatureOutsideBattlefield = extra,
+                typeLine = cardDef.characteristicTypeLine,
+                baseStats = extra.stats,
+            ))
+        }
+
         if (cardDef.script.cantBeCountered) {
             result = result.with(CantBeCounteredComponent)
         }

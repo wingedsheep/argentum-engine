@@ -3,6 +3,7 @@ package com.wingedsheep.mtg.sets.definitions.cmr.cards
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
@@ -31,7 +32,7 @@ val SakashimasWill = card("Sakashima's Will") {
                         val chosen = chooseExactly(1, from = creatures, chooser = Chooser.TargetPlayer)
                         run(Effects.GainControl(chosen.asTarget(0)))
                     },
-                    target = TargetOpponent(),
+                    target = Targets.Opponent,
                 ),
                 Mode.noTarget(
                     Effects.Pipeline {

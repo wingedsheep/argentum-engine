@@ -791,15 +791,17 @@ sealed interface CardPredicate : TextReplaceable<CardPredicate> {
      */
     @SerialName("BasePowerEquals")
     @Serializable
-    data class BasePowerEquals(val value: Int) : CardPredicate {
-        override val description: String = "with base power $value"
+    data class BasePowerEquals(val value: Int, val atMost: Boolean = false) : CardPredicate {
+        fun matches(actual: Int?): Boolean = actual != null && (if (atMost) actual <= value else actual == value)
+        override val description: String = "with base power $value" + if (atMost) " or less" else ""
     }
 
     /** The toughness sibling of [BasePowerEquals] — "base toughness 1" (Sword of the Squeak). */
     @SerialName("BaseToughnessEquals")
     @Serializable
-    data class BaseToughnessEquals(val value: Int) : CardPredicate {
-        override val description: String = "with base toughness $value"
+    data class BaseToughnessEquals(val value: Int, val atMost: Boolean = false) : CardPredicate {
+        fun matches(actual: Int?): Boolean = actual != null && (if (atMost) actual <= value else actual == value)
+        override val description: String = "with base toughness $value" + if (atMost) " or less" else ""
     }
 
     @SerialName("PowerAtMost")

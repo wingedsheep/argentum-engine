@@ -8,9 +8,7 @@ import com.wingedsheep.sdk.model.Printing
 /**
  * Dominaria United Commander (2022)
  *
- * Commander preconstructed decks. Scaffolded to hold the canonical [CardDefinition] for cards
- * first printed here (e.g. Dihada, Binder of Wills; Shanid, Sleepers' Scourge) and the
- * [Printing] rows of the already-implemented cards it reprints.
+ * Commander preconstructed decks.
  *
  * [sealedSupported] stays false: Commander precons are fixed 100-card decks, not a draftable product.
  *

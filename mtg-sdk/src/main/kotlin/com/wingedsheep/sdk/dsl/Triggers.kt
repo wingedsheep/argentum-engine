@@ -813,6 +813,12 @@ class BatchTriggerSubject internal constructor(
 ) {
     private fun spec(event: EventPattern) = TriggerSpec(event = event, binding = TriggerBinding.ANY)
 
+    /** One trigger for a group of permanents phasing out simultaneously. */
+    fun phaseOut(): TriggerSpec {
+        require(filter == GameObjectFilter.Permanent)
+        return TriggerSpec(PhasesOutEvent, if (excludeSource) TriggerBinding.OTHER else TriggerBinding.ANY)
+    }
+
     private fun noOther(verb: String) {
         require(!excludeSource) { "Triggers.oneOrMoreOther(…).$verb() isn't supported — its event has no source exclusion" }
     }
@@ -996,6 +1002,10 @@ class BatchTriggerSubject internal constructor(
  * `Player.TriggeringPlayer`.
  */
 class PlayerTriggerSubject internal constructor(private val player: Player) {
+    /** A coin flip, optionally restricted to one outcome. */
+    fun flipsCoin(won: Boolean? = null): TriggerSpec =
+        spec(EventPattern.CoinFlippedEvent(player, won))
+
     /**
      * Each die is a separate trigger, optionally restricted to an inclusive result interval and/or
      * to the face the die displays before modifiers — `naturalResult = 20` is "whenever you roll a

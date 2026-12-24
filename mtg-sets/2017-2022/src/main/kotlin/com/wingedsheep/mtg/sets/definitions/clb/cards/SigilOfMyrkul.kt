@@ -10,8 +10,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.targets.TargetObject
 
 val SigilOfMyrkul = card("Sigil of Myrkul") {
     manaCost = "{2}{B}"
@@ -25,10 +23,12 @@ val SigilOfMyrkul = card("Sigil of Myrkul") {
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.BEGIN_COMBAT)
         effect = Effects.ReflexiveTrigger(
-            action = Patterns.Library.mill(1), optional = false,
-            reflexiveEffect = Effects.If(Conditions.CreatureCardsInGraveyardAtLeast(4), Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.ContextTarget(0)) then Effects.GrantKeyword(Keyword.DEATHTOUCH, EffectTarget.ContextTarget(0))),
-            reflexiveTargetRequirements = listOf(TargetObject(filter = TargetFilter.CreatureYouControl))
-        )
+            action = Patterns.Library.mill(1),
+            optional = false,
+        ) {
+            val chosen = target(TargetFilter.CreatureYouControl)
+            effect = Effects.If(Conditions.CreatureCardsInGraveyardAtLeast(4), Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, chosen) then Effects.GrantKeyword(Keyword.DEATHTOUCH, chosen))
+        }
     }
 
     metadata {

@@ -223,6 +223,7 @@ class GrantMayPlayFromExileExecutor(private val registry: com.wingedsheep.engine
                     castColorRestriction = effect.castColorRestriction,
                     castColorCount = effect.castColorCount,
                     affinityFor = effect.affinityFor,
+                    genericCostReduction = effect.genericCostReduction,
                     castSpellTypes = effect.castSpellTypes,
                     playsRemaining = effect.maxPlays,
                     withoutPayingManaCost = effect.withoutPayingManaCost,

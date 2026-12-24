@@ -30,6 +30,7 @@ val StoneIdolGenerator = card("Stone Idol Generator") {
             creatureTypes = setOf("Construct"),
             keywords = setOf(Keyword.TRAMPLE),
             artifactToken = true,
+            imageUri = "https://cards.scryfall.io/normal/front/8/c/8c87f559-55e4-4cce-bff4-6a07565d7e5f.jpg?1783911121"
         )
         timing = TimingRule.SorcerySpeed
     }

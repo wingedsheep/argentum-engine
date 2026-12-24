@@ -529,11 +529,11 @@ class CleanupPhaseManager(
         val activeTeam = newState.sharedTurnTeam(activePlayer).toHashSet()
         for (entityId in newState.getBattlefield()) {
             val goaded = newState.getEntity(entityId)?.get<GoadedComponent>() ?: continue
-            if (goaded.goaderIds.none { it in activeTeam }) continue
-            val remaining = goaded.goaderIds - activeTeam
+            val remaining = goaded.goaderIds - (activeTeam - goaded.permanentGoaders)
+            if (remaining == goaded.goaderIds) continue
             newState = newState.updateEntity(entityId) { container ->
                 if (remaining.isEmpty()) container.without<GoadedComponent>()
-                else container.with(GoadedComponent(remaining))
+                else container.with(goaded.copy(goaderIds = remaining))
             }
             val creatureName = newState.getEntity(entityId)?.get<CardComponent>()?.name ?: "Creature"
             events += CreatureNoLongerGoadedEvent(
@@ -810,6 +810,7 @@ class CleanupPhaseManager(
                 is Duration.WhileAffectedEnchanted -> true  // Gated per-frame by StateProjector; latched off by EndedDurationExpiryCheck when its last Aura leaves
                 is Duration.UntilAfterAffectedControllersNextUntap -> true  // Expires after affected entity's controller's untap
                 is Duration.UntilPhase -> true  // Handle in phase transitions
+                Duration.WhileTriggeringPlayerIsMonarch -> true
                 is Duration.UntilCondition -> true  // Handle condition checking elsewhere
             }
         }

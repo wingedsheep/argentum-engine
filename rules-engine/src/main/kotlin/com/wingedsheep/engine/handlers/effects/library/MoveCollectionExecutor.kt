@@ -76,7 +76,10 @@ class MoveCollectionExecutor(
         var context = context
         val stored = context.pipeline.storedCollections[effect.from]
             ?: return EffectResult.error(state, "No collection named '${effect.from}' in storedCollections")
-        val allCards = stored.flatMap { context.objectReferences.meldedCards(it, state) ?: listOf(it) }.distinct()
+        val unfiltered = stored.flatMap { context.objectReferences.meldedCards(it, state) ?: listOf(it) }.distinct()
+        val allCards = if ((effect.destination as? CardDestination.ToZone)?.zone == Zone.EXILE) {
+            unfiltered.filter { com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeExiled(state, it, context) }
+        } else unfiltered
 
         // Optional per-card filter: only move cards matching it; the rest stay put. Lets a single
         // gathered pile be split by type across multiple MoveCollection steps.
@@ -117,7 +120,7 @@ class MoveCollectionExecutor(
                 // A permanent that "can't be sacrificed" (Zurgo, Thunder's Decree's Warrior tokens)
                 // stays put, and out of the collection, as the targeted sacrifice leaves it.
                 compelled != com.wingedsheep.sdk.scripting.CompelledAction.SACRIFICE ||
-                    com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it)
+                    com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it, context)
             }
             if (kept.size < cards.size) {
                 val rest = stored.filter { it in kept || it !in cards }

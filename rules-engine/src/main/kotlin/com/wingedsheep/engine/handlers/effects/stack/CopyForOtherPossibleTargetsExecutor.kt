@@ -125,7 +125,8 @@ class CopyForOtherPossibleTargetsExecutor(
         }
         val candidates = otherPossibleTargets(
             state, targetFinder, predicateEvaluator, originalId, effect.candidates, copierId,
-            filterSourceId = context.sourceId, includePlayers = effect.includePlayers
+            filterSourceId = context.sourceId, includePlayers = effect.includePlayers,
+            differentController = effect.differentController
         ).let { all -> if (among == null) all else all.filter { it in among } }
             .let { all ->
                 if (defender == null) all
@@ -292,6 +293,7 @@ class CopyForOtherPossibleTargetsExecutor(
             copierId: EntityId,
             filterSourceId: EntityId?,
             includePlayers: Boolean = false,
+            differentController: Boolean = false,
         ): List<EntityId> {
             val container = stackObjectOrLastKnown(state, originalId) ?: return emptyList()
             val triggered = container.get<TriggeredAbilityOnStackComponent>()
@@ -344,9 +346,11 @@ class CopyForOtherPossibleTargetsExecutor(
             // not the spell being copied — legality above still reads the targeting object.
             val predicateContext = PredicateContext(controllerId = copierId, sourceId = filterSourceId ?: targetingSourceId)
             val projected = state.projectedState
+            val excludedControllers = if (differentController) alreadyTargeted.mapNotNull { projected.getController(it) } else emptyList()
             return couldTarget.filter { candidateId ->
                 candidateId !in alreadyTargeted && if (candidateId in state.turnOrder) includePlayers
                 else candidateId in state.getBattlefield() &&
+                    (!differentController || projected.getController(candidateId) !in excludedControllers) &&
                     predicateEvaluator.matches(state, projected, candidateId, candidates, predicateContext)
             }
         }

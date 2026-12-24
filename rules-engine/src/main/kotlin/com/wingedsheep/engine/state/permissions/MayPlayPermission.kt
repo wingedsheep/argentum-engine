@@ -221,6 +221,7 @@ data class MayPlayPermission(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val affinityFor: com.wingedsheep.sdk.core.CardType? = null,
+    val genericCostReduction: Int = 0,
     /**
      * When true, a cast authorized by this permission puts the card on the stack **transformed** —
      * back face up (CR 712.8c), so the back face supplies the spell's characteristics, targets, and

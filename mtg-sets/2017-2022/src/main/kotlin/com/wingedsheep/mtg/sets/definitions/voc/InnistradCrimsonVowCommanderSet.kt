@@ -8,9 +8,7 @@ import com.wingedsheep.sdk.model.Printing
 /**
  * Innistrad: Crimson Vow Commander (2021)
  *
- * Commander preconstructed decks released alongside Innistrad: Crimson Vow. Scaffolded to hold the
- * canonical [CardDefinition] for cards that first appeared here and are reprinted in later sets
- * (e.g. Crossway Troublemakers, reprinted in Foundations).
+ * Commander preconstructed decks released alongside Innistrad: Crimson Vow.
  *
  * Set Code: VOC
  * Release Date: November 19, 2021

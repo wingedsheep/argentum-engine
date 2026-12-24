@@ -5,10 +5,9 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.grantedTriggeredAbility
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.TriggeredAbility
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val PinkHorror = card("Pink Horror") {
     manaCost = "{3}{U}{R}"
@@ -35,11 +34,11 @@ val PinkHorror = card("Pink Horror") {
             creatureTypes = setOf("Demon", "Horror"),
             colors = setOf(Color.BLUE, Color.RED),
             name = "Blue Horror",
-            triggeredAbilities = listOf(TriggeredAbility.create(
-                trigger = Triggers.you.casts(GameObjectFilter.InstantOrSorcery),
-                targetRequirement = Targets.Any,
-                effect = Effects.DealDamage(1, EffectTarget.ContextTarget(0))
-            )),
+            triggeredAbilities = listOf(grantedTriggeredAbility {
+                trigger = Triggers.you.casts(GameObjectFilter.InstantOrSorcery)
+                val chosen = target(Targets.Any)
+                effect = Effects.DealDamage(1, chosen)
+            }),
             imageUri = "https://cards.scryfall.io/normal/front/4/a/4a3d2013-e10c-49aa-adf6-4a3a141e48ce.jpg?1783920657"
         )
     }

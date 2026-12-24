@@ -423,7 +423,11 @@ class TriggerMatcher(
                     )
                 } else true
             }
-            EventPattern.PhasesOutEvent -> event is PhasedOutEvent && event.entityId == sourceId
+            EventPattern.PhasesOutEvent -> event is PhasedOutEvent && when (binding) {
+                TriggerBinding.ANY -> true
+                TriggerBinding.OTHER -> event.entityId != sourceId
+                else -> event.entityId == sourceId
+            }
             is EventPattern.PhasesInEvent -> {
                 if (event !is PhasedInEvent) return false
                 if (binding == TriggerBinding.SELF && event.entityId != sourceId) return false
@@ -576,6 +580,10 @@ class TriggerMatcher(
                 if (trigger.requireNontokenExploited && event.sacrificedWasToken) return false
                 true
             }
+            is EventPattern.CoinFlippedEvent ->
+                event is com.wingedsheep.engine.core.CoinFlipEvent && !event.ignored &&
+                    (trigger.won == null || trigger.won == event.won) &&
+                    matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId)
             is EventPattern.DieRolledEvent -> matchesDieRolledEvent(trigger, event, sourceId, controllerId, state)
             is EventPattern.KeywordCostPaidEvent -> matchesKeywordCostPaidEvent(trigger, binding, event, sourceId, controllerId, state)
             is EventPattern.TrainedEvent -> {
@@ -2986,7 +2994,7 @@ class TriggerMatcher(
         is SpellCastPredicate.CouldTargetOther ->
             com.wingedsheep.engine.handlers.effects.stack.CopyForOtherPossibleTargetsExecutor.otherPossibleTargets(
                 state, targetFinder, predicateEvaluator, event.spellEntityId, predicate.filter,
-                copierId = controllerId, filterSourceId = sourceId
+                copierId = controllerId, filterSourceId = sourceId, differentController = predicate.differentController
             ).isNotEmpty()
         is SpellCastPredicate.TargetsMatching ->
             (!predicate.only || targetsSingleObject(event, state)) &&
@@ -3346,6 +3354,9 @@ class TriggerMatcher(
         // frozen pairing (CR 603.10) — a blocker's pairings are exactly the attackers it blocked, an
         // attacker's exactly its blockers. Without these arms the gate failed open and fired for
         // every matching creature that died. Any other zone change reads live combat state.
+        com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackingOrBlockingAlone ->
+            if (event.isBattlefieldDeparture) event.lastKnown?.wasAttackingOrBlockingAlone == true
+            else com.wingedsheep.engine.state.components.stack.attackingOrBlockingAlone(state, event.entityId)
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsBlocking -> {
             if (event.isBattlefieldDeparture) event.lastKnown?.wasBlocking == true
             else state.getEntity(event.entityId)
@@ -3585,6 +3596,7 @@ class TriggerMatcher(
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsPrepared,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttacking,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttackingAlone,
+        com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackingOrBlockingAlone,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttackingAnOpponentOrTheirPlaneswalkers,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttackingAnOpponent,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttackingABattle,

@@ -236,6 +236,10 @@ data class CreateTokenEffect(
      */
     val devour: com.wingedsheep.sdk.scripting.EntersWithDevour? = null,
     val templateSource: TokenTemplateSource = TokenTemplateSource.RULES_TEXT,
+    /** Copiable characteristics of a token with a mana cost, a CDA or the land card type. */
+    val manaCost: com.wingedsheep.sdk.core.ManaCost = com.wingedsheep.sdk.core.ManaCost.ZERO,
+    val characteristicStats: com.wingedsheep.sdk.model.CreatureStats? = null,
+    val landToken: Boolean = false,
 ) : Effect {
     init {
         require(attackDefender != EnteringAttackDefender.RETURNED_ATTACKER) { "RETURNED_ATTACKER is for MoveToZoneEffect only" }
@@ -361,8 +365,19 @@ data class CreatePredefinedTokenEffect(
     /** When the token shares its name with a printed card, its registry key must be distinct. */
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val nameOverride: String? = null
+    val nameOverride: String? = null,
+    /** Copiable power and toughness fixed at creation, including on noncreature Vehicles. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val dynamicPower: DynamicAmount? = null,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val dynamicToughness: DynamicAmount? = null
 ) : Effect {
+    init {
+        require((dynamicPower == null) == (dynamicToughness == null)) { "Supply both power and toughness" }
+    }
+
     override val description: String = buildString {
         append(if (dynamicCount != null) "Create " else if (count == 1) "Create a " else "Create $count ")
         if (dynamicCount != null) append("X ")

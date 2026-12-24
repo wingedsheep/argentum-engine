@@ -59,6 +59,9 @@ class MoveToZoneEffectExecutor(
         context: EffectContext
     ): EffectResult {
         val targetId = context.resolveTarget(effect.target, state)
+        if (targetId != null && effect.destination == Zone.EXILE &&
+            !com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeExiled(state, targetId, context)
+        ) return EffectResult.success(state)
         val result = withDepartedPermanent(state, move(state, effect, context), targetId)
         val cost = effect.foretellCost ?: return result
         if (targetId == null || targetId !in state.getBattlefield()) return result

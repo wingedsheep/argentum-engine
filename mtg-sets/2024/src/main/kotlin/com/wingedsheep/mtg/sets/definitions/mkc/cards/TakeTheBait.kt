@@ -18,10 +18,10 @@ val TakeTheBait = card("Take the Bait") {
         "Prevent all combat damage that would be dealt to you and planeswalkers you control this turn. " +
         "Untap all attacking creatures and goad them. After this phase, there is an additional combat phase."
 
-    castOnlyDuring(Phase.COMBAT)
-    castOnlyIf(Conditions.IsOpponentsTurn)
-
     spell {
+        castOnlyDuring(Phase.COMBAT)
+        castOnlyIf(Conditions.IsOpponentsTurn)
+
         effect = Effects.PreventDamage(
             combatOnly = true, toGroup = GameObjectFilter.Planeswalker.youControl(), alsoToYou = true,
         ) then Effects.ForEachInGroup(

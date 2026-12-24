@@ -35,6 +35,7 @@ val VulshokFactory = card("Vulshok Factory") {
             artifactToken = true,
             dynamicPower = DynamicAmounts.lastKnownSourceCounters(CounterType.CHARGE),
             dynamicToughness = DynamicAmounts.lastKnownSourceCounters(CounterType.CHARGE),
+            imageUri = "https://cards.scryfall.io/normal/front/6/2/621738c7-24f6-469e-9e44-8c80cd85ba08.jpg?1783918172"
         )
         timing = TimingRule.SorcerySpeed
     }

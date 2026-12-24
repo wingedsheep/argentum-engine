@@ -695,6 +695,15 @@ internal class NonPermanentSpellResolver(
         // (MarkSpellExileOnResolveEffect): the follow-up applies only once the card is in exile.
         if (destinationZone == Zone.EXILE && destination.exiledRiderFollows) {
             when (exileAfterResolveComp?.exiledRider) {
+                com.wingedsheep.sdk.scripting.effects.ExiledSpellRider.LINK_TO_SOURCE -> {
+                    val source = exileAfterResolveComp.linkedExileSource
+                    if (source != null && source.entityId in newState.getBattlefield() &&
+                        newState.objectRef(source.entityId) == source
+                    ) {
+                        newState = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
+                            .linkExiledToSource(newState, spellId, source.entityId)
+                    }
+                }
                 // Lilah, Undefeated Slickshot: "If you do, it becomes plotted."
                 com.wingedsheep.sdk.scripting.effects.ExiledSpellRider.BECOMES_PLOTTED ->
                     newState = SpellZoneMoves.applyPlottedToExiledCard(

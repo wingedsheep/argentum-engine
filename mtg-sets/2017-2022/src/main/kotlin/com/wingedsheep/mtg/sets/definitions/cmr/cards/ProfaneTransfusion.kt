@@ -5,7 +5,6 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.minus
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.TargetPlayer
 
 val ProfaneTransfusion = card("Profane Transfusion") {
@@ -17,8 +16,8 @@ val ProfaneTransfusion = card("Profane Transfusion") {
 
     spell {
         val (first, second) = targets(TargetPlayer(count = 2))
-        val a = DynamicAmounts.lifeTotal(Player.ContextPlayer(0))
-        val b = DynamicAmounts.lifeTotal(Player.ContextPlayer(1))
+        val a = DynamicAmounts.lifeTotal(first.asPlayer)
+        val b = DynamicAmounts.lifeTotal(second.asPlayer)
         val difference = DynamicAmounts.max(a, b) - DynamicAmounts.min(a, b)
         effect = Effects.ExchangeLifeTotals(second, player = first) then
             Effects.CreateToken(

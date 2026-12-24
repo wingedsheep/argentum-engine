@@ -89,6 +89,7 @@ object TrivialDecisions {
                 decision.minTotalManaValue != null ||
                 decision.maxTotalPower != null ||
                 decision.minTotalPower != null ||
+                decision.minDistinctCardTypes != null ||
                 // Groups constrain only when no single group holds every option.
                 decision.selectionGroups?.none { g -> decision.options.all { it in g } } == true ||
                 decision.conditionalMinimums.isNotEmpty() || decision.selectionLimits != null

@@ -277,6 +277,7 @@ data class EntitySnapshot(
      * [com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsBlocking].
      */
     val wasBlocking: Boolean = false,
+    val wasAttackingOrBlockingAlone: Boolean = false,
     /** Attacker-side history independent of whether combat has already ended. */
     val wasBlockedThisTurn: Boolean = false,
     /**
@@ -695,6 +696,7 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
             container?.get<BlockingComponent>()?.blockedAttackerIds.orEmpty()).distinct(),
         wasAttacking = container?.has<AttackingComponent>() ?: false,
         wasBlocking = container?.has<BlockingComponent>() ?: false,
+        wasAttackingOrBlockingAlone = attackingOrBlockingAlone(state, entityId),
         wasBlockedThisTurn = container?.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()?.becameBlocked == true,
         enteredOnTurn = com.wingedsheep.engine.handlers.effects.PermanentEntryTracker.enteredOnTurn(state, container),
         // CR 700.9, frozen like the zone-exit snapshot: a cost that sacrifices or exiles the
@@ -850,3 +852,15 @@ fun damagedBySourcesOf(state: GameState, targetId: EntityId): Set<DamageSourceLk
     state.getEntity(targetId)
         ?.get<com.wingedsheep.engine.state.components.battlefield.DamagedBySourcesThisTurnComponent>()
         ?.sources ?: emptySet()
+
+/** CR 506.5. Capture before combat cleanup removes the departing object's combat role. */
+internal fun attackingOrBlockingAlone(state: GameState, entityId: EntityId): Boolean {
+    val entity = state.getEntity(entityId) ?: return false
+    val attacking = entity.has<AttackingComponent>()
+    if (!attacking && !entity.has<BlockingComponent>()) return false
+    return state.getBattlefield().none { other ->
+        if (other == entityId) return@none false
+        val permanent = state.getEntity(other) ?: return@none false
+        if (attacking) permanent.has<AttackingComponent>() else permanent.has<BlockingComponent>()
+    }
+}

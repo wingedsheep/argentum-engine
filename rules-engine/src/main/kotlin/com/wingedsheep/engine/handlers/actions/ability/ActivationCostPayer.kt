@@ -95,6 +95,7 @@ internal data class ActivationPayment(
     val snapshots: ActivationCostSnapshots,
     /** The mana spent on the cost's mana portion, by type (Illusionary Mask reads it). */
     val manaSpent: SpentMana = SpentMana(),
+    val manaTriggers: List<com.wingedsheep.sdk.scripting.effects.ManaSpellRider.TriggersWhenSpent> = emptyList(),
 )
 
 /** Only cost events count. Paying life to activate a mana source is a separate activation. */
@@ -393,6 +394,13 @@ internal class ActivationCostPayer(
                 lifePaid = phyrexianLife + costResult.events.lifePaidBy(action.playerId),
                 snapshots = snapshots,
                 manaSpent = SpentMana.between(spentBaseline, manaPool),
+                manaTriggers = if (spentBaseline.restrictedMana.isEmpty()) emptyList() else {
+                    val unspent = manaPool.restrictedMana.toMutableList()
+                    spentBaseline.restrictedMana.filterNot { unspent.remove(it) }
+                        .flatMap { it.riders }
+                        .filterIsInstance<com.wingedsheep.sdk.scripting.effects.ManaSpellRider.TriggersWhenSpent>()
+                        .filter { it.alsoOnActivation }
+                },
             )
         )
     }

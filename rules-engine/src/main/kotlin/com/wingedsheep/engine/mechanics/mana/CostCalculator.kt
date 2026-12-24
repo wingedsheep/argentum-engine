@@ -238,12 +238,14 @@ class CostCalculator(
         // path retires the whole group after the permitted number of casts.
         if (spellId != null && fromZone == Zone.EXILE) {
             for (grant in state.mayPlayPermissions) {
-                val affinity = grant.affinityFor ?: continue
+                val affinity = grant.affinityFor
+                if (affinity == null && grant.genericCostReduction <= 0) continue
                 if (grant.controllerId == casterId && spellId in grant.cardIds &&
                     grant.authorizesSpell(spellColors, cardDef.typeLine.cardTypes) &&
                     grant.gateOpen(state, spellId, conditionEvaluator)
                 ) {
-                    totalReduction += countPermanentsOfType(state, casterId, affinity)
+                    totalReduction += grant.genericCostReduction
+                    if (affinity != null) totalReduction += countPermanentsOfType(state, casterId, affinity)
                     break
                 }
             }
@@ -2315,8 +2317,8 @@ class CostCalculator(
                 cardDef.manaCost.coloredSymbolCount(predicate.colors.toSet()) >= predicate.min
 
             is CardPredicate.PowerEquals -> cardDef.creatureStats?.basePower == predicate.value
-            is CardPredicate.BasePowerEquals -> cardDef.creatureStats?.basePower == predicate.value
-            is CardPredicate.BaseToughnessEquals -> cardDef.creatureStats?.baseToughness == predicate.value
+            is CardPredicate.BasePowerEquals -> predicate.matches(cardDef.creatureStats?.basePower)
+            is CardPredicate.BaseToughnessEquals -> predicate.matches(cardDef.creatureStats?.baseToughness)
             is CardPredicate.PowerAtMost -> (cardDef.creatureStats?.basePower ?: 0) <= predicate.max
             is CardPredicate.PowerAtLeast -> (cardDef.creatureStats?.basePower ?: 0) >= predicate.min
             is CardPredicate.ToughnessEquals -> cardDef.creatureStats?.baseToughness == predicate.value
@@ -2621,9 +2623,9 @@ class CostCalculator(
         for (entityId in state.getBattlefield(casterId)) {
             val container = state.getEntity(entityId) ?: continue
             val permanentDef = container.faceUpCardDefinition(cardRegistry) ?: continue
-            val classLevel = container.get<ClassLevelComponent>()?.currentLevel
-
-            for (ability in permanentDef.script.effectiveStaticAbilities(classLevel)) {
+            val statics = com.wingedsheep.engine.state.components.identity.RoomFaceStatics
+                .activeStaticAbilities(container, permanentDef)
+            for (ability in statics) {
                 if (ability is GrantAlternativeCastingCost) {
                     if (ability.duringYourTurnOnly && !state.isActiveTurnFor(casterId)) continue
                     if (ability.oncePerTurn &&

@@ -184,6 +184,9 @@ data class CardFace(
     val imageUri: String? = null,
 )
 
+@Serializable
+data class CreatureOutsideBattlefield(val subtype: Subtype, val stats: CreatureStats)
+
 /**
  * Complete definition of a Magic: The Gathering card.
  *
@@ -276,6 +279,8 @@ data class CardDefinition(
      * meld part stays in exile instead (CR 701.42c).
      */
     val meldParts: List<String> = emptyList(),
+    /** Additional characteristics that apply in every zone except the battlefield. */
+    val creatureOutsideBattlefield: CreatureOutsideBattlefield? = null,
 ) {
     init {
         require(meldParts.isEmpty() || (meldResult && meldParts.size == 2)) {
@@ -372,7 +377,11 @@ data class CardDefinition(
      */
     val characteristicTypeLine: TypeLine
         get() = selfDefinedSubtypes.let { cda ->
-            if (cda.isEmpty() || typeLine.subtypes.containsAll(cda)) typeLine
+            val extra = creatureOutsideBattlefield
+            if (extra != null) typeLine.copy(
+                cardTypes = typeLine.cardTypes + CardType.CREATURE,
+                subtypes = typeLine.subtypes + cda + extra.subtype,
+            ) else if (cda.isEmpty() || typeLine.subtypes.containsAll(cda)) typeLine
             else typeLine.copy(subtypes = typeLine.subtypes + cda)
         }
 
@@ -460,7 +469,7 @@ data class CardDefinition(
         },
     )
 
-    val isCreature: Boolean get() = typeLine.isCreature
+    val isCreature: Boolean get() = typeLine.isCreature || creatureOutsideBattlefield != null
     val isLand: Boolean get() = typeLine.isLand
     val isSorcery: Boolean get() = typeLine.isSorcery
     val isInstant: Boolean get() = typeLine.isInstant

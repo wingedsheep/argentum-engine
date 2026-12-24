@@ -29,7 +29,7 @@ class GoldwardensGambitScenarioTest : ScenarioTestBase() {
             val rebels = game.findPermanents("Rebel Token")
             rebels.size shouldBe 5
             rebels.all { game.state.projectedState.hasKeyword(it, Keyword.HASTE) } shouldBe true
-            rebels.map { game.state.projectedState.getPower(it) }.sorted() shouldBe listOf(2, 2, 2, 2, 4)
+            rebels.map { game.state.projectedState.getPower(it) }.filterNotNull().sorted() shouldBe listOf(2, 2, 2, 2, 4)
         }
     }
 }

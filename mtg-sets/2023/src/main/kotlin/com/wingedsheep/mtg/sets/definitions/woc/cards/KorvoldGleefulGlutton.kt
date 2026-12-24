@@ -15,8 +15,6 @@ import com.wingedsheep.sdk.scripting.SpellCostTarget
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.values.Aggregation
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 val KorvoldGleefulGlutton = card("Korvold, Gleeful Glutton") {
     manaCost = "{5}{B}{R}{G}"
@@ -38,9 +36,7 @@ val KorvoldGleefulGlutton = card("Korvold, Gleeful Glutton") {
 
     keywords(Keyword.FLYING, Keyword.TRAMPLE, Keyword.HASTE)
 
-    val types = DynamicAmount.AggregateZone(
-        Player.You, Zone.GRAVEYARD, aggregation = Aggregation.DISTINCT_PERMANENT_TYPES
-    )
+    val types = DynamicAmounts.zone(Player.You, Zone.GRAVEYARD).distinctPermanentTypes()
 
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)

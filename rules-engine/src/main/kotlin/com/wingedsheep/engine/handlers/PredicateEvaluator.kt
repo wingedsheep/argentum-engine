@@ -55,6 +55,7 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.HasMorphAbilityComponent
+import com.wingedsheep.engine.state.components.battlefield.chosenPlayer
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.MorphDataComponent
 import com.wingedsheep.engine.state.components.identity.PutIntoGraveyardThisTurnComponent
@@ -1109,11 +1110,11 @@ class PredicateEvaluator(
             // Base P/T — the layer-7b snapshot on the battlefield, the printed value elsewhere.
             is CardPredicate.BasePowerEquals -> {
                 val basePower = projectedValues?.basePower ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected)
-                basePower == predicate.value
+                predicate.matches(basePower)
             }
             is CardPredicate.BaseToughnessEquals -> {
                 val baseToughness = projectedValues?.baseToughness ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected)
-                baseToughness == predicate.value
+                predicate.matches(baseToughness)
             }
 
             // Power/toughness predicates - use projected P/T
@@ -2030,6 +2031,7 @@ class PredicateEvaluator(
             // creature's — so the turn-order guard lives here.
             Player.TriggeringPlayer ->
                 context.triggeringEntityId?.takeIf { it in state.turnOrder }
+            Player.ChosenPlayer -> context.sourceId?.let { state.getEntity(it)?.chosenPlayer() }
             // "you", read off the source rather than off the context's controller — which a
             // per-player loop rebinds to the iterated player. "Each player chooses a creature you
             // don't control" (Sadistic Shell Game) is `Not(ControlledByReferencedPlayer(this))`
@@ -2209,6 +2211,7 @@ class PredicateEvaluator(
             // CR 506.5. A live read with no last-known fallback: "attacking alone" is a fact about
             // the current attacking set, and the snapshot records only that *this* creature was
             // attacking, never how many others were.
+            StatePredicate.AttackingOrBlockingAlone -> com.wingedsheep.engine.state.components.stack.attackingOrBlockingAlone(state, entityId)
             StatePredicate.IsAttackingAlone ->
                 container.has<AttackingComponent>() &&
                     state.getBattlefield().none {
@@ -2719,6 +2722,7 @@ class PredicateEvaluator(
             // with ~" reanimation (The Darkness Crystal). From an emblem, "~" is the object that
             // created it (Tibalt, Cosmic Impostor's emblem), even after that object has left.
             // Inert with no source context.
+            is StatePredicate.InStoredCollection -> entityId in context?.storedCollections?.get(predicate.key).orEmpty()
             StatePredicate.ExiledWithSource -> {
                 val sourceId = context?.sourceId ?: return false
                 entityId in com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExileLookup.exiledWith(state, sourceId)

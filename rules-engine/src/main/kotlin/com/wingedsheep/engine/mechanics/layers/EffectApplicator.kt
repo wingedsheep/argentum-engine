@@ -8,6 +8,7 @@ import com.wingedsheep.engine.legalactions.utils.donorCards
 import com.wingedsheep.engine.mechanics.AbilityPresence
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
+import com.wingedsheep.engine.state.components.battlefield.chosenCardName
 import com.wingedsheep.engine.state.components.battlefield.chosenColor
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureType
 import com.wingedsheep.engine.state.components.battlefield.chosenLandType
@@ -231,7 +232,8 @@ internal class EffectApplicator(
                     values.toughness = p
                 }
                 is Modification.SetName -> {
-                    values.name = mod.name
+                    val name = mod.name ?: state.getEntity(effect.sourceId)?.chosenCardName()
+                    if (name != null) values.name = name
                 }
                 is Modification.GrantKeyword -> {
                     addKeyword(values, mod.keyword)
@@ -314,6 +316,11 @@ internal class EffectApplicator(
                         values.types.removeAll { it in creatureTypes }
                     }
                     if (chosenType != null) {
+                        if (mod.replaceCreatureTypes) {
+                            val creatures = com.wingedsheep.sdk.core.Subtype.ALL_CREATURE_TYPES
+                            values.types.removeAll { it in creatures }
+                            values.subtypes.removeAll { it in creatures }
+                        }
                         values.types.add(chosenType)
                         values.subtypes.add(chosenType)
                     }

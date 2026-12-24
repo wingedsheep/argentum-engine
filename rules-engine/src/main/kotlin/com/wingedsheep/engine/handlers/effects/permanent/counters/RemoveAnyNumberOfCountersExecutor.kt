@@ -49,7 +49,7 @@ class RemoveAnyNumberOfCountersExecutor(
 
         val counters = targetEntity.get<CountersComponent>() ?: return EffectResult.success(state, emptyList())
         val present = counters.counters.entries
-            .filter { it.value > 0 }
+            .filter { it.value > 0 && state.projectedState.canRemoveCounters(targetId, it.key) }
             .map { it.key }
 
         if (present.isEmpty()) return EffectResult.success(state, emptyList())
@@ -59,7 +59,7 @@ class RemoveAnyNumberOfCountersExecutor(
 
         // The floor can't exceed the budget or what's actually there — a permanent carrying one
         // counter satisfies "remove a counter" by losing it, and can't be asked for more.
-        val available = counters.counters.values.sum()
+        val available = present.sumOf { counters.getCount(it) }
         val floor = amountEvaluator.evaluate(state, effect.minTotal, context)
             .coerceAtMost(maxTotal ?: Int.MAX_VALUE)
             .coerceAtMost(available)

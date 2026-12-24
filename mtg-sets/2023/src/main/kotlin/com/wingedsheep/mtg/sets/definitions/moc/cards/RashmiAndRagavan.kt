@@ -6,11 +6,11 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.minus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 val RashmiAndRagavan = card("Rashmi and Ragavan") {
     manaCost = "{1}{G}{U}{R}"
@@ -31,7 +31,7 @@ val RashmiAndRagavan = card("Rashmi and Ragavan") {
             val top = gather(CardSource.TopOfLibrary(1, Player.TargetOpponent))
             exile(top, Player.TargetOpponent)
             run(Effects.CreateTreasure())
-            val limit = DynamicAmount.Subtract(DynamicAmounts.battlefield(Player.You, GameObjectFilter.Artifact).count(), DynamicAmounts.fixed(1))
+            val limit = DynamicAmounts.battlefield(Player.You, GameObjectFilter.Artifact).count() - DynamicAmounts.fixed(1)
             castOneForFree(top, filter = GameObjectFilter.Any.manaValueAtMostDynamic(limit))
             run(Effects.GrantMayPlayFromExile(top, nonLandOnly = true))
         }

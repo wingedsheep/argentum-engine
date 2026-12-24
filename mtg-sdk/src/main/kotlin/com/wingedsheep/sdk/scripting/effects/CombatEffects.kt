@@ -923,8 +923,16 @@ data class GoadEffect(
     /** Pipeline output containing the target only when this player newly goaded it. */
     val storeGoadedAs: String? = null,
     val remove: Boolean = false,
+    val duration: Duration = Duration.UntilYourNextTurn
 ) : Effect {
-    override val description: String = if (remove) "${target.description} is no longer goaded" else "Goad ${target.description}"
+    init {
+        require(duration == Duration.UntilYourNextTurn || duration == Duration.Permanent)
+    }
+    override val description: String = when {
+        remove -> "${target.description} is no longer goaded"
+        duration == Duration.Permanent -> "Goad ${target.description} for the rest of the game"
+        else -> "Goad ${target.description}"
+    }
 }
 
 /**
@@ -1312,10 +1320,11 @@ data class ReselectAttackDefenderEffect(
     override val description: String = when (assignment) {
         AttackAssignment.RESELECT -> "reselect which player or permanent ${target.description} is attacking"
         AttackAssignment.RESELECT_PLAYER -> "reselect which player ${target.description} is attacking"
+        AttackAssignment.JOIN_AGAINST_DEFENDING_PLAYER -> "${target.description} is attacking the defending player"
         AttackAssignment.JOIN_ATTACK -> "choose a player or planeswalker its controller is attacking. ${target.description} is attacking it"
     }
 }
 
 /** Move an existing attacker or add a creature to an attack already in progress. */
 @Serializable
-enum class AttackAssignment { RESELECT, JOIN_ATTACK, RESELECT_PLAYER }
+enum class AttackAssignment { RESELECT, JOIN_ATTACK, RESELECT_PLAYER, JOIN_AGAINST_DEFENDING_PLAYER }

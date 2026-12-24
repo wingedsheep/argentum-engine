@@ -28,6 +28,7 @@ val UlamogsDreadsire = card("Ulamog's Dreadsire") {
         effect = Effects.CreateToken(
             power = 10, toughness = 10, count = 1,
             creatureTypes = setOf("Eldrazi"),
+            imageUri = "https://cards.scryfall.io/normal/front/2/0/209a3cfb-2c5a-4a9f-87f8-f9f6e290a88b.jpg?1783911128"
         )
     }
 

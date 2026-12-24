@@ -29,7 +29,8 @@ val Wurmquake = card("Wurmquake") {
             keywords = setOf(Keyword.TRAMPLE),
             numericKeywords = listOf(KeywordAbility.toxic(1)),
             dynamicPower = DynamicAmounts.totalManaSpent(),
-            dynamicToughness = DynamicAmounts.totalManaSpent()
+            dynamicToughness = DynamicAmounts.totalManaSpent(),
+            imageUri = "https://cards.scryfall.io/normal/front/5/9/594c55d3-d435-4dec-bc92-011442a43684.jpg?1783918174"
         )
         effect = wurms(DynamicAmounts.fixed(1)) then
             wurms(DynamicAmounts.countPlayersWith(Player.EachOpponent, Conditions.PoisonCountersAtLeast(3)))

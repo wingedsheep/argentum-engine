@@ -1037,9 +1037,10 @@ class ModalAndCloneContinuationResumer(
                 }
                 // An empty pick is an optional choice declined ("you may choose", Scheming Fence) —
                 // the minimum the decision allowed — so the permanent enters with nothing chosen.
-                val chosenCreatureId = response.selectedCards.firstOrNull()
-                if (chosenCreatureId == null) state else state.updateEntity(spellId) { c ->
-                    c.withCastChoice(ChoiceSlot.CREATURE, ChoiceValue.EntityChoice(chosenCreatureId, state.objectRef(chosenCreatureId)?.generation))
+                if (response.selectedCards.isEmpty()) state else state.updateEntity(spellId) { c ->
+                    c.withCastChoice(ChoiceSlot.CREATURE,
+                        com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
+                            .permanentChoice(state, response.selectedCards))
                 }
             }
             com.wingedsheep.sdk.scripting.ChoiceType.MODE -> {

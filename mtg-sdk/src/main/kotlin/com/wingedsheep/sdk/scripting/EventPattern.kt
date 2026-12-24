@@ -3879,6 +3879,17 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         }
     }
 
+    /** An actual coin toss, ignoring extra results discarded by replacement effects. */
+    @SerialName("CoinFlippedEvent")
+    @Serializable
+    data class CoinFlippedEvent(val player: Player, val won: Boolean? = null) : EventPattern {
+        override val description: String = player.description + when (won) {
+            null -> " flip a coin"
+            true -> " win a coin flip"
+            false -> " lose a coin flip"
+        }
+    }
+
     /** A numerical die roll — each individual die, or (`batch`) each roll instruction for one roller;
      * scopes on its roller and, per die, its final result.
      * Unlike TrainedEvent (a creature action) and ScriedEvent (a library action), this

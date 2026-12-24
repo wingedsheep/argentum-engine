@@ -39,7 +39,7 @@ val Elminster = card("Elminster") {
         effect = Effects.Pipeline {
             val exiled = moveTracked(gather(CardSource.TopOfLibrary(DynamicAmounts.fixed(1), Player.You)), CardDestination.ToZone(Zone.EXILE))
             run(Effects.CreateToken(
-                    power = 1, toughness = 1, count = DynamicAmounts.manaValueSumOf(exiled.key),
+                    power = 1, toughness = 1, count = DynamicAmounts.manaValueSumOf(exiled),
                     creatureTypes = setOf("Faerie", "Dragon"),
                     colors = setOf(Color.BLUE),
                     keywords = setOf(Keyword.FLYING),

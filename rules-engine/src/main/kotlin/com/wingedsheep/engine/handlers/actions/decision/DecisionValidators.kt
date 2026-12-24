@@ -349,6 +349,13 @@ object DecisionValidators {
                 state, response.selectedCards, com.wingedsheep.sdk.scripting.values.CardNumericProperty.POWER
             )
         ) return "Choose creatures with different powers"
+        val typeFloor = decision.minDistinctCardTypes?.takeIf { response.selectedCards.isNotEmpty() }
+        if (typeFloor != null && state != null) {
+            val types = response.selectedCards.flatMapTo(mutableSetOf()) {
+                state.getEntity(it)?.get<CardComponent>()?.typeLine?.cardTypes.orEmpty()
+            }
+            if (types.size < typeFloor) return "Choose cards with at least $typeFloor card types among them"
+        }
         val powerFloor = decision.minTotalPower?.takeIf { response.selectedCards.isNotEmpty() }
         if (powerFloor != null && state != null) {
             val totalPower = response.selectedCards.distinct().sumOf { state.projectedState.getPower(it) ?: 0 }

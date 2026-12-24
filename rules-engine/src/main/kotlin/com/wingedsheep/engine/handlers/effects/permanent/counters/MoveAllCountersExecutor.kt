@@ -44,7 +44,7 @@ class MoveAllCountersExecutor(
         val projected = state.projectedState
 
         val moving = state.getEntity(sourceId)?.get<CountersComponent>()?.counters
-            ?.filter { (kind, count) -> count > 0 && projected.canReceiveCounters(destinationId, kind) }
+            ?.filter { (kind, count) -> count > 0 && projected.canRemoveCounters(sourceId, kind) && projected.canReceiveCounters(destinationId, kind) }
             .orEmpty()
         if (moving.isEmpty()) return EffectResult.success(state, emptyList())
 

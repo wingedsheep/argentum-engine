@@ -7,13 +7,12 @@ import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.targets.AnyTarget
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val MinscBooTimelessHeroes = card("Minsc & Boo, Timeless Heroes") {
     manaCost = "{2}{R}{G}"
@@ -47,10 +46,12 @@ val MinscBooTimelessHeroes = card("Minsc & Boo, Timeless Heroes") {
 
     loyaltyAbility(-2) {
         effect = Effects.ReflexiveTrigger(
-            action = Effects.SacrificeOwn(GameObjectFilter.Creature), optional = false,
-            reflexiveEffect = Effects.DealDamage(DynamicAmounts.totalPowerSacrificedThisWay(), EffectTarget.ContextTarget(0)) then Effects.If(Conditions.SacrificedHadSubtype("Hamster"), Effects.DrawCards(DynamicAmounts.totalPowerSacrificedThisWay())),
-            reflexiveTargetRequirements = listOf(AnyTarget())
-        )
+            action = Effects.SacrificeOwn(GameObjectFilter.Creature),
+            optional = false,
+        ) {
+            val chosen = target(Targets.Any)
+            effect = Effects.DealDamage(DynamicAmounts.totalPowerSacrificedThisWay(), chosen) then Effects.If(Conditions.SacrificedHadSubtype("Hamster"), Effects.DrawCards(DynamicAmounts.totalPowerSacrificedThisWay()))
+        }
     }
 
     metadata {

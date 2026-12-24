@@ -106,6 +106,7 @@ value class CounterType(val name: String) {
         val DEFENSE = CounterType("DEFENSE")
         val STORY = CounterType("STORY")
         val CHARGE = CounterType("CHARGE")
+        val RALLY = CounterType("RALLY")
         val COMPONENT = CounterType("COMPONENT")
         val GEM = CounterType("GEM")
         val GLYPH = CounterType("GLYPH")
@@ -220,6 +221,7 @@ value class CounterType(val name: String) {
         val LUCK = CounterType("LUCK")
         val CHORUS = CounterType("CHORUS")
         val DREAM = CounterType("DREAM")
+        val TAKEOVER = CounterType("TAKEOVER")
         val DUTY = CounterType("DUTY")
         val QUEST = CounterType("QUEST")
         val GROWTH = CounterType("GROWTH")
@@ -359,6 +361,7 @@ value class CounterType(val name: String) {
          * inherent rule.
          */
         val SOUL = CounterType("SOUL")
+        val CELL = CounterType("CELL")
         val FETCH = CounterType("FETCH")
 
         /**
@@ -1148,6 +1151,7 @@ value class CounterType(val name: String) {
             DEFENSE,
             STORY,
             CHARGE,
+            RALLY,
             COMPONENT,
             GEM,
             GLYPH,
@@ -1201,6 +1205,7 @@ value class CounterType(val name: String) {
             CHORUS,
             DREAM,
             DUTY,
+            TAKEOVER,
             QUEST,
             GROWTH,
             VORTEX,
@@ -1226,6 +1231,7 @@ value class CounterType(val name: String) {
             BLOODSTAIN,
             BLOOD,
             SOUL,
+            CELL,
             FETCH,
             DIVINITY,
             DOOM,

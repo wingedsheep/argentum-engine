@@ -296,6 +296,12 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
      */
     var toughness: Int? = null
 
+    private var outsideCreature: CreatureOutsideBattlefield? = null
+
+    fun outsideBattlefieldCreature(subtype: String, power: Int, toughness: Int) {
+        outsideCreature = CreatureOutsideBattlefield(Subtype(subtype), CreatureStats(power, toughness))
+    }
+
     /**
      * Dynamic power (for creatures with characteristic-defining abilities).
      * Takes precedence over `power` if set.
@@ -1050,6 +1056,7 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
             typeLine = parsedTypeLine,
             oracleText = oracleText,
             creatureStats = creatureStats,
+            creatureOutsideBattlefield = outsideCreature,
             keywords = finalKeywords,
             flags = flagSet.toSet(),
             keywordAbilities = finalKeywordAbilities,

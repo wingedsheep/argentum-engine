@@ -4,13 +4,13 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.plus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 val CandlekeepInspiration = card("Candlekeep Inspiration") {
     manaCost = "{4}{U}"
@@ -20,7 +20,7 @@ val CandlekeepInspiration = card("Candlekeep Inspiration") {
         "of cards you own in exile and in your graveyard that are instant cards, are sorcery cards, and/or " +
         "have an Adventure."
 
-    val size = DynamicAmount.Add(DynamicAmounts.zone(Player.You, Zone.EXILE, GameObjectFilter.Instant or GameObjectFilter.Sorcery or GameObjectFilter.Any.withCardPredicate(CardPredicate.HasAdventure)).count(), DynamicAmounts.zone(Player.You, Zone.GRAVEYARD, GameObjectFilter.Instant or GameObjectFilter.Sorcery or GameObjectFilter.Any.withCardPredicate(CardPredicate.HasAdventure)).count())
+    val size = DynamicAmounts.zone(Player.You, Zone.EXILE, GameObjectFilter.Instant or GameObjectFilter.Sorcery or GameObjectFilter.Any.withCardPredicate(CardPredicate.HasAdventure)).count() + DynamicAmounts.zone(Player.You, Zone.GRAVEYARD, GameObjectFilter.Instant or GameObjectFilter.Sorcery or GameObjectFilter.Any.withCardPredicate(CardPredicate.HasAdventure)).count()
 
     spell {
         effect = Effects.ForEachInGroup(GroupFilter.AllCreaturesYouControl, Effects.SetBasePowerAndToughness(size, size, EffectTarget.IterationEntity))

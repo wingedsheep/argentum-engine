@@ -10,7 +10,6 @@ import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.targets.TargetObject
 
 val BragoKingEternal = card("Brago, King Eternal") {
     manaCost = "{2}{W}{U}"
@@ -26,7 +25,7 @@ val BragoKingEternal = card("Brago, King Eternal") {
 
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
-        target(TargetObject(filter = TargetFilter.NonlandPermanent.youControl(), unlimited = true))
+        targets(TargetFilter.NonlandPermanent.youControl(), unlimited = true)
         effect = Effects.Pipeline {
             val permanents = gather(CardSource.ChosenTargets)
             val exiled = moveTracked(permanents, CardDestination.ToZone(Zone.EXILE))

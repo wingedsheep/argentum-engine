@@ -58,7 +58,7 @@ class GrantFlashbackExecutor : EffectExecutor<GrantFlashbackEffect> {
 
         val grant = GrantedKeywordAbility(
             entityId = targetId,
-            ability = KeywordAbility.Flashback(flashbackCost),
+            ability = KeywordAbility.Flashback(flashbackCost, additionalCost = effect.additionalCost),
             duration = effect.duration,
             timestamp = state.timestamp,
             costIsManaCost = effect.cost == null

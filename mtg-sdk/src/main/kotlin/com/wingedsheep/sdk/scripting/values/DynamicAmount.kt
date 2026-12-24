@@ -596,6 +596,8 @@ enum class ContextPropertyKey(val description: String) {
     DISCARDED_AS_COST_TOTAL_MANA_VALUE("the total mana value of the discarded cards"),
     /** Number of (still-legal) targets in the current effect context. */
     TARGET_COUNT("the number of targets"),
+    TRIGGERING_SPELL_TARGET_COUNT("the number of targets of that spell"),
+    TRIGGERING_SPELL_PERMANENT_OR_PLAYER_TARGET_COUNT("the number of permanents and players that spell targets"),
     /**
      * Combined mana value of the objects the current spell or ability targets — Urgent Necropsy's
      * "collect evidence X, where X is the total mana value of the permanents this spell targets".
@@ -1430,6 +1432,7 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
         override val description: String = when (measure) {
             CardMeasure.ManaValue -> "the total mana value of the $collectionName cards"
             CardMeasure.Power -> "the total power of the $collectionName cards"
+            CardMeasure.Toughness -> "the total toughness of the $collectionName cards"
             is CardMeasure.ColoredManaSymbols ->
                 "the number of ${measure.unitLabel} in the mana costs of the $collectionName cards"
             CardMeasure.DistinctCardTypes ->
@@ -2540,14 +2543,19 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     @Serializable
     data class CreaturesDiedThisTurnMatching(
         val filter: GameObjectFilter,
-        val player: Player = Player.Each
+        val player: Player = Player.Each,
+        val sum: CardNumericProperty? = null,
     ) : DynamicAmount {
+        init {
+            require(sum == null || sum == CardNumericProperty.POWER || sum == CardNumericProperty.TOUGHNESS)
+        }
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
             val new = filter.applyTextReplacement(replacer)
             return if (new === filter) this else copy(filter = new)
         }
         override val description: String = buildString {
-            append("the number of times ${filter.indefiniteArticle} ${filter.description} died this turn")
+            if (sum == null) append("the number of times ${filter.indefiniteArticle} ${filter.description} died this turn")
+            else append("the total ${sum.name.lowercase()} of ${filter.description} creatures that died this turn")
             if (player != Player.Each) append(" under ${player.possessive} control")
         }
     }

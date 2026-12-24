@@ -10,7 +10,6 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.targets.TargetObject
 
 val Uchuulon = card("Uchuulon") {
     manaCost = "{3}{B}"
@@ -25,7 +24,7 @@ val Uchuulon = card("Uchuulon") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.END)
-        val t = target(TargetObject(filter = TargetFilter((GameObjectFilter.Creature).ownedByOpponent(), zone = Zone.GRAVEYARD), optional = true))
+        val t = target(TargetFilter((GameObjectFilter.Creature).ownedByOpponent(), zone = Zone.GRAVEYARD), optional = true)
         effect = Effects.IfYouDo(Effects.Exile(t), Effects.CreateTokenCopyOfSelf())
     }
 

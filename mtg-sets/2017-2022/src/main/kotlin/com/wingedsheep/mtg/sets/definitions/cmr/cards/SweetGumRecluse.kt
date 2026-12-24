@@ -9,7 +9,6 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.targets.TargetObject
 
 val SweetGumRecluse = card("Sweet-Gum Recluse") {
     manaCost = "{4}{G}{G}"
@@ -27,7 +26,7 @@ val SweetGumRecluse = card("Sweet-Gum Recluse") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        target(TargetObject(filter = TargetFilter(GameObjectFilter.Creature.enteredThisTurn()), unlimited = true))
+        targets(TargetFilter(GameObjectFilter.Creature.enteredThisTurn()), unlimited = true)
         effect = Effects.ForEachTarget(
             Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 3, EffectTarget.ContextTarget(0)),
         )

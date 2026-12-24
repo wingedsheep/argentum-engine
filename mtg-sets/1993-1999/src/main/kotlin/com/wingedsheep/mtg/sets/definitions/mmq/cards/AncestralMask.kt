@@ -3,13 +3,13 @@ package com.wingedsheep.mtg.sets.definitions.mmq.cards
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Filters
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.times
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.TargetObject
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 val AncestralMask = card("Ancestral Mask") {
     manaCost = "{2}{G}"
@@ -20,9 +20,7 @@ val AncestralMask = card("Ancestral Mask") {
 
     auraTarget = TargetObject(filter = TargetFilter.Creature)
 
-    val bonus = DynamicAmount.Multiply(
-        DynamicAmounts.battlefield(Player.Each, GameObjectFilter.Enchantment, excludeSelf = true).count(), 2
-    )
+    val bonus = DynamicAmounts.battlefield(Player.Each, GameObjectFilter.Enchantment, excludeSelf = true).count() * 2
 
     staticAbility {
         ability = GrantDynamicStats(Filters.EnchantedCreature, bonus, bonus)

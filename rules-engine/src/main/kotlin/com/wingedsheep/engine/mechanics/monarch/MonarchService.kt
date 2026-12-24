@@ -23,6 +23,11 @@ object MonarchService {
     /** Log/stack label for the sourceless monarch abilities and the leave-the-game hand-off. */
     const val SOURCE_NAME: String = "The Monarch"
 
+    private fun GameState.withMonarch(holder: EntityId?): GameState =
+        copy(monarch = holder, floatingEffects = floatingEffects.filterNot {
+            it.duration == com.wingedsheep.sdk.scripting.Duration.WhileTriggeringPlayerIsMonarch
+        })
+
     /**
      * Make [playerId] the monarch (CR 725.3). A player who already is the monarch stays it with no
      * event — nothing changed, so nothing should trigger or animate.
@@ -31,7 +36,7 @@ object MonarchService {
         if (playerId in state.barredFromMonarchThisTurn) return state to emptyList()
         val previous = state.monarch
         if (previous == playerId) return state to emptyList()
-        return state.copy(monarch = playerId) to
+        return state.withMonarch(playerId) to
             listOf(MonarchChangedEvent(previousMonarchId = previous, newMonarchId = playerId, sourceName = sourceName))
     }
 
@@ -46,7 +51,7 @@ object MonarchService {
     fun onPlayerLeft(state: GameState, leaver: EntityId): Pair<GameState, List<GameEvent>> {
         if (state.monarch != leaver) return state to emptyList()
         val successor = DesignationSuccession.successor(state)
-        return state.copy(monarch = successor) to
+        return state.withMonarch(successor) to
             listOf(MonarchChangedEvent(previousMonarchId = leaver, newMonarchId = successor, sourceName = SOURCE_NAME))
     }
 }

@@ -22,6 +22,7 @@ val DarienKingOfKjeldor = card("Darien, King of Kjeldor") {
             power = 1, toughness = 1, count = DynamicAmounts.triggerDamageAmount(),
             creatureTypes = setOf("Soldier"),
             colors = setOf(Color.WHITE),
+            imageUri = "https://cards.scryfall.io/normal/front/a/5/a58c2fc3-c07f-4f06-a9d5-1d0fe3dbde1f.jpg?1789737284"
         )
     }
 

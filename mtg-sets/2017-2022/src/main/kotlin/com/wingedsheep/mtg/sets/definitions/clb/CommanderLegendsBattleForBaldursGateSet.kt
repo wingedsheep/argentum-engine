@@ -8,9 +8,7 @@ import com.wingedsheep.sdk.model.Printing
 /**
  * Commander Legends: Battle for Baldur's Gate (2022)
  *
- * A Commander-draft set. Scaffolded to hold the canonical [CardDefinition] for cards that first
- * appeared here and are reprinted in later sets (e.g. Carnelian Orb of Dragonkind, reprinted in
- * Foundations).
+ * A Commander-draft set.
  *
  * Set Code: CLB
  * Release Date: June 10, 2022

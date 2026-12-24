@@ -34,6 +34,8 @@ sealed interface SecretChoice {
         val matchedEffect: Effect? = null,
         val unmatchedEffect: Effect? = null,
         val aboveLowestEffect: Effect? = null,
+        /** Controller chooses an unused number, another participant guesses it; X is the guess. */
+        val guessUnusedNumber: Boolean = false,
     ) : SecretChoice
 
     /**

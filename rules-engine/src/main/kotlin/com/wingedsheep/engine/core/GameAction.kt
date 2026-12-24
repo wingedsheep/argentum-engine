@@ -316,7 +316,8 @@ data class GraveyardCastRiderSelection(
     /** Distinguish a one-shot grant relaxing colored costs from a normal-cost permission. */
     val withAnyManaColor: Boolean = false,
     /** A permanent played under this permission is exiled if it would leave the battlefield. */
-    val exileOnLeave: Boolean = false
+    val exileOnLeave: Boolean = false,
+    val entersTapped: Boolean = false,
 )
 
 /**

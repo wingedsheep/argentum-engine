@@ -288,7 +288,7 @@ object MechanicPatterns {
         )
     }
 
-    /** Clash without an immediate win rider; each clash replaces the CLASH_WON collection. */
+    /** Bind the specified opponent for the entire clash, including choices after a pause. */
     fun clashWith(opponent: Player): CompositeEffect = CompositeEffect(
         listOf(StorePlayerEffect(storeAs = "resolution.chosenOpponent", player = opponent), ClashEffect())
     )

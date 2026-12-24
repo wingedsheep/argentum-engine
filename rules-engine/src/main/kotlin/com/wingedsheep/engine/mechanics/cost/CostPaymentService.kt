@@ -1114,11 +1114,13 @@ class CostPaymentService(private val services: EngineServices) {
             predicateEvaluator: PredicateEvaluator
         ): CostPaymentExecution {
             if (removals.isEmpty()) return CostPaymentExecution(state, emptyList(), success = true)
+            if (removals.any { it.count <= 0 || (atom.singleObject && it.entityId != removals.first().entityId) }) {
+                return CostPaymentExecution(state, emptyList(), success = false)
+            }
             val pool = CounterRemovalPool.members(state, playerId, atom, sourceId, predicateEvaluator)
             var newState = state
             val events = mutableListOf<GameEvent>()
             for (removal in removals) {
-                if (removal.count <= 0) continue
                 val container = newState.getEntity(removal.entityId)
                     ?: return CostPaymentExecution(state, emptyList(), success = false)
                 if (removal.entityId !in pool) {

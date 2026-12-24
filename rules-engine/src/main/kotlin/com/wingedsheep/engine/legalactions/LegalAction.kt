@@ -677,6 +677,8 @@ data class AdditionalCostData(
      * remove across all matching permanents.
      */
     val distributedCounterRemovalTotal: Int = 0,
+    /** All counter kinds in this payment must come from the same object. */
+    val counterRemovalSingleObject: Boolean = false,
 
     /**
      * Combined battlefield + graveyard candidate pool for an [AbilityCost.Craft] sub-cost

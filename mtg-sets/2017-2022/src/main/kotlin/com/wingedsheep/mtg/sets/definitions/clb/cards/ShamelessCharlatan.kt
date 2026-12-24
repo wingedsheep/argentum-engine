@@ -1,16 +1,15 @@
 package com.wingedsheep.mtg.sets.definitions.clb.cards
 
 import com.wingedsheep.sdk.dsl.Costs
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.grantedActivatedAbility
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantActivatedAbility
-import com.wingedsheep.sdk.scripting.effects.EachPermanentBecomesCopyOfTargetEffect
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.targets.TargetObject
 
 val ShamelessCharlatan = card("Shameless Charlatan") {
     manaCost = "{1}{U}"
@@ -20,11 +19,11 @@ val ShamelessCharlatan = card("Shameless Charlatan") {
 
     staticAbility {
         ability = GrantActivatedAbility(
-            ability = ActivatedAbility(
-                cost = Costs.Mana("{2}{U}"),
-                effect = EachPermanentBecomesCopyOfTargetEffect(target = EffectTarget.ContextTarget(0), affected = EffectTarget.Self),
-                targetRequirements = listOf(TargetObject(filter = TargetFilter(GameObjectFilter.Creature.notSourceItself())))
-            ),
+            ability = grantedActivatedAbility {
+                cost = Costs.Mana("{2}{U}")
+                val chosen = target(TargetFilter(GameObjectFilter.Creature.notSourceItself()))
+                effect = Effects.EachPermanentBecomesCopyOfTarget(target = chosen, affected = EffectTarget.Self)
+            },
             filter = GroupFilter(GameObjectFilter.Creature.commander().ownedByYou())
         )
     }

@@ -8,6 +8,11 @@ import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.core.TurnManager
 import com.wingedsheep.engine.core.suspendForDecision
+import com.wingedsheep.engine.event.PendingTrigger
+import com.wingedsheep.engine.event.TriggerContext
+import com.wingedsheep.sdk.scripting.AbilityId
+import com.wingedsheep.sdk.scripting.EventPattern
+import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.CostHandler
 import com.wingedsheep.engine.handlers.CostPaymentChoices
@@ -700,6 +705,28 @@ class ActivateAbilityHandler(
         )
         var currentState = stackResult.newState
         events.addAll(stackResult.events)
+
+        // Spent-mana triggers refer to the stack object, not the permanent that activated.
+        // A mana ability resolves immediately and never reaches this path.
+        if (payment.manaTriggers.isNotEmpty()) {
+            val activated = currentState.stack.last()
+            val ref = currentState.objectRef(activated)
+            val triggers = payment.manaTriggers.map { rider ->
+                PendingTrigger(
+                    ability = TriggeredAbility(
+                        id = AbilityId("activation_when_spent"),
+                        trigger = EventPattern.AbilityActivatedEvent(),
+                        effect = rider.effect,
+                    ),
+                    sourceId = action.sourceId,
+                    sourceName = abilityOnStack.sourceName,
+                    controllerId = action.playerId,
+                    objectReferences = ObjectReferenceEnvironment(captured = true, triggering = ref),
+                    triggerContext = TriggerContext(triggeringEntityId = activated, triggeringPlayerId = action.playerId),
+                )
+            }
+            currentState = currentState.copy(pendingTriggers = currentState.pendingTriggers + triggers)
+        }
 
         // Handle repeated activations (repeatCount > 1)
         if (action.repeatCount > 1) {

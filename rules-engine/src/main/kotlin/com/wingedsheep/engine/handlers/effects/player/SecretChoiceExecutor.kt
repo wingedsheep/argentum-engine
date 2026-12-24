@@ -8,6 +8,10 @@ import com.wingedsheep.engine.handlers.continuations.exposeCollectionsToNextFram
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.battlefield.ChoiceValue
+import com.wingedsheep.engine.state.components.battlefield.numberChoice
+import com.wingedsheep.engine.state.components.battlefield.withCastChoice
+import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.EntityId
@@ -32,8 +36,11 @@ class SecretChoiceExecutor(
                 else -> TargetResolutionUtils.resolvePlayerTargets(EffectTarget.PlayerRef(it), state, context)
             }
         }.toSet()
-        val players = state.apnapOrder.filter { it in participants }
         val choice = effect.choice
+        val players = if (choice is SecretChoice.Number && choice.guessUnusedNumber) {
+            if (participants.size != 2 || context.controllerId !in participants) return EffectResult.success(state)
+            listOf(context.controllerId) + (participants - context.controllerId)
+        } else state.apnapOrder.filter { it in participants }
         val collections = if (choice is SecretChoice.Entity) mapOf(choice.storeMostChosen to emptyList<EntityId>()) else emptyMap()
         if (players.isEmpty() || (choice is SecretChoice.Entity && context.pipeline.storedCollections[choice.from].isNullOrEmpty()) ||
             (choice is SecretChoice.Number && amounts.evaluate(state, choice.maxValue, context) < choice.minValue)) {
@@ -52,6 +59,12 @@ class SecretChoiceExecutor(
 
 /** Collect first, reveal together, then queue ordinary effect branches so nested questions cannot lose later work. */
 object SecretChoiceLogic {
+    private fun available(state: GameState, context: EffectContext, first: Int, last: Int): List<Int> {
+        require(first >= 0 && last < Int.SIZE_BITS)
+        val used = context.sourceId?.let { state.getEntity(it)?.numberChoice(ChoiceSlot.REVEALED_NUMBERS) } ?: 0
+        return (first..last).filter { used and (1 shl it) == 0 }
+    }
+
     fun ask(state: GameState, frame: SecretChoiceContinuation, amounts: DynamicAmountEvaluator,
             decisions: DecisionHandler = DecisionHandler()): ExecutionResult {
         val context = frame.effectContext.copy(objectReferences = frame.objectReferences)
@@ -59,6 +72,16 @@ object SecretChoiceLogic {
             is SecretChoice.Number -> {
                 val max = amounts.evaluate(state, choice.maxValue, context)
                 if (max < choice.minValue) return advance(state, frame, amounts)
+                if (choice.guessUnusedNumber && frame.currentPlayerId == context.controllerId) {
+                    val options = available(state, context, choice.minValue, max)
+                    if (options.isEmpty()) return ExecutionResult.success(state)
+                    return state.suspendForDecision({ id ->
+                        ChooseOptionDecision(
+                            id, frame.currentPlayerId, "Secretly choose an unused number",
+                            DecisionContext(context.sourceId, frame.sourceName), options.map { it.toString() }
+                        )
+                    }, frame)
+                }
                 decisions.createNumberDecision(state, frame.currentPlayerId, context.sourceId, frame.sourceName,
                     "Secretly choose a number", choice.minValue, max, phase = DecisionPhase.RESOLUTION, answer = frame)
             }
@@ -73,10 +96,18 @@ object SecretChoiceLogic {
 
     fun resume(state: GameState, frame: SecretChoiceContinuation, response: DecisionResponse,
                amounts: DynamicAmountEvaluator): ExecutionResult {
-        val answered = when (frame.effect.choice) {
+        val answered = when (val choice = frame.effect.choice) {
             is SecretChoice.Number -> {
-                if (response !is NumberChosenResponse) return ExecutionResult.error(state, "Expected number choice")
-                frame.copy(numbers = frame.numbers + (frame.currentPlayerId to response.number))
+                val context = frame.effectContext
+                val number = if (choice.guessUnusedNumber && frame.currentPlayerId == context.controllerId) {
+                    if (response !is OptionChosenResponse) return ExecutionResult.error(state, "Expected unused number")
+                    available(state, context, choice.minValue, amounts.evaluate(state, choice.maxValue, context))
+                        .getOrNull(response.optionIndex) ?: return ExecutionResult.error(state, "Invalid number")
+                } else {
+                    if (response !is NumberChosenResponse) return ExecutionResult.error(state, "Expected number choice")
+                    response.number
+                }
+                frame.copy(numbers = frame.numbers + (frame.currentPlayerId to number))
             }
             is SecretChoice.Entity -> {
                 if (response !is CardsSelectedResponse) return ExecutionResult.error(state, "Expected entity choice")
@@ -104,6 +135,7 @@ object SecretChoiceLogic {
             original.sourceId?.let { nameVisibleToAll(state, it, name) } ?: name
         }
         var context = original
+        var afterReveal = state
         var collections: Map<String, List<EntityId>> = emptyMap()
         when (val choice = frame.effect.choice) {
             is SecretChoice.Number -> {
@@ -124,9 +156,22 @@ object SecretChoiceLogic {
                             effectControllerId = original.effectControllerId ?: original.controllerId,
                             controllerId = player, xValue = number))
                 }
+                if (choice.guessUnusedNumber) {
+                    val answer = frame.numbers[original.controllerId] ?: return ExecutionResult.success(state)
+                    val guess = frame.numbers.filterKeys { it != original.controllerId }.values.singleOrNull()
+                        ?: return ExecutionResult.success(state)
+                    context = original.copy(xValue = guess)
+                    original.sourceId?.takeIf { it in state.getBattlefield() }?.let { source ->
+                        afterReveal = state.updateEntity(source) { permanent ->
+                            val slot = ChoiceSlot.REVEALED_NUMBERS
+                            val mask = (permanent.numberChoice(slot) ?: 0) or (1 shl answer)
+                            permanent.withCastChoice(slot, ChoiceValue.NumberChoice(mask))
+                        }
+                    }
+                }
                 val matched = frame.numbers.isNotEmpty() && frame.numbers.values.distinct().size == 1
                 (if (matched) choice.matchedEffect else choice.unmatchedEffect)?.let {
-                    branches += branch(it, original)
+                    branches += branch(it, context)
                 }
             }
             is SecretChoice.Entity -> {
@@ -144,7 +189,7 @@ object SecretChoiceLogic {
             }
         }
         frame.effect.then?.let { branches += branch(it, context) }
-        val published = exposeCollectionsToNextFrame(state, collections)
+        val published = exposeCollectionsToNextFrame(afterReveal, collections)
         val queued = branches.asReversed().fold(published) { s, branch -> s.pushContinuation(branch) }
         return ExecutionResult.success(queued, revealed)
     }

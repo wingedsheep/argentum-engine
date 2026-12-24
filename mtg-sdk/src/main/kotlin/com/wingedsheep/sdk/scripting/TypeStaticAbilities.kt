@@ -86,11 +86,11 @@ data class GrantChosenSubtype(
     val filter: GroupFilter = GroupFilter.source(),
     val includeControlledSpells: Boolean = false,
     val includeOwnedCardsOutsideBattlefield: Boolean = false,
-    val replacesCreatureTypes: Boolean = false
+    val replaceCreatureTypes: Boolean = false
 ) : StaticAbility {
     override val description: String = buildString {
         append("${filter.description} are the chosen type")
-        if (!replacesCreatureTypes) append(" in addition to their other types")
+        if (!replaceCreatureTypes) append(" in addition to their other types")
         if (includeControlledSpells || includeOwnedCardsOutsideBattlefield) {
             append("; so are your creature spells and creature cards outside the battlefield")
         }
@@ -469,10 +469,11 @@ data class LoseAllAbilities(
 @SerialName("SetName")
 @Serializable
 data class SetName(
-    val name: String,
+    /** No fixed name means the last card name chosen for the source. */
+    val name: String? = null,
     val filter: GroupFilter = GroupFilter.attachedCreature()
 ) : StaticAbility {
-    override val description: String = "is named $name"
+    override val description: String = if (name == null) "has the chosen name" else "is named $name"
 }
 
 /**

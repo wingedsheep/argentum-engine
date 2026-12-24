@@ -104,6 +104,7 @@ enum class TriggerCategory {
     TRAINED,
     KEYWORD_COST_PAID,
     EVOLVED,
+    COIN_FLIPPED,
     DIE_ROLLED,
     ENLISTED,
     EXERTED,
@@ -370,6 +371,7 @@ class TriggerIndex(
                 is SdkGameEvent.ConnivedEvent -> CONNIVED_LIST
                 is SdkGameEvent.FoughtEvent -> FOUGHT_LIST
                 is SdkGameEvent.ExploitedEvent -> EXPLOITED_LIST
+                is SdkGameEvent.CoinFlippedEvent -> COIN_FLIPPED_LIST
                 is SdkGameEvent.DieRolledEvent -> DIE_ROLLED_LIST
                 is SdkGameEvent.TrainedEvent -> TRAINED_LIST
                 is SdkGameEvent.KeywordCostPaidEvent -> KEYWORD_COST_PAID_LIST
@@ -488,6 +490,7 @@ class TriggerIndex(
             is com.wingedsheep.engine.core.PermanentConnivedEvent -> CONNIVED_LIST
             is com.wingedsheep.engine.core.CreatureFoughtEvent -> FOUGHT_LIST
             is com.wingedsheep.engine.core.ExploitedEvent -> EXPLOITED_LIST
+            is com.wingedsheep.engine.core.CoinFlipEvent -> COIN_FLIPPED_LIST
             is com.wingedsheep.engine.core.DieRolledEvent -> DIE_ROLLED_LIST
             is com.wingedsheep.engine.core.DiceRolledEvent -> DIE_ROLLED_LIST
             is com.wingedsheep.engine.core.TrainedEvent -> TRAINED_LIST
@@ -549,7 +552,6 @@ class TriggerIndex(
             is com.wingedsheep.engine.core.CardsRevealedEvent,
             is com.wingedsheep.engine.core.CitysBlessingGainedEvent,
             is com.wingedsheep.engine.core.ClassLevelChangedEvent,
-            is com.wingedsheep.engine.core.CoinFlipEvent,
             is com.wingedsheep.engine.core.CardFlippedOntoBattlefieldEvent,
             is com.wingedsheep.engine.core.CreatureDestroyedEvent,
             is com.wingedsheep.engine.core.CreatureGoadedEvent,
@@ -662,6 +664,7 @@ class TriggerIndex(
         private val CONNIVED_LIST = listOf(TriggerCategory.CONNIVED)
         private val FOUGHT_LIST = listOf(TriggerCategory.FOUGHT)
         private val EXPLOITED_LIST = listOf(TriggerCategory.EXPLOITED)
+        private val COIN_FLIPPED_LIST = listOf(TriggerCategory.COIN_FLIPPED)
         private val DIE_ROLLED_LIST = listOf(TriggerCategory.DIE_ROLLED)
         private val TRAINED_LIST = listOf(TriggerCategory.TRAINED)
         private val KEYWORD_COST_PAID_LIST = listOf(TriggerCategory.KEYWORD_COST_PAID)

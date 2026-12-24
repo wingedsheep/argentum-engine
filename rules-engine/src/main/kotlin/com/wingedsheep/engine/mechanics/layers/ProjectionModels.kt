@@ -350,7 +350,7 @@ sealed interface Modification {
      * facade's `setName` lowers to this.
      */
     @Serializable
-    data class SetName(val name: String) : Modification {
+    data class SetName(val name: String?) : Modification {
         override val layer get() = Layer.TEXT
     }
 
@@ -427,7 +427,7 @@ sealed interface Modification {
     data class AddChosenSubtype(
         val includeControlledSpells: Boolean = false,
         val includeOwnedCardsOutsideBattlefield: Boolean = false,
-        val replacesCreatureTypes: Boolean = false
+        val replaceCreatureTypes: Boolean = false
     ) : Modification {
         override val layer get() = Layer.TYPE
     }

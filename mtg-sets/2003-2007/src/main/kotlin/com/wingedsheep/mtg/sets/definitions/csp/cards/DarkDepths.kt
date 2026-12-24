@@ -19,7 +19,7 @@ val DarkDepths = card("Dark Depths") {
         "When Dark Depths has no ice counters on it, sacrifice it. If you do, create Marit Lage, a " +
         "legendary 20/20 black Avatar creature token with flying and indestructible."
 
-    replacementEffect(EntersWithCounters(counterType = CounterType.ICE, count = 10))
+    replacementEffect(EntersWithCounters(counterType = CounterType.ICE, count = 10, selfOnly = true))
 
     activatedAbility {
         cost = Costs.Mana("{3}")
@@ -37,6 +37,7 @@ val DarkDepths = card("Dark Depths") {
                 creatureTypes = setOf("Avatar"),
                 colors = setOf(Color.BLACK),
                 keywords = setOf(Keyword.FLYING, Keyword.INDESTRUCTIBLE),
+                imageUri = "https://cards.scryfall.io/normal/front/8/f/8f5c3863-c876-48a8-9bc8-be20cd61074c.jpg?1783943286"
             )
         )
     }

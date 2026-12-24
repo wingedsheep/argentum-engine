@@ -702,6 +702,7 @@ class ZoneTransitionService(
                 grantedStaticAbilities = newState.grantedStaticAbilities.filter { it.entityId != entityId }
             )
             newState = ZoneMovementUtils.unpinPlayerTargetLocks(newState, entityId)
+            newState = ZoneMovementUtils.unpinCombatRestrictions(newState, entityId)
 
             // Re-attach LinkedExileComponent on any non-battlefield destination so LTB triggers
             // that reference it (like Seam Rip's return effect or Champion of the Clachan's
@@ -1395,6 +1396,7 @@ class ZoneTransitionService(
                 com.wingedsheep.engine.mechanics.combat.GoadRules(state, cardRegistry, predicateEvaluator)
                     .isGoaded(entityId),
             wasBlocking = lastKnownWasBlocking,
+            wasAttackingOrBlockingAlone = com.wingedsheep.engine.state.components.stack.attackingOrBlockingAlone(state, entityId),
             wasBlockedThisTurn = container.get<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()?.becameBlocked == true,
             wasTapped = container.has<com.wingedsheep.engine.state.components.battlefield.TappedComponent>(),
             attackedDefenderId = lastKnownAttackedDefenderId,

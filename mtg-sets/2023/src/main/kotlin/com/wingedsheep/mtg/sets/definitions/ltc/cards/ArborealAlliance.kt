@@ -23,6 +23,7 @@ val ArborealAlliance = card("Arboreal Alliance") {
             creatureTypes = setOf("Treefolk"),
             colors = setOf(Color.GREEN),
             dynamicPower = DynamicAmounts.castX(), dynamicToughness = DynamicAmounts.castX(),
+            imageUri = "https://cards.scryfall.io/normal/front/b/f/bf661b43-53eb-4e51-8152-420f6d8c925f.jpg?1783916059"
         )
     }
 

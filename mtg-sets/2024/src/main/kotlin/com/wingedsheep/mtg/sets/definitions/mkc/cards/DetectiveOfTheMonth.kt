@@ -35,6 +35,7 @@ val DetectiveOfTheMonth = card("Detective of the Month") {
             power = 2, toughness = 2, count = 1,
             creatureTypes = setOf("Detective"),
             colors = setOf(Color.WHITE, Color.BLUE),
+            imageUri = "https://cards.scryfall.io/normal/front/3/0/30a109aa-99d4-4cfe-a9b1-1b40db5b7885.jpg?1783912606"
         )
     }
 

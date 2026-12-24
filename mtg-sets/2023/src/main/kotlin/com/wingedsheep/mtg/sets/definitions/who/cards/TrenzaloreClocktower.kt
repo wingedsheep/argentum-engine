@@ -29,7 +29,7 @@ val TrenzaloreClocktower = card("Trenzalore Clocktower") {
     }
 
     activatedAbility {
-        cost = Costs.Composite(Costs.Mana("{1}{U}"), Costs.Tap, Costs.pay.RemoveCounters(count = 12, counterType = CounterType.TIME), Costs.ExileSelf)
+        cost = Costs.Composite(Costs.Mana("{1}{U}"), Costs.Tap, Costs.RemoveCounterFromSelf(CounterType.TIME, count = 12), Costs.ExileSelf)
         effect = Effects.Pipeline {
             val hand = gather(Zone.HAND)
             val graveyard = gather(Zone.GRAVEYARD)

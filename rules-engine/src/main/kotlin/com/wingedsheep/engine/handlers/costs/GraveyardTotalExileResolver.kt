@@ -262,6 +262,8 @@ object GraveyardTotalExileResolver {
         val card = state.getEntity(cardId)?.get<CardComponent>() ?: return 0
         return when (measure) {
             is CardMeasure.ManaValue -> card.manaValue
+            is CardMeasure.Toughness -> state.projectedState.getToughness(cardId)
+                ?: (card.baseStats?.toughness as? com.wingedsheep.sdk.model.CharacteristicValue.Fixed)?.value ?: 0
             is CardMeasure.Power -> state.projectedState.getPower(cardId)
                 ?: (card.baseStats?.power as? com.wingedsheep.sdk.model.CharacteristicValue.Fixed)?.value ?: 0
             // The single counting rule shared with CardPredicate.ColoredManaSymbolsAtLeast and

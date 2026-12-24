@@ -508,6 +508,11 @@ class ManaSolver private constructor(
          */
         xManaRestriction: Set<Color> = emptySet()
     ): ManaSolution? {
+        cost.colorlessHybridChoices()?.let { choices ->
+            return choices.firstNotNullOfOrNull {
+                solve(state, playerId, it, xValue, excludeSources, spellContext, precomputedSources, xManaRestriction)
+            }
+        }
         if (cost.snowCount > 0) {
             return solveWithSnow(state, playerId, cost, xValue, excludeSources, spellContext, precomputedSources, xManaRestriction)
         }
@@ -3159,6 +3164,12 @@ class ManaSolver private constructor(
         /** Internal recursion tally for coloured pips relaxed by [offBattlefieldColorFixers]. */
         colorFixersCommitted: Int = 0
     ): Boolean {
+        cost.colorlessHybridChoices()?.let { choices ->
+            return choices.any {
+                canPay(state, playerId, it, xValue, excludeSources, spellContext, precomputedSources,
+                    xManaRestriction, phyrexianLifePipsCommitted, allowPhyrexianLife, colorFixersCommitted)
+            }
+        }
         // A Phyrexian pip may be paid with 2 life instead of its color. Try each distinct pip
         // choice before the mana-only solver below; recursive calls see a strictly smaller cost.
         // Paying down to exactly 0 is legal, though state-based actions will make the player lose.

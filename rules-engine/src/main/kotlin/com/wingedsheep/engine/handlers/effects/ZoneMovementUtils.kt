@@ -73,6 +73,8 @@ import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.engine.state.components.player.AdditionalPhasesComponent
+import com.wingedsheep.engine.state.components.player.InAdditionalCombatPhaseComponent
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.RedirectZoneChange
 import com.wingedsheep.sdk.scripting.RedirectZoneChangeWith
@@ -442,6 +444,24 @@ object ZoneMovementUtils {
             state // No changes
         } else {
             state.copy(floatingEffects = updatedEffects)
+        }
+    }
+
+    /** A chosen attacker that leaves and returns is a different object even before combat begins. */
+    fun unpinCombatRestrictions(state: GameState, entityId: EntityId): GameState {
+        val player = state.activePlayerId ?: return state
+        val holder = state.getEntity(player) ?: return state
+        val current = holder.get<InAdditionalCombatPhaseComponent>()?.attackerRestriction
+        val pending = holder.get<AdditionalPhasesComponent>()
+        if (current == null && pending == null) return state
+        return state.updateEntity(player) { c ->
+            var updated = c
+            if (current != null) updated = updated.with(InAdditionalCombatPhaseComponent(
+                ResolutionFilterBaker.unpin(current, entityId)))
+            if (pending != null) updated = updated.with(pending.copy(phases = pending.phases.map { phase ->
+                phase.copy(attackerRestriction = phase.attackerRestriction?.let { ResolutionFilterBaker.unpin(it, entityId) })
+            }))
+            updated
         }
     }
 

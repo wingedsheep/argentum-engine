@@ -25,6 +25,8 @@ import com.wingedsheep.engine.state.components.combat.BlockedComponent
 import com.wingedsheep.engine.state.components.combat.BlockingComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.OwnerComponent
+import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
+import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.stack.entityIds
 import com.wingedsheep.engine.state.faceDownDisplayName
@@ -137,7 +139,13 @@ class GatherCardsExecutor(
                     ?: return EffectResult.error(state, "Could not resolve player for GatherCards")
                 val allCards = if (source.zone == Zone.STACK) {
                     state.stack.filter { id ->
-                        source.player == Player.Each || state.projectedState.getController(id) in playerIds
+                        val objectOnStack = state.getEntity(id) ?: return@filter false
+                        val spell = objectOnStack.get<SpellOnStackComponent>()
+                        val controller = spell?.casterId
+                            ?: objectOnStack.get<ActivatedAbilityOnStackComponent>()?.controllerId
+                            ?: objectOnStack.get<TriggeredAbilityOnStackComponent>()?.controllerId
+                        (source.stackSpells == null || source.stackSpells == (spell != null)) &&
+                            (source.player == Player.Each || controller in playerIds)
                     }
                 } else playerIds.flatMap { playerId ->
                     if (source.zone == Zone.SIDEBOARD && state.isPlayerControlledByEffect(playerId)) emptyList()
@@ -219,7 +227,7 @@ class GatherCardsExecutor(
                 val projected = state.projectedState
                 val allControlled = projected.getBattlefieldControlledBy(playerId)
                 val controlled = if (source.forSacrifice) {
-                    allControlled.filter { com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it) }
+                    allControlled.filter { com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it, context) }
                 } else allControlled
                 if (source.filter != GameObjectFilter.Any) {
                     val predicateContext = PredicateContext.fromEffectContext(context)

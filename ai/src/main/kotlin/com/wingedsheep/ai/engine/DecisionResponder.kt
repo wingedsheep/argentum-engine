@@ -602,6 +602,9 @@ class DecisionResponder(
         // A pick that must stay inside one selection group (reveal cards that share a color) is
         // answered over that group alone, so every ranking below stays legal.
         val decision = offered.narrowedToSelectionGroup()
+        if (decision.minDistinctCardTypes != null) {
+            return CardsSelectedResponse(decision.id, decision.cardTypePayment())
+        }
         if (decision.minTotalPower != null) {
             val projected = state.projectedState
             val selected = decision.powerPayment { projected.getPower(it) ?: 0 }

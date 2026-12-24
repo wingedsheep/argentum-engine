@@ -290,6 +290,14 @@ object DynamicAmounts {
     /** The number of targets this spell or ability has. */
     fun targetCount(): DynamicAmount = DynamicAmount.ContextProperty(ContextPropertyKey.TARGET_COUNT)
 
+    /** Distinct targets of the spell that triggered this ability, including cards and spells. */
+    fun triggeringSpellTargetCount(): DynamicAmount =
+        DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGERING_SPELL_TARGET_COUNT)
+
+    /** The subset of that spell's targets that are permanents or players. */
+    fun triggeringSpellPermanentOrPlayerTargetCount(): DynamicAmount =
+        DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGERING_SPELL_PERMANENT_OR_PLAYER_TARGET_COUNT)
+
     // =========================================================================
     // Fluent battlefield query builder
     // =========================================================================
@@ -446,6 +454,10 @@ object DynamicAmounts {
         /** The number of card types among the matched cards ("card types among cards in your graveyard"). */
         fun distinctTypes(): DynamicAmount =
             DynamicAmount.AggregateZone(player, zone, filter, Aggregation.DISTINCT_TYPES)
+
+        /** Only count types that can be permanent types (Korvold). */
+        fun distinctPermanentTypes(): DynamicAmount =
+            DynamicAmount.AggregateZone(player, zone, filter, Aggregation.DISTINCT_PERMANENT_TYPES)
 
         /**
          * The number of distinct values of [property] among the matched cards — e.g.
@@ -1145,6 +1157,9 @@ object DynamicAmounts {
      * `Creature.withSubtype("Zubera")`; "for each creature put into your graveyard from the
      * battlefield this turn" is `Creature.ownedByYou()` (Fresh Meat).
      */
+    fun totalPowerOfCreaturesDiedThisTurn(filter: GameObjectFilter, player: Player = Player.Each): DynamicAmount =
+        DynamicAmount.CreaturesDiedThisTurnMatching(filter, player, CardNumericProperty.POWER)
+
     fun creaturesDiedThisTurnMatching(
         filter: GameObjectFilter,
         player: Player = Player.Each
@@ -1385,6 +1400,9 @@ object DynamicAmounts {
      */
     fun energyCount(player: Player = Player.You): DynamicAmount =
         DynamicAmount.PlayerCounterCount(com.wingedsheep.sdk.core.CounterType.ENERGY, player)
+
+    fun energyPaidOrLostThisTurn(player: Player = Player.You): DynamicAmount =
+        DynamicAmount.TurnTracking(player, TurnTracker.ENERGY_PAID_OR_LOST)
 
     // =========================================================================
     // Entity property shortcuts (composable entity + property)
@@ -1645,6 +1663,9 @@ object DynamicAmounts {
     /** Combined power of the objects in a stored collection, including continuous effects. */
     fun powerSumOf(collection: CollectionSlot): DynamicAmount =
         DynamicAmount.SumOfCollection(collection.key, CardMeasure.Power)
+
+    fun toughnessSumOf(collection: CollectionSlot): DynamicAmount =
+        DynamicAmount.SumOfCollection(collection.key, CardMeasure.Toughness)
 
     /** The number of mana symbols of [colors] in the mana costs of the cards in [collection] (typed form). */
     fun manaSymbolsIn(collection: CollectionSlot, vararg colors: Color): DynamicAmount =

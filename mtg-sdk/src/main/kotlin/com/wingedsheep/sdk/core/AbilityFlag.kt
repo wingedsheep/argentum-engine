@@ -51,6 +51,10 @@ enum class AbilityFlag(val displayName: String) {
 
     MAY_NOT_UNTAP("You may choose not to untap"),
 
+    DRAW_FROM_BOTTOM("You draw cards from the bottom of your library"),
+    CANT_BE_SACRIFICED_BY_OWN_TRIGGERS("Your triggered abilities can't cause you to sacrifice this"),
+    CANT_BE_EXILED_BY_OWN_TRIGGERS("Your triggered abilities can't cause you to exile this"),
+
     /**
      * "If this would untap during its controller's untap step, remove a +1/+1
      * counter from it instead. If you do, untap it." (CR 614 replacement applied
@@ -64,6 +68,7 @@ enum class AbilityFlag(val displayName: String) {
 
     // ── Counter restriction flags ───────────────────────────────
     CANT_RECEIVE_COUNTERS("Can't have counters put on it"),
+    CANT_REMOVE_STUN_COUNTERS("Stun counters can't be removed from it"),
 
     /** Read in the departing zone. Retained counters are never placed again on the new object. */
     RETAIN_COUNTERS_EXCEPT_HAND_AND_LIBRARY("Counters remain on it as it moves to any zone other than a hand or library"),

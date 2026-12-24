@@ -40,7 +40,9 @@ internal fun GameState.queueAdditionalPhase(
     after: ExtraPhaseAnchor = ExtraPhaseAnchor.ThisPhase
 ): GameState {
     val entry = QueuedPhase(
-        kind, attackerRestriction, createdBy = context.sourceId, createdAt = timestamp,
+        kind, attackerRestriction?.let {
+            com.wingedsheep.engine.handlers.effects.ResolutionFilterBaker.bake(it, context, this)
+        }, createdBy = context.sourceId, createdAt = timestamp,
         beginningTrigger = beginningTrigger
     )
     return when (after) {

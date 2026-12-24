@@ -11,7 +11,6 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.mode
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.sdk.scripting.references.Player
 
 val Balor = card("Balor") {
@@ -31,7 +30,7 @@ val Balor = card("Balor") {
 
     triggeredAbility {
         trigger = Triggers.or(Triggers.self.attacks(), Triggers.self.dies())
-        effect = ModalEffect(
+        effect = Effects.Modal(
             modes = listOf(
                 mode("Draw and discard three cards at random") {
                     val t = target(Targets.Opponent)

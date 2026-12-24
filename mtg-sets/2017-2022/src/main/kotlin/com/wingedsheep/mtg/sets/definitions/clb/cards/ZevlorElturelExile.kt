@@ -7,8 +7,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.CopyForOtherPossibleTargetsEffect
-import com.wingedsheep.sdk.scripting.effects.PossibleTargetCopies
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -30,9 +28,9 @@ val ZevlorElturelExile = card("Zevlor, Elturel Exile") {
         effect = Effects.CreateDelayedTrigger(
             effect = Effects.Pipeline {
             val opponents = collectFrom(Player.EachOpponent) { storePlayer() }
-            run(Effects.ForEachInCollection(opponents, CopyForOtherPossibleTargetsEffect(
+            run(Effects.ForEachInCollection(opponents, Effects.CopyForChosenOtherPossibleTarget(
                         candidates = GameObjectFilter.Permanent, includePlayers = true,
-                        selection = PossibleTargetCopies.ONE_CHOSEN, otherDefender = EffectTarget.IterationEntity
+                        otherDefender = EffectTarget.IterationEntity
                     )))
         }, trigger = Triggers.you.casts(((GameObjectFilter.Instant or GameObjectFilter.Sorcery).targetsMatching(GameObjectFilter.Permanent.opponentControls()) or (GameObjectFilter.Instant or GameObjectFilter.Sorcery).targetsPlayer(Player.EachOpponent)).withSingleTarget()), fireOnce = true
         )

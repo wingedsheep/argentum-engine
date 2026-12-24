@@ -25,6 +25,7 @@ import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
 import com.wingedsheep.engine.state.components.battlefield.GraveyardEntryTurnComponent
 import com.wingedsheep.engine.state.components.battlefield.PhasedOutComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
+import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
@@ -924,6 +925,26 @@ data class GameState(
         if (entityId in current) return this
         requireDetachedForInsertion(entityId)
         var newState = enterObjectZone(key, entityId).copy(zones = zones + (key to current + entityId))
+        // CR 113.6. The actual card changes characteristics as it crosses the battlefield
+        // boundary. All off-battlefield readers (including stack filters) share that type line.
+        val card = newState.getEntity(entityId)?.get<CardComponent>()
+        val extra = card?.creatureOutsideBattlefield
+        if (extra != null) {
+            val creature = key.zoneType != Zone.BATTLEFIELD
+            if (creature != card.typeLine.isCreature) {
+                val line = card.typeLine
+                val creatureType = com.wingedsheep.sdk.core.CardType.CREATURE
+                newState = newState.updateEntity(entityId) { c ->
+                    c.with(card.copy(
+                        typeLine = line.copy(
+                            cardTypes = if (creature) line.cardTypes + creatureType else line.cardTypes - creatureType,
+                            subtypes = if (creature) line.subtypes + extra.subtype else line.subtypes - extra.subtype,
+                        ),
+                        baseStats = if (creature) extra.stats else null,
+                    ))
+                }
+            }
+        }
         if (newState.nextObjectGeneration != nextObjectGeneration) {
             newState = newState.forgetMayPlayGrants(entityId)
             if (key.zoneType != Zone.BATTLEFIELD &&

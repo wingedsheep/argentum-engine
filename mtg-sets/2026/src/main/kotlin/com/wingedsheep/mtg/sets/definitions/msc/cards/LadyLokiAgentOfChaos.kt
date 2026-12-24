@@ -5,11 +5,11 @@ import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.minus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 val LadyLokiAgentOfChaos = card("Lady Loki, Agent of Chaos") {
     manaCost = "{5}{R}"
@@ -32,7 +32,7 @@ val LadyLokiAgentOfChaos = card("Lady Loki, Agent of Chaos") {
             exile(cards)
             val first = DynamicAmounts.triggeringSpellManaValue()
             val second = DynamicAmounts.manaValueOf(hit)
-            val difference = DynamicAmount.Subtract(DynamicAmounts.max(first, second), DynamicAmounts.min(first, second))
+            val difference = DynamicAmounts.max(first, second) - DynamicAmounts.min(first, second)
             run(Effects.If(Conditions.CollectionContainsMatch(hit), Effects.DealDamage(difference, EffectTarget.PlayerRef(Player.EachOpponent))))
             castOneForFree(hit)
         }

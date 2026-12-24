@@ -755,8 +755,11 @@ object Costs {
             counterType: CounterType? = null,
             count: DynamicAmount = DynamicAmount.XValue,
             filter: GameObjectFilter = GameObjectFilter.Permanent,
-            self: Boolean = false
-        ): AbilityCost = AbilityCost.Atom(CostAtom.RemoveCounters(counterType, count, filter, self))
+            self: Boolean = false,
+            singleObject: Boolean = false
+        ): AbilityCost = AbilityCost.Atom(
+            CostAtom.RemoveCounters(counterType, count, filter, self, singleObject = singleObject)
+        )
 
     // =========================================================================
     // Composite Costs

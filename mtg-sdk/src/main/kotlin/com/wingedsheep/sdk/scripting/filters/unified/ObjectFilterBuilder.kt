@@ -184,6 +184,8 @@ interface ObjectFilterBuilder<out Self> {
     fun notNamed(name: String) = withCardPredicate(CardPredicate.Not(CardPredicate.NameEquals(name)))
 
     /** Match cards whose name equals the card name stored in chosenValues[variableName] */
+    fun namedFromVariable(slot: com.wingedsheep.sdk.dsl.ChosenSlot) = namedFromVariable(slot.key)
+
     fun namedFromVariable(variableName: String) =
         withCardPredicate(CardPredicate.NameEqualsChosen(variableName))
 
@@ -344,6 +346,13 @@ interface ObjectFilterBuilder<out Self> {
     /** "with base toughness [value]" — see [CardPredicate.BaseToughnessEquals]. */
     fun baseToughness(value: Int) = withCardPredicate(CardPredicate.BaseToughnessEquals(value))
 
+    fun basePowerOrToughnessAtMost(value: Int) = withCardPredicate(
+        CardPredicate.Or(listOf(
+            CardPredicate.BasePowerEquals(value, atMost = true),
+            CardPredicate.BaseToughnessEquals(value, atMost = true),
+        ))
+    )
+
     /** "with base power or toughness [value]" (Sword of the Squeak) — either half qualifies. */
     fun basePowerOrToughness(value: Int) = withCardPredicate(
         CardPredicate.Or(listOf(CardPredicate.BasePowerEquals(value), CardPredicate.BaseToughnessEquals(value)))
@@ -439,6 +448,8 @@ interface ObjectFilterBuilder<out Self> {
     fun notOfSourceChosenType() = withCardPredicate(CardPredicate.NotOfSourceChosenType)
 
     /** Must have a subtype matching the value stored in chosenValues[variableName] */
+    fun withSubtypeFromVariable(slot: com.wingedsheep.sdk.dsl.ChosenSlot) = withSubtypeFromVariable(slot.key)
+
     fun withSubtypeFromVariable(variableName: String) =
         withCardPredicate(CardPredicate.HasSubtypeFromVariable(variableName))
 

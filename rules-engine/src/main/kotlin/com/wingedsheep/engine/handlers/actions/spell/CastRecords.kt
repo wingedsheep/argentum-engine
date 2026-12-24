@@ -297,7 +297,9 @@ internal class CastRecords(
         val riderAbility = grant?.grantedAbilityOnEntry
         // Kaldring, the Rimestaff's "if you do, it enters tapped": a may-play permission's rider,
         // when the cast had to go through it rather than a rider-free graveyard or exile grant.
-        val riderTapped = authorization.mayPlayEntersTapped.takeIf {
+        val riderTapped = if (grant?.entersTapped == true) {
+            listOf(com.wingedsheep.sdk.scripting.GameObjectFilter.Any)
+        } else authorization.mayPlayEntersTapped.takeIf {
             grant == null && authorization.linkedExileGranter == null && !isForageCast
         } ?: emptyList()
         if (riderCounter != null || riderSubtype != null || riderAbility != null || grant?.exileOnLeave == true || riderTapped.isNotEmpty()) {

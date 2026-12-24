@@ -1262,9 +1262,18 @@ data class EntersRemovingCounters(
     override val appliesTo: EventPattern = EventPattern.ZoneChangeEvent(
         filter = GameObjectFilter.Any, to = Zone.BATTLEFIELD
     ),
+    val chosenOnly: Boolean = false,
+    val multiplier: Int = 1,
 ) : ReplacementEffect {
-    override val description: String = "As this enters, remove all counters from all ${filter.description}. " +
-        "It enters with a ${counterType.printed} counter for each counter removed this way."
+    init { require(multiplier > 0) }
+
+    override val description: String = buildString {
+        append("As this enters, remove all counters from ")
+        append(if (chosenOnly) "the chosen permanents" else "all ${filter.description}")
+        append(". It enters with $multiplier ${counterType.printed} ")
+        append(if (multiplier == 1) "counter" else "counters")
+        append(" for each counter removed this way.")
+    }
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect =
         copy(filter = filter.applyTextReplacement(replacer), appliesTo = appliesTo.applyTextReplacement(replacer))
@@ -3421,6 +3430,8 @@ data class EntersWithChoice(
      * choose it enters under its usual controller. Only [ChoiceType.OPPONENT] honours it.
      */
     val chosenOpponentControls: Boolean = false,
+    /** Select zero or more matching permanents during the entry choice. */
+    val anyNumber: Boolean = false,
     /**
      * When true, the same choice is also made **as the permanent is turned face up** — "As this
      * creature enters or is turned face up, it becomes your choice of 5/1 or 1/5" (Aquamorph Entity).
@@ -3440,6 +3451,7 @@ data class EntersWithChoice(
         require(choiceType == ChoiceType.CREATURE_ON_BATTLEFIELD || (permanentFilter == null && !mayChooseNothing && then == null)) {
             "permanentFilter, mayChooseNothing and then apply only to ChoiceType.CREATURE_ON_BATTLEFIELD"
         }
+        require(!anyNumber || (choiceType == ChoiceType.CREATURE_ON_BATTLEFIELD && mayChooseNothing))
         require(!atRandom || (choiceType == ChoiceType.NUMBER && minValue <= maxValue && chooser == Player.You)) {
             "atRandom applies only to ChoiceType.NUMBER with minValue <= maxValue and no chooser"
         }

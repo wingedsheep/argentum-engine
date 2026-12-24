@@ -722,6 +722,7 @@ data class TriggerContext(
                     triggeringEntityId = event.abilityEntityId,
                     triggeringPlayerId = event.controllerId
                 )
+                is com.wingedsheep.engine.core.CoinFlipEvent -> TriggerContext(triggeringPlayerId = event.playerId)
                 is com.wingedsheep.engine.core.DieRolledEvent -> TriggerContext(
                     triggeringPlayerId = event.playerId,
                     dieResult = event.result,

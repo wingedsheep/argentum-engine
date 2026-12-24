@@ -30,7 +30,7 @@ fun ComponentContainer.recordCopyLayer(
     attachmentId: EntityId? = null,
 ): ComponentContainer {
     // A later permanent layer can never expose any earlier identity; discard its shadowed history.
-    if (duration !in setOf(Duration.EndOfTurn, Duration.UntilNextEndStep, Duration.UntilYourNextTurn,
+    if (duration !is Duration.WhileSourceTapped && duration !in setOf(Duration.EndOfTurn, Duration.UntilNextEndStep, Duration.UntilYourNextTurn,
             Duration.WhileSourceAttachedToAffected, Duration.WhileSourceAttached, Duration.UntilTurnedFaceDown)) {
         return without<CopyHistoryComponent>().without<RevertCopyAtEndOfTurnComponent>()
             .without<RevertCopyAtNextEndStepComponent>().without<RevertCopyAtYourNextTurnComponent>()

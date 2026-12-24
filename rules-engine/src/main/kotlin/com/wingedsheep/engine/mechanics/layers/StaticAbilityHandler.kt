@@ -1154,6 +1154,7 @@ class StaticAbilityHandler(
             is GrantChosenSubtype -> {
                 ContinuousEffectData(
                     modification = Modification.AddChosenSubtype(
+                        replaceCreatureTypes = ability.replaceCreatureTypes,
                         includeControlledSpells = ability.includeControlledSpells,
                         includeOwnedCardsOutsideBattlefield = ability.includeOwnedCardsOutsideBattlefield,
                         replacesCreatureTypes = ability.replacesCreatureTypes

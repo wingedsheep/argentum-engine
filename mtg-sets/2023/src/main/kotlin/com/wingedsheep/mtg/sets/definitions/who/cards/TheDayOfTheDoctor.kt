@@ -23,7 +23,7 @@ val TheDayOfTheDoctor = card("The Day of the Doctor") {
         effect = Effects.Pipeline {
             val (legendary, seen) = gatherUntilMatch(GameObjectFilter.Any.legendary())
             exile(seen)
-            run(Effects.GrantMayPlayFromExile(legendary.key, MayPlayExpiry.WhileSourceOnBattlefield("this Saga")))
+            run(Effects.GrantMayPlayFromExile(legendary, MayPlayExpiry.WhileSourceOnBattlefield("this Saga")))
             toLibraryBottom(exclude(seen, legendary), order = CardOrder.Random)
         }
     }
@@ -32,7 +32,7 @@ val TheDayOfTheDoctor = card("The Day of the Doctor") {
         effect = Effects.Pipeline {
             val (legendary, seen) = gatherUntilMatch(GameObjectFilter.Any.legendary())
             exile(seen)
-            run(Effects.GrantMayPlayFromExile(legendary.key, MayPlayExpiry.WhileSourceOnBattlefield("this Saga")))
+            run(Effects.GrantMayPlayFromExile(legendary, MayPlayExpiry.WhileSourceOnBattlefield("this Saga")))
             toLibraryBottom(exclude(seen, legendary), order = CardOrder.Random)
         }
     }
@@ -41,7 +41,7 @@ val TheDayOfTheDoctor = card("The Day of the Doctor") {
         effect = Effects.Pipeline {
             val (legendary, seen) = gatherUntilMatch(GameObjectFilter.Any.legendary())
             exile(seen)
-            run(Effects.GrantMayPlayFromExile(legendary.key, MayPlayExpiry.WhileSourceOnBattlefield("this Saga")))
+            run(Effects.GrantMayPlayFromExile(legendary, MayPlayExpiry.WhileSourceOnBattlefield("this Saga")))
             toLibraryBottom(exclude(seen, legendary), order = CardOrder.Random)
         }
     }

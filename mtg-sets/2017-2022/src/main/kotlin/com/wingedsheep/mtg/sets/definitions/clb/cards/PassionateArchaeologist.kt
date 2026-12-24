@@ -6,13 +6,12 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.grantedTriggeredAbility
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
-import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.events.SpellCastPredicate
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val PassionateArchaeologist = card("Passionate Archaeologist") {
     manaCost = "{1}{R}"
@@ -23,11 +22,11 @@ val PassionateArchaeologist = card("Passionate Archaeologist") {
 
     staticAbility {
         ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.you.casts(requires = setOf(SpellCastPredicate.CastFromZone(Zone.EXILE))),
-                targetRequirement = Targets.Opponent,
-                effect = Effects.DealDamage(DynamicAmounts.triggeringSpellManaValue(), EffectTarget.ContextTarget(0))
-            ),
+            ability = grantedTriggeredAbility {
+                trigger = Triggers.you.casts(requires = setOf(SpellCastPredicate.CastFromZone(Zone.EXILE)))
+                val chosen = target(Targets.Opponent)
+                effect = Effects.DealDamage(DynamicAmounts.triggeringSpellManaValue(), chosen)
+            },
             filter = GroupFilter(GameObjectFilter.Creature.commander().ownedByYou())
         )
     }

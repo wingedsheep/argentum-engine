@@ -33,6 +33,7 @@ import kotlin.reflect.KClass
  */
 class GrantReplacementEffectExecutor(
     private val cardRegistry: CardRegistry,
+    private val amounts: com.wingedsheep.engine.handlers.DynamicAmountEvaluator,
 ) : EffectExecutor<GrantReplacementEffectEffect> {
 
     override val effectType: KClass<GrantReplacementEffectEffect> =
@@ -70,11 +71,21 @@ class GrantReplacementEffectExecutor(
         // [SpellOnStackComponent.entryReplacementGrants]. Kept off GameState.grantedReplacementEffects,
         // whose entries are dropped when their holder changes zones (CR 400.7).
         val spellOnStack = targetContainer?.get<SpellOnStackComponent>()
-        if (spellOnStack != null && targetId in state.stack && targetId != context.sourceId &&
-            isSelfEntryReplacement(effect.replacement)
+        if (spellOnStack != null && targetId in state.stack && (targetId != context.sourceId ||
+                effect.target == EffectTarget.TriggeringEntity)
         ) {
+            // Snapshot a value produced by this resolution before the pipeline goes out of scope.
+            val grant = when (val entry = effect.replacement) {
+                is com.wingedsheep.sdk.scripting.EntersWithDynamicCounters -> EntersWithCounters(
+                    counterType = entry.counterType,
+                    count = amounts.evaluate(state, entry.count, context),
+                    selfOnly = true,
+                )
+                else -> if (isSelfEntryReplacement(entry)) entry else null
+            }
+            if (grant == null) return EffectResult.success(state)
             val newState = state.updateEntity(targetId) { c ->
-                c.with(spellOnStack.copy(entryReplacementGrants = spellOnStack.entryReplacementGrants + effect.replacement))
+                c.with(spellOnStack.copy(entryReplacementGrants = spellOnStack.entryReplacementGrants + grant))
             }
             return EffectResult.success(newState)
         }

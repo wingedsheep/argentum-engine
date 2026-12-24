@@ -146,7 +146,7 @@ class ReflexiveTriggerEffectExecutor(
             }
         }
         val unsacrificeable = state.getBattlefield()
-            .filterNot { SacrificeCostLegality.canBeSacrificed(state, it) }
+            .filterNot { SacrificeCostLegality.canBeSacrificed(state, it, context) }
         return effect.copy(action = action.copy(effects = restricted)) to context.copy(
             pipeline = context.pipeline.copy(
                 storedCollections = context.pipeline.storedCollections +
@@ -258,7 +258,7 @@ class ReflexiveTriggerEffectExecutor(
             BattlefieldFilterUtils.findMatchingOnBattlefield(
                 state, action.filter.youControl(), context, excludeSelfId = excludeId,
                 predicateEvaluator = predicateEvaluator
-            ).count { com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it) } >= action.count
+            ).count { com.wingedsheep.engine.mechanics.cost.SacrificeCostLegality.canBeSacrificed(state, it, context) } >= action.count
         }
         is ChooseActionEffect -> action.choices.any { choice ->
             checkFeasibility(state, context.controllerId, choice.feasibilityCheck, predicateEvaluator, manaSolver, publicOnly, context)
@@ -502,7 +502,8 @@ class ReflexiveTriggerEffectExecutor(
             reflexiveEffect = effect.reflexiveEffect,
             reflexiveTargetRequirements = effect.reflexiveTargetRequirements,
             effectContext = context,
-            descriptionOverride = effect.descriptionOverride
+            descriptionOverride = effect.descriptionOverride,
+            requireNewSacrifice = if (effect.action is SacrificeEffect) context.sacrificedPermanents.size else null
         )
         val stateWithCont = state.pushContinuation(continuation)
 
@@ -546,6 +547,9 @@ class ReflexiveTriggerEffectExecutor(
             context
         }
 
+        if (effect.action is SacrificeEffect && result.updatedSacrificedPermanents.isEmpty()) {
+            return EffectResult.success(stateWithoutCont, result.events.toList())
+        }
         val event = buildReflexiveTriggeredEvent(
             stateWithoutCont, effect.reflexiveEffect, effect.reflexiveTargetRequirements,
             effect.descriptionOverride, mergedContext.authorizeObjectMoves(result.events)

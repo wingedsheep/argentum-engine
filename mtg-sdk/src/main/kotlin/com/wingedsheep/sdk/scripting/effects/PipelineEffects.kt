@@ -156,7 +156,9 @@ sealed interface CardSource {
         val zone: Zone,
         val player: Player = Player.You,
         val filter: GameObjectFilter = GameObjectFilter.Companion.Any,
-        val excludeSacrificedThisWay: Boolean = false
+        val excludeSacrificedThisWay: Boolean = false,
+        /** Restrict a stack gather to spells (true) or activated and triggered abilities (false). */
+        val stackSpells: Boolean? = null
     ) : CardSource {
         override val description: String = buildString {
             // The battlefield is not anyone's zone: its cards are permanents a player controls.
@@ -838,6 +840,16 @@ sealed interface SelectionRestriction {
         val maxAmount: DynamicAmount? = null
     ) : SelectionRestriction {
         override val description: String = "with total power ${maxAmount?.description ?: max} or less"
+    }
+
+    /**
+     * The union of the selected cards' types must reach [min], unless the player declines.
+     * [OnePerCardType] instead limits repeats, while [TotalPowerAtLeast] sums a number.
+     */
+    @SerialName("DistinctCardTypesAtLeast")
+    @Serializable
+    data class DistinctCardTypesAtLeast(val min: Int) : SelectionRestriction {
+        override val description: String = "with at least $min card types among them"
     }
 
     /** A nonempty selection must reach this much projected power. Selecting nothing declines. */
@@ -1757,7 +1769,8 @@ data class ChooseOptionEffect(
     val excludedOptions: List<String> = emptyList(),
     val cardNamePool: CardNamePool = CardNamePool.ANY,
     val chooser: Chooser = Chooser.Controller,
-    val recordOnSource: Boolean = false
+    val recordOnSource: Boolean = false,
+    val sourceSlot: ChoiceSlot? = null
 ) : Effect {
     override val description: String = buildString {
         append("Choose ")
@@ -2127,6 +2140,7 @@ data class GrantMayPlayFromExileEffect(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val affinityFor: com.wingedsheep.sdk.core.CardType? = null,
+    val genericCostReduction: Int = 0,
     /**
      * Caps how many plays the permission over the whole collection authorises; null (the default)
      * is unlimited. Each cast (or land play) of a granted card spends one, and the last one revokes

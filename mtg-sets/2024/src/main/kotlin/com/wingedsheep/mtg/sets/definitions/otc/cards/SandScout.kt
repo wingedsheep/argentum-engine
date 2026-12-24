@@ -39,6 +39,7 @@ val SandScout = card("Sand Scout") {
             power = 1, toughness = 1, count = 1,
             creatureTypes = setOf("Sand", "Warrior"),
             colors = setOf(Color.RED, Color.GREEN, Color.WHITE),
+            imageUri = "https://cards.scryfall.io/normal/front/f/3/f3e51b4d-3859-48c2-a409-0fc096a6d484.jpg?1783911675"
         )
     }
 

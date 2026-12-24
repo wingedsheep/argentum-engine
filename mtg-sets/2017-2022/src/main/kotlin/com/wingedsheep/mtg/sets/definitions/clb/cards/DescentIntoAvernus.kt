@@ -7,7 +7,6 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -21,7 +20,7 @@ val DescentIntoAvernus = card("Descent into Avernus") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        effect = Effects.AddCounters(CounterType.DESCENT, 2, EffectTarget.Self) then Effects.ForEachPlayer(Player.Each, CreatePredefinedTokenEffect("Treasure", dynamicCount = DynamicAmounts.countersOnSelf(CounterType.DESCENT), controller = EffectTarget.IterationEntity)) then Effects.DealDamage(DynamicAmounts.countersOnSelf(CounterType.DESCENT), EffectTarget.PlayerRef(Player.Each))
+        effect = Effects.AddCounters(CounterType.DESCENT, 2, EffectTarget.Self) then Effects.ForEachPlayer(Player.Each, Effects.CreatePredefinedToken("Treasure", count = DynamicAmounts.countersOnSelf(CounterType.DESCENT), controller = EffectTarget.IterationEntity)) then Effects.DealDamage(DynamicAmounts.countersOnSelf(CounterType.DESCENT), EffectTarget.PlayerRef(Player.Each))
     }
 
     metadata {

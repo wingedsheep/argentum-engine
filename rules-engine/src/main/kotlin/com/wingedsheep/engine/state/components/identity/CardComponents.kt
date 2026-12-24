@@ -142,6 +142,7 @@ data class CardComponent(
      * the permanent enters (`ZoneMovementUtils.applyIntrinsicEntryCountersIfNeeded`).
      */
     val startingLoyaltyOverride: Int? = null,
+    val creatureOutsideBattlefield: com.wingedsheep.sdk.model.CreatureOutsideBattlefield? = null,
 ) : Component {
     @kotlinx.serialization.Transient
     private var cachedPrintedNames: PrintedNames? = null

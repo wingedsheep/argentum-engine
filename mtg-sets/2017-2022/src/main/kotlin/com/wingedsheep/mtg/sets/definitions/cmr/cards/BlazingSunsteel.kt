@@ -3,11 +3,11 @@ package com.wingedsheep.mtg.sets.definitions.cmr.cards
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Filters
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
-import com.wingedsheep.sdk.scripting.targets.AnyTarget
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val BlazingSunsteel = card("Blazing Sunsteel") {
@@ -24,7 +24,7 @@ val BlazingSunsteel = card("Blazing Sunsteel") {
 
     triggeredAbility {
         trigger = Triggers.attached.isDealtDamage()
-        val t = target(AnyTarget())
+        val t = target(Targets.Any)
         effect = Effects.DealDamage(DynamicAmounts.triggerDamageAmount(), t, damageSource = EffectTarget.TriggeringEntity)
     }
 

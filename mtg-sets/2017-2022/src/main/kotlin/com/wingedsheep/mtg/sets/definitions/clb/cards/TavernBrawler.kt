@@ -26,7 +26,7 @@ val TavernBrawler = card("Tavern Brawler") {
                 trigger = Triggers.you.beginningOf(Step.UPKEEP),
                 effect = Effects.Pipeline {
             val exiled = impulse(1)
-            run(Effects.ModifyStats(DynamicAmounts.manaValueSumOf(exiled.key), DynamicAmounts.fixed(0), EffectTarget.Self))
+            run(Effects.ModifyStats(DynamicAmounts.manaValueSumOf(exiled), DynamicAmounts.fixed(0), EffectTarget.Self))
         }
             ),
             filter = GroupFilter(GameObjectFilter.Creature.commander().ownedByYou())

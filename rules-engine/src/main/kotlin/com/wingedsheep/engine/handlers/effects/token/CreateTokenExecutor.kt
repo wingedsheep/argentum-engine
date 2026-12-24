@@ -21,7 +21,6 @@ import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.identity.TokenComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CreatureStats
@@ -347,9 +346,9 @@ class CreateTokenExecutor(
             val tokenComponent = CardComponent(
                 cardDefinitionId = tokenCardDefinitionId,
                 name = tokenName,
-                manaCost = ManaCost.ZERO,
+                manaCost = effect.manaCost,
                 typeLine = tokenTypeLine,
-                baseStats = CreatureStats(tokenPower, tokenToughness),
+                baseStats = effect.characteristicStats ?: CreatureStats(tokenPower, tokenToughness),
                 baseKeywords = tokenKeywords,
                 colors = effectiveColors,
                 ownerId = tokenControllerId,
@@ -657,9 +656,9 @@ class CreateTokenExecutor(
         fun prospective(effect: CreateTokenEffect, tokenControllerId: EntityId) = CardComponent(
             cardDefinitionId = cardDefinitionId,
             name = name,
-            manaCost = ManaCost.ZERO,
+            manaCost = effect.manaCost,
             typeLine = typeLine,
-            baseStats = CreatureStats(power, toughness),
+            baseStats = effect.characteristicStats ?: CreatureStats(power, toughness),
             baseKeywords = effect.keywords,
             colors = colors,
             ownerId = tokenControllerId
@@ -686,6 +685,7 @@ class CreateTokenExecutor(
         val typeLinePrefix = buildString {
             if (effect.legendary) append("Legendary ")
             if (effect.artifactToken) append("Artifact ")
+            if (effect.landToken) append("Land ")
             if (effect.enchantmentToken) append("Enchantment ")
             append("Creature")
         }

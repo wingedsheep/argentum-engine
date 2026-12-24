@@ -35,16 +35,21 @@ class MarkSpellExileOnResolveExecutor : EffectExecutor<MarkSpellExileOnResolveEf
         // "…instead of putting it into *your* graveyard": a spell you cast but don't own goes to its
         // owner's graveyard, so there is nothing for this to replace (Feather / Lilah rulings).
         val ownerId = state.getEntity(targetId)?.get<CardComponent>()?.ownerId
-        if (ownerId != context.controllerId) return EffectResult.success(state)
+        if (targetId !in state.stack) return EffectResult.success(state)
+        val link = effect.then == com.wingedsheep.sdk.scripting.effects.ExiledSpellRider.LINK_TO_SOURCE
+        if (!link && ownerId != context.controllerId) return EffectResult.success(state)
+        val source = if (link) context.resolveTarget(
+            com.wingedsheep.sdk.scripting.targets.EffectTarget.Self, state
+        )?.let { state.objectRef(it) } else null
         val newState = state.updateEntity(targetId) { container ->
             val existing = container.get<AfterResolveDestinationComponent>()
             // An existing exile rider (a cast-this-way "exile it instead", Dreadhorde Arcanist) keeps
             // its own on-counter / on-fizzle reach; the follow-up below only ever runs on resolution.
             val merged = existing?.copy(
-                exiledRider = effect.then
+                exiledRider = effect.then, linkedExileSource = source
             ) ?: AfterResolveDestinationComponent(
                 onlyIfResolved = true,
-                exiledRider = effect.then
+                exiledRider = effect.then, linkedExileSource = source
             )
             container.with(merged)
         }

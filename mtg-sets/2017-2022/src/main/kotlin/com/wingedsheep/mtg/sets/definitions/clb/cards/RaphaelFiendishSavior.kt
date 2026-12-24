@@ -8,13 +8,12 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.grantedTriggeredAbility
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.ModifyStats
-import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val RaphaelFiendishSavior = card("Raphael, Fiendish Savior") {
     manaCost = "{3}{B}{R}"
@@ -45,9 +44,11 @@ val RaphaelFiendishSavior = card("Raphael, Fiendish Savior") {
             power = 1, toughness = 1, count = 1,
             creatureTypes = setOf("Devil"),
             colors = setOf(Color.RED),
-            triggeredAbilities = listOf(TriggeredAbility.create(
-                trigger = Triggers.self.dies(), targetRequirement = Targets.Any, effect = Effects.DealDamage(1, EffectTarget.ContextTarget(0))
-            )),
+            triggeredAbilities = listOf(grantedTriggeredAbility {
+                trigger = Triggers.self.dies()
+                val chosen = target(Targets.Any)
+                effect = Effects.DealDamage(1, chosen)
+            }),
             imageUri = "https://cards.scryfall.io/normal/front/8/9/895df6af-6799-4ec6-b8f4-912b06f30ed2.jpg?1783922320"
         )
     }

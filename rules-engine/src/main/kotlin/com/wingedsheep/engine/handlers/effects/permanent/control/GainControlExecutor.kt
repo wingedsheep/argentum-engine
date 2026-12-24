@@ -57,6 +57,10 @@ class GainControlExecutor : EffectExecutor<GainControlEffect> {
             return EffectResult.success(state)
         }
 
+        if (effect.duration == Duration.WhileTriggeringPlayerIsMonarch &&
+            (state.monarch == null || state.monarch != context.triggeringPlayerId)
+        ) return EffectResult.success(state)
+
         val newControllerId = context.controllerId
 
         // Use projected controller so floating-effect-based control changes are respected

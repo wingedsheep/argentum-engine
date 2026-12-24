@@ -8,7 +8,6 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.TargetChooser
-import com.wingedsheep.sdk.scripting.targets.TargetObject
 
 val BladegriffPrototype = card("Bladegriff Prototype") {
     manaCost = "{5}"
@@ -24,10 +23,10 @@ val BladegriffPrototype = card("Bladegriff Prototype") {
 
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
-        val t = target(TargetObject(
+        val t = target(
             filter = TargetFilter.NonlandPermanent.opponentControls(),
             chooser = TargetChooser.TriggeringPlayer,
-        ))
+        )
         effect = Effects.Destroy(t)
     }
 

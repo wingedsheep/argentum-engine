@@ -33,7 +33,7 @@ val HeavenSent = card("Heaven Sent") {
                 Effects.Pipeline {
                     val saga = gather(GameObjectFilter.Permanent.sourceItself())
                     exile(saga)
-                    run(Effects.GrantMayPlayFromExile(saga.key))
+                    run(Effects.GrantMayPlayFromExile(saga))
                 }
             )
     }

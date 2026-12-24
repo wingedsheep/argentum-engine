@@ -31,6 +31,7 @@ val AssembleTheEntmoot = card("Assemble the Entmoot") {
             colors = setOf(Color.GREEN),
             dynamicPower = DynamicAmounts.lifeGainedThisTurn(), dynamicToughness = DynamicAmounts.lifeGainedThisTurn(),
             tapped = true, initialCounters = mapOf(CounterType.REACH to 1),
+            imageUri = "https://cards.scryfall.io/normal/front/b/f/bf661b43-53eb-4e51-8152-420f6d8c925f.jpg?1783916059"
         )
     }
 

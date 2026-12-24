@@ -476,7 +476,7 @@ class CastZoneResolver(
      * of [cardId] from [playerId]'s graveyard goes through, or null when no `playsLands` grant
      * applies (Serra Paragon's "play a land … from your graveyard"). Shares the applies-check with
      * the cast path, so the per-turn allowance, during-your-turn window and filter are one gate for
-     * both halves of the grant. Only the player's own graveyard: a land is played by its owner.
+     * both halves of the grant. The grant determines which graveyards are legal.
      *
      * When several apply, an unlimited riderless grant wins (no use spent, nothing attached), then
      * any unlimited one, then the first once-per-turn source — the same "burn a use only when
@@ -489,7 +489,7 @@ class CastZoneResolver(
         playerId: EntityId,
         cardId: EntityId
     ): Pair<EntityId, MayCastFromGraveyard>? {
-        if (cardId !in state.getZone(ZoneKey(playerId, Zone.GRAVEYARD))) return null
+        if (state.turnOrder.none { cardId in state.getGraveyard(it) }) return null
         // A one-shot (NextUse) grant is a cast permission only — no card hands out a one-shot land
         // play, and `PlayLandHandler` has no path to spend one — so it never authorizes a land.
         val grants = mayCastFromGraveyardGrantsWithSources(state, playerId, cardId)
@@ -554,7 +554,8 @@ class CastZoneResolver(
                     it.additionalCost == selection.additionalCost &&
                     it.grantedAbilityOnEntry == selection.grantedAbilityOnEntry &&
                     it.withAnyManaColor == selection.withAnyManaColor &&
-                    it.exileOnLeave == selection.exileOnLeave
+                    it.exileOnLeave == selection.exileOnLeave &&
+                    it.entersTapped == selection.entersTapped
             }?.let { return it }
         }
         // Unspecified: a mandatory rider still wins, and among the rest a grant that owes no extra
@@ -605,10 +606,12 @@ class CastZoneResolver(
         } else if (!sa.fromAnyGraveyard && cardId !in state.getZone(ZoneKey(playerId, Zone.GRAVEYARD))) return false
         // A `oncePerTurn` grant (Gisa and Geralf) stops authorizing casts once this specific
         // granter has been used this turn; the marker is cleared at cleanup.
-        if (sa.oncePerTurn &&
-            state.getEntity(grantSourceId)?.has<MayCastFromGraveyardUsedThisTurnComponent>() == true
-        ) {
-            return false
+        if (sa.oncePerTurn) {
+            val source = state.getEntity(grantSourceId)
+            val separateLand = sa.separateLandAllowance && state.getEntity(cardId)?.get<CardComponent>()?.isLand == true
+            if (separateLand) {
+                if (source?.get<GraveyardPlayPermissionUsedComponent>()?.hasUsedType("LAND") == true) return false
+            } else if (source?.has<MayCastFromGraveyardUsedThisTurnComponent>() == true) return false
         }
         return predicateEvaluator.matches(
             state, state.projectedState, cardId, sa.filter,
@@ -1444,8 +1447,8 @@ class CastZoneResolver(
                 // --- Power / toughness (null base P/T — e.g. */noncreature — never matches) ---
                 is CardPredicate.PowerEquals -> power == predicate.value
                 // A card in a zone has no projection, so its base P/T is its printed P/T.
-                is CardPredicate.BasePowerEquals -> power == predicate.value
-                is CardPredicate.BaseToughnessEquals -> toughness == predicate.value
+                is CardPredicate.BasePowerEquals -> predicate.matches(power)
+                is CardPredicate.BaseToughnessEquals -> predicate.matches(toughness)
                 is CardPredicate.PowerAtMost -> power != null && power <= predicate.max
                 is CardPredicate.PowerAtLeast -> power != null && power >= predicate.min
                 is CardPredicate.ToughnessEquals -> toughness == predicate.value

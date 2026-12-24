@@ -41,6 +41,7 @@ val WeRideAtDawn = card("We Ride at Dawn") {
                     timing = TimingRule.SorcerySpeed
                 }
             ),
+            imageUri = "https://cards.scryfall.io/normal/front/5/f/5f04607f-eed2-462e-897f-82e41e5f7049.jpg?1783911526"
         )
     }
 

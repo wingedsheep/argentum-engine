@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.plus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantKeyword
@@ -16,7 +17,6 @@ import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.values.CardNumericProperty
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 val BaneLordOfDarkness = card("Bane, Lord of Darkness") {
     manaCost = "{1}{W}{U}{B}"
@@ -32,7 +32,7 @@ val BaneLordOfDarkness = card("Bane, Lord of Darkness") {
 
     staticAbility {
         ability = GrantKeyword(Keyword.INDESTRUCTIBLE, GroupFilter.source())
-        condition = Conditions.CompareAmounts(DynamicAmount.Add(DynamicAmounts.lifeTotal(Player.You), DynamicAmounts.lifeTotal(Player.You)), ComparisonOperator.LTE, DynamicAmounts.startingLifeTotal())
+        condition = Conditions.CompareAmounts(DynamicAmounts.lifeTotal(Player.You) + DynamicAmounts.lifeTotal(Player.You), ComparisonOperator.LTE, DynamicAmounts.startingLifeTotal())
     }
 
     triggeredAbility {

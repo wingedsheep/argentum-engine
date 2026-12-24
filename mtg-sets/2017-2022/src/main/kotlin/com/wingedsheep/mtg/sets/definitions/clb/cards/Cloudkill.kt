@@ -4,11 +4,11 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.minus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 val Cloudkill = card("Cloudkill") {
     manaCost = "{4}{B}{B}"
@@ -17,7 +17,7 @@ val Cloudkill = card("Cloudkill") {
     oracleText = "All creatures get -X/-X until end of turn, where X is the greatest mana value of a commander you " +
         "own on the battlefield or in the command zone."
 
-    val penalty = DynamicAmount.Subtract(DynamicAmounts.fixed(0), DynamicAmounts.max(DynamicAmounts.battlefield(Player.You, GameObjectFilter.Permanent.commander().ownedByYou()).maxManaValue(), DynamicAmounts.zone(Player.You, Zone.COMMAND, GameObjectFilter.Any.commander()).maxManaValue()))
+    val penalty = DynamicAmounts.fixed(0) - DynamicAmounts.max(DynamicAmounts.battlefield(Player.You, GameObjectFilter.Permanent.commander().ownedByYou()).maxManaValue(), DynamicAmounts.zone(Player.You, Zone.COMMAND, GameObjectFilter.Any.commander()).maxManaValue())
 
     spell {
         effect = Patterns.Group.modifyStatsForAll(penalty, penalty, GroupFilter.AllCreatures)

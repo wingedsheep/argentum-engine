@@ -646,6 +646,7 @@ class BeginningPhaseManager(
         StatePredicate.IsPrepared,
         StatePredicate.IsAttacking,
         StatePredicate.IsAttackingAlone,
+        StatePredicate.AttackingOrBlockingAlone,
         StatePredicate.IsAttackingAnOpponentOrTheirPlaneswalkers,
         StatePredicate.IsAttackingAnOpponent,
         StatePredicate.IsAttackingABattle,

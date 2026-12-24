@@ -3,10 +3,10 @@ package com.wingedsheep.mtg.sets.definitions.cmr.cards
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.targets.AnyTarget
 
 val CourtOfIre = card("Court of Ire") {
     manaCost = "{3}{R}{R}"
@@ -23,7 +23,7 @@ val CourtOfIre = card("Court of Ire") {
 
     triggeredAbility {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
-        val t = target(AnyTarget())
+        val t = target(Targets.Any)
         effect = Effects.If(
             condition = Conditions.YouAreTheMonarch,
             then = Effects.DealDamage(7, t),

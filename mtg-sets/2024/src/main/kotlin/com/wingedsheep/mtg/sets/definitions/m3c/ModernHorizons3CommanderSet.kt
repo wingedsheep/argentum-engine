@@ -19,7 +19,6 @@ object ModernHorizons3CommanderSet : MtgSet {
     override val displayName = "Modern Horizons 3 Commander"
     override val releaseDate = "2024-06-14"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

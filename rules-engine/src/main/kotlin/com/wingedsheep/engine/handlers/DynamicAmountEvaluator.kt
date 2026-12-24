@@ -36,7 +36,9 @@ import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.player.PlayerCountersRemovedThisTurnComponent
 import com.wingedsheep.engine.state.components.identity.RoomComponent
 import com.wingedsheep.engine.state.components.identity.ToxicComponent
+import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
+import com.wingedsheep.engine.state.components.stack.TargetsComponent
 import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
@@ -1452,7 +1454,14 @@ class DynamicAmountEvaluator(
             state.getEntity(playerId)
                 ?.get<com.wingedsheep.engine.state.components.player.CreatureDeathsThisTurnComponent>()
                 ?.deaths
-                ?.count { predicates.matchesSnapshot(state, it, amount.filter, predicateContext) }
+                ?.sumOf { snapshot ->
+                    if (!predicates.matchesSnapshot(state, snapshot, amount.filter, predicateContext)) 0
+                    else when (amount.sum) {
+                        CardNumericProperty.POWER -> snapshot.power ?: 0
+                        CardNumericProperty.TOUGHNESS -> snapshot.toughness ?: 0
+                        else -> 1
+                    }
+                }
                 ?: 0
         }
     }
@@ -1548,6 +1557,16 @@ class DynamicAmountEvaluator(
             context.discardedAsCostCards.sumOf { com.wingedsheep.engine.mechanics.ManaValues.of(state, it) }
 
         ContextPropertyKey.TARGET_COUNT -> context.targets.size
+        ContextPropertyKey.TRIGGERING_SPELL_TARGET_COUNT,
+        ContextPropertyKey.TRIGGERING_SPELL_PERMANENT_OR_PLAYER_TARGET_COUNT -> {
+            // Read the spell, not the trigger's own targets. A countered spell still supplies
+            // its last targets, and one object chosen for several modes counts only once.
+            val spellId = context.resolveTarget(EffectTarget.TriggeringEntity)
+                ?: context.objectReferences.triggering?.let(state::departedSpellEntity)
+            val targets = spellId?.let(state::spellOrLastKnown)?.get<TargetsComponent>()?.targets.orEmpty().distinct()
+            if (key == ContextPropertyKey.TRIGGERING_SPELL_TARGET_COUNT) targets.size
+            else targets.count { it is ChosenTarget.Permanent || it is ChosenTarget.Player }
+        }
 
         // The summing sibling of TARGET_COUNT, over the same list. A cost carrying this key is
         // priced before resolution by CostAtomAmounts instead — both read the announced targets,

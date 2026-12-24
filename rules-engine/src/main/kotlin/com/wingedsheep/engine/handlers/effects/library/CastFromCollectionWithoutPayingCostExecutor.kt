@@ -90,6 +90,15 @@ class CastFromCollectionWithoutPayingCostExecutor(
         val cards: List<EntityId> = context.pipeline.storedCollections[effect.from].orEmpty()
         if (cards.isEmpty()) return EffectResult.success(state)
         val cardId = cards.first()
+        // A suspend cost may be paid to cast the card immediately. It is not the suspend
+        // special action and does not put a time counter on the card.
+        if (effect.castUsing == com.wingedsheep.sdk.core.Keyword.SUSPEND) {
+            val cost = state.getEntity(cardId)?.get<CardComponent>()
+                ?.let { cardRegistry.getCard(it.cardDefinitionId) }
+                ?.keywordAbilities?.filterIsInstance<com.wingedsheep.sdk.scripting.KeywordAbility.Suspend>()
+                ?.firstOrNull()?.cost ?: return EffectResult.success(state)
+            return execute(state, effect.copy(castUsing = null, payManaCost = false, alternativeManaCost = cost), context)
+        }
         // `Chooser.Controller` (the default) is `context.controllerId`; the only other value a
         // printed card needs is `SourceController`, which survives the per-iteration controller
         // swap `ForEachPlayerEffect` performs (Jetsam casts from each opponent's graveyard, but

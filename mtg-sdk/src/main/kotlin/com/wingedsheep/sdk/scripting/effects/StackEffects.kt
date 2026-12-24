@@ -1203,6 +1203,7 @@ data class CopyForOtherPossibleTargetsEffect(
     val otherDefender: EffectTarget? = null,
     /** Store the legal alternatives for a selection or payment before making copies. */
     val storeCandidatesAs: String? = null,
+    val differentController: Boolean = false,
 ) : Effect {
     override val description: String = buildString {
         if (storeCandidatesAs != null) {
@@ -1798,7 +1799,9 @@ data class MarkSpellExileOnResolveEffect(
     val then: ExiledSpellRider,
 ) : Effect {
     override val description: String =
-        "Exile that spell instead of putting it into your graveyard as it resolves. If you do, ${then.riderText}"
+        if (then == ExiledSpellRider.LINK_TO_SOURCE)
+            "Exile that spell instead of putting it into a graveyard as it resolves"
+        else "Exile that spell instead of putting it into your graveyard as it resolves. If you do, ${then.riderText}"
 }
 
 /**
@@ -1817,11 +1820,14 @@ enum class ExiledSpellRider {
      * of the next end step. It follows that exiled object only (CR 400.7): if the card has left exile
      * by then, it stays where it is.
      */
-    RETURN_TO_HAND_AT_NEXT_END_STEP;
+    RETURN_TO_HAND_AT_NEXT_END_STEP,
+    /** Exile a resolving spell of any owner under the permanent that marked it. */
+    LINK_TO_SOURCE;
 
     /** The printed "If you do, …" sentence. */
     val riderText: String
         get() = when (this) {
+            LINK_TO_SOURCE -> "it is exiled with this permanent"
             BECOMES_PLOTTED -> "it becomes plotted"
             RETURN_TO_HAND_AT_NEXT_END_STEP -> "return it to your hand at the beginning of the next end step"
         }

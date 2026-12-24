@@ -361,6 +361,7 @@ class LegalActionEnricher(
         blightVariableMaxX = blightVariableMaxX,
         payXLifeMaxX = payXLifeMaxX,
         distributedCounterRemovalTotal = distributedCounterRemovalTotal,
+        counterRemovalSingleObject = counterRemovalSingleObject,
         validCraftMaterials = validCraftMaterials,
         craftMinCount = craftMinCount,
         craftMaxCount = craftMaxCount,

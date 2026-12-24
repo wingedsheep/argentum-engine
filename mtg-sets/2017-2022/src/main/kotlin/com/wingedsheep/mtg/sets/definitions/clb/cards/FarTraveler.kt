@@ -5,14 +5,12 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.grantedTriggeredAbility
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantTriggeredAbility
-import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.targets.TargetObject
 
 val FarTraveler = card("Far Traveler") {
     manaCost = "{2}{W}"
@@ -23,11 +21,11 @@ val FarTraveler = card("Far Traveler") {
 
     staticAbility {
         ability = GrantTriggeredAbility(
-            ability = TriggeredAbility.create(
-                trigger = Triggers.you.beginningOf(Step.END),
-                targetRequirement = TargetObject(filter = TargetFilter.CreatureYouControl.tapped(), optional = true),
-                effect = Effects.Exile(EffectTarget.ContextTarget(0)) then Effects.Move(EffectTarget.ContextTarget(0), Zone.BATTLEFIELD)
-            ),
+            ability = grantedTriggeredAbility {
+                trigger = Triggers.you.beginningOf(Step.END)
+                val chosen = target(TargetFilter.CreatureYouControl.tapped(), optional = true)
+                effect = Effects.Exile(chosen) then Effects.Move(chosen, Zone.BATTLEFIELD)
+            },
             filter = GroupFilter(GameObjectFilter.Creature.commander().ownedByYou())
         )
     }

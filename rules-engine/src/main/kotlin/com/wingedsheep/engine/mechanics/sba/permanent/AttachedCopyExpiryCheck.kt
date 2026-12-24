@@ -39,7 +39,7 @@ class AttachedCopyExpiryCheck(private val cardRegistry: CardRegistry) : StateBas
     override val order = SbaOrder.ATTACHED_COPY_EXPIRY
 
     override fun check(state: GameState): ExecutionResult {
-        if (!state.anyEntityHas<CopyWhileAttachedComponent>()) return ExecutionResult.success(state)
+        if (!state.anyEntityHas<CopyWhileAttachedComponent>() && !state.anyEntityHas<CopyHistoryComponent>()) return ExecutionResult.success(state)
         var newState = state
         var changed = false
         val events = mutableListOf<com.wingedsheep.engine.core.GameEvent>()
@@ -54,14 +54,20 @@ class AttachedCopyExpiryCheck(private val cardRegistry: CardRegistry) : StateBas
             fun attached(id: com.wingedsheep.sdk.model.EntityId?): Boolean = id != null &&
                 id in state.getBattlefield() && state.getEntity(id)?.get<AttachedToComponent>()?.targetId == entityId
             val history = container.get<CopyHistoryComponent>()
+            fun ended(layer: CopyIdentityLayer): Boolean {
+                if (layer.duration is Duration.WhileSourceTapped) {
+                    val original = layer.attachmentId ?: return true
+                    return original !in state.getBattlefield() ||
+                        state.getEntity(original)?.has<com.wingedsheep.engine.state.components.battlefield.TappedComponent>() != true
+                }
+                return layer.duration.isAttachmentKeyed() && !attached(layer.attachmentId)
+            }
             if (history != null) {
-                if (history.layers.none { it.duration.isAttachmentKeyed() && !attached(it.attachmentId) }) continue
+                if (history.layers.none(::ended)) continue
                 history.layers.filterTo(moved) { it.duration == Duration.WhileSourceAttached && !attached(it.attachmentId) }
-            } else if (attached(marker.attachmentId)) continue
+            } else if (marker == null || attached(marker.attachmentId)) continue
             newState = newState.updateEntity(entityId) { c ->
-                c.expireCopyLayers(cardRegistry) {
-                    it.duration.isAttachmentKeyed() && !attached(it.attachmentId)
-                }.let { updated ->
+                c.expireCopyLayers(cardRegistry, ::ended).let { updated ->
                     val next = updated.get<CopyHistoryComponent>()?.layers
                         ?.lastOrNull { it.duration.isAttachmentKeyed() }?.attachmentId
                     if (next == null) updated.without<CopyWhileAttachedComponent>() else updated.with(CopyWhileAttachedComponent(next))

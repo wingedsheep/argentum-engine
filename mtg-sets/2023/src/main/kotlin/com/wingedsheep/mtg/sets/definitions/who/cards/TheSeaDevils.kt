@@ -11,7 +11,6 @@ import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
-import com.wingedsheep.sdk.scripting.targets.TargetObject
 
 val TheSeaDevils = card("The Sea Devils") {
     manaCost = "{2}{G}"
@@ -29,6 +28,7 @@ val TheSeaDevils = card("The Sea Devils") {
             creatureTypes = setOf("Alien", "Salamander"),
             colors = setOf(Color.GREEN),
             keywords = setOf(Keyword.ISLANDWALK),
+            imageUri = "https://cards.scryfall.io/normal/front/2/4/248f247c-edb7-438a-b004-be3d4fcd3d3f.jpg?1783914701"
         )
     }
 
@@ -38,16 +38,18 @@ val TheSeaDevils = card("The Sea Devils") {
             creatureTypes = setOf("Alien", "Salamander"),
             colors = setOf(Color.GREEN),
             keywords = setOf(Keyword.ISLANDWALK),
+            imageUri = "https://cards.scryfall.io/normal/front/2/4/248f247c-edb7-438a-b004-be3d4fcd3d3f.jpg?1783914701"
         )
     }
 
     sagaChapter(3) {
         effect = Effects.CreateDelayedTrigger(
             trigger = Triggers.a(GameObjectFilter.Creature.withSubtype("Salamander")).dealsCombatDamage(Recipient.AnyPlayer),
-            effect = Effects.DealDamage(DynamicAmounts.triggerDamageAmount(), EffectTarget.ContextTarget(0), damageSource = EffectTarget.TriggeringEntity),
-            targetRequirement = TargetObject(filter = TargetFilter(GameObjectFilter.Creature.controlledByTriggeringPlayer())),
-            fireOnce = false
-        )
+            fireOnce = false,
+        ) {
+            val chosen = target(TargetFilter(GameObjectFilter.Creature.controlledByTriggeringPlayer()))
+            effect = Effects.DealDamage(DynamicAmounts.triggerDamageAmount(), chosen, damageSource = EffectTarget.TriggeringEntity)
+        }
     }
 
     metadata {

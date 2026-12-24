@@ -9,9 +9,6 @@ import com.wingedsheep.sdk.model.Printing
  * Marvel Super Heroes Commander (2026)
  *
  * The Marvel Super Heroes Universes Beyond Commander decks.
- * Scaffolded here as the canonical home for cards whose earliest real printing is
- * MSC. Intentionally incomplete relative to the official set — only cards
- * relocated here as their canonical earliest printing live in this package.
  *
  * Set Code: MSC
  * Release Date: 2026-06-26

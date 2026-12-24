@@ -308,11 +308,13 @@ data class GrantHarmonizeEffect(
 data class GrantFlashbackEffect(
     val target: EffectTarget,
     val cost: ManaCost? = null,
-    val duration: Duration = Duration.EndOfTurn
+    val duration: Duration = Duration.EndOfTurn,
+    val additionalCost: com.wingedsheep.sdk.scripting.AdditionalCost? = null,
 ) : Effect {
     override val description: String = buildString {
         append("${target.description} gains flashback")
         append(if (cost != null) " $cost" else " (the flashback cost is equal to its mana cost)")
+        additionalCost?.let { append(", ${it.description}") }
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
     }
 }

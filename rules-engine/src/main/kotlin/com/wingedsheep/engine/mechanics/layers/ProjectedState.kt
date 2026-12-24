@@ -561,6 +561,11 @@ class ProjectedState(
             !hasKeyword(entityId, cantReceiveCountersKeyword(counterType)) &&
             !baseState.cantGetCounters(entityId, counterType)
 
+    /** A prohibited removal cannot pay for a move or consume the stun replacement. */
+    fun canRemoveCounters(entityId: EntityId, counterType: com.wingedsheep.sdk.core.CounterType): Boolean =
+        counterType != com.wingedsheep.sdk.core.CounterType.STUN ||
+            !hasKeyword(entityId, com.wingedsheep.sdk.core.AbilityFlag.CANT_REMOVE_STUN_COUNTERS)
+
     companion object {
         /** The projected keyword a kind-scoped `CantReceiveCounters` grants: `CANT_RECEIVE_COUNTERS_<KIND>`. */
         fun cantReceiveCountersKeyword(counterType: com.wingedsheep.sdk.core.CounterType): String =
