@@ -48,7 +48,27 @@ class CommanderTest : RulesTest({
             you.resolves(chief, paying = "{1}{G}")
             opponent.resolves(destroySpell, chief)
             no()
+            you.does(gainLife())
+            decision shouldBe null // it's asked only once
             chief.inGraveyard shouldBe true
+        }
+        rule("903.9a", "each player decides for their own commander", format = Format.Commander(), commander = chief) {
+            val chiefs = seats.map { obj(state.getZone(it.id, Zone.COMMAND).single()) }
+            you.resolves(chiefs[0], paying = "{1}{G}")
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            opponent.resolves(chiefs[1], paying = "{1}{G}")
+            opponent.does(Effects.DestroyAll(Filter.Creature))
+            decision!!.playerId shouldBe opponent.id
+            no()
+            decision!!.playerId shouldBe you.id
+            yes()
+            chiefs.map { it.zone } shouldBe listOf(Zone.COMMAND, Zone.GRAVEYARD)
+        }
+        rule("903.9a", "or it always goes there, in a game that plays it so", format = Format.Commander(alwaysDivertToCommand = true), commander = chief) {
+            val chief = commander()
+            you.resolves(chief, paying = "{1}{G}")
+            opponent.resolves(destroySpell, chief)
+            (decision to chief.zone) shouldBe (null to Zone.COMMAND)
         }
         commander("903.10a", "21 combat damage from one commander loses the game") {
             val chief = commander()
@@ -66,10 +86,15 @@ class CommanderTest : RulesTest({
         commander("903.9b", "and its owner may put it there instead of into a hand or library") {
             val chief = commander()
             you.resolves(chief, paying = "{1}{G}")
-            opponent.casts(instant { val t = target(TargetFilter.Creature); effect = Effects.ReturnToHand(t) }, chief)
+            val bounce = instant { val t = target(TargetFilter.Creature); effect = Effects.ReturnToHand(t) }
+            opponent.casts(bounce, chief)
             resolve()
-            yes()
-            chief.zone shouldBe Zone.COMMAND
+            legal {
+                yes()
+                chief.zone shouldBe Zone.COMMAND
+            }
+            no()
+            you.resolves(chief, paying = "{1}{G}") // it costs no more from anywhere else
         }
     }
 

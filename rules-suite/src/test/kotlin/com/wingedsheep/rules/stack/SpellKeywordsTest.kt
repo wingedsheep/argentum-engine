@@ -27,6 +27,11 @@ class SpellKeywordsTest : RulesTest({
             you.resolves(instant(text = { keywords(Keyword.STORM) }) { effect = gainLife() })
             you.life shouldBe 23
         }
+        rule("707.10f", "copies a creature spell too, and those copies are tokens") {
+            you.resolves(spell(Effects.Composite(emptyList())))
+            you.resolves(creature(2, 2) { keywords(Keyword.STORM) })
+            you.creatures.map { it.isToken }.sorted() shouldBe listOf(false, true)
+        }
         rule("702.40a", "lets each copy choose a new target") {
             val first = opponent.controls(creature(1, 1))
             val second = opponent.controls(creature(1, 1))

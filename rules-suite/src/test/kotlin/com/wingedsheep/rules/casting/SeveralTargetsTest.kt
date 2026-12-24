@@ -88,6 +88,13 @@ class SeveralTargetsTest : RulesTest({
             val (a, b) = opponent.controls(typed("Elf")) to seats[2].controls(typed("Elf"))
             listOf(a, b) to listOf(a)
         }
+        rule("608.2b", "a player who no longer fits is spared") {
+            val doom = instant { val it = target(TargetPlayer(restriction = Conditions.candidateLifeAtMost(20))); effect = Effects.LoseLife(5, it) }
+            you.casts(doom, opponent)
+            opponent.does(gainLife())
+            resolve()
+            opponent.life shouldBe 21
+        }
         allows("any number of players", TargetPlayer(unlimited = true)) { listOf(you, opponent, seats[2]) to listOf(opponent, opponent) }
         allows("any number of opponents", TargetOpponent(unlimited = true)) { listOf(opponent, seats[2]) to listOf(you, opponent) }
         allows("up to two players", TargetPlayer(count = 2, optional = true)) { listOf(opponent) to listOf(you, opponent, seats[2]) }

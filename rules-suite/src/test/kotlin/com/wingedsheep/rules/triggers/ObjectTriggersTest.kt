@@ -176,6 +176,9 @@ class ObjectTriggersTest : RulesTest({
             val (ship, pilot) = you.controls(ship()) to you.controls(bear)
             you.takes { CrewVehicle(it, ship.id, listOf(pilot.id)) }
         }
+        itself("it becomes crewed, not another", Triggers.self.becomesCrewed(), text = { keywordAbility(KeywordAbility.crew(1)) }) { ship ->
+            for (vehicle in listOf(you.controls(ship()), ship)) you.takes { CrewVehicle(it, vehicle.id, listOf(you.controls(bear).id)) }
+        }
         fires("a Mount becomes saddled", Triggers.a().becomesSaddled(), theirs = 1) {
             val (mount, rider) = you.controls(mount()) to you.controls(bear)
             you.takes { SaddleMount(it, mount.id, listOf(rider.id)) }

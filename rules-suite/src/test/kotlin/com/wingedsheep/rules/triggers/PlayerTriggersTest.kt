@@ -118,6 +118,12 @@ class PlayerTriggersTest : RulesTest({
             if (decision is YesNoDecision) yes()
             if (decision is SelectCardsDecision) choose(fodder)
         }
+        for ((words, helped) in listOf("mana" to false, "a tapped artifact" to true)) fires("you waterbend, for $words", Triggers.you.bends(setOf(BendType.WATER))) {
+            val leaper = you.controls(creature(1, 1) { activatedAbility { cost = Costs.Mana("{1}"); hasWaterbend = true; effect = gainLife() } })
+            val rock = you.controls(artifact())
+            if (helped) you.activates(leaper) { copy(alternativePayment = AlternativePaymentChoice(tapForGenericPermanents = setOf(rock.id))) }
+            else you.activates(leaper, paying = "{1}")
+        }
         fires("you bend", Triggers.you.bends()) { you.does(you.controls(land())) { Effects.Earthbend(1, it) } }
         val (air, earth) = BendType.AIR to BendType.EARTH
         for ((bend, times) in listOf(air to 1, earth to 0)) fires("you ${bend.name.lowercase()}bend, having airbent", Triggers.you.bends(setOf(bend)), times) {

@@ -33,6 +33,12 @@ class ProtectionKeywordsTest : RulesTest({
             opponent.resolves(damageSpell(1, "{B}"), bear)
             bear.damage shouldBe 1
         }
+        rule("702.11d", "hexproof from everything but a color") {
+            val bear = you.controls(creature(2, 2) { keywordAbility(KeywordAbility.hexproofFromNon(Color.GREEN)) })
+            for (cost in listOf("{R}", "{0}")) illegal { opponent.casts(damageSpell(1, cost), bear) }
+            opponent.resolves(damageSpell(1, "{G}{W}"), bear)
+            bear.damage shouldBe 1
+        }
         fact("given to a creature, whole or from a quality") {
             val (safe, warded) = List(2) { you.controls(creature(2, 2)) }
             you.does(safe) { Effects.GrantHexproof(it) }

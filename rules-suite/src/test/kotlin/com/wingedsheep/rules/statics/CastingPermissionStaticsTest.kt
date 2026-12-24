@@ -115,6 +115,12 @@ class CastingPermissionStaticsTest : RulesTest({
             val fuel = you.hasInGraveyard(land())
             via(AlternativeCostType.ESCAPE, costs(exiling = listOf(fuel)))
         }
+        rule("702.138a", "escape, exiling other cards but not itself") {
+            you.controls(static(GraveyardCardsHaveEscape(instants, additionalCost = Costs.additional.ExileOtherCards(1))))
+            val spell = you.hasInGraveyard(instant("{1}") { effect = gainLife() })
+            illegal { you.casts(spell, paying = "{1}", with = via(AlternativeCostType.ESCAPE, costs(exiling = listOf(spell)))) }
+            driver.legalActions(you.id).none { (it.action as? CastSpell)?.cardId == spell.id && it.affordable } shouldBe true
+        }
         fact("mayhem") {
             you.controls(static(GraveyardCardsHaveCastKeyword(GraveyardCastKeyword.Mayhem, instants)))
             val spell = you.holds(instant("{1}") { effect = gainLife() })
@@ -174,8 +180,10 @@ class CastingPermissionStaticsTest : RulesTest({
             you.casts(bear, paying = "{W}", with = via(AlternativeCostType.GRANTED))
         }
         rule("702.119a", "emerge") {
-            you.controls(static(GrantEmergeToOwnSpells(creatures)))
+            opponent.controls(static(GrantEmergeToOwnSpells(creatures)))
             val fodder = you.controls(creature(1, 1, cost = "{1}"))
+            illegal { you.casts(bear, paying = "{1}", with = via(AlternativeCostType.EMERGE, costs(sacrificing = listOf(fodder)))) }
+            you.controls(static(GrantEmergeToOwnSpells(creatures)))
             you.casts(bear, paying = "{1}", with = via(AlternativeCostType.EMERGE, costs(sacrificing = listOf(fodder))))
         }
         rule("702.188a", "web-slinging") {
@@ -262,6 +270,8 @@ class CastingPermissionStaticsTest : RulesTest({
 
     section("At another time") {
         rule("702.8a", "as though they had flash") {
+            you.controls(static(GrantFlashToSpellType(creatures, controllerOnly = true)))
+            illegal { opponent.casts(bear, paying = "{2}") }
             opponent.controls(static(GrantFlashToSpellType(creatures, controllerOnly = true)))
             opponent.casts(bear, paying = "{2}")
             you.controls(static(GrantFlashToSpellType(creatures)))

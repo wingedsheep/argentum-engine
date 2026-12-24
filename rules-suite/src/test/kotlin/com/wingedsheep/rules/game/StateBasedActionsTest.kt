@@ -34,7 +34,7 @@ class StateBasedActionsTest : RulesTest({
             opponent.library shouldBe emptyList()
             opponent.hasLost shouldBe false
             opponent.resolves(instant { effect = Effects.DrawCards(1) })
-            opponent.hasLost shouldBe true
+            state.winnerId shouldBe you.id
         }
         rule("704.5c", "with ten poison counters") {
             you.does(opponent) { Effects.AddCounters(CounterType.POISON, 9, it) }
@@ -98,6 +98,17 @@ class StateBasedActionsTest : RulesTest({
             val new = you.resolves(urza)
             choose(new)
             listOf(theirs, old, new).map { it.onBattlefield } shouldBe listOf(true, false, true)
+        }
+        rule("101.4", "the active player chooses first which to keep") {
+            val king = creature(2, 2, type = "Legendary Creature — Human", name = "King")
+            seats.forEach { it.controls(king) }
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            you.does(Effects.Composite(seats.map { Effects.CreateTokenCopyOfTarget(EffectTarget.SpecificEntity(it.creatures.single().id), controller = EffectTarget.SpecificEntity(it.id)) }))
+            for (seat in listOf(opponent, you)) {
+                decision!!.playerId shouldBe seat.id
+                choose(seat.creatures.first { !it.isToken })
+            }
+            seats.map { it.creatures.size } shouldBe listOf(1, 1)
         }
         rule("704.5m", "an Aura attached to nothing, or to something it can't enchant") {
             val bear = you.controls(creature(2, 2))

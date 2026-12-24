@@ -104,6 +104,15 @@ class ProtectionScopeTest : RulesTest({
         }
     }
 
+    section("The X of a spell") {
+        rule("202.3e", "counts towards the mana value protection asks for") {
+            val spirit = opponent.controls(creature(2, 9) { keywordAbility(KeywordAbility.Protection(ProtectionScope.ManaValueParity(Parity.EVEN))) })
+            val blaze = instant("{X}") { val any = target(Targets.Any); effect = Effects.DealDamage(DynamicAmounts.xValue(), any) }
+            illegal { you.casts(blaze, spirit, x = 2) }
+            you.resolves(blaze, spirit, x = 3)
+            spirit.damage shouldBe 3
+        }
+    }
     section("Hexproof from") {
         rule("702.11d", "monocolored sources") {
             val sphinx = opponent.controls(creature(1, 1) { keywordAbility(KeywordAbility.Hexproof(ProtectionScope.Monocolored)) })

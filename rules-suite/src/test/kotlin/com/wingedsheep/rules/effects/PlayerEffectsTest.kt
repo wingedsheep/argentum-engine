@@ -163,6 +163,11 @@ class PlayerEffectsTest : RulesTest({
             you.does(Effects.ReplaceNextDraw(gainLife(2)))
             you.does(Effects.DrawCards(2))
             listOf(you.hand.size, you.life) shouldBe listOf(1, 22)
+            you.does(opponent) { Effects.ReplaceNextDraw(gainLife(2), player = it) }
+            you.does(Effects.DrawCards(1))
+            you.life shouldBe 22
+            opponent.does(Effects.DrawCards(1))
+            (you.life to opponent.hand.size) shouldBe (24 to 0)
         }
         rule("402.2", "a maximum hand size can shrink or go away") {
             repeat(9) { you.holds(land()) }

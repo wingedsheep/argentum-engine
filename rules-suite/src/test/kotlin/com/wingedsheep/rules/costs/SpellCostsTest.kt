@@ -36,6 +36,25 @@ class SpellCostsTest : RulesTest({
         rule("601.2h", "a spell can't be cast without its additional cost") {
             illegal { you.casts(costing(Costs.additional.DiscardCards())) }
         }
+        fact("as many as it says, not of what doesn't fit, and none at all unless each can be paid") {
+            fun rejects(cost: AdditionalCost, vararg payments: AdditionalCostPayment, x: Int? = null) = payments.forEach {
+                illegal { you.casts(costing(cost), x = x, with = { copy(additionalCostPayment = it) }) }
+            }
+            val feast = costing(Costs.additional.SacrificePermanents(creatures, minCount = 1))
+            you.canCast(you.holds(feast)) shouldBe false
+            val (one, two) = List(2) { you.controls(creature(1, 1)) }
+            val cards = List(2) { you.holds(land()) }
+            rejects(Costs.additional.DiscardCards(), costs(discarding = cards))
+            rejects(Costs.additional.SacrificePermanents(creatures, minCount = 1), costs())
+            rejects(Costs.additional.SacrificeX(creatures), costs(choosing = listOf(one)), costs(), x = 2)
+            you.resolves(costing(Costs.additional.TapPermanentsVariable()), with = { copy(additionalCostPayment = costs(choosing = listOf(one))) })
+            one.isTapped shouldBe true
+            rejects(Costs.additional.TapPermanentsVariable(), costs(choosing = listOf(one)))
+            val both = instant(text = { additionalCost(Costs.additional.DiscardCards()); additionalCost(Costs.additional.SacrificePermanent(creatures)) }) { effect = gainLife() }
+            for (half in listOf(costs(discarding = cards.take(1)), costs(sacrificing = listOf(two)))) illegal { you.casts(both, with = { copy(additionalCostPayment = half) }) }
+            you.resolves(both, with = { copy(additionalCostPayment = costs(discarding = cards.take(1), sacrificing = listOf(two))) })
+            cards[0].inGraveyard && two.inGraveyard shouldBe true
+        }
         fact("discarding cards, or the whole hand") {
             val cards = List(3) { you.holds(land()) }
             cast(Costs.additional.DiscardCards(), costs(discarding = cards.take(1)))

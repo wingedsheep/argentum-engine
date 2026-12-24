@@ -140,6 +140,20 @@ class TurnHistoryTest : RulesTest({
             you.does(Patterns.Library.mill(2))
         }
         tallies("every card put into a graveyard, spells too", TurnTracker.CARDS_PUT_INTO_GRAVEYARD to 1) { you.does(Effects.Nothing) }
+        tallies("a countered spell and what countered it, but no token", TurnTracker.CARDS_PUT_INTO_GRAVEYARD to 2, TurnTracker.DESCENDED to 0) {
+            you.casts(counterSpell, you.casts(spell(gainLife())))
+            resolve()
+            opponent.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf"), controller = EffectTarget.PlayerRef(Player.EachOpponent)))
+            you.tokens.size shouldBe 1
+            opponent.does(you.tokens.single()) { Effects.Destroy(it) }
+        }
+        fact("a Food you sacrificed, for a cost or not") {
+            val food = you.controls(permanent("Artifact — Food"))
+            holds(Conditions.SacrificedFoodThisTurn) shouldBe false
+            you.does(Effects.Pipeline { sacrifice(gather(Filter.Any.withSubtype("Food"))) })
+            food.inGraveyard shouldBe true
+            holds(Conditions.SacrificedFoodThisTurn) shouldBe true
+        }
         tallies("leaving a graveyard, for exile", TurnTracker.CARDS_LEFT_GRAVEYARD to 1, TurnTracker.CARDS_PUT_INTO_EXILE to 1) {
             you.does(you.hasInGraveyard(bear)) { Effects.Exile(it) }
         }

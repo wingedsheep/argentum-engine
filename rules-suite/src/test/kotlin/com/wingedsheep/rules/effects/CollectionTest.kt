@@ -32,6 +32,27 @@ class CollectionTest : RulesTest({
         }
     }
 
+    section("One for each") {
+        fact("creature it holds true for") {
+            val (small, large) = you.controls(creature(2, 2)) to opponent.controls(creature(3, 3))
+            you.does(Effects.Pipeline {
+                val (noted) = forEachInGroupCollecting(Group(Filter.Creature)) {
+                    listOf(storeEntity(onlyIf = Conditions.CompareAmounts(DynamicAmounts.powerOf(EffectTarget.IterationEntity), ComparisonOperator.LTE, 2)))
+                }
+                destroy(noted)
+            })
+            (small.onBattlefield to large.onBattlefield) shouldBe (false to true)
+        }
+        rule("400.3", "library its cards belong to, which is then shuffled") {
+            val stolen = opponent.controls(creature(2, 2))
+            you.does(stolen) { Effects.GainControl(it) }
+            stolen.controller shouldBe you
+            val order = opponent.library
+            you.does(Effects.Pipeline { move(gather(Filter.Creature), CardDestination.ToZone(Zone.LIBRARY, Player.You, ZonePlacement.Shuffled)) })
+            (stolen in opponent.library) shouldBe true
+            (opponent.library - stolen) shouldNotBe order
+        }
+    }
     section("What was used to pay") {
         fact("the creatures tapped") {
             val pair = List(2) { you.controls(creature(1, 1)) }

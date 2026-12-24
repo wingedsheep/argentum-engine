@@ -159,6 +159,7 @@ class HistoryAmountTest : RulesTest({
                 }
             }
             val (one, other) = you.controls(effigy) to opponent.controls(effigy)
+            you.resolves(damageSpell(1), one)
             attack(one)
             block(other to one)
             advanceTo(Step.POSTCOMBAT_MAIN)

@@ -44,6 +44,16 @@ class ActivationStaticsTest : RulesTest({
             you.activates(mine, paying = "{2}")
             opponent.activates(theirs, paying = "{3}")
         }
+        fact("activated abilities that cost no mana cost some, and aren't offered to a player without it") {
+            val healer = opponent.controls(creature(1, 1) { activatedAbility { cost = Costs.Tap; effect = gainLife() } })
+            givePriorityTo(opponent)
+            fun offered() = opponent.legalActions.any { it is ActivateAbility }
+            offered() shouldBe true
+            you.controls(static(IncreaseActivatedAbilityCost(Group(creatures), Amount.Fixed(1), reach = ActivatedAbilityReach.ACTIVATED_BY_OPPONENTS)))
+            offered() shouldBe false
+            illegal { opponent.activates(healer) }
+            opponent.activates(healer, paying = "{1}")
+        }
         rule("606.4", "loyalty abilities cost an additional +1") {
             val walker = you.controls(planeswalker(3) { loyaltyAbility(-2) { effect = gainLife() } })
             you.controls(static(LoyaltyAbilitiesCostAdditional(1)))
@@ -127,6 +137,19 @@ class ActivationStaticsTest : RulesTest({
             val wall = you.controls(creature(0, 3) { staticAbility { ability = CrewSaddleContribution(CrewSaddleCharacteristic.TOUGHNESS) } })
             you.takes { CrewVehicle(it, ship.id, listOf(pilot.id)) }
             you.takes { CrewVehicle(it, ship.id, listOf(wall.id)) }
+        }
+        fact("a creature that can't crew may still saddle") {
+            val (ship, horse) = you.controls(vehicle(2)) to you.controls(creature(1, 3) { keywordAbility(KeywordAbility.saddle(2)) })
+            val wreck = you.controls(creature(2, 2) { staticAbility { ability = GrantKeyword(AbilityFlag.CANT_CREW.name, Group.source()) } })
+            driver.legalActions(you.id).single { it.action is CrewVehicle }.affordable shouldBe false
+            illegal { you.takes { CrewVehicle(it, ship.id, listOf(wreck.id)) } }
+            you.takes { SaddleMount(it, horse.id, listOf(wreck.id)) }
+        }
+        rule("702.171a", "crewed, but not saddled, by a creature worth more for crewing only") {
+            val (ship, horse) = you.controls(vehicle(3)) to you.controls(creature(3, 3) { keywordAbility(KeywordAbility.saddle(3)) })
+            val pilot = you.controls(creature(1, 1) { staticAbility { ability = CrewSaddleContribution(modifier = 2, costs = setOf(CrewSaddleCost.CREW)) } })
+            illegal { you.takes { SaddleMount(it, horse.id, listOf(pilot.id)) } }
+            you.takes { CrewVehicle(it, ship.id, listOf(pilot.id)) }
         }
         fact("crewed with a counter from something else") {
             val heart = you.controls(vehicle(3) { staticAbility { ability = AlternativeCrewCost(CounterType.LOYALTY, Filter.Planeswalker) } })

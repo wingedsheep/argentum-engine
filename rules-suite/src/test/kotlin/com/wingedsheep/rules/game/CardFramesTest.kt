@@ -1,25 +1,26 @@
 package com.wingedsheep.rules.game
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.state.components.identity.RoomFaceId
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
-import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
-import com.wingedsheep.sdk.dsl.Targets
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
-import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
-import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 
 /** Permanents that change as the game goes on: Sagas, Classes, Cases, Sieges and planeswalkers. */
 class CardFramesTest : RulesTest({
@@ -86,6 +87,21 @@ class CardFramesTest : RulesTest({
         }
     }
 
+    section("Room") {
+        rule("709.5", "has only the abilities of the doors that are unlocked, replacement effects too") {
+            val room = you.casts(card("Hall // Pit") {
+                layout = CardLayout.SPLIT
+                face("Hall") { manaCost = "{1}"; typeLine = "Enchantment — Room" }
+                face("Pit") { manaCost = "{1}"; typeLine = "Enchantment — Room"; replacementEffect(ModifyLifeGain(multiplier = 1, modifier = 2)) }
+            }, paying = "{1}") { copy(faceIndex = 0) }
+            resolve()
+            you.does(gainLife())
+            you.life shouldBe 21
+            you.takes(paying = "{1}") { UnlockRoomDoor(it, room.id, RoomFaceId("Pit"), PaymentStrategy.FromPool) }
+            you.does(gainLife())
+            you.life shouldBe 24
+        }
+    }
     section("Siege") {
         rule("310.12b", "is attacked by its controller, and cast transformed when its last defense counter goes") {
             val siege = you.casts(CardDefinition.doubleFacedPermanent(

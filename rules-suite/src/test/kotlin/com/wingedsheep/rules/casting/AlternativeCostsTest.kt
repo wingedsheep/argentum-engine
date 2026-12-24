@@ -226,15 +226,20 @@ class AlternativeCostsTest : RulesTest({
 
     keyword(Keyword.AWAKEN) {
         rule("702.113a", "also puts N counters on a land you control, which becomes a 0/0 creature with haste") {
+            val spell = you.holds(sorcery("{1}", text = { keywordAbility(KeywordAbility.awaken(3, "{4}")) }) { effect = gainLife() })
+            you.addMana("{4}")
+            fun offered() = you.legalActions.any { it is CastSpell && it.alternativeCostType == AWAKEN }
+            offered() shouldBe false
             val plains = you.controls(land())
-            you.resolves(
-                sorcery("{1}", text = { keywordAbility(KeywordAbility.awaken(3, "{4}")) }) { effect = gainLife() },
-                plains, paying = "{4}", with = via(AWAKEN),
-            )
+            offered() shouldBe true
+            advanceToNextTurn()
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            illegal { you.casts(spell, plains, paying = "{1}", with = via(AWAKEN)) }
+            you.resolves(spell, plains, paying = "{4}", with = via(AWAKEN))
             you.life shouldBe 21
             plains.stats shouldBe (3 to 3)
             plains has Keyword.HASTE shouldBe true
-            plains.types.contains("LAND") shouldBe true
+            (plains.types.contains("LAND") to plains.subtypes.contains("Elemental")) shouldBe (true to true)
         }
     }
 

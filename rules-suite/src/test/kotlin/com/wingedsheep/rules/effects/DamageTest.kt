@@ -97,6 +97,14 @@ class DamageTest : RulesTest({
             you.does(Effects.Pipeline { run(Effects.FightPairs(gather(Filter.Creature.youControl()), gather(Filter.Creature.opponentControls()))) })
             (mine + theirs).map { it.damage } shouldBe listOf(1, 1, 1, 1)
         }
+        fact("as though with wither, to creatures but not to players") {
+            you.controls(static(DamageAsThoughSourceHad(Keyword.WITHER)))
+            val bear = opponent.controls(creature(4, 4))
+            you.resolves(damageSpell(2), bear)
+            you.resolves(damageSpell(2), opponent)
+            (bear.stats to bear.damage) shouldBe ((2 to 2) to 0)
+            opponent.life shouldBe 18
+        }
         fact("as though with infect, but only to you") {
             opponent.controls(static(DamageAsThoughSourceHad(Keyword.INFECT, AsThoughDamageRecipients.YOU)))
             val bear = you.controls(creature(3, 3))

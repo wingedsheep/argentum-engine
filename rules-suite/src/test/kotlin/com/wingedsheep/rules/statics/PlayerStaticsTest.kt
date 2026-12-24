@@ -42,6 +42,13 @@ class PlayerStaticsTest : RulesTest({
             opponent.does(Effects.WinGame())
             state.gameOver shouldBe false
         }
+        fact("a life total that can't go down can still be set higher") {
+            you.controls(static(PlayersCantLoseLife()))
+            you.does(Effects.SetLifeTotal(10))
+            you.life shouldBe 20
+            you.does(Effects.SetLifeTotal(30))
+            you.life shouldBe 30
+        }
         rule("104.3b", "having no life doesn't lose, but poison still does") {
             you.controls(static(GrantCantLoseGameFromLife))
             you.does(Effects.SetLifeTotal(0))
@@ -124,6 +131,14 @@ class PlayerStaticsTest : RulesTest({
                 face("Cellar") { manaCost = "{3}"; typeLine = "Enchantment — Room" }
             }, paying = "{1}") { copy(faceIndex = 0) }
             you.takes("{2}") { UnlockRoomDoor(it, room.id, RoomFaceId("Cellar"), PaymentStrategy.FromPool) }
+        }
+        fact("opponents can cast spells only when they could cast a sorcery") {
+            you.controls(static(PlayersCantCastSpells(Player.EachOpponent, condition = Conditions.Not(Conditions.CouldCastSorcery), conditionFromCaster = true)))
+            illegal { opponent.casts(spell(gainLife())) }
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            opponent.casts(spell(gainLife()))
+            illegal { opponent.casts(spell(gainLife())) }
+            you.casts(spell(gainLife()))
         }
         fact("opponents can cast spells from their hands only") {
             you.controls(static(PlayersCantCastSpells(Player.EachOpponent, fromZones = PlayersCantCastSpells.OUTSIDE_HAND)))

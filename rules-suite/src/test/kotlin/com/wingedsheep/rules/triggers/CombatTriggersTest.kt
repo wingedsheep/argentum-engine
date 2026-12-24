@@ -184,6 +184,10 @@ class CombatTriggersTest : RulesTest({
         fires("creatures fight", Triggers.a(mine).fights(), theirs = 1) {
             you.does(you.controls(bear()), opponent.controls(creature(1, 1))) { a, b -> Effects.Fight(a, b) }
         }
+        itself("it fights, not others", Triggers.self.fights()) {
+            you.does(you.controls(bear()), opponent.controls(creature(1, 1))) { a, b -> Effects.Fight(a, b) }
+            you.does(it, opponent.controls(creature(1, 1))) { a, b -> Effects.Fight(a, b) }
+        }
         itself("it becomes monstrous", Triggers.self.becomesMonstrous()) { you.does(it) { Effects.BecomeMonstrous(it) } }
         itself("it becomes renowned", Triggers.self.becomesRenowned()) { you.does(it) { Effects.BecomeRenowned(it) } }
     }

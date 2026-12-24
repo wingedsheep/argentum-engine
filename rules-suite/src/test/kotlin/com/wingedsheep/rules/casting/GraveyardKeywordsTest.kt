@@ -83,6 +83,17 @@ class GraveyardKeywordsTest : RulesTest({
             resolve()
             spirit.stats shouldBe (3 to 2)
         }
+        rule("702.146a", "as an Aura spell, which then needs something to enchant") {
+            val lantern = you.hasInGraveyard(CardDefinition.doubleFacedPermanent(
+                creature(1, 1, cost = "{5}") { disturb("{1}") },
+                aura(cost = "") { staticAbility { ability = ModifyStats(1, 1) } },
+            ))
+            illegal { you.casts(lantern, paying = "{1}", with = via(DISTURB)) }
+            val bear = you.controls(creature(2, 2))
+            you.casts(lantern, bear, paying = "{1}", with = via(DISTURB))
+            resolve()
+            bear.stats shouldBe (3 to 3)
+        }
     }
 
     keyword(Keyword.BEAM_ME_UP) {

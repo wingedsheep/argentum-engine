@@ -57,6 +57,37 @@ class CostDetailsTest : RulesTest({
             val (a, b, c) = listOf("Clue", "Clue", "Food").map { you.controls(permanent("Artifact", name = it)) }
             costs(exiling = listOf(a, c)) to costs(exiling = listOf(a, b))
         }
+        rule("118.3", "a Swamp and a Forest sacrificed take two lands, wherever the ability is") {
+            fun ability(from: Zone): CardBuilder.() -> Unit = {
+                activatedAbility {
+                    cost = Costs.Composite(Costs.Sacrifice(Filter.Land.withSubtype("Swamp")), Costs.Sacrifice(Filter.Land.withSubtype("Forest")))
+                    activateFromZone = from
+                    effect = gainLife()
+                }
+            }
+            val sources = listOf(you.controls(artifact(text = ability(Zone.BATTLEFIELD))), you.hasInGraveyard(artifact(text = ability(Zone.GRAVEYARD))))
+            val both = you.controls(land("Land — Swamp Forest"))
+            sources.forEach { illegal { you.activates(it) } }
+            val swamps = List(2) { you.controls(land("Land — Swamp")) }
+            sources.forEach {
+                illegal { you.activates(it) { copy(costPayment = costs(sacrificing = swamps)) } }
+                legal { you.activates(it) { copy(costPayment = costs(sacrificing = listOf(swamps[0], both))) } }
+            }
+        }
+        fact("three lands sacrificed, never letting go of the only Forest too soon") {
+            val source = you.controls(engine(Costs.Composite(Costs.SacrificeMultiple(2, Filter.Land), Costs.Sacrifice(Filter.Land.withSubtype("Forest")))))
+            val forest = you.controls(land("Land — Forest"))
+            val swamps = List(3) { you.controls(land("Land — Swamp")) }
+            you.activates(source)
+            while (decision != null) {
+                val options = pending<SelectCardsDecision>().options
+                if (forest.id in options) options shouldBe listOf(forest.id)
+                choose(obj(options.first()))
+            }
+            resolve()
+            (you.life to swamps.count { it.onBattlefield }) shouldBe (21 to 1)
+            forest.inGraveyard shouldBe true
+        }
         paid("two cards exiled from one graveyard, whoever's", Costs.ExileFromSingleGraveyard(2)) {
             val (a, b) = List(2) { opponent.hasInGraveyard(land()) }
             costs(exiling = listOf(a, b)) to costs(exiling = listOf(a, you.hasInGraveyard(land())))
@@ -84,6 +115,20 @@ class CostDetailsTest : RulesTest({
             val rocks = List(2) { you.controls(artifact()) }
             you.activates(source) { copy(costPayment = costs(choosing = rocks)) }
             rocks.map { it.zone } shouldBe List(2) { Zone.EXILE }
+        }
+        rule("608.2h", "a creature exiled is remembered as it was, and leaves its counters and Auras behind") {
+            val gauge = you.controls(enchantment {
+                activatedAbility {
+                    cost = Costs.ExilePermanentsFixed(1, Filter.Creature.youControl())
+                    effect = Effects.GainLife(DynamicAmounts.propertyOf(EffectTarget.ExiledAsCost(), EntityNumericProperty.Power))
+                }
+            })
+            val victim = you.controls(bear).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+            val aura = you.resolves(aura { staticAbility { ability = ModifyStats(1, 1) } }, victim)
+            you.activates(gauge) { copy(costPayment = costs(exiling = listOf(victim))) }
+            resolve()
+            you.life shouldBe 24
+            Triple(victim.zone, victim.counters(), aura.zone) shouldBe Triple(Zone.EXILE, 0, Zone.GRAVEYARD)
         }
         fact("a counter from another creature") {
             val source = you.controls(engine(Costs.RemoveCounters(1, CounterType.PLUS_ONE_PLUS_ONE, Filter.Creature)))

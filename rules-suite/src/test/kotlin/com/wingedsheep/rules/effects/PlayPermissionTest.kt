@@ -284,6 +284,13 @@ class PlayPermissionTest : RulesTest({
             resolve()
             illegal { you.plays(soil) }
         }
+        fact("only one of them, a land or a spell") {
+            val (soil, rock) = you.hasInGraveyard(land()) to you.hasInGraveyard(artifact())
+            exiling(soil, rock) { run(Effects.GrantMayPlayFromExile(it, maxPlays = 1)) }
+            legal { you.casts(rock) }
+            you.plays(soil)
+            illegal { you.casts(rock) }
+        }
         fact("one of each card type") {
             val (one, two) = List(2) { you.hasInGraveyard(artifact()) }
             val aura = you.hasInGraveyard(enchantment())

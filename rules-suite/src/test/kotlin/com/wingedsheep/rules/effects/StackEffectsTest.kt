@@ -74,6 +74,14 @@ class StackEffectsTest : RulesTest({
             you.does(Effects.CounterAllStackObjects())
             opponent.life shouldBe 20
         }
+        fact("every spell of a kind, your own too") {
+            val red = instant("{R}") { effect = gainLife() }
+            you.casts(red)
+            opponent.casts(red)
+            opponent.casts(instant("{G}") { effect = gainLife(5) })
+            you.does(Effects.CounterAllStackObjects(abilities = false, filter = TargetFilter.SpellOnStack.withColor(Color.RED)))
+            (you.life to opponent.life) shouldBe (20 to 25)
+        }
         fact("exiled instead of countered, even if it can't be countered") {
             val spell = opponent.casts(spell(gainLife()))
             you.casts(counterSpell, spell)

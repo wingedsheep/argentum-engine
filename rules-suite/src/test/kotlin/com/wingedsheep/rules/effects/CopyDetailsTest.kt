@@ -96,6 +96,15 @@ class CopyDetailsTest : RulesTest({
             you.does(model) { Effects.CreateTokenCopyOfTarget(it, tapped = true, attacking = true) }
             you.tokens.single().let { it.isTapped && it in matching(Filter.Creature.attacking()) } shouldBe true
         }
+        fact("for good, for a turn, or until the next end step") {
+            val model = opponent.controls(creature(5, 5))
+            val copies = listOf(Duration.Permanent, Duration.EndOfTurn, Duration.UntilNextEndStep).map { duration ->
+                you.controls(creature(1, 1)).also { copy -> you.does(copy, model) { a, b -> Effects.EachPermanentBecomesCopyOfTarget(b, affected = a, duration = duration) } }
+            }
+            copies.map { it.power } shouldBe listOf(5, 5, 5)
+            advanceToNextTurn()
+            copies.map { it.power } shouldBe listOf(5, 1, 1)
+        }
         rule("400.7", "a permanent that became a copy is itself again once it leaves") {
             val (clone, model) = you.controls(creature(1, 1)) to opponent.controls(creature(5, 5))
             val name = clone.name

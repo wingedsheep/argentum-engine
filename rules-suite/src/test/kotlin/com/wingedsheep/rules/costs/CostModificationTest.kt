@@ -4,22 +4,23 @@ import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
-import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.CostReductionSource as Per
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
-import com.wingedsheep.sdk.dsl.Targets
+import com.wingedsheep.sdk.scripting.values.EntityNumericProperty as Its
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
-import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
-import com.wingedsheep.sdk.scripting.CostReductionSource as Per
-import com.wingedsheep.sdk.scripting.values.EntityNumericProperty as Its
 
 /** What makes a spell cost more or less, and by exactly how much. */
 class CostModificationTest : RulesTest({
@@ -64,6 +65,21 @@ class CostModificationTest : RulesTest({
         }
         lessFor("the greatest power", Per.GreatestPropertyAmongPermanentsYouControl(Its.Power, creatures), 4) {
             you.controls(creature(4, 4)); you.controls(creature(2, 2)); opponent.controls(creature(7, 7))
+        }
+        fact("power of its source, raised or lowered") {
+            you.controls(creature(2, 9) { staticAbility { ability = ModifySpellCost(SpellCostTarget.YouCast(Filter.Any), CostModification.ReduceGenericBy(Per.Dynamic(DynamicAmounts.sourcePower()))) } })
+            val rock = artifact("{5}")
+            you.casts(rock, paying = "{3}")
+            resolve()
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            opponent.casts(rock, paying = "{5}")
+            resolve()
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            you.controls(static(ModifyStats(1, 1, Group(creatures))))
+            you.casts(rock, paying = "{2}")
+            resolve()
+            you.controls(static(ModifyStats(-5, 0, Group(creatures))))
+            you.casts(rock, paying = "{5}")
         }
         lessFor("the total mana value", Per.TotalPropertyAmongPermanentsYouControl(Its.ManaValue, creatures), 5) {
             you.controls(creature(1, 1, cost = "{3}")); you.controls(creature(1, 1, cost = "{G}{G}"))
@@ -188,7 +204,7 @@ class CostModificationTest : RulesTest({
         }
         fact("2 life more, for an opponent's spell that targets your creature") {
             you.controls(static(ModifySpellCost(
-                SpellCostTarget.OpponentsCastTargeting(GroupFilter(creatures.youControl())), CostModification.IncreaseLife(2))))
+                SpellCostTarget.OpponentsCastTargeting(Group(creatures.youControl())), CostModification.IncreaseLife(2))))
             val bear = you.controls(creature(1, 1))
             opponent.casts(destroySpell, bear)
             opponent.life shouldBe 18
@@ -233,7 +249,7 @@ class CostModificationTest : RulesTest({
             you.casts(you.graveyard.single(), paying = "{4}", with = via(AlternativeCostType.FLASHBACK))
         }
         fact("those targeting your permanents") {
-            you.controls(static(ModifySpellCost(SpellCostTarget.OpponentsCastTargeting(GroupFilter(creatures.youControl())), tax)))
+            you.controls(static(ModifySpellCost(SpellCostTarget.OpponentsCastTargeting(Group(creatures.youControl())), tax)))
             opponent.resolves(destroySpell, you.controls(creature(1, 1)), paying = "{1}")
             opponent.resolves(destroySpell, opponent.controls(creature(1, 1)), paying = "{0}")
         }

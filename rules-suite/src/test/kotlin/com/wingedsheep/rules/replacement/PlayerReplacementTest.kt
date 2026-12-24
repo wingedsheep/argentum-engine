@@ -68,6 +68,16 @@ class PlayerReplacementTest : RulesTest({
         twoTokens("one more", ModifyTokenCount(1), count = 3)
         twoTokens("twice as many", MultiplyTokenCreation(), count = 4)
         twoTokens("a different one besides", CreateAdditionalToken("Food"), count = 3)
+        fact("twice as many copies, but only yours") {
+            val copy: (EffectTarget) -> Effect = { Effects.CreateTokenCopyOfTarget(it) }
+            val rock = you.controls(artifact())
+            opponent.controls(replacing(MultiplyTokenCreation()))
+            you.does(rock, copy)
+            you.tokens.size shouldBe 1
+            you.controls(replacing(MultiplyTokenCreation()))
+            you.does(rock, copy)
+            you.tokens.size shouldBe 3
+        }
         fact("other ones instead") {
             you.controls(replacing(ReplaceTokenCreationWithToken(listOf(Effects.CreateToken(5, 5, creatureTypes = setOf("Dragon"))))))
             you.does(twoTokens)

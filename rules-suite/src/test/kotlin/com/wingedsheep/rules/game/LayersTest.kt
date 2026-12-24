@@ -69,6 +69,17 @@ class LayersTest : RulesTest({
         }
     }
 
+    section("Abilities") {
+        rule("613.7a", "of a gain and a loss, the later wins") {
+            val bear = you.controls(creature(2, 2))
+            val (flying, nothing) = static(GrantKeyword(Keyword.FLYING, Group(Filter.Creature))) to static(LoseAllAbilities(Group(Filter.Creature)))
+            you.controls(flying)
+            you.controls(nothing)
+            (bear has Keyword.FLYING) shouldBe false
+            you.controls(flying)
+            (bear has Keyword.FLYING) shouldBe true
+        }
+    }
     section("Dependency") {
         rule("613.8b", "within one layer too, before timestamps are asked") {
             val swamp = you.controls(land("Basic Land — Swamp", name = "Swamp"))

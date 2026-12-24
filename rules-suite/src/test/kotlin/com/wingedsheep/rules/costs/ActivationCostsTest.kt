@@ -71,6 +71,7 @@ class ActivationCostsTest : RulesTest({
             val recycled = you.hasInGraveyard(artifact { gainsLifeFor(Costs.PutSelfOnBottomOfLibrary, from = Zone.GRAVEYARD) })
             you.activates(recycled)
             you.library.last() shouldBe recycled
+            illegal { you.activates(recycled) }
             gained(3)
         }
         fact("discarding or revealing it from hand") {
@@ -90,10 +91,11 @@ class ActivationCostsTest : RulesTest({
             val drained = you.controls(engine(Costs.RemoveAllCountersFromSelf(CounterType.CHARGE))).withCounters(CounterType.CHARGE, 3)
             you.activates(drained)
             drained.counters(CounterType.CHARGE) shouldBe 0
+            you.activates(drained) // of none at all, all can be removed
             val tome = you.controls(engine(Costs.PutCounterOnSelf(CounterType.CHARGE)))
             you.activates(tome)
             tome.counters(CounterType.CHARGE) shouldBe 1
-            gained(3)
+            gained(4)
         }
         fact("its own mana value") {
             val rock = you.controls(artifact("{3}") { gainsLifeFor(AbilityCost.OwnManaValue) })
