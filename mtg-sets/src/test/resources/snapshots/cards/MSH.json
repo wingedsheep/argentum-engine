@@ -21573,7 +21573,7 @@
             {
                 "chapter": 1,
                 "effect": {
-                    "type": "GrantFreeCastThisTurn",
+                    "type": "GrantAlternativeCastThisTurn",
                     "spellFilter": {
                         "cardPredicates": [
                             {

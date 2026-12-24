@@ -1,9 +1,9 @@
 package com.wingedsheep.engine.scenarios
 
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.engine.support.pendingExtraTurns
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 
@@ -17,7 +17,7 @@ class TemporalManipulationScenarioTest : ScenarioTestBase() {
 
     init {
         context("Temporal Manipulation — take an extra turn") {
-            test("caster's opponent skips their next turn") {
+            test("the caster takes an extra turn") {
                 val game = scenario()
                     .withPlayers("Player1", "Player2")
                     .withCardInHand(1, "Temporal Manipulation")
@@ -32,8 +32,8 @@ class TemporalManipulationScenarioTest : ScenarioTestBase() {
                 }
                 game.resolveStack()
 
-                game.state.getEntity(game.player2Id)?.has<SkipNextTurnComponent>() shouldBe true
-                game.state.getEntity(game.player1Id)?.has<SkipNextTurnComponent>() shouldBe false
+                game.state.pendingExtraTurns(game.player1Id) shouldBe 1
+                game.state.pendingExtraTurns(game.player2Id) shouldBe 0
             }
         }
     }

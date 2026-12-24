@@ -3296,14 +3296,16 @@ class PredicateEvaluator(
      * Evaluate a GameObjectFilter against a CastSpellRecord (a snapshot of a spell's
      * characteristics at cast time). Used for "did you cast a historic spell this turn?" etc.
      *
-     * Only card predicates are evaluated — state and controller predicates are skipped
-     * since they're not meaningful for historical cast records.
+     * Of the state predicates, face down / face up and "was cast (from a zone)" are read off the
+     * record; the rest describe a permanent, which the record isn't, and are ignored. Of the
+     * controller predicates only "you own" is read: whose spells are looked at is the caller's.
      *
      * A spell cast face down is matched as what it was: a nameless, colorless 2/2 creature spell
      * with mana value 0 (CR 708.2, 708.4). The record keeps the real card's characteristics.
      *
-     * [state] is only needed by the source-relative chosen-color predicate ("a spell of the chosen
-     * color", read off [PredicateContext.sourceId]'s recorded choice); without it that reads false.
+     * [state] is needed by the source-relative chosen-color predicate ("a spell of the chosen
+     * color", read off [PredicateContext.sourceId]'s recorded choice) and by "you own"; without it
+     * both read false.
      */
     fun matchesFilter(
         record: CastSpellRecord,

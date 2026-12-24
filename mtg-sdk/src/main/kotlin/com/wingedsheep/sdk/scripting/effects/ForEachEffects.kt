@@ -161,18 +161,20 @@ sealed interface IterationSpace {
      */
     @SerialName("IterationSpace.CounterKindsAmong")
     @Serializable
-    data class CounterKindsAmong(
-        val filter: GroupFilter? = null,
-        /** With a card pool, visit distinct keyword-counter kinds printed on its cards in list order. */
-        val keywordCards: String? = null,
-        val keywords: List<com.wingedsheep.sdk.core.Keyword> = emptyList(),
-    ) : IterationSpace {
-        init {
-            require((filter != null) != (keywordCards != null) && (keywordCards != null) == keywords.isNotEmpty()) {
-                "Provide a group to inspect for counters or a card collection and an ordered list of keywords"
-            }
-        }
-    }
+    data class CounterKindsAmong(val filter: GroupFilter) : IterationSpace
+
+    /**
+     * Iterate each of [keywords], in list order, that a card in the pipeline collection [cards] has —
+     * "if any of those cards has flying, put a flying counter on …, and so on for first strike, …"
+     * (Kathril, Aspect Warper). Each is exposed as a counter kind, like [CounterKindsAmong]'s; every
+     * distinct "hexproof from" variant is its own kind.
+     */
+    @SerialName("IterationSpace.KeywordCounterKinds")
+    @Serializable
+    data class KeywordCounterKinds(
+        val cards: String,
+        val keywords: List<com.wingedsheep.sdk.core.Keyword>,
+    ) : IterationSpace
 
     /**
      * Iterate each **kind of counter** on one referenced permanent — "for each kind of counter
@@ -195,7 +197,7 @@ sealed interface IterationSpace {
             if (newFilter !== filter) copy(filter = newFilter) else this
         }
         is CounterKindsAmong -> {
-            val newFilter = filter?.applyTextReplacement(replacer)
+            val newFilter = filter.applyTextReplacement(replacer)
             if (newFilter !== filter) copy(filter = newFilter) else this
         }
         else -> this
@@ -283,10 +285,9 @@ data class ForEachEffect(
             is IterationSpace.Group -> renderGroupDescription(text(body), space.filter, space.noRegenerate)
             is IterationSpace.ColorsOf -> "for each color of ${space.source.description}, ${text(body)}"
             is IterationSpace.ChosenColorsOf -> "for each of the chosen colors, ${text(body)}"
-            is IterationSpace.CounterKindsAmong -> if (space.keywordCards != null)
-                "For each listed keyword among those cards, ${bodyClauses()}"
-            else
-                "For each kind of counter among ${requireNotNull(space.filter).description.removePrefix("all ").trimStart()}, ${bodyClauses()}"
+            is IterationSpace.KeywordCounterKinds -> "For each listed keyword among those cards, ${bodyClauses()}"
+            is IterationSpace.CounterKindsAmong ->
+                "For each kind of counter among ${space.filter.description.removePrefix("all ").trimStart()}, ${bodyClauses()}"
             is IterationSpace.CounterKindsOn ->
                 "For each kind of counter on ${space.entity.description}, ${bodyClauses()}"
         }

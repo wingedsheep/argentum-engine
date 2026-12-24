@@ -10,11 +10,11 @@ import com.wingedsheep.engine.handlers.effects.ReplacementEffectUtils
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.sdk.scripting.effects.MoveAllLastKnownCountersEffect
+import com.wingedsheep.sdk.scripting.effects.PutSameCountersEffect
 import kotlin.reflect.KClass
 
 /**
- * Executor for [MoveAllLastKnownCountersEffect].
+ * Executor for [PutSameCountersEffect].
  *
  * Reads the last-known counter map captured when the trigger's source left the
  * battlefield ([com.wingedsheep.engine.event.TriggerContext.lastKnownCounters]) and places one of every
@@ -23,16 +23,16 @@ import kotlin.reflect.KClass
  *
  * Per the Bloomburrow ruling: this moves *all* counter types, not just +1/+1.
  */
-class MoveAllLastKnownCountersExecutor(
+class PutSameCountersExecutor(
     private val predicateEvaluator: PredicateEvaluator
-) : EffectExecutor<MoveAllLastKnownCountersEffect> {
+) : EffectExecutor<PutSameCountersEffect> {
 
-    override val effectType: KClass<MoveAllLastKnownCountersEffect> =
-        MoveAllLastKnownCountersEffect::class
+    override val effectType: KClass<PutSameCountersEffect> =
+        PutSameCountersEffect::class
 
     override fun execute(
         state: GameState,
-        effect: MoveAllLastKnownCountersEffect,
+        effect: PutSameCountersEffect,
         context: EffectContext
     ): EffectResult {
         val targetId = context.resolveTarget(effect.target, state)

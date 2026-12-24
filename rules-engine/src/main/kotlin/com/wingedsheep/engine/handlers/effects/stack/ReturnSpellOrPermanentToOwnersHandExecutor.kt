@@ -68,9 +68,10 @@ class ReturnSpellOrPermanentToOwnersHandExecutor(
                 ?: return EffectResult.error(state, "Cannot determine spell owner")
 
             // Flashback / aftermath / jump-start: exiled instead of returning to hand (CR 702.34a).
-            val destZone = com.wingedsheep.engine.mechanics.stack.StackExitRider.overrideZone(container) ?: Zone.HAND
+            val (asked, destZone) = com.wingedsheep.engine.mechanics.stack.StackExitRider
+                .exitZone(state, targetId, container, Zone.HAND)
             val (newState, event) = com.wingedsheep.engine.mechanics.stack.StackExitRider
-                .moveOffStack(state, targetId, ownerId, destZone) ?: return EffectResult.success(state)
+                .moveOffStack(asked, targetId, ownerId, destZone) ?: return EffectResult.success(state)
             return EffectResult.success(newState, listOf(event))
         }
 

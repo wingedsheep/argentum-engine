@@ -4958,7 +4958,7 @@
                         "CostTap"
                     ]
                 },
-                "effect": "EndTheTurn",
+                "effect": "EndTurnOrPhase",
                 "restrictions": [
                     "OnlyDuringYourTurn"
                 ]

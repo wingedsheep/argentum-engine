@@ -493,9 +493,9 @@ data class TakeExtraTurnEffect(
  * resolution completes so it can exile the rest of the stack and suppress the pending triggers.
  * It takes no target — it always ends the current turn regardless of who controls the effect.
  */
-@SerialName("EndTheTurn")
+@SerialName("EndTurnOrPhase")
 @Serializable
-data class EndTheTurnEffect(
+data class EndTurnOrPhaseEffect(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val scope: EndingScope = EndingScope.TURN,
@@ -528,7 +528,7 @@ data object ReverseTurnOrderEffect : Effect {
  * untap step, and those instructions are followed then (CR 727.4). It runs with the effect's
  * controller as its controller and the [exempt] collection under the same name.
  *
- * Like [EndTheTurnEffect], the engine performs the restart once the current resolution completes, so
+ * Like [EndTurnOrPhaseEffect], the engine performs the restart once the current resolution completes, so
  * this must be the last instruction of its ability — anything after it belongs in [afterRestart].
  * Karn Liberated: "Restart the game, leaving in exile all non-Aura permanent cards exiled with Karn.
  * Then put those cards onto the battlefield under your control."

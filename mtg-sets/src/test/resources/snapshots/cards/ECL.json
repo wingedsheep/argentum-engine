@@ -12083,7 +12083,7 @@
         ],
         "replacementEffects": [
             {
-                "type": "ReplaceTokenCreationWithAttachedCopy",
+                "type": "ReplaceTokenCreationWithCopy",
                 "attachmentVerb": "equipped"
             }
         ]

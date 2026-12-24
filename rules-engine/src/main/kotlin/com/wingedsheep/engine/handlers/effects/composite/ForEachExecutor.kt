@@ -335,8 +335,8 @@ class ForEachExecutor(
                 ?.let { sourceChosenColors(state, it, context.lastKnownSourceSnapshot) }.orEmpty()
                 .map { ForEachItem.OfColor(it) }
 
-        is IterationSpace.CounterKindsAmong -> if (space.keywordCards != null) {
-            val cards = context.pipeline.storedCollections[space.keywordCards].orEmpty()
+        is IterationSpace.KeywordCounterKinds -> {
+            val cards = context.pipeline.storedCollections[space.cards].orEmpty()
             val printed = mutableSetOf<String>()
             for (id in cards) {
                 val entity = state.getEntity(id) ?: continue
@@ -354,8 +354,10 @@ class ForEachExecutor(
                 printed.filter { it == keyword.name || (keyword.name == "HEXPROOF" && it.startsWith("HEXPROOF_FROM_")) }
                     .sorted().map { ForEachItem.OfCounterKind(com.wingedsheep.sdk.core.CounterType(it)) }
             }
-        } else
-            BattlefieldFilterUtils.resolveGroup(state, requireNotNull(space.filter), context, predicateEvaluator)
+        }
+
+        is IterationSpace.CounterKindsAmong ->
+            BattlefieldFilterUtils.resolveGroup(state, space.filter, context, predicateEvaluator)
                 .flatMap { id ->
                     state.getEntity(id)?.get<CountersComponent>()?.counters
                         ?.filterValues { it > 0 }?.keys.orEmpty()

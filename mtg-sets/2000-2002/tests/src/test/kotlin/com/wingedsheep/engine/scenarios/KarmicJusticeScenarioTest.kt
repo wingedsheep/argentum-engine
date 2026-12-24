@@ -52,5 +52,30 @@ class KarmicJusticeScenarioTest : ScenarioTestBase() {
             triggers shouldBe 2
             game.findCardsInGraveyard(1, "Plains").size shouldBe 2
         }
+
+        test("your own spell, or a creature dying, gives no answer") {
+            fun board(owner: Int) = scenario().withPlayers()
+                .withCardOnBattlefield(2, "Karmic Justice")
+                .withCardOnBattlefield(2, "Sol Ring")
+                .withCardOnBattlefield(2, "Grizzly Bears")
+                .withCardInHand(owner, "Naturalize")
+                .withCardInHand(owner, "Murder")
+                .withLandsOnBattlefield(owner, "Forest", 2)
+                .withLandsOnBattlefield(owner, "Swamp", 3)
+                .withActivePlayer(owner)
+                .build()
+
+            val own = board(owner = 2)
+            own.castSpell(2, "Naturalize", own.findPermanent("Sol Ring")).error shouldBe null
+            own.resolveStack()
+            own.isInGraveyard(2, "Sol Ring") shouldBe true
+            own.hasPendingDecision() shouldBe false
+
+            val creature = board(owner = 1)
+            creature.castSpell(1, "Murder", creature.findPermanent("Grizzly Bears")).error shouldBe null
+            creature.resolveStack()
+            creature.isInGraveyard(2, "Grizzly Bears") shouldBe true
+            creature.hasPendingDecision() shouldBe false
+        }
     }
 }

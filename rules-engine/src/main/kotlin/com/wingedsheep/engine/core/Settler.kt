@@ -266,7 +266,8 @@ class Settler(
             if (!resuming) {
                 val sba = sbaChecker.checkAndApply(
                     state,
-                    state.pendingTriggers.mapNotNull { it.objectReferences.origin }.toSet()
+                    state.pendingTriggers.mapNotNull { it.objectReferences.origin }.toSet(),
+                    stopAfterPlayerLoss = true
                 )
                 val (afterSba, sbaEvents) = StaticControlChanges.publish(state, sba.state, sba.events)
                 events += sbaEvents
@@ -278,6 +279,9 @@ class Settler(
                 if (sba.outcome is Outcome.Rejected) return ExecutionResult(state, events, sba.outcome)
                 if (sba.pendingDecision != null) return ExecutionResult.propagatePause(state, events)
                 if (state.gameOver) return ExecutionResult.success(state.withoutPendingTriggers(), events)
+
+                // The checks stopped there; what triggered on the loss is queued, so finish them.
+                if (sbaEvents.any(sbaChecker::isPlayerLoss)) continue
 
                 state = stateTriggerPoller.queueTriggered(state)
 

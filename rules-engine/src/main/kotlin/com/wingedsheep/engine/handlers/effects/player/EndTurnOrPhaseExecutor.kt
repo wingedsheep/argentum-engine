@@ -5,12 +5,11 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.player.EndTheTurnRequestedComponent
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
-import com.wingedsheep.sdk.scripting.effects.EndTheTurnEffect
+import com.wingedsheep.sdk.scripting.effects.EndTurnOrPhaseEffect
 import kotlin.reflect.KClass
 
 /**
- * Executor for [EndTheTurnEffect] (CR 724.1, "end the turn").
+ * Executor for [EndTurnOrPhaseEffect] (CR 724.1, "end the turn").
  *
  * The end-the-turn sequence — exiling the rest of the stack, discarding the pending triggers,
  * skipping to the cleanup step and starting the next turn — cannot run here: this executor is
@@ -24,13 +23,13 @@ import kotlin.reflect.KClass
  * regardless of who controls the effect. [context.sourceId] is stored so the source can be exiled
  * with the rest of the stack (CR 724.1b).
  */
-class EndTheTurnExecutor : EffectExecutor<EndTheTurnEffect> {
+class EndTurnOrPhaseExecutor : EffectExecutor<EndTurnOrPhaseEffect> {
 
-    override val effectType: KClass<EndTheTurnEffect> = EndTheTurnEffect::class
+    override val effectType: KClass<EndTurnOrPhaseEffect> = EndTurnOrPhaseEffect::class
 
     override fun execute(
         state: GameState,
-        effect: EndTheTurnEffect,
+        effect: EndTurnOrPhaseEffect,
         context: EffectContext
     ): EffectResult {
         val activePlayer = state.activePlayerId
@@ -54,39 +53,8 @@ class ReverseTurnOrderExecutor : EffectExecutor<com.wingedsheep.sdk.scripting.ef
     ): EffectResult {
         val order = state.turnOrder.take(1) + state.turnOrder.drop(1).asReversed()
         return EffectResult.success(
-            reverseExtraTurnBypasses(state).copy(turnOrder = order, turnOrderReversed = !state.turnOrderReversed),
+            state.copy(turnOrder = order, turnOrderReversed = !state.turnOrderReversed),
             listOf(com.wingedsheep.engine.core.TurnOrderReversedEvent(order)),
         )
-    }
-
-    /**
-     * [TakeExtraTurnExecutor] inserts an extra turn by bypassing the other seats once.
-     * When B takes an extra turn after A in A-B-C, C and A still have a bypass. Reversing
-     * during B's turn must now bypass A alone, so C gets the next ordinary turn. Keep the
-     * bypass on A and swap which seats between A and B are bypassed, preserving real skips.
-     */
-    private fun reverseExtraTurnBypasses(state: GameState): GameState {
-        val last = state.lastRegularTurnPlayerId ?: return state
-        val active = state.activePlayerId ?: return state
-        if (active == last || state.format.sharesTeamTurns) return state
-        val index = state.turnOrder.indexOf(active)
-        if (index < 0 || last !in state.turnOrder) return state
-        val others = state.turnOrder.drop(index + 1) + state.turnOrder.take(index)
-        val anchor = others.indexOf(last)
-        var result = state
-        for ((i, player) in others.withIndex()) {
-            if (i == anchor || player !in state.activePlayers) continue
-            val delta = if (i < anchor) -1 else 1
-            result = result.updateEntity(player) { seat ->
-                val skip = seat.get<SkipNextTurnComponent>() ?: SkipNextTurnComponent(0)
-                val bypasses = skip.extraTurnBypasses + delta
-                when {
-                    bypasses < 0 -> seat
-                    skip.turns + delta == 0 -> seat.without<SkipNextTurnComponent>()
-                    else -> seat.with(skip.copy(turns = skip.turns + delta, extraTurnBypasses = bypasses))
-                }
-            }
-        }
-        return result
     }
 }

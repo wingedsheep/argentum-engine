@@ -861,7 +861,7 @@ object CardLinter {
         // --- Writers -------------------------------------------------------------------------
         put("SecretEntityChoice" to "storeMostChosen", write(Space.COLLECTION))
         put("AddCountersOfChosenKind" to "storePlacementsAs", write(Space.COLLECTION))
-        put("IterationSpace.CounterKindsAmong" to "keywordCards", read(Space.COLLECTION))
+        put("IterationSpace.KeywordCounterKinds" to "cards", read(Space.COLLECTION))
         put("GatherCards" to "storeAs", write(Space.COLLECTION))
         put("CaptureControllers" to "storeAs", write(Space.COLLECTION))
         put("StorePlayer" to "storeAs", write(Space.COLLECTION))

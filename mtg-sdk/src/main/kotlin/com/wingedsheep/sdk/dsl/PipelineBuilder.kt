@@ -316,7 +316,7 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         keywords: List<com.wingedsheep.sdk.core.Keyword>,
         block: PipelineBuilder.() -> CollectionSlot,
     ): CollectionSlot = collecting("collectForEachKeywordCounter", { listOf(block()) }) { body, outputs, _ ->
-        ForEachEffect(IterationSpace.CounterKindsAmong(keywordCards = cards.key, keywords = keywords), body, outputs)
+        ForEachEffect(IterationSpace.KeywordCounterKinds(cards.key, keywords), body, outputs)
     }.single()
 
     /** Gather the same group a for-each loop would visit, including its scope and exclusions. */

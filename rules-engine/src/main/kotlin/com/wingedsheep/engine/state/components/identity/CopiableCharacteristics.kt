@@ -79,8 +79,10 @@ fun ComponentContainer.copiableNumericKeywords(registry: CardRegistry? = null): 
                 addAll(upright.copyNumericKeywords)
             } else {
                 get<ToxicComponent>()?.let { add(KeywordAbility.Numeric(Keyword.TOXIC, it.amount)) }
-                get<NumericKeywordValuesComponent>()?.values?.forEach { (keyword, n) ->
-                    add(KeywordAbility.Numeric(keyword, n))
+                val numeric = get<NumericKeywordValuesComponent>()
+                numeric?.values?.forEach { (keyword, n) -> add(KeywordAbility.Numeric(keyword, n)) }
+                numeric?.dynamic?.forEach { (keyword, amounts) ->
+                    amounts.forEach { add(KeywordAbility.Numeric(keyword, 0, amount = it)) }
                 }
             }
         }

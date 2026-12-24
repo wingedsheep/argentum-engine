@@ -20,9 +20,8 @@ import com.wingedsheep.sdk.scripting.effects.HijackScope
  * real turn skips — [com.wingedsheep.ai.engine.AiProfile.extraTurnsAreTurns].
  *
  * "Target player takes an extra turn after this one" (Time Warp, Walk the Aeons) changes nothing on
- * the board: it puts a [PendingExtraTurn] on the taker's [ExtraTurnsComponent] and a scheduling
- * bypass on everyone else. With no term for either, the spell read as a card and five mana thrown
- * away, so the AI held it with the mana up. "You skip your next turn" (Meditate) read the other way:
+ * the board: it puts a [PendingExtraTurn] on the taker's [ExtraTurnsComponent]. With no term for
+ * that, the spell read as a card and five mana thrown away, so the AI held it with the mana up. "You skip your next turn" (Meditate) read the other way:
  * the cards drawn, and the turn they cost free.
  *
  * Each coming turn is priced, in life units, as what one of the taker's turns does:
@@ -34,16 +33,14 @@ import com.wingedsheep.sdk.scripting.effects.HijackScope
  *    turn untaps it and no one is summoning sick by then — except a defender or a creature that
  *    can't attack, and, when the untap step is skipped, a tapped one.
  *
- * A real skip ([SkipNextTurnComponent.turns] less its [SkipNextTurnComponent.extraTurnBypasses]) is
- * the same turn taken away. An extra turn with a "lose the game at the beginning of that turn's end
+ * A skip ([SkipNextTurnComponent.turns]) is the same turn taken away. An extra turn with a "lose the game at the beginning of that turn's end
  * step" rider (Final Fortune) is the game either way: won when the side's power still covers their
  * life after each untapped blocker stops its biggest attacker, and lost otherwise. An extra turn a
  * standing replacement would skip (Ugin's Nexus, Trouble in Pairs) is worth nothing.
  * A player whose next turn is hijacked (Emrakul, the Promised End) gets
  * one extra turn back for the one taken: that one is not a turn more.
  *
- * Bypasses are not skips — they are how another player's extra turn is scheduled, and the turn they
- * delay is not lost. Both sides are priced: their extra turn is ours to fear.
+ * Both sides are priced: their extra turn is ours to fear.
  */
 object TurnsToCome : BoardFeature {
 
@@ -71,14 +68,14 @@ object TurnsToCome : BoardFeature {
     private fun hasTurnsToCome(state: GameState, player: EntityId): Boolean {
         val entity = state.getEntity(player) ?: return false
         return entity.get<ExtraTurnsComponent>()?.pending?.isNotEmpty() == true ||
-            entity.get<SkipNextTurnComponent>()?.let { it.turns > it.extraTurnBypasses } == true
+            entity.has<SkipNextTurnComponent>()
     }
 
     /** What [side]'s coming and skipped turns are worth to it, facing [against]. */
     private fun sideValue(state: GameState, projected: ProjectedState, side: List<EntityId>, against: List<EntityId>): Double {
         val extra = side.flatMap { extraTurns(state, it) }
         val skipped = side.sumOf { player ->
-            state.getEntity(player)?.get<SkipNextTurnComponent>()?.let { (it.turns - it.extraTurnBypasses).coerceAtLeast(0) } ?: 0
+            state.getEntity(player)?.get<SkipNextTurnComponent>()?.turns ?: 0
         }
         if (extra.isEmpty() && skipped == 0) return 0.0
         val theirLife = state.lifePoolsOf(against).minOrNull() ?: return 0.0

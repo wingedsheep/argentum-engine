@@ -20,7 +20,7 @@ import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.scripting.ModifyTokenCount
 import com.wingedsheep.sdk.scripting.MultiplyTokenCreation
-import com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithAttachedCopy
+import com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithCopy
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -70,7 +70,7 @@ class CreateAdditionalTokenBatchScenarioTest : ScenarioTestBase() {
         }
         val mirror = card("Batch Copy Mirror") {
             typeLine = "Artifact"
-            replacementEffect(ReplaceTokenCreationWithAttachedCopy())
+            replacementEffect(ReplaceTokenCreationWithCopy())
         }
         cardRegistry.register(listOf(doubler, modifier, mirror))
 

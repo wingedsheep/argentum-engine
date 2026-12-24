@@ -834,6 +834,7 @@ class TriggerAbilityResolver(
         entityId, cardDefinitionId, state, com.wingedsheep.sdk.core.Keyword.BUSHIDO,
         printedCounts = com.wingedsheep.sdk.scripting.Bushido::printedCounts,
         trigger = com.wingedsheep.sdk.scripting.Bushido::trigger,
+        count = com.wingedsheep.sdk.scripting.values.DynamicAmount::Fixed,
     )
 
     /**
@@ -848,6 +849,7 @@ class TriggerAbilityResolver(
         entityId, cardDefinitionId, state, com.wingedsheep.sdk.core.Keyword.RAMPAGE,
         printedCounts = com.wingedsheep.sdk.scripting.Rampage::printedCounts,
         trigger = com.wingedsheep.sdk.scripting.Rampage::trigger,
+        count = { it },
     )
 
     /**
@@ -863,6 +865,7 @@ class TriggerAbilityResolver(
         entityId, cardDefinitionId, state, com.wingedsheep.sdk.core.Keyword.AFFLICT,
         printedCounts = com.wingedsheep.sdk.scripting.Afflict::printedCounts,
         trigger = com.wingedsheep.sdk.scripting.Afflict::trigger,
+        count = { it },
     )
 
     /**
@@ -870,13 +873,14 @@ class TriggerAbilityResolver(
      * rampage, afflict): one trigger per printed instance while the projected bare [keyword] survives, plus
      * one for the summed N of every projected granted `<KEYWORD>_<n>`.
      */
-    private inline fun getNumericKeywordTriggeredAbilities(
+    private inline fun <N> getNumericKeywordTriggeredAbilities(
         entityId: EntityId,
         cardDefinitionId: String,
         state: GameState,
         keyword: com.wingedsheep.sdk.core.Keyword,
-        printedCounts: (com.wingedsheep.sdk.model.CardDefinition) -> List<Int>,
-        trigger: (n: Int, instance: Int, granted: Boolean) -> TriggeredAbility,
+        printedCounts: (com.wingedsheep.sdk.model.CardDefinition) -> List<N>,
+        trigger: (n: N, instance: Int, granted: Boolean) -> TriggeredAbility,
+        count: (Int) -> N,
     ): List<TriggeredAbility> {
         val keywords = state.projectedState.getKeywords(entityId)
         if (keywords.isEmpty()) return emptyList()
@@ -891,7 +895,7 @@ class TriggerAbilityResolver(
         }
         val prefix = "${name}_"
         val grantedN = keywords.sumOf { if (it.startsWith(prefix)) it.removePrefix(prefix).toIntOrNull() ?: 0 else 0 }
-        return if (grantedN > 0) printed + trigger(grantedN, 0, true) else printed
+        return if (grantedN > 0) printed + trigger(count(grantedN), 0, true) else printed
     }
 
     /**

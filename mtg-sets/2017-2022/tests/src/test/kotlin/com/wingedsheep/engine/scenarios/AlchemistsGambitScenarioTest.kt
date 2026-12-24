@@ -1,10 +1,10 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.state.components.player.ExtraTurnsComponent
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.engine.support.pendingExtraTurns
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 
@@ -23,8 +23,7 @@ import io.kotest.matchers.shouldBe
  * Gambit") is outside the brackets and applies to both modes.
  *
  * The moving parts are asserted separately:
- *  - **Extra turn** — in a 2-player game an extra turn is modelled by the opponent skipping their
- *    next turn ([SkipNextTurnComponent]).
+ *  - **Extra turn** — it waits in the caster's pending extra turns.
  *  - **Lose clause** — the pending extra turn ([ExtraTurnsComponent]) carries it on the printed cast and *not* on the
  *    cleaved cast (the whole point of the bracket removal).
  *  - **Damage can't be prevented** — another rider on the pending extra turn, set as that turn
@@ -52,8 +51,8 @@ class AlchemistsGambitScenarioTest : ScenarioTestBase() {
                 }
                 game.resolveStack()
 
-                withClue("Player 1 takes the extra turn, so Player 2 skips their next turn") {
-                    game.state.getEntity(game.player2Id)?.has<SkipNextTurnComponent>() shouldBe true
+                withClue("Player 1 takes the extra turn") {
+                    game.state.pendingExtraTurns(game.player1Id) shouldBe 1
                 }
                 withClue("The printed cast keeps the drawback: the caster loses at the extra turn's end step") {
                     game.state.getEntity(game.player1Id)?.get<ExtraTurnsComponent>()?.pending?.single()?.loseAtEndStep shouldBe true
@@ -87,7 +86,7 @@ class AlchemistsGambitScenarioTest : ScenarioTestBase() {
                 game.resolveStack()
 
                 withClue("Player 1 still takes the extra turn (that clause is outside the brackets)") {
-                    game.state.getEntity(game.player2Id)?.has<SkipNextTurnComponent>() shouldBe true
+                    game.state.pendingExtraTurns(game.player1Id) shouldBe 1
                 }
                 withClue("The cleaved cast drops the drawback: NO lose-at-end-step is scheduled") {
                     game.state.getEntity(game.player1Id)?.get<ExtraTurnsComponent>()?.pending?.single()?.loseAtEndStep shouldBe false

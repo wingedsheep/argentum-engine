@@ -140,6 +140,8 @@ export interface CastSpellAction {
    * "SELF_ALTERNATIVE", "MIRACLE"). Used by the action menu to identify the impending cast option.
    */
   readonly alternativeCostType?: string
+  /** The permanent granting the chosen "GRANTED" alternative cost; echoed unchanged. */
+  readonly alternativeCostSource?: EntityId | null
   /** Server-selected beam me up granter (null = the card's printed ability); echoed unchanged. */
   readonly beamMeUpSource?: EntityId | null
   /** Server-selected escape cost; echoed unchanged with the cast action. */

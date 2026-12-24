@@ -26,7 +26,7 @@ import com.wingedsheep.sdk.scripting.EventPattern
 import com.wingedsheep.sdk.scripting.MultiplyTokenCreation
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.RedirectEntryController
-import com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithAttachedCopy
+import com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithCopy
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
@@ -123,7 +123,7 @@ class TokenControllerRedirectTest : FunSpec({
 
     val crown = card("Test Redirect Copy Crown") {
         typeLine = "Artifact — Equipment"
-        replacementEffect(ReplaceTokenCreationWithAttachedCopy(attachmentVerb = "equipped"))
+        replacementEffect(ReplaceTokenCreationWithCopy(attachmentVerb = "equipped"))
     }
 
     val testCards = listOf(

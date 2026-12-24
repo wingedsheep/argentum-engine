@@ -17,7 +17,7 @@ import io.kotest.matchers.shouldBe
  *  - the choose-an-opponent end-step trigger scheduling a delayed trigger keyed to the
  *    chosen opponent's next end step (new [CreateDelayedTriggerEffect.fireOnPlayer] usage
  *    driven by a targeted opponent), and
- *  - the new `PlayerAttackedPlayerThisTurn` condition (CR 508.6) reading the per-player
+ *  - the new `PlayerAttackedPlayer` condition (CR 508.6) reading the per-player
  *    attacked-players record stamped at declare-attackers time: didn't attack → draw,
  *    did attack → three Human Soldier tokens.
  */

@@ -38,7 +38,7 @@ import com.wingedsheep.engine.handlers.effects.permanent.control.GiveControlToTa
 import com.wingedsheep.engine.handlers.effects.permanent.counters.AddCountersExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.counters.AddCountersToCollectionExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.counters.AddDynamicCountersExecutor
-import com.wingedsheep.engine.handlers.effects.permanent.counters.MoveAllLastKnownCountersExecutor
+import com.wingedsheep.engine.handlers.effects.permanent.counters.PutSameCountersExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.counters.MoveCountersEachKindMissingExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.counters.MoveCountersExecutor
 import com.wingedsheep.engine.handlers.effects.permanent.counters.MoveChosenCountersToTargetExecutor
@@ -155,7 +155,7 @@ class PermanentExecutors(
         com.wingedsheep.engine.handlers.effects.permanent.counters.AddCountersUpToExecutor(amountEvaluator = amountEvaluator),
         com.wingedsheep.engine.handlers.effects.permanent.counters.AddCountersOfChosenKindExecutor(predicateEvaluator = zones.predicateEvaluator),
         com.wingedsheep.engine.handlers.effects.permanent.counters.RemoveCountersOfIteratedKindExecutor(amountEvaluator = amountEvaluator),
-        MoveAllLastKnownCountersExecutor(predicateEvaluator = zones.predicateEvaluator),
+        PutSameCountersExecutor(predicateEvaluator = zones.predicateEvaluator),
         AddCountersToCollectionExecutor(amountEvaluator = amountEvaluator),
         DoubleCountersExecutor(predicateEvaluator = zones.predicateEvaluator),
         GrantCounterPlacementModifierExecutor(),

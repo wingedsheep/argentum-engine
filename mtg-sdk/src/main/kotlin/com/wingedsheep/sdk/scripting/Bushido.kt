@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.effects.ModifyStatsEffect
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 /**
  * Bushido N (CR 702.45) as pure data — the triggered ability every bushido creature has and none
@@ -42,7 +43,7 @@ object Bushido {
      * distinguishes the [AbilityId]s of multiple instances; [granted] keeps the granted trigger's
      * id apart from every printed one.
      */
-    fun trigger(n: Int, instance: Int = 0, granted: Boolean = false): TriggeredAbility =
+    fun trigger(n: DynamicAmount, instance: Int = 0, granted: Boolean = false): TriggeredAbility =
         TriggeredAbility(
             id = AbilityId(
                 when {
@@ -57,16 +58,16 @@ object Bushido {
             binding = TriggerBinding.SELF,
             activeZones = setOf(Zone.BATTLEFIELD),
             effect = ModifyStatsEffect(n, n, EffectTarget.Self),
-            descriptionOverride = "Bushido $n",
+            descriptionOverride = "Bushido ${if (n is DynamicAmount.Fixed) n.amount else "X"}",
         )
 
     /**
      * The N of every printed `Bushido N` on [cardDef], in printed order — a list rather than a
      * sum, because each instance triggers separately (CR 702.45b).
      */
-    fun printedCounts(cardDef: CardDefinition): List<Int> =
+    fun printedCounts(cardDef: CardDefinition): List<DynamicAmount> =
         cardDef.keywordAbilities
             .filterIsInstance<KeywordAbility.Numeric>()
             .filter { it.keyword == Keyword.BUSHIDO }
-            .map { it.n }
+            .map { it.amount ?: DynamicAmount.Fixed(it.n) }
 }

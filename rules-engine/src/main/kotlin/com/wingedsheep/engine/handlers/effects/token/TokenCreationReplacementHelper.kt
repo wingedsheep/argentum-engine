@@ -39,7 +39,7 @@ import com.wingedsheep.sdk.scripting.CreateAdditionalToken
 import com.wingedsheep.sdk.scripting.MultiplyTokenCreation
 import com.wingedsheep.sdk.scripting.EventPattern as SdkGameEvent
 import com.wingedsheep.sdk.scripting.ModifyTokenCount
-import com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithAttachedCopy
+import com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithCopy
 import com.wingedsheep.sdk.scripting.ReplaceTokenCreationWithToken
 import com.wingedsheep.sdk.scripting.effects.CreateTokenEffect
 import com.wingedsheep.sdk.scripting.effects.CopyExceptions
@@ -697,7 +697,7 @@ object TokenCreationReplacementHelper {
 
     /**
      * Check if any permanent controlled by the token creator has a
-     * ReplaceTokenCreationWithAttachedCopy replacement effect that applies
+     * ReplaceTokenCreationWithCopy replacement effect that applies
      * (e.g., Mirrormind Crown, Moonlit Meditation).
      *
      * @return A paused EffectResult if a replacement decision is needed, or null
@@ -732,7 +732,7 @@ object TokenCreationReplacementHelper {
             val replacementComponent = state.activeReplacementSource(entityId) ?: continue
 
             for (re in replacementComponent.replacementEffects) {
-                if (re !is ReplaceTokenCreationWithAttachedCopy) continue
+                if (re !is ReplaceTokenCreationWithCopy) continue
 
                 // Check once-per-turn
                 if (re.oncePerTurn && container.has<TokenReplacementOfferedThisTurnComponent>()) continue

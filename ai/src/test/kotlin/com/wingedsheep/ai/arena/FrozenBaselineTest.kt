@@ -208,7 +208,13 @@ class FrozenBaselineTest : FunSpec({
          * Re-blessed 2026-12-23 because the engine's combat moved: once blockers are declared the
          * active player gets priority first (CR 509.2), so the two passes of every declare
          * blockers step swap. Seat 1 still wins on turn 20 at life -8 / 16.
+         *
+         * Re-blessed 2026-12-24 for choosing between granted alternative costs adding
+         * `CastSpell.alternativeCostSource`. **`LEGACY_V0` did not move.** With
+         * `", alternativeCostSource=null"` stripped from the recorded action text, this branch
+         * reproduces the previous golden `960509d9af202f90` exactly. Seat 1 still wins on turn 20
+         * at life -8 / 16.
          */
-        private const val GOLDEN_HASH = "960509d9af202f90"
+        private const val GOLDEN_HASH = "d131a15f3535d0b5"
     }
 }

@@ -2032,6 +2032,8 @@ data class SpellsCastThisGameComponent(
  * @property damageCantBePrevented "During that turn, damage can't be prevented" (Alchemist's
  *   Gambit) — global too.
  * @property skipUntapStep "Skip the untap step of that turn" (Savor the Moment).
+ * @property created When this turn was created relative to the other pending ones, whoever takes
+ *   them: the highest goes first (CR 500.7). See [com.wingedsheep.engine.core.ExtraTurnQueue].
  */
 @Serializable
 data class PendingExtraTurn(
@@ -2039,22 +2041,16 @@ data class PendingExtraTurn(
     val powerUpAbilitiesCantBeActivated: Boolean = false,
     val damageCantBePrevented: Boolean = false,
     val skipUntapStep: Boolean = false,
+    val created: Int = 0,
 )
 
 /**
  * A player's extra turns (CR 500.7). [pending] holds the extra turns created for them that haven't
- * begun yet, the one that begins next first: each is pushed on by `TakeExtraTurnExecutor.insertExtraTurn`
- * ("if a player is given multiple extra turns, the extra turn created last takes place first"), and
- * one is spent by `TurnManager` when their next turn begins or is skipped. [begun] is never cleared:
+ * begun yet, the one that begins next first: each is pushed on by `TakeExtraTurnExecutor.insertExtraTurn`,
+ * and spent by `TurnManager` when it begins or is skipped. Which player's comes first is
+ * [com.wingedsheep.engine.core.ExtraTurnQueue]'s to say. [begun] is never cleared:
  * it backs [com.wingedsheep.sdk.scripting.values.DynamicAmount.ExtraTurnsBegunThisGame] — "if you
  * haven't begun an extra turn this game" (H.M.S. Bounty, Unlikely Timeship).
- *
- * The scheduling itself still runs through the opponents' `SkipNextTurnComponent.extraTurnBypasses`;
- * this component only gives the taker's turn its extra-turn identity, which the bypass walk can't:
- * when the taker isn't the active player, the bypass on the active player is spent a turn later.
- * Skipping a pending extra turn needs no repair of those bypasses: the walk simply carries on to the
- * next seat, and the bypassed seats' regular turns come round exactly as if the extra turn never
- * existed.
  */
 @Serializable
 data class ExtraTurnsComponent(val pending: List<PendingExtraTurn> = emptyList(), val begun: Int = 0) : Component
@@ -2724,22 +2720,17 @@ data class DamageReceivedSourcesThisTurnComponent(
 
 
 /**
- * Pending real turn skips and scheduling bypasses used to insert another player's extra turns.
- * Real skips wait for actual turn occurrences; bypasses are consumed before turn replacements.
- * Re-applying either kind accumulates it without replacing the other kind.
+ * Turns this player will skip ("skip your next turn"). Each waits for a turn of theirs that would
+ * begin, ordinary or extra. Applying it again adds up.
  *
- * @property turns Total pending skips and bypasses (positive while this component is present).
+ * @property turns How many (positive while this component is present).
  */
 @Serializable
-data class SkipNextTurnComponent(
-    val turns: Int = 1,
-    /** Scheduling bypasses for another player's extra turns; these are not actual turn occurrences. */
-    val extraTurnBypasses: Int = 0,
-) : Component
+data class SkipNextTurnComponent(val turns: Int = 1) : Component
 
 /**
  * Marks that an "end the turn" effect (CR 724.1) has resolved this turn and the end-the-turn
- * sequence still needs to run. Placed on the active player when [EndTheTurnEffect] resolves; the
+ * sequence still needs to run. Placed on the active player when [EndTurnOrPhaseEffect] resolves; the
  * executor cannot end the turn itself (it has no access to the turn machinery and the rest of the
  * stack has not finished resolving), so it records the request and the settle boundary
  * ([com.wingedsheep.engine.core.Settler]) carries out the sequence via

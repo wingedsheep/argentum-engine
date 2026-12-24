@@ -13674,7 +13674,7 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "MoveAllLastKnownCounters",
+                    "type": "PutSameCounters",
                     "target": "Self"
                 },
                 "interveningIf": "TriggeringEntityHadCounters"

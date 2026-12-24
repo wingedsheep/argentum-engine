@@ -59,7 +59,7 @@ import com.wingedsheep.sdk.scripting.conditions.IsDay
 import com.wingedsheep.sdk.scripting.conditions.IsNight
 import com.wingedsheep.sdk.scripting.conditions.PermanentEnteredFaceDownThisTurn
 import com.wingedsheep.sdk.scripting.conditions.PlayerActivatedExhaustAbilitiesThisTurn
-import com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayerThisTurn
+import com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayer
 import com.wingedsheep.sdk.scripting.conditions.PlayerDrewCardsThisTurn
 import com.wingedsheep.sdk.scripting.conditions.PlayerPlayedLandThisTurn
 import com.wingedsheep.sdk.scripting.conditions.PlayerTurnedPermanentFaceUpThisTurn
@@ -343,7 +343,7 @@ class ConditionEvaluator(
             is com.wingedsheep.sdk.scripting.conditions.PermanentDestroyedThisTurn,
             is com.wingedsheep.sdk.scripting.conditions.SpellCounteredThisTurn,
             is PlayerActivatedExhaustAbilitiesThisTurn,
-            is PlayerAttackedPlayerThisTurn,
+            is PlayerAttackedPlayer,
             is PlayerCommittedCrimeThisTurn,
             is PlayerDrewCardsThisTurn,
             is PlayerHasCitysBlessing,
@@ -368,7 +368,7 @@ class ConditionEvaluator(
             is SourceIsBlockingOrBlockedBySubtype,
             SourceIsModified,
             is com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayer,
-            is com.wingedsheep.sdk.scripting.conditions.SourceAttackedPlayerThisTurn,
+            is com.wingedsheep.sdk.scripting.conditions.SourceAttackedPlayer,
             SourceIsRingBearer,
             SourcePlottedOnPriorTurn,
             SourceReturnedAsEnchantment,
@@ -617,7 +617,7 @@ class ConditionEvaluator(
             // The source's per-turn attack record. On the battlefield it must describe the current
             // object (CR 400.7); off it, the record re-attached as the source left is its last
             // known information (CR 608.2h) and is dropped on any further zone change.
-            is com.wingedsheep.sdk.scripting.conditions.SourceAttackedPlayerThisTurn -> {
+            is com.wingedsheep.sdk.scripting.conditions.SourceAttackedPlayer -> {
                 val playerId = resolvePlayer(state, condition.player, ctx)
                 val sourceId = ctx.sourceId
                 val record = sourceId?.let { state.getEntity(it) }
@@ -643,7 +643,7 @@ class ConditionEvaluator(
 
             // Player-relative trackers (resolve [Player] against the current context).
             is PlayerAttackedWithCreaturesThisTurn -> evaluateAttackedWithCreaturesCtx(state, condition, ctx)
-            is com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayerThisTurn ->
+            is com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayer ->
                 evaluateAttackedPlayerThisTurnCtx(state, condition, ctx)
             is PlayerCastSpellsThisTurn -> evaluateCastSpellsThisTurnCtx(state, condition, ctx)
             is com.wingedsheep.sdk.scripting.conditions.PlayerDrewCardsThisTurn -> {
@@ -1861,7 +1861,7 @@ class ConditionEvaluator(
 
     private fun evaluateAttackedPlayerThisTurnCtx(
         state: GameState,
-        condition: com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayerThisTurn,
+        condition: com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayer,
         ctx: ConditionEvaluationContext
     ): Boolean {
         val attackerId = resolvePlayer(state, condition.attacker, ctx) ?: return false
@@ -1916,7 +1916,7 @@ class ConditionEvaluator(
             // "…from anywhere other than your hand" (Spider-Man 2099): exclude that one zone.
             if (condition.fromZoneOtherThan != null && record.castFromZone == condition.fromZoneOtherThan) continue
             if (condition.filter != GameObjectFilter.Any &&
-                !evaluator.matchesFilter(record, condition.filter, predicateContext)
+                !evaluator.matchesFilter(record, condition.filter, predicateContext, state)
             ) continue
             matches++
             if (matches >= cap) return matches

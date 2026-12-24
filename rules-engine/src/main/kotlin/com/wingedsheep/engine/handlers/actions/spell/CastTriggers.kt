@@ -7,6 +7,7 @@ import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.event.PendingTrigger
 import com.wingedsheep.engine.event.TriggerContext
 import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
+import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.FlashTypeGrants
@@ -20,7 +21,6 @@ import com.wingedsheep.engine.state.components.identity.CommanderRegistryCompone
 import com.wingedsheep.engine.state.components.player.GrantedSpellKeywordsComponent
 import com.wingedsheep.engine.state.components.stack.AdditionalEntryCounters
 import com.wingedsheep.engine.state.components.stack.EntryKeywordGrant
-import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.engine.state.components.stack.SpellOnStackComponent
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.sdk.core.Keyword
@@ -38,7 +38,6 @@ import com.wingedsheep.sdk.scripting.TriggerBinding
 import com.wingedsheep.sdk.scripting.TriggeredAbility
 import com.wingedsheep.sdk.scripting.effects.CopyTargetSpellEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
-import com.wingedsheep.sdk.scripting.effects.EntryCounterScale
 import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
 import com.wingedsheep.sdk.scripting.effects.StormCopyEffect
 import com.wingedsheep.sdk.scripting.references.Player
@@ -309,18 +308,16 @@ internal class CastTriggers(
         val action = spell.action
         if (!spellMatches(state, action, rider.spellFilter)) return state
         // SpellCaster has already counted the current cast if it came from the command zone.
-        val multiplier = when (rider.scale) {
-            EntryCounterScale.ONCE -> 1
-            EntryCounterScale.COMMAND_ZONE_CASTS ->
-                state.getEntity(action.cardId)?.get<CommanderComponent>()?.castsFromCommandZone ?: 0
-        }
-        if (multiplier == 0) return state
+        val count = predicateEvaluator.amounts.evaluate(
+            state, rider.count, EffectContext(sourceId = action.cardId, controllerId = action.playerId)
+        )
+        if (count <= 0) return state
         return state.updateEntity(action.cardId) { c ->
             val onStack = c.get<SpellOnStackComponent>() ?: return@updateEntity c
             c.with(
                 onStack.copy(
                     additionalEntryCounters = onStack.additionalEntryCounters +
-                        AdditionalEntryCounters(rider.counterType, rider.count * multiplier)
+                        AdditionalEntryCounters(rider.counterType, count)
                 )
             )
         }

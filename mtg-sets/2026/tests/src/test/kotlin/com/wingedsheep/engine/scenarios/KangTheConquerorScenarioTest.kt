@@ -3,12 +3,12 @@ package com.wingedsheep.engine.scenarios
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.engine.support.pendingExtraTurns
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.shouldNotBe
@@ -95,8 +95,8 @@ class KangTheConquerorScenarioTest : ScenarioTestBase() {
                     game.state.projectedState.getPower(kangId) shouldBe 5
                     game.state.projectedState.getToughness(kangId) shouldBe 6
                 }
-                withClue("the extra turn is modeled by the opponent skipping theirs") {
-                    game.state.getEntity(game.player2Id)?.has<SkipNextTurnComponent>() shouldBe true
+                withClue("the extra turn waits for Kang's controller") {
+                    game.state.pendingExtraTurns(game.player1Id) shouldBe 1
                 }
 
                 game.crossIntoNextTurn()

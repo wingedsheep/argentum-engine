@@ -58,10 +58,15 @@ class StateBasedActionChecker(
     /**
      * Check and apply all state-based actions until none apply.
      * Returns the new state and all events that occurred.
+     *
+     * With [stopAfterPlayerLoss], stops after a pass in which a player lost, for the caller to detect
+     * what triggered on it and call again: the next pass moves the Auras enchanting that player, and
+     * "when enchanted player loses the game" (Curse of Vengeance) triggers on one of them.
      */
     fun checkAndApply(
         state: GameState,
-        pendingTriggerSources: Set<com.wingedsheep.engine.state.ObjectRef> = emptySet()
+        pendingTriggerSources: Set<com.wingedsheep.engine.state.ObjectRef> = emptySet(),
+        stopAfterPlayerLoss: Boolean = false
     ): ExecutionResult {
         var currentState = state
         val allEvents = mutableListOf<GameEvent>()
@@ -116,10 +121,13 @@ class StateBasedActionChecker(
             currentState = riders.newState
             allEvents.addAll(riders.events)
             iterations++
-        } while (actionsApplied)
+        } while (actionsApplied && !(stopAfterPlayerLoss && riders.events.any(::isPlayerLoss)))
 
         return ExecutionResult.success(currentState, allEvents)
     }
+
+    /** A player lost or, having conceded, left the game. */
+    fun isPlayerLoss(event: GameEvent): Boolean = event is PlayerLostEvent || event is PlayerLeftGameEvent
 
     /** Run the replacement riders [pass] queued, so the next pass sees their result. */
     private fun runReplacementRiders(pass: ExecutionResult): ExecutionResult {

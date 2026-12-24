@@ -3,11 +3,11 @@ package com.wingedsheep.engine.scenarios
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.PlayLand
 import com.wingedsheep.engine.state.components.player.PlayerCitysBlessingComponent
-import com.wingedsheep.engine.state.components.player.SkipNextTurnComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.mtg.sets.definitions.rix.cards.TimestreamNavigator
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.engine.support.pendingExtraTurns
 import io.kotest.assertions.withClue
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -57,9 +57,9 @@ class TimestreamNavigatorScenarioTest : ScenarioTestBase() {
 
             game.resolveStack()
 
-            withClue("Player 1 takes the extra turn, so Player 2 skips their next turn") {
-                game.state.getEntity(game.player2Id)?.has<SkipNextTurnComponent>() shouldBe true
-                game.state.getEntity(game.player1Id)?.has<SkipNextTurnComponent>() shouldBe false
+            withClue("Player 1 takes the extra turn") {
+                game.state.pendingExtraTurns(game.player1Id) shouldBe 1
+                game.state.pendingExtraTurns(game.player2Id) shouldBe 0
             }
         }
     }

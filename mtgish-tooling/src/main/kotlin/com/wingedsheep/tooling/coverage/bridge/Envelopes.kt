@@ -102,8 +102,8 @@ internal fun BridgeBuilder.structuralEnvelopes() {
     supported("EnchantPermanent", "aura: enchant restriction (engine supports auras)")
     // "The first time you would create one or more tokens each turn, you may instead create that many
     // copies of [attached] permanent" (Mirrormind Crown, Moonlit Meditation) — the engine's
-    // ReplaceTokenCreationWithAttachedCopy replacement effect, driven by the source's AttachedToComponent.
-    supported("ReplaceAPlayerWouldCreateTokens", "replace token creation with copies of attached permanent (ReplaceTokenCreationWithAttachedCopy)")
+    // ReplaceTokenCreationWithCopy replacement effect, driven by the source's AttachedToComponent.
+    supported("ReplaceAPlayerWouldCreateTokens", "replace token creation with copies of attached permanent (ReplaceTokenCreationWithCopy)")
     envelope("PermanentLayerEffect", "envelope: host continuous effect (capability is the _StaticLayerEffect)")
     // A static "each/other matching permanent gets …" lord (Crusade, Goblin King) — the capability is
     // the nested _StaticLayerEffect; the emitter's staticLordBlock renders it.

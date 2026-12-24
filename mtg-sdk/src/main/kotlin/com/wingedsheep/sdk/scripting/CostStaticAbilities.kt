@@ -1314,6 +1314,7 @@ enum class SpecialActionKind(val costPhrase: String) {
  *   `ActivatedAbility.keyword` marker) are reduced — Silver-Fur Master's "Ninjutsu abilities you
  *   activate cost {1} less to activate" is
  *   `ReduceActivatedAbilityCost(GroupFilter(GameObjectFilter.Any), DynamicAmounts.fixed(1), reach = ActivatedAbilityReach.ACTIVATED_BY_YOU, keyword = Keyword.NINJUTSU)`.
+ *   [com.wingedsheep.sdk.core.Keyword.CYCLING] covers typecycling too (CR 702.29e) — Fluctuator.
  */
 @SerialName("ReduceActivatedAbilityCost")
 @Serializable
@@ -1326,8 +1327,7 @@ data class ReduceActivatedAbilityCost(
     val excludeManaAbilities: Boolean = false,
     val reach: ActivatedAbilityReach = ActivatedAbilityReach.MATCHING_PERMANENTS,
     val keyword: com.wingedsheep.sdk.core.Keyword? = null,
-    val firstEachTurn: Boolean = false,
-    val cyclingOnly: Boolean = false
+    val firstEachTurn: Boolean = false
 ) : StaticAbility {
     init {
         require(!(firstEachTurn && reach != ActivatedAbilityReach.MATCHING_PERMANENTS)) {
@@ -1337,7 +1337,6 @@ data class ReduceActivatedAbilityCost(
 
     override val description: String = buildString {
         val abilities = when {
-            cyclingOnly -> "cycling abilities"
             keyword != null -> "${keyword.displayName.lowercase()} abilities"
             onceOnlyKind != null -> "${onceOnlyKind.displayName} abilities"
             else -> "activated abilities"
@@ -1350,7 +1349,6 @@ data class ReduceActivatedAbilityCost(
             val who = reach.activatorPhrase
             append(
                 when {
-                    cyclingOnly -> "Cycling abilities $who"
                     keyword != null -> "${keyword.displayName} abilities $who"
                     onceOnlyKind != null -> "${onceOnlyKind.displayName.replaceFirstChar { it.uppercase() }} abilities $who"
                     else -> "Abilities $who"

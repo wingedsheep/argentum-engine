@@ -6268,7 +6268,7 @@
         "spellEffect": {
             "type": "Composite",
             "effects": [
-                "EndTheTurn",
+                "EndTurnOrPhase",
                 {
                     "type": "CreateDelayedTrigger",
                     "step": "END",

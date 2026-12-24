@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.engine.support.pendingExtraTurns
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
 
@@ -219,11 +220,9 @@ class EvilsThrallScenarioTest : ScenarioTestBase() {
             }
 
             test("an extra turn is 'your next turn': the steal ends at the extra turn's cleanup") {
-                // Time Warp models a two-player extra turn as the opponent skipping their next turn
-                // (SkipNextTurnComponent), so player 1's own next turn immediately follows this one.
-                // A skipped turn consumes no turn number, which is exactly why the expiry is keyed to
-                // a floor (`turnNumber >= expiresAfterTurn`) rather than an exact turn: with a strict
-                // `>` the effect would sail past the extra turn.
+                // After Time Warp, player 1's own next turn immediately follows this one, one turn number
+                // later rather than two. That is why the expiry is keyed to a floor
+                // (`turnNumber >= expiresAfterTurn`) rather than an exact turn.
                 val game = scenario()
                     .withPlayers("Player1", "Player2")
                     .withCardInHand(1, "Evil's Thrall")
@@ -260,8 +259,8 @@ class EvilsThrallScenarioTest : ScenarioTestBase() {
                     warp.error shouldBe null
                 }
                 game.resolveStack()
-                withClue("player 2 is set to skip, i.e. player 1 takes the extra turn") {
-                    game.state.getEntity(game.player2Id)?.has<SkipNextTurnComponent>() shouldBe true
+                withClue("player 1 has the extra turn waiting") {
+                    game.state.pendingExtraTurns(game.player1Id) shouldBe 1
                 }
 
                 // The extra turn comes straight after this one — no opponent turn in between.

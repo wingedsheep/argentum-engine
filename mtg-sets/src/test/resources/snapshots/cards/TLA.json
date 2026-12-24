@@ -4430,7 +4430,7 @@
                 },
                 "binding": "OTHER",
                 "effect": {
-                    "type": "MoveAllLastKnownCounters",
+                    "type": "PutSameCounters",
                     "target": "Self"
                 },
                 "interveningIf": "TriggeringEntityHadCounters",
@@ -10291,7 +10291,7 @@
                     "from": "Battlefield"
                 },
                 "effect": {
-                    "type": "MoveAllLastKnownCounters",
+                    "type": "PutSameCounters",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"

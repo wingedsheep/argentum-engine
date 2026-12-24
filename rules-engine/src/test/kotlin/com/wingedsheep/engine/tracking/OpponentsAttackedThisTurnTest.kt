@@ -41,7 +41,7 @@ class OpponentsAttackedThisTurnTest : FunSpec({
         val d = setup()
         attack(d, mapOf(attacker(d) to d.player2, attacker(d) to d.player2))
         count(d) shouldBe 1
-        evaluator.conditions.evaluate(d.state, Conditions.PlayerAttackedPlayerThisTurn(Player.You, Player.AnOpponent), EffectContext(null, d.player1)) shouldBe true
+        evaluator.conditions.evaluate(d.state, Conditions.PlayerAttackedPlayer(Player.You, Player.AnOpponent), EffectContext(null, d.player1)) shouldBe true
         count(d, Player.EachOpponent) shouldBe 0
         count(d, Player.Each) shouldBe 1
     }
@@ -60,7 +60,7 @@ class OpponentsAttackedThisTurnTest : FunSpec({
         attack(d, mapOf(attacker(d) to pw, attacker(d) to b))
         count(d) shouldBe 0
         evaluator.conditions.evaluate(d.state, Conditions.YouAttackedThisTurn, EffectContext(null, d.player1)) shouldBe true
-        evaluator.conditions.evaluate(d.state, Conditions.PlayerAttackedPlayerThisTurn(Player.You, Player.AnOpponent), EffectContext(null, d.player1)) shouldBe false
+        evaluator.conditions.evaluate(d.state, Conditions.PlayerAttackedPlayer(Player.You, Player.AnOpponent), EffectContext(null, d.player1)) shouldBe false
     }
     test("a creature entering attacking is not a declared attack") {
         val d = setup()
