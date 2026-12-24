@@ -34,7 +34,11 @@ class TargetKindsTest : RulesTest({
         val planeswalker = opponent.controls(planeswalker(3) {})
         val artifact = opponent.controls(artifact())
         val spell = opponent.casts(instant { effect = gainLife() })
-        val all = listOf<Aim>(you, opponent, creature, planeswalker, artifact, spell)
+        val ability = game.run {
+            opponent.activates(opponent.controls(land { activatedAbility { cost = Costs.Free; effect = gainLife() } }))
+            obj(state.stack.last())
+        }
+        val all = listOf<Aim>(you, opponent, creature, planeswalker, artifact, spell, ability)
     }
 
     fun Section.accepts(words: String, requirement: TargetRequirement, accepted: Things.() -> List<Aim>) = rule("115.1", words) {

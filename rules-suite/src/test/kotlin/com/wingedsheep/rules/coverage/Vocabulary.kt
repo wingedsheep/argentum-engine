@@ -34,7 +34,8 @@ object Vocabulary {
         get() {
             val leaves = sdkClasses().filter { it.isSealed }.flatMap(::leavesOf).toSet()
             val real = Words().apply { MtgSetCatalog.all.forEach { set -> set.cards.forEach(::record) } }
-            return ((leaves - used.leaves).map(::label) + (real.options - used.options).map { "Option: $it" })
+            return ((leaves - used.leaves).map(::label) +
+                (real.options - used.options).filter { it.substringBefore('.') !in PARAMETERS }.map { "Option: $it" })
                 .filter { it !in EXEMPT }.sorted()
         }
 
@@ -108,6 +109,9 @@ object Vocabulary {
         }
         return names.map { Class.forName(it, false, Effect::class.java.classLoader) }
     }
+
+    /** Options the engine only passes along or compares, so one value works as well as the next. */
+    private val PARAMETERS = setOf("ManaType", "Phase", "Step", "Rarity", "ScryfallMetadata")
 
     /**
      * Leaves no card can carry, because only the engine builds them while carrying out a keyword or
