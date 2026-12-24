@@ -2975,8 +2975,10 @@ object Effects {
         minPerTarget: Int = 1,
         upTo: Boolean = false,
         removeAtStep: com.wingedsheep.sdk.core.Step? = null,
+        among: List<EffectTarget.BoundVariable>? = null,
     ): Effect = com.wingedsheep.sdk.scripting.effects.DistributeCountersAmongTargetsEffect(
-        totalCounters, counterType, minPerTarget, upTo, removeAtStep
+        totalCounters, counterType, minPerTarget, upTo, removeAtStep,
+        among = among?.first()?.name?.substringBefore('[')
     )
 
     /**
@@ -3409,8 +3411,11 @@ object Effects {
         AddManaOfChoiceEffect(ManaColorSet.AnyColor, DynamicAmount.Fixed(amount), restriction)
 
     /** Dynamic-amount variant of [AddAnyColorMana]. */
-    fun AddAnyColorMana(amount: DynamicAmount, restriction: ManaRestriction? = null): Effect =
-        AddManaOfChoiceEffect(ManaColorSet.AnyColor, amount, restriction)
+    fun AddAnyColorMana(
+        amount: DynamicAmount,
+        restriction: ManaRestriction? = null,
+        expiry: ManaExpiry = ManaExpiry.END_OF_TURN
+    ): Effect = AddManaOfChoiceEffect(ManaColorSet.AnyColor, amount, restriction, expiry = expiry)
 
     /**
      * Add one mana of any color, restricted to spells (and optionally activated abilities)
@@ -3945,6 +3950,9 @@ object Effects {
         tapped: Boolean = false,
         imageUri: String? = null
     ): Effect = CreatePredefinedTokenEffect(tokenType, count, controller, tapped, imageUri = imageUri)
+
+    /** The printed card Scrap occupies the plain registry key. */
+    fun CreateScrap(): Effect = CreatePredefinedTokenEffect("Scrap Token", nameOverride = "Scrap")
 
     /** [CreatePredefinedToken] with a count evaluated at resolution. */
     fun CreatePredefinedToken(
@@ -6839,6 +6847,10 @@ object Effects {
         duration: Duration = Duration.EndOfTurn
     ): Effect = MustAttackGroupEffect(filter, defender, duration)
 
+    /** Every creature matching the group during the window must attack the named player if able. */
+    fun MustAttackGroup(filter: GroupFilter, defender: EffectTarget, duration: Duration): Effect =
+        MustAttackGroupEffect(filter, MustAttackDefender.Source, duration, namedPlayer = defender)
+
     /**
      * "Attacking doesn't cause [filter] creatures to tap" for [duration], optionally only while
      * [condition] holds (Johan). A rule modification, not vigilance — see [AttacksWithoutTappingGroupEffect].
@@ -6960,6 +6972,10 @@ object Effects {
      */
     fun MarkMustAttackNextTurn(target: EffectTarget, defender: EffectTarget? = null): Effect =
         MarkMustAttackEffect(target, MustAttackWindow.ControllersNextTurn, defender)
+
+    /** Until the end of your next turn, that creature attacks the given player each combat if able. */
+    fun MarkMustAttackThroughYourNextTurn(target: EffectTarget, defender: EffectTarget): Effect =
+        MarkMustAttackEffect(target, MustAttackWindow.ThroughYourNextTurn, defender)
 
     /**
      * Mark a creature as required to block this turn if able ("target creature blocks this turn if
@@ -7227,8 +7243,10 @@ object Effects {
         storeResultsAs: List<String> = emptyList(),
         ignoreLowest: Int = 0,
         storeHighestPlayersAs: String? = null,
+        keepHighestOnly: Boolean = false,
     ): Effect = com.wingedsheep.sdk.scripting.effects.RollDiceEffect(
-        count, sides, player, resultCounts, modifier, storeTotalAs, storeResultsAs, ignoreLowest, storeHighestPlayersAs
+        count, sides, player, resultCounts, modifier, storeTotalAs, storeResultsAs, ignoreLowest,
+        storeHighestPlayersAs, keepHighestOnly
     )
 
     /**
@@ -8457,8 +8475,9 @@ object Effects {
     fun NoteCreatureType(
         storeAs: String = "notedType",
         prompt: String? = null,
-        options: List<String> = emptyList()
-    ): Effect = NoteCreatureTypeEffect(storeAs, prompt, options)
+        options: List<String> = emptyList(),
+        amongTypesOf: EffectTarget.SingleEntity? = null,
+    ): Effect = NoteCreatureTypeEffect(storeAs, prompt, options, amongTypesOf = amongTypesOf)
 
     /**
      * "Secretly choose Human, Merfolk, or Goblin." (A Killer Among Us)

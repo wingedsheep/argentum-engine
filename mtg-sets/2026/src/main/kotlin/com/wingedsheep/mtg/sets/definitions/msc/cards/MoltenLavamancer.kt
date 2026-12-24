@@ -30,6 +30,7 @@ val MoltenLavamancer = card("Molten Lavamancer") {
             power = 1, toughness = 1, count = 1,
             creatureTypes = setOf("Elemental"),
             colors = setOf(Color.RED),
+            imageUri = "https://cards.scryfall.io/normal/front/4/0/40116092-622d-4dbb-9f32-6ccebbd9559b.jpg?1796042407"
         )
     }
 

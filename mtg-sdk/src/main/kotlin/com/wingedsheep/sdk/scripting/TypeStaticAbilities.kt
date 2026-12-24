@@ -254,7 +254,11 @@ data class RemoveCardType(
 @Serializable
 data class GrantSupertype(
     val supertype: String,
-    val filter: GroupFilter = GroupFilter.attachedCreature()
+    val filter: GroupFilter = GroupFilter.attachedCreature(),
+    /** Additionally apply the card predicates to cards in these zones of your own. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val ownedZones: Set<Zone> = emptySet()
 ) : StaticAbility {
     override val description: String = "is ${supertype.lowercase()}"
 }

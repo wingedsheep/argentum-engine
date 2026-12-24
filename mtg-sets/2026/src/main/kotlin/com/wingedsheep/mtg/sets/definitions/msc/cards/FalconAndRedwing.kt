@@ -30,6 +30,7 @@ val FalconAndRedwing = card("Falcon and Redwing") {
             creatureTypes = setOf("Bird"),
             colors = setOf(Color.WHITE),
             keywords = setOf(Keyword.FLYING),
+            imageUri = "https://cards.scryfall.io/normal/front/4/5/456832f6-60b5-46d7-b37e-4fb44e60e792.jpg?1783902809"
         ) then Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.Self)
     }
 

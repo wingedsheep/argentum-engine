@@ -34,7 +34,8 @@ val VeteranSoldier = card("Veteran Soldier") {
             creatureTypes = setOf("Soldier"),
             colors = setOf(Color.WHITE),
             tapped = true, attacking = true, attackedPlayer = EffectTarget.IterationEntity,
-        ))
+                    imageUri = "https://cards.scryfall.io/normal/front/b/5/b5000cf8-2104-4d85-95df-29efa92256f6.jpg?1783922324"
+                ))
             ),
             filter = GroupFilter(GameObjectFilter.Creature.commander().ownedByYou())
         )

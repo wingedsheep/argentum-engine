@@ -54,7 +54,8 @@ val TimotharBaronOfBats = card("Timothar, Baron of Bats") {
                     then = Effects.Pipeline {
                         run(Effects.CreateToken(
                             power = 1, toughness = 1, colors = setOf(Color.BLACK),
-                            creatureTypes = setOf("Bat"), keywords = setOf(Keyword.FLYING)
+                            creatureTypes = setOf("Bat"), keywords = setOf(Keyword.FLYING),
+                            imageUri = "https://cards.scryfall.io/normal/front/5/5/55368a15-e45b-4407-9c03-1b17bf84607a.jpg?1783924702"
                         ))
                         val exiled = gather(CardSource.Entity(EffectTarget.TriggeringEntity))
                         run(Effects.ForEachInCollection(

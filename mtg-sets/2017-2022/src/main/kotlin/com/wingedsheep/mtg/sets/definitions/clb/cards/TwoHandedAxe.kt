@@ -18,7 +18,7 @@ val TwoHandedAxe = card("Two-Handed Axe") {
 
     triggeredAbility {
         trigger = Triggers.attached.attacks()
-        effect = Effects.ModifyStats(DynamicAmounts.powerOf(EffectTarget.EquippedCreature), DynamicAmounts.fixed(0), EffectTarget.EquippedCreature)
+        effect = Effects.ModifyStats(DynamicAmounts.powerOf(EffectTarget.TriggeringEntity), DynamicAmounts.fixed(0), EffectTarget.TriggeringEntity)
     }
 
     equipAbility("{1}{R}")

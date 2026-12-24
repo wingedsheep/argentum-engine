@@ -462,8 +462,9 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
          * "unless you pay" rails report a non-exile destination unpayable.
          */
         val destination: Zone = Zone.EXILE,
-        /** Exile the uppermost [count] matching cards of your graveyard, without choosing among matches. */
-        val topOnly: Boolean = false,
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val linkToSource: Boolean = false,
     ) : CostAtom {
         init {
             require(!topOnly || (zone == Zone.GRAVEYARD && count > 0 && !anyPlayersZone && !excludeSelf && !distinctNames)) {
@@ -705,9 +706,13 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
         val count: DynamicAmount = DynamicAmount.Fixed(1),
         val filter: GameObjectFilter = GameObjectFilter.Permanent,
         val self: Boolean = false,
-        val exileFilter: GameObjectFilter? = null
+        val exileFilter: GameObjectFilter? = null,
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val reductionPerCounter: Int = 0,
     ) : CostAtom {
         init {
+            require(reductionPerCounter >= 0 && (reductionPerCounter == 0 || count == DynamicAmount.XValue && !self))
             require(!self || exileFilter == null) {
                 "A cost paid only from its own source (self = true) has no exile pool"
             }
@@ -736,6 +741,7 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
                 append("s you control")
                 if (exileFilter != null) append(" and ${exiledNoun(exileFilter)}s you own")
             }
+            if (reductionPerCounter > 0) append(". This spell costs {$reductionPerCounter} less for each counter removed this way")
         }
 
         /** Oracle text calls an object in exile a "card", which a filter's own description leaves out. */

@@ -44,6 +44,7 @@ val MagnusTheRed = card("Magnus the Red") {
             power = 3, toughness = 3, count = 1,
             creatureTypes = setOf("Spawn"),
             colors = setOf(Color.RED),
+            imageUri = "https://cards.scryfall.io/normal/front/e/e/eea89316-1205-4a73-be33-ac2a433edb41.jpg?1783920659"
         )
     }
 

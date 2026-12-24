@@ -88,8 +88,15 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     /** Matches when any constituent event pattern matches. */
     @SerialName("AnyOfEvents")
     @Serializable
-    data class AnyOf(val events: List<EventPattern>) : EventPattern {
+    data class AnyOf(
+        val events: List<EventPattern>,
+        /** Empty for a common binding. Otherwise each atom has its own source relationship. */
+        val bindings: List<TriggerBinding> = emptyList()
+    ) : EventPattern {
+        fun bindingAt(index: Int, common: TriggerBinding): TriggerBinding = bindings.getOrElse(index) { common }
+
         init {
+            require(bindings.isEmpty() || bindings.size == events.size)
             require(events.size >= 2) { "AnyOf requires at least two event patterns" }
         }
 
@@ -3338,6 +3345,14 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val minLoyaltyRemoved: Int = 0,
         val keywords: Set<com.wingedsheep.sdk.core.Keyword> = emptySet(),
         val paidWithManaFrom: com.wingedsheep.sdk.core.Subtype? = null,
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val requireXInCost: Boolean = false,
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val requireSacrificeInCost: Boolean = false,
+        /** The actual mana spent on this activation after cost adjustments. */
+        val minimumManaSpent: Int = 0,
     ) : EventPattern {
         override val description: String = buildString {
             if (keywords.isNotEmpty()) {
@@ -3369,6 +3384,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                 onceOnlyKind != null && excludeManaAbilities ->
                     "is ${onceOnlyKind.article} ${onceOnlyKind.displayName} ability that isn't a mana ability"
                 onceOnlyKind != null -> "is ${onceOnlyKind.article} ${onceOnlyKind.displayName} ability"
+                requireSacrificeInCost -> "isn't a mana ability and was activated by sacrificing one or more permanents"
+                requireXInCost -> "has {X} in its activation cost"
                 tapInCost == TapSymbolInCost.WITHOUT && includeManaAbilities ->
                     "doesn't have {T} in its activation cost"
                 tapInCost == TapSymbolInCost.WITHOUT -> "doesn't have {T} in its activation cost and isn't a mana ability"

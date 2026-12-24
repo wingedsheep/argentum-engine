@@ -24,6 +24,7 @@ val ExquisiteHuntmaster = card("Exquisite Huntmaster") {
             power = 1, toughness = 1,
             colors = setOf(Color.GREEN),
             creatureTypes = setOf("Elf", "Warrior"),
+            imageUri = "https://cards.scryfall.io/normal/front/f/f/ff2aea59-c5f1-4927-8534-2215ef79bec7.jpg?1783928588"
         )
     }
 

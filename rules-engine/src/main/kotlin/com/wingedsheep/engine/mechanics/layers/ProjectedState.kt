@@ -889,7 +889,8 @@ class ProjectedState(
         val holders = state.getBattlefield().filter { id ->
             val definition = state.faceUpCardDefinition(id, cardRegistry) ?: return@filter false
             definition.script.mayHaveStatics() || definition.cardFaces.any { it.script.mayHaveStatics() } ||
-                getStaticAbilities(id).isNotEmpty()
+                getStaticAbilities(id).isNotEmpty() ||
+                state.getEntity(id)?.get<CardComponent>()?.copyStaticAbilities?.isNotEmpty() == true
         }
         knownStaticHolders = StaticHolders(state, cardRegistry, holders)
         return holders

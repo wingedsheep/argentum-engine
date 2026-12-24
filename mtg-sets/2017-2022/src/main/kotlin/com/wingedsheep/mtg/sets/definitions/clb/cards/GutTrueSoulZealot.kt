@@ -28,6 +28,7 @@ val GutTrueSoulZealot = card("Gut, True Soul Zealot") {
             colors = setOf(Color.BLACK),
             keywords = setOf(Keyword.MENACE),
             tapped = true, attacking = true,
+            imageUri = "https://cards.scryfall.io/normal/front/c/f/cf4c245f-af2f-46a7-81f3-670a04940901.jpg?1783922321"
         )))
     }
 

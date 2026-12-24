@@ -37,6 +37,8 @@ data class RollDiceEffect(
     val ignoreLowest: Int = 0,
     /** Capture all players tied for the highest kept result. */
     val storeHighestPlayersAs: String? = null,
+    /** After extra dice are added, ignore all but the highest result for each player. */
+    val keepHighestOnly: Boolean = false,
 ) : Effect {
     init { require(sides > 0) { "A die must have at least one side" } }
     override fun applyTextReplacement(replacer: com.wingedsheep.sdk.scripting.text.TextReplacer): Effect {
@@ -45,5 +47,6 @@ data class RollDiceEffect(
         return if (newCount !== count || newModifier !== modifier) copy(count = newCount, modifier = newModifier) else this
     }
     override val description: String = "Roll ${count.description} $sides-sided dice" +
+        (if (keepHighestOnly) " and ignore all but the highest roll" else "") +
         if (modifier == DynamicAmount.Fixed(0)) "" else " and add ${modifier.description} to each result"
 }

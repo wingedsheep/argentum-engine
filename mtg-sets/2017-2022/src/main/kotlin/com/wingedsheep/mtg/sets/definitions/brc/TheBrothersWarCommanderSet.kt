@@ -21,7 +21,6 @@ object TheBrothersWarCommanderSet : MtgSet {
     override val displayName = "The Brothers' War Commander"
     override val releaseDate = "2022-11-18"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

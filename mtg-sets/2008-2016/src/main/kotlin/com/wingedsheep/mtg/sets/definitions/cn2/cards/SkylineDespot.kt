@@ -35,6 +35,7 @@ val SkylineDespot = card("Skyline Despot") {
             creatureTypes = setOf("Dragon"),
             colors = setOf(Color.RED),
             keywords = setOf(Keyword.FLYING),
+            imageUri = "https://cards.scryfall.io/normal/front/8/e/8e3b2942-d1a4-4d27-9d64-65712497ab2e.jpg?1783937274"
         )
     }
 

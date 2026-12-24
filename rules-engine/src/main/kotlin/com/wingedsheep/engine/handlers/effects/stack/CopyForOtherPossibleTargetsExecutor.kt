@@ -111,10 +111,26 @@ class CopyForOtherPossibleTargetsExecutor(
         // 707.10e: a specified new target ("the copy targets that token") narrows the candidates to
         // the objects an earlier step of this resolution recorded.
         val among = effect.collection?.let { context.pipeline.storedCollections[it].orEmpty().toSet() }
+        val defender = effect.otherDefender?.let { ref ->
+            val player = context.resolveTarget(ref, state) ?: return EffectResult.success(state)
+            val originalPlayers = container.get<TargetsComponent>()?.targets.orEmpty().mapNotNull {
+                when (it) {
+                    is ChosenTarget.Player -> it.playerId
+                    is ChosenTarget.Permanent -> state.projectedState.getController(it.entityId)
+                    else -> null
+                }
+            }
+            if (player in originalPlayers) return EffectResult.success(state)
+            player
+        }
         val candidates = otherPossibleTargets(
             state, targetFinder, predicateEvaluator, originalId, effect.candidates, copierId,
             filterSourceId = context.sourceId, includePlayers = effect.includePlayers
         ).let { all -> if (among == null) all else all.filter { it in among } }
+            .let { all ->
+                if (defender == null) all
+                else all.filter { it == defender || state.projectedState.getController(it) == defender }
+            }
         if (candidates.isEmpty()) return EffectResult.success(state)
 
         if (effect.selection == PossibleTargetCopies.ONE_CHOSEN && candidates.size > 1) {

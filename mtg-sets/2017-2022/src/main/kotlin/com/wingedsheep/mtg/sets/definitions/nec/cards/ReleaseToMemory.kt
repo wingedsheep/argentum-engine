@@ -25,7 +25,8 @@ val ReleaseToMemory = card("Release to Memory") {
             val creatures = filter(exiled, GameObjectFilter.Creature)
             run(Effects.CreateToken(
                 count = creatures.count, power = 1, toughness = 1,
-                creatureTypes = setOf("Spirit")
+                creatureTypes = setOf("Spirit"),
+                imageUri = "https://cards.scryfall.io/normal/front/c/a/ca20548f-6324-4858-adbe-87303ff1ca52.jpg?1783923715"
             ))
         }
     }

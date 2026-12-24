@@ -26,6 +26,7 @@ val TormodTheDesecrator = card("Tormod, the Desecrator") {
             colors = setOf(Color.BLACK),
             creatureTypes = setOf("Zombie"),
             tapped = true, count = 1,
+            imageUri = "https://cards.scryfall.io/normal/front/3/d/3d13fb9e-6906-47d3-b22d-c8817b2403b3.jpg?1783925228"
         )
     }
 

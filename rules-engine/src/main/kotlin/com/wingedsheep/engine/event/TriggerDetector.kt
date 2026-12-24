@@ -1596,7 +1596,10 @@ class TriggerDetector(
     ): com.wingedsheep.sdk.scripting.EventPattern? {
         val pattern = spec.event
         if (pattern is com.wingedsheep.sdk.scripting.EventPattern.AnyOf) {
-            return pattern.events.firstNotNullOfOrNull { matchedDelayedAtom(spec.copy(event = it), event, delayed, state) }
+            return pattern.events.indices.firstNotNullOfOrNull { index ->
+                val atom = spec.copy(event = pattern.events[index], binding = pattern.bindingAt(index, spec.binding))
+                matchedDelayedAtom(atom, event, delayed, state)
+            }
         }
         return pattern.takeIf {
             matchesEventForWatchedEntity(spec, event, delayed.watchedEntityId, delayed.watchedRecipientId, delayed.id, delayed.sourceId, delayed.controllerId, state, delayed.watchedObject, delayed.watchedRecipientObject)
@@ -1759,9 +1762,8 @@ class TriggerDetector(
             is com.wingedsheep.sdk.scripting.EventPattern.ZoneChangeEvent -> {
                 if (event !is ZoneChangeEvent) return false
                 if (watchedEntityId != null) {
-                    // Entity-scoped: "when *that* creature dies/leaves this turn". The watched
-                    // entity already narrows the trigger, so we only check the zone transition —
-                    // the spec's GameObjectFilter does not apply.
+                    // A watched object can have an additional qualifier (for example, a
+                    // counter at death). Use the departure snapshot for those characteristics.
                     if (event.entityId != watchedEntityId) return false
                     // Only the object the trigger was created for (CR 400.7): the same card back
                     // from another zone is a new object.
@@ -1769,7 +1771,9 @@ class TriggerDetector(
                     if (specEvent.from != null && event.fromZone != specEvent.from) return false
                     if (specEvent.to != null && event.toZone != specEvent.to) return false
                     if (specEvent.excludeTo != null && event.toZone == specEvent.excludeTo) return false
-                    true
+                    specEvent.filter == com.wingedsheep.sdk.scripting.GameObjectFilter.Any ||
+                        matcher.matchesZoneChangeTrigger(specEvent, com.wingedsheep.sdk.scripting.TriggerBinding.ANY,
+                            event, sourceId, controllerId, state)
                 } else {
                     // Filter-scoped: "whenever a creature you control enters this turn". There is no
                     // single watched entity, so the spec's GameObjectFilter and TriggerBinding are

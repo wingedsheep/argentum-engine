@@ -142,13 +142,14 @@ object EntryCharacteristics {
         controllerId: EntityId?,
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator,
+        entryCopy: EntryCopyChoice? = null,
     ): Boolean {
         val anyRemover = state.getBattlefield().any { id ->
             state.getEntity(id)?.get<ContinuousEffectSourceComponent>()?.effects
                 ?.any { it.modification is Modification.RemoveAllAbilities } == true
         }
         if (!anyRemover) return false
-        return projectedAsEntering(state, entityId, controllerId, null, cardRegistry, predicateEvaluator)
+        return projectedAsEntering(state, entityId, controllerId, entryCopy, cardRegistry, predicateEvaluator)
             ?.hasLostAllAbilities(entityId) == true
     }
 }

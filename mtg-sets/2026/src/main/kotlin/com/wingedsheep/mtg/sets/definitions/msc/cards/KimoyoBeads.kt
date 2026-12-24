@@ -29,7 +29,8 @@ val KimoyoBeads = card("Kimoyo Beads") {
             power = 1, toughness = 1, count = 2,
             creatureTypes = setOf("Soldier"),
             colors = setOf(Color.WHITE),
-        ), "Communication Bead — Create two 1/1 white Soldier creature tokens"),
+                imageUri = "https://cards.scryfall.io/normal/front/7/0/70205fb6-7722-4974-a8c6-8909dbb1c96d.jpg?1783902798"
+            ), "Communication Bead — Create two 1/1 white Soldier creature tokens"),
             Mode.noTarget(Effects.GainLife(3) then Effects.Exile(EffectTarget.Self) then Effects.Move(EffectTarget.Self, Zone.BATTLEFIELD),
                 "Prime Bead — You gain 3 life. Exile this artifact, then return it to the battlefield under its owner's control")
         )

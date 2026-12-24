@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.stack
 
+import com.wingedsheep.engine.handlers.actions.ability.extractManaCost
 import com.wingedsheep.sdk.scripting.AbilityTriggerCause
 import com.wingedsheep.engine.mechanics.ManaValues
 import com.wingedsheep.engine.core.*
@@ -349,6 +350,8 @@ internal object StackPlacement {
                     costsTap = costsTap,
                     isManaAbility = false,
                     onceOnlyKind = onceOnlyKind,
+                    hasXInCost = ability.activatedAbility?.cost?.extractManaCost()?.hasX == true,
+                    lifePaid = ability.lifePaid,
                     isLoyalty = isLoyalty,
                     loyaltyCountersRemoved = loyaltyCountersRemoved,
                     keyword = ability.activatedAbility?.keyword,

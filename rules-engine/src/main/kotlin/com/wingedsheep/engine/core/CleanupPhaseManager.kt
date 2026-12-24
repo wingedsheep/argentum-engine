@@ -1317,6 +1317,8 @@ class CleanupPhaseManager(
                     c.with(
                         PlayerAttackersLastTurnComponent(
                             attackerIds = attackedThisTurn.attackerIds,
+                            attackersByDefender = state.getEntity(activePlayerId)
+                                ?.get<PlayerAttackedPlayersThisTurnComponent>()?.attackersByDefender.orEmpty(),
                             defendingPlayerIds = state.getEntity(activePlayerId)
                                 ?.get<PlayerAttackedPlayersThisTurnComponent>()?.defendingPlayerIds.orEmpty(),
                             attackers = attackedThisTurn.declaredAs.mapNotNullTo(mutableSetOf()) { it.objectRef }

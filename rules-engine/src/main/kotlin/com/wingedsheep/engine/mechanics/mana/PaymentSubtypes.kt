@@ -48,6 +48,7 @@ internal fun spellPaymentContextFor(
     isFlashbackCast: Boolean = false,
     // The spell's actual colors — `ProjectedState.colorSetOf`, so an off-battlefield SetColors
     // (Mycosynth Lattice) decides "colorless spells only" mana, not the printed card.
+    hasGrantedAbility: () -> Boolean = { false },
     colors: Set<com.wingedsheep.sdk.core.Color>,
     // The spell's actual subtypes — [spellSubtypesOf], so a cross-zone type grant (Conspiracy, Leyline
     // of Transformation) decides "creature spells of the chosen type only" mana, not the printed card.
@@ -56,6 +57,10 @@ internal fun spellPaymentContextFor(
     isInstantOrSorcery = cardComponent.typeLine.isInstant || cardComponent.typeLine.isSorcery,
     isKicked = isKicked,
     isCreature = cardComponent.typeLine.isCreature,
+    hasNoAbilities = !isFlashbackCast && cardComponent.baseKeywords.isEmpty() &&
+        (cardComponent.oracleText.isBlank() || (cardComponent.oracleText.startsWith("(") &&
+            !com.wingedsheep.engine.mechanics.AbilityPresence.printsAbility(cardComponent.oracleText))) &&
+        !hasGrantedAbility(),
     isLegendary = cardComponent.typeLine.isLegendary,
     manaValue = cardComponent.manaCost.cmc,
     hasXInCost = cardComponent.manaCost.hasX,

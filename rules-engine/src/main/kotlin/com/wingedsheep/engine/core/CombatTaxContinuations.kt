@@ -30,6 +30,7 @@ data class AttackTaxManaSelectionContinuation(
     val manaCost: ManaCost,
     val availableSources: List<ManaSourceOption>,
     val autoPaySuggestion: List<EntityId>,
+    val lifePayments: Map<EntityId, Int> = emptyMap(),
     val enlistments: List<EnlistPayment> = emptyList(),
     /** Before declaration taps; restored only when the player cancels this attack. */
     val rollback: AttackDeclarationCheckpoint? = null,

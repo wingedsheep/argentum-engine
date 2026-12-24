@@ -1921,9 +1921,10 @@ object Conditions {
      */
     fun PlayerAttackedPlayer(
         attacker: Player,
-        defender: Player = Player.You
+        defender: Player = Player.You,
+        attackerFilter: GameObjectFilter? = null
     ): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayer(attacker, defender)
+        com.wingedsheep.sdk.scripting.conditions.PlayerAttackedPlayerThisTurn(attacker, defender, attackerFilter = attackerFilter)
 
     /** During the attacker's most recent completed turn, including any extra combats. */
     fun PlayerAttackedDuringLastTurn(attacker: Player, defender: Player = Player.You): ConditionInterface =

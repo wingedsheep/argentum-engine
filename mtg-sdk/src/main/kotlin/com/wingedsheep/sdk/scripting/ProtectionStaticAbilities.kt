@@ -238,12 +238,12 @@ data class GrantProtectionFromToGroup(
             is ProtectionScope.Subtype, is ProtectionScope.Supertype,
             ProtectionScope.EachOpponent, is ProtectionScope.ChosenCardType, is ProtectionScope.ChosenSubtype,
             ProtectionScope.Spells, ProtectionScope.ColoredSpells, ProtectionScope.PermanentsCastThisTurn, ProtectionScope.RingBearers,
-            ProtectionScope.ActivatedAbilities, ProtectionScope.TriggeredAbilities,
+            ProtectionScope.ActivatedAbilities, ProtectionScope.TriggeredAbilities, ProtectionScope.Everything,
             is ProtectionScope.ManaValueParity, is ProtectionScope.ManaValue -> true
             // A plain card type keeps its older spelling; one scoped to opponents has none.
             is ProtectionScope.CardType -> scope.controller != null
             is ProtectionScope.Color,
-            is ProtectionScope.NonColor, ProtectionScope.Monocolored, ProtectionScope.Everything,
+            is ProtectionScope.NonColor, ProtectionScope.Monocolored,
             is ProtectionScope.ChosenCardName -> false
         }
     }

@@ -20,7 +20,7 @@ val PromiseOfBunrei = card("Promise of Bunrei") {
         effect = Effects.IfYouDo(
             action = Effects.SacrificeTarget(EffectTarget.Self),
             successCriterion = SuccessCriterion.PermanentsSacrificed,
-            then = Effects.CreateToken(power = 1, toughness = 1, count = 4, creatureTypes = setOf("Spirit"))
+            then = Effects.CreateToken(power = 1, toughness = 1, count = 4, creatureTypes = setOf("Spirit"), imageUri = "https://cards.scryfall.io/normal/front/3/e/3e55bca3-43a3-44a8-b673-b1d0cf3f203f.jpg?1783908450")
         )
     }
 

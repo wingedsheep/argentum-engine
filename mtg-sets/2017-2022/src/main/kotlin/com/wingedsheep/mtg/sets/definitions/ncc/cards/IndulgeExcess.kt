@@ -26,7 +26,8 @@ val IndulgeExcess = card("Indulge // Excess") {
                 trigger = Triggers.a(GameObjectFilter.Creature.youControl()).attacks(),
                 effect = Effects.CreateToken(
                     power = 1, toughness = 1, creatureTypes = setOf("Citizen"),
-                    colors = setOf(Color.GREEN, Color.WHITE), tapped = true, attacking = true
+                    colors = setOf(Color.GREEN, Color.WHITE), tapped = true, attacking = true,
+                    imageUri = "https://cards.scryfall.io/normal/front/f/8/f801903a-5db6-4566-ad33-2c1de8ac4287.jpg?1793363573"
                 )
             )
         }

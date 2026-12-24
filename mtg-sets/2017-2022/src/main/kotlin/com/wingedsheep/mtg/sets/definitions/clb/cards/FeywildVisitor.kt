@@ -27,7 +27,8 @@ val FeywildVisitor = card("Feywild Visitor") {
             creatureTypes = setOf("Faerie", "Dragon"),
             colors = setOf(Color.BLUE),
             keywords = setOf(Keyword.FLYING),
-        )
+                    imageUri = "https://cards.scryfall.io/normal/front/6/f/6f1eb498-8496-4234-8e87-78dc3f647534.jpg?1783922323"
+                )
             ),
             filter = GroupFilter(GameObjectFilter.Creature.commander().ownedByYou())
         )

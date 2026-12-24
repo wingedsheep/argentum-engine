@@ -31,6 +31,7 @@ val WallOff = card("Wall Off") {
             power = 0, toughness = 4, count = 1,
             creatureTypes = setOf("Wall"),
             keywords = setOf(Keyword.DEFENDER),
+            imageUri = "https://cards.scryfall.io/normal/front/8/2/82d35a61-3c87-405d-b857-cf43067cb1c4.jpg?1783902804"
         ) then Effects.GainLife(4)
     }
 

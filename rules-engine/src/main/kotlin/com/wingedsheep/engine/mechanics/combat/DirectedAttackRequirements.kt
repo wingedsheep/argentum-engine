@@ -53,7 +53,17 @@ class DirectedAttackRequirements(
             ?: return@mapNotNull null
         val player = mark.namedPlayer ?: return@mapNotNull null
         if (player !in state.turnOrder) return@mapNotNull null
-        floating.effect.affectedEntities to player
+        val ids = floating.effect.dynamicGroupFilter?.let { group ->
+            // Rules that govern combat keep applying to later arrivals (CR 611.2c).
+            // The named player and the group's controller were fixed at resolution.
+            state.getBattlefield().filterTo(mutableSetOf()) { id ->
+                CombatStaticScan.covers(
+                    state, predicates, floating.sourceId ?: floating.controllerId,
+                    floating.controllerId, group, id
+                )
+            }
+        } ?: floating.effect.affectedEntities
+        ids to player
     }
 
     private val hasProjected: Boolean = state.getBattlefield().any { projected.mustAttackDefenders(it).isNotEmpty() }

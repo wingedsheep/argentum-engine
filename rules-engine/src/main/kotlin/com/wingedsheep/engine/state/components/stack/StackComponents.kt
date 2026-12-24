@@ -513,6 +513,7 @@ data class ActivatedAbilityOnStackComponent(
      * aim counters removed this way", Hankyu). Zero when the costs removed none.
      */
     val countersRemovedAsCost: Int = 0,
+    val lifePaid: Int = 0,
     /**
      * Counters (kind → count) the source had the moment a self-exile /
      * self-sacrifice cost was paid (CR 113.7a). Captured before the cost wipes them so the

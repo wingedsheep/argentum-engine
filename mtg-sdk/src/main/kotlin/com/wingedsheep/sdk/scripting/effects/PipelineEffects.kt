@@ -1814,7 +1814,9 @@ data class NoteCreatureTypeEffect(
     val storeAs: String = "notedType",
     val prompt: String? = null,
     val options: List<String> = emptyList(),
-    val secret: Boolean = false
+    val secret: Boolean = false,
+    /** Restrict the choice to the creature types on a particular spell or permanent. */
+    val amongTypesOf: EffectTarget.SingleEntity? = null,
 ) : Effect {
     override val description: String = when {
         options.isEmpty() && !secret -> "Note a creature type"

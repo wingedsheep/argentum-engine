@@ -135,6 +135,7 @@ internal enum class AmountSign {
          * key that could be negative has to say so here.
          */
         private fun contextSign(key: ContextPropertyKey): AmountSign = when (key) {
+            ContextPropertyKey.MAX_NOTED_EXILE_MANA_VALUE,
             ContextPropertyKey.TRIGGER_DIE_RESULT, ContextPropertyKey.TRIGGER_HIGHEST_DIE_RESULT,
             ContextPropertyKey.TRIGGER_DAMAGE_AMOUNT, ContextPropertyKey.TRIGGER_RECIPIENT_TOUGHNESS,
             ContextPropertyKey.PREVENTED_DAMAGE_AMOUNT, ContextPropertyKey.WOULD_BE_DAMAGE_AMOUNT,

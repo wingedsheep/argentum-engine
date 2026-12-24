@@ -29,7 +29,8 @@ val CloakwoodHermit = card("Cloakwood Hermit") {
             creatureTypes = setOf("Squirrel"),
             colors = setOf(Color.GREEN),
             tapped = true,
-        )
+                    imageUri = "https://cards.scryfall.io/normal/front/3/8/380330b4-2d01-4042-97ac-41d9c60c982d.jpg?1783922318"
+                )
             ),
             filter = GroupFilter(GameObjectFilter.Creature.commander().ownedByYou())
         )

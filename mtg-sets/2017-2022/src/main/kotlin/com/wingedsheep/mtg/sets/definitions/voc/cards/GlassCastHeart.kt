@@ -33,6 +33,7 @@ val GlassCastHeart = card("Glass-Cast Heart") {
             creatureTypes = setOf("Vampire"),
             colors = setOf(Color.WHITE, Color.BLACK),
             keywords = setOf(Keyword.LIFELINK),
+            imageUri = "https://cards.scryfall.io/normal/front/7/e/7eee78d3-c65f-4454-bd3c-1c55388422f5.jpg?1783924693"
         )
     }
 

@@ -40,6 +40,7 @@ val PinkHorror = card("Pink Horror") {
                 targetRequirement = Targets.Any,
                 effect = Effects.DealDamage(1, EffectTarget.ContextTarget(0))
             )),
+            imageUri = "https://cards.scryfall.io/normal/front/4/a/4a3d2013-e10c-49aa-adf6-4a3a141e48ce.jpg?1783920657"
         )
     }
 

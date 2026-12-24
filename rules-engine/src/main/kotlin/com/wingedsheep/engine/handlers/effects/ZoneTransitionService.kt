@@ -372,6 +372,7 @@ class ZoneTransitionService(
                 predicateEvaluator = predicateEvaluator,
                 // A wipe moved one object at a time froze each member's granted abilities first.
                 frozenOwnGrants = options.lookBackGrants?.ownGrantedReplacements,
+                entryCopy = options.entryCopy, entryController = options.controllerId, faceDownEntry = options.faceDown,
                 entersAsCreature = {
                     // Judged on the same board as the entry itself: without the others entering with it.
                     EntryCharacteristics.wouldBeCreature(

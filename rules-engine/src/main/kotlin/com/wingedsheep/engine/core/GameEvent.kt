@@ -1065,6 +1065,8 @@ data class AbilityActivatedEvent(
      */
     val sourceZone: Zone? = null,
     val spentManaSubtypes: Set<com.wingedsheep.sdk.core.Subtype> = emptySet(),
+    val hasXInCost: Boolean = false,
+    val lifePaid: Int = 0,
 ) : GameEvent
 
 /**

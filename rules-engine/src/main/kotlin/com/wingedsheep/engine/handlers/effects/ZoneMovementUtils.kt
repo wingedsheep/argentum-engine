@@ -977,6 +977,7 @@ object ZoneMovementUtils {
     ): Boolean = fromZone != Zone.BATTLEFIELD &&
         checkZoneChangeRedirect(
             state, entityId, fromZone, Zone.BATTLEFIELD, predicateEvaluator = predicateEvaluator,
+            entryCopy = entryCopy, entryController = controllerId,
             entersAsCreature = {
                 EntryCharacteristics.wouldBeCreature(
                     state, entityId, controllerId, entryCopy, faceDown = false, cardRegistry, predicateEvaluator,
@@ -1017,24 +1018,10 @@ object ZoneMovementUtils {
         battlefieldSourceState: GameState = state,
         predicateEvaluator: PredicateEvaluator,
         entersAsCreature: (() -> Boolean)? = null,
-        frozenOwnGrants: List<com.wingedsheep.sdk.scripting.ReplacementEffect>? = null
-    ): ZoneChangeRedirectResult = com.wingedsheep.engine.replacement.CommanderReplacement.apply(
-        state, entityId, fromZone,
-        otherZoneChangeRedirect(
-            state, entityId, fromZone, toZone, battlefieldSourceState, predicateEvaluator, entersAsCreature, frozenOwnGrants
-        )
-    )
-
-    /** [checkZoneChangeRedirect] before the commander's own replacement (CR 903.9b), which comes last. */
-    private fun otherZoneChangeRedirect(
-        state: GameState,
-        entityId: EntityId,
-        fromZone: Zone?,
-        toZone: Zone,
-        battlefieldSourceState: GameState,
-        predicateEvaluator: PredicateEvaluator,
-        entersAsCreature: (() -> Boolean)?,
-        frozenOwnGrants: List<com.wingedsheep.sdk.scripting.ReplacementEffect>?
+        frozenOwnGrants: List<com.wingedsheep.sdk.scripting.ReplacementEffect>? = null,
+        entryCopy: com.wingedsheep.engine.handlers.effects.copy.EntryCopyChoice? = null,
+        entryController: EntityId? = null,
+        faceDownEntry: Boolean = false,
     ): ZoneChangeRedirectResult {
         val container = state.getEntity(entityId) ?: return ZoneChangeRedirectResult(toZone)
         val enteringIsCreature = entersAsCreature?.takeIf { toZone == Zone.BATTLEFIELD }?.let { lazy(it) }
@@ -1054,12 +1041,19 @@ object ZoneMovementUtils {
         // zone (CR 113.6b), and it is read off
         // the moving card itself rather than by scanning the battlefield. It stops applying only while
         // the source is on the battlefield and has lost all abilities.
-        val selfRedirect = container
-            .get<com.wingedsheep.engine.state.components.identity.SelfZoneRedirectComponent>()
-        if (selfRedirect != null &&
+        val registry = predicateEvaluator.cardRegistry
+        // The copy's own entry replacements apply after the copiable values are chosen.
+        val copied = if (toZone == Zone.BATTLEFIELD) {
+            entryCopy?.copiedCard ?: container.get<CardComponent>()?.takeIf { container.has<TokenComponent>() }
+        } else null
+        val redirects = if (copied != null) {
+            registry?.getCard(copied.cardDefinitionId)?.script?.replacementEffects
+                ?.filterIsInstance<RedirectZoneChange>()?.filter { it.selfOnly }
+        } else container.get<com.wingedsheep.engine.state.components.identity.SelfZoneRedirectComponent>()?.redirects
+        if (redirects != null &&
             !(fromZone == Zone.BATTLEFIELD && state.projectedState.hasLostAllAbilities(entityId))
         ) {
-            for (effect in selfRedirect.redirects) {
+            for (effect in redirects) {
                 // A printed "you may … instead" is asked about below, with the other optionals.
                 if (effect.optional) continue
                 val event = effect.appliesTo
@@ -1067,6 +1061,18 @@ object ZoneMovementUtils {
                 if (event.to != null && event.to != toZone) continue
                 if (event.from != null && event.from != fromZone) continue
                 if (!causeSatisfied(state, entityId, container, effect.requiredCause)) continue
+                if (effect.restrictions.isNotEmpty()) {
+                    val spell = container.get<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>()
+                    if (faceDownEntry || spell?.castFaceDown == true) continue
+                    val controller = entryController ?: spell?.casterId ?: container.get<ControllerComponent>()?.playerId
+                        ?: container.get<CardComponent>()?.ownerId ?: continue
+                    if (registry != null && EntryCharacteristics.wouldLoseAllAbilities(
+                            state, entityId, controller, registry, predicateEvaluator, entryCopy
+                        )
+                    ) continue
+                    val ctx = com.wingedsheep.engine.handlers.EffectContext(sourceId = entityId, controllerId = controller)
+                    if (!effect.restrictions.all { predicateEvaluator.conditions.evaluate(state, it, ctx) }) continue
+                }
                 return ZoneChangeRedirectResult(
                     effect.newDestination,
                     libraryPlacement = ZoneChangeRedirectResult.libraryPlacementOf(effect.placement),

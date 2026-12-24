@@ -36,6 +36,7 @@ val CaptainAmericaLiberator = card("Captain America, Liberator") {
             power = 1, toughness = 1, count = DynamicAmounts.equipmentAttachedToSelf(),
             creatureTypes = setOf("Soldier"),
             colors = setOf(Color.WHITE),
+            imageUri = "https://cards.scryfall.io/normal/front/7/0/70205fb6-7722-4974-a8c6-8909dbb1c96d.jpg?1783902798"
         )
     }
 

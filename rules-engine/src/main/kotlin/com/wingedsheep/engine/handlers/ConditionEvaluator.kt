@@ -1868,6 +1868,23 @@ class ConditionEvaluator(
         val defenderId = resolvePlayer(state, condition.defender, ctx) ?: return false
         fun attacked(attackerId: EntityId): Boolean {
             val player = state.getEntity(attackerId) ?: return false
+            val filter = condition.attackerFilter
+            if (filter != null) {
+                val attacks = if (condition.lastOwnTurn) {
+                    player.get<com.wingedsheep.engine.state.components.combat.PlayerAttackersLastTurnComponent>()
+                        ?.attackersByDefender
+                } else {
+                    player.get<com.wingedsheep.engine.state.components.combat.PlayerAttackedPlayersThisTurnComponent>()
+                        ?.attackersByDefender
+                }
+                val predicateContext = when (ctx) {
+                    is Resolution -> PredicateContext.fromEffectContext(ctx.effectContext)
+                    is Projection -> PredicateContext(controllerId = resolvePlayer(state, Player.You, ctx) ?: attackerId)
+                }
+                return attacks?.get(defenderId).orEmpty().any {
+                    predicates.matchesSnapshot(state, it, filter, predicateContext, zone = com.wingedsheep.sdk.core.Zone.BATTLEFIELD)
+                }
+            }
             val defenders = if (condition.lastOwnTurn) {
                 player.get<com.wingedsheep.engine.state.components.combat.PlayerAttackersLastTurnComponent>()
                     ?.defendingPlayerIds

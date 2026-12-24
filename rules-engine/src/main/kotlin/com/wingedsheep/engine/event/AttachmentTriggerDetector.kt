@@ -300,7 +300,7 @@ class AttachmentTriggerDetector(
                 if (event.sourceId != attachedEntityId) return false
                 if (!matcher.matchesPlayer(state, trigger.player, event.controllerId, auraControllerId)) return false
                 // The same activation-kind axes as the main matcher ({T}-in-cost, mana gate, …).
-                matcher.matchesActivationKind(trigger, event)
+                matcher.matchesActivationKind(state, trigger, event)
             }
             is EventPattern.TurnFaceUpEvent -> {
                 event is TurnFaceUpEvent && event.entityId == attachedEntityId

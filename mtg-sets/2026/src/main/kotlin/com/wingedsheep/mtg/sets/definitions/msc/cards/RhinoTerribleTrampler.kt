@@ -6,7 +6,6 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.effects.DistributeCountersAmongTargetsEffect
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
@@ -27,9 +26,9 @@ val RhinoTerribleTrampler = card("Rhino, Terrible Trampler") {
         val permanent = target(TargetFilter.ArtifactOrLand)
         val creatures = targets(TargetFilter.Creature.other(), count = 3, optional = true)
         effect = Effects.Destroy(permanent) then
-            DistributeCountersAmongTargetsEffect(
+            Effects.DistributeCountersAmongTargets(
                 totalCounters = DynamicAmounts.fixed(3),
-                among = creatures.first().name.substringBefore('[')
+                among = creatures
             ) then Effects.ForEachTargetOf(creatures, Effects.GrantKeyword(Keyword.TRAMPLE, EffectTarget.IterationEntity))
     }
 

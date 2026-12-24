@@ -23,6 +23,7 @@ val PhyrexianTriniform = card("Phyrexian Triniform") {
             power = 3, toughness = 3,
             creatureTypes = setOf("Phyrexian", "Golem"),
             artifactToken = true, count = 3,
+            imageUri = "https://cards.scryfall.io/normal/front/4/6/46161339-7173-4265-9691-106be5536b2d.jpg?1783909748"
         )
     }
 

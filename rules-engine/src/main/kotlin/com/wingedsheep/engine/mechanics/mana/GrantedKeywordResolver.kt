@@ -96,14 +96,14 @@ class GrantedKeywordResolver(
     }
 
     /**
-     * Find the first battlefield source that grants [keyword] to [cardDef] when cast by [playerId].
+     * Find the first source granting [keyword] to [cardDef] when cast by [playerId]. Null accepts any keyword.
      * Returns null if no grant applies (or none exists).
      */
     fun findGrant(
         state: GameState,
         playerId: EntityId,
         cardDef: CardDefinition,
-        keyword: Keyword,
+        keyword: Keyword?,
         spellId: EntityId? = null
     ): EntityId? {
         val colors = state.projectedState.spellColors(playerId, cardDef.colors, spellId)
@@ -111,7 +111,7 @@ class GrantedKeywordResolver(
         val spellZone by lazy(LazyThreadSafetyMode.NONE) { castZone(state, spellId) }
         for (grant in state.projectedState.liveStaticGrants) {
             val ability = grant.ability as? GrantKeywordToOwnSpells ?: continue
-            if (grant.entityId == playerId && ability.keyword == keyword &&
+            if (grant.entityId == playerId && (keyword == null || ability.keyword == keyword) &&
                 grantApplies(ability, cardDef, colors) { spellZone } &&
                 firstFromZoneApplies(ability, state, playerId, spellId)
             ) {
@@ -125,7 +125,7 @@ class GrantedKeywordResolver(
             val sourceDef = container.faceUpCardDefinition(cardRegistry) ?: continue
             for (ability in sourceDef.script.staticAbilities) {
                 if (ability is GrantKeywordToOwnSpells &&
-                    ability.keyword == keyword &&
+                    (keyword == null || ability.keyword == keyword) &&
                     grantApplies(ability, cardDef, colors) { spellZone } &&
                     firstFromZoneApplies(ability, state, playerId, spellId)
                 ) {
@@ -190,7 +190,7 @@ class GrantedKeywordResolver(
         state: GameState,
         playerId: EntityId,
         cardDef: CardDefinition,
-        keyword: Keyword,
+        keyword: Keyword?,
         colors: Set<Color>
     ): EntityId? = state.pendingNextSpellKeywords
         .firstOrNull { riderApplies(it, playerId, cardDef, keyword, colors) }
@@ -200,9 +200,9 @@ class GrantedKeywordResolver(
         rider: com.wingedsheep.engine.state.PendingNextSpellKeyword,
         playerId: EntityId,
         cardDef: CardDefinition,
-        keyword: Keyword,
+        keyword: Keyword?,
         colors: Set<Color>
-    ): Boolean = rider.controllerId == playerId && rider.keyword == keyword &&
+    ): Boolean = rider.controllerId == playerId && (keyword == null || rider.keyword == keyword) &&
         matchesSpellFilter(rider.spellFilter, cardDef, colors)
 
     private fun firstFromZoneApplies(

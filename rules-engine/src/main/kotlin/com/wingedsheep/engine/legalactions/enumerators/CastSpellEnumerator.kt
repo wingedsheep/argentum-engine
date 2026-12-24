@@ -327,12 +327,13 @@ class CastSpellEnumerator(
             // reaches X + 4.
             val reducingCost = offer.reducingCost
             var reducingXCredit = 0
-            var offerReduction = 0
+            var offerReduction = offer.counterReduction
+            if (offer.counterReduction > 0) effectiveCost = effectiveCost.reduceGeneric(offer.counterReduction)
             if (reducingCost != null && offer.reducingCandidates.isNotEmpty()) {
                 val maxReduction = maxOfferReduction(context, offer)
                 val genericBefore = effectiveCost.genericAmount
                 offer.reducingGenericBefore = genericBefore
-                offerReduction = maxReduction
+                offerReduction += maxReduction
                 effectiveCost = effectiveCost.reduceGeneric(maxReduction)
                 if (effectiveCost.hasX) {
                     reducingXCredit = maxReduction - (genericBefore - effectiveCost.genericAmount)
@@ -376,6 +377,7 @@ class CastSpellEnumerator(
             // MV4+ mana) counts — including on the convoke/delve/waterbend tap-to-help paths.
             val spellContext = spellPaymentContextFor(
                 cardComponent, colors = state.projectedState.colorSetOf(cardId),
+                hasGrantedAbility = { context.grantedKeywordResolver.findGrant(state, playerId, cardDef, null, cardId) != null },
                 isOwnCommander = state.getEntity(cardId)?.get<CommanderComponent>()?.ownerId == context.playerId,
             )
 

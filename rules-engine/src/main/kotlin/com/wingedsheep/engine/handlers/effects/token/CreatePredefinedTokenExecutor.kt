@@ -144,7 +144,7 @@ class CreatePredefinedTokenExecutor(
         val resolvedImageUris = effect.imageUri?.let(::listOf)
             ?: tokenArtRegistry?.resolveAll(
                 sourceCardDefinitionId = sourceCard?.cardDefinitionId,
-                tokenName = effect.tokenType,
+                tokenName = effect.nameOverride ?: effect.tokenType,
                 sourcePrintingSetCode = sourceCard?.printingSetCode,
             )?.takeIf { it.isNotEmpty() }
             ?: listOf(cardDef.metadata.imageUri)
@@ -161,7 +161,7 @@ class CreatePredefinedTokenExecutor(
 
             val tokenComponent = CardComponent(
                 cardDefinitionId = effect.tokenType,
-                name = effect.tokenType,
+                name = effect.nameOverride ?: effect.tokenType,
                 manaCost = cardDef.manaCost,
                 typeLine = cardDef.typeLine,
                 oracleText = cardDef.oracleText,
@@ -241,7 +241,7 @@ class CreatePredefinedTokenExecutor(
         val events = createdTokenIds.map { tokenId ->
             ZoneChangeEvent(
                 entityId = tokenId,
-                entityName = effect.tokenType,
+                entityName = effect.nameOverride ?: effect.tokenType,
                 fromZone = null,
                 toZone = Zone.BATTLEFIELD,
                 ownerId = tokenControllerId,
@@ -282,7 +282,7 @@ class CreatePredefinedTokenExecutor(
         tokenControllerId: EntityId
     ) = CardComponent(
         cardDefinitionId = effect.tokenType,
-        name = effect.tokenType,
+        name = effect.nameOverride ?: effect.tokenType,
         manaCost = cardDef.manaCost,
         typeLine = cardDef.typeLine,
         oracleText = cardDef.oracleText,

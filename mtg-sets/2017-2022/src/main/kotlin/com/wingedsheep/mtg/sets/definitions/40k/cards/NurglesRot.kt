@@ -26,6 +26,7 @@ val NurglesRot = card("Nurgle's Rot") {
             creatureTypes = setOf("Demon"),
             colors = setOf(Color.BLACK),
             name = "Plaguebearer of Nurgle",
+            imageUri = "https://cards.scryfall.io/normal/front/9/e/9e458d71-3b76-4088-93f6-b87649615f3c.jpg?1783920660"
         )
     }
 

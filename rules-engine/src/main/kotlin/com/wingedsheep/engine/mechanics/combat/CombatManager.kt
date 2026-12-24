@@ -45,7 +45,7 @@ class CombatManager(
     private val attackRestrictionRules: List<AttackRestrictionRule> = defaultAttackRestrictionRules(predicateEvaluator = zones.predicateEvaluator),
     private val attackDefenderRules: List<AttackDefenderRule> = defaultAttackDefenderRules(predicateEvaluator = zones.predicateEvaluator)
 ) {
-    internal val attackPhase = AttackPhaseManager(cardRegistry, attackRestrictionRules, attackDefenderRules, manaAbilitySideEffectExecutor, predicateEvaluator = zones.predicateEvaluator)
+    internal val attackPhase = AttackPhaseManager(cardRegistry, attackRestrictionRules, attackDefenderRules, manaAbilitySideEffectExecutor, zones)
     internal val blockPhase = BlockPhaseManager(cardRegistry, blockEvasionRules, manaAbilitySideEffectExecutor, zones)
     private val damagePhase = CombatDamageManager(zones, cardRegistry, damageCalculator)
 

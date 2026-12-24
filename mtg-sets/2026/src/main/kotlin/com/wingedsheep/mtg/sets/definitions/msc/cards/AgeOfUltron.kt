@@ -38,6 +38,7 @@ val AgeOfUltron = card("Age of Ultron") {
             power = 2, toughness = 2, count = DynamicAmounts.playerCount(Player.EachOpponent),
             creatureTypes = setOf("Robot", "Villain"),
             artifactToken = true,
+            imageUri = "https://cards.scryfall.io/normal/front/9/5/957221ab-3614-446c-b436-f4f620d91a9c.jpg?1783902796"
         )
     }
 

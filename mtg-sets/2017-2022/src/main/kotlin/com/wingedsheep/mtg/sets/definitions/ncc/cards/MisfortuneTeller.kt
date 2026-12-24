@@ -32,7 +32,8 @@ val MisfortuneTeller = card("Misfortune Teller") {
             power = 2, toughness = 2, count = 1,
             creatureTypes = setOf("Rogue"),
             colors = setOf(Color.BLACK),
-        )) then
+                imageUri = "https://cards.scryfall.io/normal/front/0/6/06e503b9-a822-4c42-b478-1f598bc5941d.jpg?1783922961"
+            )) then
             Effects.If(
                 Conditions.TargetMatchesFilter(GameObjectFilter.Land, t),
                 Effects.CreateTreasure(),

@@ -706,6 +706,7 @@ data class TriggerContext(
                     triggeringPlayerId = event.chooserId
                 )
                 is AbilityActivatedEvent -> TriggerContext(
+                    damageAmount = event.lifePaid,
                     // The ability's stack entity — copy effects target it (Ertha Jo's
                     // CopyTargetSpellOrAbility(TriggeringEntity)). "That artifact's controller"
                     // reads resolve THROUGH it: ControllerOfTriggeringEntity falls through the

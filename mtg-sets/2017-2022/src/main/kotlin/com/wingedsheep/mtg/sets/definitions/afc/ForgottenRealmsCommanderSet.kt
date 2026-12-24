@@ -19,7 +19,6 @@ object ForgottenRealmsCommanderSet : MtgSet {
     override val displayName = "Forgotten Realms Commander"
     override val releaseDate = "2021-07-23"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

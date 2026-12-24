@@ -35,6 +35,7 @@ val SeraphicGreatsword = card("Seraphic Greatsword") {
             creatureTypes = setOf("Angel"),
             keywords = setOf(Keyword.FLYING), tapped = true, attacking = true,
             attackedPlayer = EffectTarget.PlayerRef(Player.DefendingPlayer),
+            imageUri = "https://cards.scryfall.io/normal/front/f/7/f7c65b6a-9c63-4604-b7db-d75772799616.jpg?1783928590"
         )
     }
 

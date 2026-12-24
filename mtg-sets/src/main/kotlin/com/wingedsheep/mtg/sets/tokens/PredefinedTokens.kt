@@ -1464,6 +1464,15 @@ object PredefinedTokens {
         }
     }
 
+    /** Scrap is also the name of an instant, so the token uses a distinct lookup key. */
+    val ScrapToken = card("Scrap Token") {
+        typeLine = "Artifact"
+        metadata {
+            artist = "Drew Tucker"
+            imageUri = "https://cards.scryfall.io/normal/front/f/3/f36fdf0d-035d-4313-87f5-4a2502a20518.jpg?1783919915"
+        }
+    }
+
     val Vibranium = card("Vibranium") {
         typeLine = "Artifact — Vibranium"
         keywords(Keyword.INDESTRUCTIBLE)
@@ -1564,6 +1573,21 @@ object PredefinedTokens {
         metadata {
             imageUri = "https://cards.scryfall.io/normal/front/3/0/30093c6e-505e-4902-b535-707e364059b4.jpg?1783939138"
             artist = "Kev Walker"
+        }
+    }
+
+    val VolosJournal = card("Volo's Journal") {
+        typeLine = "Legendary Artifact — Book"
+        oracleText = "Hexproof\nWhenever you cast a creature spell, note one of its creature types that hasn't been noted for this artifact."
+
+        keywords(Keyword.HEXPROOF)
+        triggeredAbility {
+            trigger = Triggers.you.casts(GameObjectFilter.Creature)
+            effect = Effects.NoteCreatureType(amongTypesOf = EffectTarget.TriggeringEntity)
+        }
+
+        metadata {
+            imageUri = "https://cards.scryfall.io/normal/front/7/f/7f0fe7c9-b0ab-4d48-94d0-99e7bee0c0de.jpg?1783922318"
         }
     }
 
@@ -1669,10 +1693,12 @@ object PredefinedTokens {
         ForestTentacle,
         ForestDryad,
         Powerstone,
+        ScrapToken,
         Vibranium,
         IcyManalith,
         ReplicatedRing,
         TamiyosNotebook,
+        VolosJournal,
         Feather,
         LandMine,
         Gold,

@@ -34,6 +34,7 @@ val IronManTonyStark = card("Iron Man, Tony Stark") {
             creatureTypes = setOf("Robot", "Hero"),
             keywords = setOf(Keyword.FLYING),
             artifactToken = true,
+            imageUri = "https://cards.scryfall.io/normal/front/9/5/952d0fa0-86fe-4ddc-84e8-48dc96f9dcda.jpg?1788866307"
         )
     }
 

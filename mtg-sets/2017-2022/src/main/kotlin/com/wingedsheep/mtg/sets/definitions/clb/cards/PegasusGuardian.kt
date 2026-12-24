@@ -31,6 +31,7 @@ val PegasusGuardian = card("Pegasus Guardian") {
             creatureTypes = setOf("Pegasus"),
             colors = setOf(Color.WHITE),
             keywords = setOf(Keyword.FLYING),
+            imageUri = "https://cards.scryfall.io/normal/front/d/d/dd1b0ed9-a4c0-4c58-978a-918ca266c699.jpg?1783922324"
         )
     }
 

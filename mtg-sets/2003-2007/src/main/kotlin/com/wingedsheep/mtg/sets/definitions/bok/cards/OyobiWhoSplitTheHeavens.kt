@@ -26,6 +26,7 @@ val OyobiWhoSplitTheHeavens = card("Oyobi, Who Split the Heavens") {
             creatureTypes = setOf("Spirit"),
             colors = setOf(Color.WHITE),
             keywords = setOf(Keyword.FLYING),
+            imageUri = "https://cards.scryfall.io/normal/front/e/6/e6e361f5-a662-495f-a8e5-e4a647833af5.jpg?1783924703"
         )
     }
 

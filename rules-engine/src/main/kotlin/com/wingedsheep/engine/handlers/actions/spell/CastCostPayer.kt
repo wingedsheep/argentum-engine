@@ -483,9 +483,12 @@ internal class CastCostPayer(
         if (action.castFaceDown) {
             SpellPaymentContext.faceDownCast(isFromHand = isCastFrom(state, action.cardId, Zone.HAND))
         } else if (cardComponent != null) {
-            spellPaymentContextFor(
-                cardComponent, subtypes = spellSubtypesOf(state, action.playerId, cardComponent),
-                colors = state.projectedState.colorSetOf(action.cardId),
+            spellPaymentContextFor(cardComponent, colors = state.projectedState.colorSetOf(action.cardId),
+                hasGrantedAbility = {
+                    val definition = cardRegistry.getCard(cardComponent.cardDefinitionId)
+                    definition != null && com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry)
+                        .findGrant(state, action.playerId, definition, null, action.cardId) != null
+                },
                 isKicked = action.declaredCostSlot == ChoiceSlot.KICKED,
                 spellCard = state.objectRef(action.cardId),
                 isOwnCommander = state.getEntity(action.cardId)?.get<CommanderComponent>()?.ownerId == action.playerId,

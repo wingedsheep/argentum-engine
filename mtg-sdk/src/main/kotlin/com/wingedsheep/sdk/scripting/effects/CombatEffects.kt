@@ -498,7 +498,11 @@ data class ForceBlockEffect(
 data class MustAttackGroupEffect(
     val filter: GroupFilter,
     val defender: MustAttackDefender = MustAttackDefender.Any,
-    val duration: Duration = Duration.EndOfTurn
+    val duration: Duration = Duration.EndOfTurn,
+    /** A particular player the whole group must attack, resolved once as the rule is created. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val namedPlayer: EffectTarget? = null
 ) : Effect {
     init {
         require(defender != MustAttackDefender.EnchantedCreatureController && defender != MustAttackDefender.OpponentWithMostLife) {

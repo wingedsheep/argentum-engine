@@ -26,7 +26,6 @@ object CommanderLegendsSet : MtgSet {
     override val displayName = "Commander Legends"
     override val releaseDate = "2020-11-20"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

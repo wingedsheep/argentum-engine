@@ -30,7 +30,8 @@ val DragonCultist = card("Dragon Cultist") {
             creatureTypes = setOf("Dragon"),
             colors = setOf(Color.RED),
             keywords = setOf(Keyword.FLYING),
-        )
+                    imageUri = "https://cards.scryfall.io/normal/front/e/3/e32b97de-9cbb-40a2-ba3b-54e861023df0.jpg?1783922319"
+                )
             ),
             filter = GroupFilter(GameObjectFilter.Creature.commander().ownedByYou())
         )

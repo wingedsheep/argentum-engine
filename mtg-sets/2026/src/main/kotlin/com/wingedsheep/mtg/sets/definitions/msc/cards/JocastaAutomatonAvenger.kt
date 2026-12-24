@@ -8,6 +8,8 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.CardDestination
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.events.Recipient
@@ -34,10 +36,13 @@ val JocastaAutomatonAvenger = card("Jocasta, Automaton Avenger") {
     triggeredAbility {
         trigger = Triggers.you.attacks(with = GameObjectFilter.Creature.commander().ownedByYou())
         triggerZone = Zone.GRAVEYARD
-        effect = Effects.May(Effects.Move(
-            EffectTarget.Self, Zone.BATTLEFIELD, ZonePlacement.TappedAndAttacking,
-            fromZone = Zone.GRAVEYARD, attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES
-        ))
+        effect = Effects.May(Effects.Pipeline {
+            val self = gather(CardSource.Entity(EffectTarget.Self))
+            move(
+                self, CardDestination.ToZone(Zone.BATTLEFIELD, placement = ZonePlacement.TappedAndAttacking),
+                attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES
+            )
+        })
     }
 
     metadata {

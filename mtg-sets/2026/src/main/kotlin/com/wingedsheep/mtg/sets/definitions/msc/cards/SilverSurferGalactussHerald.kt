@@ -7,8 +7,6 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
-import com.wingedsheep.sdk.scripting.effects.MarkMustAttackEffect
-import com.wingedsheep.sdk.scripting.effects.MustAttackWindow
 import com.wingedsheep.sdk.scripting.events.Recipient
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
@@ -38,8 +36,8 @@ val SilverSurferGalactussHerald = card("Silver Surfer, Galactus's Herald") {
     triggeredAbility {
         trigger = Triggers.self.dealsCombatDamage(Recipient.AnyPlayer)
         val t = target(TargetFilter.Creature)
-        effect = MarkMustAttackEffect(
-            target = t, window = MustAttackWindow.ThroughYourNextTurn,
+        effect = Effects.MarkMustAttackThroughYourNextTurn(
+            target = t,
             defender = EffectTarget.PlayerRef(Player.TriggeringPlayer)
         )
     }

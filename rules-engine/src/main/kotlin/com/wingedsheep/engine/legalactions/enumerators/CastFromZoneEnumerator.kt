@@ -281,6 +281,7 @@ class CastFromZoneEnumerator(
             val spellContext = spellPaymentContextFor(
                 cardComponent, colors = state.projectedState.colorSetOf(cardId),
                 isFromHand = false, isOwnCommander = true,
+                hasGrantedAbility = { context.grantedKeywordResolver.findGrant(state, playerId, cardDef, null, cardId) != null },
             )
             val castRestrictions = cardDef.script.castRestrictions
             if (!context.legality.castRestrictionsMet(state, playerId, castRestrictions)) continue
@@ -914,6 +915,10 @@ class CastFromZoneEnumerator(
                             castComponent,
                             subtypes = spellSubtypesOf(state, playerId, castComponent),
                             colors = if (prepareFace != null) castColors else state.projectedState.colorSetOf(cardId),
+                            hasGrantedAbility = {
+                                val definition = castDef ?: context.cardRegistry.getCard(cardComponent.cardDefinitionId)
+                                definition != null && context.grantedKeywordResolver.findGrant(state, playerId, definition, null, cardId) != null
+                            },
                             spellCard = state.objectRef(cardId),
                             isOwnCommander = state.getEntity(cardId)?.get<CommanderComponent>()?.ownerId == playerId,
                             isFromExile = sourceZoneLabel == "EXILE",

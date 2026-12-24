@@ -19,7 +19,7 @@ val GreatswordOfTyr = card("Greatsword of Tyr") {
     triggeredAbility {
         trigger = Triggers.attached.attacks()
         val t = target(TargetFilter.Creature.defendingPlayerControls(), optional = true)
-        effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.EquippedCreature) then Effects.Tap(t)
+        effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.TriggeringEntity) then Effects.Tap(t)
     }
 
     equipAbility("{W}")

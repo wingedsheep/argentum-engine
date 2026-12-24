@@ -36,6 +36,7 @@ val MyojinOfBloomingDawn = card("Myojin of Blooming Dawn") {
         effect = Effects.CreateToken(
             power = 1, toughness = 1, count = DynamicAmounts.battlefield(Player.You, GameObjectFilter.Permanent).count(),
             creatureTypes = setOf("Spirit"),
+            imageUri = "https://cards.scryfall.io/normal/front/c/a/ca20548f-6324-4858-adbe-87303ff1ca52.jpg?1783923715"
         )
     }
 

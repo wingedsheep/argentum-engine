@@ -26,7 +26,8 @@ val CurseOfTheRestlessDead = card("Curse of the Restless Dead") {
             toughness = 2,
             colors = setOf(Color.BLACK),
             creatureTypes = setOf("Zombie"),
-            keywords = setOf(Keyword.DECAYED)
+            keywords = setOf(Keyword.DECAYED),
+            imageUri = "https://cards.scryfall.io/normal/front/6/a/6adb8607-1066-451d-a719-74ad32358278.jpg?1783925226"
         )
     }
 

@@ -374,9 +374,15 @@ class CantAttackYouDefenderRule(
                     violates(holder, you, ability.ability)
             is CompositeStaticAbility -> ability.abilities.any { violates(holder, you, it) }
             is CantAttackYou -> {
-                val protected = if (ability.protectedPlayer == com.wingedsheep.sdk.scripting.references.Player.OwnerOfSource)
-                    state.getEntity(holder)?.get<CardComponent>()?.ownerId else you
-                protected == defendingPlayer && (isPlayer || ability.coversPlaneswalkers) &&
+                val protected = when {
+                    ability.previouslyAttackedThisTurn -> defendingPlayer in state.getEntity(ctx.attackerId)
+                        ?.get<com.wingedsheep.engine.state.components.combat.TimesAttackedThisTurnComponent>()
+                        ?.attackedPlayersFor(state.turnNumber, state.objectRef(ctx.attackerId)).orEmpty()
+                    ability.protectedPlayer == com.wingedsheep.sdk.scripting.references.Player.OwnerOfSource ->
+                        defendingPlayer == state.getEntity(holder)?.get<CardComponent>()?.ownerId
+                    else -> defendingPlayer == you
+                }
+                protected && (isPlayer || ability.coversPlaneswalkers) &&
                     coversAttacker(predicateEvaluator, ctx, holder, you, ability.filter)
             }
             else -> false

@@ -371,7 +371,8 @@ sealed interface Modification {
     data class CrossZoneReach(
         val includeControlledSpells: Boolean,
         val includeOwnedCardsOutsideBattlefield: Boolean,
-        val eligibility: GameObjectFilter
+        val eligibility: GameObjectFilter,
+        val ownedZones: Set<com.wingedsheep.sdk.core.Zone>? = null
     )
     @Serializable
     data class RemoveType(val type: String) : Modification {

@@ -22,6 +22,7 @@ val FieldOfSouls = card("Field of Souls") {
             creatureTypes = setOf("Spirit"),
             colors = setOf(Color.WHITE),
             keywords = setOf(Keyword.FLYING),
+            imageUri = "https://cards.scryfall.io/normal/front/0/6/06a96ac2-94a4-4b1c-a3c5-add1a3112cb2.jpg?1789737345"
         )
     }
 

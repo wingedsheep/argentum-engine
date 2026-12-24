@@ -42,6 +42,7 @@ val RanarTheEverWatchful = card("Ranar the Ever-Watchful") {
         effect = Effects.CreateToken(
             power = 1, toughness = 1, colors = setOf(Color.WHITE),
             creatureTypes = setOf("Spirit"), keywords = setOf(Keyword.FLYING),
+            imageUri = "https://cards.scryfall.io/normal/front/9/5/95694c03-2b3b-455c-8361-0799c078bf04.jpg?1783928083"
         )
     }
 

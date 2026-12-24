@@ -26,6 +26,7 @@ import com.wingedsheep.engine.mechanics.cost.VariablePermanentsCost
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
+import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ExiledFromZoneComponent
@@ -419,6 +420,12 @@ internal object ExileFromCostKind : SpellCostKind<CostAtom.ExileFrom> {
             ledger.exiledAsCostSnapshots.addAll(captureEntitySnapshots(exiledCards, ledger.state))
         }
         exileFromOwnZone(ledger, exiledCards, cost.zone)
+        if (cost.linkToSource && exiledCards.isNotEmpty()) {
+            ledger.state = ledger.state.updateEntity(ledger.action.cardId) { c ->
+                val existing = c.get<LinkedExileComponent>()?.exiledIds.orEmpty()
+                c.with(LinkedExileComponent(exiledIds = existing + exiledCards))
+            }
+        }
         ledger.exiledCardCount = exiledCards.size
         return null
     }
@@ -1075,6 +1082,13 @@ internal object RemoveCountersCostKind : SpellCostKind<CostAtom.RemoveCounters> 
             .mapNotNull { ((it as? AdditionalCost.Atom)?.atom as? CostAtom.RemoveCounters)?.takeIf(::isX) }
             .minOfOrNull { CounterRemovalPool.available(state, payerId, it, sourceId = null, predicateEvaluator) }
 
+    override fun enumerate(env: SpellCostEnumeration, cost: CostAtom.RemoveCounters, offer: SpellCostOffer): Boolean {
+        if (cost.reductionPerCounter > 0) {
+            offer.counterReduction = cost.reductionPerCounter * counterPool(env, cost).sumOf { it.availableCounters }
+        }
+        return true
+    }
+
     override fun canPay(state: GameState, payerId: EntityId, cost: CostAtom.RemoveCounters, costHandler: CostHandler): Boolean {
         val needed = fixedCount(cost)
         if (needed <= 0) return true
@@ -1121,6 +1135,9 @@ internal object RemoveCountersCostKind : SpellCostKind<CostAtom.RemoveCounters> 
             if (removal.entityId !in pool) {
                 val name = state.getEntity(removal.entityId)?.get<CardComponent>()?.name ?: "That object"
                 return "$name can't supply counters for this cost: ${cost.description}"
+            }
+            if (cost.counterType != null && CounterType.of(removal.counterType) != cost.counterType) {
+                return "That counter type cannot pay this cost"
             }
             val key = removal.entityId to CounterType.of(removal.counterType)
             demanded[key] = (demanded[key] ?: 0) + removal.count

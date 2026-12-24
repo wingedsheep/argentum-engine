@@ -34,6 +34,7 @@ val RedGhostIntangibleGenius = card("Red Ghost, Intangible Genius") {
             creatureTypes = setOf("Ape", "Villain"),
             colors = setOf(Color.RED),
             keywords = setOf(Keyword.HASTE),
+            imageUri = "https://cards.scryfall.io/normal/front/b/0/b0212004-3d0b-4dcd-b166-e5f80cb150a1.jpg?1783902809"
         )
     }
 

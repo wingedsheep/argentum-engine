@@ -33,6 +33,7 @@ val MarneusCalgar = card("Marneus Calgar") {
             creatureTypes = setOf("Astartes", "Warrior"),
             colors = setOf(Color.WHITE),
             keywords = setOf(Keyword.VIGILANCE),
+            imageUri = "https://cards.scryfall.io/normal/front/2/0/2077e1c1-744b-4379-b4ab-220642873c2d.jpg?1783920668"
         )
     }
 

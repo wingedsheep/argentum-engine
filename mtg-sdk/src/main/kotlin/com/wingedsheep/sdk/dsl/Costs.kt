@@ -956,8 +956,10 @@ object Costs {
             count: Int = 1,
             filter: GameObjectFilter = GameObjectFilter.Any,
             fromZone: CostZone = CostZone.GRAVEYARD,
-            topOnly: Boolean = false
-        ): AdditionalCost = AdditionalCost.Atom(CostAtom.ExileFrom(fromZone.toZone(), filter, count, topOnly = topOnly))
+            linkToSource: Boolean = false,
+        ): AdditionalCost = AdditionalCost.Atom(
+            CostAtom.ExileFrom(fromZone.toZone(), filter, count, linkToSource = linkToSource)
+        )
 
         /**
          * "As an additional cost to cast this spell, put a card an opponent owns from exile into
@@ -1250,8 +1252,11 @@ object Costs {
          */
         fun RemoveXCounters(
             counterType: CounterType? = null,
-            filter: GameObjectFilter = GameObjectFilter.Permanent
-        ): AdditionalCost = AdditionalCost.Atom(CostAtom.RemoveCounters(counterType, DynamicAmount.XValue, filter))
+            filter: GameObjectFilter = GameObjectFilter.Permanent,
+            reductionPerCounter: Int = 0,
+        ): AdditionalCost = AdditionalCost.Atom(
+            CostAtom.RemoveCounters(counterType, DynamicAmount.XValue, filter, reductionPerCounter = reductionPerCounter)
+        )
 
         /**
          * Put [count] [counterType] counters on a [filter] permanent you control — "As an additional

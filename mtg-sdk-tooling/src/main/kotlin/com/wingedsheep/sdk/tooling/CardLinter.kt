@@ -375,7 +375,8 @@ object CardLinter {
     /** A serialized ability or card definition rather than a step of the effect being scanned. */
     private fun isNestedAbilityOrDefinition(tree: JsonObject): Boolean =
         tree.containsKey("script") || tree.containsKey("trigger") ||
-            tree.containsKey("isManaAbility") || tree.containsKey("chapter")
+            tree.containsKey("isManaAbility") || tree.containsKey("chapter") ||
+            (tree["type"] as? JsonPrimitive)?.contentOrNull == "TriggersWhenSpent"
 
     /**
      * Flag a `Scope.AttachedTo` filter on a card that can never host an attachment.
@@ -710,7 +711,8 @@ object CardLinter {
                         findings,
                         withinTriggeredAbility ||
                             key == "triggeredAbilities" || key == "addedTriggeredAbilities" ||
-                            key == "stateTriggeredAbilities",
+                            key == "stateTriggeredAbilities" ||
+                            (type == "ReflexiveTrigger" && key == "reflexiveTargetRequirements"),
                         // A card's or face's `script.targetRequirements` — not a mode's, a kicked
                         // or cleaved variant's, or an Aura's enchant target.
                         withinSpellTargets || (parentKey == "script" && key == "targetRequirements"),
@@ -876,6 +878,10 @@ object CardLinter {
         put("StoreNumber" to "name", write(Space.NUMBER))
         put("FlipCoins" to "storeHeadsAs", write(Space.NUMBER))
         put("FlipCoinsUntilLoss" to "storeWinsAs", write(Space.NUMBER))
+        put("Vote" to "from", read(Space.COLLECTION))
+        put("Vote" to "storeWinnersAs", write(Space.COLLECTION))
+        put("Goad" to "storeGoadedAs", write(Space.COLLECTION))
+        put("RollDice" to "storeHighestPlayersAs", write(Space.COLLECTION))
         put("RollDice" to "storeTotalAs", write(Space.NUMBER))
         put("PlayerGuessesConditionEffect" to "storeGuessedRightAs", write(Space.NUMBER))
         put("ForEachCapturedController" to "countVariable", write(Space.NUMBER))
@@ -982,7 +988,8 @@ object CardLinter {
     private fun implicitAccesses(type: String?, obj: JsonObject): List<Pair<Kind, Pair<Space, String>>> =
         when {
             type == "RollDice" ->
-                (obj["resultCounts"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.NUMBER to it) }
+                (obj["storeResultsAs"] as? JsonArray).orEmpty().map { Kind.WRITE to (Space.NUMBER to it.jsonPrimitive.content) } +
+                    (obj["resultCounts"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.NUMBER to it) }
             type == "Vote" ->
                 (obj["voteCounts"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.NUMBER to it) }
             type == "ChooseCreatureType" ->

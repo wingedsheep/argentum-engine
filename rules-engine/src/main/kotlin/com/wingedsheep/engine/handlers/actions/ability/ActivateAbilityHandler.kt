@@ -603,6 +603,7 @@ class ActivateAbilityHandler(
             requirements.mapIndexed { i, req -> req.withCount(binding.counts[i]) }
         }
         val abilityOnStack = ActivatedAbilityOnStackComponent(
+            lifePaid = payment.lifePaid,
             chosenModes = action.chosenModes.orEmpty(),
             modeTargetsOrdered = action.modeTargetsOrdered,
             modeTargetRequirements = modeRequirements,
@@ -810,6 +811,7 @@ class ActivateAbilityHandler(
 
             // Put another ability on the stack
             val repeatAbilityOnStack = ActivatedAbilityOnStackComponent(
+                lifePaid = repeatCostResult.events.lifePaidBy(action.playerId),
                 sourceId = action.sourceId,
                 objectReferences = activation.activationReferences.authorize(activationCostEvents),
                 sourceName = activation.sourceName,

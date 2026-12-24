@@ -24,6 +24,7 @@ val MinotaurRoxxonCeo = card("Minotaur, Roxxon CEO") {
             creatureTypes = setOf("Villain"),
             colors = setOf(Color.BLACK),
             keywords = setOf(Keyword.MENACE),
+            imageUri = "https://cards.scryfall.io/normal/front/c/d/cd76092f-0f5e-4890-996c-33f4f47c659c.jpg?1783902796"
         )
     }
 

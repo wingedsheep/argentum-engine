@@ -91,10 +91,17 @@ internal data class ActivationPayment(
      * it is exactly what came off ("the number of aim counters removed this way", Hankyu).
      */
     val countersRemovedAsCost: Int,
+    val lifePaid: Int,
     val snapshots: ActivationCostSnapshots,
     /** The mana spent on the cost's mana portion, by type (Illusionary Mask reads it). */
     val manaSpent: SpentMana = SpentMana(),
 )
+
+/** Only cost events count. Paying life to activate a mana source is a separate activation. */
+internal fun List<GameEvent>.lifePaidBy(payer: EntityId): Int =
+    filterIsInstance<com.wingedsheep.engine.core.LifeChangedEvent>()
+        .filter { it.playerId == payer && it.reason == com.wingedsheep.engine.core.LifeChangeReason.PAYMENT }
+        .sumOf { it.oldLife - it.newLife }
 
 internal sealed interface ActivationPaymentOutcome {
     data class Paid(val payment: ActivationPayment) : ActivationPaymentOutcome
@@ -375,6 +382,7 @@ internal class ActivationCostPayer(
                 exiledAsCostSnapshots = costExiles.filter { it.isBattlefieldDeparture }.mapNotNull { it.lastKnown },
                 discardedCards = costResult.events.filterIsInstance<CardsDiscardedEvent>().flatMap { it.cardIds },
                 countersRemovedAsCost = costResult.events.filterIsInstance<CountersRemovedEvent>().sumOf { it.amount },
+                lifePaid = phyrexianLife + costResult.events.lifePaidBy(action.playerId),
                 snapshots = snapshots,
                 manaSpent = SpentMana.between(spentBaseline, manaPool),
             )
@@ -559,7 +567,12 @@ internal class ActivationCostPayer(
         val sacrificeTargetIds = chosenSacrifices + forcedSacrifices + sacrificeAllTargets + variableSacrifices
         // The state-aware capture also freezes token-ness and copiable values, so "a copy of the
         // sacrificed permanent" can still be made after a sacrificed token ceased to exist.
-        val sacrificedSnapshots = captureEntitySnapshots(sacrificeTargetIds, state)
+        // SacrificeSelf is a separate cost shape. Include it for activation triggers, after
+        // the chosen objects so references to a particular chosen sacrifice retain their index.
+        val sacrificedSnapshots = captureEntitySnapshots(
+            if (effectiveCost.sacrificesSource()) sacrificeTargetIds + action.sourceId else sacrificeTargetIds,
+            state
+        )
 
         // Mirror sacrifice snapshots for tapped-as-cost permanents — they may leave the
         // battlefield in response while the ability is on the stack.

@@ -34,7 +34,8 @@ val CanoptekScarabSwarm = card("Canoptek Scarab Swarm") {
                     creatureTypes = setOf("Insect"),
                     keywords = setOf(Keyword.FLYING),
                     artifactToken = true,
-                ))
+                imageUri = "https://cards.scryfall.io/normal/front/9/a/9af00a97-9938-4ab2-938a-669cdfe4332a.jpg?1783920658"
+            ))
         }
     }
 

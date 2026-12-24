@@ -30,7 +30,8 @@ val VisionsOfGlory = card("Visions of Glory") {
             power = 1,
             toughness = 1,
             colors = setOf(Color.WHITE),
-            creatureTypes = setOf("Human")
+            creatureTypes = setOf("Human"),
+            imageUri = "https://cards.scryfall.io/normal/front/b/7/b7667345-e11b-4cad-ac4c-84eb1c5656c5.jpg?1783925225"
         )
     }
 

@@ -110,18 +110,21 @@ object Triggers {
     val dayBecomesNightOrNightBecomesDay: TriggerSpec =
         TriggerSpec(event = DayNightChangedEvent, binding = TriggerBinding.ANY)
 
-    /** Combines trigger atoms that use the same binding into one disjunctive trigger. */
+    /** A single trigger, sharing limits and modes even when the atoms watch different subjects. */
     fun or(first: TriggerSpec, second: TriggerSpec, vararg others: TriggerSpec): TriggerSpec {
-        val triggers = listOf(first, second) + others
-        require(triggers.all { it.binding == first.binding }) {
-            "Triggers.or requires every trigger to use the same binding"
+        val atoms = (listOf(first, second) + others).flatMap { spec ->
+            val event = spec.event
+            if (event is AnyOf) event.events.mapIndexed { index, atom -> atom to event.bindingAt(index, spec.binding) }
+            else listOf(event to spec.binding)
+        }
+        val bindings = atoms.map { it.second }
+        val common = bindings.distinct().singleOrNull()
+        require(common != null || TriggerBinding.ATTACHED !in bindings) {
+            "Attachment triggers must share the same binding"
         }
         return TriggerSpec(
-            event = AnyOf(triggers.flatMap {
-                val event = it.event
-                if (event is AnyOf) event.events else listOf(event)
-            }),
-            binding = first.binding
+            event = AnyOf(atoms.map { it.first }, if (common == null) bindings else emptyList()),
+            binding = common ?: TriggerBinding.ANY
         )
     }
 }
@@ -1130,6 +1133,9 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
         tapInCost: TapSymbolInCost? = null,
         keywords: Set<com.wingedsheep.sdk.core.Keyword> = emptySet(),
         paidWithManaFrom: com.wingedsheep.sdk.core.Subtype? = null,
+        requireXInCost: Boolean = false,
+        requireSacrificeInCost: Boolean = false,
+        minimumManaSpent: Int = 0,
     ): TriggerSpec = spec(
         AbilityActivatedEvent(
             player = player,
@@ -1143,6 +1149,9 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
             minLoyaltyRemoved = minLoyaltyRemoved,
             keywords = keywords,
             paidWithManaFrom = paidWithManaFrom,
+            requireXInCost = requireXInCost,
+            requireSacrificeInCost = requireSacrificeInCost,
+            minimumManaSpent = minimumManaSpent,
         )
     )
 

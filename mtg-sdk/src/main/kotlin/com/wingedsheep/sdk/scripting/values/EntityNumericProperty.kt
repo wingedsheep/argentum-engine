@@ -258,6 +258,13 @@ sealed interface EntityNumericProperty {
         override val description: String = "the number of its subtypes"
     }
 
+    /** Count a permanent's accumulated notes independently of its own subtype line. */
+    @SerialName("NotedCreatureTypeCount")
+    @Serializable
+    data object NotedCreatureTypeCount : EntityNumericProperty {
+        override val description: String = "the number of creature types noted for it"
+    }
+
     /**
      * The number of distinct colors this entity has, read from projected state when
      * available (so layer-5 color-changing effects are honored). A colorless entity

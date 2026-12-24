@@ -856,7 +856,8 @@ object DamageReplacementChain {
                     for ((index, ability) in definition.script.effectiveStaticAbilities(level).withIndex()) {
                         if (ability !is NoncombatDamageBonus) continue
                         val recipientController = if (d.targetId in state.turnOrder) d.targetId else projected.getController(d.targetId)
-                        if (recipientController == null || !state.isOpponentOf(recipientController, controller)) continue
+                        if (ability.excludeSelf && host == d.sourceId) continue
+                        if (ability.opponentsOnly && (recipientController == null || !state.isOpponentOf(recipientController, controller))) continue
                         out += Candidate("static-bonus:$host:$index", "${name(state, host)} — add ${ability.bonusAmount} damage", host, "add") {
                             Step(state, listOf(d.copy(amount = (d.amount + ability.bonusAmount).coerceAtLeast(0))))
                         }

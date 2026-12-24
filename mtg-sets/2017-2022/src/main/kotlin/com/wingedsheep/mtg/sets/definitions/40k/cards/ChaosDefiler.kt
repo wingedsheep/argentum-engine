@@ -1,5 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.`40k`.cards
 
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -17,6 +18,8 @@ val ChaosDefiler = card("Chaos Defiler") {
     oracleText = "Trample\n" +
         "Battle Cannon — When this creature enters or dies, for each opponent, choose a nonland permanent " +
         "that player controls. Destroy one of them chosen at random."
+
+    keywords(Keyword.TRAMPLE)
 
     triggeredAbility {
         trigger = Triggers.or(Triggers.self.enters(), Triggers.self.dies())

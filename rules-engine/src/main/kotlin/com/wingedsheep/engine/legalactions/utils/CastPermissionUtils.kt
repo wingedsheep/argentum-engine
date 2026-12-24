@@ -1766,6 +1766,7 @@ class CastPermissionUtils(
             // that lost its abilities grants nothing.
             val printedStatics = if (projected.hasLostAllAbilities(permanentId)) emptyList()
                 else com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(container, cardDef)
+                    .let { if (card.copyStaticAbilities.isEmpty()) it else it + card.copyStaticAbilities }
             for (rawAbility in printedStatics) {
                 // A grant can be gated by a ConditionalStaticAbility (Nature's Embrace: the land host
                 // gains "{T}: Add two mana of any one color" only while it is a land). Unwrap the

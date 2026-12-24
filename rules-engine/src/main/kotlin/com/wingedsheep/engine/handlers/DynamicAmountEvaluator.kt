@@ -1988,6 +1988,11 @@ class DynamicAmountEvaluator(
             is EntityNumericProperty.SubtypeCount ->
                 resolveSubtypeCount(state, entityId, useProjected, explicitProjected)
 
+            EntityNumericProperty.NotedCreatureTypeCount ->
+                state.getEntity(entityId)
+                    ?.get<com.wingedsheep.engine.state.components.battlefield.NotedCreatureTypesComponent>()
+                    ?.types?.size ?: 0
+
             // Read from projected state when available so layer-5 color-changing effects are
             // honored. Falls back to the printed colors off the battlefield.
             is EntityNumericProperty.ColorCount ->

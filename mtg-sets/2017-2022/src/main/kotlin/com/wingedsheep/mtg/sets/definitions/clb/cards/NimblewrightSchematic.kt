@@ -18,6 +18,7 @@ val NimblewrightSchematic = card("Nimblewright Schematic") {
             power = 1, toughness = 1, count = 1,
             creatureTypes = setOf("Construct"),
             artifactToken = true,
+            imageUri = "https://cards.scryfall.io/normal/front/0/f/0f5715cf-fbf6-4b13-af91-525edc7706ea.jpg?1783922318"
         )
     }
 

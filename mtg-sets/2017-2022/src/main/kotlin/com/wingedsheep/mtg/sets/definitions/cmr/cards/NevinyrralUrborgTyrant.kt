@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.GrantHexproofFromToGroup
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.ProtectionScope
 import com.wingedsheep.sdk.scripting.references.Player
 
@@ -24,15 +25,15 @@ val NevinyrralUrborgTyrant = card("Nevinyrral, Urborg Tyrant") {
         "enchantments."
 
     staticAbility {
-        ability = GrantHexproofFromToGroup(ProtectionScope.CardType("Artifact"))
+        ability = GrantHexproofFromToGroup(ProtectionScope.CardType("Artifact"), GroupFilter.source())
     }
 
     staticAbility {
-        ability = GrantHexproofFromToGroup(ProtectionScope.CardType("Creature"))
+        ability = GrantHexproofFromToGroup(ProtectionScope.CardType("Creature"), GroupFilter.source())
     }
 
     staticAbility {
-        ability = GrantHexproofFromToGroup(ProtectionScope.CardType("Enchantment"))
+        ability = GrantHexproofFromToGroup(ProtectionScope.CardType("Enchantment"), GroupFilter.source())
     }
 
     triggeredAbility {
@@ -42,6 +43,7 @@ val NevinyrralUrborgTyrant = card("Nevinyrral, Urborg Tyrant") {
             colors = setOf(Color.BLACK),
             creatureTypes = setOf("Zombie"),
             tapped = true, count = DynamicAmounts.creaturesDiedThisTurn(Player.Each),
+            imageUri = "https://cards.scryfall.io/normal/front/3/d/3d13fb9e-6906-47d3-b22d-c8817b2403b3.jpg?1783925228"
         )
     }
 

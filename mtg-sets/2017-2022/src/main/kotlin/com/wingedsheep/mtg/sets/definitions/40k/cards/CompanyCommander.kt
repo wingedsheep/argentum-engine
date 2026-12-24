@@ -28,6 +28,7 @@ val CompanyCommander = card("Company Commander") {
             power = 1, toughness = 1, count = DynamicAmounts.playerCount(Player.EachOpponent),
             creatureTypes = setOf("Soldier"),
             colors = setOf(Color.WHITE),
+            imageUri = "https://cards.scryfall.io/normal/front/f/6/f633b8c5-2cd1-4599-bfce-543ca5439b41.jpg?1783920664"
         )
     }
 

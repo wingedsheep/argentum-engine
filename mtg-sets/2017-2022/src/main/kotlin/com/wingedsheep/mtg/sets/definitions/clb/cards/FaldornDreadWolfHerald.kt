@@ -28,6 +28,7 @@ val FaldornDreadWolfHerald = card("Faldorn, Dread Wolf Herald") {
             power = 2, toughness = 2, count = 1,
             creatureTypes = setOf("Wolf"),
             colors = setOf(Color.GREEN),
+            imageUri = "https://cards.scryfall.io/normal/front/8/1/81605b8d-cf1d-49dc-aebb-a857d6796a77.jpg?1783922305"
         )
     }
 

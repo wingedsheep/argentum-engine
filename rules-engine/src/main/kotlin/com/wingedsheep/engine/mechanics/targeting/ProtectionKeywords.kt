@@ -16,7 +16,7 @@ import com.wingedsheep.sdk.scripting.ProtectionScope
 object ProtectionKeywords {
 
     /**
-     * Empty for a scope with no creature-protection keyword (non-color, monocolored, everything);
+     * Empty for a scope with no creature-protection keyword (non-color, monocolored);
      * `GrantProtectionFromToGroup` rejects those at construction. A source-bound
      * [ProtectionScope.ChosenCardType] or [ProtectionScope.ChosenSubtype] is also empty here —
      * [resolveChosen] it against the granting permanent first.
@@ -42,8 +42,11 @@ object ProtectionKeywords {
         is ProtectionScope.ChosenCardType,
         is ProtectionScope.ChosenSubtype,
         is ProtectionScope.ChosenCardName,
-        ProtectionScope.Monocolored,
-        ProtectionScope.Everything -> emptySet()
+        ProtectionScope.Monocolored -> emptySet()
+        // Every source has at least one color or is colorless. Reuse all four protection checks.
+        ProtectionScope.Everything -> com.wingedsheep.sdk.core.Color.entries.mapTo(
+            linkedSetOf(ColorProtection.PROTECTION_FROM_COLORLESS)
+        ) { "PROTECTION_FROM_${it.name}" }
     }
 
     /**

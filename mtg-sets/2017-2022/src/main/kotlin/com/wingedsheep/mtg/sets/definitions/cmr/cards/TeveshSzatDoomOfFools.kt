@@ -33,6 +33,7 @@ val TeveshSzatDoomOfFools = card("Tevesh Szat, Doom of Fools") {
             colors = setOf(Color.BLACK),
             creatureTypes = setOf("Thrull"),
             count = 2,
+            imageUri = "https://cards.scryfall.io/normal/front/b/9/b9f3042b-784c-4006-9bf1-60a323e60c5c.jpg?1783928591"
         )
     }
 

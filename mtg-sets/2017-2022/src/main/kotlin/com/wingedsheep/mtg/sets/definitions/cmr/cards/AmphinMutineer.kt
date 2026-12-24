@@ -32,6 +32,7 @@ val AmphinMutineer = card("Amphin Mutineer") {
                 colors = setOf(Color.BLUE),
                 creatureTypes = setOf("Salamander", "Warrior"),
                 controller = EffectTarget.TargetController,
+                imageUri = "https://cards.scryfall.io/normal/front/4/c/4c0a6832-677f-4226-bd8d-f93eeeffd02d.jpg?1783928590"
             )
     }
 

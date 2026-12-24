@@ -32,7 +32,8 @@ val MinnWilyIllusionist = card("Minn, Wily Illusionist") {
                 filter = GroupFilter.source(),
                 powerBonus = DynamicAmounts.battlefield(Player.You, GameObjectFilter.Permanent.withSubtype("Illusion"), excludeSelf = true).count(),
                 toughnessBonus = DynamicAmounts.fixed(0)
-            ))
+            )),
+            imageUri = "https://cards.scryfall.io/normal/front/4/2/42a6bc0b-e76d-4c45-b39d-0186d9bc9c42.jpg?1783926352"
         )
     }
 

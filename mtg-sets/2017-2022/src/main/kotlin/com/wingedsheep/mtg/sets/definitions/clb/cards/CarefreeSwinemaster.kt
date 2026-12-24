@@ -23,6 +23,7 @@ val CarefreeSwinemaster = card("Carefree Swinemaster") {
             creatureTypes = setOf("Boar"),
             colors = setOf(Color.GREEN),
             tapped = true, attacking = true,
+            imageUri = "https://cards.scryfall.io/normal/front/a/f/afb796a0-4eb0-4fc5-bf84-92a71bec4466.jpg?1783922319"
         ))
     }
 

@@ -21,7 +21,6 @@ object CommanderLegendsBattleForBaldursGateSet : MtgSet {
     override val displayName = "Commander Legends: Battle for Baldur's Gate"
     override val releaseDate = "2022-06-10"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

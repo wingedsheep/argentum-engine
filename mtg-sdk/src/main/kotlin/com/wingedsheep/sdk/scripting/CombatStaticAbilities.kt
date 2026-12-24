@@ -52,12 +52,17 @@ data class CantAttackYou(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val protectedPlayer: Player = Player.You,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val previouslyAttackedThisTurn: Boolean = false,
 ) : StaticAbility {
     init {
         require(protectedPlayer == Player.You || protectedPlayer == Player.OwnerOfSource)
     }
     override val description: String =
-        if (protectedPlayer == Player.OwnerOfSource)
+        if (previouslyAttackedThisTurn)
+            "${filter.description} can't attack a player it has already attacked this turn"
+        else if (protectedPlayer == Player.OwnerOfSource)
             "${filter.description} can't attack its owner" +
                 if (coversPlaneswalkers) " or planeswalkers its owner controls" else ""
         else "${filter.description} can't attack you${if (coversPlaneswalkers) " or planeswalkers you control" else ""}"
@@ -707,20 +712,28 @@ data class AttackTax(
     val condition: Condition? = null,
     val coversPlaneswalkers: Boolean = false,
     val manaPerAttacker: ManaCost = ManaCost.ZERO,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val lifePerAttacker: Int = 0,
 ) : StaticAbility {
     init {
         require(manaPerAttacker.genericAmount == 0) { "AttackTax's generic part goes in amountPerAttacker, not manaPerAttacker" }
+        require(lifePerAttacker >= 0)
     }
 
     override val description: String = buildString {
         if (condition != null) append("As long as ${condition.description}, ")
         append("creatures can't attack you")
         if (coversPlaneswalkers) append(" or planeswalkers you control")
-        val price = when {
+        val manaPrice = when {
+            lifePerAttacker > 0 && manaPerAttacker.isEmpty() && amountPerAttacker == DynamicAmount.Fixed(0) -> ""
             manaPerAttacker.isEmpty() -> "{${amountPerAttacker.description}}"
             amountPerAttacker == DynamicAmount.Fixed(0) -> manaPerAttacker.toString()
             else -> "{${amountPerAttacker.description}}$manaPerAttacker"
         }
+        val price = listOfNotNull(
+            manaPrice.ifEmpty { null }, if (lifePerAttacker > 0) "$lifePerAttacker life" else null
+        ).joinToString(" and ")
         append(" unless their controller pays $price for each ")
         append(if (coversPlaneswalkers) "of those creatures" else "creature they control that's attacking you")
     }
@@ -931,8 +944,14 @@ data class CantBeAttackedBy(
  */
 @SerialName("OpponentsMustAttackYou")
 @Serializable
-data object OpponentsMustAttackYou : StaticAbility {
-    override val description: String =
+data class OpponentsMustAttackYou(
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val anyDefender: Boolean = false,
+) : StaticAbility {
+    override val description: String = if (anyDefender)
+        "Each opponent must attack with at least one creature each combat if able"
+    else
         "Each opponent must attack you or a planeswalker you control with at least one creature each combat if able"
 }
 

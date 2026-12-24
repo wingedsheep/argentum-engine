@@ -23,7 +23,8 @@ val AccessDenied = card("Access Denied") {
                 count = manaValue.amount, power = 1, toughness = 1,
                 creatureTypes = setOf("Thopter"),
                 keywords = setOf(Keyword.FLYING),
-                artifactToken = true
+                artifactToken = true,
+                imageUri = "https://cards.scryfall.io/normal/front/6/5/65dd4252-09d0-4666-8d80-10432265ae4a.jpg?1783923717"
             ))
         }
     }

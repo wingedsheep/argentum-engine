@@ -356,13 +356,17 @@ data class CreatePredefinedTokenEffect(
      * art in every set. A card can pass its set's printing here so it mints the in-set version;
      * `null` falls back to the predefined token's own image.
      */
-    val imageUri: String? = null
+    val imageUri: String? = null,
+    /** When the token shares its name with a printed card, its registry key must be distinct. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val nameOverride: String? = null
 ) : Effect {
     override val description: String = buildString {
         append(if (dynamicCount != null) "Create " else if (count == 1) "Create a " else "Create $count ")
         if (dynamicCount != null) append("X ")
         if (tapped) append("tapped ")
-        append(tokenType)
+        append(nameOverride ?: tokenType)
         append(if (dynamicCount != null || count != 1) " tokens" else " token")
     }
 }

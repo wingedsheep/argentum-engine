@@ -31,6 +31,7 @@ val ChishiroTheShatteredBlade = card("Chishiro, the Shattered Blade") {
             creatureTypes = setOf("Spirit"),
             colors = setOf(Color.RED),
             keywords = setOf(Keyword.MENACE),
+            imageUri = "https://cards.scryfall.io/normal/front/c/2/c20e427c-efa5-476c-aa33-e3149648d207.jpg?1783923714"
         )
     }
 

@@ -20,6 +20,7 @@ val CrashTheParty = card("Crash the Party") {
             creatureTypes = setOf("Rhino", "Warrior"),
             colors = setOf(Color.GREEN),
             tapped = true,
+            imageUri = "https://cards.scryfall.io/normal/front/2/3/230419f9-a9f7-441d-bad7-0ed867326aa1.jpg?1783922959"
         )
     }
 

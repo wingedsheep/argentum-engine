@@ -286,6 +286,8 @@ value class CounterType(val name: String) {
          * count to reduce an activated ability's cost. No inherent rule.
          */
         val PAGE = CounterType("PAGE")
+        val DESCENT = CounterType("DESCENT")
+        val ROPE = CounterType("ROPE")
 
         /**
          * Hoofprint counter (LRW — Hoofprints of the Stag). Passive storage counter with no inherent
@@ -1209,6 +1211,8 @@ value class CounterType(val name: String) {
             WIND,
             NEST,
             PAGE,
+            DESCENT,
+            ROPE,
             HOOFPRINT,
             MANNEQUIN,
             AWAKENING,

@@ -858,7 +858,7 @@ class StateProjector {
                     }
                 }
                 if (reach.includeOwnedCardsOutsideBattlefield) {
-                    for (zone in OWNED_ZONES_OUTSIDE_BATTLEFIELD) {
+                    for (zone in reach.ownedZones ?: OWNED_ZONES_OUTSIDE_BATTLEFIELD) {
                         state.getZone(controllerId, zone).filterTo(this) { id ->
                             state.getEntity(id)?.get<CardComponent>()?.ownerId == controllerId
                         }

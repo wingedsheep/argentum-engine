@@ -26,7 +26,8 @@ val ValiantEndeavor = card("Valiant Endeavor") {
                     GameObjectFilter.Creature.compareNumericProperty(CardNumericProperty.POWER, ComparisonOperator.GTE, first)
                 )) then Effects.CreateToken(
                     power = 2, toughness = 2, colors = setOf(Color.WHITE), creatureTypes = setOf("Knight"),
-                    keywords = setOf(Keyword.VIGILANCE), count = second
+                    keywords = setOf(Keyword.VIGILANCE), count = second,
+                    imageUri = "https://cards.scryfall.io/normal/front/2/5/258876ae-bdd2-4103-ba76-849907cf181d.jpg?1783925230"
                 )
             }
         }

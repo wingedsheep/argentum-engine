@@ -34,7 +34,8 @@ val TheFantasticFour = card("The Fantastic Four") {
         )
         effect = ModalEffect.chooseOneNotYetChosenThisTurn(
             Mode.noTarget(Effects.CreateToken(
-                power = 0, toughness = 4, creatureTypes = setOf("Wall"), keywords = setOf(Keyword.DEFENDER)
+                power = 0, toughness = 4, creatureTypes = setOf("Wall"), keywords = setOf(Keyword.DEFENDER),
+                imageUri = "https://cards.scryfall.io/normal/front/8/2/82d35a61-3c87-405d-b857-cf43067cb1c4.jpg?1783902804"
             )),
             Mode.noTarget(Effects.DealDamage(3, EffectTarget.PlayerRef(Player.EachOpponent))),
             mode("Put two +1/+1 counters on target creature") {

@@ -28,6 +28,7 @@ val ImotekhTheStormlord = card("Imotekh the Stormlord") {
             creatureTypes = setOf("Necron", "Warrior"),
             colors = setOf(Color.BLACK),
             artifactToken = true,
+            imageUri = "https://cards.scryfall.io/normal/front/0/b/0b7f1064-04aa-4b32-adc5-f7733e056287.jpg?1783920661"
         )
     }
 

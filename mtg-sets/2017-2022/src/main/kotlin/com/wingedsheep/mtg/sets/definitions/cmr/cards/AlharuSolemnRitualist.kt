@@ -40,6 +40,7 @@ val AlharuSolemnRitualist = card("Alharu, Solemn Ritualist") {
             colors = setOf(Color.WHITE),
             creatureTypes = setOf("Spirit"),
             keywords = setOf(Keyword.FLYING),
+            imageUri = "https://cards.scryfall.io/normal/front/2/1/21e580cb-6092-48b7-ba3e-d64ec28860da.jpg?1783928591"
         )
     }
 

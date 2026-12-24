@@ -305,6 +305,12 @@ internal fun AbilityCost.extractMillCost(): CostAtom.Mill? = when (this) {
     else -> null
 }
 
+internal fun AbilityCost.sacrificesSource(): Boolean = when (this) {
+    AbilityCost.SacrificeSelf -> true
+    is AbilityCost.Composite -> costs.any { it.sacrificesSource() }
+    else -> false
+}
+
 internal fun AbilityCost.extractSacrificeCost(): CostAtom.Sacrifice? = when (this) {
     is AbilityCost.Atom -> atom as? CostAtom.Sacrifice
     is AbilityCost.Composite -> costs.firstNotNullOfOrNull {

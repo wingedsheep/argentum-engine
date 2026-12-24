@@ -27,6 +27,7 @@ val InquisitorialRosette = card("Inquisitorial Rosette") {
             colors = setOf(Color.WHITE),
             keywords = setOf(Keyword.VIGILANCE),
             attacking = true,
+            imageUri = "https://cards.scryfall.io/normal/front/2/0/2077e1c1-744b-4379-b4ab-220642873c2d.jpg?1783920668"
         ) then Patterns.Group.grantKeywordToAll(Keyword.MENACE, GroupFilter(GameObjectFilter.Creature.attacking()))
     }
 

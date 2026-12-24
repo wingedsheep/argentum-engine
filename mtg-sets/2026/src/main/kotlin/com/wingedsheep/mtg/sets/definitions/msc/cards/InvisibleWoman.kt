@@ -30,6 +30,7 @@ val InvisibleWoman = card("Invisible Woman") {
             power = 0, toughness = 3, count = 1,
             creatureTypes = setOf("Wall"),
             keywords = setOf(Keyword.DEFENDER, Keyword.REACH),
+            imageUri = "https://cards.scryfall.io/normal/front/a/5/a503235b-1213-4da5-967a-e8159dc313d9.jpg?1783902810"
         )
     }
 

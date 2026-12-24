@@ -26,6 +26,7 @@ val ProfaneTransfusion = card("Profane Transfusion") {
                 creatureTypes = setOf("Horror"),
                 artifactToken = true,
                 dynamicPower = difference, dynamicToughness = difference,
+                imageUri = "https://cards.scryfall.io/normal/front/7/d/7db68985-a1d5-4bd5-bfc6-c7208689d7df.jpg?1783928586",
             )
     }
 

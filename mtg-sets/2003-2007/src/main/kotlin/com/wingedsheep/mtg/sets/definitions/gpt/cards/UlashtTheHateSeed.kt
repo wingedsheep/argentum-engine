@@ -44,7 +44,8 @@ val UlashtTheHateSeed = card("Ulasht, the Hate Seed") {
             mode("Create a 1/1 green Saproling creature token") {
                 effect = Effects.CreateToken(
                     power = 1, toughness = 1, creatureTypes = setOf("Saproling"),
-                    colors = setOf(Color.GREEN)
+                    colors = setOf(Color.GREEN),
+                    imageUri = "https://cards.scryfall.io/normal/front/2/4/248ade83-ac57-42d6-985c-1e4cc3639f36.jpg?1783903570"
                 )
             }
         )

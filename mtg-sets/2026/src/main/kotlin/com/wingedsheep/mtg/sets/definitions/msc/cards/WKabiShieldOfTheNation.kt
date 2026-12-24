@@ -29,6 +29,7 @@ val WKabiShieldOfTheNation = card("W'Kabi, Shield of the Nation") {
             creatureTypes = setOf("Rhino"),
             colors = setOf(Color.GREEN),
             keywords = setOf(Keyword.TRAMPLE),
+            imageUri = "https://cards.scryfall.io/normal/front/d/3/d3f65365-03a7-48a4-9e9e-018330966124.jpg?1783902806"
         )
     }
 

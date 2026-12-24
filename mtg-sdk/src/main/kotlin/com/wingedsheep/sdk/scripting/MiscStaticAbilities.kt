@@ -2636,10 +2636,20 @@ data class GrantAdditionalLandDrop(
 @SerialName("NoncombatDamageBonus")
 @Serializable
 data class NoncombatDamageBonus(
-    val bonusAmount: Int
+    val bonusAmount: Int,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val excludeSelf: Boolean = false,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val opponentsOnly: Boolean = true,
 ) : StaticAbility {
-    override val description: String =
-        "If a source you control would deal noncombat damage to an opponent or a permanent an opponent controls, it deals that much damage plus $bonusAmount instead"
+    override val description: String = buildString {
+        append(if (excludeSelf) "If another" else "If a")
+        append(" source you control would deal noncombat damage to ")
+        append(if (opponentsOnly) "an opponent or a permanent an opponent controls" else "a permanent or player")
+        append(", it deals that much damage plus $bonusAmount instead")
+    }
 }
 
 /**

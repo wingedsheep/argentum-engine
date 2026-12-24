@@ -80,8 +80,19 @@ sealed interface ManaRestriction {
     /** A commander's designation follows the card across zones. Neither [LegendarySpellsOnly]
      * nor [SpecificCard] identifies a player's commanders independently of the zone of casting. */
     @SerialName("CommanderSpellsOnly")
+    @Serializable
     data object CommanderSpellsOnly : ManaRestriction {
         override val description: String = "Spend this mana only to cast your commander"
+    }
+
+    /**
+     * [CreatureSpellsOnly] checks type, while [SpellsWithKeywordOnly] asks about one keyword.
+     * Neither captures absence of *all* abilities. Combine with a type test using [AllOf].
+     */
+    @SerialName("SpellsWithoutAbilitiesOnly")
+    @Serializable
+    data object SpellsWithoutAbilitiesOnly : ManaRestriction {
+        override val description: String = "Spend this mana only to cast spells with no abilities"
     }
 
     @SerialName("CreatureSpellsOnly")

@@ -23,7 +23,6 @@ object Warhammer40000CommanderSet : MtgSet {
     override val displayName = "Warhammer 40,000 Commander"
     override val releaseDate = "2022-10-07"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

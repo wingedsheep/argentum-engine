@@ -31,6 +31,7 @@ val TheCouncilOfFour = card("The Council of Four") {
             power = 2, toughness = 2, count = 1,
             creatureTypes = setOf("Knight"),
             colors = setOf(Color.WHITE),
+            imageUri = "https://cards.scryfall.io/normal/front/5/0/50633bba-9402-4d8c-a277-c370f25bd01f.jpg?1783922325"
         )
     }
 

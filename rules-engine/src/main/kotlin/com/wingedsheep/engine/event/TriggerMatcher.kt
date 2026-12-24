@@ -66,10 +66,27 @@ class TriggerMatcher(
      * The activation-kind axes of [EventPattern.AbilityActivatedEvent] shared by the main loop and
      * the ATTACHED path: keyword, loyalty, once-only keyword (exhaust / power-up / boast), {T}-in-cost, and the mana-ability gate.
      */
-    fun matchesActivationKind(trigger: EventPattern.AbilityActivatedEvent, event: AbilityActivatedEvent): Boolean {
+    fun matchesActivationKind(state: GameState, trigger: EventPattern.AbilityActivatedEvent, event: AbilityActivatedEvent): Boolean {
         if (trigger.keywords.isNotEmpty() && event.keyword !in trigger.keywords) return false
         if (trigger.requireLoyalty && !event.isLoyalty) return false
         if (event.loyaltyCountersRemoved < trigger.minLoyaltyRemoved) return false
+        if (trigger.requireXInCost && !event.hasXInCost) return false
+        if (trigger.requireSacrificeInCost) {
+            // Sacrifices are recorded on the activation they paid for, not on an outer
+            // activation that spent mana produced by sacrificing a permanent.
+            val id = event.abilityEntityId ?: return false
+            if (state.getEntity(id)?.get<ActivatedAbilityOnStackComponent>()?.sacrificedPermanents.isNullOrEmpty()) return false
+        }
+        if (trigger.minimumManaSpent > 0) {
+            val ability = event.abilityEntityId?.let { state.getEntity(it)?.get<ActivatedAbilityOnStackComponent>() }
+            if ((ability?.manaSpent?.total ?: 0) < trigger.minimumManaSpent) return false
+        }
+        if (trigger.requireSacrificeInCost) {
+            // Sacrifices are recorded on the activation they paid for, not on an outer
+            // activation that spent mana produced by sacrificing a permanent.
+            val id = event.abilityEntityId ?: return false
+            if (state.getEntity(id)?.get<ActivatedAbilityOnStackComponent>()?.sacrificedPermanents.isNullOrEmpty()) return false
+        }
         when (trigger.tapInCost) {
             TapSymbolInCost.WITH -> if (!event.costsTap) return false
             TapSymbolInCost.WITHOUT -> if (event.costsTap) return false
@@ -114,8 +131,8 @@ class TriggerMatcher(
         ) return false
 
         return when (trigger) {
-            is EventPattern.AnyOf -> trigger.events.any {
-                matchesTrigger(it, binding, event, sourceId, controllerId, state)
+            is EventPattern.AnyOf -> trigger.events.indices.any { index ->
+                matchesTrigger(trigger.events[index], trigger.bindingAt(index, binding), event, sourceId, controllerId, state)
             }
             is EventPattern.ZoneChangeEvent -> matchesZoneChangeTrigger(trigger, binding, event, sourceId, controllerId, state)
             is EventPattern.DrawEvent -> matchesDrawEvent(trigger, event, sourceId, controllerId, state)
@@ -1021,7 +1038,7 @@ class TriggerMatcher(
     ): Boolean {
         if (event !is AbilityActivatedEvent) return false
         if (!matchesPlayer(state, trigger.player, event.controllerId, controllerId, sourceId)) return false
-        if (!matchesActivationKind(trigger, event)) return false
+        if (!matchesActivationKind(state, trigger, event)) return false
         trigger.paidWithManaFrom?.let { if (it !in event.spentManaSubtypes) return false }
         // SELF: the ability's source must be this permanent. (ATTACHED abilities are
         // matched by AttachmentTriggerDetector against the host.)
@@ -2349,9 +2366,9 @@ class TriggerMatcher(
         controllerId: EntityId,
         state: GameState
     ): EventPattern = when (trigger) {
-        is EventPattern.AnyOf -> trigger.events
-            .firstOrNull { matchesTrigger(it, binding, event, sourceId, controllerId, state) }
-            ?.let { matchedAtom(it, binding, event, sourceId, controllerId, state) }
+        is EventPattern.AnyOf -> trigger.events.indices
+            .firstOrNull { matchesTrigger(trigger.events[it], trigger.bindingAt(it, binding), event, sourceId, controllerId, state) }
+            ?.let { matchedAtom(trigger.events[it], trigger.bindingAt(it, binding), event, sourceId, controllerId, state) }
             ?: trigger
         else -> trigger
     }
@@ -3364,6 +3381,9 @@ class TriggerMatcher(
             predicate.predicates.all { matchesStatePredicateForZoneChangeTrigger(it, state, event, sourceId) }
         is com.wingedsheep.sdk.scripting.predicates.StatePredicate.Not ->
             !matchesStatePredicateForZoneChangeTrigger(predicate.predicate, state, event, sourceId)
+        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsGoaded ->
+            if (event.isBattlefieldDeparture) event.lastKnown?.wasGoaded == true
+            else matchesStatePredicateForTrigger(predicate, state, event.entityId)
         else -> matchesStatePredicateForTrigger(predicate, state, event.entityId)
     }
 
@@ -3465,8 +3485,7 @@ class TriggerMatcher(
         // Suspected (CR 701.60a) reads off the floating-effect list, which is available here, so a
         // "whenever a suspected creature …" trigger filter gates exactly instead of failing open.
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsGoaded ->
-            if (event.isBattlefieldDeparture) event.lastKnown?.wasGoaded == true
-            else predicateEvaluator.cardRegistry?.let {
+            predicateEvaluator.cardRegistry?.let {
                 com.wingedsheep.engine.mechanics.combat.GoadRules(state, it, predicateEvaluator).isGoaded(entityId)
             } == true
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsSuspected ->

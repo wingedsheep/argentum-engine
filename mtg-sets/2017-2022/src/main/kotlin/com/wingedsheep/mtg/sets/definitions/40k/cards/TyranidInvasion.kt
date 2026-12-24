@@ -21,6 +21,7 @@ val TyranidInvasion = card("Tyranid Invasion") {
             creatureTypes = setOf("Tyranid", "Warrior"),
             colors = setOf(Color.GREEN),
             keywords = setOf(Keyword.TRAMPLE),
+            imageUri = "https://cards.scryfall.io/normal/front/6/9/691979ab-e0d7-4e74-84da-77d09dc038a3.jpg?1783920658"
         )
     }
 

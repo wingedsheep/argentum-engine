@@ -25,6 +25,7 @@ val DaughterOfTheDeep = card("Daughter of the Deep") {
             power = 1, toughness = 1, count = 1,
             creatureTypes = setOf("Merfolk"),
             colors = setOf(Color.BLUE),
+            imageUri = "https://cards.scryfall.io/normal/front/7/f/7f7a4f95-f12b-4c28-a6f7-f3c64364abba.jpg?1783902797"
         )
     }
 

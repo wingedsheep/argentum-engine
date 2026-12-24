@@ -32,6 +32,7 @@ val CyberneticaDatasmith = card("Cybernetica Datasmith") {
             creatureTypes = setOf("Robot"),
             artifactToken = true, controller = other,
             staticAbilities = listOf(CantBlock()),
+            imageUri = "https://cards.scryfall.io/normal/front/3/1/319aaaae-1efb-412c-8839-c575a2694485.jpg?1783920655"
         )
     }
 

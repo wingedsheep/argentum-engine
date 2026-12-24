@@ -41,7 +41,8 @@ val CurrencyConverter = card("Currency Converter") {
             ifNotEmpty(moved, GameObjectFilter.Land) { run(Effects.CreateTreasure()) }
             ifNotEmpty(moved, GameObjectFilter.Nonland) {
                 run(Effects.CreateToken(
-                    power = 2, toughness = 2, colors = setOf(Color.BLACK), creatureTypes = setOf("Rogue")
+                    power = 2, toughness = 2, colors = setOf(Color.BLACK), creatureTypes = setOf("Rogue"),
+                    imageUri = "https://cards.scryfall.io/normal/front/0/6/06e503b9-a822-4c42-b478-1f598bc5941d.jpg?1783922961"
                 ))
             }
         }

@@ -185,6 +185,12 @@ internal class CastCostTotaller(
         // (Torgaar, Explosive Singularity, the Marches): the declared picks take generic mana off.
         if (cardDef != null && action.additionalCostPayment != null) {
             for (cost in CastCharacteristics.scriptForCast(cardDef, action).additionalCosts) {
+                val atom = (cost as? AdditionalCost.Atom)?.atom
+                if (atom is com.wingedsheep.sdk.scripting.costs.CostAtom.RemoveCounters && atom.reductionPerCounter > 0) {
+                    // Validation requires the distributed removals to total the announced X.
+                    val count = action.additionalCostPayment.distributedCounterRemovals.sumOf { it.count }
+                    effectiveCost = effectiveCost.reduceGeneric(count * atom.reductionPerCounter)
+                }
                 if (cost is AdditionalCost.AnyNumberForCostReduction) {
                     val picks = AnyNumberForCostReductionCostKind.chosen(cost, action.additionalCostPayment)
                     val reduction = picks.size * cost.reductionPerUnit

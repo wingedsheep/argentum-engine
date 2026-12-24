@@ -29,7 +29,8 @@ val CurseOfClingingWebs = card("Curse of Clinging Webs") {
                 toughness = 2,
                 colors = setOf(Color.GREEN),
                 creatureTypes = setOf("Spider"),
-                keywords = setOf(Keyword.REACH)
+                keywords = setOf(Keyword.REACH),
+                imageUri = "https://cards.scryfall.io/normal/front/4/1/41bee18a-46d6-4f60-9e19-5fc670a20a4d.jpg?1783925222"
             )
     }
 

@@ -28,6 +28,7 @@ val GrimReapersScythe = card("Grim Reaper's Scythe") {
             power = 2, toughness = 2, count = 1,
             creatureTypes = setOf("Zombie"),
             colors = setOf(Color.BLACK),
+            imageUri = "https://cards.scryfall.io/normal/front/3/d/3d13fb9e-6906-47d3-b22d-c8817b2403b3.jpg?1783925228"
         )
     }
 

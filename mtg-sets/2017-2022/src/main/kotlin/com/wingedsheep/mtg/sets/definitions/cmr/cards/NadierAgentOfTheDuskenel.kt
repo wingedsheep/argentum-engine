@@ -36,6 +36,7 @@ val NadierAgentOfTheDuskenel = card("Nadier, Agent of the Duskenel") {
             colors = setOf(Color.GREEN),
             creatureTypes = setOf("Elf", "Warrior"),
             count = DynamicAmounts.sourcePower(),
+            imageUri = "https://cards.scryfall.io/normal/front/f/f/ff2aea59-c5f1-4927-8534-2215ef79bec7.jpg?1783928588"
         )
     }
 

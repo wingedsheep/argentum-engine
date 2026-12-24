@@ -28,6 +28,7 @@ val ZellixSanityFlayer = card("Zellix, Sanity Flayer") {
             power = 1, toughness = 1, count = 1,
             creatureTypes = setOf("Horror"),
             colors = setOf(Color.BLACK),
+            imageUri = "https://cards.scryfall.io/normal/front/1/d/1ddf9fb5-473f-44a2-98bd-93b4f7478d4f.jpg?1783922311"
         )
     }
 

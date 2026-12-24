@@ -1,33 +1,28 @@
 package com.wingedsheep.engine.scenarios
 
-import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import io.kotest.matchers.shouldBe
 
 class MarvelBoyNohVarrScenarioTest : ScenarioTestBase() {
-
     init {
-        test("another creature entering and a power-up activation each add one counter") {
+        test("another creature entering excludes Marvel Boy himself in a combined trigger") {
             val game = scenario().withPlayers()
-                .withCardOnBattlefield(1, "Marvel Boy, Noh-Varr")
-                .withCardOnBattlefield(1, "Donald Blake, Guise of Thor")
-                .withCardInHand(1, "Grizzly Bears")
-                .withLandsOnBattlefield(1, "Forest", 2)
-                .withLandsOnBattlefield(1, "Plains", 6)
+                .withLandsOnBattlefield(1, "Plains", 4)
+                .withCardInHand(1, "Marvel Boy, Noh-Varr")
+                .withCardInHand(1, "Silvercoat Lion")
                 .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
                 .build()
 
-            val marvel = game.findPermanent("Marvel Boy, Noh-Varr")!!
-            game.castSpell(1, "Grizzly Bears").error shouldBe null
+            game.castSpell(1, "Marvel Boy, Noh-Varr").error shouldBe null
             game.resolveStack()
-            game.state.projectedState.getPower(marvel) shouldBe 2
-            val blake = game.findPermanent("Donald Blake, Guise of Thor")!!
-            val ability = cardRegistry.getCard("Donald Blake, Guise of Thor")!!.script.activatedAbilities.single()
-            game.execute(ActivateAbility(game.player1Id, blake, ability.id)).error shouldBe null
+            val hero = game.findPermanent("Marvel Boy, Noh-Varr")!!
+            game.state.projectedState.getPower(hero) shouldBe 1
+
+            game.castSpell(1, "Silvercoat Lion").error shouldBe null
             game.resolveStack()
-            game.state.projectedState.getPower(marvel) shouldBe 3
+            game.state.projectedState.getPower(hero) shouldBe 2
         }
     }
 }

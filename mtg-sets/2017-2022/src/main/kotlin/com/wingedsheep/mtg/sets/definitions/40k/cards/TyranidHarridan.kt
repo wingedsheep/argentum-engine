@@ -32,6 +32,7 @@ val TyranidHarridan = card("Tyranid Harridan") {
             creatureTypes = setOf("Tyranid", "Gargoyle"),
             colors = setOf(Color.BLUE),
             keywords = setOf(Keyword.FLYING),
+            imageUri = "https://cards.scryfall.io/normal/front/2/0/20171707-0670-42dd-a6c4-f0aa56fc0cd1.jpg?1783920666"
         )
     }
 

@@ -136,6 +136,8 @@ class AnnouncedCharacteristicsCastEnumerator(private val kind: CharacteristicsAn
                 val sources = context.availableManaSources
                 val paymentContext = com.wingedsheep.engine.mechanics.mana.SpellPaymentContext(
                     isCreature = card.typeLine.isCreature, isLegendary = card.typeLine.isLegendary,
+                    hasNoAbilities = card.oracleText.isBlank() && card.baseKeywords.isEmpty() &&
+                        context.grantedKeywordResolver.findGrant(state, player, def, null, id) == null,
                     manaValue = card.manaCost.cmc, hasXInCost = card.manaCost.hasX,
                     costSymbols = card.manaCost.symbols.toSet(),
                     isColorless = state.projectedState.colorSetOf(id).isEmpty(),

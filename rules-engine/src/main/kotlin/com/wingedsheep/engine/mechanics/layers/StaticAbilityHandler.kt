@@ -1166,7 +1166,19 @@ class StaticAbilityHandler(
             }
             is GrantSupertype -> {
                 ContinuousEffectData(
-                    modification = Modification.AddType(ability.supertype),
+                    modification = Modification.AddType(
+                        ability.supertype.uppercase(),
+                        ability.ownedZones.takeIf { it.isNotEmpty() }?.let { zones ->
+                            Modification.CrossZoneReach(
+                                includeControlledSpells = false,
+                                includeOwnedCardsOutsideBattlefield = true,
+                                eligibility = com.wingedsheep.sdk.scripting.GameObjectFilter(
+                                    cardPredicates = ability.filter.baseFilter.cardPredicates
+                                ),
+                                ownedZones = zones
+                            )
+                        }
+                    ),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }

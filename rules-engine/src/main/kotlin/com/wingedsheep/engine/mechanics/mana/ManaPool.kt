@@ -152,6 +152,7 @@ data class SpellPaymentContext(
      * so [faceDownCast] is the whole context for such a cast — see its factory below.
      */
     val isFaceDownCast: Boolean = false,
+    val hasNoAbilities: Boolean = false,
     /**
      * True when the payment is for an **equip** ability (CR 702.6) — the activation whose
      * `ActivatedAbility.isEquipAbility` flag is set. Always implies [isAbilityActivation]; it is a
@@ -217,6 +218,7 @@ data class SpellPaymentContext(
          */
         fun faceDownCast(isFromHand: Boolean = true): SpellPaymentContext = SpellPaymentContext(
             isCreature = true,
+            hasNoAbilities = true,
             manaValue = 0,
             isColorless = true,
             colorCount = 0,
@@ -287,6 +289,7 @@ fun ManaRestriction.isSatisfiedBy(context: SpellPaymentContext): Boolean = when 
             (!creatureOnly || context.isCreature) &&
             (context.manaValue >= minManaValue || (orXInCost && context.hasXInCost))
     is ManaRestriction.CreatureSpellsOnly -> !context.isAbilityActivation && context.isCreature
+    is ManaRestriction.SpellsWithoutAbilitiesOnly -> context.isSpellCast && context.hasNoAbilities
     ManaRestriction.CommanderSpellsOnly -> context.isSpellCast && context.isOwnCommander
     is ManaRestriction.LegendarySpellsOnly ->
         !context.isAbilityActivation && context.isLegendary && (!creatureOnly || context.isCreature)

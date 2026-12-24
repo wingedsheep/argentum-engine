@@ -36,6 +36,7 @@ val OldOneEye = card("Old One Eye") {
             power = 5, toughness = 5, count = 1,
             creatureTypes = setOf("Tyranid"),
             colors = setOf(Color.GREEN),
+            imageUri = "https://cards.scryfall.io/normal/front/2/1/21afb029-9aef-4e6e-a646-3343605b4bb7.jpg?1783920658"
         )
     }
 

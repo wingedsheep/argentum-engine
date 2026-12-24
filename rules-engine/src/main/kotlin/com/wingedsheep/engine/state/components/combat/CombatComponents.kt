@@ -519,6 +519,7 @@ data class LastCombatAttacksComponent(
 @Serializable
 data class PlayerAttackersLastTurnComponent(
     val attackerIds: Set<EntityId>,
+    val attackersByDefender: Map<EntityId, List<com.wingedsheep.engine.state.components.stack.EntitySnapshot>> = emptyMap(),
     val defendingPlayerIds: Set<EntityId> = emptySet(),
     val attackers: Set<com.wingedsheep.engine.state.ObjectRef> = emptySet()
 ) : Component {
@@ -535,7 +536,8 @@ data class PlayerAttackersLastTurnComponent(
  */
 @Serializable
 data class PlayerAttackedPlayersThisTurnComponent(
-    val defendingPlayerIds: Set<EntityId>
+    val defendingPlayerIds: Set<EntityId>,
+    val attackersByDefender: Map<EntityId, List<com.wingedsheep.engine.state.components.stack.EntitySnapshot>> = emptyMap(),
 ) : Component
 
 /**

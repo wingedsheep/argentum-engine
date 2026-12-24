@@ -39,6 +39,7 @@ val TheFantasticar = card("The Fantasticar") {
             creatureTypes = setOf("Construct"),
             keywords = setOf(Keyword.FLYING, Keyword.HASTE),
             artifactToken = true,
+            imageUri = "https://cards.scryfall.io/normal/front/0/9/0910f9ee-755f-4a94-a2ab-20df2d7f7f27.jpg?1783902806"
         )))
     }
 

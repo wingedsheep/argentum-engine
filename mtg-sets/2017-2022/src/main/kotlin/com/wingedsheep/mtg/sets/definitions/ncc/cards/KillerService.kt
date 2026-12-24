@@ -31,6 +31,7 @@ val KillerService = card("Killer Service") {
             power = 4, toughness = 4, count = 1,
             creatureTypes = setOf("Rhino", "Warrior"),
             colors = setOf(Color.GREEN),
+            imageUri = "https://cards.scryfall.io/normal/front/2/3/230419f9-a9f7-441d-bad7-0ed867326aa1.jpg?1783922959"
         )))
     }
 

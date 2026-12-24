@@ -53,7 +53,8 @@ class RollDiceExecutor(
                 natural + 1
             }
             // Ties for lowest are interchangeable, so the earliest of them is ignored.
-            val ignored = rolled.indices.sortedBy { rolled[it] }.take(extra + effect.ignoreLowest).toSet()
+            val ignoredCount = if (effect.keepHighestOnly) rolled.size - 1 else extra + effect.ignoreLowest
+            val ignored = rolled.indices.sortedBy { rolled[it] }.take(ignoredCount).toSet()
             val results = mutableListOf<Int>()
             rolled.forEachIndexed { index, natural ->
                 val isIgnored = index in ignored

@@ -25,6 +25,7 @@ val MysteriosMirage = card("Mysterio's Mirage") {
             power = 3, toughness = 3, count = 1,
             creatureTypes = setOf("Illusion", "Villain"),
             colors = setOf(Color.BLUE),
+            imageUri = "https://cards.scryfall.io/normal/front/f/6/f67d6b6d-c57e-431f-ae80-a9658d628827.jpg?1783905184"
         )
     }
 

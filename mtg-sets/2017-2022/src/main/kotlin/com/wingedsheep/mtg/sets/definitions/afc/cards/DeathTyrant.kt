@@ -29,7 +29,7 @@ val DeathTyrant = card("Death Tyrant") {
             Triggers.a(GameObjectFilter.Creature.attacking().youControl()).dies(),
             Triggers.a(GameObjectFilter.Creature.blocking().opponentControls()).dies()
         )
-        effect = Effects.CreateToken(power = 2, toughness = 2, colors = setOf(Color.BLACK), creatureTypes = setOf("Zombie"))
+        effect = Effects.CreateToken(power = 2, toughness = 2, colors = setOf(Color.BLACK), creatureTypes = setOf("Zombie"), imageUri = "https://cards.scryfall.io/normal/front/3/d/3d13fb9e-6906-47d3-b22d-c8817b2403b3.jpg?1783925228")
     }
 
     activatedAbility {

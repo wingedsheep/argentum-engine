@@ -34,7 +34,8 @@ val WasteManagement = card("Waste Management") {
             val creatures = filter(exiled, GameObjectFilter.Creature)
             run(Effects.CreateToken(
                 power = 2, toughness = 2, count = creatures.count,
-                colors = setOf(Color.BLACK), creatureTypes = setOf("Rogue")
+                colors = setOf(Color.BLACK), creatureTypes = setOf("Rogue"),
+                imageUri = "https://cards.scryfall.io/normal/front/0/6/06e503b9-a822-4c42-b478-1f598bc5941d.jpg?1783922961"
             ))
         }
         val player = kickerTarget(Targets.Player)
@@ -44,7 +45,8 @@ val WasteManagement = card("Waste Management") {
             val creatures = filter(exiled, GameObjectFilter.Creature)
             run(Effects.CreateToken(
                 power = 2, toughness = 2, count = creatures.count,
-                colors = setOf(Color.BLACK), creatureTypes = setOf("Rogue")
+                colors = setOf(Color.BLACK), creatureTypes = setOf("Rogue"),
+                imageUri = "https://cards.scryfall.io/normal/front/0/6/06e503b9-a822-4c42-b478-1f598bc5941d.jpg?1783922961"
             ))
         }
     }

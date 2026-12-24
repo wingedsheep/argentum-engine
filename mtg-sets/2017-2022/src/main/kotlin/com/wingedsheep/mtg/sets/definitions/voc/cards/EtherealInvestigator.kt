@@ -33,6 +33,7 @@ val EtherealInvestigator = card("Ethereal Investigator") {
             creatureTypes = setOf("Spirit"),
             colors = setOf(Color.WHITE),
             keywords = setOf(Keyword.FLYING),
+            imageUri = "https://cards.scryfall.io/normal/front/6/b/6bee4081-5d74-4cc2-ba2f-887bc8799513.jpg?1783924700"
         )
     }
 

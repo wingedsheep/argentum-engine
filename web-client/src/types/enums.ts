@@ -676,6 +676,8 @@ export enum CounterType {
   WIND = 'WIND',
   NEST = 'NEST',
   PAGE = 'PAGE',
+  DESCENT = 'DESCENT',
+  ROPE = 'ROPE',
   HOOFPRINT = 'HOOFPRINT',
   MANNEQUIN = 'MANNEQUIN',
   AWAKENING = 'AWAKENING',

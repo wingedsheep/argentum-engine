@@ -32,7 +32,8 @@ val MortarionDaemonPrimarch = card("Mortarion, Daemon Primarch") {
                 Effects.CreateToken(
                     count = DynamicAmounts.xValue(), power = 2, toughness = 2,
                     colors = setOf(Color.BLACK), creatureTypes = setOf("Astartes", "Warrior"),
-                    keywords = setOf(Keyword.MENACE)
+                    keywords = setOf(Keyword.MENACE),
+                    imageUri = "https://cards.scryfall.io/normal/front/9/3/93bc9e79-88c8-436b-94f7-17b349baf306.jpg?1783920662"
                 )
             )
         )

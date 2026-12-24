@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val KenkuArtificer = card("Kenku Artificer") {
@@ -20,7 +21,7 @@ val KenkuArtificer = card("Kenku Artificer") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        val t = target(TargetFilter.Artifact.noncreature(), optional = true)
+        val t = target(TargetFilter(GameObjectFilter.Artifact.notCreature()), optional = true)
         effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 3, t) then Effects.BecomeCreature(t, 0, 0, creatureTypes = setOf("Homunculus"), keywords = setOf(Keyword.FLYING), duration = Duration.Permanent)
     }
 

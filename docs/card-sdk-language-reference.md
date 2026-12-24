@@ -1551,12 +1551,17 @@ only its own share, and one object named for two costs is rejected.
   cost to cast this spell, remove `count` counters from among permanents matching `filter` you
   control." When `counterType` is set (e.g. `"+1/+1"`), only counters of that type are removed;
   when `null`, counters of any type may be removed in any combination (Eladamri, Korève Domain).
-- `Costs.additional.RemoveXCounters(counterType = null, filter = Any)` — "remove X `counterType`
+- `Costs.additional.ExileCards(filter = Creature, linkToSource = true)` links the exiled cards to
+  the permanent the spell becomes. `EffectTarget.LinkedExiledCard()` reads the first linked card.
+  Pair with `KeywordAbility.optionalAdditionalCost` when the caster may decline (Redemptor Dreadnought).
+- `Costs.additional.RemoveXCounters(counterType = null, filter = Any, reductionPerCounter = 0)` — "remove X `counterType`
   counters from among permanents matching `filter` you control" (Light Up the Night's flashback:
   `RemoveXCounters(CounterType.LOYALTY, Filters.Planeswalker)`). X is announced with the cast
   independent of any `{X}` in the mana cost — the offer carries `hasXCost` with `maxAffordableX` =
   the matching counters you control — and the removals (`distributedCounterRemovals`) must total
   exactly X. That X is the spell's X (`DynamicAmount.XValue`), like a pay-X-energy cost.
+  Set `reductionPerCounter = 2` for Hierophant Bio-Titan. Each removed counter reduces the generic
+  mana due by two. The cast offer uses the available pool and final payment uses the chosen counters.
 
 **`Costs.pay.*`** (wraps `PayCost`) — payable costs used by [`PayOrSufferEffect`](#15-replacement-effects) ("do X
 unless you Y") and by `morphCost` (non-mana face-up cost). Distinct from `AbilityCost` / `Costs.*`
@@ -7532,6 +7537,11 @@ qualifies even after one became illegal; a targetless spell never does either);
 is "a spell", the damage-source reading of Hostility's "a spell you control");
 plus `TargetFilter.excludeSelf` to exclude the source.
 
+For mandatory `RedirectZoneChange(selfOnly = true, …)` replacements of battlefield entry,
+`restrictions` are conditions on the incoming object. Primeval Spawn checks
+`DynamicAmounts.manaSpentToCast(EffectTarget.Self)` against zero. A noncast object and a spell
+cast without spending mana both have a zero payment.
+
 ### Cross-zone union targets (`TargetFilter.or` / `TargetFilter.anyOf`)
 
 A **single** target whose legal objects can come from more than one zone, each with its own predicate —
@@ -7688,6 +7698,10 @@ spell {
   `ModalEffect.chooseOne(…)`, `Effects.Modal(listOf(…))`, `Patterns.Mechanic.giftSpell(…)` (§14).
 - `Effects.ReflexiveTrigger(action, optional) { val t = target(…); effect = … }` — "when you do, …
   target …", targets chosen as the reflexive trigger goes on the stack.
+- A watched zone change can require a characteristic of the departing object.
+  For Xira, the Golden Sting, use `Triggers.self.matching(GameObjectFilter.Any.withCounter(CounterType.EGG)).dies()`
+  with `watchedTarget`, `fireOnce = true` and `expiry = DelayedTriggerExpiry.Never`. The matcher
+  checks the departing object’s counters and identity, so leaving and returning breaks the link.
 - `Effects.CreateDelayedTrigger(step = …, …) { val t = target(…); effect = … }` — a delayed trigger that
   targets when it fires.
 - `exploit { val t = target(…); effect = … }` — an exploit payoff's targets.
@@ -10847,6 +10861,13 @@ The shapes in this family, with their engine notes.
   abilities don't use the stack, so they never fire this; loyalty abilities (which are activated abilities) do. Pair
   with `Effects.DealDamage(n, EffectTarget.PlayerRef(Player.TriggeringPlayer))` to punish the activator (Flamescroll
   Celebrant). Backed by `EventPattern.AbilityActivatedEvent(player)`.
+- `Triggers.you.activatesAbility(requireXInCost = true, includeManaAbilities = true)` matches the
+  printed mana symbol `{X}` in an activation cost, including when X is zero. Combine this with
+  `SpellCastPredicate.HasXInCost` in a one-shot delayed trigger for Magus Lucea Kane.
+- `Triggers.you.activatesAbility(excludeManaAbilities = true)` exposes the life paid to activate
+  the ability through `DynamicAmounts.triggerLifeLost()`. This includes Phyrexian payments and
+  excludes life paid for a separate mana ability. Test the amount with `Conditions.CompareAmounts`
+  before offering `Effects.MayPay(Effects.PayDynamicLife(amount), …)`.
 - `Triggers.you.activatesAbility()` — you activate an ability that isn't a mana ability (the `Player.You` form of the above).
 - `Triggers.<player>.activatesAbility(of = filter, includeManaAbilities)` — the source-scoped form of the above: an
   ability activated from a permanent matching `sourceFilter`. By default it keeps the "isn't a mana ability" gate;
@@ -13535,8 +13556,11 @@ in the declare-blockers step, even before the turn-based block action has comple
   power — Champion of Lambholt's "creatures with power less than this creature's power can't block
   creatures you control" = `CantBeBlockedByCreaturesWithLessPower(GroupFilter(GameObjectFilter.Creature.youControl()))`
   (the host matches its own group, so it is covered too; `excludeSelf` leaves it out).
+- `NoncombatDamageBonus(bonusAmount, excludeSelf = false, opponentsOnly = true)` — increases noncombat
+  damage dealt by sources you control. Tor Wauki the Younger uses `excludeSelf = true` to keep
+  its own damage unchanged and `opponentsOnly = false` to include every recipient.
 - `Effects.CreatePermanentEmblem(...)` — emblem with static abilities (planeswalker ultimates).
-- `AttackTax(amountPerAttacker: DynamicAmount = Fixed(0), condition: Condition? = null, coversPlaneswalkers: Boolean = false, manaPerAttacker: ManaCost = ManaCost.ZERO)`
+- `AttackTax(amountPerAttacker: DynamicAmount = Fixed(0), condition: Condition? = null, coversPlaneswalkers: Boolean = false, manaPerAttacker: ManaCost = ManaCost.ZERO, lifePerAttacker: Int = 0)`
   — Propaganda / Ghostly Prison / Windborn Muse / Collective Restraint. Per-attacker generic-mana tax
   for attacking the source's controller ("creatures can't attack you"). `coversPlaneswalkers = true`
   widens it to "you or planeswalkers you control" (Archangel of Tithes, Baird). An attack on a battle
@@ -13548,10 +13572,14 @@ in the declare-blockers step, even before the turn-based block action has comple
   the tax is always active. When `totalTax > 0`, the engine pauses `DeclareAttackers` for a
   `SelectManaSourcesDecision` *before* tapping any mana — declining is a clean no-op that leaves the
   player in `DECLARE_ATTACKERS` to re-declare.
+  - **Life payments** — `lifePerAttacker` charges each attacking creature’s controller when the
+    attack is declared. `CombatTaxes.attackCosts` reports both the mana and life owed. Grant
+    `AttackTax(coversPlaneswalkers = true, lifePerAttacker = 2)` to the player with
+    `Duration.UntilYourNextTurn` for Sivitri, Dragon Master.
   - **Coloured or Phyrexian taxes** — `manaPerAttacker` holds fixed non-generic symbols owed per
     attacker on top of the generic amount. Norn's Annex ("…unless their controller pays {W/P} for
     each of those creatures") = `AttackTax(manaPerAttacker = ManaCost.parse("{W/P}"), coversPlaneswalkers = true)`.
-    `CombatTaxes.attackTax` returns the whole tax as a `ManaCost`. At the payment prompt each
+    `CombatTaxes.attackTax` returns the mana portion as a `ManaCost`. At the payment prompt each
     Phyrexian pip may be paid with 2 life (CR 107.4f): the `SelectManaSourcesDecision` carries
     `suggestedPhyrexianLifePayments` (the fewest life payments that leave the rest payable, which
     the client seeds its per-pip Mana | 2 Life toggles from), the player's choice comes back in
@@ -13686,6 +13714,9 @@ in the declare-blockers step, even before the turn-based block action has comple
   block declaration by `LandwalkSuppression` over `CombatStaticScan` (face-down, lost abilities, text
   changes, conditional/composite wrappers, Room faces, live runtime grants) — shared by the engine's
   `LandwalkRule` and the AI's `CombatMath`.
+- `CantAttackYou(previouslyAttackedThisTurn = true)` prevents an attacker from attacking a player
+  it already attacked this turn (Bloodthirster). Each creature tracks its own history. Attacking
+  that player's planeswalker remains legal.
 - `CantAttackYou(filter = GroupFilter.source(), coversPlaneswalkers = false)` — the **attacker-side,
   player-scoped** restriction (CR 508.1c): the creatures `filter` covers can't attack "you" — and,
   with `coversPlaneswalkers = true`, planeswalkers you control — but stay free to attack every other
@@ -13742,7 +13773,7 @@ in the declare-blockers step, even before the turn-based block action has comple
   it has an `AttachedToComponent`. The restriction is checked only as attackers are declared, so
   attaching the source after it is already being attacked doesn't remove it from combat. Used by
   The Aetherspark.
-- `OpponentsMustAttackYou` — "Each opponent must attack you or a planeswalker you control with at
+- `OpponentsMustAttackYou()` — "Each opponent must attack you or a planeswalker you control with at
   least one creature each combat if able" (Trove of Temptation). A requirement on the attacking
   *player* (CR 508.1d), not on a creature: whenever an opponent of the controller declares attackers,
   at least one creature must attack the controller or one of their planeswalkers (a battle doesn't
@@ -13752,7 +13783,9 @@ in the declare-blockers step, even before the turn-based block action has comple
   shows up in `mandatoryAttackers`; `OpponentsMustAttackYouRequirement` (engine,
   `mechanics/combat`) is the shared reader — `AttackPhaseManager` validates with it and the AI
   repairs its planned attack with it. Honors face-down, lost abilities, Room faces and
-  `ConditionalStaticAbility` wrappers. `staticAbility { ability = OpponentsMustAttackYou }`.
+  `ConditionalStaticAbility` wrappers. `staticAbility { ability = OpponentsMustAttackYou() }`.
+  Use `OpponentsMustAttackYou(anyDefender = true)` for Seeker of Slaanesh. The opponent satisfies
+  this requirement by attacking any legal player, planeswalker or battle with at least one creature.
 - `ChangeTargetEffect(newTargetMustBePlayer = false, onlyIfCurrentTargetIsController = false)` —
   "change the target of target spell or ability with a single target" (Willbender). The two knobs
   are Reflecting Mirror's printed restrictions: fire only when the spell's single target is *you*,
@@ -19356,8 +19389,10 @@ default to "you" so card authors don't need to pass it explicitly.
   so a creature whose controller changed after attacking still counts. A card that attacked, left,
   came back and attacked again counts as two creatures (CR 400.7).
 - `Conditions.PlayerAttackedDuringLastTurn(attacker, defender = Player.You)` — the attacker declared a creature against that player during their most recent completed turn.
-- `PlayerAttackedPlayer(attacker, defender = Player.You)` — whether `attacker` "attacked"
+- `PlayerAttackedPlayerThisTurn(attacker, defender = Player.You, attackerFilter = null)` — whether `attacker` "attacked"
   `defender` this turn: they declared one or more creatures attacking that player directly.
+  The optional `attackerFilter` checks the creatures as they were declared against that defender.
+  A qualifying Assassin still counts after it dies or changes controller.
   Attacks against planeswalkers and battles do not count. Reads the attacker's per-turn `PlayerAttackedPlayersThisTurnComponent`
   (stamped at declare-attackers, cleared at end of turn). Negate with `Not(...)` for "didn't attack you
   that turn" (Faramir, Prince of Ithilien: at the chosen opponent's next end step, draw if they didn't
@@ -21148,6 +21183,8 @@ restriction matches the spell context.
   which the foretell handler and enumerator pass (`SpecialActionManaPayment`'s `spendContext`).
   Casting the foretold card later is a spell cast, not this. Karfell Harbinger:
   `AnyOf(ForetellOnly, InstantOrSorceryOnly)`.
+- `ManaRestriction.SpellsWithoutAbilitiesOnly` — checks that the spell has no abilities.
+  Compose with `CreatureSpellsOnly` using `ManaRestriction.AllOf` for Jasmine Boreal of the Seven.
 - `ManaRestriction.SpellsWithKeywordOnly(keyword)` — only spells whose card has `keyword` in its
   definition (base keywords, which include those derived from parameterized keyword abilities like
   foretell); a keyword granted to the spell by another effect isn't read yet.
@@ -22052,6 +22089,9 @@ staticAbility { ability = GrantLandwalkOfChosenType() }
   `ForEachChosenColor(effect = If(TriggeringSpellMatches(Any.withChosenColor()), GainLife(1)))`.
   A single chosen color iterates once; no recorded choice iterates zero times.
 - `ChooseCreatureTypeEffect(...)` — pause for creature-type selection.
+- `CopyForOtherPossibleTargetsEffect(otherDefender = EffectTarget.IterationEntity, includePlayers = true, selection = PossibleTargetCopies.ONE_CHOSEN, candidates = GameObjectFilter.Permanent)` offers a copy target among a player and their permanents, excluding the original target's player.
+- `Triggers.you.activatesAbility(minimumManaSpent = 4)` tests mana actually spent on an activation, including cost adjustments.
+- `Effects.NoteCreatureType(amongTypesOf = EffectTarget.TriggeringEntity)` offers only unnoted creature types of the referenced object. Read the resulting notes with `DynamicAmounts.propertyOf(target, EntityNumericProperty.NotedCreatureTypeCount)`.
 - `Effects.NoteCreatureType(storeAs = "notedType", prompt?)` — "note a creature type that hasn't been noted for this <source>" (LTR — Long List of the Ents). Same decision shape as `ChooseOption(OptionType.CREATURE_TYPE)`, but the source's *current* `NotedCreatureTypesComponent.types` are excluded from the option list (so the player can't pick a duplicate), and on resolution the chosen type is appended to that component on the source AND stored in `chosenValues[storeAs]` for any downstream pipeline step. The component lives on the source permanent's container, so it disappears when the source leaves play (CR 400.7 — a permanent that changes zones becomes a new object with no memory of its previous existence). Use this whenever a card's text says "note … for this permanent"; use plain `ChooseOption(OptionType.CREATURE_TYPE)` when the choice is one-shot and doesn't need to accumulate.
 - `Effects.SecretlyChooseCreatureType(options = emptyList(), storeAs = "notedType", prompt?)` — "Then secretly choose Human, Merfolk, or Goblin." (MKM — A Killer Among Us). The hidden-information sibling of `NoteCreatureType`, and the same `NoteCreatureTypeEffect` under the hood with `secret = true`: the type is noted on the source permanent exactly as above, but `NotedCreatureTypesComponent.secretTo` records *who* chose it, and two things key off that — the client view shows the note only to that player (badged "Chosen (secret)"; spectators never see it), and only that player can pay `Costs.RevealNotedCreatureType` (§ costs). This is CR 702.106a-b's hidden agenda — the piece of paper kept with the object — applied to a permanent, so a change of control neither hands the new controller the answer nor lets them reveal it. Pass `options` to narrow the choice to a named handful; the source's already-noted types are excluded from whichever set that is. Leave `options` empty for "secretly choose a creature type".
 - `Effects.ChooseCardName(storeAs, prompt?, excludeBasicLandNames?, pool?, chooser?)` — name a card (`ChooseOptionEffect(OptionType.CARD_NAME)`); the chosen name is stored in `chosenValues[storeAs]`. `chooser` (a `Chooser`, default `Controller`) routes the naming to another player through `ChooserResolution` — `Chooser.TargetPlayer` for "target player chooses a card name" (Petra Sphinx); the name still lands in the resolving pipeline, so the controller's later steps read it. `ChooseOptionEffect` carries the same `chooser` for every option type. Options are every registry card name (searchable list, not free text); `excludeBasicLandNames` drops the five basics; `pool = CardNamePool.NONLAND` / `.LAND` / `.NONBASIC_LAND` / `.ARTIFACT` / `.NONARTIFACT_NONLAND` / `.NONCREATURE_NONLAND` / `.CREATURE` narrows the list to nonland / land / nonbasic land / artifact / nonartifact-nonland / noncreature-nonland / creature names at resolution ("choose a nonland card name" — Cranial Extraction; "choose an artifact card name" — Dispossess; "choose a nonartifact, nonland card name" — Lost Legacy; "choose a creature card name" — Infinite Obliteration), the same pools `EntersWithChoice` offers. Match cards by it with `GameObjectFilter.namedFromVariable(storeAs)`. (Desperate Research)
@@ -24943,7 +24983,9 @@ The sum is the die's *result* and may be zero or negative; `resultCounts`, die o
 (`TRIGGER_DIE_RESULT`, `TRIGGER_HIGHEST_DIE_RESULT`, the `minimumResult`/`maximumResult` bounds) and
 the `DiceRolledEvent` all read results. `DieRolledEvent.natural` keeps the face that came up for a
 future "natural 20" reader, and the log shows both when they differ. `storeTotalAs` writes the sum of
-the instruction's kept results, over every roller when `player` names several. In a pipeline, `rollDiceResult(count, sides, player, modifier)`
+the instruction's kept results, over every roller when `player` names several.
+`keepHighestOnly = true` keeps one highest result per player even for a variable number of dice.
+Extra dice from replacements participate in the same roll, and an ignored die never triggers an ability. In a pipeline, `rollDiceResult(count, sides, player, modifier)`
 returns that sum as a `NumberSlot`, and a results table (CR 706.3a) is a run of
 `ifThen(condition) { … }` branches comparing it with `Conditions.CompareAmounts` — rows such as
 "0 or less" have no finite result set (The Deck of Many Things). `ifThen` is the pipeline's

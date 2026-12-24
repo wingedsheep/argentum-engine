@@ -19,7 +19,7 @@ val WildEndeavor = card("Wild Endeavor") {
     spell {
         effect = Effects.Pipeline {
             rollTwoAndChoose(4, "Beasts", "basic lands") { first, second ->
-                Effects.CreateToken(power = 3, toughness = 3, colors = setOf(Color.GREEN), creatureTypes = setOf("Beast"), count = first) then
+                Effects.CreateToken(power = 3, toughness = 3, colors = setOf(Color.GREEN), creatureTypes = setOf("Beast"), count = first, imageUri = "https://cards.scryfall.io/normal/front/c/a/ca8e8a9a-d673-4644-9eec-f4f549307d9b.jpg?1793363664") then
                     Patterns.Library.searchLibrary(
                         GameObjectFilter.BasicLand, second, SearchDestination.BATTLEFIELD, entersTapped = true
                     )

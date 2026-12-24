@@ -1199,8 +1199,14 @@ data class CopyForOtherPossibleTargetsEffect(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val collection: String? = null,
     val includePlayers: Boolean = false,
+    /** Limit legal targets to this player and their permanents. Skip the original target's controller. */
+    val otherDefender: EffectTarget? = null,
 ) : Effect {
     override val description: String = buildString {
+        if (otherDefender != null) {
+            append("Choose that player or a permanent they control as the target of a copy")
+            return@buildString
+        }
         if (includePlayers) {
             append("Copy that spell or ability for each other ${candidates.description} or player it could target")
             return@buildString
@@ -1587,8 +1593,9 @@ data class GrantNextSpellKeywordEffect(
         copy(spellFilter = spellFilter.applyTextReplacement(replacer))
 
     companion object {
-        /** The cost-payment keywords a spell can be granted while it is being cast. */
+        /** Cost-payment keywords and cast triggers supported by the granted keyword resolver. */
         val SUPPORTED_KEYWORDS: Set<com.wingedsheep.sdk.core.Keyword> = setOf(
+            com.wingedsheep.sdk.core.Keyword.CASCADE,
             com.wingedsheep.sdk.core.Keyword.IMPROVISE,
             com.wingedsheep.sdk.core.Keyword.CONVOKE,
             com.wingedsheep.sdk.core.Keyword.DELVE,

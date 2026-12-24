@@ -36,7 +36,7 @@ val ConcordWithTheKami = card("Concord with the Kami") {
                 mode("Create a Spirit if you control an equipped creature") {
                     effect = Effects.If(
                         Conditions.YouControl(GameObjectFilter.Creature.equipped()),
-                        Effects.CreateToken(power = 1, toughness = 1, creatureTypes = setOf("Spirit"))
+                        Effects.CreateToken(power = 1, toughness = 1, creatureTypes = setOf("Spirit"), imageUri = "https://cards.scryfall.io/normal/front/c/a/ca20548f-6324-4858-adbe-87303ff1ca52.jpg?1783923715")
                     )
                 }
             )

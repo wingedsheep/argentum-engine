@@ -29,7 +29,8 @@ val VrondissRageOfAncients = card("Vrondiss, Rage of Ancients") {
                         trigger = Triggers.self.dealsDamage(),
                         effect = Effects.SacrificeTarget(EffectTarget.Self)
                     )
-                )
+                ),
+                imageUri = "https://cards.scryfall.io/normal/front/b/9/b997ace9-ea21-437c-b9cd-128d02f58fa7.jpg?1783926351"
             )
         )
     }

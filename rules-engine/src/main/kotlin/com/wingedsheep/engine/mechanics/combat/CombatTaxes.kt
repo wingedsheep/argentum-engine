@@ -55,8 +55,22 @@ object CombatTaxes {
         attackers: Map<EntityId, EntityId>,
         projected: ProjectedState,
         predicateEvaluator: PredicateEvaluator
-    ): ManaCost {
-        if (attackers.isEmpty()) return ManaCost.ZERO
+    ): ManaCost = attackCosts(state, cardRegistry, attackers, projected, predicateEvaluator).mana
+
+    data class AttackCosts(val mana: ManaCost, val life: Map<EntityId, Int>) {
+        fun isEmpty(): Boolean = mana.isEmpty() && life.isEmpty()
+    }
+
+    /** Mana and life charged for the same declaration, by defender and protected planeswalker. */
+    fun attackCosts(
+        state: GameState,
+        cardRegistry: CardRegistry,
+        attackers: Map<EntityId, EntityId>,
+        projected: ProjectedState,
+        predicateEvaluator: PredicateEvaluator
+    ): AttackCosts {
+        if (attackers.isEmpty()) return AttackCosts(ManaCost.ZERO, emptyMap())
+        val life = mutableMapOf<EntityId, Int>()
         // Per taxing player: attackers aimed at them directly, and attackers aimed at a planeswalker
         // they control. Battles fall in neither bucket.
         val attackersAtPlayer = mutableMapOf<EntityId, Int>()
@@ -79,6 +93,14 @@ object CombatTaxes {
             // Gate on the source's state (e.g. Archangel of Tithes — only while untapped).
             val condition = ability.condition
             if (condition != null && !predicateEvaluator.conditions.evaluate(state, condition, ctx)) return ManaCost.ZERO
+            if (ability.lifePerAttacker > 0) {
+                for ((attacker, defender) in attackers) {
+                    if (defender != you && !(ability.coversPlaneswalkers && projected.isPlaneswalker(defender) &&
+                            projected.getController(defender) == you)) continue
+                    val payer = projected.getController(attacker) ?: continue
+                    life[payer] = (life[payer] ?: 0) + ability.lifePerAttacker
+                }
+            }
             // A variable price can read the particular attacker (e.g. its counters).
             val amount = ability.amountPerAttacker
             val generic = if (amount is com.wingedsheep.sdk.scripting.values.DynamicAmount.Fixed) {
@@ -123,10 +145,10 @@ object CombatTaxes {
             totalTax += taxFrom(ability, holder, you)
         }
 
-        return totalTax + genericCost(
+        return AttackCosts(totalTax + genericCost(
             perCreatureTax(state, attackers.keys, projected) +
                 selfTax(state, cardRegistry, attackers.keys, projected, taxingBlockers = false, predicateEvaluator = predicateEvaluator)
-        )
+        ), life)
     }
 
     /**

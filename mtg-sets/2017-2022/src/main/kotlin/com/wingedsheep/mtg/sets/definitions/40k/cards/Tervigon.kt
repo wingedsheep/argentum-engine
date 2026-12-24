@@ -32,6 +32,7 @@ val Tervigon = card("Tervigon") {
             power = 1, toughness = 1, count = DynamicAmounts.triggerDamageAmount(),
             creatureTypes = setOf("Tyranid"),
             colors = setOf(Color.GREEN),
+            imageUri = "https://cards.scryfall.io/normal/front/3/6/3671216a-4184-4a35-a603-6eff963d09b1.jpg?1783920658"
         )
     }
 

@@ -30,6 +30,7 @@ val HornOfValhalla = card("Horn of Valhalla") {
                 power = 1, toughness = 1, count = DynamicAmounts.xValue(),
                 creatureTypes = setOf("Soldier"),
                 colors = setOf(Color.WHITE),
+                imageUri = "https://cards.scryfall.io/normal/front/b/5/b5000cf8-2104-4d85-95df-29efa92256f6.jpg?1783922324"
             )
         }
     }

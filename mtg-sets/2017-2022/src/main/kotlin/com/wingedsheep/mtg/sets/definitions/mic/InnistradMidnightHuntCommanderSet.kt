@@ -21,7 +21,6 @@ object InnistradMidnightHuntCommanderSet : MtgSet {
     override val displayName = "Innistrad: Midnight Hunt Commander"
     override val releaseDate = "2021-09-24"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

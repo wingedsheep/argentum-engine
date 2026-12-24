@@ -1892,9 +1892,12 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         sides: Int = 6,
         player: EffectTarget = EffectTarget.Controller,
         modifier: DynamicAmount = DynamicAmount.Fixed(0),
+        keepHighestOnly: Boolean = false,
     ): NumberSlot {
         val slot = NumberSlot(slotKey("diceResult", nextIndex(), null))
-        steps += Effects.RollDice(count, sides, player, modifier = modifier, storeTotalAs = slot.key)
+        steps += Effects.RollDice(
+            count, sides, player, modifier = modifier, storeTotalAs = slot.key, keepHighestOnly = keepHighestOnly
+        )
         return slot
     }
 

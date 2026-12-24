@@ -23,7 +23,6 @@ object DominariaUnitedCommanderSet : MtgSet {
     override val displayName = "Dominaria United Commander"
     override val releaseDate = "2022-09-09"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

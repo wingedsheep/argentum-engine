@@ -34,6 +34,7 @@ val InquisitorEisenhorn = card("Inquisitor Eisenhorn") {
             colors = setOf(Color.BLACK),
             keywords = setOf(Keyword.FLYING),
             legendary = true, name = "Cherubael",
+            imageUri = "https://cards.scryfall.io/normal/front/0/6/065e30fe-03e5-4558-8f41-42992b07712e.jpg?1783920663"
         )
     }
 
