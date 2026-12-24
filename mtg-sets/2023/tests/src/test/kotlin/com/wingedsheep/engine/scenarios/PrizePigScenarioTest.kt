@@ -23,7 +23,7 @@ class PrizePigScenarioTest : ScenarioTestBase() {
             game.resolveStack()
             val pig = game.state.getEntity(game.findPermanent("Prize Pig")!!)!!
             pig.has<TappedComponent>() shouldBe false
-            (pig.get<CountersComponent>()?.getCount(CounterType("RIBBON")) ?: 0) shouldBe 0
+            (pig.get<CountersComponent>()?.getCount(CounterType.RIBBON) ?: 0) shouldBe 0
         }
     }
 }

@@ -26,7 +26,7 @@ val LivioOathswornSentinel = card("Livio, Oathsworn Sentinel") {
 
     keywordAbility(KeywordAbility.partner())
 
-    val aegis = CounterType.of("aegis")
+    val aegis = CounterType.AEGIS
 
     activatedAbility {
         cost = Costs.Mana("{1}{W}")

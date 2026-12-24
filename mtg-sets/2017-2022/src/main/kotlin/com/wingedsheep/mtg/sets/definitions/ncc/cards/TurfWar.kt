@@ -27,7 +27,7 @@ val TurfWar = card("Turf War") {
         "with contested counters on them, that creature's controller gains control of one of those lands " +
         "of their choice and untaps it."
 
-    val contested = CounterType.of("contested")
+    val contested = CounterType.CONTESTED
 
     triggeredAbility {
         trigger = Triggers.self.enters()

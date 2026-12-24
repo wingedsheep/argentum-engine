@@ -37,7 +37,7 @@ val TheWarInHeaven = card("The War in Heaven") {
         )
         effect = Effects.ForEachTarget(Effects.Move(
             EffectTarget.ContextTarget(0), Zone.BATTLEFIELD, fromZone = Zone.GRAVEYARD,
-            addCounterType = CounterType.of("necrodermis")
+            addCounterType = CounterType.NECRODERMIS
         ) then Effects.AddCardType("ARTIFACT", EffectTarget.ContextTarget(0)))
     }
 

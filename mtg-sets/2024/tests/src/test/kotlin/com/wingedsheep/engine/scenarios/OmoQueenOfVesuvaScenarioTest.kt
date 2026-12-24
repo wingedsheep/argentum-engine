@@ -22,7 +22,7 @@ class OmoQueenOfVesuvaScenarioTest : ScenarioTestBase() {
             val bears = game.findPermanent("Grizzly Bears")!!
             for (id in listOf(mountain, bears)) {
                 game.state = game.state.updateEntity(id) {
-                    it.with(CountersComponent(mapOf(CounterType("EVERYTHING") to 1)))
+                    it.with(CountersComponent(mapOf(CounterType.EVERYTHING to 1)))
                 }
             }
             game.state.projectedState.hasSubtype(mountain, "Forest") shouldBe true

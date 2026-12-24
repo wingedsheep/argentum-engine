@@ -22,7 +22,7 @@ val PrizePig = card("Prize Pig") {
         "or more ribbon counters on this creature, remove those counters and untap it.\n" +
         "{T}: Add one mana of any color."
 
-    val ribbon = CounterType("RIBBON")
+    val ribbon = CounterType.RIBBON
 
     triggeredAbility {
         trigger = Triggers.you.gainsLife()

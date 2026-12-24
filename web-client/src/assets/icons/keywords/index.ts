@@ -219,6 +219,11 @@ export const counterManaClass: Record<string, string> = {
   // glyph with another type (as SILVER does with CHARGE) is fine — the badge tooltip disambiguates.
   SPORE: 'counter-fungus',
   BLESSING: 'counter-devotion',
+  EVERYTHING: 'counter-charge',
+  RIBBON: 'counter-loyalty',
+  AEGIS: 'counter-shield',
+  CONTESTED: 'counter-loyalty',
+  NECRODERMIS: 'counter-charge',
   STORY: 'counter-lore',
   COMPONENT: 'counter-brick',
   TAKEOVER: 'counter-loyalty',

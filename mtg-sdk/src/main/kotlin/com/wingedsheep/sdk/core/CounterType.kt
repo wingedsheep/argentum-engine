@@ -1108,6 +1108,11 @@ value class CounterType(val name: String) {
          */
         val BLAZE = CounterType("BLAZE")
         val BLESSING = CounterType("BLESSING")
+        val EVERYTHING = CounterType("EVERYTHING")
+        val RIBBON = CounterType("RIBBON")
+        val AEGIS = CounterType("AEGIS")
+        val CONTESTED = CounterType("CONTESTED")
+        val NECRODERMIS = CounterType("NECRODERMIS")
 
         /**
          * Eon counter (ZEN — Magosi, the Waterveil). Passive store with no inherent rule: the land's
@@ -1349,6 +1354,11 @@ value class CounterType(val name: String) {
             MANIFESTATION,
             BLAZE,
             BLESSING,
+            EVERYTHING,
+            RIBBON,
+            AEGIS,
+            CONTESTED,
+            NECRODERMIS,
             EON,
             FILIBUSTER,
             INFECTION,

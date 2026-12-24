@@ -982,6 +982,11 @@ export const PASSIVE_COUNTER_TYPES: readonly CounterType[] = [
   CounterType.CELL,
   CounterType.SAURIAN,
   CounterType.BLESSING,
+  CounterType.EVERYTHING,
+  CounterType.RIBBON,
+  CounterType.AEGIS,
+  CounterType.CONTESTED,
+  CounterType.NECRODERMIS,
   // Magosi, the Waterveil: banked by skipping a turn; remove one to take an extra turn.
   CounterType.EON,
   // Azor's Elocutors: one each upkeep, five wins the game; damage to its controller removes one.

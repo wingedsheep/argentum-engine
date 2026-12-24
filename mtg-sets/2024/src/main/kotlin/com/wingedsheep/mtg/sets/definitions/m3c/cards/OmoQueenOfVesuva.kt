@@ -23,7 +23,7 @@ val OmoQueenOfVesuva = card("Omo, Queen of Vesuva") {
         "Each land with an everything counter on it is every land type in addition to its other types.\n" +
         "Each nonland creature with an everything counter on it is every creature type."
 
-    val everything = CounterType("EVERYTHING")
+    val everything = CounterType.EVERYTHING
 
     triggeredAbility {
         trigger = Triggers.or(Triggers.self.enters(), Triggers.self.attacks())
