@@ -46,6 +46,7 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
                 state.damageReplacementRevealTimestamp shouldBe null
                 state.turnOrderReversed shouldBe false
                 state.lastRegularTurnPlayerId shouldBe null
+                assertTurnTrackingDefaults(state)
                 state.nextRoutingId shouldBe original.getValue("nextRoutingId").jsonPrimitive.content.toLong()
                 state.pendingDecision shouldBe json.decodeFromString<PendingDecision>(original.getValue("pendingDecision").toString())
 
@@ -72,6 +73,7 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
                     result.error shouldBe null
                     state = result.state
                     val expected = json.decodeFromString<GameState>(fixtureText(fixture, "after-${index + 1}.json"))
+                        .withCapturedCastCost(fixture)
                     normalizeRouting(encodeState(state), root = true) shouldBe
                         normalizeRouting(encodeState(expected), root = true)
                     assertCurrentRoundTrip(state)
@@ -94,6 +96,7 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
 
             val state = json.decodeFromString<GameState>(original.toString())
             state.zoneReturns shouldBe emptyList()
+            assertTurnTrackingDefaults(state)
             state.nextRoutingId shouldBe original.getValue("nextRoutingId").jsonPrimitive.content.toLong()
             state.pendingDecision shouldBe json.decodeFromString<PendingDecision>(original.getValue("pendingDecision").toString())
             val compact = compactJson.parseToJsonElement(compactJson.encodeToString(state)).jsonObject
@@ -106,6 +109,7 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
             result.error shouldBe null
             result.state.copy(controlAtTurnStart = null, untappedAtTurnStart = null, controlAtUpkeepStart = emptyMap()) shouldBe
                 json.decodeFromString<GameState>(fixtureText(fixture, "after-1.json"))
+                    .withCapturedCyclingDraw(action.playerId)
             result.events shouldBe json.decodeFromString<List<GameEvent>>(fixtureText(fixture, "events-1.json"))
             result.state.pendingDecision shouldBe null
             result.state.continuationStack shouldBe emptyList()
@@ -293,6 +297,14 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
         shouldThrow<LegacySuspensionSerializationException> { json.decodeFromString<GameState>(state.toString()) }
     }
 
+    private fun assertTurnTrackingDefaults(state: GameState) {
+        state.monarchAtTurnStart shouldBe null
+        state.initiativeAtTurnStart shouldBe null
+        state.barredFromMonarchThisTurn shouldBe emptySet()
+        state.notedExileManaValues shouldBe emptyMap()
+        state.specialActionsThisTurn shouldBe emptyMap()
+    }
+
     private fun assertCurrentRoundTrip(state: GameState) {
         val encoded = encodeState(state)
         encoded.containsKey("pendingDecision") shouldBe false
@@ -368,8 +380,16 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
                 value.getValue("manaSpendingGrants") shouldBe JsonArray(emptyList())
                 value.getValue("hasCycling") shouldBe JsonPrimitive(false)
                 value.getValue("hasKicker") shouldBe JsonPrimitive(false)
+                value.getValue("hasDoctorsCompanion") shouldBe JsonPrimitive(false)
+                value.getValue("creatureOutsideBattlefield") shouldBe JsonNull
                 value.getValue("startingLoyaltyOverride") shouldBe JsonNull
-                value - "startingLoyaltyOverride" - "copyStaticAbilities" - "copyNumericKeywords" - "flipSide" - "copyWardCosts" - "copyTriggeredAbilities" - "copyActivatedAbilities" - "manaSpendingGrants" - "hasCycling" - "hasKicker"
+                value - "startingLoyaltyOverride" - "copyStaticAbilities" - "copyNumericKeywords" - "flipSide" - "copyWardCosts" - "copyTriggeredAbilities" - "copyActivatedAbilities" - "manaSpendingGrants" - "hasCycling" - "hasKicker" -
+                    "hasDoctorsCompanion" - "creatureOutsideBattlefield"
+            } else if (value["type"] == JsonPrimitive(
+                    "com.wingedsheep.engine.state.components.identity.PlayerComponent"
+                )) {
+                value.getValue("startingDeckSize") shouldBe JsonPrimitive(0)
+                value - "startingDeckSize"
             } else if (value["type"] == JsonPrimitive(
                     "com.wingedsheep.engine.state.components.player.ManaPoolComponent"
                 )) {
@@ -398,8 +418,12 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
                 value.getValue("castColorCount") shouldBe JsonNull
                 value.getValue("castSpellTypes") shouldBe JsonNull
                 value.getValue("castTypeHistory") shouldBe JsonNull
+                value.getValue("genericCostReduction") shouldBe JsonPrimitive(0)
+                value.getValue("grantsUndaunted") shouldBe JsonPrimitive(false)
+                value.getValue("withoutPayingManaCost") shouldBe JsonPrimitive(false)
                 value - "withAnyManaColor" - "spendAsAnyColor" - "castFaceDown" - "turnsFaceUpInstead" - "oncePerTurn" -
-                    "castColorCount" - "castSpellTypes" - "castTypeHistory" - "playsRemaining" - "expiresAtStep"
+                    "castColorCount" - "castSpellTypes" - "castTypeHistory" - "playsRemaining" - "expiresAtStep" -
+                    "genericCostReduction" - "grantsUndaunted" - "withoutPayingManaCost"
             } else if (value["type"] == JsonPrimitive(
                     "com.wingedsheep.engine.state.components.stack.SpellOnStackComponent"
                 )) {
@@ -428,10 +452,11 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
                 value.getValue("entersWith") shouldBe JsonNull
                 // The delayed-until-an-untap-step rider postdates the capture too.
                 value.getValue("duringNextUntapOf") shouldBe JsonNull
+                value.getValue("foretellCost") shouldBe JsonNull
                 // The captured single entry counter (`addCounterType`/`addCounterIf`, both null
                 // here) is now the `entryCounters` list; RetiredSdkTypeLift rewrote it on load.
                 value.getValue("entryCounters") shouldBe JsonArray(emptyList())
-                JsonObject(value - "attackDefender" - "entersWith" - "duringNextUntapOf" - "entryCounters" +
+                JsonObject(value - "attackDefender" - "entersWith" - "duringNextUntapOf" - "foretellCost" - "entryCounters" +
                     ("addCounterType" to JsonNull) + ("addCounterIf" to JsonNull))
             } else value
             JsonObject(fields.mapValues { withoutPostCaptureCardDefaults(it.value) })
@@ -488,6 +513,8 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
         /** Fields introduced after these captures; decoding supplies their defaults. */
         private val POST_CAPTURE_FIELDS = setOf(
             "turnOrderReversed", "lastRegularTurnPlayerId",
+            "monarchAtTurnStart", "initiativeAtTurnStart", "barredFromMonarchThisTurn",
+            "notedExileManaValues", "specialActionsThisTurn",
             "regenerationsThisTurn",
             "playerActionPermissions", "pendingNextSpellRiders",
             "objectIdentities", "nextObjectGeneration", "zoneReturns", "pendingTriggers", "triggersBeingPlaced",

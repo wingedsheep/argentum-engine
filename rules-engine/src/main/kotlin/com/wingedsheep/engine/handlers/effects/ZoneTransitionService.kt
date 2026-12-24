@@ -1113,22 +1113,10 @@ class ZoneTransitionService(
             }
         }
 
-        // Notes belong to this incarnation of the permanent. The exiled card need not stay
-        // in exile, and a face-down card has no mana cost to contribute.
-        if (leavingBattlefield && entityId in newState.notedExileManaValues) {
-            newState = newState.copy(notedExileManaValues = newState.notedExileManaValues - entityId)
-        }
-        if (actualDestZone == Zone.EXILE && !options.faceDownExile && !container.has<TokenComponent>()) {
-            val manaValue = cardRegistry.getCard(cardComponent.cardDefinitionId)?.cmc ?: cardComponent.manaValue
-            for (observer in newState.getBattlefield()) {
-                if (manaValue <= (newState.notedExileManaValues[observer] ?: 0)) continue
-                val definition = newState.getEntity(observer)?.faceUpCardDefinition(cardRegistry) ?: continue
-                val power = definition.creatureStats?.power as? CharacteristicValue.Dynamic ?: continue
-                if (power.source != DynamicAmounts.highestExiledManaValueNoted()) continue
-                if (newState.projectedState.hasLostAllAbilities(observer)) continue
-                newState = newState.copy(notedExileManaValues = newState.notedExileManaValues + (observer to manaValue))
-            }
-        }
+        newState = updateExileManaValues(
+            newState, entityId, leavingBattlefield,
+            exiledCard = cardComponent.takeIf { actualDestZone == Zone.EXILE && !options.faceDownExile && !container.has<TokenComponent>() }
+        )
 
         // 8b2b. Track cards put into exile this turn, keyed on the card's owner. Summed across
         // all players this gives the game-wide "cards put into exile this turn" count (Ennis,
@@ -1249,6 +1237,32 @@ class ZoneTransitionService(
 
     // Stages of [move], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT
     // compilation (see MethodSizeTest).
+
+    private fun updateExileManaValues(
+        state: GameState,
+        entityId: EntityId,
+        leavingBattlefield: Boolean,
+        exiledCard: CardComponent?,
+    ): GameState {
+        var newState = state
+        // Notes belong to this incarnation of the permanent. The exiled card need not stay
+        // in exile, and a face-down card has no mana cost to contribute.
+        if (leavingBattlefield && entityId in newState.notedExileManaValues) {
+            newState = newState.copy(notedExileManaValues = newState.notedExileManaValues - entityId)
+        }
+        if (exiledCard != null) {
+            val manaValue = cardRegistry.getCard(exiledCard.cardDefinitionId)?.cmc ?: exiledCard.manaValue
+            for (observer in newState.getBattlefield()) {
+                if (manaValue <= (newState.notedExileManaValues[observer] ?: 0)) continue
+                val definition = newState.getEntity(observer)?.faceUpCardDefinition(cardRegistry) ?: continue
+                val power = definition.creatureStats?.power as? CharacteristicValue.Dynamic ?: continue
+                if (power.source != DynamicAmounts.highestExiledManaValueNoted()) continue
+                if (newState.projectedState.hasLostAllAbilities(observer)) continue
+                newState = newState.copy(notedExileManaValues = newState.notedExileManaValues + (observer to manaValue))
+            }
+        }
+        return newState
+    }
 
     /**
      * The permanent [entityId] as it last existed on the battlefield, read off the state before the

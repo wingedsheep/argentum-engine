@@ -18,11 +18,9 @@ import com.wingedsheep.sdk.dsl.times
  * Majestic Myriarch — Hour of Devastation #122
  * {4}{G} · Creature — Chimera · * / *
  *
- * The Odric, Lunarch Marshal shape narrowed to the Myriarch itself: each printed keyword is an
- * independent resolution-time [Effects.If] over [Conditions.ControlCreatureWithKeyword], so the
- * gained keywords are locked in once the trigger resolves (ruling). Hexproof also carries its
- * variants — "If one of those creatures has … hexproof from white, this creature gains those
- * specific variants" — through [Effects.GrantKeywordVariantsSharedByGroup].
+ * The Myriarch checks each fixed keyword at resolution with [Conditions.ControlCreatureWithKeyword].
+ * [Effects.GrantKeywordVariantsSharedByGroup] copies plain hexproof and each distinct form of
+ * hexproof from a quality only when a creature we control has that form.
  */
 private val MYRIARCH_KEYWORDS = listOf(
     Keyword.FLYING,
@@ -30,7 +28,6 @@ private val MYRIARCH_KEYWORDS = listOf(
     Keyword.DOUBLE_STRIKE,
     Keyword.DEATHTOUCH,
     Keyword.HASTE,
-    Keyword.HEXPROOF,
     Keyword.INDESTRUCTIBLE,
     Keyword.LIFELINK,
     Keyword.MENACE,

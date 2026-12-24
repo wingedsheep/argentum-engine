@@ -150,6 +150,48 @@ internal class EffectApplicator(
         return true
     }
 
+    private fun grantProtectionFromControlledColors(
+        mod: Modification.GrantProtectionFromControlledColors,
+        effect: ContinuousEffect,
+        state: GameState,
+        projectedValues: Map<EntityId, MutableProjectedValues>,
+        values: MutableProjectedValues,
+    ) {
+        // Protection from the colors of permanents the source's controller controls
+        // (e.g., Pledge of Loyalty). Read the projected controller + projected colors
+        // so color-changing effects (Layer 5) are reflected; colorless permanents add
+        // no color.
+        val sourceController = projectedValues[effect.sourceId]?.controllerId
+            ?: state.getEntity(effect.sourceId)?.get<ControllerComponent>()?.playerId
+        if (sourceController != null) {
+            val colors = mutableSetOf<String>()
+            when (mod.qualities) {
+                ProtectionQualities.PERMANENT_COLORS -> for (other in projectedValues.values) {
+                    if (other.controllerId == sourceController) colors.addAll(other.colors)
+                }
+                ProtectionQualities.MISSING_COMMANDER_COLORS -> {
+                    val commanders = state.getEntity(sourceController)?.get<CommanderRegistryComponent>()
+                    val identity = commanders?.commanderIds.orEmpty().flatMap { id ->
+                        state.getEntity(id)?.get<CommanderComponent>()?.colorIdentity.orEmpty()
+                    }
+                    for (color in com.wingedsheep.sdk.core.Color.entries) {
+                        if (color !in identity) colors.add(color.name)
+                    }
+                }
+                ProtectionQualities.ARTIFACT_MANA_VALUES -> for ((id, other) in projectedValues) {
+                    if (other.controllerId != sourceController || "ARTIFACT" !in other.types) continue
+                    val card = state.getEntity(id)?.get<CardComponent>() ?: continue
+                    val mv = com.wingedsheep.engine.mechanics.ManaValues.of(state, id, card)
+                    addProtection(values, "PROTECTION_FROM_MANAVALUE_EQ_$mv", mod.spares, effect.sourceId)
+                }
+            }
+            // One grant per color, however many permanents share it.
+            for (colorName in colors) {
+                addProtection(values, "PROTECTION_FROM_$colorName", mod.spares, effect.sourceId)
+            }
+        }
+    }
+
     fun applyEffect(
         effect: ContinuousEffect,
         state: GameState,
@@ -477,41 +519,8 @@ internal class EffectApplicator(
                         .resolveChosen(mod.scope, state.getEntity(effect.sourceId))
                         ?.let { addOrdinaryProtections(values, com.wingedsheep.engine.mechanics.targeting.ProtectionKeywords.keywordsFor(it)) }
                 }
-                is Modification.GrantProtectionFromControlledColors -> {
-                    // Protection from the colors of permanents the source's controller controls
-                    // (e.g., Pledge of Loyalty). Read the projected controller + projected colors
-                    // so color-changing effects (Layer 5) are reflected; colorless permanents add
-                    // no color.
-                    val sourceController = projectedValues[effect.sourceId]?.controllerId
-                        ?: state.getEntity(effect.sourceId)?.get<ControllerComponent>()?.playerId
-                    if (sourceController != null) {
-                        val colors = mutableSetOf<String>()
-                        when (mod.qualities) {
-                            ProtectionQualities.PERMANENT_COLORS -> for (other in projectedValues.values) {
-                                if (other.controllerId == sourceController) colors.addAll(other.colors)
-                            }
-                            ProtectionQualities.MISSING_COMMANDER_COLORS -> {
-                                val commanders = state.getEntity(sourceController)?.get<CommanderRegistryComponent>()
-                                val identity = commanders?.commanderIds.orEmpty().flatMap { id ->
-                                    state.getEntity(id)?.get<CommanderComponent>()?.colorIdentity.orEmpty()
-                                }
-                                for (color in com.wingedsheep.sdk.core.Color.entries) {
-                                    if (color !in identity) colors.add(color.name)
-                                }
-                            }
-                            ProtectionQualities.ARTIFACT_MANA_VALUES -> for ((id, other) in projectedValues) {
-                                if (other.controllerId != sourceController || "ARTIFACT" !in other.types) continue
-                                val card = state.getEntity(id)?.get<CardComponent>() ?: continue
-                                val mv = com.wingedsheep.engine.mechanics.ManaValues.of(state, id, card)
-                                addProtection(values, "PROTECTION_FROM_MANAVALUE_EQ_$mv", mod.spares, effect.sourceId)
-                            }
-                        }
-                        // One grant per color, however many permanents share it.
-                        for (colorName in colors) {
-                            addProtection(values, "PROTECTION_FROM_$colorName", mod.spares, effect.sourceId)
-                        }
-                    }
-                }
+                is Modification.GrantProtectionFromControlledColors ->
+                    grantProtectionFromControlledColors(mod, effect, state, projectedValues, values)
                 is Modification.GrantProtectionFromLinkedExiledCardTypes -> {
                     // Protection from each card type of the cards exiled with the source (Imprint,
                     // CR 702.15 — Mirror Golem). The card-type twin of the controlled-colors branch

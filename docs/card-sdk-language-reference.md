@@ -10582,6 +10582,9 @@ Triggers.a(GameObjectFilter.Creature.youControl().nontoken()).attacks()
 // "Whenever a Beast becomes blocked"
 Triggers.a(GameObjectFilter.Creature.withSubtype("Beast")).becomesBlocked()
 
+// "Whenever one or more creatures you control become blocked" (Hezrou)
+Triggers.a(GameObjectFilter.Creature.youControl()).oneOrMoreBecomeBlocked()
+
 // "Whenever this creature blocks a creature with flying" (Skystinger)
 Triggers.self.blocks(attackerFilter = GameObjectFilter.Creature.withKeyword(Keyword.FLYING))
 ```

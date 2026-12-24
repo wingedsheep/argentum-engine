@@ -504,37 +504,7 @@ class CastSpellEnumerator(
                 context.manaSolver.canPay(state, playerId, impendingMana, precomputedSources = cachedSources)
             } else false
 
-            // Check cleave cost (CR 702.148 — alternative cost from the Cleave keyword). Emitted as
-            // its own legal action below since paying it swaps in the brackets-removed target set.
-            val cleaveAbility = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Cleave>().firstOrNull()
-            val canAffordCleave = if (cleaveAbility != null) {
-                val cleaveMana = context.costCalculator.priceByTargets(
-                    state, cardDef, playerId, cardId, baseCost = cleaveAbility.cost, withTable = false,
-                    requirements = cardDef.script.cleaveTargetRequirements.ifEmpty { cardDef.script.targetRequirements } +
-                        listOfNotNull(cardDef.script.castAuraTarget),
-                ).min
-                context.manaSolver.canPay(state, playerId, cleaveMana, precomputedSources = cachedSources)
-            } else false
-
-            // Overload (CR 702.96) — likewise its own legal action below (untargeted).
-            val overloadAbility = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Overload>().firstOrNull()
-            val canAffordOverload = if (overloadAbility != null) {
-                val overloadMana = context.costCalculator.priceByTargets(
-                    state, cardDef, playerId, cardId, baseCost = overloadAbility.cost, withTable = false,
-                    requirements = listOfNotNull(cardDef.script.castAuraTarget),
-                ).min
-                context.manaSolver.canPay(state, playerId, overloadMana, precomputedSources = cachedSources)
-            } else false
-
-            // Awaken (CR 702.113) — likewise its own legal action below (adds the land target).
-            val awakenAbility = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Awaken>().firstOrNull()
-            val canAffordAwaken = if (awakenAbility != null) {
-                val awakenMana = context.costCalculator.priceByTargets(
-                    state, cardDef, playerId, cardId, baseCost = awakenAbility.cost, withTable = false,
-                    requirements = cardDef.script.targetRequirements + awakenAbility.landTarget,
-                ).min
-                context.manaSolver.canPay(state, playerId, awakenMana, precomputedSources = cachedSources)
-            } else false
+            val canAffordRetargeted = canAffordRetargetedAlternative(context, state, cardDef, cardId)
 
             // Check blight path affordability (base cost without the extra mana, but needs a creature)
             val canAffordBlightPath = if (blightOrPayCost != null && offer.blightCreatures.isNotEmpty()) {
@@ -569,7 +539,7 @@ class CastSpellEnumerator(
             ) {
                 freeCastCostFor(orPayLeg).takeIf { context.canPayMana(it, spellContext) }
             } else null
-            if (!canAfford && !canAffordAlternative && !canAffordSelfAlternative && !canAffordEvoke && !canAffordImpending && !canAffordCleave && !canAffordOverload && !canAffordAwaken && !canAffordBlightPath && !canAffordOrPayPath && !canAffordFreeCast &&
+            if (!canAfford && !canAffordAlternative && !canAffordSelfAlternative && !canAffordEvoke && !canAffordImpending && !canAffordRetargeted && !canAffordBlightPath && !canAffordOrPayPath && !canAffordFreeCast &&
                 freeBlightCost == null && freeOrPayCost == null) {
                 // The primary face can't be paid for by any path. Normally we skip it entirely.
                 // But if this is an Adventure/Omen/modal-DFC card whose *secondary* face is
@@ -1744,6 +1714,50 @@ class CastSpellEnumerator(
                     useWithoutPayingManaCost = true)
             }
         }
+    }
+
+    /** Cleave, overload and awaken each change the set of targets and get their own cast offers. */
+    private fun canAffordRetargetedAlternative(
+        context: EnumerationContext,
+        state: GameState,
+        cardDef: CardDefinition,
+        cardId: EntityId,
+    ): Boolean {
+        val playerId = context.playerId
+        val cachedSources = context.availableManaSources
+        // Check cleave cost (CR 702.148 — alternative cost from the Cleave keyword). Emitted as
+        // its own legal action below since paying it swaps in the brackets-removed target set.
+        val cleaveAbility = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Cleave>().firstOrNull()
+        val canAffordCleave = if (cleaveAbility != null) {
+            val cleaveMana = context.costCalculator.priceByTargets(
+                state, cardDef, playerId, cardId, baseCost = cleaveAbility.cost, withTable = false,
+                requirements = cardDef.script.cleaveTargetRequirements.ifEmpty { cardDef.script.targetRequirements } +
+                    listOfNotNull(cardDef.script.castAuraTarget),
+            ).min
+            context.manaSolver.canPay(state, playerId, cleaveMana, precomputedSources = cachedSources)
+        } else false
+
+        // Overload (CR 702.96) — likewise its own legal action below (untargeted).
+        val overloadAbility = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Overload>().firstOrNull()
+        val canAffordOverload = if (overloadAbility != null) {
+            val overloadMana = context.costCalculator.priceByTargets(
+                state, cardDef, playerId, cardId, baseCost = overloadAbility.cost, withTable = false,
+                requirements = listOfNotNull(cardDef.script.castAuraTarget),
+            ).min
+            context.manaSolver.canPay(state, playerId, overloadMana, precomputedSources = cachedSources)
+        } else false
+
+        // Awaken (CR 702.113) — likewise its own legal action below (adds the land target).
+        val awakenAbility = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Awaken>().firstOrNull()
+        val canAffordAwaken = if (awakenAbility != null) {
+            val awakenMana = context.costCalculator.priceByTargets(
+                state, cardDef, playerId, cardId, baseCost = awakenAbility.cost, withTable = false,
+                requirements = cardDef.script.targetRequirements + awakenAbility.landTarget,
+            ).min
+            context.manaSolver.canPay(state, playerId, awakenMana, precomputedSources = cachedSources)
+        } else false
+
+        return canAffordCleave || canAffordOverload || canAffordAwaken
     }
 
     /** Whether mana, plus whichever of these ways of helping to pay the spell has, covers [payableCost]. */

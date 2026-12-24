@@ -67,6 +67,7 @@ val engineSerializersModule = SerializersModule {
         subclass(LandPlayedEvent::class)
         subclass(SpellCastEvent::class)
         subclass(SpellCopiedEvent::class)
+        subclass(SpellXChangedEvent::class)
         subclass(AbilityActivatedEvent::class)
         subclass(PlayerActionTakenEvent::class)
         subclass(StaticAbilityGrantedEvent::class)

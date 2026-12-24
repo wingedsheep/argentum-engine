@@ -302,8 +302,15 @@ class ObjectTriggerSubject internal constructor(
             require(!oncePerCombat || by != null) { "becomesBlocked(oncePerCombat) needs a blocker filter `by`" }
             return spec(BecomesBlockedEvent(filter = by, oncePerCombat = oncePerCombat))
         }
-        require(by == null) { "becomesBlocked(by) requires Triggers.self or Triggers.attached" }
-        return spec(BecomesBlockedEvent(filter = filter, oncePerCombat = oncePerCombat))
+        require(by == null && !oncePerCombat) { "becomesBlocked(by, oncePerCombat) requires Triggers.self or Triggers.attached" }
+        return spec(BecomesBlockedEvent(filter = filter))
+    }
+
+    /** “Whenever one or more [filter] creatures become blocked” (Hezrou). Group the matching
+     * attackers, independently of the number or characteristics of their blockers. */
+    fun oneOrMoreBecomeBlocked(): TriggerSpec {
+        require(binding == TriggerBinding.ANY) { "oneOrMoreBecomeBlocked requires Triggers.a" }
+        return spec(BecomesBlockedEvent(filter = filter, oncePerCombat = true))
     }
 
     /**

@@ -21,6 +21,7 @@ import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.core.Supertype
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.model.CharacteristicValue
 import com.wingedsheep.sdk.model.EntityId
@@ -806,11 +807,10 @@ internal val CARD_TYPES_BY_NAME: Map<String, CardType> = CardType.entries.associ
 /** [projectedTypeLine] read through an explicit [projection] (a caller mid-cost holding its own). */
 fun projectedTypeLine(projection: ProjectedState, entityId: EntityId, baseTypeLine: TypeLine): TypeLine {
     val projected = projection.getProjectedValues(entityId) ?: return baseTypeLine
-    val cardTypes = projected.types
-        .mapNotNullTo(LinkedHashSet()) { CARD_TYPES_BY_NAME[it] }
-        .ifEmpty { baseTypeLine.cardTypes }
-    return baseTypeLine.copy(
-        cardTypes = cardTypes,
+    // A face-down permanent must not inherit printed characteristics such as Basic from a Forest.
+    return TypeLine(
+        supertypes = Supertype.fromProjectedTypes(projected.types).toSet(),
+        cardTypes = projected.types.mapNotNullTo(LinkedHashSet()) { CARD_TYPES_BY_NAME[it] },
         subtypes = projected.subtypes.map { Subtype(it) }.toSet(),
     )
 }

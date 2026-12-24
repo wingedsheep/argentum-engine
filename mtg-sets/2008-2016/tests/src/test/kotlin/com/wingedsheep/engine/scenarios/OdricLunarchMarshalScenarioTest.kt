@@ -227,6 +227,25 @@ class OdricLunarchMarshalScenarioTest : ScenarioTestBase() {
 
         context("hexproof variants (2020-01-24 ruling)") {
 
+            test("plain hexproof and hexproof from white spread independently") {
+                val game = scenario()
+                    .withPlayers("Player", "Opponent")
+                    .withCardOnBattlefield(1, "Odric, Lunarch Marshal")
+                    .withCardOnBattlefield(1, "Knight of Malice")
+                    .withCardOnBattlefield(1, "Gladecover Scout")
+                    .withActivePlayer(1)
+                    .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                    .build()
+
+                game.passUntilPhase(Phase.COMBAT, Step.BEGIN_COMBAT)
+                game.resolveStack()
+
+                val odric = game.findPermanent("Odric, Lunarch Marshal")!!
+                val projected = game.state.projectedState
+                projected.hasKeyword(odric, Keyword.HEXPROOF) shouldBe true
+                projected.hasKeyword(odric, "HEXPROOF_FROM_WHITE") shouldBe true
+            }
+
             test("hexproof from white spreads as that variant, not as plain hexproof") {
                 val game = scenario()
                     .withPlayers("Player", "Opponent")

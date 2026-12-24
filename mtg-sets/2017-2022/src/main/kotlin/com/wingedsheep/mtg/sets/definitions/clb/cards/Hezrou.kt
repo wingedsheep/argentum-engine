@@ -17,7 +17,7 @@ val Hezrou = card("Hezrou") {
         "until end of turn."
 
     triggeredAbility {
-        trigger = Triggers.a(GameObjectFilter.Creature.youControl()).becomesBlocked(oncePerCombat = true)
+        trigger = Triggers.a(GameObjectFilter.Creature.youControl()).oneOrMoreBecomeBlocked()
         effect = Patterns.Group.modifyStatsForAll(-1, -1, GroupFilter(GameObjectFilter.Creature.blocking()))
     }
 

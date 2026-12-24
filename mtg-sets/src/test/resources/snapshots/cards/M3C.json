@@ -2556,8 +2556,7 @@
                     },
                     "selection": "ONE_CHOSEN",
                     "differentController": true
-                },
-                "triggerRestriction": "TriggeringSpellHasSingleTarget"
+                }
             }
         ],
         "activatedAbilities": [

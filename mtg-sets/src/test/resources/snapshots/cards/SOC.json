@@ -17,7 +17,8 @@
                             "amount": 4
                         }
                     },
-                    "storeAs": "gathered0"
+                    "storeAs": "gathered0",
+                    "lookAudience": "None"
                 },
                 {
                     "type": "MoveCollection",
@@ -67,17 +68,35 @@
                     }
                 },
                 {
+                    "type": "FilterCollection",
+                    "from": "otherPile4",
+                    "filter": "facedown",
+                    "storeMatching": "matching6"
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Collection",
+                        "collection": "matching6"
+                    },
+                    "body": {
+                        "type": "LookAtFaceDown",
+                        "target": "IterationEntity",
+                        "scope": "SINGLE_TARGET"
+                    }
+                },
+                {
                     "type": "SelectFromCollection",
                     "from": "otherPile4",
                     "selection": "ChooseSpell",
                     "filter": "nonland",
-                    "storeSelected": "selected6",
+                    "storeSelected": "selected8",
                     "selectedLabel": "Cast for free",
                     "showAllCards": true
                 },
                 {
                     "type": "CastFromCollectionWithoutPayingCost",
-                    "from": "selected6"
+                    "from": "selected8"
                 },
                 {
                     "type": "FilterCollection",
@@ -90,11 +109,11 @@
                             }
                         ]
                     },
-                    "storeMatching": "matching8"
+                    "storeMatching": "matching10"
                 },
                 {
                     "type": "MoveCollection",
-                    "from": "matching8",
+                    "from": "matching10",
                     "destination": {
                         "type": "ToZone",
                         "zone": "Hand"

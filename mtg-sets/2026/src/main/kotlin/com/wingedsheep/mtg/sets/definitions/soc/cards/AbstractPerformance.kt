@@ -7,7 +7,10 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.Chooser
+import com.wingedsheep.sdk.scripting.effects.FaceDownLookScope
 import com.wingedsheep.sdk.scripting.effects.FaceDownMode
+import com.wingedsheep.sdk.scripting.effects.LookAudience
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val AbstractPerformance = card("Abstract Performance") {
     manaCost = "{5}{U}"
@@ -20,7 +23,7 @@ val AbstractPerformance = card("Abstract Performance") {
 
     spell {
         effect = Effects.Pipeline {
-            val hidden = gather(CardSource.TopOfLibrary(4))
+            val hidden = gather(CardSource.TopOfLibrary(4), lookAudience = LookAudience.None)
             exile(hidden, faceDown = FaceDownMode.HIDDEN)
             val visible = gather(CardSource.TopOfLibrary(4))
             exile(visible)
@@ -29,6 +32,11 @@ val AbstractPerformance = card("Abstract Performance") {
                 chooser = Chooser.Opponent, prompt = "Choose a pile to put into the graveyard"
             )
             toGraveyard(discarded)
+            // The controller may inspect the hidden cards only if the opponent left that pile.
+            run(Effects.ForEachInCollection(
+                filter(kept, GameObjectFilter.Any.faceDown()),
+                Effects.LookAtFaceDown(EffectTarget.IterationEntity, FaceDownLookScope.SINGLE_TARGET)
+            ))
             castOneForFree(kept, GameObjectFilter.Nonland, showAllCards = true)
             toHand(filter(kept, GameObjectFilter.Any.currentlyIn(Zone.EXILE)))
         }

@@ -2,6 +2,7 @@ package com.wingedsheep.engine.hidden
 
 import com.wingedsheep.engine.core.DistributeDecision
 import com.wingedsheep.engine.core.SelectCardsDecision
+import com.wingedsheep.engine.core.activationSourceSnapshot
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.permanent.counters.DistributeCountersFromSelfExecutor
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
@@ -12,6 +13,8 @@ import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.core.Subtype
+import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CantBlock
@@ -71,6 +74,21 @@ class FaceDownCharacteristicsTest : ScenarioTestBase() {
     }
 
     init {
+        test("an activation snapshot loses the Forest's Basic supertype when it turns face down") {
+            val game = scenario()
+                .withPlayers()
+                .withCardOnBattlefield(1, "Forest")
+                .withActivePlayer(1)
+                .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
+                .build()
+            val forest = game.findPermanent("Forest")!!
+            activationSourceSnapshot(game.state, forest)?.typeLine shouldBe TypeLine.basicLand(Subtype.FOREST)
+
+            game.turnFaceDown("Forest")
+
+            activationSourceSnapshot(game.state, forest)?.typeLine shouldBe TypeLine.creature()
+        }
+
         test("a face-down Dueling Grounds doesn't cap blockers") {
             val game = scenario()
                 .withPlayers()

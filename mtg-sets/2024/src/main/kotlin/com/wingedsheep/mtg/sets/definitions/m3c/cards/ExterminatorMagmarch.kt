@@ -1,6 +1,5 @@
 package com.wingedsheep.mtg.sets.definitions.m3c.cards
 
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
@@ -31,7 +30,8 @@ val ExterminatorMagmarch = card("Exterminator Magmarch") {
                 SpellCastPredicate.CouldTargetOther(permanents, differentController = true),
             )
         )
-        triggerRestriction = Conditions.TriggeringSpellHasSingleTarget
+        // TargetsMatching(only = true) already requires a single distinct target. Like
+        // Beamsplitter Mage, the copy checks for legal alternatives again on resolution.
         effect = Effects.CopyForChosenOtherPossibleTarget(permanents, differentController = true)
     }
 
