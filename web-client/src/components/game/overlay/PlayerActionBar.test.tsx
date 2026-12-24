@@ -4,7 +4,7 @@ import type { GameStore } from '@/store/slices/types'
 import type { LegalActionInfo } from '@/types'
 import { entityId } from '@/types'
 
-type ActionState = Pick<GameStore, 'legalActions' | 'pipelineState' | 'interactionEpoch' | 'submitAction'>
+type ActionState = Pick<GameStore, 'legalActions' | 'pipelineState' | 'interactionEpoch' | 'submitAction' | 'setAutoTapPreview'>
 let state: ActionState
 const submitAction = vi.fn()
 
@@ -30,7 +30,7 @@ function renderedClick(): () => void {
 
 beforeEach(() => {
   submitAction.mockClear()
-  state = { legalActions: [offered], pipelineState: null, interactionEpoch: 'original', submitAction }
+  state = { legalActions: [offered], pipelineState: null, interactionEpoch: 'original', submitAction, setAutoTapPreview: vi.fn() }
 })
 
 describe('player action origins', () => {

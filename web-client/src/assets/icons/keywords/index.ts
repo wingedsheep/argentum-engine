@@ -218,6 +218,16 @@ export const counterManaClass: Record<string, string> = {
   // Spore counters are the Fungus mechanic's own, so they get the font's fungus glyph. Sharing a
   // glyph with another type (as SILVER does with CHARGE) is fine — the badge tooltip disambiguates.
   SPORE: 'counter-fungus',
+  BLESSING: 'counter-devotion',
+  STORY: 'counter-lore',
+  COMPONENT: 'counter-brick',
+  TAKEOVER: 'counter-loyalty',
+  DESCENT: 'counter-flame',
+  ROPE: 'counter-pin',
+  CELL: 'counter-charge',
+  SAURIAN: 'counter-paw',
+  DEATH: 'counter-skull',
+  RUST: 'counter-mining',
   STRIFE: 'counter-damage',
   SLUMBER: 'counter-stun',
   CAGE: 'counter-brick',
