@@ -1148,7 +1148,8 @@ class StaticAbilityHandler(
                 ContinuousEffectData(
                     modification = Modification.AddChosenSubtype(
                         includeControlledSpells = ability.includeControlledSpells,
-                        includeOwnedCardsOutsideBattlefield = ability.includeOwnedCardsOutsideBattlefield
+                        includeOwnedCardsOutsideBattlefield = ability.includeOwnedCardsOutsideBattlefield,
+                        replacesCreatureTypes = ability.replacesCreatureTypes
                     ),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )

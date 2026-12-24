@@ -12885,11 +12885,12 @@ staticAbility {
   copies; it is a field rather than a separate `GrantSubtype` because both would land in Layer 4 with
   the same timestamp and the type set could silently wipe the add. When `source` resolves to nothing,
   only `retainedTypes` remains.
-- `GrantChosenSubtype(filter, includeControlledSpells = false, includeOwnedCardsOutsideBattlefield = false)` — Layer 4
+- `GrantChosenSubtype(filter, includeControlledSpells = false, includeOwnedCardsOutsideBattlefield = false, replacesCreatureTypes = false)` — Layer 4
   type-changing static that adds the creature type **chosen as the source entered** (read from the source's
   `CastChoicesComponent`) to the group, in addition to their other types. Chosen-value counterpart to `GrantSubtype`,
   mirroring `GrantChosenColor`/`GrantColor`; pair with `EntersWithChoice(ChoiceType.CREATURE_TYPE)`. This is the
-  Conspiracy / Xenograft mechanic. With no chosen creature type it falls back to a chosen **basic land type**, so
+  Xenograft / Arcane Adaptation mechanic; `replacesCreatureTypes = true` drops "in addition", so the objects lose their
+  other creature types in every zone the grant reaches (Conspiracy). With no chosen creature type it falls back to a chosen **basic land type**, so
   `EntersWithChoice(ChoiceType.BASIC_LAND_TYPE)` + `GrantChosenSubtype()` is Thran Portal's "this land is the chosen
   type in addition to its other types" (and the land gains that type's intrinsic mana ability). The `filter` half is normal Layer 4 battlefield projection ("Creatures you control
   are the chosen type"). The two cross-zone flags extend the grant beyond the battlefield (the Conspiracy / Leyline-of-
@@ -12897,7 +12898,7 @@ staticAbility {
   battlefield"): `includeControlledSpells` reaches creature spells the controller controls on the stack, and
   `includeOwnedCardsOutsideBattlefield` reaches creature cards the controller owns in hand/library/graveyard/exile/
   command. Because Layer 4 projection only touches the battlefield, those flags are honored by a separate overlay —
-  `ProjectedState.crossZoneGrantedSubtypes`, consulted by every non-battlefield subtype read-site in `PredicateEvaluator`
+  `ProjectedState.withCrossZoneSubtypes`, consulted by every non-battlefield subtype read-site in `PredicateEvaluator`
   and `SelectFromCollectionExecutor` — so a granted type drives type-matters checks everywhere ("target Zombie spell",
   "return target Zombie card from your graveyard", search filters). Leave both flags `false` for battlefield-only effects
   like Xenograft. (Leyline of Transformation)
@@ -12908,7 +12909,7 @@ staticAbility {
   includeOwnedCardsOutsideBattlefield = false)` — Layer 4 static that gives the group **every creature type** in addition
   to its other types, without granting Changeling (no badge, and "loses all abilities" can't strip it) — Stalactite
   Dagger's "equipped creature is all creature types", Undercover Skrull. The cross-zone flags work exactly as on
-  `GrantChosenSubtype`, through the same `ProjectedState.crossZoneGrantedSubtypes` overlay: `IsAllCreatureTypes(
+  `GrantChosenSubtype`, through the same `ProjectedState.withCrossZoneSubtypes` overlay: `IsAllCreatureTypes(
   GroupFilter.AllCreaturesYouControl, includeControlledSpells = true, includeOwnedCardsOutsideBattlefield = true)` is
   Maskwood Nexus's "Creatures you control are every creature type. The same is true for creature spells you control and
   creature cards you own that aren't on the battlefield." (Maskwood Nexus)

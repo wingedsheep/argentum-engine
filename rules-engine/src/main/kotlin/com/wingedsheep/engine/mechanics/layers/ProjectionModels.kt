@@ -408,11 +408,14 @@ sealed interface Modification {
      * by [EffectApplicator]; they are read by [StateProjector] to register entries in
      * [ProjectedState.crossZoneSubtypeGrants], which the non-battlefield subtype read-sites
      * consult. See [com.wingedsheep.sdk.scripting.GrantChosenSubtype].
+     *
+     * [replacesCreatureTypes] removes the other creature types first (Conspiracy).
      */
     @Serializable
     data class AddChosenSubtype(
         val includeControlledSpells: Boolean = false,
-        val includeOwnedCardsOutsideBattlefield: Boolean = false
+        val includeOwnedCardsOutsideBattlefield: Boolean = false,
+        val replacesCreatureTypes: Boolean = false
     ) : Modification {
         override val layer get() = Layer.TYPE
     }

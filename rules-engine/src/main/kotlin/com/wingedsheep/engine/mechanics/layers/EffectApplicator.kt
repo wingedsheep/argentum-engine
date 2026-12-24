@@ -303,7 +303,13 @@ internal class EffectApplicator(
                     // creature type (Adaptive Automaton) or a basic land type (Thran Portal, whose
                     // new land type then carries its intrinsic mana ability, CR 305.6).
                     val source = state.getEntity(effect.sourceId)
-                    val chosenType = source?.chosenCreatureType() ?: source?.chosenLandType()
+                    val creatureType = source?.chosenCreatureType()
+                    val chosenType = creatureType ?: source?.chosenLandType()
+                    if (creatureType != null && mod.replacesCreatureTypes) {
+                        val creatureTypes = com.wingedsheep.sdk.core.Subtype.ALL_CREATURE_TYPES.toSet()
+                        values.subtypes.removeAll { it in creatureTypes }
+                        values.types.removeAll { it in creatureTypes }
+                    }
                     if (chosenType != null) {
                         values.types.add(chosenType)
                         values.subtypes.add(chosenType)

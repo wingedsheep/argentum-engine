@@ -875,14 +875,14 @@ class CastZoneResolver(
 
     /**
      * CR 702.76a's gate: a recorded combat-damage source of [playerId]'s shares a creature type with
-     * the card — its printed types, every type for changeling, and any cross-zone "is every creature
-     * type" grant (Maskwood Nexus) the card has in hand.
+     * the card — its printed types, every type for changeling, after any cross-zone type grant the card
+     * has in hand (Maskwood Nexus, Conspiracy).
      */
     fun prowlEnabled(state: GameState, playerId: EntityId, cardId: EntityId, cardComponent: CardComponent): Boolean {
         val dealt = state.getEntity(playerId)?.get<ProwlDamageTypesThisTurnComponent>()?.creatureTypes
         if (dealt.isNullOrEmpty()) return false
-        val spellTypes = (com.wingedsheep.engine.mechanics.mana.paymentSubtypesOf(cardComponent) +
-            state.projectedState.crossZoneGrantedSubtypes(state, cardId))
+        val spellTypes = state.projectedState
+            .withCrossZoneSubtypes(state, cardId, com.wingedsheep.engine.mechanics.mana.paymentSubtypesOf(cardComponent))
             .filter { CardType.CREATURE in Subtype.correlatedCardTypes(it) }
         return spellTypes.any { type -> dealt.any { it.equals(type, ignoreCase = true) } }
     }
@@ -1327,12 +1327,11 @@ class CastZoneResolver(
          * Shared by the handler-side resolver and `CastFromZoneEnumerator` so the two stay in step.
          */
         /**
-         * [cardId]'s subtypes for a cast-from-zone filter: printed plus cross-zone "is the chosen
+         * [cardId]'s subtypes for a cast-from-zone filter: printed, after cross-zone "is the chosen
          * type" grants — the same set `PredicateEvaluator` reads for a card off the battlefield.
          */
         fun effectiveSubtypes(state: GameState, cardId: EntityId, card: CardComponent): Set<String> =
-            card.typeLine.subtypes.mapTo(mutableSetOf()) { it.value } +
-                state.projectedState.crossZoneGrantedSubtypes(state, cardId)
+            state.projectedState.withCrossZoneSubtypes(state, cardId, card.typeLine.subtypes.mapTo(mutableSetOf()) { it.value })
 
         private fun Set<String>.hasIgnoringCase(subtype: String): Boolean =
             any { it.equals(subtype, ignoreCase = true) }

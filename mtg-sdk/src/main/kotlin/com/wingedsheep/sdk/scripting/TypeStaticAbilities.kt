@@ -74,16 +74,21 @@ data class GrantSubtype(
  * @property includeControlledSpells Whether creature spells the controller controls are also the type.
  * @property includeOwnedCardsOutsideBattlefield Whether creature cards the controller owns outside
  *   the battlefield are also the type.
+ * @property replacesCreatureTypes Whether the affected objects lose their other creature types
+ *   (Conspiracy: "Creatures you control are the chosen type", with no "in addition"). The other
+ *   subtypes they have stay (CR 205.1a), and without a chosen creature type nothing changes.
  */
 @SerialName("GrantChosenSubtype")
 @Serializable
 data class GrantChosenSubtype(
     val filter: GroupFilter = GroupFilter.source(),
     val includeControlledSpells: Boolean = false,
-    val includeOwnedCardsOutsideBattlefield: Boolean = false
+    val includeOwnedCardsOutsideBattlefield: Boolean = false,
+    val replacesCreatureTypes: Boolean = false
 ) : StaticAbility {
     override val description: String = buildString {
-        append("${filter.description} are the chosen type in addition to their other types")
+        append("${filter.description} are the chosen type")
+        if (!replacesCreatureTypes) append(" in addition to their other types")
         if (includeControlledSpells || includeOwnedCardsOutsideBattlefield) {
             append("; so are your creature spells and creature cards outside the battlefield")
         }
