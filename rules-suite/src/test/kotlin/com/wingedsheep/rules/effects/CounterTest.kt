@@ -111,6 +111,17 @@ class CounterTest : RulesTest({
             you.counters(CounterType.ENERGY) shouldBe 0
             you.life shouldBe 22
         }
+        rule("122.1", "the same ones that were just put on something else") {
+            val thief = you.controls(creature(1, 1) {
+                triggeredAbility {
+                    trigger = Triggers.a(Filter.Creature.opponentControls()).getsCounters()
+                    effect = Effects.RepeatCounterPlacement(EffectTarget.Self)
+                }
+            })
+            val bear = opponent.controls(creature(2, 2))
+            opponent.does(bear) { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 2, it) }
+            (bear.stats to thief.stats) shouldBe ((4 to 4) to (3 to 3))
+        }
     }
 
     section("Moving and removing them") {

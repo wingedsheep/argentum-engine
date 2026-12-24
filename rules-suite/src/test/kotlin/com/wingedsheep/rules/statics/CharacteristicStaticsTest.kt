@@ -83,6 +83,17 @@ class CharacteristicStaticsTest : RulesTest({
             resolve()
             illegal { you.casts(damageSpell(0, "{U}"), knight) }
         }
+        fact("the chosen creature type instead of its others, wherever your cards are") {
+            you.casts(enchantment {
+                replacementEffect(EntersWithChoice(ChoiceType.CREATURE_TYPE))
+                staticAbility { ability = GrantChosenSubtype(yours, includeOwnedCardsOutsideBattlefield = true, replacesCreatureTypes = true) }
+            })
+            resolveTop()
+            chooseOption("Elf")
+            val (bear, buried) = creature(1, 1, type = "Creature — Bear").let { you.controls(it) to you.hasInGraveyard(it) }
+            bear.subtypes shouldBe setOf("Elf")
+            matching(Filter.Any.withSubtype("Elf")) shouldContain buried
+        }
     }
 
     section("Lands") {

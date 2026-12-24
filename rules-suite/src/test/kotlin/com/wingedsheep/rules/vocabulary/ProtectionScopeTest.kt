@@ -134,6 +134,11 @@ class ProtectionScopeTest : RulesTest({
             illegal { you.casts(targeting(TargetFilter.Creature.withSubtype("Wall")) { Effects.Tap(it) }, shadow) }
             you.casts(targeting(TargetFilter.Creature) { Effects.Tap(it) }, shadow)
         }
+        fact("spells, but not abilities") {
+            val foliage = opponent.controls(creature(1, 1) { staticAbility { ability = CantBeTargetedBy(UntargetableBy.Spells) } })
+            illegal { you.casts(destroySpell, foliage) }
+            you.activates(you.controls(mage()), foliage)
+        }
     }
 })
 

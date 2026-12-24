@@ -119,6 +119,28 @@ class CostModificationTest : RulesTest({
             }, host)
             you.casts(artifact("{4}"), paying = "{1}")
         }
+        rule("607.2d", "chosen color it is") {
+            you.casts(artifact {
+                replacementEffect(EntersWithChoice(ChoiceType.COLOR, colorCount = 2))
+                staticAbility {
+                    ability = ModifySpellCost(SpellCostTarget.YouCast(Filter.Any), CostModification.ReduceGenericBy(Per.ChosenColorsOfSpell))
+                }
+            })
+            resolveTop()
+            chooseColors(Color.RED, Color.GREEN)
+            you.resolves(spell(gainLife(), "{2}{R}{G}"), paying = "{R}{G}")
+            you.resolves(spell(gainLife(), "{2}{R}{W}"), paying = "{1}{R}{W}")
+        }
+        rule("903.8", "time your commander was cast from the command zone", format = Format.Commander(),
+            commander = creature(2, 2, cost = "{1}", type = "Legendary Creature — Bear", name = "Chief")) {
+            val chief = obj(state.getZone(you.id, Zone.COMMAND).single())
+            you.controls(static(ModifySpellCost(SpellCostTarget.AnyCaster(Filter.Any), CostModification.ReduceGenericBy(Per.CommanderSpellCasts))))
+            you.resolves(chief, paying = "{1}")
+            count(DynamicAmounts.commanderCastCount()) shouldBe 1
+            you.does(chief) { Effects.ReturnToHand(it) }
+            if (decision is YesNoDecision) yes()
+            you.casts(chief, paying = "{2}")
+        }
     }
 
     section("Taxes and discounts on colored mana and life") {

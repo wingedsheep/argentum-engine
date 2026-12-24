@@ -217,6 +217,17 @@ class StateFilterTest : RulesTest({
             combatDamage()
             matching(It.AttackedABattleThisTurn) shouldBe setOf(raider)
         }
+        fact("blocking or blocked by a creature") {
+            val (attacker, idle) = List(2) { you.controls(creature(1, 9)) }
+            val blocker = opponent.controls(creature(1, 9))
+            attack(attacker)
+            block(blocker to attacker)
+            for ((of, found) in listOf(attacker to blocker, blocker to attacker)) {
+                you.does(of) { Effects.Pipeline { run(Effects.TapCollection(gather(Filter.Creature.blockingOrBlockedBy(EffectTarget.ContextTarget(0))))) } }
+                found.isTapped shouldBe true
+            }
+            idle.isTapped shouldBe false
+        }
     }
 
     section("Damage dealt and received") {

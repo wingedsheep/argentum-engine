@@ -71,6 +71,22 @@ class PlayerEffectsTest : RulesTest({
             resolve()
             listOf(you.life, you.hand.size) shouldBe listOf(19, 1)
         }
+        fact("as much as each player paid, or as all of them did together") {
+            fun together(effect: Effect) {
+                you.addMana("{2}")
+                opponent.addMana("{1}")
+                you.does(effect)
+                for (mana in listOf(2, 1)) {
+                    if (decision is YesNoDecision) yes()
+                    chooseNumber(mana)
+                }
+                resolve()
+            }
+            together(Effects.EachPlayerMayPayX(then = Effects.GainLife(DynamicAmounts.xValue()), prompt = "Pay?"))
+            (you.life to opponent.life) shouldBe (22 to 21)
+            together(Patterns.Mechanic.joinForces { total -> run(Effects.GainLife(total)) })
+            (you.life to opponent.life) shouldBe (25 to 21)
+        }
     }
 
     section("Cards") {
@@ -242,6 +258,15 @@ class PlayerEffectsTest : RulesTest({
                 forEachPlayer(Player.Each) { run(Effects.If(Conditions.PlayerIs(Player.You, me.asPlayers), gainLife())) }
             })
             listOf(you.life, opponent.life) shouldBe listOf(21, 20)
+        }
+        rule("702.16k", "protection from another player, for them or something of theirs") {
+            val bear = you.controls(creature(2, 2))
+            you.does(opponent) { Effects.GrantProtectionFromPlayer(it) }
+            illegal { opponent.casts(damageSpell(1), you) }
+            opponent.casts(damageSpell(1), bear)
+            resolve()
+            you.does(opponent, bear) { player, it -> Effects.GrantProtectionFromPlayer(player, it) }
+            illegal { opponent.casts(damageSpell(1), bear) }
         }
     }
 })

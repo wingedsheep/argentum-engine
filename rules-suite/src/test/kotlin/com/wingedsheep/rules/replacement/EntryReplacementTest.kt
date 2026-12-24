@@ -91,6 +91,24 @@ class EntryReplacementTest : RulesTest({
             you.resolves(bear)
             you.life shouldBe 21
         }
+        rule("614.12", "taking the counters off other permanents") {
+            val other = you.controls(creature(2, 2)).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 2)
+            val relic = opponent.controls(artifact()).withCounters(CounterType.CHARGE, 1)
+            val thief = you.resolves(creature(1, 1) {
+                replacementEffect(EntersRemovingCounters(Filter.Permanent, CounterType.PLUS_ONE_PLUS_ONE))
+            })
+            listOf(other.stats, thief.stats) shouldBe listOf(2 to 2, 4 to 4)
+            relic.counters(CounterType.CHARGE) shouldBe 0
+        }
+        rule("707.9a", "as a copy, with something that then happens to what it copied") {
+            val copier = creature(0, 1) { replacementEffect(EntersAsCopy(whenCopied = Effects.Tap(EffectTarget.TriggeringEntity))) }
+            val bear = you.controls(creature(2, 2))
+            val clone = you.casts(copier)
+            resolveTop()
+            choose(bear)
+            resolve()
+            (clone.isTapped to bear.isTapped) shouldBe (false to true)
+        }
     }
 
     section("As it transforms") {

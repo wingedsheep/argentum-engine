@@ -164,6 +164,12 @@ class PlayPermissionTest : RulesTest({
             resolve()
             card.onBattlefield shouldBe true
         }
+        fact("life instead of mana for your next spell") {
+            you.does(Effects.GrantNextSpellAlternativeCost(Costs.additional.PayLifeEqualToManaValueOfSpell))
+            you.resolves(artifact("{3}"), paying = "", with = via(AlternativeCostType.GRANTED))
+            you.life shouldBe 17
+            illegal { you.casts(artifact("{3}"), paying = "", with = via(AlternativeCostType.GRANTED)) }
+        }
     }
 
     section("As the effect resolves") {

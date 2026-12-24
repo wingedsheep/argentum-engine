@@ -158,6 +158,17 @@ class AlternativeCostsTest : RulesTest({
         }
     }
 
+    keyword(Keyword.OFFERING) {
+        rule("702.48a", "sacrifices one of a kind to cast it as an instant, for less by that permanent's whole mana cost") {
+            val rat = you.controls(creature(1, 1, cost = "{1}{B}", type = "Creature — Rat"))
+            val patron = you.holds(creature(6, 6, cost = "{5}{B}{B}") { keywordAbility(KeywordAbility.offering("Rat")) })
+            advanceTo(Step.BEGIN_COMBAT)
+            illegal { you.casts(patron) }
+            you.casts(patron, paying = "{4}{B}", with = via(EMERGE, costs(sacrificing = listOf(rat))))
+            rat.inGraveyard shouldBe true
+        }
+    }
+
     keyword(Keyword.WEB_SLINGING) {
         rule("702.188a", "returns a tapped creature you control to hand") {
             val spider = creature(3, 3, cost = "{5}") { webSlinging("{W}") }

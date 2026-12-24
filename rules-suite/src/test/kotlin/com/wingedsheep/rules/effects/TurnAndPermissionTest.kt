@@ -62,6 +62,13 @@ class TurnAndPermissionTest : RulesTest({
             activePlayer shouldBe you
             land.isTapped shouldBe false
         }
+        fact("the turn order reversed", players = 3) {
+            you.does(Effects.ReverseTurnOrder)
+            advanceToNextTurn()
+            activePlayer shouldBe thirdPlayer
+            advanceToNextTurn()
+            activePlayer shouldBe opponent
+        }
     }
 
     section("Less of it") {
@@ -99,6 +106,16 @@ class TurnAndPermissionTest : RulesTest({
             driver.legalActions(you.id).shouldNotBeEmpty()
             advanceTo(Step.BEGIN_COMBAT)
             bear.onBattlefield shouldBe true
+        }
+        rule("724.2", "the combat phase ended, with everything on the stack exiled") {
+            val bear = you.controls(creature(2, 2))
+            attack(bear)
+            val bolt = opponent.casts(damageSpell(1), you)
+            you.casts(instant { effect = Effects.EndCombatPhase })
+            resolveTop()
+            step shouldBe Step.POSTCOMBAT_MAIN
+            bolt.zone shouldBe Zone.EXILE
+            (you.life to opponent.life) shouldBe (20 to 20)
         }
     }
 

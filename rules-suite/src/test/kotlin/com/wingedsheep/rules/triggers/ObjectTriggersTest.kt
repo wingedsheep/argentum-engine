@@ -50,6 +50,14 @@ class ObjectTriggersTest : RulesTest({
             you.controls(bear)
             you.does(Effects.Sacrifice(creatures, 1, EffectTarget.Controller))
         }
+        fact("destroyed by an opponent, and not by you") {
+            you.controls(enchantment { countsEach(Triggers.a(Filter.Artifact.youControl()).leaves(destroyedByOpponent = true)) })
+            val (one, other) = List(2) { you.controls(artifact()) }
+            you.does(one) { Effects.Destroy(it) }
+            you.counters(CounterType.ENERGY) shouldBe 0
+            opponent.does(other) { Effects.Destroy(it) }
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
     }
 
     section("Tapping and mana") {

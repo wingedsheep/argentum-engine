@@ -60,6 +60,15 @@ class ActivationStaticsTest : RulesTest({
             resolve()
             goblin.onBattlefield shouldBe true
         }
+        rule("702.29a", "cycling, and nothing else, for less") {
+            you.controls(static(ReduceActivatedAbilityCost(
+                Group(Filter.Any), DynamicAmounts.fixed(2), reach = ActivatedAbilityReach.ACTIVATED_BY_YOU, cyclingOnly = true,
+            )))
+            val card = you.holds(creature(1, 1) { keywordAbility(KeywordAbility.cycling("{2}")) })
+            you.takes { CycleCard(it, card.id) }
+            val rock = you.controls(artifact { activatedAbility { cost = Costs.Mana("{2}"); effect = gainLife() } })
+            illegal { you.activates(rock, paying = "") }
+        }
     }
 
     section("How often, and when") {

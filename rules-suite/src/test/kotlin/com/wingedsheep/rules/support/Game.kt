@@ -228,6 +228,8 @@ class Game(players: Int = 2, format: Format = Format.Standard, commander: CardDe
     }
 
     fun chooseColor(color: Color) = answer(ColorChosenResponse(pending<ChooseColorDecision>().id, color))
+    fun chooseColors(vararg colors: Color) =
+        answer(ColorChosenResponse(pending<ChooseColorDecision>().id, colors.first(), colors = colors.toList()))
     fun chooseNumber(number: Int) = answer(NumberChosenResponse(pending<ChooseNumberDecision>().id, number))
     fun chooseMode(vararg modes: Int) = answer(ModesChosenResponse(pending<ChooseModeDecision>().id, modes.toList()))
 

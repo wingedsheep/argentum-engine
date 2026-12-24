@@ -88,6 +88,12 @@ class CastingPermissionStaticsTest : RulesTest({
             })
             you.resolves(monarch, paying = "{1}", with = via(AlternativeCostType.SELF_ZONE))
         }
+        fact("only the top card") {
+            you.controls(static(MayCastFromGraveyard(creatures, topOnly = true)))
+            val (bottom, top) = List(2) { you.hasInGraveyard(creature(1, 1)) }
+            illegal { you.casts(bottom) }
+            you.casts(top)
+        }
     }
 
     section("Keywords for cards in the graveyard") {
@@ -262,6 +268,19 @@ class CastingPermissionStaticsTest : RulesTest({
             opponent.controls(static(GrantFlashToSpellType(Filter.Artifact)))
             illegal { opponent.casts(enchantment()) }
             opponent.casts(artifact())
+        }
+        fact("creature cards you own have flash, but creatures don't") {
+            you.controls(static(GrantKeyword(Keyword.FLASH, Group(creatures), reach = KeywordGrantReach.OWNED_CARDS_OFF_BATTLEFIELD)))
+            val bear = you.controls(creature(1, 1))
+            (bear has Keyword.FLASH) shouldBe false
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            you.casts(creature(1, 1))
+        }
+        fact("the top card of your library, as though it had flash") {
+            you.controls(static(CastSpellTypesFromTopOfLibrary(creatures, asThoughFlash = true)))
+            val bear = you.hasOnTopOfLibrary(creature(1, 1))
+            advanceTo(Step.BEGIN_COMBAT)
+            you.casts(bear)
         }
     }
 

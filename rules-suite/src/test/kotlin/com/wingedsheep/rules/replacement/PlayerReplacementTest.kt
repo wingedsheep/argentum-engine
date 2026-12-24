@@ -67,6 +67,13 @@ class PlayerReplacementTest : RulesTest({
             you.does(twoTokens)
             you.tokens.map { it.stats } shouldBe listOf(7 to 7, 7 to 7)
         }
+        fact("copies of a creature you choose instead") {
+            val giant = you.controls(creature(7, 7))
+            you.controls(replacing(ReplaceTokenCreationWithAttachedCopy(optional = false, chooseCopy = Filter.Creature)))
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Bear")))
+            if (decision != null) choose(giant)
+            you.tokens.single().stats shouldBe (7 to 7)
+        }
     }
 
     section("Life") {

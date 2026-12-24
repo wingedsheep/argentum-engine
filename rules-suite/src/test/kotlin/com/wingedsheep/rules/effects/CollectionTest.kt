@@ -248,6 +248,23 @@ class CollectionTest : RulesTest({
             resolve()
             listOf(kin.zone, stranger.zone) shouldBe listOf(Zone.EXILE, Zone.BATTLEFIELD)
         }
+        fact("the bottom card of a graveyard") {
+            val (bottom, top) = List(2) { you.hasInGraveyard(land()) }
+            you.does(Effects.Pipeline { exile(filter(gather(Zone.GRAVEYARD), CollectionFilter.FirstAdded)) })
+            (bottom.zone to top.zone) shouldBe (Zone.EXILE to Zone.GRAVEYARD)
+        }
+        fact("lands that could make mana of a type another could") {
+            val forest = you.controls(land("Basic Land — Forest", name = "Forest"))
+            val grove = you.controls(land("Land — Forest Island"))
+            val island = you.controls(land("Basic Land — Island", name = "Island"))
+            you.does(forest) {
+                Effects.Pipeline {
+                    val lands = gather(Filter.Land)
+                    run(Effects.TapCollection(filter(lands, CollectionFilter.SharesManaTypeWith(EffectTarget.ContextTarget(0)))))
+                }
+            }
+            listOf(forest, grove, island).map { it.isTapped } shouldBe listOf(true, true, false)
+        }
     }
 
     section("Choosing") {

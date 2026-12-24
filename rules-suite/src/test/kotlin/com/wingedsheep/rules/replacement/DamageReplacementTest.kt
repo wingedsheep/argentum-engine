@@ -70,6 +70,17 @@ class DamageReplacementTest : RulesTest({
             combatDamage()
             opponent.life shouldBe 18
         }
+        rule("614.1a", "doubled only between two chosen players", players = 3) {
+            you.casts(enchantment {
+                replacementEffect(EntersWithChoice(ChoiceType.PLAYER, playerPair = true))
+                replacementEffect(DoubleDamage(appliesTo = DamageEvent(), betweenChosenPlayers = true))
+            })
+            resolveTop()
+            chooseOption(0) // you and the opponent
+            you.resolves(damageSpell(1), opponent)
+            you.resolves(damageSpell(1), thirdPlayer)
+            (opponent.life to thirdPlayer.life) shouldBe (18 to 19)
+        }
     }
 
     section("Somewhere else") {

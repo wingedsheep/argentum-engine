@@ -185,6 +185,12 @@ class ActivationCostsTest : RulesTest({
             you.activates(squirrel) { copy(costPayment = costs(exiling = cards)) }
             you.exile.size shouldBe 3
         }
+        fact("exiling the top card of your graveyard") {
+            val (bottom, top) = List(2) { you.hasInGraveyard(land()) }
+            you.activates(you.controls(engine(Costs.ExileTopOfGraveyard())))
+            gained()
+            (bottom.zone to top.zone) shouldBe (Zone.GRAVEYARD to Zone.EXILE)
+        }
     }
 
     section("Other permanents") {
@@ -286,6 +292,17 @@ class ActivationCostsTest : RulesTest({
             advanceTo(Step.UPKEEP, opponent)
             advanceTo(Step.PRECOMBAT_MAIN, you)
             you.activates(fresh)
+        }
+        fact("revealing the player you secretly chose") {
+            val leonin = you.controls(artifact {
+                activatedAbility { cost = Costs.Free; effect = Effects.ChooseOpponent(secret = true) }
+                gainsLifeFor(Costs.RevealChosenOpponent)
+            })
+            illegal { you.activates(leonin, index = 1) }
+            you.activates(leonin)
+            resolve()
+            you.activates(leonin, index = 1)
+            gained()
         }
     }
 

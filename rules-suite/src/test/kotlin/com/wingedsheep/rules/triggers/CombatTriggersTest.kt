@@ -129,6 +129,20 @@ class CombatTriggersTest : RulesTest({
         fires("a source's only target is dealt damage", Triggers.a().dealsDamage(requires = setOf(DamagePredicate.SourceSoleTargetIsRecipient))) {
             you.resolves(damageSpell(1), opponent)
         }
+        rule("607.2d", "to one of two chosen players, against the other", players = 3) {
+            you.casts(enchantment {
+                replacementEffect(EntersWithChoice(ChoiceType.PLAYER, playerPair = true))
+                triggeredAbility {
+                    trigger = Triggers.a().dealsDamage(Recipient.AnyPlayer, requires = setOf(DamagePredicate.RecipientInChosenPair))
+                    effect = Effects.ForEachPlayer(CollectionSlot.TriggerCaptured.asPlayers, Effects.LoseLife(DynamicAmounts.triggerDamageAmount(), EffectTarget.Controller))
+                }
+            })
+            resolveTop()
+            chooseOption(0) // you and the opponent
+            you.resolves(damageSpell(3), opponent)
+            you.resolves(damageSpell(1), thirdPlayer)
+            seats.map { it.life } shouldBe listOf(17, 17, 19)
+        }
     }
 
     section("Turning up in combat") {

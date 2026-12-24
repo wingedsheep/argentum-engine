@@ -55,7 +55,7 @@ class DelayedTriggersTest : RulesTest({
             you.life shouldBe 21
         }
         rule("603.7c", "until the end of a player's next turn") {
-            you.does(waiting(DelayedTriggerExpiry.EndOfPlayersNextTurn(EffectTarget.PlayerRef(Player.EachOpponent))))
+            you.does(opponent) { waiting(DelayedTriggerExpiry.EndOfPlayersNextTurn(it)) }
             advanceToNextTurn()
             cast()
             you.life shouldBe 21
@@ -65,13 +65,13 @@ class DelayedTriggersTest : RulesTest({
         }
         rule("603.7c", "for as long as their source stays tapped") {
             val oyster = you.controls(artifact {
-                activatedAbility { cost = Costs.Tap; effect = waiting(DelayedTriggerExpiry.WhileSourceTapped()) }
+                activatedAbility { cost = Costs.Tap; effect = waiting(DelayedTriggerExpiry.WhileSourceTapped) }
             })
             you.activates(oyster)
             resolve()
             cast()
             you.life shouldBe 21
-            you.does(oyster) { Effects.Untap(it) }
+            opponent.does(oyster) { Effects.Untap(it) }
             cast()
             you.life shouldBe 21
         }

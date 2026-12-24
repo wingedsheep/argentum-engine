@@ -138,6 +138,13 @@ class CombatEffectsTest : RulesTest({
             combatDamage()
             opponent.life shouldBe 20
         }
+        rule("508.1d", "attack a certain player this combat", players = 3) {
+            val brute = you.controls(creature(2, 2))
+            advanceTo(Step.BEGIN_COMBAT)
+            you.does(brute, thirdPlayer) { it, player -> Effects.MarkMustAttackThisCombat(it, player) }
+            illegal { attack(brute, defender = opponent) }
+            attack(brute, defender = thirdPlayer)
+        }
     }
 
     section("While it happens") {
@@ -212,6 +219,14 @@ class CombatEffectsTest : RulesTest({
             val mount = you.controls(creature(1, 1, type = "Creature — Mount"))
             you.does(mount) { Effects.BecomeSaddled(it) }
             matching(com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsSaddled) shouldBe setOf(mount)
+        }
+        rule("508.7a", "an attacker turned on another player", players = 3) {
+            val bear = you.controls(creature(2, 2))
+            attack(bear, defender = opponent)
+            you.does(bear) { Effects.ReselectAttackDefender(it) }
+            chooseTargets(thirdPlayer)
+            combatDamage()
+            (opponent.life to thirdPlayer.life) shouldBe (20 to 18)
         }
     }
 

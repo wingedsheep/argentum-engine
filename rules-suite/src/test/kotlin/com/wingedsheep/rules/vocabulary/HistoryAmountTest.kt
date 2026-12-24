@@ -167,5 +167,22 @@ class HistoryAmountTest : RulesTest({
             completeADungeon()
             count(DynamicAmounts.dungeonsCompleted()) shouldBe 1
         }
+        fact("this turn's searches, cycled cards and hardest hit") {
+            you.resolves(damageSpell(3), opponent)
+            you.resolves(damageSpell(2), opponent)
+            count(DynamicAmounts.greatestDamageDealtThisTurn()) shouldBe 3
+            val card = you.holds(creature(1, 1) { keywordAbility(KeywordAbility.cycling("{0}")) })
+            you.takes { CycleCard(it, card.id) }
+            count(DynamicAmounts.cardsCycledThisTurn()) shouldBe 1
+            you.does(Effects.EmitLibrarySearched())
+            count(DynamicAmounts.librarySearchesThisTurn()) shouldBe 1
+        }
+        fact("players attacked this combat, and dealt combat damage this turn", players = 3) {
+            val (one, other) = List(2) { you.controls(creature(1, 1)) }
+            attackEach(one to opponent, other to thirdPlayer)
+            count(DynamicAmounts.opponentsAttackedThisCombat()) shouldBe 2
+            combatDamage()
+            count(DynamicAmounts.playersDealtCombatDamageThisTurn(Player.EachOpponent)) shouldBe 2
+        }
     }
 })

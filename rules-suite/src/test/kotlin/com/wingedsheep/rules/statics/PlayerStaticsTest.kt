@@ -290,6 +290,11 @@ class PlayerStaticsTest : RulesTest({
             you.controls(static(ModifyDevotion(1)))
             count(DynamicAmounts.devotionTo(Color.BLACK)) shouldBe 3
         }
+        fact("extra mana for the land's controller, whoever's enchantment it is") {
+            opponent.controls(static(AdditionalManaOnSourceTap(Filter.Land, Color.RED, recipient = BonusManaRecipient.PERMANENT_CONTROLLER)))
+            you.activates(forest())
+            listOf(you.pool.green, you.pool.red, opponent.floatingMana) shouldBe listOf(1, 1, 0)
+        }
     }
 
     section("Luck") {

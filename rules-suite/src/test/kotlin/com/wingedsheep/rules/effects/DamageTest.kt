@@ -66,6 +66,32 @@ class DamageTest : RulesTest({
             you.does(wall) { Effects.HealDamage(it) }
             wall.damage shouldBe 0
         }
+        rule("609.7a", "twice as much, the next time a source of your choice deals any") {
+            val bear = you.controls(creature(2, 2))
+            fun bites() = you.does(bear, opponent) { from, to -> Effects.DealDamage(2, to, damageSource = from) }
+            you.does(Effects.Pipeline { run(Effects.DoubleNextDamageFrom(chooseDamageSource(Filter.Creature).asTarget)) })
+            if (decision != null) choose(bear)
+            bites()
+            opponent.life shouldBe 16
+            bites()
+            opponent.life shouldBe 14
+        }
+        rule("120.10", "and counting the excess") {
+            val bear = opponent.controls(creature(2, 2))
+            you.does(bear) { target ->
+                Effects.Pipeline {
+                    val excess = runStoringNumber { Effects.DealDamage(5, target, excessDamageVariable = it) }
+                    run(Effects.GainLife(excess.amount))
+                }
+            }
+            you.life shouldBe 23
+        }
+        rule("701.14a", "each creature fighting a different one") {
+            val mine = List(2) { you.controls(creature(1, 9)) }
+            val theirs = List(2) { opponent.controls(creature(1, 9)) }
+            you.does(Effects.Pipeline { run(Effects.FightPairs(gather(Filter.Creature.youControl()), gather(Filter.Creature.opponentControls()))) })
+            (mine + theirs).map { it.damage } shouldBe listOf(1, 1, 1, 1)
+        }
     }
 
     section("Preventing it") {
@@ -176,6 +202,13 @@ class DamageTest : RulesTest({
             you.does(bear) { Effects.DestroyAllEquipmentOnTarget(it) }
             sword.inGraveyard shouldBe true
             bear.onBattlefield shouldBe true
+        }
+        rule("701.19a", "regenerating, with something that happens when it does") {
+            val golem = you.controls(creature(3, 3))
+            you.does(golem) { Effects.Regenerate(it, whenRegenerated = Effects.AddCounters(CounterType.MINUS_ONE_MINUS_ONE, 1, EffectTarget.TriggeringEntity)) }
+            golem.stats shouldBe (3 to 3)
+            opponent.resolves(destroySpell, golem)
+            golem.stats shouldBe (2 to 2)
         }
     }
 

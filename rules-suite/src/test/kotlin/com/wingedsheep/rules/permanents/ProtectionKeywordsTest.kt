@@ -108,6 +108,19 @@ class ProtectionKeywordsTest : RulesTest({
         }
     }
 
+    keyword(Keyword.PROTECTION_FROM_CHOSEN_PLAYER) {
+        rule("702.16k", "can't be targeted, damaged or blocked by anything that player controls", players = 3) {
+            val nemesis = you.casts(creature(3, 1, Keyword.PROTECTION_FROM_CHOSEN_PLAYER) { replacementEffect(EntersWithChoice(ChoiceType.PLAYER)) })
+            resolveTop()
+            chooseOption(1)
+            illegal { opponent.casts(destroySpell, nemesis) }
+            opponent.resolves(spell(Patterns.Group.dealDamageToAll(5, GroupFilter.AllCreatures)))
+            nemesis.onBattlefield shouldBe true
+            thirdPlayer.resolves(destroySpell, nemesis)
+            nemesis.inGraveyard shouldBe true
+        }
+    }
+
     keyword(Keyword.INDESTRUCTIBLE) {
         rule("702.12b", "survives destruction and lethal damage") {
             val god = you.controls(creature(2, 2, Keyword.INDESTRUCTIBLE))
