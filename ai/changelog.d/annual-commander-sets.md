@@ -1,1 +1,1 @@
-- The AI accounts for protection from a chosen player when checking blocks and recognizes effects that redirect an attacker or end combat.
+- #5378 The AI saves Mandate of Peace for an attack it needs to stop, accounts for protection from a chosen player when checking blocks, and recognizes effects that redirect an attacker.
