@@ -179,7 +179,7 @@ class LeylineOfTransformationScenarioTest : FunSpec({
         val projected = projector.project(state)
 
         // The graveyard Bear counts as a Goblin for type-matters checks (e.g. "Zombie card in graveyard").
-        projected.crossZoneGrantedSubtypes(state, gyBear) shouldBe setOf("Goblin")
+        projected.withCrossZoneSubtypes(state, gyBear, emptySet()) shouldBe setOf("Goblin")
         predicateEvaluator.matchesCardPredicate(
             state, projected, gyBear, CardPredicate.HasSubtype(Subtype("Goblin"))
         ) shouldBe true
@@ -205,7 +205,7 @@ class LeylineOfTransformationScenarioTest : FunSpec({
         val state = driver.state
         val projected = projector.project(state)
 
-        projected.crossZoneGrantedSubtypes(state, theirGyBear) shouldBe emptySet()
+        projected.withCrossZoneSubtypes(state, theirGyBear, emptySet()) shouldBe emptySet()
         predicateEvaluator.matchesCardPredicate(
             state, projected, theirGyBear, CardPredicate.HasSubtype(Subtype("Goblin"))
         ) shouldBe false
@@ -231,7 +231,7 @@ class LeylineOfTransformationScenarioTest : FunSpec({
         val spellId = state.stack.last()
         val projected = projector.project(state)
 
-        projected.crossZoneGrantedSubtypes(state, spellId) shouldBe setOf("Goblin")
+        projected.withCrossZoneSubtypes(state, spellId, emptySet()) shouldBe setOf("Goblin")
         predicateEvaluator.matchesCardPredicate(
             state, projected, spellId, CardPredicate.HasSubtype(Subtype("Goblin"))
         ) shouldBe true
@@ -253,7 +253,7 @@ class LeylineOfTransformationScenarioTest : FunSpec({
         val state = driver.state
         val projected = projector.project(state)
 
-        projected.crossZoneGrantedSubtypes(state, gyLand) shouldBe emptySet()
+        projected.withCrossZoneSubtypes(state, gyLand, emptySet()) shouldBe emptySet()
         predicateEvaluator.matchesCardPredicate(
             state, projected, gyLand, CardPredicate.HasSubtype(Subtype("Goblin"))
         ) shouldBe false
@@ -404,6 +404,6 @@ class LeylineOfTransformationScenarioTest : FunSpec({
         val projected = projector.project(state)
 
         projected.crossZoneSubtypeGrants shouldBe emptyList()
-        projected.crossZoneGrantedSubtypes(state, gyBear) shouldBe emptySet()
+        projected.withCrossZoneSubtypes(state, gyBear, emptySet()) shouldBe emptySet()
     }
 })

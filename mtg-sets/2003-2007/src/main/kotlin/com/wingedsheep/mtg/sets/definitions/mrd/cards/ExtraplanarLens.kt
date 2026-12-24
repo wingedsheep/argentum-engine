@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.AdditionalManaOnSourceTap
+import com.wingedsheep.sdk.scripting.BonusManaRecipient
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -63,7 +64,8 @@ val ExtraplanarLens = card("Extraplanar Lens") {
             sourceFilter = GameObjectFilter.Land
                 .anyController()
                 .sharingNameWith(EffectTarget.LinkedExiledCard()),
-            color = null
+            color = null,
+            recipient = BonusManaRecipient.PERMANENT_CONTROLLER,
         )
     }
 

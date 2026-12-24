@@ -269,13 +269,38 @@ class PredicateEvaluator(
         filter: GameObjectFilter,
         context: PredicateContext,
         zone: Zone? = null,
-    ): Boolean {
-        return filter.matchesFilterTree { node ->
-            val controller = node.controllerPredicate
-            (controller == null || matchesSnapshotController(state, snapshot, controller, context)) &&
-                node.statePredicates.all { matchesSnapshotState(state, snapshot, it, context, zone) == true } &&
-                node.cardPredicates.all { matchesSnapshotPredicate(state, snapshot, it, context) == true }
-        }
+    ): Boolean = matchesSnapshot(state, snapshot, filter, context, zone, unknownAs = false)
+
+    /**
+     * [matchesSnapshot], but null when the answer turns on something the snapshot doesn't carry, for
+     * a caller with another place to look.
+     */
+    fun matchesSnapshotOrNull(
+        state: GameState,
+        snapshot: EntitySnapshot,
+        filter: GameObjectFilter,
+        context: PredicateContext,
+        zone: Zone? = null,
+    ): Boolean? {
+        // The filter tree is monotone in its predicates, so an unknown one decides the answer
+        // exactly when reading it as true and as false disagree.
+        val atLeast = matchesSnapshot(state, snapshot, filter, context, zone, unknownAs = false)
+        val atMost = matchesSnapshot(state, snapshot, filter, context, zone, unknownAs = true)
+        return atLeast.takeIf { it == atMost }
+    }
+
+    private fun matchesSnapshot(
+        state: GameState,
+        snapshot: EntitySnapshot,
+        filter: GameObjectFilter,
+        context: PredicateContext,
+        zone: Zone?,
+        unknownAs: Boolean,
+    ): Boolean = filter.matchesFilterTree { node ->
+        val controller = node.controllerPredicate
+        (controller == null || matchesSnapshotController(state, snapshot, controller, context)) &&
+            node.statePredicates.all { matchesSnapshotState(state, snapshot, it, context, zone) ?: unknownAs } &&
+            node.cardPredicates.all { matchesSnapshotPredicate(state, snapshot, it, context) ?: unknownAs }
     }
 
     /**
@@ -901,8 +926,8 @@ class PredicateEvaluator(
         // A graveyard card under "Cards in graveyards lose all abilities" (Yixlid Jailer) has none.
         fun lostInGraveyard() = projectedValues == null && projected.hasLostAbilitiesInGraveyard(entityId)
         fun keywords(): Set<String> = projectedValues?.keywords
-            ?: if (lostInGraveyard()) emptySet()
-            else (card.baseKeywords.map { it.name } + card.baseFlags.map { it.name }).toSet()
+            ?: ((if (lostInGraveyard()) emptyList() else card.baseKeywords.map { it.name } + card.baseFlags.map { it.name }) +
+                projected.offBattlefieldGrantedKeywords(state, entityId)).toSet()
 
         return when (predicate) {
             // Type predicates - use projected types
@@ -1234,6 +1259,12 @@ class PredicateEvaluator(
             CardPredicate.SharesNameWithLinkedExile -> matchesSharesNameWithLinkedExile(state, container, card, projectedValues, context)
 
             is CardPredicate.SharesNameWith -> {
+                // "The same name as that spell": the name it was cast with, wherever its card is now.
+                if (predicate.entity == EffectTarget.TriggeringEntity) {
+                    context?.resolution?.triggerContext?.triggeringSpellName?.let {
+                        return ObjectNames.share(nameOf(container, projectedValues), it)
+                    }
+                }
                 val referenceId = resolveEntity(state, predicate.entity, context, projected) ?: return false
                 // The triggering permanent may have left before this trigger resolved. A token
                 // can even have ceased to exist (Eye of Singularity). A face-down snapshot keeps

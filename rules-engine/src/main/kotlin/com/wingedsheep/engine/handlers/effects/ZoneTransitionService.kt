@@ -383,6 +383,13 @@ class ZoneTransitionService(
             ZoneChangeRedirectResult(destinationZone)
         }
         val actualDestZone = redirectResult.destinationZone
+        // The redirect's own entry counters join the mover's, so counter replacements see one event.
+        @Suppress("NAME_SHADOWING")
+        val options = if (redirectResult.counters.isEmpty()) options else options.copy(
+            entryCounters = options.entryCounters + redirectResult.counters.map { (type, count) ->
+                SuppliedEntryCounter(type, count = count)
+            }
+        )
 
         // An entry prohibition ("permanent cards in graveyards can't enter the battlefield") beats
         // whatever directed the move (CR 101.2): the card stays where it is, as an instant would

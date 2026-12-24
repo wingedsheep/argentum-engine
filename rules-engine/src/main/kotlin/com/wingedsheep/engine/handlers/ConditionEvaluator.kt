@@ -1394,6 +1394,19 @@ class ConditionEvaluator(
             is Projection -> ctx.controllerId?.let { PredicateContext(controllerId = it) }
                 ?: PredicateContext(controllerId = sourceId)
         }
+        // Once the permanent has left, "it" is that permanent as it last existed (CR 608.2h): a Totem
+        // killed by the damage was still a creature. An ability that functions only off the
+        // battlefield reads its source where it is, and so does anything the snapshot can't answer —
+        // which includes "on the battlefield", asked about where the source is now.
+        if (ctx is Resolution) {
+            val effectContext = ctx.effectContext
+            val departed = effectContext.lastKnownSourceSnapshot?.takeIf {
+                it.entityId == sourceId &&
+                    (effectContext.sourceReferenceLost || sourceId !in state.getBattlefield()) &&
+                    effectContext.resolvingTriggeredAbility?.activeZones?.let { zones -> Zone.BATTLEFIELD in zones } != false
+            }
+            departed?.let { predicates.matchesSnapshotOrNull(state, it, filter, predicateContext) }?.let { return it }
+        }
         return predicates.matches(state, projected, sourceId, filter, predicateContext)
     }
 

@@ -30,6 +30,26 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-tsp',
+    date: '2026-12-24',
+    kind: 'set',
+    setCode: 'TSP',
+    title: 'Time Spiral is complete',
+    body:
+      "Dominaria's past comes back in one draftable set: suspend a spell now and cast it for free later, turn discards into cheap madness spells, attack with flanking Knights or build a hive of Slivers. As in 2006, every pack holds one Timeshifted card from Magic's early years.",
+    tryIf: 'old mechanics, combat tricks and planning a few turns ahead',
+  },
+  {
+    id: 'set-v11',
+    date: '2026-12-24',
+    kind: 'set',
+    setCode: 'V11',
+    title: 'From the Vault: Legends is complete',
+    body:
+      "All fifteen legendary creatures from this collector's box are ready for your decks. Copy your best creature with Kiki-Jiki, bring artifacts back with Sharuum, or cast creatures on anyone's turn with Teferi.",
+    tryIf: 'building a deck around one legendary creature',
+  },
+  {
     id: 'set-c21',
     date: '2026-12-24',
     kind: 'set',

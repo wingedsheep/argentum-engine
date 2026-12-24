@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ChoiceType
 import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.GrantKeyword
+import com.wingedsheep.sdk.scripting.KeywordGrantReach
 import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
@@ -88,7 +89,7 @@ object RiotSynthesis {
             val def = state.getEntity(sourceId)?.faceUpCardDefinition(cardRegistry) ?: continue
             val srcController = state.projectedState.getController(sourceId) ?: continue
             for (ability in def.staticAbilities) {
-                if (ability !is GrantKeyword || ability.keyword != keyword.name) continue
+                if (ability !is GrantKeyword || ability.reach != KeywordGrantReach.PERMANENTS || ability.keyword != keyword.name) continue
                 if (predicateEvaluator.matchesStaticGroup(state, projected, sourceId, entityId, ability.filter, srcController)) {
                     count++
                 }

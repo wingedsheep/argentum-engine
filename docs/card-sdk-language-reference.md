@@ -8373,6 +8373,8 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   name while a reference outside the battlefield — an Imprint pile's exiled card, which has no projection
   entry — compares under its printed one. A reference that resolves to nothing matches nothing (this is
   what keeps an un-imprinted Extraplanar Lens inert), and a blank name never matches.
+  With `EffectTarget.TriggeringEntity` on a cast trigger, the name is the one the spell was **cast with**, even after
+  the spell has left the stack (Mishra, Artificer Prodigy; Bloodbond March); a face-down spell has none.
 - `.sharingColorWithPermanentYouControl(filter)` — `CardPredicate.SharesColorWithPermanentYouControl`:
   shares ≥1 (projected) color with at least one permanent the evaluating player controls matching
   `filter`. Used by Ringsight ("search your library for a card that shares a color with a legendary
@@ -12887,11 +12889,12 @@ staticAbility {
   copies; it is a field rather than a separate `GrantSubtype` because both would land in Layer 4 with
   the same timestamp and the type set could silently wipe the add. When `source` resolves to nothing,
   only `retainedTypes` remains.
-- `GrantChosenSubtype(filter, includeControlledSpells = false, includeOwnedCardsOutsideBattlefield = false)` — Layer 4
+- `GrantChosenSubtype(filter, includeControlledSpells = false, includeOwnedCardsOutsideBattlefield = false, replacesCreatureTypes = false)` — Layer 4
   type-changing static that adds the creature type **chosen as the source entered** (read from the source's
   `CastChoicesComponent`) to the group, in addition to their other types. Chosen-value counterpart to `GrantSubtype`,
   mirroring `GrantChosenColor`/`GrantColor`; pair with `EntersWithChoice(ChoiceType.CREATURE_TYPE)`. This is the
-  Conspiracy / Xenograft mechanic. With no chosen creature type it falls back to a chosen **basic land type**, so
+  Xenograft / Arcane Adaptation mechanic; `replacesCreatureTypes = true` drops "in addition", so the objects lose their
+  other creature types in every zone the grant reaches (Conspiracy). With no chosen creature type it falls back to a chosen **basic land type**, so
   `EntersWithChoice(ChoiceType.BASIC_LAND_TYPE)` + `GrantChosenSubtype()` is Thran Portal's "this land is the chosen
   type in addition to its other types" (and the land gains that type's intrinsic mana ability). The `filter` half is normal Layer 4 battlefield projection ("Creatures you control
   are the chosen type"). The two cross-zone flags extend the grant beyond the battlefield (the Conspiracy / Leyline-of-
@@ -12899,7 +12902,7 @@ staticAbility {
   battlefield"): `includeControlledSpells` reaches creature spells the controller controls on the stack, and
   `includeOwnedCardsOutsideBattlefield` reaches creature cards the controller owns in hand/library/graveyard/exile/
   command. Because Layer 4 projection only touches the battlefield, those flags are honored by a separate overlay —
-  `ProjectedState.crossZoneGrantedSubtypes`, consulted by every non-battlefield subtype read-site in `PredicateEvaluator`
+  `ProjectedState.withCrossZoneSubtypes`, consulted by every non-battlefield subtype read-site in `PredicateEvaluator`
   and `SelectFromCollectionExecutor` — so a granted type drives type-matters checks everywhere ("target Zombie spell",
   "return target Zombie card from your graveyard", search filters). Leave both flags `false` for battlefield-only effects
   like Xenograft. (Leyline of Transformation)
@@ -12910,7 +12913,7 @@ staticAbility {
   includeOwnedCardsOutsideBattlefield = false)` — Layer 4 static that gives the group **every creature type** in addition
   to its other types, without granting Changeling (no badge, and "loses all abilities" can't strip it) — Stalactite
   Dagger's "equipped creature is all creature types", Undercover Skrull. The cross-zone flags work exactly as on
-  `GrantChosenSubtype`, through the same `ProjectedState.crossZoneGrantedSubtypes` overlay: `IsAllCreatureTypes(
+  `GrantChosenSubtype`, through the same `ProjectedState.withCrossZoneSubtypes` overlay: `IsAllCreatureTypes(
   GroupFilter.AllCreaturesYouControl, includeControlledSpells = true, includeOwnedCardsOutsideBattlefield = true)` is
   Maskwood Nexus's "Creatures you control are every creature type. The same is true for creature spells you control and
   creature cards you own that aren't on the battlefield." (Maskwood Nexus)
@@ -14896,12 +14899,15 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   `{S}` spent. When auto-pay taps a snow land for a `{S}` pip, it also spends that land's any-color
   snow-aura bonus on a further `{S}` pip (a fixed-color bonus floats instead). (Elvish Guidance = fixed `{G}`; **Fertile
   Ground** = `anyColor`; **Market Festival** = `anyColor`, `amount = 2`; **Glittering Frost** = `anyColor` + `GrantSupertype("SNOW")` on a snow Aura)
-- `AdditionalManaOnSourceTap(sourceFilter, color = null, amount = 1, rider = null, whenProducing = TappedForManaType.ANY, optional = false, restriction = null)` — global: "Whenever
+- `AdditionalManaOnSourceTap(sourceFilter, color = null, amount = 1, rider = null, whenProducing = TappedForManaType.ANY, optional = false, restriction = null, recipient = BonusManaRecipient.TAPPING_PLAYER)` — global: "Whenever
   a `<sourceFilter>` is tapped for mana, that player adds …". `color = null` mirrors the produced color.
   For a fixed color, `optional = true` asks the player tapping the source whether to add the bonus, all of it
   or none, and `restriction` limits what an optional bonus is spent on. **Snowfall**
   (`restriction = ManaRestriction.CumulativeUpkeepOnly`) offers {U} for an Island or {U}{U} for a snow Island. Explicitly tap the source to choose
   the bonus. Automatic payment plans count only guaranteed mana.
+  `recipient` says who gets the bonus when a player taps a permanent someone else controls (Piracy):
+  `TAPPING_PLAYER` for "that player adds" / "add an additional", `PERMANENT_CONTROLLER` for "**its controller** adds"
+  (Gauntlet of Power, Gauntlet of Might, Extraplanar Lens, Snowfall). A rider is still the tapping player's.
   A rider can name the permanent that produced the mana with `EffectTarget.TriggeringEntity`.
   Winter's Night uses that reference to stop the tapped snow land untapping next time.
   `rider` is an optional non-mana `Effect` resolved inline, controlled by the tapping player
@@ -15645,6 +15651,19 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   wraps the ability in a `ConditionalStaticAbility`, and `GrantedKeywordResolver` matches the bare type
   without unwrapping it — so the grant never applies rather than applying conditionally. Teach
   that read site to unwrap first; `FlashTypeGrants.activeGrant` is the worked example.
+- `GrantKeyword(keyword, filter, reach = KeywordGrantReach.OWNED_CARDS_OFF_BATTLEFIELD)` — cards you own
+  in every zone but the battlefield (hand, library, graveyard, exile, command zone, and spells on the
+  stack that are cards, whoever cast them) **have** the keyword: "Creature cards you own that aren't on
+  the battlefield have flash" (Teferi, Mage of Zhalfir) is `GrantKeyword(Keyword.FLASH,
+  GroupFilter(GameObjectFilter.Creature), reach = …)`. Only `filter`'s card predicates count, read on the
+  face being cast. Unlike `GrantFlashToSpellType` it is not an "as though" permission: `HasKeyword(FLASH)`
+  sees it on cards and spells (Slitherwisp, Cunning Nightbonder), and it follows the card's owner, not its
+  caster. Any other part of `filter` (controller, state, scope, `or`) is rejected. Read from
+  `ProjectedState.offBattlefieldGrantedKeywords` by `PredicateEvaluator` filters, spell-cost filters,
+  top-of-library and linked-exile permissions, flash timing (casts, land plays, suspend) and the card
+  view. Not read by `ManaRestriction.SpellsWithKeywordOnly` or a zone-change trigger's keyword filter, nor
+  by the rules of any keyword but flash (cascade, convoke, …): teach that reader before granting one. The
+  default reach is `PERMANENTS`; wrap in a `ConditionalStaticAbility` as usual.
 - `GrantFlashToSpellType(filter, controllerOnly = false, nthOfTypePerTurn = null)` — a battlefield
   static letting matching spells be cast as though they had flash (CR 702.8). `controllerOnly = true`
   is the "**You** may cast …" wording (Raff Capashen, Valley Floodcaller); the default covers "**Any
@@ -15661,7 +15680,8 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   by the suspend paths) and `CastZoneResolver.hasGrantedFlash` (the authoritative cast-time check) —
   are thin delegates to the shared `FlashTypeGrants.hasGrantedFlash`, which is the single source of
   truth for every non-printed flash (the card's own `conditionalFlash`, the turn-scoped
-  `Effects.GrantFlashToSpells` player grant, and this static), so enumeration and the cast handler
+  `Effects.GrantFlashToSpells` player grant, this static, and a `GrantKeyword(FLASH)` reaching owned
+  cards off the battlefield), so enumeration and the cast handler
   cannot disagree. Both pass the actual caster explicitly: conditional flash, player grants, and
   per-turn cast counts use that player even when a linked-exile permission lets them cast an
   opponent-owned card. The owner's personal flash grants do not transfer with the card.
@@ -19044,6 +19064,9 @@ All "source matches X" conditions desugar to `Conditions.SourceMatches(filter)`,
 that works in both resolution and static-ability (projection) contexts.
 
 - `SourceMatches(filter)` — source entity matches a `GameObjectFilter`
+  (when a triggered ability's source has left the battlefield, it is read as it last existed there —
+  Phyrexian Totem's "if it's a creature" stays true for a Totem the damage killed; `onBattlefield()`
+  still asks where it is now)
   (`EntityMatches(EffectTarget.Self, filter)`).
 - `SourceIsAttacking` — source is attacking.
 - `SourceIsBlocking` — source is blocking.
@@ -22359,7 +22382,7 @@ The priority groups are (CR 616.1a–f):
   GameObjectFilter.Land), ComparisonOperator.GTE, DynamicAmounts.count(Player.You, Zone.BATTLEFIELD,
   GameObjectFilter.Land))`). Distinct from the self-only `OnEnterRun` ("as this enters") and from
   `PermanentsEnterTapped`, which is consulted the same way but only taps.
-- `RedirectZoneChange(newDestination, appliesTo, linkToSource = false, selfOnly = false, placement = ZonePlacement.Default, reveal = false, requiredCause = ZoneChangeCause.Any, optional = false)`
+- `RedirectZoneChange(newDestination, appliesTo, linkToSource = false, selfOnly = false, placement = ZonePlacement.Default, reveal = false, requiredCause = ZoneChangeCause.Any, optional = false, counters = emptyMap())`
   — redirect a zone change to a different destination (Rest in Peace / Leyline of the Void: graveyard →
   exile). `appliesTo` is an `EventPattern.ZoneChangeEvent(filter, from?, to?)`; the `filter`'s
   `controllerPredicate` scopes it (e.g. `OwnedByOpponent` for Leyline). When `linkToSource = true` and
@@ -22423,7 +22446,9 @@ The priority groups are (CR 616.1a–f):
   ZoneChangeCause.DiscardedByOpponentEffect)`. Engine-side, the discard sites record the causing
   object's controller in the transient `GameState.pendingDiscardCauseControllers` marker (the same idiom
   as `pendingSacrificeIds`), which the redirect path reads and `moveToZone` consumes. The card still
-  counts as discarded either way — `CardsDiscardedEvent` fires regardless of where it lands.
+  counts as discarded either way — `CardsDiscardedEvent` fires regardless of where it lands. Dodecapod
+  adds `counters = mapOf(CounterType.PLUS_ONE_PLUS_ONE to 2)`: the card enters with them (only for a
+  mandatory `selfOnly` redirect to the battlefield).
   `ZoneChangeCause.NotCycled` is the inverse provenance — "…and it wasn't cycled": every move except
   the discard paid as a cycling or typecycling cost (CR 702.29c, 702.29f). Abandoned Sarcophagus:
   `RedirectZoneChange(newDestination = Zone.EXILE, appliesTo = ZoneChangeEvent(filter =

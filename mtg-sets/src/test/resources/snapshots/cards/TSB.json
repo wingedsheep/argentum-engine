@@ -1,0 +1,100 @@
+// Arena
+{
+    "name": "Arena",
+    "manaCost": "",
+    "typeLine": "Land",
+    "oracleText": "{3}, {T}: Tap target creature you control and target creature of an opponent's choice they control. Those creatures fight each other. (Each deals damage equal to its power to the other.)",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Arena:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{3}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "TapUntap",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "TapUntap",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            }
+                        },
+                        {
+                            "type": "Fight",
+                            "target1": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "target2": {
+                                "type": "BoundVariable",
+                                "name": "t1"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "t0"
+                    },
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:opponent"
+                        },
+                        "id": "t1",
+                        "chooser": "ControllingOpponent"
+                    }
+                ],
+                "descriptionOverride": "{3}, {T}: Tap target creature you control and target creature of an opponent's choice they control. Those creatures fight each other."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "117",
+        "rarity": "SPECIAL",
+        "artist": "Rob Alexander",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/5/e5b7afa9-e07a-4a84-a41f-7a8bc5c1d274.jpg?1783943260",
+        "rulings": [
+            {
+                "date": "2006-09-25",
+                "text": "If either target is illegal at the time the ability resolves (whether because it has left the battlefield, because it has gained Shroud or Protection, or for any other reason), the ability taps the remaining target, but no damage is dealt. If both targets are illegal, the ability doesn't resolve."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "The power of the creatures when the effect resolves is used to determine how much damage is done."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "In multiplayer games, you can choose a different opposing player each time it the ability is activated."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "Either or both creatures can be tapped prior to using the ability and it still works."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}

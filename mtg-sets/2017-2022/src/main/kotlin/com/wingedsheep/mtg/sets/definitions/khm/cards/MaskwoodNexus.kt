@@ -19,7 +19,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
  *
  * [IsAllCreatureTypes] rather than a granted changeling: the Nexus adds types, not the keyword.
  * Its battlefield half is Layer 4 projection; the two cross-zone flags reach spells on the stack
- * and cards in hand/library/graveyard/exile through `ProjectedState.crossZoneGrantedSubtypes`,
+ * and cards in hand/library/graveyard/exile through `ProjectedState.withCrossZoneSubtypes`,
  * the overlay Leyline of Transformation uses for its chosen type.
  */
 val MaskwoodNexus = card("Maskwood Nexus") {

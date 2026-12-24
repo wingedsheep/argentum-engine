@@ -581,6 +581,27 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Slivers', inPlay: 'Each Sliver gives its ability to every Sliver on the battlefield, yours and your opponent\'s, so a few of them grow quickly.' },
     ],
   },
+  TSP: {
+    tagline: 'Magic\'s past comes back all at once: suspend, split second and storm meet flanking, shadow, madness and Slivers, with one old-frame Timeshifted card in every pack.',
+    setting: 'A ruined Dominaria, where time rifts pull heroes, knights and monsters out of the plane\'s own history.',
+    gameplay: 'Time Spiral is a deep, tempo-minded format with a lot going on in every colour. Suspend cards like Errant Ephemeron and Durkwood Baloth are paid for early and arrive turns later, and flash creatures and combat tricks make open mana worth respecting. White and red attack with flanking Knights, black and red turn discards into cheap madness spells, green and black build a Saproling army from Thallids, and Slivers in all five colours share their abilities. Removal is good and mostly common, from Rift Bolt and Lightning Axe to Temporal Isolation and Strangling Soot. The Timeshifted slot adds a card from Magic\'s first decade to each pack, and some of those are the strongest cards you can open.',
+    tips: [
+      'Suspend a card when you have spare mana early, and check when its last counter comes off so it lands on a turn that suits you.',
+      'Split second stops anyone from responding with spells or most abilities, so don\'t count on a trick or counterspell once Sudden Shock is on the stack.',
+      'Pick up a discard outlet or two before you rely on madness; without one, those cards cost full price.',
+    ],
+    tryIf: 'old mechanics, combat tricks and planning a few turns ahead',
+    power: 3, speed: 3, complexity: 5,
+    themes: ['tribal', 'spells', 'tokens'],
+    mechanics: [
+      { name: 'Suspend', inPlay: 'Exile the card with time counters for a small cost; it ticks down each upkeep and is cast for free when the last counter comes off.' },
+      { name: 'Split second', inPlay: 'While the spell is on the stack, nobody can cast spells or activate abilities other than mana abilities, so it almost always resolves.' },
+      { name: 'Flanking', inPlay: 'A creature without flanking that blocks gets -1/-1 until end of turn, so small blockers simply die.' },
+      { name: 'Madness', inPlay: 'When you discard the card you may cast it for its madness cost, often far below its mana cost.' },
+      { name: 'Slivers', inPlay: 'Each Sliver gives its ability to every Sliver on the battlefield, yours and your opponent\'s, so a few of them grow quickly.' },
+      { name: 'Timeshifted cards', inPlay: 'One card in each pack is a reprint from Magic\'s early years in its original frame, at any power level from Squire to Akroma, Angel of Wrath.' },
+    ],
+  },
   FUT: {
     tagline: 'A glimpse of Magic\'s possible futures: 81 futureshifted cards preview mechanics from sets yet to come, beside the Time Spiral block\'s suspend, echo, shadow and Slivers.',
     setting: 'Dominaria at the end of the Time Spiral, with the time rifts showing visions of other planes and eras.',

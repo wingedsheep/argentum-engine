@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.state.components.identity
 
+import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.Component
 import com.wingedsheep.engine.state.components.battlefield.ManaSpendingGrant
 import com.wingedsheep.sdk.core.AbilityFlag
@@ -215,6 +216,11 @@ data class CopyOfComponent(
     val copiedCardDefinitionId: String,
     val originalCardComponent: CardComponent? = null
 ) : Component
+
+/** Whether this is a copy of a spell or card rather than a card (CR 707.10a, 707.12), on the stack or waiting to be cast. */
+fun ComponentContainer.isCopyOfSpell(): Boolean =
+    get<CopyOfComponent>()?.let { it.originalCardComponent == null } == true ||
+        has<com.wingedsheep.engine.state.components.battlefield.PreparedSpellCopyComponent>()
 
 /**
  * Marks a permanent whose current copy identity is temporary and must revert to its

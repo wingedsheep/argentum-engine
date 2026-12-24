@@ -122,7 +122,9 @@ data class ZoneChangeRedirectResult(
      */
     val unaskedOptional: com.wingedsheep.engine.replacement.OptionalReplacementQuestion? = null,
     /** This redirect is an optional replacement its chooser accepted. */
-    val acceptedOptional: Boolean = false
+    val acceptedOptional: Boolean = false,
+    /** Counters the card enters the battlefield with because of this redirect (Dodecapod). */
+    val counters: Map<com.wingedsheep.sdk.core.CounterType, Int> = emptyMap()
 ) {
     /** The redirect's library placement when it sends the card to [zone]'s library, else null. */
     fun libraryPlacementFor(zone: Zone): LibraryPlacement? =
@@ -1068,7 +1070,8 @@ object ZoneMovementUtils {
                 return ZoneChangeRedirectResult(
                     effect.newDestination,
                     libraryPlacement = ZoneChangeRedirectResult.libraryPlacementOf(effect.placement),
-                    reveal = effect.reveal
+                    reveal = effect.reveal,
+                    counters = effect.counters
                 )
             }
         }

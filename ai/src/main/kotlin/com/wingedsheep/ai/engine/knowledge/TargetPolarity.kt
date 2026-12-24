@@ -902,7 +902,14 @@ object TargetPolarityAnalyzer {
                     val readings = if (inner is MoveToZoneEffect && inner.target == EffectTarget.IterationEntity &&
                         inner.destination == Zone.COMMAND && (inner.fromZone == null || inner.fromZone == Zone.BATTLEFIELD) &&
                         StatePredicate.IsCommander in space.filter.baseFilter.statePredicates
-                    ) listOf(inner.target to TargetPolarity.HARMFUL) else classify(inner, definitions, source)
+                    ) listOf(inner.target to TargetPolarity.HARMFUL)
+                    // "All lands target player controls become 3/3 creatures until end of turn"
+                    // (Jolrael, Empress of Beasts): a board of bodies for that player, the group
+                    // form of the single land's animate ([animateSlots]).
+                    else if (inner is BecomeCreatureEffect && inner.target == EffectTarget.IterationEntity &&
+                        baseStatsPolarity(inner.power, inner.toughness) == null && excludesCreatures(space.filter.baseFilter)
+                    ) listOf(inner.target to TargetPolarity.BENEFICIAL)
+                    else classify(inner, definitions, source)
                     for ((target, polarity) in readings) {
                         if (target == EffectTarget.IterationEntity) {
                             for (member in members) perSlot[member] += polarity
@@ -3542,8 +3549,13 @@ object TargetPolarityAnalyzer {
     private fun animatesNoncreature(requirement: TargetRequirement): Boolean {
         val filter = (((requirement as? TargetOther)?.baseRequirement ?: requirement) as? TargetObject)?.filter
             ?: return false
-        if (filter.alternatives.isNotEmpty()) return false
-        val predicates = filter.baseFilter.cardPredicates
+        return filter.alternatives.isEmpty() && excludesCreatures(filter.baseFilter)
+    }
+
+    /** Whether [filter] asks for lands or noncreature permanents rather than creatures. */
+    private fun excludesCreatures(filter: GameObjectFilter): Boolean {
+        if (filter.anyOf.isNotEmpty()) return false
+        val predicates = filter.cardPredicates
         return CardPredicate.IsCreature !in predicates &&
             (CardPredicate.IsNoncreature in predicates || CardPredicate.IsLand in predicates)
     }
