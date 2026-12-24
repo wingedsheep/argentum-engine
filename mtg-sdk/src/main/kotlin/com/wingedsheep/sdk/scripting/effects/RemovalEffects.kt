@@ -564,6 +564,8 @@ data class MoveToZoneEffect(
      * of [MoveCollectionEffect.addCounterType]; skipped along with the move when [fromZone] gates it out.
      */
     val entryCounters: List<EntryCounter> = emptyList(),
+    /** When exiled this way, turn the card face down and make it foretold for this cost. */
+    val foretellCost: com.wingedsheep.sdk.core.ManaCost? = null,
     /**
      * What a card put onto the battlefield [ZonePlacement.TappedAndAttacking] attacks. The default,
      * [EnteringAttackDefender.JOIN_SOURCE], is a defending player already in this combat (else the

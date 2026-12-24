@@ -259,7 +259,7 @@ object ResolutionFilterBaker {
 
     private fun isContextBound(target: EffectTarget): Boolean = when (target) {
         is EffectTarget.PipelineTarget, is EffectTarget.ContextTarget, is EffectTarget.BoundVariable,
-        EffectTarget.TargetController -> true
+        EffectTarget.Controller, EffectTarget.TargetController -> true
         is EffectTarget.PlayerRef -> when (target.player) {
             Player.TargetPlayer, Player.TargetOpponent, Player.Any, Player.TriggeringPlayer,
             Player.DefendingPlayer, Player.ChosenOpponent, Player.ChosenPlayer, Player.ControllerOfIterationEntity,

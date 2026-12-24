@@ -97,6 +97,8 @@ import com.wingedsheep.sdk.scripting.OpponentsCantCauseYouTo
 import com.wingedsheep.sdk.scripting.StationUsingToughness
 import com.wingedsheep.sdk.scripting.AdditionalAttackTriggers
 import com.wingedsheep.sdk.scripting.AdditionalCastOrCopyTriggers
+import com.wingedsheep.sdk.scripting.AdditionalCombatDamageToPlayerTriggers
+import com.wingedsheep.sdk.scripting.AdditionalDamageReceivedTriggers
 import com.wingedsheep.sdk.scripting.AdditionalLifeGainTriggers
 import com.wingedsheep.sdk.scripting.AdditionalDungeonRoomTriggers
 import com.wingedsheep.sdk.scripting.AdditionalDeathTriggers
@@ -1121,6 +1123,10 @@ class StaticAbilityHandler(
                 // Rejected by MustAttack's init: only a resolved group effect names its source.
                 MustAttackDefender.Source -> null
             }
+            is com.wingedsheep.sdk.scripting.DesignationControlsEnchantedPermanent -> ContinuousEffectData(
+                modification = Modification.ChangeControllerToHolder(ability.designation),
+                affectsFilter = AffectsFilter.AttachedPermanent
+            )
             is ControlEnchantedPermanent -> {
                 // "You control enchanted permanent" - Layer 2 control-changing effect
                 // The actual newControllerId is resolved dynamically by the StateProjector
@@ -1141,7 +1147,7 @@ class StaticAbilityHandler(
             }
             is GrantSubtype -> {
                 ContinuousEffectData(
-                    modification = Modification.AddSubtype(ability.subtype),
+                    modification = Modification.AddSubtype(ability.subtype, ability.ownedCardType),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }
@@ -1371,6 +1377,8 @@ class StaticAbilityHandler(
             is AdditionalCastOrCopyTriggers,
             is AdditionalDungeonRoomTriggers,
             is AdditionalETBOrLTBTriggers,
+            is AdditionalCombatDamageToPlayerTriggers,
+            is AdditionalDamageReceivedTriggers,
             is AdditionalLifeGainTriggers,
             is AdditionalSourceTriggers,
 

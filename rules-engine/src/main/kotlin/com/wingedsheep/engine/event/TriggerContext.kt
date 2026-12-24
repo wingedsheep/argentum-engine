@@ -358,6 +358,8 @@ data class TriggerContext(
      * (Firemane Commando). Null for every other trigger.
      */
     val capturedAttackerDefenders: Map<EntityId, EntityId>? = null,
+    /** Power at first departure of each declared attacker since this trigger fired. */
+    val departedAttackerPower: Map<EntityId, Int> = emptyMap(),
     /**
      * For [com.wingedsheep.engine.core.PermanentAttachedEvent] /
      * [com.wingedsheep.engine.core.PermanentUnattachedEvent] triggers — the permanent the triggering

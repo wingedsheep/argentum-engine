@@ -84,6 +84,7 @@ object CardEntityFactory {
                 hasActivatedAbility = cardDef.hasActivatedAbility,
                 hasCycling = cardDef.hasCycling,
                 hasKicker = cardDef.hasKicker,
+                hasDoctorsCompanion = KeywordAbility.doctorsCompanion() in cardDef.keywordAbilities,
                 // Original-printing set (canonical, not the pinned printing) — "originally printed in X".
                 originalSetCode = cardDef.setCode,
                 hasAdventure = cardDef.isAdventure,

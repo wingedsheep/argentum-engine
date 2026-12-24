@@ -133,6 +133,9 @@ object SecretChoiceLogic {
                 frame.entities.forEach { (player, selected) -> revealed += DecisionSubmittedEvent(
                     frame.decisionIds[player].orEmpty(), player,
                     selected?.let { "Revealed choice: ${nameVisibleToAll(state, it, state.getEntity(it)?.get<CardComponent>()?.name ?: "permanent")}" } ?: "Revealed choice: abstain") }
+                revealed += VotingFinishedEvent(frame.entities.mapNotNull { (player, selected) ->
+                    selected?.let { VoteCastEvent(player, it.value.toString(), original.sourceId, publicSourceName) }
+                })
                 val votes = frame.entities.values.filterNotNull().groupingBy { it }.eachCount()
                 val most = votes.values.maxOrNull()
                 val winners = original.pipeline.storedCollections[choice.from].orEmpty().distinct().filter { votes[it] == most && most != null }

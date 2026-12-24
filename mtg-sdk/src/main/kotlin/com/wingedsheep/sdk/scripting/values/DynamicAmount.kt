@@ -726,6 +726,7 @@ enum class ContextPropertyKey(val description: String) {
      * `0` when the trigger was not a creatures-died batch.
      */
     DIED_BATCH_TOTAL_POWER("the total power of those creatures"),
+    TRIGGERING_ATTACKERS_TOTAL_POWER("the total power of those attackers"),
     /** Last-known power of the largest permanent actually sacrificed during this resolution. */
     GREATEST_POWER_SACRIFICED_THIS_WAY("the greatest power among permanents sacrificed this way"),
     /**
@@ -1279,6 +1280,14 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
             "the number of colors in ${player.possessive} commanders' color identity"
     }
 
+    /** A commander remains designated in every zone (CR 903.3). Neither the command zone
+     * nor a battlefield maximum includes all of a player's commanders. */
+    @SerialName("CommanderMaxManaValue")
+    @Serializable
+    data class CommanderMaxManaValue(val player: Player = Player.You) : DynamicAmount {
+        override val description: String = "the greatest mana value among ${player.possessive} commanders"
+    }
+
     /**
      * The sum of all of [player]'s command-zone casts across their commanders. Neither
      * CommanderColorIdentityCount (a pregame characteristic) nor a turn-limited spell
@@ -1420,6 +1429,7 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     ) : DynamicAmount {
         override val description: String = when (measure) {
             CardMeasure.ManaValue -> "the total mana value of the $collectionName cards"
+            CardMeasure.Power -> "the total power of the $collectionName cards"
             is CardMeasure.ColoredManaSymbols ->
                 "the number of ${measure.unitLabel} in the mana costs of the $collectionName cards"
             CardMeasure.DistinctCardTypes ->
@@ -1560,8 +1570,8 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
      */
     @SerialName("PlayerCount")
     @Serializable
-    data class PlayerCount(val scope: Player = Player.EachOpponent) : DynamicAmount {
-        override val description: String = when (scope) {
+    data class PlayerCount(val scope: Player = Player.EachOpponent, val lost: Boolean = false) : DynamicAmount {
+        override val description: String = if (lost) "the number of players who lost the game" else when (scope) {
             Player.EachOpponent -> "the number of opponents"
             Player.Each -> "the number of players"
             Player.EachOtherPlayer -> "the number of other players"
@@ -2172,14 +2182,15 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
         val excludeSelf: Boolean = false,
         val fromZone: Zone? = null,
         val countDistinctCardTypes: Boolean = false,
-        val beforeTriggeringSpell: Boolean = false
+        val beforeTriggeringSpell: Boolean = false,
+        val sumManaValue: Boolean = false
     ) : DynamicAmount {
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
             val newFilter = filter.applyTextReplacement(replacer)
             return if (newFilter !== filter) copy(filter = newFilter) else this
         }
         override val description: String = buildString {
-            append("the number of ")
+            append(if (sumManaValue) "the total mana value of " else "the number of ")
             if (countDistinctCardTypes) {
                 append("card types among ")
                 if (excludeSelf || beforeTriggeringSpell) append("other ")
@@ -2259,6 +2270,8 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
     data class PermanentsSacrificedThisTurn(
         val player: Player = Player.You,
         val filter: GameObjectFilter = GameObjectFilter.Any,
+        /** Union of card types across the matching permanents in their last-known state. */
+        val countDistinctCardTypes: Boolean = false,
     ) : DynamicAmount {
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
             val newFilter = filter.applyTextReplacement(replacer)
@@ -2266,6 +2279,7 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
         }
         override val description: String = buildString {
             append("the number of ")
+            if (countDistinctCardTypes) append("card types among ")
             append(filter.pluralPermanentDescription)
             append(" ${player.description} sacrificed this turn")
         }

@@ -60,6 +60,8 @@ import com.wingedsheep.sdk.scripting.references.Player
  * rejects a filtered subject instead of dropping the filter.
  */
 object Triggers {
+    fun votingFinished(): TriggerSpec = TriggerSpec(VotingFinished, TriggerBinding.ANY)
+
 
     /** "this creature / this permanent / this card" — [TriggerBinding.SELF]. */
     val self: ObjectTriggerSubject = ObjectTriggerSubject(null, TriggerBinding.SELF)
@@ -300,8 +302,8 @@ class ObjectTriggerSubject internal constructor(
             require(!oncePerCombat || by != null) { "becomesBlocked(oncePerCombat) needs a blocker filter `by`" }
             return spec(BecomesBlockedEvent(filter = by, oncePerCombat = oncePerCombat))
         }
-        require(by == null && !oncePerCombat) { "becomesBlocked(by, oncePerCombat) requires Triggers.self or Triggers.attached" }
-        return spec(BecomesBlockedEvent(filter = filter))
+        require(by == null) { "becomesBlocked(by) requires Triggers.self or Triggers.attached" }
+        return spec(BecomesBlockedEvent(filter = filter, oncePerCombat = oncePerCombat))
     }
 
     /**
@@ -885,10 +887,10 @@ class BatchTriggerSubject internal constructor(
      * counting only your opponents (Hordewing Skaab: draw "equal to the number of opponents dealt
      * damage this way" = `DynamicAmounts.playersDealtDamageThisWay()`).
      */
-    fun dealCombatDamageToOneOrMoreOpponents(): TriggerSpec {
+    fun dealCombatDamageToOneOrMoreOpponents(anyController: Boolean = false): TriggerSpec {
         noOther("dealCombatDamageToOneOrMoreOpponents")
         return spec(
-            OneOrMoreDealCombatDamageToPlayerEvent(sourceFilter = filter, toOneOrMorePlayers = true, toOpponents = true)
+            OneOrMoreDealCombatDamageToPlayerEvent(sourceFilter = filter, toOneOrMorePlayers = true, toOpponents = true, anyController = anyController)
         )
     }
 
@@ -1438,6 +1440,12 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
      */
     fun tapsPermanentForMana(permanent: GameObjectFilter? = null): TriggerSpec =
         spec(PermanentTappedForMana(player = player, permanentFilter = permanent))
+
+    /** "You create one or more [token] tokens" excludes copies of permanent spells. */
+    fun createOneOrMoreTokens(token: GameObjectFilter = GameObjectFilter.Any): TriggerSpec {
+        only("createOneOrMoreTokens", Player.You)
+        return spec(PermanentsEnteredEvent(filter = token, createdOnly = true))
+    }
 
     /** "creates a [token] token". */
     fun createsToken(token: GameObjectFilter? = null, firstTimeEachTurn: Boolean = false): TriggerSpec {

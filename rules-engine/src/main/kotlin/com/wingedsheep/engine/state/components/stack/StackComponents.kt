@@ -319,7 +319,9 @@ data class SpellOnStackComponent(
      * card via the `captureAtCast` DSL. A copy (CR 707.10) wasn't cast, so it keeps only the
      * captures an announced division's pool reads (`AnnouncedDivision.poolCaptures`).
      */
-    val castTimeValues: Map<String, Int> = emptyMap()
+    val castTimeValues: Map<String, Int> = emptyMap(),
+    /** "Your next spell has …" keywords, effective for this stack object only. */
+    val castKeywordGrants: Set<Keyword> = emptySet(),
 ) : Component {
     /** The player who cast this spell, whoever controls it now. Meaningless for a copy, which nobody cast. */
     val castBy: EntityId get() = originalCasterId ?: casterId
@@ -863,6 +865,7 @@ data class CastThisWayEntryRiderComponent(
     val entersWithCounter: com.wingedsheep.sdk.core.CounterType? = null,
     val addedSubtype: String? = null,
     val grantedAbility: com.wingedsheep.sdk.scripting.TriggeredAbility? = null,
+    val exileOnLeave: Boolean = false,
     /** The grant's filters; the permanent enters tapped when it matches every one as it enters. */
     val entersTapped: List<com.wingedsheep.sdk.scripting.GameObjectFilter> = emptyList(),
 ) : Component

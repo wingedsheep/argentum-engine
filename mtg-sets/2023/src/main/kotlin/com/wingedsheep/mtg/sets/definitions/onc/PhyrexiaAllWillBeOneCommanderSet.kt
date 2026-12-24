@@ -19,7 +19,6 @@ object PhyrexiaAllWillBeOneCommanderSet : MtgSet {
     override val displayName = "Phyrexia: All Will Be One Commander"
     override val releaseDate = "2023-02-10"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

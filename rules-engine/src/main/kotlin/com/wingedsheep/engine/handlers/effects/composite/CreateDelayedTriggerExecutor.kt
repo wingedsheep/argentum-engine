@@ -458,6 +458,7 @@ class CreateDelayedTriggerExecutor(
         DynamicAmount.CraftedMaterialsTotalManaValue,
         DynamicAmount.CraftedMaterialsTotalPower,
         DynamicAmount.CreaturesThatCrewedOrSaddledThisTurn,
+        is DynamicAmount.CommanderMaxManaValue,
         is DynamicAmount.CommanderCastCount,
         is DynamicAmount.CommanderColorIdentityCount,
         is DynamicAmount.DevotionTo,

@@ -472,6 +472,13 @@ internal class AffectsFilterResolver(
         // "Attacking one of your opponents" — the defender must be an opponent *player* of the
         // static ability's controller, so an attacker aimed at a planeswalker or battle drops out.
         // Fails closed without a controller to scope "your" against.
+        StatePredicate.IsAttackingAnOpponentOrTheirPlaneswalkers -> {
+            val defender = container.get<AttackingComponent>()?.defenderId
+            val opponents = sourceController?.let { state.getOpponents(it) }.orEmpty()
+            defender != null && (defender in opponents ||
+                (hasTypeInProjection(state, defender, "PLANESWALKER", projectedValues) &&
+                    projectedController(state, defender, projectedValues) in opponents))
+        }
         StatePredicate.IsAttackingAnOpponent -> {
             val defenderId = container.get<AttackingComponent>()?.defenderId
             sourceController != null && defenderId != null &&
@@ -729,6 +736,8 @@ internal class AffectsFilterResolver(
         StatePredicate.PutIntoGraveyardThisTurn -> false
         StatePredicate.PutIntoGraveyardFromLibraryThisTurn -> false
         StatePredicate.MilledThisTurn -> false
+        StatePredicate.SurveilledThisTurn -> false
+        StatePredicate.TurnedFaceUpThisTurn -> container.has<com.wingedsheep.engine.state.components.identity.TurnedFaceUpThisTurnComponent>()
         StatePredicate.DiscardedThisTurn -> false
         StatePredicate.PutIntoGraveyardThisCombat -> false
         // Hand-only predicate; never true of a battlefield permanent.
@@ -751,6 +760,7 @@ internal class AffectsFilterResolver(
         // "Creature with a morph ability" (Backslide) means *morph* specifically — a manifested,
         // cloaked or disguised permanent also carries turn-up data, so match on the procedure's
         // mechanic rather than on the component's presence.
+        StatePredicate.HasDoctorsCompanion -> container.get<com.wingedsheep.engine.state.components.identity.CardComponent>()?.hasDoctorsCompanion == true
         StatePredicate.HasMorphAbility ->
             container.has<HasMorphAbilityComponent>() ||
                 container.get<MorphDataComponent>()?.hasMorphProcedure == true

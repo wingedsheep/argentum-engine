@@ -520,6 +520,7 @@ class PlayLandHandler(
                     .applyCastFromGraveyardRider(
                         newState, action.cardId, entryControllerId,
                         grant.entersWithCounter, grant.addedSubtypeOnEntry, grant.grantedAbilityOnEntry,
+                        exileOnLeave = grant.exileOnLeave,
                         predicateEvaluator = predicateEvaluator
                     )
                 newState = afterRider
@@ -760,7 +761,7 @@ class PlayLandHandler(
             val grantedRiotCount = com.wingedsheep.engine.mechanics.RiotSynthesis
                 .grantedRiotInstanceCount(newState, action.cardId, cardRegistry, predicateEvaluator)
             val syntheticRiotChoice = if (grantedRiotCount > 0) {
-                com.wingedsheep.engine.mechanics.RiotSynthesis.RIOT_CHOICE
+                com.wingedsheep.engine.mechanics.RiotSynthesis.grantedChoice(newState, action.cardId, cardRegistry, predicateEvaluator, grantedRiotCount)
             } else null
             // Granted read ahead on a land Saga (Urza's Saga under Barbara Wright).
             val firstChoice = (printedChoices + listOfNotNull(syntheticRiotChoice, grantedReadAhead))

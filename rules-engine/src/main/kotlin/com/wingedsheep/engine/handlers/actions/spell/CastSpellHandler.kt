@@ -1143,6 +1143,7 @@ class CastSpellHandler(
             // Conditions.SelfAlternativeCostWasPaid and Escaped; the other mechanics' rules
             // consequences ride the `was*` flags above.
             alternativeCost = castCostTotaller.paidAlternativeCostType(originState, action, cardDef),
+            freeCast = action.useWithoutPayingManaCost,
             castOriginState = originState
         )
     }

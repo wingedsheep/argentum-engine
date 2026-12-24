@@ -68,13 +68,15 @@ class ExploreEffectExecutor(
                 state, exploringCreatureId, ReplaceableKeywordAction.EXPLORE,
                 predicateEvaluator = zones.predicateEvaluator
             )
-            if (prefixEffects.isNotEmpty()) {
-                val composite = CompositeEffect(
-                    prefixEffects + ExploreEffect(
-                        target = EffectTarget.SpecificEntity(exploringCreatureId),
-                        replacementsApplied = true
-                    )
+            val repetitions = KeywordActionReplacements.repetitions(
+                state, explorerId, ReplaceableKeywordAction.EXPLORE, exploringCreatureId, zones.predicateEvaluator
+            )
+            if (repetitions > 1 || prefixEffects.isNotEmpty()) {
+                val explore = ExploreEffect(
+                    target = EffectTarget.SpecificEntity(exploringCreatureId),
+                    replacementsApplied = true
                 )
+                val composite = CompositeEffect(List(repetitions) { prefixEffects + explore }.flatten())
                 return recurse(state, composite, context)
             }
         }
@@ -92,7 +94,9 @@ class ExploreEffectExecutor(
 
         val library = state.getLibrary(explorerId)
         if (library.isEmpty()) {
-            return EffectResult.success(state, listOf(exploredEvent(null)))
+            // No land was revealed, so the explorer still receives its counter.
+            val (updated, counters) = addPlusOneCounter(state, exploringCreatureId, context)
+            return EffectResult.success(updated, counters + exploredEvent(null))
         }
 
         val topCardId = library.first()

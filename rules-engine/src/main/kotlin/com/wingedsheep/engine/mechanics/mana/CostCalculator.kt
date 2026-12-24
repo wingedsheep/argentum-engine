@@ -9,6 +9,7 @@ import com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent
 import com.wingedsheep.engine.state.components.battlefield.ChoiceValue
 
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
+import com.wingedsheep.engine.state.permissions.gateOpen
 import com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExileLookup
 import com.wingedsheep.engine.handlers.predicates.matchesFilterTree
 import com.wingedsheep.engine.registry.CardRegistry
@@ -233,6 +234,21 @@ class CostCalculator(
             }
         }
 
+        // A capped exile grant discounts only its own cards. The normal permission-consumption
+        // path retires the whole group after the permitted number of casts.
+        if (spellId != null && fromZone == Zone.EXILE) {
+            for (grant in state.mayPlayPermissions) {
+                val affinity = grant.affinityFor ?: continue
+                if (grant.controllerId == casterId && spellId in grant.cardIds &&
+                    grant.authorizesSpell(spellColors, cardDef.typeLine.cardTypes) &&
+                    grant.gateOpen(state, spellId, conditionEvaluator)
+                ) {
+                    totalReduction += countPermanentsOfType(state, casterId, affinity)
+                    break
+                }
+            }
+        }
+
         // Granted "your next spell this turn has affinity for X" riders (Don & Raph). Each matching
         // rider reduces this spell by the caster's count of its card type at cast time; the rider is
         // consumed by CastSpellHandler when the spell is actually cast.
@@ -259,7 +275,7 @@ class CostCalculator(
         for ((sourceId, ability) in modifiers) {
             if (ability.optionalLifePayment != null) continue
             if (!modifiesCastCost(ability, castUsing)) continue
-            if (!targetMatchesSpell(ability.target, cardDef, casterId, sourceId, state, chosenTargets, fromZone, manaValue, spell)) continue
+            if (!targetMatchesSpell(ability.target, cardDef, casterId, sourceId, state, chosenTargets, fromZone, manaValue, spellColors, spellId)) continue
             if (!gatingApplies(state, casterId, ability, declaredCostSlot, sourceId)) continue
             applyToSpellCast(
                 state, cardDef, casterId, ability.modification, chosenTargets, sourceId = sourceId,
@@ -512,14 +528,22 @@ class CostCalculator(
         chosenTargets: List<EntityId> = emptyList(),
         fromZone: Zone? = null,
         manaValue: Int = cardDef.manaCost.cmc,
-        spell: SpellTraits = SpellTraits(cardDef.colors),
+        spellColors: Set<Color> = cardDef.colors,
+        spellId: EntityId? = null,
     ): Boolean {
         return when (target) {
             SpellCostTarget.SelfCast -> false
             is SpellCostTarget.YouCast -> {
                 val controller = modifierController(state, sourceId)
+                // Ownership belongs to a specific object, not its card definition. Keep the
+                // announced characteristics (including X and the cast face) for card predicates.
+                val scope = target.filter.controllerPredicate
                 controller == casterId &&
-                    matchesCardDefinition(cardDef, target.filter, sourceId, state, state.projectedState, manaValue, spell)
+                    (scope == null || spellId != null && predicateEvaluator.matches(
+                        state, state.projectedState, spellId, GameObjectFilter(controllerPredicate = scope),
+                        PredicateContext(controllerId = casterId, sourceId = sourceId)
+                    )) &&
+                    matchesCardDefinition(cardDef, target.filter, sourceId, state, state.projectedState, manaValue, spellColors)
             }
             is SpellCostTarget.AnyCaster -> matchesCardDefinition(cardDef, target.filter, sourceId, state, state.projectedState, manaValue, spell)
             is SpellCostTarget.OpponentsCast -> opponentsCastMatches(target, cardDef, casterId, sourceId, state, manaValue, spell)
@@ -2447,7 +2471,8 @@ class CostCalculator(
         // mana cost of its own, so only an unfiltered modifier can be said to match it.
         var totalIncrease = 0
         for (modifier in state.spellCostModifiers) {
-            if (modifier.controllerId != casterId || modifier.spellFilter != GameObjectFilter.Any) continue
+            if (modifier.controllerId != casterId) continue
+            if (modifier.spellFilter != GameObjectFilter.Any && modifier.spellFilter != GameObjectFilter.Creature.faceDown()) continue
             if (modifier.increase) totalIncrease += modifier.amount else totalReduction += modifier.amount
         }
 
@@ -2540,7 +2565,8 @@ class CostCalculator(
         val additionalCosts: List<AdditionalCost> = emptyList(),
         val sourceId: EntityId? = null,
         val spellFilter: GameObjectFilter = GameObjectFilter.Any,
-        val asThoughFlash: Boolean = false
+        val asThoughFlash: Boolean = false,
+        val oncePerTurn: Boolean = false
     )
 
     /**
@@ -2599,13 +2625,18 @@ class CostCalculator(
 
             for (ability in permanentDef.script.effectiveStaticAbilities(classLevel)) {
                 if (ability is GrantAlternativeCastingCost) {
+                    if (ability.duringYourTurnOnly && !state.isActiveTurnFor(casterId)) continue
+                    if (ability.oncePerTurn &&
+                        container.has<com.wingedsheep.engine.state.components.battlefield.MayCastWithoutPayingCostUsedThisTurnComponent>()
+                    ) continue
                     costs.add(
                         AlternativeCastingCostGrant(
                             manaCost = ManaCost.parse(ability.cost),
                             additionalCosts = ability.additionalCosts,
                             sourceId = entityId,
                             spellFilter = ability.spellFilter,
-                            asThoughFlash = ability.asThoughFlash
+                            asThoughFlash = ability.asThoughFlash,
+                            oncePerTurn = ability.oncePerTurn
                         )
                     )
                 }

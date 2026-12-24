@@ -693,7 +693,7 @@ class CostEnumerationUtils(
                 if (count <= 0) return@mapNotNull null
                 count to mapOf(counterType.printed to count)
             } else {
-                val nonZero = counters.counters.filterValues { it > 0 }
+                val nonZero = counters.counters.filter { (type, n) -> atom.accepts(type) && n > 0 }
                 if (nonZero.isEmpty()) return@mapNotNull null
                 nonZero.values.sum() to nonZero.mapKeys { (type, _) -> type.printed }
             }

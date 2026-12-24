@@ -533,20 +533,17 @@ class CostPaymentService(private val services: EngineServices) {
                 if (remaining <= 0) break
                 val container = newState.getEntity(entityId) ?: continue
                 val counters = container.get<CountersComponent>() ?: continue
-                val available = if (counterType != null) counters.getCount(counterType)
-                else counters.counters.values.sum()
-                val toRemove = minOf(remaining, available)
-                if (toRemove <= 0) continue
-                val removeType = counterType ?: counters.counters
-                    .filterValues { it > 0 }
-                    .maxByOrNull { it.value }
-                    ?.key ?: continue
-                newState = newState.updateEntity(entityId) { c ->
-                    c.with(counters.withRemoved(removeType, toRemove))
-                }
                 val name = container.get<CardComponent>()?.name ?: "Permanent"
-                events.add(CountersRemovedEvent(entityId, removeType, toRemove, name, removedBy = payerId))
-                remaining -= toRemove
+                for ((type, available) in counters.counters.entries.sortedByDescending { it.value }) {
+                    if (!atom.accepts(type) || available <= 0) continue
+                    val toRemove = minOf(remaining, available)
+                    newState = newState.updateEntity(entityId) { c ->
+                        c.with(requireNotNull(c.get<CountersComponent>()).withRemoved(type, toRemove))
+                    }
+                    events.add(CountersRemovedEvent(entityId, type, toRemove, name, removedBy = payerId))
+                    remaining -= toRemove
+                    if (remaining == 0) break
+                }
             }
         }
         return CostPaymentExecution(newState, events, success = remaining <= 0)
@@ -1118,7 +1115,6 @@ class CostPaymentService(private val services: EngineServices) {
         ): CostPaymentExecution {
             if (removals.isEmpty()) return CostPaymentExecution(state, emptyList(), success = true)
             val pool = CounterRemovalPool.members(state, playerId, atom, sourceId, predicateEvaluator)
-            val atomCounterType = atom.counterType
             var newState = state
             val events = mutableListOf<GameEvent>()
             for (removal in removals) {
@@ -1129,7 +1125,7 @@ class CostPaymentService(private val services: EngineServices) {
                     return CostPaymentExecution(state, emptyList(), success = false)
                 }
                 val resolvedType = CounterType.of(removal.counterType)
-                if (atomCounterType != null && resolvedType != atomCounterType) {
+                if (!atom.accepts(resolvedType)) {
                     return CostPaymentExecution(state, emptyList(), success = false)
                 }
                 val counters = container.get<CountersComponent>()

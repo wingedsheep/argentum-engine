@@ -1234,7 +1234,8 @@ class CleanupPhaseManager(
             if (container.has<DamageUnpreventableThisTurnComponent>()) {
                 needsUpdate = true
             }
-            if (container.has<BlockedThisTurnComponent>() || container.has<com.wingedsheep.engine.state.components.combat.FoughtThisTurnComponent>()) {
+            if (container.has<BlockedThisTurnComponent>() || container.has<com.wingedsheep.engine.state.components.identity.TurnedFaceUpThisTurnComponent>() ||
+                container.has<com.wingedsheep.engine.state.components.combat.FoughtThisTurnComponent>()) {
                 needsUpdate = true
             }
             if (container.has<ExertedThisTurnComponent>()) {
@@ -1281,6 +1282,7 @@ class CleanupPhaseManager(
                         .without<DamageUnpreventableThisTurnComponent>()
                         .without<BlockedThisTurnComponent>()
                         .without<com.wingedsheep.engine.state.components.combat.FoughtThisTurnComponent>()
+                        .without<com.wingedsheep.engine.state.components.identity.TurnedFaceUpThisTurnComponent>()
                         .without<ExertedThisTurnComponent>()
                         .without<com.wingedsheep.engine.state.components.combat.CombatPartnersThisTurnComponent>()
                         .without<DamageDealtByPlayersThisTurnComponent>()

@@ -2007,7 +2007,9 @@ data class ChooseCardTypeForSourceEffect(
     val allowedCardTypes: List<String>? = null,
     val lookAtOpponentHand: Boolean = false,
     val slot: com.wingedsheep.sdk.scripting.ChoiceSlot = com.wingedsheep.sdk.scripting.ChoiceSlot.CARD_TYPE,
-    val prompt: String = "Choose a card type"
+    val prompt: String = "Choose a card type",
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val sharedByCraftMaterials: Boolean = false,
 ) : Effect {
     override val description: String = buildString {
         if (lookAtOpponentHand) append("look at an opponent's hand, then ")

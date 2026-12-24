@@ -493,6 +493,9 @@ internal class CastValidator(
     ): String? {
         val permissions = state.activeMayPlayFor(action.cardId, action.playerId, conditionEvaluator, cardRegistry)
         if (permissions.isEmpty()) return null
+        if (!action.useWithoutPayingManaCost && permissions.all { it.withoutPayingManaCost }) {
+            return "You may only cast this card without paying its mana cost"
+        }
         val isPrepareCopy = state.getEntity(action.cardId)?.has<PreparedSpellCopyComponent>() == true &&
             cardDef?.layout == com.wingedsheep.sdk.model.CardLayout.PREPARE
         val modalBack = action.useAlternativeCost && action.altAllows(AlternativeCostType.MODAL_BACK_FACE)
@@ -752,7 +755,7 @@ internal class CastValidator(
     private fun validateAnnouncements(state: GameState, action: CastSpell, cardDef: CardDefinition?): String? {
         if (cardDef == null) return null
         if (cardDef.script.castRestrictions.isNotEmpty()) {
-            legality.castRestrictionsFailure(state, action.playerId, cardDef.script.castRestrictions)?.let { return it }
+            legality.castRestrictionsFailure(state, action.playerId, cardDef.script.castRestrictions, action.cardId)?.let { return it }
         }
         // CR 107.3b: a granted alternative cost with no X symbol leaves no choice of X.
         if (action.useAlternativeCost && action.alternativeCostType == AlternativeCostType.GRANTED &&
@@ -772,6 +775,9 @@ internal class CastValidator(
         // paying its mana cost has 0 as its only legal X (CR 107.3b), so with a floor it can't be
         // cast at all, whatever X it claims. Resolution-time free casts (cascade, discover) are
         // refused by CastSpellHandler.resolutionCastProhibition.
+        if ((action.xValue ?: 0) > 0 && zoneResolver.graveyardGrantAdditionalCost(state, action)
+            is com.wingedsheep.sdk.scripting.AdditionalCost.PayLifeEqualToManaValueOfSpell
+        ) return "X must be zero when paying life instead of the mana cost"
         if (cardDef.script.xMinimum > 0 && action.useWithoutPayingManaCost) {
             return "X can't be 0, so this spell can't be cast without paying its mana cost"
         }
@@ -944,7 +950,11 @@ internal class CastValidator(
             }
             // Pass the spell's origin zone so a zone-scoped `fromZones` source (Warped Space) validates an
             // exile cast while staying withheld from hand casts.
-            if (!costCalculator.hasFreeCastPermission(state, action.playerId, cardDef, castCostTotaller.castSourceZone(state, action.cardId))) {
+            val sourceZone = castCostTotaller.castSourceZone(state, action.cardId)
+            val waived = sourceZone == Zone.EXILE &&
+                state.activeMayPlayFor(action.cardId, action.playerId, conditionEvaluator, cardRegistry)
+                    .any { it.withoutPayingManaCost }
+            if (!waived && !costCalculator.hasFreeCastPermission(state, action.playerId, cardDef, sourceZone)) {
                 return "'Without paying its mana cost' is not available (gate closed or no source on the battlefield)"
             }
             // CR 107.3b applies only to chosen X. A value defined by the spell itself
@@ -1315,12 +1325,9 @@ internal class CastValidator(
         // adventure / split cast — or a transformed one (disturb, modal DFC back, a `castTransformed`
         // permission) — is measured by the face on the stack, not the whole card.
         val castFace = action.faceIndex?.let { cardDef?.cardFaces?.getOrNull(it) }
-        val spellSubtypes = when {
-            castFace != null -> castFace.typeLine.subtypes.map { it.value }
-            transformedFace != null -> transformedFace.characteristicTypeLine.subtypes.map { it.value }
-            cardDef != null -> cardDef.characteristicTypeLine.subtypes.map { it.value }
-            else -> cardComponent.typeLine.subtypes.map { it.value }
-        }
+        val spellTypes = castFace?.typeLine ?: transformedFace?.characteristicTypeLine
+            ?: cardDef?.characteristicTypeLine ?: cardComponent.typeLine
+        val spellSubtypes = spellTypes.subtypes.map { it.value }
 
         if (action.splicedCardIds.size != action.splicedCardIds.distinct().size) {
             return "Cannot splice the same card onto a spell more than once"
@@ -1338,8 +1345,8 @@ internal class CastValidator(
                 ?: return "Spliced card definition not found"
             val splice = SpliceCasts.printedSplice(splicedDef)
                 ?: return "${splicedDef.name} does not have splice"
-            if (!SpliceCasts.qualityMatches(splice, spellSubtypes)) {
-                return "${splicedDef.name} can only be spliced onto a ${splice.onto} spell"
+            if (!SpliceCasts.qualityMatches(splice, spellSubtypes, spellTypes.isInstant || spellTypes.isSorcery)) {
+                return "${splicedDef.name} can only be spliced onto a ${splice.quality} spell"
             }
             // CR 702.47b — the splice is illegal outright when its own text couldn't be given the
             // targets it demands.

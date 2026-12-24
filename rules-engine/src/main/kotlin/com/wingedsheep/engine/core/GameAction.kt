@@ -314,7 +314,9 @@ data class GraveyardCastRiderSelection(
      */
     val grantedAbilityOnEntry: com.wingedsheep.sdk.scripting.TriggeredAbility? = null,
     /** Distinguish a one-shot grant relaxing colored costs from a normal-cost permission. */
-    val withAnyManaColor: Boolean = false
+    val withAnyManaColor: Boolean = false,
+    /** A permanent played under this permission is exiled if it would leave the battlefield. */
+    val exileOnLeave: Boolean = false
 )
 
 /**

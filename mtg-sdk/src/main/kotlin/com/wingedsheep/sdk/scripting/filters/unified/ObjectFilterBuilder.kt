@@ -663,6 +663,9 @@ interface ObjectFilterBuilder<out Self> {
      * an opponent's planeswalker or battle doesn't match. Narrower than [attacking]; "you" is the
      * controller of whatever ability applies the filter.
      */
+    fun attackingAnOpponentOrTheirPlaneswalkers() =
+        withStatePredicate(StatePredicate.IsAttackingAnOpponentOrTheirPlaneswalkers)
+
     fun attackingAnOpponent() = withStatePredicate(StatePredicate.IsAttackingAnOpponent)
 
     /** Must be attacking a battle, not a player or planeswalker (Rampaging Geoderm). */
@@ -1102,6 +1105,8 @@ interface ObjectFilterBuilder<out Self> {
      * Tato Farmer). See [StatePredicate.MilledThisTurn].
      */
     fun milledThisTurn() = withStatePredicate(StatePredicate.MilledThisTurn)
+    fun surveilledThisTurn() = withStatePredicate(StatePredicate.SurveilledThisTurn)
+    fun turnedFaceUpThisTurn() = withStatePredicate(StatePredicate.TurnedFaceUpThisTurn)
 
     /**
      * Must currently be in a graveyard *and* have been discarded this turn (Shadow of the Grave).

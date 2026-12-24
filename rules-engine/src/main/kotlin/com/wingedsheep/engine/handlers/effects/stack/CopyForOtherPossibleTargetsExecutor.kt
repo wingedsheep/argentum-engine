@@ -131,6 +131,9 @@ class CopyForOtherPossibleTargetsExecutor(
                 if (defender == null) all
                 else all.filter { it == defender || state.projectedState.getController(it) == defender }
             }
+        effect.storeCandidatesAs?.let { key ->
+            return EffectResult(state = state, updatedCollections = mapOf(key to candidates))
+        }
         if (candidates.isEmpty()) return EffectResult.success(state)
 
         if (effect.selection == PossibleTargetCopies.ONE_CHOSEN && candidates.size > 1) {

@@ -715,6 +715,9 @@ data class AttackTax(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val lifePerAttacker: Int = 0,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val coversPlayer: Boolean = true,
 ) : StaticAbility {
     init {
         require(manaPerAttacker.genericAmount == 0) { "AttackTax's generic part goes in amountPerAttacker, not manaPerAttacker" }
@@ -723,8 +726,9 @@ data class AttackTax(
 
     override val description: String = buildString {
         if (condition != null) append("As long as ${condition.description}, ")
-        append("creatures can't attack you")
-        if (coversPlaneswalkers) append(" or planeswalkers you control")
+        append("creatures can't attack ")
+        if (coversPlayer) append("you")
+        if (coversPlaneswalkers) append(if (coversPlayer) " or planeswalkers you control" else "planeswalkers you control")
         val manaPrice = when {
             lifePerAttacker > 0 && manaPerAttacker.isEmpty() && amountPerAttacker == DynamicAmount.Fixed(0) -> ""
             manaPerAttacker.isEmpty() -> "{${amountPerAttacker.description}}"

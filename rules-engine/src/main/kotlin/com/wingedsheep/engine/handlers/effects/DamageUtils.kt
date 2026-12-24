@@ -634,6 +634,15 @@ object DamageUtils {
                 val sources = container.get<com.wingedsheep.engine.state.components.player.DamageReceivedSourcesThisTurnComponent>()
                     ?: com.wingedsheep.engine.state.components.player.DamageReceivedSourcesThisTurnComponent()
                 updated = updated.with(sources.adding(damageSource, isCombatDamage))
+                if (isCombatDamage && damageSource.sourceWasCreature && damageSource.sourceName != null) {
+                    val names = container.get<com.wingedsheep.engine.state.components.player.CombatDamageCreatureNamesComponent>()
+                        ?.names.orEmpty()
+                    if (damageSource.sourceName !in names) {
+                        updated = updated.with(com.wingedsheep.engine.state.components.player.CombatDamageCreatureNamesComponent(
+                            names + damageSource.sourceName
+                        ))
+                    }
+                }
             }
             if (sourceIsArtifact) {
                 val existingArtifact = container.get<com.wingedsheep.engine.state.components.player.DamageReceivedFromArtifactsThisTurnComponent>()

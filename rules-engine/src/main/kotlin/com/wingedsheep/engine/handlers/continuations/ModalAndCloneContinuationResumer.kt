@@ -1140,7 +1140,9 @@ class ModalAndCloneContinuationResumer(
                 if (cc != null) {
                     val repause = services.stackResolver.pauseForEntersWithChoice(
                         newState, spellId, controllerId, ownerId, cc,
-                        com.wingedsheep.engine.mechanics.RiotSynthesis.RIOT_CHOICE,
+                        com.wingedsheep.engine.mechanics.RiotSynthesis.grantedChoice(
+                            newState, spellId, services.cardRegistry, services.predicateEvaluator, continuation.syntheticRiotRemaining
+                        ),
                         syntheticRiot = true,
                         syntheticRiotRemaining = continuation.syntheticRiotRemaining - 1
                     )
@@ -1189,7 +1191,9 @@ class ModalAndCloneContinuationResumer(
             if (grantedRiot > 0) {
                 val pause = services.stackResolver.pauseForEntersWithChoice(
                     newState, spellId, controllerId, ownerId, cardComponent,
-                    com.wingedsheep.engine.mechanics.RiotSynthesis.RIOT_CHOICE,
+                    com.wingedsheep.engine.mechanics.RiotSynthesis.grantedChoice(
+                            newState, spellId, services.cardRegistry, services.predicateEvaluator, grantedRiot
+                        ),
                     syntheticRiot = true,
                     syntheticRiotRemaining = grantedRiot - 1
                 )
@@ -1303,7 +1307,9 @@ class ModalAndCloneContinuationResumer(
                     val repause = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
                         .pauseForEntersWithChoice(
                             newState, entityId, continuation.controllerId, cc,
-                            com.wingedsheep.engine.mechanics.RiotSynthesis.RIOT_CHOICE,
+                            com.wingedsheep.engine.mechanics.RiotSynthesis.grantedChoice(
+                            newState, entityId, services.cardRegistry, services.predicateEvaluator, continuation.syntheticRiotRemaining
+                        ),
                             continuation.fromZone,
                             carryEvents = syntheticRiotEvents,
                             syntheticRiot = true,

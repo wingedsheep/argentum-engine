@@ -32,7 +32,9 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class GrantSubtype(
     val subtype: String,
-    val filter: GroupFilter = GroupFilter.source()
+    val filter: GroupFilter = GroupFilter.source(),
+    /** Also grant this subtype to cards of this type you own outside the battlefield. */
+    val ownedCardType: com.wingedsheep.sdk.core.CardType? = null
 ) : StaticAbility {
     override val description: String = "is a $subtype in addition to its other types"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {

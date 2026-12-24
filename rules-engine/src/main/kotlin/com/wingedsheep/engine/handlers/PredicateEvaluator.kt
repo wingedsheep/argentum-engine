@@ -929,9 +929,23 @@ class PredicateEvaluator(
         }
         // A graveyard card under "Cards in graveyards lose all abilities" (Yixlid Jailer) has none.
         fun lostInGraveyard() = projectedValues == null && projected.hasLostAbilitiesInGraveyard(entityId)
-        fun keywords(): Set<String> = projectedValues?.keywords
-            ?: ((if (lostInGraveyard()) emptyList() else card.baseKeywords.map { it.name } + card.baseFlags.map { it.name }) +
-                projected.offBattlefieldGrantedKeywords(state, entityId)).toSet()
+        fun hasKeyword(keyword: Keyword): Boolean {
+            if (projectedValues != null) return projectedValues.keywords.containsKeyword(keyword)
+            if (lostInGraveyard()) return false
+            val printed = (card.baseKeywords.map { it.name } + card.baseFlags.map { it.name }).toSet()
+            if (printed.containsKeyword(keyword)) return true
+            val spell = container.get<SpellOnStackComponent>() ?: return false
+            if (keyword in spell.castKeywordGrants) return true
+            val granted = container.get<com.wingedsheep.engine.state.components.stack.SpellGrantedKeywordsComponent>()
+            if (granted?.keywords?.containsKeyword(keyword) == true) return true
+            val registry = cardRegistry ?: return false
+            val definition = registry.getCard(card.cardDefinitionId) ?: return false
+            // A still-pending "next spell" grant belongs to a future cast, not a spell already
+            // on the stack. Current static grants continue to apply.
+            return com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(registry).findGrant(
+                state, spell.casterId, definition, keyword, entityId, includePending = false
+            ) != null
+        }
 
         return when (predicate) {
             // Type predicates - use projected types
@@ -1005,8 +1019,8 @@ class PredicateEvaluator(
             // both door names and is excluded if either matches. Fails open with no controller.
             is CardPredicate.NameNotSharedWithControlledRoom -> matchesNameNotSharedWithControlledRoom(state, projected, card, context)
             // Keyword predicates - use projected keywords
-            is CardPredicate.HasKeyword -> keywords().containsKeyword(predicate.keyword)
-            is CardPredicate.NotKeyword -> !keywords().containsKeyword(predicate.keyword)
+            is CardPredicate.HasKeyword -> hasKeyword(predicate.keyword)
+            is CardPredicate.NotKeyword -> !hasKeyword(predicate.keyword)
 
             // Mana value predicates - face-down has CMC 0 (Rule 708.2)
             is CardPredicate.ManaValueEquals -> {
@@ -2204,6 +2218,12 @@ class PredicateEvaluator(
             // the asking ability's controller — `getOpponents` only ever yields players, so an
             // attacker pointed at a planeswalker or battle never matches. No last-known fallback:
             // the frozen snapshot records only *that* the permanent was attacking, not whom.
+            StatePredicate.IsAttackingAnOpponentOrTheirPlaneswalkers -> {
+                val defender = container.get<AttackingComponent>()?.defenderId
+                val opponents = context?.controllerId?.let { state.getOpponents(it) }.orEmpty()
+                defender != null && (defender in opponents ||
+                    (projected.isPlaneswalker(defender) && projected.getController(defender) in opponents))
+            }
             StatePredicate.IsAttackingAnOpponent -> {
                 val you = context?.controllerId
                 val defenderId = container.get<AttackingComponent>()?.defenderId
@@ -2503,6 +2523,9 @@ class PredicateEvaluator(
             // Farmer — PIP). Flagged by ZoneTransitionService.trackMill after the mill's move.
             StatePredicate.PutIntoGraveyardFromLibraryThisTurn ->
                 container.get<PutIntoGraveyardThisTurnComponent>()?.fromLibrary == true
+            StatePredicate.TurnedFaceUpThisTurn -> container.has<com.wingedsheep.engine.state.components.identity.TurnedFaceUpThisTurnComponent>()
+            StatePredicate.SurveilledThisTurn ->
+                container.get<PutIntoGraveyardThisTurnComponent>()?.surveilledBy == (context?.controllerId ?: return false)
             StatePredicate.MilledThisTurn -> {
                 container.get<PutIntoGraveyardThisTurnComponent>()?.milled == true
             }
@@ -2560,6 +2583,7 @@ class PredicateEvaluator(
             // card definition tag (cards in hand/library/graveyard). Manifested, cloaked and
             // disguised permanents carry turn-up data too, so the runtime check asks whether one
             // of the procedures actually came from morph.
+            StatePredicate.HasDoctorsCompanion -> container.get<com.wingedsheep.engine.state.components.identity.CardComponent>()?.hasDoctorsCompanion == true
             StatePredicate.HasMorphAbility ->
                 container.has<HasMorphAbilityComponent>() ||
                 container.get<MorphDataComponent>()?.hasMorphProcedure == true

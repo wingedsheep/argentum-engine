@@ -1008,28 +1008,6 @@ class TriggerProcessor(
     }
 
     /**
-     * What caused [trigger] to trigger, stamped as `triggerCause` on the emitted
-     * `AbilityTriggeredEvent` for the CR 603.3b meta-triggers that key on it:
-     *  - [AbilityTriggerCause.ATTACK] — a creature's own "whenever this creature attacks" ability, a
-     *    SELF-bound per-attacker [com.wingedsheep.sdk.scripting.EventPattern.AttackEvent]
-     *    (Firebender Ascension). Other in-combat triggers (deals damage, dies, …) carry no cause, and
-     *    an anthem-style ANY-bound "whenever a creature you control attacks" ability lives on a
-     *    different permanent than "that [attacking] creature", so it is excluded too.
-     *  - [AbilityTriggerCause.PERMANENT_ENTERING] — a trigger an entry caused ([PendingTrigger.isEntryCaused],
-     *    the same classification Torpor Orb's suppression uses — Strict Proctor). Wherever its source is: the
-     *    current Oracle text counts a graveyard card's landfall ability too.
-     *  - [AbilityTriggerCause.FINAL_SAGA_CHAPTER] — a Saga's final chapter ability (CR 714.2e,
-     *    Historian's Boon), read off the [SagaChapterInfo] chapter detection stamped on it.
-     */
-    private fun triggerCauseOf(trigger: PendingTrigger): AbilityTriggerCause? = when {
-        trigger.sagaChapterInfo?.isFinalChapter == true -> AbilityTriggerCause.FINAL_SAGA_CHAPTER
-        trigger.ability.trigger is com.wingedsheep.sdk.scripting.EventPattern.AttackEvent &&
-            trigger.ability.binding == com.wingedsheep.sdk.scripting.TriggerBinding.SELF -> AbilityTriggerCause.ATTACK
-        trigger.isEntryCaused() -> AbilityTriggerCause.PERMANENT_ENTERING
-        else -> null
-    }
-
-    /**
      * Create a ChosenTarget from an EntityId based on what the entity is in the game state.
      *
      * @param state The current game state
@@ -1552,4 +1530,29 @@ class TriggerProcessor(
             else -> false
         }
     }
+}
+
+/**
+ * What caused [trigger] to trigger, stamped as `triggerCause` on the emitted
+ * `AbilityTriggeredEvent` for the CR 603.3b meta-triggers that key on it:
+ *  - [AbilityTriggerCause.ATTACK] — a creature's own "whenever this creature attacks" ability, a
+ *    SELF-bound per-attacker [com.wingedsheep.sdk.scripting.EventPattern.AttackEvent]
+ *    (Firebender Ascension). Other in-combat triggers (deals damage, dies, …) carry no cause, and
+ *    an anthem-style ANY-bound "whenever a creature you control attacks" ability lives on a
+ *    different permanent than "that [attacking] creature", so it is excluded too.
+ *  - [AbilityTriggerCause.PERMANENT_ENTERING] — a trigger an entry caused ([PendingTrigger.isEntryCaused],
+ *    the same classification Torpor Orb's suppression uses — Strict Proctor). Wherever its source is: the
+ *    current Oracle text counts a graveyard card's landfall ability too.
+ *  - [AbilityTriggerCause.FINAL_SAGA_CHAPTER] — a Saga's final chapter ability (CR 714.2e,
+ *    Historian's Boon), read off the [SagaChapterInfo] chapter detection stamped on it.
+ */
+internal fun triggerCauseOf(trigger: PendingTrigger): AbilityTriggerCause? = when {
+    trigger.sagaChapterInfo?.isFinalChapter == true -> AbilityTriggerCause.FINAL_SAGA_CHAPTER
+    trigger.ability.trigger is com.wingedsheep.sdk.scripting.EventPattern.AttackEvent &&
+        trigger.ability.binding == com.wingedsheep.sdk.scripting.TriggerBinding.SELF -> AbilityTriggerCause.ATTACK
+    trigger.ability.trigger is com.wingedsheep.sdk.scripting.EventPattern.CreatureTurnedFaceUpEvent ||
+        trigger.ability.trigger == com.wingedsheep.sdk.scripting.EventPattern.TurnFaceUpEvent ->
+        AbilityTriggerCause.TURNED_FACE_UP
+    trigger.isEntryCaused() -> AbilityTriggerCause.PERMANENT_ENTERING
+    else -> null
 }

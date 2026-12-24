@@ -88,7 +88,7 @@ object EntersWithReplacements {
         val context = EffectContext(sourceId = entityId, controllerId = controllerId)
         val events = mutableListOf<GameEvent>()
         return when (modeId) {
-            com.wingedsheep.sdk.dsl.RIOT_MODE_COUNTER -> {
+            com.wingedsheep.sdk.dsl.RIOT_MODE_COUNTER, com.wingedsheep.sdk.dsl.UNLEASH_MODE_COUNTER -> {
                 val counterType = com.wingedsheep.sdk.core.CounterType.PLUS_ONE_PLUS_ONE
                 val count = ReplacementEffectUtils.applyCounterPlacementModifiers(
                     state, entityId, counterType, 1, placerId = controllerId,
@@ -97,6 +97,7 @@ object EntersWithReplacements {
                 // "If a creature entering the battlefield has riot but can't have a +1/+1 counter put
                 // onto it, it gains haste" (Rhythm of the Wild ruling, 2019-01-25).
                 if (count <= 0) {
+                    if (modeId == com.wingedsheep.sdk.dsl.UNLEASH_MODE_COUNTER) return state to events
                     return applyGrantedRiotBranch(
                         state, entityId, controllerId, com.wingedsheep.sdk.dsl.RIOT_MODE_HASTE, entityName, predicateEvaluator
                     )
@@ -960,9 +961,15 @@ object EntersWithReplacements {
         counter: CounterType?,
         addedSubtype: String?,
         grantedAbility: com.wingedsheep.sdk.scripting.TriggeredAbility? = null,
-        predicateEvaluator: PredicateEvaluator
+        predicateEvaluator: PredicateEvaluator,
+        exileOnLeave: Boolean = false
     ): Pair<GameState, List<GameEvent>> {
         var newState = state
+        if (exileOnLeave) {
+            newState = newState.updateEntity(entityId) {
+                it.with(com.wingedsheep.engine.state.components.battlefield.ExileOnLeaveBattlefieldComponent)
+            }
+        }
         val events = mutableListOf<GameEvent>()
         if (counter != null) {
             // An entry counter like any other — the placement replacements see it (CR 122.6).

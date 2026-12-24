@@ -30,7 +30,7 @@ val NemesisPhoenix = card("Nemesis Phoenix") {
         cost = Costs.Mana("{2}{R}")
         effect = Effects.Move(EffectTarget.Self, Zone.BATTLEFIELD, ZonePlacement.TappedAndAttacking)
         activateFromZone = Zone.GRAVEYARD
-        restrictions = listOf(ActivationRestriction.OnlyIfCondition(Conditions.And(Conditions.IsInStep(Step.DECLARE_ATTACKERS, yoursOnly = false), Conditions.CompareAmounts(DynamicAmounts.opponentsAttackedThisCombat(), ComparisonOperator.GTE, DynamicAmounts.fixed(2)))))
+        restrictions = listOf(ActivationRestriction.OnlyIfCondition(Conditions.All(Conditions.IsInStep(Step.DECLARE_ATTACKERS, yoursOnly = false), Conditions.CompareAmounts(DynamicAmounts.opponentsAttackedThisCombat(), ComparisonOperator.GTE, DynamicAmounts.fixed(2)))))
     }
 
     metadata {

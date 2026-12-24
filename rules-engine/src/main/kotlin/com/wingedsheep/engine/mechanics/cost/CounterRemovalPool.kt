@@ -55,5 +55,8 @@ internal object CounterRemovalPool {
         sourceId: EntityId?,
         predicateEvaluator: PredicateEvaluator,
     ): Int = members(state, payerId, atom, sourceId, predicateEvaluator)
-        .sumOf { countersOn(state, it, atom.counterType) }
+        .sumOf { id ->
+            if (atom.allowedTypes.isEmpty()) countersOn(state, id, atom.counterType)
+            else atom.allowedTypes.sumOf { countersOn(state, id, it) }
+        }
 }

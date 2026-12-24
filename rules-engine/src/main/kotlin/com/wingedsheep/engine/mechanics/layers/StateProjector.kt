@@ -717,6 +717,15 @@ class StateProjector {
     ): List<CrossZoneSubtypeGrant> {
         return sortedEffects.mapNotNull { effect ->
             val (spells, ownedCards, subtypes) = when (val mod = effect.modification) {
+                is Modification.AddSubtype -> {
+                    val type = mod.ownedCardType ?: return@mapNotNull null
+                    val owner = projectedValues[effect.sourceId]?.controllerId ?: return@mapNotNull null
+                    return@mapNotNull CrossZoneSubtypeGrant(
+                        controllerId = owner, subtypes = setOf(mod.subtype),
+                        includeControlledSpells = false, includeOwnedCardsOutsideBattlefield = true,
+                        cardType = type
+                    )
+                }
                 is Modification.AddChosenSubtype -> {
                     if (!mod.includeControlledSpells && !mod.includeOwnedCardsOutsideBattlefield) return@mapNotNull null
                     val chosenType = state.getEntity(effect.sourceId)?.chosenCreatureType() ?: return@mapNotNull null

@@ -734,9 +734,12 @@ object Costs {
         count: Int = 1,
         counterType: CounterType? = null,
         filter: GameObjectFilter = GameObjectFilter.Permanent,
-        exileFilter: GameObjectFilter? = null
+        exileFilter: GameObjectFilter? = null,
+        allowedTypes: Set<CounterType> = emptySet(),
     ): AbilityCost = AbilityCost.Atom(
-        CostAtom.RemoveCounters(counterType, DynamicAmount.Fixed(count), filter, exileFilter = exileFilter)
+        CostAtom.RemoveCounters(
+            counterType, DynamicAmount.Fixed(count), filter, exileFilter = exileFilter, allowedTypes = allowedTypes
+        )
     )
 
     /**

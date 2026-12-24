@@ -29,6 +29,7 @@ val ThopterShop = card("Thopter Shop") {
             creatureTypes = setOf("Thopter"),
             keywords = setOf(Keyword.FLYING),
             artifactToken = true,
+            imageUri = "https://cards.scryfall.io/normal/front/4/5/4501d15d-d306-4372-9516-bd63cf788f45.jpg?1783919902"
         )
     }
 

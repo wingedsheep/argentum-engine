@@ -35,7 +35,7 @@ val WandOfWonder = card("Wand of Wonder") {
                 hits
             }
             ifThen(Conditions.CompareAmounts(die.amount, ComparisonOperator.LTE, DynamicAmounts.fixed(9))) { castSpellsForFree(exiled, maxCasts = 1) }
-            ifThen(Conditions.And(Conditions.CompareAmounts(die.amount, ComparisonOperator.GTE, DynamicAmounts.fixed(10)), Conditions.CompareAmounts(die.amount, ComparisonOperator.LTE, DynamicAmounts.fixed(19)))) { castSpellsForFree(exiled, maxCasts = 2) }
+            ifThen(Conditions.All(Conditions.CompareAmounts(die.amount, ComparisonOperator.GTE, DynamicAmounts.fixed(10)), Conditions.CompareAmounts(die.amount, ComparisonOperator.LTE, DynamicAmounts.fixed(19)))) { castSpellsForFree(exiled, maxCasts = 2) }
             ifThen(Conditions.CompareAmounts(die.amount, ComparisonOperator.GTE, DynamicAmounts.fixed(20))) { castSpellsForFree(exiled, maxCasts = 3) }
         }
     }

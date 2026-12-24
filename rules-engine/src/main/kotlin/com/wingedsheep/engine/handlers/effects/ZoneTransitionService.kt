@@ -1508,8 +1508,20 @@ class ZoneTransitionService(
         // convoked counts: the entry stamp must match the one recorded at the tap, so a
         // convoker that was blinked and then leaves again doesn't overwrite its first exit.
         for (stackItemId in newState.stack) {
-            val spell = newState.getEntity(stackItemId)
-                ?.get<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>() ?: continue
+            val item = newState.getEntity(stackItemId) ?: continue
+            // An attack trigger refers to the creatures that caused it. Preserve this visit's
+            // power if one leaves, even if the same card comes back before resolution.
+            val ability = item.get<com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent>()
+            val trigger = ability?.triggerContext
+            if (ability != null && trigger != null && trigger.capturedAttackerDefenders?.containsKey(entityId) == true &&
+                entityId !in trigger.departedAttackerPower
+            ) {
+                val powers = trigger.departedAttackerPower + (entityId to (lastKnownSnapshot.power ?: 0))
+                newState = newState.updateEntity(stackItemId) { c ->
+                    c.with(ability.copy(triggerContext = trigger.copy(departedAttackerPower = powers)))
+                }
+            }
+            val spell = item.get<com.wingedsheep.engine.state.components.stack.SpellOnStackComponent>() ?: continue
             if (spell.convokedCreatures[entityId] != (lastKnownSnapshot.battlefieldEntryTimestamp ?: 0L)) continue
             if (entityId in spell.convokedLastKnown) continue
             newState = newState.updateEntity(stackItemId) { c ->

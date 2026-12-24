@@ -710,8 +710,16 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
         @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val reductionPerCounter: Int = 0,
+        /** Restrict a distributed payment to a choice of kinds. Empty keeps the single/any-kind rule. */
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val allowedTypes: Set<CounterType> = emptySet(),
     ) : CostAtom {
+        fun accepts(type: CounterType): Boolean =
+            if (allowedTypes.isNotEmpty()) type in allowedTypes else counterType == null || counterType == type
+
         init {
+            require(allowedTypes.isEmpty() || (!self && counterType == null))
             require(reductionPerCounter >= 0 && (reductionPerCounter == 0 || count == DynamicAmount.XValue && !self))
             require(!self || exileFilter == null) {
                 "A cost paid only from its own source (self = true) has no exile pool"
@@ -724,7 +732,11 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
         }
         override val description: String get() = buildString {
             append("remove ")
-            val counterTypeString = if (counterType != null) "${counterType.printed} counter" else "counter"
+            val counterTypeString = when {
+                allowedTypes.isNotEmpty() -> allowedTypes.joinToString(" or ") { it.printed } + " counter"
+                counterType != null -> "${counterType.printed} counter"
+                else -> "counter"
+            }
             val isSingle = count is DynamicAmount.Fixed && count.amount == 1
             when (count) {
                 is DynamicAmount.XValue -> append("X ${counterTypeString}s")
@@ -1207,6 +1219,13 @@ sealed interface CardMeasure {
      * The card's mana value (CR 202.3) — the measure collect evidence N uses
      * ("with total mana value N or greater", CR 701.59a).
      */
+    @SerialName("MeasurePower")
+    @Serializable
+    data object Power : CardMeasure {
+        override fun thresholdPhrase(minTotal: Int): String = "total power $minTotal or greater"
+        override val unitLabel: String get() = "power"
+    }
+
     @SerialName("MeasureManaValue")
     @Serializable
     data object ManaValue : CardMeasure {

@@ -422,7 +422,7 @@ internal class PermanentSpellResolver(
         val grantedRiotCount = com.wingedsheep.engine.mechanics.RiotSynthesis
             .grantedRiotInstanceCount(state, spellId, cardRegistry, predicateEvaluator)
         val syntheticRiotChoice = if (grantedRiotCount > 0) {
-            com.wingedsheep.engine.mechanics.RiotSynthesis.RIOT_CHOICE
+            com.wingedsheep.engine.mechanics.RiotSynthesis.grantedChoice(state, spellId, cardRegistry, predicateEvaluator, grantedRiotCount)
         } else null
         // Granted read ahead ("Sagas you control have read ahead") likewise synthesizes the Saga's
         // NUMBER choice; it is answered like a printed one.

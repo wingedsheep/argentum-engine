@@ -80,6 +80,7 @@ enum class TriggerCategory {
     DISCARD,
     MILLED,
     RING_TEMPTED,
+    VOTING_FINISHED,
     VENTURED,
     DUNGEON_COMPLETED,
     DESIGNATION_TAKEN,
@@ -343,6 +344,7 @@ class TriggerIndex(
                 // triggered abilities, where it observes the CardsMilledEvent.
                 is SdkGameEvent.MillEvent -> MILLED_LIST
                 is SdkGameEvent.RingTemptedEvent -> RING_TEMPTED_LIST
+                SdkGameEvent.VotingFinished -> VOTING_FINISHED_LIST
                 is SdkGameEvent.VenturedIntoDungeonEvent -> VENTURED_LIST
                 is SdkGameEvent.DungeonCompletedEvent -> DUNGEON_COMPLETED_LIST
                 is SdkGameEvent.DesignationTakenEvent -> DESIGNATION_TAKEN_LIST
@@ -464,6 +466,7 @@ class TriggerIndex(
             is CardsDiscardedEvent -> DISCARD_LIST
             is com.wingedsheep.engine.core.CardsMilledEvent -> MILLED_LIST
             is com.wingedsheep.engine.core.RingTemptedEvent -> RING_TEMPTED_LIST
+            is com.wingedsheep.engine.core.VotingFinishedEvent -> VOTING_FINISHED_LIST
             is com.wingedsheep.engine.core.VenturedIntoDungeonEvent -> VENTURED_LIST
             is com.wingedsheep.engine.core.DungeonCompletedEvent -> DUNGEON_COMPLETED_LIST
             is com.wingedsheep.engine.core.InitiativeTakenEvent -> DESIGNATION_TAKEN_LIST
@@ -637,6 +640,7 @@ class TriggerIndex(
         private val DISCARD_LIST = listOf(TriggerCategory.DISCARD)
         private val MILLED_LIST = listOf(TriggerCategory.MILLED)
         private val RING_TEMPTED_LIST = listOf(TriggerCategory.RING_TEMPTED)
+        private val VOTING_FINISHED_LIST = listOf(TriggerCategory.VOTING_FINISHED)
         private val VENTURED_LIST = listOf(TriggerCategory.VENTURED)
         private val DUNGEON_COMPLETED_LIST = listOf(TriggerCategory.DUNGEON_COMPLETED)
         private val DESIGNATION_TAKEN_LIST = listOf(TriggerCategory.DESIGNATION_TAKEN)

@@ -143,7 +143,8 @@ class StackResolver(
         alternativeCost: com.wingedsheep.engine.core.AlternativeCostType? = null,
         // Payment can tap or remove the source that made the origin visible. This immutable
         // input is consulted only while capturing the event; the event retains no GameState.
-        castOriginState: GameState = state
+        castOriginState: GameState = state,
+        freeCast: Boolean = false,
     ): ExecutionResult =
         spellCaster.castSpell(
             state = state,
@@ -207,6 +208,7 @@ class StackResolver(
             spentManaProvenance = spentManaProvenance,
             castTimeValues = castTimeValues,
             alternativeCost = alternativeCost,
+            freeCast = freeCast,
             castOriginState = castOriginState
         )
 

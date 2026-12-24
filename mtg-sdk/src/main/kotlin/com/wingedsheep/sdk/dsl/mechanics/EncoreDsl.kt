@@ -33,12 +33,18 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  *    have it — and `MarkMustAttackThisTurn(it, that opponent)`, the player-directed attack
  *    requirement, bound only while the token could attack that player (CR 508.1d).
  */
-fun encoreAbility(cost: ManaCost? = null): ActivatedAbility {
-    val label = cost?.toString() ?: "its mana cost"
+fun encoreAbility(cost: ManaCost? = null, useManaValue: Boolean = false): ActivatedAbility {
+    require(!useManaValue || cost == null)
+    val label = cost?.toString() ?: if (useManaValue) "its mana value" else "its mana cost"
+    val payment = when {
+        useManaValue -> AbilityCost.OwnManaValue
+        cost != null -> AbilityCost.Atom(CostAtom.Mana(cost))
+        else -> AbilityCost.OwnManaCost
+    }
     return ActivatedAbility(
         id = AbilityId("encore_$label"),
         cost = AbilityCost.Composite(
-            listOf(cost?.let { AbilityCost.Atom(CostAtom.Mana(it)) } ?: AbilityCost.OwnManaCost, AbilityCost.ExileSelf)
+            listOf(payment, AbilityCost.ExileSelf)
         ),
         effect = Effects.ForEachPlayer(
             Player.EachOpponent,

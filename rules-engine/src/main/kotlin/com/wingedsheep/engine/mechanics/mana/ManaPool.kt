@@ -107,6 +107,8 @@ data class SpellPaymentContext(
      * from it, because `copy(isFromGraveyard = …)` would not carry a derived default along.
      */
     val isFromAnyGraveyard: Boolean = false,
+    /** Whether the spell card is owned by someone other than the caster. */
+    val notOwnedByCaster: Boolean = false,
     /**
      * True when the spell is being cast for its disturb alternative cost (CR 702.146a). Read by
      * [ManaRestriction.DisturbCostOnly].
@@ -331,6 +333,7 @@ fun ManaRestriction.isSatisfiedBy(context: SpellPaymentContext): Boolean = when 
     is ManaRestriction.AnyOf -> restrictions.any { it.isSatisfiedBy(context) }
     is ManaRestriction.AllOf -> restrictions.all { it.isSatisfiedBy(context) }
     is ManaRestriction.SpellsOnly -> context.isSpellCast
+    is ManaRestriction.SpellsNotOwnedByCaster -> context.isSpellCast && context.notOwnedByCaster
     is ManaRestriction.SubtypeSpellsOnly ->
         !context.isAbilityActivation &&
             subtypes.any { sub -> context.subtypes.any { it.equals(sub, ignoreCase = true) } }

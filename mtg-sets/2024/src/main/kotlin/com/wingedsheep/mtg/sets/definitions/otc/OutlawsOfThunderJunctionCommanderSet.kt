@@ -11,7 +11,6 @@ object OutlawsOfThunderJunctionCommanderSet : MtgSet {
     override val displayName = "Outlaws of Thunder Junction Commander"
     override val releaseDate = "2024-04-19"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

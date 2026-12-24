@@ -74,6 +74,13 @@ class CreateTokenExecutor(
         effect: CreateTokenEffect,
         context: EffectContext
     ): EffectResult {
+        if (effect.dynamicInitialCounters.isNotEmpty()) {
+            val counters = effect.initialCounters.toMutableMap()
+            for ((kind, amount) in effect.dynamicInitialCounters) {
+                counters[kind] = (counters[kind] ?: 0) + amountEvaluator.evaluate(state, amount, context)
+            }
+            return execute(state, effect.copy(initialCounters = counters, dynamicInitialCounters = emptyMap()), context)
+        }
         val baseCount = amountEvaluator.evaluate(state, effect.count, context)
         if (baseCount <= 0) return EffectResult.success(state)
 

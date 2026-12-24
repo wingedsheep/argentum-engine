@@ -15,6 +15,21 @@ import com.wingedsheep.sdk.scripting.targets.TargetRequirement
  * already chosen targets individually.
  */
 object OwnerTargetDistribution {
+    /** A condition on the player groups is checked when deciding the announcement pools, not
+     * when rechecking the individual objects chosen from those groups (CR 601.2c, 608.2b). */
+    fun eligibleOwners(
+        state: GameState,
+        condition: com.wingedsheep.sdk.scripting.conditions.Condition,
+        casterId: EntityId,
+        sourceId: EntityId?,
+        predicates: com.wingedsheep.engine.handlers.PredicateEvaluator,
+    ): Set<EntityId> = state.getOpponents(casterId).filterTo(mutableSetOf(casterId)) { opponent ->
+        predicates.conditions.evaluate(
+            state, condition,
+            com.wingedsheep.engine.handlers.EffectContext(sourceId = sourceId, controllerId = opponent)
+        )
+    }
+
     fun groups(state: GameState, requirement: TargetRequirement, candidates: List<EntityId>): List<List<EntityId>> =
         candidates.mapNotNull { id -> playerOf(state, requirement, id)?.let { it to id } }
             .groupBy({ it.first }, { it.second }).values.toList()

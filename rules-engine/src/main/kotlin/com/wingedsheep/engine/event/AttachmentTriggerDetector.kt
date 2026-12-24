@@ -69,7 +69,7 @@ class AttachmentTriggerDetector(
                                 sourceId = entry.entityId,
                                 sourceName = entry.cardComponent.name,
                                 controllerId = entry.controllerId,
-                                triggerContext = buildTriggerContext(event, entityId)
+                                triggerContext = buildTriggerContext(state, event, entityId)
                             )
                         )
                     }
@@ -337,11 +337,14 @@ class AttachmentTriggerDetector(
      * Build trigger context from the engine event, using the attached entity as the triggering entity.
      */
     private fun buildTriggerContext(
+        state: GameState,
         event: EngineGameEvent,
         attachedEntityId: com.wingedsheep.sdk.model.EntityId
     ): TriggerContext {
         return when (event) {
-            is DamageDealtEvent -> TriggerContext.fromEvent(event)
+            is DamageDealtEvent -> TriggerContext.fromEvent(event).let { context ->
+                if (event.targetId in state.turnOrder) context.copy(triggeringPlayerId = event.targetId) else context
+            }
             // The attached creature's last-known information (types, P/T, counters) — "whenever
             // equipped creature dies" effects compare against it as it last existed (CR 608.2h).
             is ZoneChangeEvent -> TriggerContext.fromEvent(event)

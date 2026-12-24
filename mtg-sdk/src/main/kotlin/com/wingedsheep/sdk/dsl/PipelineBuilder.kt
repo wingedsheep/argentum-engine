@@ -1858,6 +1858,27 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     /** Public object vote, returning every object with the most votes. */
     fun vote(from: CollectionSlot): CollectionSlot = runStoringCollection { Effects.Vote(from, it) }
 
+    /** Every ballot, including repeated votes for the same object. */
+    fun secretVote(from: CollectionSlot, excludeVoter: Boolean = false): CollectionSlot =
+        runStoringCollection { Effects.SecretVote(from, it, excludeVoter) }
+
+    /** Secret choices do not trigger voting abilities or allow additional votes. */
+    fun opponentsSecretlyChoose(vararg choices: String): List<CollectionSlot> {
+        val slots = choices.map { CollectionSlot(slotKey("choosers", nextIndex(), null)) }
+        steps += com.wingedsheep.sdk.scripting.effects.VoteEffect(
+            choices.toList(), secret = true, choiceOnly = true, participants = Player.EachOpponent,
+            storeVoters = slots.zip(choices.toList()).associate { (slot, choice) -> slot.key to choice }
+        )
+        return slots
+    }
+
+    /** One collection per choice containing everyone who voted for it, once per vote. */
+    fun secretVote(vararg choices: String): List<CollectionSlot> {
+        val slots = choices.map { CollectionSlot(slotKey("voters", nextIndex(), null)) }
+        steps += Effects.SecretVote(choices.toList(), slots.zip(choices).associate { (slot, choice) -> slot.key to choice })
+        return slots
+    }
+
     /**
      * Roll two dice as one event and let the controller choose which result to use first.
      * Both branches see the same pair of kept results, even with additional dice.

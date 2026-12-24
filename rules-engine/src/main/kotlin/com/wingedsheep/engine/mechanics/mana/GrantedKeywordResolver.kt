@@ -65,7 +65,7 @@ class GrantedKeywordResolver(
         val source = findGrant(state, playerId, cardDef, Keyword.REPLICATE, spellId) ?: return null
         val grant = state.getEntity(source)?.faceUpCardDefinition(cardRegistry)?.script?.staticAbilities
             ?.filterIsInstance<GrantKeywordToOwnSpells>()?.firstOrNull { it.keyword == Keyword.REPLICATE }
-        return grant?.keywordParameter?.let { "{$it}" } ?: cardDef.manaCost.toString()
+        return grant?.keywordCost?.toString() ?: grant?.keywordParameter?.let { "{$it}" } ?: cardDef.manaCost.toString()
     }
 
     /**
@@ -104,10 +104,11 @@ class GrantedKeywordResolver(
         playerId: EntityId,
         cardDef: CardDefinition,
         keyword: Keyword?,
-        spellId: EntityId? = null
+        spellId: EntityId? = null,
+        includePending: Boolean = true,
     ): EntityId? {
         val colors = state.projectedState.spellColors(playerId, cardDef.colors, spellId)
-        findNextSpellRider(state, playerId, cardDef, keyword, colors)?.let { return it }
+        if (includePending) findNextSpellRider(state, playerId, cardDef, keyword, colors)?.let { return it }
         val spellZone by lazy(LazyThreadSafetyMode.NONE) { castZone(state, spellId) }
         for (grant in state.projectedState.liveStaticGrants) {
             val ability = grant.ability as? GrantKeywordToOwnSpells ?: continue
@@ -208,7 +209,7 @@ class GrantedKeywordResolver(
     private fun firstFromZoneApplies(
         grant: GrantKeywordToOwnSpells, state: GameState, playerId: EntityId, spellId: EntityId?
     ): Boolean {
-        if (!grant.firstFromZoneEachTurn && grant.firstOfTypesEachTurn.isEmpty()) return true
+        if (!grant.firstFromZoneEachTurn && !grant.firstHistoricEachTurn && grant.firstOfTypesEachTurn.isEmpty()) return true
         // Cast-trigger detection runs after the new record is appended. At proposal time
         // every recorded spell precedes this one, including earlier casts of the same card.
         val casts = state.spellsCastThisTurnByPlayer[playerId].orEmpty()
@@ -216,6 +217,7 @@ class GrantedKeywordResolver(
         val prior = if (onStack && casts.lastOrNull()?.sourceEntityId == spellId) casts.dropLast(1) else casts
         return prior.none { cast ->
             (!grant.firstFromZoneEachTurn || cast.castFromZone == grant.fromZone) &&
+                (!grant.firstHistoricEachTurn || cast.typeLine.isHistoric) &&
                 (grant.firstOfTypesEachTurn.isEmpty() || cast.typeLine.cardTypes.any { it in grant.firstOfTypesEachTurn })
         }
     }

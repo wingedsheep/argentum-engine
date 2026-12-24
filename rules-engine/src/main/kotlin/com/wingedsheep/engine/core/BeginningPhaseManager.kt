@@ -549,6 +549,7 @@ class BeginningPhaseManager(
         StatePredicate.PutIntoGraveyardThisTurn -> false
         StatePredicate.PutIntoGraveyardFromLibraryThisTurn -> false
         StatePredicate.MilledThisTurn -> false
+        StatePredicate.SurveilledThisTurn -> false
         StatePredicate.DiscardedThisTurn -> false
         StatePredicate.PutIntoGraveyardThisCombat -> false
         // Hand-only predicate; untap candidates are battlefield permanents.
@@ -645,6 +646,7 @@ class BeginningPhaseManager(
         StatePredicate.IsPrepared,
         StatePredicate.IsAttacking,
         StatePredicate.IsAttackingAlone,
+        StatePredicate.IsAttackingAnOpponentOrTheirPlaneswalkers,
         StatePredicate.IsAttackingAnOpponent,
         StatePredicate.IsAttackingABattle,
         StatePredicate.IsAttackingYouOrYourPlaneswalkers,
@@ -673,6 +675,7 @@ class BeginningPhaseManager(
         StatePredicate.AttackedABattleThisTurn,
         StatePredicate.CouldNotHaveAttackedThisTurn,
         StatePredicate.FoughtThisTurn,
+        StatePredicate.TurnedFaceUpThisTurn,
         StatePredicate.AttackedLastTurn,
         StatePredicate.AttackedThisCombat,
         StatePredicate.BlockedThisCombat,
@@ -680,7 +683,7 @@ class BeginningPhaseManager(
         StatePredicate.BlockedThisTurn,
         StatePredicate.IsFaceDown,
         StatePredicate.IsFaceUp,
-        StatePredicate.HasMorphAbility,
+        StatePredicate.HasMorphAbility, StatePredicate.HasDoctorsCompanion,
         StatePredicate.HasDisguiseAbility,
         StatePredicate.IsRingBearer,
         StatePredicate.HasAnyCounter,

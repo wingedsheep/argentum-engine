@@ -20,7 +20,6 @@ object TalesOfMiddleEarthCommanderSet : MtgSet {
     override val displayName = "Tales of Middle-earth Commander"
     override val releaseDate = "2023-06-23"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

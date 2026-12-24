@@ -156,6 +156,7 @@ export const counterManaClass: Record<string, string> = {
   LUCK: 'counter-charge',
   CHORUS: 'counter-charge',
   DREAM: 'counter-charge',
+  DUTY: 'counter-charge',
   QUEST: 'counter-lore',
   GROWTH: 'counter-charge',
   TIME: 'counter-time',

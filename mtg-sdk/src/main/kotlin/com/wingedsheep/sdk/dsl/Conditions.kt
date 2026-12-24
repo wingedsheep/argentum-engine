@@ -2377,6 +2377,11 @@ object Conditions {
         com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayer(Player.Candidate, damageType)
 
     /** Any damage dealt by this object, even in an earlier turn. */
+    fun CombatDamageByCreatureNamedThisGame(name: String, player: Player = Player.You): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayer(
+            player, com.wingedsheep.sdk.scripting.events.DamageType.Combat, thisTurnOnly = false, creatureName = name
+        )
+
     fun candidateWasDealtDamageBySource(): ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.SourceDealtDamageToPlayer(Player.Candidate, thisTurnOnly = false)
 
@@ -2875,6 +2880,9 @@ object Conditions {
     /** If you're the monarch (CR 725). False while the game has no monarch. */
     val YouAreTheMonarch: ConditionInterface =
         PlayerHasDesignation(Player.You, PlayerDesignation.MONARCH)
+
+    val YouWereMonarchAsTurnBegan: ConditionInterface =
+        PlayerHasDesignation(Player.You, PlayerDesignation.MONARCH, atTurnStart = true)
 
     /**
      * If an opponent is the monarch (CR 725) — any opponent, not just the first (Queen Marchesa's

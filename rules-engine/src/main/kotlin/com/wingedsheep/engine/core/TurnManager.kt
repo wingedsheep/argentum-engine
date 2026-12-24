@@ -144,6 +144,8 @@ class TurnManager(
         var newState = state.copy(
             activePlayerId = playerId,
             turnNumber = newTurnNumber,
+            monarchAtTurnStart = state.monarch,
+            initiativeAtTurnStart = state.initiative,
             roundNumber = nextRoundNumber(state, playerId),
             phase = Phase.BEGINNING,
             step = Step.UNTAP,

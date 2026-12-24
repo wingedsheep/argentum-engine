@@ -35,7 +35,7 @@ val DruidOfTheEmeraldGrove = card("Druid of the Emerald Grove") {
             reveal(found)
             val die = rollDiceResult(sides = 20)
             ifThen(Conditions.CompareAmounts(die.amount, ComparisonOperator.LTE, DynamicAmounts.fixed(9))) { toHand(found) }
-            ifThen(Conditions.And(Conditions.CompareAmounts(die.amount, ComparisonOperator.GTE, DynamicAmounts.fixed(10)), Conditions.CompareAmounts(die.amount, ComparisonOperator.LTE, DynamicAmounts.fixed(19)))) {
+            ifThen(Conditions.All(Conditions.CompareAmounts(die.amount, ComparisonOperator.GTE, DynamicAmounts.fixed(10)), Conditions.CompareAmounts(die.amount, ComparisonOperator.LTE, DynamicAmounts.fixed(19)))) {
                         val (one, other) = chooseExactlySplit(1, found)
                         move(one, CardDestination.ToZone(Zone.BATTLEFIELD, placement = ZonePlacement.Tapped))
                     toHand(other)

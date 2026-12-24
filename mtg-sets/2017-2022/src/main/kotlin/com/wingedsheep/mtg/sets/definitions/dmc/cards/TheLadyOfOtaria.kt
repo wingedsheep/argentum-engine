@@ -1,6 +1,7 @@
 package com.wingedsheep.mtg.sets.definitions.dmc.cards
 
 import com.wingedsheep.sdk.core.CardType
+import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
@@ -26,6 +27,7 @@ val TheLadyOfOtaria = card("The Lady of Otaria") {
         "cards from among them into your hand. Put the rest on the bottom of your library in a random order."
 
     selfAlternativeCost = SelfAlternativeCost(
+        manaCost = ManaCost.ZERO,
         additionalCosts = listOf(
             Costs.additional.TapPermanents(3, GameObjectFilter.Permanent.withSubtype("Dwarf"))
         )

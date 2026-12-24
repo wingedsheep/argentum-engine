@@ -1462,7 +1462,10 @@ class ActivatedAbilityEnumerator(
                             val graveyardMaterials = state.getZone(ZoneKey(playerId, Zone.GRAVEYARD))
                                 .filter { context.predicateEvaluator.matches(state, state.projectedState, it, subCost.filter, com.wingedsheep.engine.handlers.PredicateContext(controllerId = playerId)) }
                             val allMaterials = battlefieldMaterials + graveyardMaterials
-                            if (allMaterials.size < subCost.minCount) {
+                            if (allMaterials.size < subCost.minCount ||
+                                (subCost.sharedCardType && com.wingedsheep.engine.handlers.costs.CraftSlotMatching
+                                    .sharedTypes(state, allMaterials, subCost.minCount).isEmpty())
+                            ) {
                                 costCanBePaid = false
                                 break
                             }

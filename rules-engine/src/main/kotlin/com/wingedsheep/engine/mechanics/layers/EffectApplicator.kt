@@ -423,6 +423,9 @@ internal class EffectApplicator(
                 is Modification.ChangeController -> {
                     values.controllerId = mod.newControllerId
                 }
+                is Modification.ChangeControllerToHolder -> {
+                    state.designationHolder(mod.designation)?.let { values.controllerId = it }
+                }
                 is Modification.ChangeControllerToSourceController -> {
                     val sourceController = state.getEntity(effect.sourceId)
                         ?.get<ControllerComponent>()?.playerId
@@ -529,6 +532,9 @@ internal class EffectApplicator(
                                     card.get<CardComponent>()?.typeLine?.isCreature == true
                             }
                         }
+                        KeywordCardPool.CRAFT_MATERIALS -> state.getEntity(effect.sourceId)
+                            ?.get<com.wingedsheep.engine.state.components.battlefield.CraftedFromExiledComponent>()
+                            ?.exiledIds.orEmpty().filter { id -> state.turnOrder.any { id in state.getExile(it) } }
                         KeywordCardPool.CARDS_EXILED_WITH_SOURCE ->
                             LinkedExileLookup.exiledCards(state, effect.sourceId)
                         // Soulflayer: the payment record, wherever those cards are now ("was

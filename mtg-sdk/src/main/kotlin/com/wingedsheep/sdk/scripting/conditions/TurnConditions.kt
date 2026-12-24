@@ -1022,8 +1022,13 @@ data class PlayerHasCitysBlessing(val player: Player = Player.You) : Condition {
 data class PlayerHasDesignation(
     val player: Player = Player.You,
     val designation: PlayerDesignation,
+    /** Freeze the holder at the beginning of this turn, before anyone can take the title. */
+    val atTurnStart: Boolean = false,
 ) : Condition {
-    override val description: String = when (designation) {
+    override val description: String = if (atTurnStart) {
+        val title = if (designation == PlayerDesignation.MONARCH) "the monarch" else "the initiative"
+        "if ${player.description} held $title as the turn began"
+    } else when (designation) {
         PlayerDesignation.MONARCH -> when (player) {
             Player.You -> "if you're the monarch"
             Player.AnOpponent, Player.EachOpponent -> "if an opponent is the monarch"

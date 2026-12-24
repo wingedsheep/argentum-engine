@@ -770,6 +770,8 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
 - `Costs.ExileFromGraveyard(count, filter)` — exile N matching cards from your graveyard.
 - `Costs.ExileFromHand(count = 1, filter = Any)` — "Exile a card from your hand": exile N matching cards from your hand (Q, Stacking the Deck's granted exile ability).
 - `Costs.ExileSpellYouControl(count = 1, filter = Any)` — "Exile an instant or sorcery spell you control": `CostAtom.ExileFrom(zone = Zone.STACK)`. The pool is the spells (never abilities) on the stack the activating player controls that match `filter`; each chosen spell is exiled the way "exile target spell" exiles one (off the stack, not countered, so it never resolves; a copy pays too). Activated-ability costs only — the "unless you pay" rail reports it unpayable. Nivmagus Elemental = `Costs.ExileSpellYouControl(filter = GameObjectFilter.InstantOrSorcery)` → `AddCounters(+1/+1, 2, Self)`.
+  `DynamicAmounts.manaValueOf(EffectTarget.ExiledAsCost())` reads the spell's last known
+  mana value, including the chosen X (Synthesis Pod).
 - `Costs.ExileAnotherFromGraveyard(count = 1, filter)` — "exile **another** [filter] card from your
   graveyard": `CostAtom.ExileFrom(..., excludeSelf = true)`, the `Sacrifice.excludeSelf` twin. For an
   ability activated *from* the graveyard, so the activating card can't pay its own cost (Gallia,
@@ -1075,6 +1077,11 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   transformed. Always combined with `Mana(...)` and used with the
   `Effects.ReturnSelfFromExileTransformed` resolution effect (the `card { craft(filter, cost) }`
   helper wires the whole pattern).
+  - Set `sharedCardType = true` on the homogeneous `craft` overload to require a
+    common card type across all selected materials. `Effects.ChooseCardTypeForSource(sharedByCraftMaterials = true)`
+    inside `OnEnterRun` restricts the back face's choice to types shared by at least two exiled
+    materials. Next-spell flash and free-cast permissions preserve the source's chosen subtype
+    or card type for the duration of the permission.
   - **Heterogeneous per-slot craft** — `card { craft(slots = listOf(f1, f2, ...), cost, materialDescription?) }`
     for crafts that name one material of *each* of several kinds ("Craft with a Dinosaur, a Merfolk, a
     Pirate, and a Vampire" — Throne of the Grim Captain). Each slot is filled by exactly **one distinct**
@@ -1144,11 +1151,14 @@ counts a hybrid Phyrexian pip paid with life like any other Phyrexian pip.
   Resolution-only amounts are rejected rather than priced as zero. Energy is `CounterType.ENERGY`;
   the vocabulary also works for other player counters. Mana abilities with this non-mana cost use
   manual activation (the auto-tapper does not spend player counters).
-- `Costs.RemoveCounters(count = 1, counterType = null, filter = Permanent, exileFilter = null)` — remove `count` counters
+- `Costs.RemoveCounters(count = 1, counterType = null, filter = Permanent, exileFilter = null, allowedTypes = emptySet())` — remove `count` counters
   from among permanents matching `filter` you control. When `counterType` is set (e.g. `"+1/+1"`),
   only counters of that type are removed; when `null`, counters of any type may be removed in any
   combination (Tayam, Luminous Enigma). The ability's source is in the filter context, so
   "from among **other** …" is `filter.notSourceItself()` (Tekuthal, Inquiry Dominus).
+  To permit several specific kinds, leave `counterType` null and supply `allowedTypes`. For example,
+  Ion Storm uses `setOf(CounterType.PLUS_ONE_PLUS_ONE, CounterType.CHARGE)`. The available payment
+  choices and payment validation use the same set.
   **`exileFilter`** adds cards you *own in exile* that match it to the pool: "Remove a time counter
   from a permanent you control or suspended card you own" (Rift Elemental) is
   `RemoveCounters(counterType = CounterType.TIME, exileFilter = GameObjectFilter.Any.suspended())`.
@@ -1782,6 +1792,11 @@ Atomic effect factories. For library/zone manipulation, prefer the pipelines in 
   applies to cycling and typecycling. Fluctuator reduces only the generic portion of their mana costs.
 - `KeywordAbility.offering("Rat")` (CR 702.48) offers casting at instant speed for the card's own mana cost less the sacrificed Rat's.
   The shared sacrifice cost calculation subtracts the permanent's mana cost including colored symbols.
+  Pass an explicit filter for a card type, as in
+  `KeywordAbility.offering("Artifact", "{7}{R}{R}", GameObjectFilter.Artifact)` for Blast-Furnace Hellkite.
+- `GrantSupertype("BASIC", GroupFilter(GameObjectFilter.Land.youControl()), ownedZones = setOf(Zone.LIBRARY))`
+  grants the supertype to the battlefield group and to your land cards in the library. Searches for
+  basic lands use the granted supertype. This does not grant a basic land subtype or a mana ability.
 - `GrantKeywordToOwnSpells(Keyword.BLITZ, GameObjectFilter.Creature.manaValueAtLeast(4))` grants blitz
   at the creature spell's own cost. Restrict reductions to blitz with `ModifySpellCost(castUsing = Keyword.BLITZ, …)`.
 - Use `firstOfTypesEachTurn = setOf(CardType.INSTANT, CardType.SORCERY)` on a spell keyword grant
@@ -2029,6 +2044,8 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   "you"-relative scope; the effect outlives the spell that created it; each install doubles once (two ⇒ ×4),
   and the affected player orders it against other damage replacements (CR 616.1). Insult // Injury (Insult):
   `DamageCantBePreventedThisTurn() then DoubleDamageThisTurn(DamageEvent(source = Any.youControl()))`.
+- `Effects.MultiplyDamageThisTurn(multiplier, appliesTo)` multiplies matching damage by a specified
+  factor for the rest of the turn. **Isengard Unleashed** uses 3 with `Recipient.OpponentOrPermanentTheyControl`.
 - `DoubleDamageToPlayer(target, duration = UntilYourNextTurn)` — install a duration-bounded replacement
   (CR 616) that *doubles* all damage — any source, combat or noncombat — dealt to `target` (a player,
   e.g. `EffectTarget.PlayerRef(Player.TriggeringPlayer)`) and to any permanent that player controls. The
@@ -2849,6 +2866,9 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 - `ReturnLinkedExileToZoneExiledFrom()` — return each linked-exiled card to **the zone it was exiled from** (CR 610.3 "this second one-shot effect returns the object to its previous zone"), under its owner's control when that zone is the battlefield (CR 610.3c). For an exile-until clause whose exile half can reach more than one zone: **Cloak and Dagger, Entwined** exiles either a nonland card from an opponent's *hand* or the chosen creature from the *battlefield*, and one leaves-the-battlefield trigger puts each back where it belongs. Built on `CardDestination.ToZoneExiledFrom` (below); prefer the fixed-destination siblings when the card names one zone explicitly. Recorded origins are honoured as-is (battlefield, hand, graveyard, library, command zone, sideboard), with two special cases: a card recorded as exiled from the **stack**, or with no recorded origin at all, falls back to the battlefield, and a card exiled **from exile** (CR 406.7) stays put.
 - `ReturnOneFromLinkedExile()` — return one chosen card.
 - `MayPlayExpiry.UntilControllerStep(Step.UNTAP, includeCurrentTurn = false)` ends a play permission as the controller's next turn begins, before upkeep priority (Three Wishes). The look permission from `lookableInExile` lasts until the cards leave exile.
+- `Effects.GrantMayPlayFromExile(cards, nonLandOnly = true, maxPlays = 1, withoutPayingManaCost = true)`
+  offers one free cast shared across the collection. A paid cast or land play through a separate permission
+  preserves the free cast for the remaining cards. The allowance expires at the grant's own deadline.
 - `Effects.GrantMayPlayFromExile(from, MayPlayExpiry.Permanent, nonLandOnly = true, foretellCostReduction = n)`
   makes a face-down card in exile foretold. Use after `exile(chosen, faceDown = FaceDownMode.HIDDEN)`.
   A later turn permits casting each spell face for its mana cost reduced by `n` generic mana.
@@ -2857,6 +2877,10 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 - A floating `Effects.GrantReplacementEffect` can carry `RedirectZoneChangeWith` through the end
   of the turn. Its rider can use `Effects.CreateDelayedTrigger` to return each redirected
   `EffectTarget.TriggeringEntity` at the next end step (Cosmic Intervention).
+- `Effects.GrantMayPlayFromExile(cards, affinityFor = CardType.ARTIFACT, maxPlays = 1,`
+  `nonLandOnly = true, castSpellTypes = setOf(CardType.ARTIFACT))` allows one artifact spell.
+  The extra instance of affinity counts controlled artifacts when determining the cost
+  (Chiss-Goria, Forge Tyrant).
 - `GrantMayPlayFromExile(from, expiry?, withAnyManaType?, condition?, entersTapped?, onPlayRider?, insteadOfGraveyard?, nonLandOnly?, castFaceIndex?, ownerControls?, castColorRestriction?, castColorCount?, castSpellTypes?, recipient?, asThoughFlash?, maxPlays?, spendAsAnyColor?, withAnyManaColor?, fixedAlternativeManaCost?)` — controller may play matching cards from exile (or from a graveyard, or from their own sideboard — "you may play a card you own from outside the game this turn", **Wish**: grant over `gather(FromZone(SIDEBOARD, You))` with `maxPlays = 1`). **A grant names objects, not cards:** when a granted card moves to another zone it becomes a new object (CR 400.7) and drops out of every grant (`GameState.addToZone`), so a card that leaves and comes back — returned to hand and discarded, exiled and returned, or cast and countered — is not playable through the old grant; only the move onto the stack keeps it, so the cast can still read and spend the permission that authorised it. That is what makes "until end of turn, each legendary card in your graveyard gains 'You may play this card from your graveyard'" a plain grant over `gather(FromZone(GRAVEYARD, You, Any.legendary()))` (**Kethis, the Hidden Hand**): the set is fixed as the ability resolves, and a card played and returned to the graveyard no longer has it. `nonLandOnly=true` restricts the permission to *casting* — a land among the granted cards can never be played through it, modeling "you may **cast** that card" wording (**Ragavan, Nimble Pilferer**: "exile the top card of that player's library… you may cast that card") as distinct from "you may **play** those cards" (Light Up the Stage): "cast" never covers a land's play-as-a-special-action (CR 305.1), so the granting effect still exiles the card regardless of type, but the resulting `MayPlayPermission.nonLandOnly` is read by `CastFromZoneEnumerator` (both the exile and graveyard land-play branches) and independently by `PlayLandHandler`'s authoritative `validate`/`execute`, so a client can't bypass the restriction by hand-constructing the action. `castFaceIndex` restricts the permission to the card's **alternative face** at that index (`cardFaces[castFaceIndex]`) instead of its primary characteristics — the face's mana cost, type line, timing, cast restrictions, target requirements, and spell script all apply, and the emitted `CastSpell` carries the same `faceIndex`. Models "you may cast it from your graveyard **as an Adventure**" (**Mosswood Dreadknight**, CR 715.3): index 0 is the Adventure face, so only Dread Whispers becomes castable and the creature half stays locked in the graveyard. Resolving the Adventure then exiles the card and grants the ordinary cast-the-creature-from-exile permission (CR 715.3d), so the two halves chain with no card-specific wiring. Reuses the same enumerator face-swap as a Secrets of Strixhaven prepare-spell copy; `CastSpellHandler` rejects any `faceIndex` (including the unrestricted `null`) that no active permission authorizes. **Without** `castFaceIndex` a grant covers every face the card can be cast as — "you may cast that card" lets an Adventurer card be cast as its Adventure (CR 715.3) and a modal double-faced card as either face (CR 712.11b), a permanent back cast transformed for its own mana cost (`AlternativeCostType.MODAL_BACK_FACE`, as from hand) — each offered as its own cast with that face's timing, cost and targets, and `castColorRestriction` judged per face. Only the Adventure's own exile (CR 715.3d) is creature-only (`MayPlayPermission.primaryFaceOnly`); read through `MayPlayPermission.authorizesFace` / `authorizesModalBack`. A fixed alternative cost applies to whichever face is cast, except a granted foretell cost (**Dream Devourer**: "its mana cost reduced by {2}"), which `PlayWithFixedAlternativeManaCostComponent.faceCosts` prices per face — a foretold Kolvori, God of Kinship is cast as Kolvori for {G}{G} or as The Ringhart Crest for {G}. `asThoughFlash=true` lets the granted cards be cast at **instant speed** — "as though they had flash" (CR 702.8) — even when they are sorceries/creatures; the timing rider rides on the `MayPlayPermission` and is honored by both `CastFromZoneEnumerator` (offered actions) and `CastSpellHandler` (authoritative timing check), and waives no cost. Combine with `condition = IsYourTurn` + `withAnyManaType = true` + `expiry = MayPlayExpiry.Permanent` for "During your turn, you may cast cards exiled with this … as though they had flash. Mana of any type can be spent to cast those spells." (**Azula, Cunning Usurper**, whose ETB exiles the two chosen cards *with* it via `MoveCollection(linkToSource = true)`, then grants over `CardSource.FromLinkedExile`). `fixedAlternativeManaCost` (a `ManaCost`, e.g. `{2}`) makes each granted card castable for that *fixed* cost **instead of** its printed mana cost while exiled — it *replaces* the cost, unlike `GrantPlayWithCostIncrease` which adds on top. Stamps `PlayWithFixedAlternativeManaCostComponent(controllerId, fixedCost, waterbend)`, honored by `CastFromZoneEnumerator` + `CastSpellHandler` and stripped on leaving exile by `StackResolver`. `fixedAlternativeCostIsManaValue = true` computes that fixed cost **per card** as `{its mana value}` generic at grant time (a 6-drop → `{6}`, mutually exclusive with a literal `fixedAlternativeManaCost`), and `waterbend = true` marks it a **waterbend** cost (CR 701.67): its whole generic may be paid by tapping untapped artifacts/creatures (each `{1}`) in addition to mana — `CastSpellHandler` reduces the fixed cost by the tapped `AlternativePaymentChoice.tapForGenericPermanents` (cap = the fixed cost's generic) in both validation and payment, and `CastFromZoneEnumerator` surfaces `hasTapForGeneric`/`tapForGenericPermanents` + folds the tap help into affordability. Reached through the `Effects.WaterbendCastFromExile(from, condition?, expiry?)` facade — backs **Hama, the Bloodbender** ("you may cast the exiled card during your turn by waterbending {X} … where X is its mana value"), whose grant is gated by `IsYourTurn` and passes `expiry = MayPlayExpiry.WhileYouControlSource("Hama")`, so the exiled card is castable only on your turn and the grant ends for good once you stop controlling the granting source. Backs the **Airbend** keyword (`Effects.Airbend`); pair with `ownerControls = true` for "its owner may cast it for {2}". `insteadOfGraveyard = AfterResolveDestination.EXILE` stamps `AfterResolveDestinationComponent` on each granted card so a spell cast from the permission is exiled instead of going to a graveyard (on resolution, when countered, or when it fizzles) — the "If that spell would be put into a graveyard, exile it instead" rider on borrow-a-spell-you-don't-own cards (Nita, Forum Conciliator); `BOTTOM_OF_LIBRARY` is the "put it on the bottom of its owner's library instead" spelling. The same cast-this-way rider, under the same parameter name, as `GrantFreeCastTargetFromExile` and `CastFromCollectionWithoutPayingCost`. `withAnyManaType=true` relaxes the colored pips so mana of any type can pay them (Laughing Jasper Flint, Cruelclaw's Heist); the grant works whether the card stays in exile *or* in a graveyard (Tinybones, the Pickpocket grants over a card the trigger gathered straight from a graveyard via `CardSource.ChosenTargets`), and the relaxation is applied both in the legal-action enumerator and in the cast handler's payment. `withAnyManaColor=true` is "you may spend mana **as though it were mana of any color** to cast those spells" (CR 609.4b — **Stolen Strategy**, **Curse of Hospitality**): every colored, hybrid, Phyrexian and monocolored-hybrid pip is relaxed to generic (`ManaCost.relaxColoredRequirements()`), but a `{C}` pip still needs colorless mana — colorless is a mana *type*, not a color, which is exactly where it differs from `withAnyManaType` (CR 118.14). It rides on `MayPlayPermission.withAnyManaColor` and is applied by `CastCostPayer.relaxForCastPermission` (payment, validation and the payment window) and by the from-zone cast enumerator. `spendAsAnyColor = ManaSpentAsAnyColor.COLORLESS` is the narrower "you may spend **colorless** mana as though it were mana of any color to cast that spell" (CR 609.4b — **Abstruse Appropriation**, whose pipeline is `gather(ChosenTargets) → exile → GrantMayPlayFromExile(expiry = Permanent, nonLandOnly = true, spendAsAnyColor = COLORLESS)`); `ManaSpentAsAnyColor.SNOW` is "you may spend **mana from snow sources** as though it were mana of any color" (CR 107.4h — any mana a snow source produced, colored or colorless). Either way the cost is *not* rewritten — every colored, hybrid, Phyrexian and monocolored-hybrid pip additionally accepts that mana, `{C}` still needs colorless, and the mana spent keeps its real type. It rides on `MayPlayPermission.spendAsAnyColor` into `SpellPaymentContext.spendAsAnyColor`, which the floating-pool matcher (`ManaPool`; snow takes the unit-exact `allocateFloating` path, since only the unit view knows which floating mana is snow) and the auto-tap solver honour (native colors first, the stand-in as the fallback); set in `CastCostPayer.spellPaymentContext` and the from-zone cast enumerator, so only the granted spell gets it. `entersTapped` (a `GameObjectFilter`) makes a card played through the grant enter the battlefield tapped when it matches, regardless of its own ETB script: `GameObjectFilter.Land` for "each land played this way enters tapped" (**Lightstall Inquisitor**), `GameObjectFilter.Any` for "you may play target snow permanent card from your graveyard this turn. If you do, it enters tapped" (**Kaldring, the Rimestaff**: `target(graveyard snow permanent card) → gather(ChosenTargets) → GrantMayPlayFromExile(entersTapped = Any)`). It covers both a land played (`PlayLandHandler`) and a permanent spell cast (frozen on the spell at cast as `CastThisWayEntryRiderComponent.entersTapped`, applied as it resolves); the filter is matched against the permanent as it enters, so a modal DFC is judged by the face played, and an applicable "enters untapped" replacement still wins. The rider belongs to the permission the play goes through, so it binds only when every active may-play permission that could authorize this play (this face, these colours) carries it and no rider-free route could play the card instead — a plain grant, Crucible / Muldrotha / Mayhem, a linked-exile grant, or the card's own graveyard route (flashback, escape, disturb, its own `MayCastSelfFromZones`, …) — read by `mayPlayEntersTappedRiders`. `onPlayRider` is a "When you play a card this way, …" payoff: the engine registers a linked event-based delayed triggered ability alongside the permission, and casting/playing a granted card emits a `CardPlayedFromPermissionEvent` (link-id-scoped, like `DamagePreventedEvent`) that fires the rider on the stack as a triggered ability of the granting source. Expires with the grant (end of turn). Used by Fires of Mount Doom ("…When you play a card this way, Fires of Mount Doom deals 2 damage to each player."). `ownerControls=true` grants the permission to each exiled card's *owner* instead of the effect controller — the collection is grouped by owner into one permission per owner, and any turn-keyed `expiry` (e.g. `MayPlayExpiry.UntilEndOfNextTurn`) is measured against each owner's own turns. Use for "for each of those cards, its owner may play it until the end of their next turn" wording where the exiled cards may belong to different players (Suspend Aggression: exile a target nonland permanent + your top library card, each owner may replay the one they own). Mirrors `MakePlottedEffect.ownerControls`; prefer it (composed in a gather → exile → grant pipeline) over the monolithic `ExileAndGrantOwnerPlayPermission` when the expiry is turn-bounded or more than one card is exiled. `recipient` (an `EffectTarget`, default `Controller`) names the player who gets the permission when it isn't the effect's controller — resolved against the resolving context, so a trigger can hand the grant to a player named by the trigger rather than by the source. **Gonti, Night Minister** ("Whenever a creature deals combat damage to one of your opponents, **its controller** … may play that card") uses `recipient = EffectTarget.ControllerOfTriggeringEntity`: in a pod the damaging creature's controller may be an opponent of Gonti's controller, a player the ability has no other handle on. Turn-keyed `expiry` windows still follow the *activating* player (the grant's duration is a property of the effect, not of who may use it); for per-card owner routing use `ownerControls`, which takes precedence. `castColorCount = 3` is the same cast-time check on the spell's **number** of colors — "You may cast spells with exactly three colors from among them this turn" (**Meeting of the Five**, paired with `nonLandOnly = true`, since the count gates casts, not land plays); every spell rider goes through `MayPlayPermission.authorizesSpell`. `castSpellTypes = setOf(CardType.CREATURE)` is the same cast-time check on the spell's **card types** (at least one must match) — "For as long as it remains exiled, you may cast it **if it's a creature spell**" (**Vivien, Champion of the Wilds** −2: `chooseExactlySplit(1, TopOfLibrary(3)) → move(→ exile, faceDown = HIDDEN, lookableInExile = true) → GrantMayPlayFromExile(expiry = Permanent, nonLandOnly = true, castSpellTypes = {CREATURE})`). Judged per face like the colour riders: an exiled Adventurer card's Adventure is an instant or sorcery spell, so only its creature half is castable; `{INSTANT, SORCERY}` is the converse. Use it when the printed text tests the *spell*; a test of the exiled *card* ("if it's a creature card") stays a `FilterCollection` upstream. `castColorRestriction = Color.RED` restricts the permission to **red spells** — checked against the *face actually being cast*, not the card sitting in exile, in both `CastFromZoneEnumerator` and `CastSpellHandler`. This is the "You may cast red spells from among them this turn" wording (**Chandra, Dressed to Kill** −7), and it is deliberately *not* the same as "if it's red, you may cast it" (her +1), which tests the exiled **card's** characteristics and is expressed upstream as `FilterCollection(GameObjectFilter.Any.withColor(RED))` before the grant. Her rulings pin the difference: a modal double-faced card that is red in exile may have *either* face cast through the +1, but its blue back face is not castable through the −7. `maxPlays = n` caps the plays the grant authorises across the whole collection (null, the default, is unlimited): each card cast (or land played) through it spends one, and the last play revokes the permission for every other card in it. `maxPlays = 1` is "you may cast **an** instant or sorcery spell from among those exiled cards" (**Chandra, Hope's Beacon** +1: `gather(TopOfLibrary(5)) → move(→ exile) → filter(InstantOrSorcery) → GrantMayPlayFromExile(expiry = UntilEndOfNextTurn, nonLandOnly = true, maxPlays = 1)`); `maxPlays = 2` is "you may play **up to two** of those cards" (**March of Reckless Joy**: `gather(TopOfLibrary(X)) → move(→ exile) → GrantMayPlayFromExile(expiry = UntilEndOfNextTurn, maxPlays = 2)`), as opposed to the default, where a multi-card grant keeps authorising the rest after each cast (Light Up the Stage). A play goes through **one** permission: when several capped grants cover the card, only one is spent (the one covering the fewest cards, then the oldest), so repeated grants over the same pile stack — **Idol of Endurance**'s `{1}{W}, {T}` is `filter(gather(FromLinkedExile()), Creature) → GrantMayPlayFromExile(maxPlays = 1, nonLandOnly = true) → GrantPlayWithoutPayingCost`, and two activations are two free casts. The cap rides on `MayPlayPermission.playsRemaining` and is spent as the spell is *cast* (`SpellCaster`) or the land is played (`PlayLandHandler`) through `spendCappedMayPlayFor`, so a spell countered back into exile can't be recast through it, while a card that leaves exile any other way spends nothing. A card also covered by an ordinary *unconditional* grant is attributed to that one and spares the capped grant (the player picks which permission they use). With `ownerControls`, each owner's grant is capped separately. Contrast `CastUpToNFromCollectionWithoutPayingCost(from, n)`, which is the same "up to n of them" limit but only *during resolution*.
 - `GrantPlayWithoutPayingCost(from, expiry?, ownerControls?)` — the cards in the collection may be played without paying their mana costs (pair with `GrantMayPlayFromExile` for exiled cards). `ownerControls = true` gives each card's waiver to its *owner* (a turn-keyed expiry then follows that owner's turns), paired with `GrantMayPlayFromExile(ownerControls = true)` — "For as long as that card remains exiled, its owner may cast it without paying its mana cost" (**Release to the Wind**: `gather(ChosenTargets) → move(→ exile) → GrantMayPlayFromExile(expiry = Permanent, ownerControls = true, nonLandOnly = true) → GrantPlayWithoutPayingCost(expiry = Permanent, ownerControls = true)`). Lasts this turn by default; pass the paired grant's `MayPlayExpiry` when the free play outlasts the turn — **Ignite the Future** ("Until the end of your next turn, you may play those cards … without paying their mana costs") passes `MayPlayExpiry.UntilEndOfNextTurn` to both. A turn-keyed expiry is stored on `PlayWithoutPayingCostComponent.expiresAfterTurn` and cleared by the same floor + active-player check as the permission; `Permanent` and the source-keyed expiries leave the waiver in place and let the permission's revocation end the play.
 - `GrantPlayWithAdditionalCost(from, additionalCost)` — require a runtime additional cost when casting
@@ -3617,7 +3641,9 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   token (creature or otherwise) with its own abilities — Treasure, Munitions, Cragflame — add a `CardDefinition`
   to `PredefinedTokens.kt` and expose an `Effects.Create<Name>Token()` facade that wraps
   `CreatePredefinedTokenEffect("<Name>", count)`. The predefined-token registry already supports noncreature type
-  lines (e.g. Munitions' `typeLine = "Artifact"`) and embedded triggered abilities. For a count computed at
+  lines (e.g. Munitions' `typeLine = "Artifact"`) and embedded triggered abilities.
+  `Effects.CreateScrap()` uses the registry key `Scrap Token` and `nameOverride = "Scrap"` to share its
+  name with the unrelated instant. For a count computed at
   resolution rather than a fixed integer, pass `dynamicCount = <DynamicAmount>` instead of `count` — the executor
   evaluates it (coerced to ≥ 0) and creates that many tokens (Lobelia Sackville-Baggins, LTR: "create X Treasure
   tokens, where X is the exiled card's power", via `DynamicAmount.EntityProperty(ContextTarget(0), Power)`).
@@ -4295,6 +4321,9 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   fixed at resolution) or `Source`; `EnchantedCreatureController` is rejected. Kardur, Doomscourge:
   `Effects.MustAttackGroup(GroupFilter.AllCreaturesOpponentsControl, MustAttackDefender.PlayerOtherThanYou, Duration.UntilYourNextTurn)`.
   Badged "Must Attack" on each creature it binds.
+  Pass a player target handle as `defender` to direct the group at a particular player. The Brothers'
+  War uses two such effects, each naming the other chosen player. The named players stay fixed and
+  the requirement also applies to creatures they acquire later in the specified window.
   `MustAttackDefender.Source` sends the creatures at the effect's source — "creatures that player controls
   attack **Gideon Jura** if able". The source is captured as an object at resolution (gone by then, the effect
   isn't created) and projected onto each covered creature's `mustAttackDefenders`; `DirectedAttackRequirements`
@@ -4710,6 +4739,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
 - `Effects.MarkSpellExileWithCounters(count = 0)` links a spell that resolves into exile to the
   source without adding counters. Rod of Absorption uses that pile even after paying a sacrifice cost.
 - `MarkSpellExileWithCountersEffect(target = TriggeringEntity, counterType, count = 1)` (facade `Effects.MarkSpellExileWithCounters(target, counterType, count)`) — mark a spell on the stack so that, **as it resolves**, it is exiled with `count` counters of `counterType` on it instead of being put into its owner's graveyard. Lets the spell resolve fully, then re-routes only its post-resolution destination via `ExileAfterResolveComponent(onlyIfResolved = true)` — so if the spell is countered or fizzles it goes to the graveyard normally. Used by **Goliath Daydreamer** ("exile that card with a dream counter on it instead of putting it into your graveyard as it resolves").
+  For **Gandalf of the Secret Fire**, `Effects.MarkSpellExileWithCounters(counterType = CounterType.TIME,
+  count = 3, grantSuspend = true)` also grants suspend to the exiled card.
 - `MarkSpellExileOnResolveEffect(target = TriggeringEntity, then: ExiledSpellRider)` (facade `Effects.MarkSpellExileOnResolve(then, target)`) — the sibling of `MarkSpellExileWithCounters` for "exile that spell instead of putting it into your graveyard as it resolves. If you do, …": as the spell resolves it is exiled instead of going to the graveyard, then `then` happens to the exiled card. `onlyIfResolved` — a countered/fizzled spell goes to the graveyard and nothing follows. `ExiledSpellRider.BECOMES_PLOTTED` plots it for its owner (`PlottedComponent` + permanent free-cast-on-a-later-turn `MayPlayPermission` gated by `SourcePlottedOnPriorTurn`, emitting `CardPlottedEvent`) — **Lilah, Undefeated Slickshot** ("Whenever you cast a multicolored instant or sorcery spell from your hand, exile that spell … If you do, it becomes plotted."). `ExiledSpellRider.RETURN_TO_HAND_AT_NEXT_END_STEP` schedules a delayed trigger, controlled by the marking ability's controller, that returns the card from exile to its owner's hand at the beginning of the next end step (next turn's if this turn's end step has begun); it follows that exile object only, so a card that left exile in the meantime stays put — **Feather, the Redeemed** ("Whenever you cast an instant or sorcery spell that targets a creature you control, exile that card … If you do, return it to your hand at the beginning of the next end step."). Distinct from `ExileTargetSpell(makePlotted = true)`, which removes a *targeted* spell from the stack now (it never resolves); this one only changes a self-cast spell's destination after it resolves.
 - `spell { returnTransformedFromGraveyard(counters: List<CounterType>) }` — **not** an effect but a resolution-destination flag on the spell's `CardScript` (`returnTransformedFromGraveyardOnResolve: ReturnTransformedFromGraveyard?`). Marks a double-faced card so that, when it resolves **after being cast from a graveyard**, it is exiled and then put onto the battlefield **transformed** (its back face up) under its owner's control, entering with the given `counters`, instead of going to its owner's graveyard. Models **Esper Origins** ("If this spell was cast from a graveyard, exile it, then put it onto the battlefield transformed under its owner's control with a finality counter on it"): `spell { effect = …; returnTransformedFromGraveyard(listOf(CounterType.FINALITY)) }` on the sorcery front, joined to a Saga-creature back via `frontFace.copy(backFace = …)`. Like flashback's own graveyard-cast exile, the destination is derived from the spell's `castFromZone` at resolution time (in `StackResolver`), **not** from an effect run during resolution — so it survives a mid-resolution pause (e.g. an earlier Surveil in the same resolution) and is correctly inert when the spell is countered or fizzles. It **takes precedence over the flashback exile**: a graveyard-cast card that both has flashback and this flag returns transformed rather than exiling. Requires a permanent back face; a non-DFC or non-permanent back is a no-op (the card falls through to its normal graveyard/exile destination, per the official ruling on putting a non-double-faced card onto the battlefield transformed). The back-face flip + battlefield entry reuse the shared `returnDfcFaceFromExile` helper (a Saga back enters with a fresh lore counter, CR 714.2b; leaves/enters triggers fire, not transform triggers).
 - `BecomeBlocked(attacker)` — an attacking creature becomes blocked with no creature blocking it (CR 509.1h;
@@ -4746,8 +4777,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   - `Effects.GrantNextSpellEntryCounters(spellFilter = Creature, counterType = +1/+1, count = 1)` — **Savage Summoning** ("That creature enters with an additional +1/+1 counter on it.", alongside `GrantFlashToNextSpell(Creature)` and `MakeNextSpellUncounterable(Creature)` — all three ride the same first creature spell).
 - `MakeSpellUncounterableEffect(target = ContextTarget(0))` (facade `Effects.MakeSpellUncounterable(target)`) — "target spell can't be countered", on a spell **already on the stack**: **Vexing Shusher** ("{R/G}: Target spell can't be countered." → `target(TargetFilter.SpellOnStack)` + `Effects.MakeSpellUncounterable(spell)`). Sets `SpellOnStackComponent.grantedCantBeCountered`, which `SpellCounterer` reads on every counter attempt, so the protection belongs to the stack object and ends when it leaves the stack (CR 400.7): a spell bounced and recast is counterable again, and a copy is unprotected. A target that is no longer a spell is a no-op. Contrast `GrantSpellsCantBeCountered` (every matching spell a player casts, for a duration) and `MakeNextSpellUncounterable` (the next cast).
 - `GrantNextSpellResolveDestinationEffect(destination, spellFilter = InstantOrSorcery, fromZones = null)` (facade `Effects.GrantNextSpellResolveDestination(destination, spellFilter, fromZones)`) — one-shot rider in the same family, **not a trigger** (nothing goes on the stack): the controller's **next** spell matching `spellFilter` cast this turn (from one of `fromZones`; `null` = any zone) goes to `destination` (an `AfterResolveDestination` — `HAND`, `EXILE` or `BOTTOM_OF_LIBRARY`) instead of into its owner's graveyard **as it resolves**. Stored on `GameState.pendingNextSpellResolveDestinations`; the matching cast consumes every matching entry (several activations all apply to that one spell) and stamps the spell with `AfterResolveDestinationComponent(destination, onlyIfResolved = true)`, so a countered or fizzled spell still goes to the graveyard and the rider is spent anyway. A spell whose own instructions exile it (`selfExile()`) or put it into its library was never headed for a graveyard, so it isn't redirected; a spell cast by someone other than its owner isn't either ("*your* graveyard"); a cast-this-way rider the spell already carries is kept. Non-matching casts (wrong type, or cast from another zone) leave the entry waiting; an unused entry clears at the turn boundary. The player sees an active-effect badge while it waits. Used by **Soulfire Grand Master** ("{2}{U/R}{U/R}: The next time you cast an instant or sorcery spell from your hand this turn, put that card into your hand instead of into your graveyard as it resolves." → `GrantNextSpellResolveDestination(AfterResolveDestination.HAND, InstantOrSorcery, fromZones = setOf(Zone.HAND))`).
-- `GrantNextSpellAffinityEffect(spellFilter = Noncreature, forType = ARTIFACT)` (facade `Effects.GrantNextSpellAffinity(spellFilter, forType)`) — one-shot rider mirroring `GrantNextSpellRiderEffect`, but the controller's **next** matching spell this turn gains **affinity for `forType`**: the cost calculator reduces it by the caster's count of that card type *at cast time* (dynamic), then `CastSpellHandler` consumes the entry. The *consumption* site evaluates `spellFilter` with the entry's own `sourceId` in context like the other two riders, but the *cost-reduction* site (`CostCalculator`) passes no `sourceEntityId` at all, so it answers `false` for dynamic **and** source-relative card predicates — so keep this rider's filter source-independent until that gap is closed. (This is a call-site difference, not a `CostCalculator` limitation: `GrantAlternativeCastThisTurnEffect` below passes its entry's `sourceId` into the same helper and source-relative predicates do work there.) Used by **Don & Raph, Hard Science** ("the next noncreature spell you cast this turn has affinity for artifacts").
-- `GrantNextSpellKeywordEffect(keyword, spellFilter = Any)` (facade `Effects.GrantNextSpellKeyword(keyword, spellFilter)`) — one-shot rider in the same family: the controller's **next** spell matching `spellFilter` cast this turn **has `keyword`**, then the entry is consumed. `keyword` is a cost-payment keyword — `IMPROVISE`, `CONVOKE` or `DELVE`; anything else throws at construction. Stored on `GameState.pendingNextSpellKeywords`; `GrantedKeywordResolver` reports it alongside printed keywords and `GrantKeywordToOwnSpells` grants, so the enumerators, the validator and the payment all see it — improvise and convoke on hand casts and cast-from-zone casts (flashback, exile, graveyard, command zone), delve on hand casts only (the cast-from-zone enumerator doesn't read delve yet) — a granted keyword on a spell that already prints it is redundant (CR 702.126c for improvise). Improvise taps also pay an announced {X} (X is generic mana in the total cost), printed or granted. **Consumed by the cast, not by the payment**: a matching spell paid entirely with mana still spends the rider. Non-matching casts leave it waiting; an unused entry clears at the turn boundary (`TurnManager.startTurn`). The resolver matches `spellFilter` against the printed `CardDefinition` and only understands type/colour/subtype predicates; any other predicate (mana value, name, source-relative) never grants the keyword yet still spends the rider, so keep `spellFilter` to those. The client shows a "<Keyword>" player badge while it waits. Used by **Archway of Innovation** ("{U}, {T}: The next spell you cast this turn has improvise.", `Effects.GrantNextSpellKeyword(Keyword.IMPROVISE)`).
+- `GrantNextSpellAffinityEffect(spellFilter = Noncreature, forType = ARTIFACT)` (facade `Effects.GrantNextSpellAffinity(spellFilter, forType)`) — one-shot rider mirroring `GrantNextSpellRiderEffect`, but the controller's **next** matching spell this turn gains **affinity for `forType`**: the cost calculator reduces it by the caster's count of that card type *at cast time* (dynamic), then `CastSpellHandler` consumes the entry. The *consumption* site evaluates `spellFilter` with the entry's own `sourceId` in context like the other two riders, but the *cost-reduction* site (`CostCalculator`) passes no `sourceEntityId` at all, so it answers `false` for dynamic **and** source-relative card predicates — so keep this rider's filter source-independent until that gap is closed. (This is a call-site difference, not a `CostCalculator` limitation: `GrantFreeCastThisTurnEffect` below passes its entry's `sourceId` into the same helper and source-relative predicates do work there.) Used by **Don & Raph, Hard Science** ("the next noncreature spell you cast this turn has affinity for artifacts").
+- `GrantNextSpellKeywordEffect(keyword, spellFilter = Any)` (facade `Effects.GrantNextSpellKeyword(keyword, spellFilter)`) — one-shot rider in the same family: the controller's **next** spell matching `spellFilter` cast this turn **has `keyword`**, then the entry is consumed. Supported keywords include `IMPROVISE`, `CONVOKE`, `DELVE`, `CASCADE` and `STORM`. Each granted cascade or storm instance adds its own cast trigger, even on a spell that already has that keyword. Stored on `GameState.pendingNextSpellKeywords`; `GrantedKeywordResolver` reports it alongside printed keywords and `GrantKeywordToOwnSpells` grants, so the enumerators, the validator and the payment all see it — improvise and convoke on hand casts and cast-from-zone casts (flashback, exile, graveyard, command zone), delve on hand casts only (the cast-from-zone enumerator doesn't read delve yet) — a granted keyword on a spell that already prints it is redundant (CR 702.126c for improvise). Improvise taps also pay an announced {X} (X is generic mana in the total cost), printed or granted. **Consumed by the cast, not by the payment**: a matching spell paid entirely with mana still spends the rider. Non-matching casts leave it waiting; an unused entry clears at the turn boundary (`TurnManager.startTurn`). The resolver matches `spellFilter` against the printed `CardDefinition` and only understands type/colour/subtype predicates; any other predicate (mana value, name, source-relative) never grants the keyword yet still spends the rider, so keep `spellFilter` to those. The client shows a "<Keyword>" player badge while it waits. The stack stores consumed keyword grants on the cast spell so cast triggers can still see them. For example, **Kasla, the Broken Halo** sees a spell granted convoke even if its controller tapped no creatures to cast it. Used by **Archway of Innovation** ("{U}, {T}: The next spell you cast this turn has improvise.", `Effects.GrantNextSpellKeyword(Keyword.IMPROVISE)`).
 - `GrantOneSpellAnyManaTypeEffect(spellFilter = Any)` (facade `Effects.SpendAnyManaTypeForOneSpell(spellFilter)`) — one-shot rider in the same turn-scoped family, but **not** a "next spell" one: "**For one spell this turn**, you may spend mana as though it were mana of any type to pay that spell's mana cost. (Additional costs are still paid normally.)" (CR 118.14 / 609.4b). The printed text lets the player pick the spell, so the rider is spent only by the first matching cast whose mana payment **needs** it: `CastCostPayer.relaxForCastPermission` relaxes the cost only when it can't be paid as printed with the payment the caster chose (auto-pay, pool or explicit sources), and `CastCostPayer.pay` removes the entry right there. A matching spell paid with the right types leaves it waiting; an unused entry clears at the turn boundary (`TurnManager.startTurn`). Only the colored, hybrid, Phyrexian and colorless pips of the cast face's own mana cost turn generic — pips an additional cost adds (kicker, a mode's cost) keep their type. Stored on `GameState.pendingAnyManaTypeSpells`; the cast enumerators read it through `CastPermissionUtils.canSpendAnyManaTypeForSpell`, so a spell only the rider makes affordable is offered. The client shows an "Any Mana Type" player badge while it waits. Prefer the static `SpendAnyManaTypeForSpells` for a permanent blanket grant. Used by **North Star** ("{4}, {T}: For one spell this turn, …", `Effects.SpendAnyManaTypeForOneSpell()`).
 - `GrantAlternativeCastThisTurnEffect(spellFilter = Any, nextSpellOnly = true, fromZones = null)` (facades `Effects.GrantNextSpellFreeCast(spellFilter)` for the one-shot form, `Effects.GrantFreeCastThisTurn(spellFilter, fromZones)` for the whole-turn form) — by default a one-shot rider in the same family: the controller's **next** spell matching `spellFilter` cast this turn **can be cast without paying its mana cost**, then the entry is consumed. Stored on `GameState.pendingFreeCastSpells`; `CostCalculator.hasFreeCastPermission` reads it (ahead of the battlefield scan) so the cast surfaces the ordinary `CastSpell.useWithoutPayingManaCost` action variant, and `CastSpellHandler` removes the entry on the matching cast. Per CR 118.9 this is an alternative cost — mandatory additional costs still apply, X is 0 (CR 107.3b, enforced by the enumerator: the `CastWithoutPayingManaCost` action variant carries no X and is not flagged `hasXCost`), and only one alternative cost may apply to a cast (CR 118.9a). **Consumed by the cast, not by the discount**: "the next … spell you cast this turn" names a spell, so a matching spell cast for full price is that spell and spends the rider. Non-matching casts leave the entry waiting, and an unused entry clears at the turn boundary (`TurnManager.startTurn`). Prefer this over the battlefield static `MayCastWithoutPayingManaCost` (§ static abilities) whenever the permission has already *resolved*: the rider lives on the state, so it survives its source leaving the battlefield, applies to a cast from any zone (unless `fromZones` scopes it), and carries no first-spell / once-per-turn / active-player gate. A rider-funded free cast deliberately does **not** burn a `MayCastWithoutPayingManaCost(oncePerTurn = true)` source's use. Both the permission site and the consumption site evaluate `spellFilter` with the entry's own `sourceId` in context, so source-relative predicates work on both — but the permission site is `CostCalculator`, which still answers `false` for *dynamic* card predicates (mana-value/power comparisons against another entity). The two sites also read different *characteristic* sources: `CostCalculator` matches the printed `CardDefinition`, while the consumption site matches the spell entity through `PredicateEvaluator` (projected values, falling back to base). They agree today because objects on the stack have no projection entry; see the `hasFreeCastRider` KDoc for what would diverge if that changed. Used by **World War Hulk** chapter I ("The next red or green creature spell you cast this turn can be cast without paying its mana cost.", `GameObjectFilter().withAnyColor(RED, GREEN) and GameObjectFilter.Creature`).
   **`nextSpellOnly = false`** (facade `Effects.GrantFreeCastThisTurn`) is the whole-turn form, "until end of turn, you may cast spells [from your hand] without paying their mana costs": the same state entry, offered the same `useWithoutPayingManaCost` variant, but **never consumed** — every matching cast this turn may take it, and the entry clears at the turn boundary. It changes no timing (a sorcery still waits for an empty stack in a main phase). **`fromZones`** scopes either form to casts from those zones (`null` = any zone), read like `MayCastWithoutPayingManaCost.fromZones`: the permission site checks the cast's source zone, and a one-shot rider is spent only by a matching cast from one of its zones. Used by **Chandra, Flame's Catalyst**'s −8 ("Discard your hand, then draw seven cards. Until end of turn, you may cast spells from your hand without paying their mana costs." → `Effects.GrantFreeCastThisTurn(fromZones = setOf(Zone.HAND))`). The player sees an active-effect badge for each whole-turn grant ("This turn you may cast spells from your hand without paying their mana costs").
@@ -7810,6 +7841,10 @@ Every `TargetRequirement` carries count semantics (defaults shown):
   controlled by the same player**"). Enforced cross-target by `TargetValidator` at cast time using
   projected control; a no-op for single-target requirements. E.g.
   `TargetObject(filter = TargetFilter.Creature, count = 2, sameController = true)` (Barrin's Spite).
+- `otherOwnerCondition = Conditions.PoisonCountersAtLeast(3)` with
+  `ownerDistribution = OwnerDistribution.UP_TO_ONE` includes the caster's graveyard and each
+  qualifying opponent's graveyard. The chosen targets retain their slots if the opponent's poison
+  count changes before resolution (Geth's Summons).
 - `ownerDistribution: OwnerDistribution? = null` — `EXACTLY_ONE` requires one target per owner
   represented by cards matching the filter; `UP_TO_ONE` permits skipping owners. This is the whole
   count: do not combine it with `count`/`minCount` overrides, `optional`, `unlimited`, or dynamic
@@ -8051,6 +8086,8 @@ Author the restriction through the `Conditions.candidate*` facade (never hand-wr
   (`SourceDealtDamageToPlayer(Player.Candidate, thisTurnOnly = false)`). Pair it with
   `TargetOpponent` for Diseased Vermin's upkeep ability. Earlier turns count and a new object
   starts with an empty history.
+- `Conditions.CombatDamageByCreatureNamedThisGame(name, player = Player.You)` checks combat damage
+  from any creature with that name at the time of damage, even if it has since left the battlefield.
 - `Conditions.candidateWasDealtDamageBySourceThisTurn(damageType = DamageType.Any)` — this ability's
   **source** dealt damage to the targeted player this turn; backed by
   `SourceDealtDamageToPlayer(player, damageType)`, which reads the source's per-recipient damage
@@ -9245,6 +9282,8 @@ work for abilities-on-stack (which carry no `CardComponent`).
   attacking your opponent matches, and one attacking *you* doesn't. Fails closed without controller context,
   and has no last-known fallback (the exit snapshot records *that* it was attacking, not whom). Oviya,
   Automech Artisan: `GrantKeyword(Keyword.TRAMPLE, GroupFilter(GameObjectFilter.Creature.attackingAnOpponent()))`.
+- `attackingAnOpponentOrTheirPlaneswalkers()` checks the declared defender against the
+  ability controller's opponents and their planeswalkers. Battles are excluded (Roar of Resistance).
 - `IsAttackingABattle` (filter builder `attackingABattle()`) — the attacker's declared defender is a
   **battle** (projected type, CR 310), not a player or planeswalker. No last-known fallback, for
   `IsAttackingAnOpponent`'s reason. Rampaging Geoderm reads it on resolution to choose between its two
@@ -9864,6 +9903,10 @@ put on the player by anyone: "whenever you get one or more {E}", `CountersPlaced
 `isTemptedByTheRing(bearerChosen?)`, `bends(types)`, `manifestsDread()`, `expends(n)`,
 `venturesIntoTheDungeon()`, `completesADungeon()`, `takesTheInitiative()`, `becomesTheMonarch()`,
 `fullyUnlocksARoom()`, `sagaChapterResolves(finalOnly?)`.
+
+`Triggers.you.createOneOrMoreTokens(GameObjectFilter.Creature)` fires once per creation
+instruction containing at least one creature token (Staff of the Storyteller). A copy of a
+permanent spell enters from the stack and does not count as a created token.
 
 A verb whose event has no room for the subject's filter (`crews`, …) rejects a
 filtered subject rather than dropping the filter; SELF-only verbs (`isCast`, `becomesPlotted`, …)
@@ -10861,6 +10904,9 @@ The shapes in this family, with their engine notes.
   abilities don't use the stack, so they never fire this; loyalty abilities (which are activated abilities) do. Pair
   with `Effects.DealDamage(n, EffectTarget.PlayerRef(Player.TriggeringPlayer))` to punish the activator (Flamescroll
   Celebrant). Backed by `EventPattern.AbilityActivatedEvent(player)`.
+- `Triggers.you.activatesAbility(requireSacrificeInCost = true)` checks the nonmana activation's
+  own sacrifice payments, including sacrifice of the source. Sacrifices to produce mana belong to
+  those separate mana abilities and do not count toward this condition.
 - `Triggers.you.activatesAbility(requireXInCost = true, includeManaAbilities = true)` matches the
   printed mana symbol `{X}` in an activation cost, including when X is zero. Combine this with
   `SpellCastPredicate.HasXInCost` in a one-shot delayed trigger for Magus Lucea Kane.
@@ -12715,6 +12761,8 @@ staticAbility {
   `CombatDamageManager`, `DamageUtils`) — so protection from a *permanent* card type is enforced too,
   not just the targeting leg that is all instants and sorceries can use.
   Pair two of these for the two-type wording. (Sword of Wealth and Power)
+- `GainKeywordsOfCards(cards = KeywordCardPool.CRAFT_MATERIALS, ...)` reads the printed
+  keywords and keyword families on cards used to craft the source that remain in exile.
 - `GainKeywordsOfCards(keywords, families = emptySet(), cards = KeywordCardPool.CREATURE_CARDS_IN_GRAVEYARDS, filter = source())`
   — "As long as a creature card with flying is in a graveyard, this creature has flying. The same is
   true for …" (Cairn Wanderer); with `cards = KeywordCardPool.CARDS_EXILED_WITH_SOURCE` and
@@ -12940,7 +12988,10 @@ staticAbility {
   `ProjectedState.crossZoneGrantedCardTypes` overlay, which `PredicateEvaluator`'s type predicates, cast triggers,
   cast history (`CastSpellRecord.typeLine`) and the client type line read. Spell cost modifiers
   (`ModifySpellCost`'s spell filter) match the `CardDefinition`, not the entity, so they don't see the grant yet.
-- `GrantSubtype(subtype, filter)` — Layer 4 type-changing static that adds a **fixed** creature subtype to the group,
+- `GrantSubtype(subtype, filter, ownedCardType = null)` adds a fixed subtype to the group in Layer 4.
+  Supply `ownedCardType` to also affect cards of that type you own outside the battlefield.
+  Dune Chanter uses `GrantSubtype("Desert", GroupFilter(Land.youControl()), CardType.LAND)`.
+  With the default arguments this is a fixed subtype grant,
   in addition to their other types ("is a Knight in addition to its other types"). (Dub, Angelic Destiny)
   **`filter` defaults to the source, not the attached creature** — unlike `ModifyStats` / `GrantKeyword`, which
   default to `attachedCreature()`. An Aura must pass `Filters.EnchantedCreature` explicitly or it silently makes
@@ -13560,10 +13611,12 @@ in the declare-blockers step, even before the turn-based block action has comple
   damage dealt by sources you control. Tor Wauki the Younger uses `excludeSelf = true` to keep
   its own damage unchanged and `opponentsOnly = false` to include every recipient.
 - `Effects.CreatePermanentEmblem(...)` — emblem with static abilities (planeswalker ultimates).
-- `AttackTax(amountPerAttacker: DynamicAmount = Fixed(0), condition: Condition? = null, coversPlaneswalkers: Boolean = false, manaPerAttacker: ManaCost = ManaCost.ZERO, lifePerAttacker: Int = 0)`
+- `AttackTax(amountPerAttacker: DynamicAmount = Fixed(0), condition: Condition? = null, coversPlaneswalkers: Boolean = false, manaPerAttacker: ManaCost = ManaCost.ZERO, lifePerAttacker: Int = 0, coversPlayer: Boolean = true)`
   — Propaganda / Ghostly Prison / Windborn Muse / Collective Restraint. Per-attacker generic-mana tax
   for attacking the source's controller ("creatures can't attack you"). `coversPlaneswalkers = true`
-  widens it to "you or planeswalkers you control" (Archangel of Tithes, Baird). An attack on a battle
+  widens it to "you or planeswalkers you control" (Archangel of Tithes, Baird). Pair it with
+  `coversPlayer = false` to count only creatures attacking your planeswalkers (Onakke Oathkeeper).
+  An attack on a battle
   is never taxed — no printed tax names battles. The amount is a `DynamicAmount` so it can scale with
   state (e.g., `DynamicAmounts.domain()` for "{X} where X is your domain"). Evaluated with the source
   permanent's controller as "you". The optional `condition` gates the whole tax on the source's own
@@ -13977,7 +14030,9 @@ in the declare-blockers step, even before the turn-based block action has comple
   in, so a printer phasing in with the rest stops nothing. It never stops phasing *out*. Unfiltered on
   purpose — a filter would need to judge indirectly phased-out attachments by their host (CR 702.26g).
   Distinct from `PhaseOut(cantPhaseIn = …)`, a window stamped on the one permanent an effect phases out.
-- `CantAttackUnless(condition, filter = GroupFilter.source(), coversPlaneswalkers = true, excludedDefenderTypes = emptySet())` — `excludedDefenderTypes = setOf(CardType.BATTLE)` forbids attacking battles even when the condition holds (Mystic Barrier: only that opponent and their planeswalkers). The
+- `CantAttackUnless(condition, filter = GroupFilter.source(), coversPlaneswalkers = true, excludedDefenderTypes = emptySet())` — use `excludedDefenderTypes = setOf(CardType.BATTLE)` to exclude battles as attack targets (Mystic Barrier).
+  Granting the restriction to a player with `Effects.GrantStaticAbility` applies it to the whole
+  matching group for the chosen duration (Teyo, Geometric Tactician). The
   creatures `filter` covers can't attack unless `condition` holds against the defender each one is
   declared against (CR 508.1c); `Player.DefendingPlayer` in the condition is the attacked player, or
   the controller / protector of the attacked planeswalker / battle. The default filter is the
@@ -14146,6 +14201,11 @@ in the declare-blockers step, even before the turn-based block action has comple
   a permanent you control to trigger, that ability triggers an additional time. A spell's own "when
   you cast this spell" ability isn't a permanent's and isn't doubled. `TriggerDetector.duplicateCastOrCopyTriggers`;
   additive across copies.
+- `AdditionalCombatDamageToPlayerTriggers` doubles the abilities of your permanents triggered
+  by your creatures dealing combat damage to players (Felix Five-Boots). A simultaneous group
+  of hits that triggered one ability for a player produces one additional trigger for that player.
+- `AdditionalDamageReceivedTriggers` — damage to a creature you control makes each ability
+  of a permanent you control triggered by that damage trigger one additional time (Wayta).
 - `AdditionalLifeGainTriggers` — Dr. Beverly Crusher: the **life-gain-cause** analogue. If *you*
   gaining life causes a life-gain triggered ability (`EventPattern.LifeGainEvent`, or an `AnyOf`
   holding one — "whenever you gain life", "whenever a player gains life", "… for the first time each
@@ -14850,6 +14910,11 @@ staticAbility {
   targets. Each coin really flipped emits a `CoinFlipEvent`, with the discarded ones carrying
   `ignored = true` so the log and the client animation show what was flipped without reporting a win
   nobody got. Not a Rule 613 continuous effect.
+- `Effects.RollPlanarDie()` represents a roll of the symbolic planar die (Fractured Powerstone).
+  In formats without a planar deck, activating this ability taps the artifact and resolving it
+  produces no roll event. The `planarOnly = true` option on `RollAdditionalDice` (Ichor Elixir)
+  keeps planar replacements out of numerical rolls. Planechase itself is not a supported format.
+  The Path cycle still uses `Effects.Vote` so abilities that watch voting can trigger.
 - `RollAdditionalDice(extraDice = 1)` — the die-roll replacement: roll that many dice plus
   `extraDice` and ignore that many of the lowest (Pixie Guide, Barbarian Class). See "Numerical dice".
 - `RestrictSpellsCastPerTurn(maxPerTurn, affected = Player.You, spellFilter = GameObjectFilter.Any)` — a
@@ -15808,12 +15873,15 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   sites were collapsible into a single owner, `FlashTypeGrants`: with one implementation behind both,
   teaching *it* to unwrap fixes every gated flash grant at once and none of them can drift. Fold the
   gate into the type only where no such shared owner exists.
-- `GrantAlternativeCastingCost(cost, additionalCosts = emptyList(), spellFilter = Any, asThoughFlash = false)` — a battlefield permission to
+- `GrantAlternativeCastingCost(cost, additionalCosts = emptyList(), spellFilter = Any, asThoughFlash = false, oncePerTurn = false, duringYourTurnOnly = false)` — a battlefield permission to
   substitute a different cost for a spell's mana cost (CR 118.9a): "You may pay {W}{U}{B}{R}{G}
   rather than pay the mana cost for spells you cast" (**Jodah, Archmage Eternal**; Leyline of
   Mutation). Scanned on demand by `CostCalculator.findAlternativeCastingCosts` over the caster's
   battlefield — it is *not* a continuous effect — and surfaced as a `CastWithAlternativeCost`
   `LegalAction` routed through `CastSpell(useAlternativeCost = true, alternativeCostType = GRANTED)`.
+  `oncePerTurn` consumes one allowance on the granting permanent when a spell is cast that way.
+  `duringYourTurnOnly` limits that alternative to the controller’s own turns. Demon of Fate’s Design
+  uses both with `Costs.additional.PayLifeEqualToManaValueOfSpell` for enchantments.
 
   The grant carries the same **two halves** a card's own `selfAlternativeCost` does: `cost` is the
   mana half, and `additionalCosts` is the non-mana half. "Rather than pay the mana cost" says nothing
@@ -17517,6 +17585,8 @@ MacCready, Lamplight Mayor (granted).
   permanent reanimated or blinked gets none; the counters go through `placeEntryCounters` (Hardened
   Scales / Solemnity apply). Don't hand-write an `EntersWithDynamicCounters` for it — it would stack.
   Converge (an ability word) is the hand-authored neighbour: `convergeEntersWithCounters()`.
+  `Effects.GrantKeywordToSpell(Keyword.SUNBURST)` also applies on entry. Each granted
+  or printed instance adds its own counters (Lux Artillery).
 - `Renown(n)` — **engine-live.** Declare it and nothing else:
   `keywordAbility(KeywordAbility.renown(1))` (Topan Freeblade). The engine supplies the CR 702.112
   ability from [`Renown`](../mtg-sdk/src/main/kotlin/com/wingedsheep/sdk/scripting/Renown.kt): a
@@ -18153,8 +18223,8 @@ MacCready, Lamplight Mayor (granted).
 - `Splice(cost, onto = Subtype.ARCANE)` — `card { splice("{2}{R}{R}") }` builder helper (CR 702.47, Champions of
   Kamigawa). A static ability functioning while the card is **in hand**: *"You may reveal this card from your hand as you
   cast a [quality] spell. If you do, that spell gains the text of this card's rules text and you pay [cost] as an
-  additional cost to cast that spell."* Every printed splice card reads "splice onto Arcane", hence the `onto` default;
-  it is matched against the spell's **subtypes**. Unique among the cost-carrying keywords in that **the card never moves**
+  additional cost to cast that spell."* The default matches the Arcane subtype. For "splice onto instant or
+  sorcery" use `KeywordAbility.Splice(cost, onto = null)` (**Fell Beast's Shriek**). Unique among the cost-carrying keywords in that **the card never moves**
   — it is only *revealed*, so it stays castable later, splice-able onto a later spell, and (per the CR's own example) can
   even be discarded to pay a discard cost of the very spell it was spliced onto.
   **The card needs no extra authoring**: its ordinary `spell { }` script *is* the text that gets spliced, targets
@@ -18386,6 +18456,9 @@ MacCready, Lamplight Mayor (granted).
   Sunscourge Champion's "Eternalize—{2}{W}{W}, Discard a card" is `eternalize("{2}{W}{W}", Costs.DiscardCard)` — the
   extra `AbilityCost` joins the mana and the self-exile in the ability's composite cost, and the ability stays marked
   `Keyword.ETERNALIZE`.
+- `Effects.returnWithUnearthRiders(card)` returns a specific graveyard card with haste, exile at
+  the next end step and exile if it would leave. Both unearth and Moira and Teshar use this
+  composition. The delayed exile tracks the object that entered.
 - `Unearth(cost)` — `card { unearth(cost) }` builder helper (CR 702.84, Shards of Alara). "[Cost]: Return this card
   from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step. If it would
   leave the battlefield, exile it instead of putting it anywhere else. Activate only as a sorcery." Composed entirely
@@ -18397,6 +18470,8 @@ MacCready, Lamplight Mayor (granted).
   EXILE))` (entry-timestamp tracked, so a blinked permanent is a new object the old trigger ignores) +
   `GrantExileOnLeave(Self)` (a component, not an ability — it survives "loses all abilities", per the unearth rulings).
   Declares `Keyword.UNEARTH` for display.
+- `encoreAbility(useManaValue = true)` prices granted encore in generic mana equal to the card’s
+  mana value (Sliver Gravemother). With no arguments it uses the printed mana cost, including colors.
 - `Encore(cost)` — `card { encore(cost) }` builder helper (CR 702.141, Commander Legends). "[Cost], Exile this card
   from your graveyard: For each opponent, create a token that's a copy of this card that attacks that opponent this
   turn if able. The tokens gain haste. Sacrifice them at the beginning of the next end step. Activate only as a
@@ -18417,6 +18492,8 @@ MacCready, Lamplight Mayor (granted).
   itself. `cost = null` is "the scavenge cost is equal to its mana cost" (`AbilityCost.OwnManaCost`):
   Young Deathclaws — `GrantActivatedAbility(scavengeAbility(), GroupFilter(GameObjectFilter.Creature.ownedByYou()),
   recipientZone = Zone.GRAVEYARD)`. No display keyword.
+- `GrantActivatedAbility(encoreAbility(), GroupFilter(GameObjectFilter.ArtifactCreature.ownedByYou()),
+  recipientZone = Zone.GRAVEYARD)` grants encore costing the recipient's own mana cost (Wire Surgeons).
 - `levelUp(cost)` — `card { levelUp("{W}") }` builder helper (CR 702.87, Rise of the Eldrazi levelers).
   Emits "[Cost]: Put a level counter on this permanent. Activate only as a sorcery." (`levelUpAbility(cost)`:
   `AbilityCost.Atom(CostAtom.Mana(cost))` → `Effects.AddCounters(CounterType.LEVEL, 1, Self)` at
@@ -18888,7 +18965,13 @@ answer it and would silently return `false`.
   gate (also in the trigger resolver for conditionally-granted abilities). Used by Essence Leak ("as
   long as enchanted permanent is red or green…", `GameObjectFilter.Permanent.withAnyColor(Color.RED,
   Color.GREEN)`).
+- `spell { castOnlyIf(Conditions.SourceInZone(Zone.GRAVEYARD)) }` restricts the origin zone of
+  a cast. Enumeration and validation evaluate the condition with the card as its source.
+  Supply the permission to cast from that zone separately, as with Haakon, Stromgald Scourge.
 - `YouHaveCitysBlessing` — you have City's Blessing (10+ permanents).
+- `YouWereMonarchAsTurnBegan` uses `PlayerHasDesignation(Player.You, PlayerDesignation.MONARCH, atTurnStart = true)`.
+  The optional `atTurnStart` flag reads the holder of either designation as this turn began,
+  even after the title changes hands several times.
 - `YouAreTheMonarch` / `AnOpponentIsTheMonarch` — the monarch designation (CR 725). Backed by
   `PlayerHasDesignation(player, PlayerDesignation.MONARCH)`; the opponent form is existential over every
   opponent. False while there is no monarch.
@@ -20041,6 +20124,9 @@ forbids `DynamicAmount.X` in card definitions.
   Berg Strider's "**if {S} was spent to cast this spell**" is
   `Conditions.CompareAmounts(DynamicAmounts.snowManaSpent(), GTE, 1)`. Same source-entity read as
   `ManaSpentFromSubtype` (and a cast trigger's own payment snapshot); 0 for a permanent that wasn't cast.
+- `DynamicAmounts.commanderMaxManaValue()` reads the greatest current mana value among
+  the player's designated commanders in any zone (Tangleweave Armor). It returns zero
+  for a player without commanders.
 - `CommanderColorIdentityCount(player = You)` — the number of colors (0–5) in `player`'s
   commanders' color identity: the union across all their commanders, so a Partner / Background
   pair counts both (CR 903.4); 0 for a colorless commander. Facade:
@@ -20277,6 +20363,8 @@ both spellings, and the ability its bare-noun line grants says "Regenerate this 
   named dungeon you've completed" (Ellywick Tumblestrum's emblem).
 - `TurnCount(player)` — turn number for that player.
 - `TurnTracking(player, TurnTracker)` — value of a per-turn counter (see below).
+- `DynamicAmounts.permanentsSacrificedThisTurn(countDistinctCardTypes = true)` counts the union of
+  card types among matching sacrifices, including each type of a multitype permanent (Korvold, Gleeful Glutton).
 - `PermanentsSacrificedThisTurn(player = You, filter = Any)` — how many permanents matching `filter` that player
   sacrificed this turn, each judged as it stood **just before it was sacrificed** (a frozen `EntitySnapshot` appended by the
   central sacrifice hook `ZoneTransitionService.trackPermanentSacrifice` to `PermanentsSacrificedThisTurnComponent.sacrificed`,
@@ -20305,6 +20393,8 @@ both spellings, and the ability its bare-noun line grants says "Regenerate this 
     Pirates this turn" (Admiral Beckett Brass: `NonlandPermanent.controllerMeets(
     Conditions.PlayerWasDealtCombatDamageThisTurnBy(Creature.withSubtype(PIRATE), atLeast = 3))` — inside
     `ControllerMeets`, `Player.You` is the candidate's controller).
+- `DynamicAmounts.totalManaValueOfSpellsCastThisTurn(player, filter, excludeSelf)` sums mana values
+  in the cast history. **Call Forth the Tempest** excludes its own spell record.
 - `SpellsCastThisTurn(player, filter?, excludeSelf?, fromZone?, countDistinctCardTypes?, beforeTriggeringSpell?)` — count of spells `player` has cast
   this turn, read from the per-player cast history (`GameState.spellsCastThisTurnByPlayer`). `filter`
   matches a spell characteristic captured at cast time — type/color/mana value (face-down casts
@@ -20709,6 +20799,9 @@ For "one or more creatures you control die" **batch** triggers
 (`Triggers.oneOrMore(filter).die()` / `Triggers.oneOrMoreOther(filter).die()`, CR 603.2c) whose payoff scales by the combined power of
 the creatures that died:
 
+- `DynamicAmounts.triggeringAttackersTotalPower()` sums the current power of the attackers captured by
+  `Triggers.you.attacks(with = filter)`. The set of attackers is fixed when they attack. An attacker
+  that leaves the battlefield contributes its last known power, even if the card returns.
 - `DynamicAmounts.diedBatchTotalPower()` — the summed **last-known** power of the creatures that died
   in the batch that fired this trigger, counting only the deaths that match the trigger's filter
   (so a `.nontoken()` trigger ignores dying tokens). Desugars to
@@ -21041,6 +21134,8 @@ restriction matches the spell context.
   trigger is resolving (Adarkar Unicorn). The `cumulativeUpkeep(cost)` helper marks
   `Effects.PayDynamicMana` with `cumulativeUpkeep = true` automatically.
 - `ManaRestriction.InstantOrSorceryOnly` — only instants and sorceries.
+- `ManaRestriction.SpellsNotOwnedByCaster` admits only spells whose owner differs from their
+  caster (Thieving Varmint). It works across zones and excludes ability activations.
 - `ManaRestriction.SpellsOnly` — any spell (`SpellPaymentContext.isSpellCast`); ability activations
   and special actions (turn face up, unlock a door) never qualify. Piracy.
 - `ManaRestriction.AllOf(restrictions)` — conjunction; every member must be satisfied. The twin of
@@ -23320,7 +23415,10 @@ not update an existing copy.
     "whenever … connives, draw a card" trigger could not do.
 - `RepeatKeywordAction(times = 2, appliesTo)` — perform a keyword action `times` times instead of
   once (CR 614.1a); the sibling of `ModifyKeywordAction`, which prefixes the action rather than
-  repeating it. Supported pattern: `EventPattern.ProliferatedEvent(player)` (CR 701.34), whose
+  repeating it. For `EventPattern.ExploredEvent(filter)`, the replacement source's controller
+  determines which creatures match. Each explore finishes, including the library decision,
+  before the next reveal. Multiple doublers multiply the number of explores.
+  The player-based pattern is `EventPattern.ProliferatedEvent(player)` (CR 701.34), whose
   `player` is matched with the **source's controller** as "you" (`You` / `Each` / `EachOpponent`;
   anything else never matches). `ProliferateExecutor` asks `KeywordActionReplacements.repetitions`
   before the first choice and runs that many complete proliferates in a row: each gathers its own
@@ -24947,11 +25045,20 @@ in the result. An empty collection skips the ballot. **Custodi Squire** uses
 Council's dilemma spends every tally — **Selvala's Stampede**: `vote("wild", "free")`, then
 `gatherUntilMatch(Creature, count = wild.amount)` onto the battlefield and a shuffle, then
 `chooseUpTo(free.amount, gather(hand, Permanent))` onto the battlefield. Will of the council
-("if X gets more votes …") compares the tallies with `Conditions.CompareAmounts`. Not modelled:
-voting for players, per-voter effects (Expropriate's "for each
-player who voted …"), extra votes (CR 701.38d), and "whenever players finish voting" triggers. A
-secret ballot (Vault 11: Voter's Dilemma) is the other vote shape, `SecretChoiceEffect`; a future
-vote trigger or extra-vote effect has to cover both.
+("if X gets more votes …") compares the tallies with `Conditions.CompareAmounts`.
+
+For a secret ballot, `secretVote(candidates)` accepts player or object IDs and returns the chosen
+IDs, including repeats. Use `DynamicAmounts.tallyIn(votes)` to count votes for the current player
+(**Círdan the Shipwright**). For named choices, `val (fellowship, aid) = secretVote("fellowship", "aid")`
+returns a collection of voter IDs per option, with one entry per vote. All ballots remain hidden
+until everyone has voted. A permanent with `AbilityFlag.MAY_VOTE_AGAIN` grants its controller
+an optional additional vote.
+
+`Triggers.votingFinished()` fires once after a public vote finishes or secret votes are revealed.
+`CollectionSlot(IterationSpace.VOTED_TOGETHER).asPlayers` gives the opponents who voted for a
+choice the controller voted for. `CollectionSlot(IterationSpace.VOTED_DIFFERENTLY).count` counts
+opponents who voted for a choice the controller skipped. Each opponent appears at most once in
+each group and can appear in both (**Erestor of the Council**).
 
 ### Numerical dice
 
@@ -25213,6 +25320,8 @@ Use `Triggers.you.casts(requires = setOf(SpellCastPredicate.UsedTeamwork))` to m
 
 ### Designations and protection
 
+- `DesignationControlsEnchantedPermanent(PlayerDesignation.MONARCH)` grants control of the enchanted
+  permanent to the current monarch and updates as the crown changes (**Fealty to the Realm**).
 - `ControllerPredicate.ControlledByDesignationHolder` tests the current holder of the named title. `Effects.BecomeMonarch(barredUntilEndOfTurn = …)` records the player who cannot become monarch for the rest of this turn.
 - `CanAttackAsThoughHasty(defendingPlayers = Player.EachOpponent)` grants the permission against opponents and their planeswalkers only.
 - `GrantProtectionFromControlledColors` accepts a `ProtectionQualities` source for permanent colors, missing commander colors, or artifact mana values. `chooseCommanderColor` gives a commander a pregame color through `PlayerConfig.commanderColorChoices` or the deck's required extra color.

@@ -116,7 +116,7 @@ object EffectEntryChoices {
             val owed = riotInstances - answers.riotModes.size
             if (owed > 0) {
                 val prompt = PermanentEntryReplacements.entersChoicePrompt(
-                    state, id, controller, entering, RiotSynthesis.RIOT_CHOICE, fromZone = null,
+                    state, id, controller, entering, RiotSynthesis.grantedChoice(state.updateEntity(id) { it.with(ControllerComponent(controller)) }, id, registry, predicateEvaluator, owed), fromZone = null,
                     syntheticRiot = true, syntheticRiotRemaining = owed - 1,
                 ) ?: continue
                 return ask(prompt, effect, context, id, answers)

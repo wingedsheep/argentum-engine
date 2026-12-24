@@ -222,8 +222,10 @@ class GrantMayPlayFromExileExecutor(private val registry: com.wingedsheep.engine
                     castFaceIndex = effect.castFaceIndex,
                     castColorRestriction = effect.castColorRestriction,
                     castColorCount = effect.castColorCount,
+                    affinityFor = effect.affinityFor,
                     castSpellTypes = effect.castSpellTypes,
                     playsRemaining = effect.maxPlays,
+                    withoutPayingManaCost = effect.withoutPayingManaCost,
                     castTypeHistory = if (effect.onePerCardType) emptyList() else null,
                     timestamp = state.timestamp,
                 )

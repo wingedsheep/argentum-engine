@@ -19,7 +19,6 @@ object WildsOfEldraineCommanderSet : MtgSet {
     override val displayName = "Wilds of Eldraine Commander"
     override val releaseDate = "2023-09-08"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

@@ -257,6 +257,9 @@ data class GameState(
      * time (CR 725.3). All writes go through [com.wingedsheep.engine.mechanics.monarch.MonarchService].
      */
     val monarch: EntityId? = null,
+    /** Designations as the current turn began, unchanged by later transfers. */
+    val monarchAtTurnStart: EntityId? = null,
+    val initiativeAtTurnStart: EntityId? = null,
     val barredFromMonarchThisTurn: Set<EntityId> = emptySet(),
     val notedExileManaValues: Map<EntityId, Int> = emptyMap(),
 

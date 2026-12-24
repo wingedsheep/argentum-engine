@@ -604,7 +604,11 @@ class ConditionEvaluator(
                 val sourceId = ctx.sourceId
                 val damage = sourceId?.let { state.getEntity(it) }
                     ?.get<com.wingedsheep.engine.state.components.battlefield.DealtDamageToThisGameComponent>()
-                playerId != null && damage != null && when {
+                if (condition.creatureName != null) {
+                    playerId != null && condition.creatureName in state.getEntity(playerId)
+                        ?.get<com.wingedsheep.engine.state.components.player.CombatDamageCreatureNamesComponent>()
+                        ?.names.orEmpty()
+                } else playerId != null && damage != null && when {
                     condition.thisTurnOnly -> damage.dealtDamageToOnTurn(playerId, state.turnNumber, condition.damageType)
                     condition.damageType == com.wingedsheep.sdk.scripting.events.DamageType.Combat ->
                         playerId in damage.lastCombatDamageTurnByRecipient
@@ -748,8 +752,10 @@ class ConditionEvaluator(
             // CR 725.3 / 726.3 — one holder at most; "an opponent" is existential over every opponent.
             is PlayerHasDesignation -> {
                 val holder = when (condition.designation) {
-                    com.wingedsheep.sdk.core.PlayerDesignation.MONARCH -> state.monarch
-                    com.wingedsheep.sdk.core.PlayerDesignation.INITIATIVE -> state.initiative
+                    com.wingedsheep.sdk.core.PlayerDesignation.MONARCH ->
+                        if (condition.atTurnStart) state.monarchAtTurnStart else state.monarch
+                    com.wingedsheep.sdk.core.PlayerDesignation.INITIATIVE ->
+                        if (condition.atTurnStart) state.initiativeAtTurnStart else state.initiative
                 }
                 if (holder == null) false else when (condition.player) {
                     Player.AnOpponent, Player.EachOpponent -> {

@@ -1136,7 +1136,7 @@ internal object RemoveCountersCostKind : SpellCostKind<CostAtom.RemoveCounters> 
                 val name = state.getEntity(removal.entityId)?.get<CardComponent>()?.name ?: "That object"
                 return "$name can't supply counters for this cost: ${cost.description}"
             }
-            if (cost.counterType != null && CounterType.of(removal.counterType) != cost.counterType) {
+            if (!cost.accepts(CounterType.of(removal.counterType))) {
                 return "That counter type cannot pay this cost"
             }
             val key = removal.entityId to CounterType.of(removal.counterType)

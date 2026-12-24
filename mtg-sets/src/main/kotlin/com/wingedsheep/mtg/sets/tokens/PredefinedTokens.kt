@@ -545,6 +545,24 @@ object PredefinedTokens {
         }
     }
 
+    val VirtuousRole = card("Virtuous Role") {
+        typeLine = "Enchantment — Aura Role"
+        oracleText = "Enchant creature\nEnchanted creature gets +1/+1 for each enchantment you control."
+        auraTarget = TargetObject(filter = TargetFilter.Creature)
+
+        staticAbility {
+            val bonus = DynamicAmounts.battlefield(Player.You, GameObjectFilter.Enchantment).count()
+            ability = GrantDynamicStats(Filters.EnchantedCreature, bonus, bonus)
+        }
+
+        metadata {
+            // Virtuous is the lower face of Monster // Virtuous.
+            imageUri = "https://cards.scryfall.io/normal/front/2/7/27927100-2587-4e05-9957-eb183d46c1f0.jpg?1783914994"
+            imageRotation = 180
+            artist = "Rovina Cai"
+        }
+    }
+
     /**
      * Monster Role — Enchantment — Aura Role token (Wilds of Eldraine).
      * "Enchanted creature gets +1/+1 and has trample."
@@ -1658,6 +1676,7 @@ object PredefinedTokens {
         Mutavault,
         SorcererRole,
         MonsterRole,
+        VirtuousRole,
         RoyalRole,
         CursedRole,
         WickedRole,

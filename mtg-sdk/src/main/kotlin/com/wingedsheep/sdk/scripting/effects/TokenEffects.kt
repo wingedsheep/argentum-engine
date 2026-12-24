@@ -160,6 +160,7 @@ data class CreateTokenEffect(
     val sacrificeAtStep: Step? = null,
     /** Counters to place on the token when it enters the battlefield. */
     val initialCounters: Map<CounterType, Int> = emptyMap(),
+    val dynamicInitialCounters: Map<CounterType, DynamicAmount> = emptyMap(),
     /**
      * If set, the token's color is the color the source locked into this cast-choice slot
      * (rather than the fixed [colors]) — e.g. Riptide Replicator "of the chosen color".

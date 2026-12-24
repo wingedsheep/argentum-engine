@@ -128,7 +128,7 @@ class AnnouncedCharacteristicsCastEnumerator(private val kind: CharacteristicsAn
                 if (zones.hasPlayWithoutPayingCost(state, player, id) ||
                     state.getEntity(id)?.has<com.wingedsheep.engine.state.components.identity.PlayWithFixedAlternativeManaCostComponent>() == true) continue
                 if (!com.wingedsheep.engine.mechanics.FlashTypeGrants.hasPrintedFlash(state, id, def) && !zones.hasGrantedFlash(state, id, player) && !context.canPlaySorcerySpeed) continue
-                if (!context.legality.castRestrictionsMet(state, player, def.script.castRestrictions)) continue
+                if (!context.legality.castRestrictionsMet(state, player, def.script.castRestrictions, id)) continue
 
                 val totals = CastCostTotaller(context.cardRegistry, context.costCalculator,
                     AlternativePaymentHandler(context.grantedKeywordResolver), zones, context.predicateEvaluator)
@@ -145,6 +145,7 @@ class AnnouncedCharacteristicsCastEnumerator(private val kind: CharacteristicsAn
                     colors = state.projectedState.colorSetOf(id),
                     subtypes = card.typeLine.subtypes.mapTo(mutableSetOf()) { it.value }, cardTypes = card.typeLine.cardTypes,
                     isFromHand = inHand,
+                    notOwnedByCaster = card.ownerId != null && card.ownerId != player,
                     spellCard = state.objectRef(id),
                     isFromExile = state.turnOrder.any { id in state.getZone(ZoneKey(it, Zone.EXILE)) },
                     isFromGraveyard = id in state.getZone(ZoneKey(player, Zone.GRAVEYARD)),

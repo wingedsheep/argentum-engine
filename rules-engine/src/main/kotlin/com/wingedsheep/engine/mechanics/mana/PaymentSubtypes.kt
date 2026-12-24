@@ -42,6 +42,7 @@ internal fun spellPaymentContextFor(
     isFromGraveyard: Boolean = false,
     // Any player's graveyard, the caster's own included ("from a graveyard").
     isFromAnyGraveyard: Boolean = false,
+    caster: com.wingedsheep.sdk.model.EntityId? = null,
     isDisturbCast: Boolean = false,
     // Cast via flashback — printed or granted (Snapcaster Mage, FlashbackGrants), so the spell has
     // flashback even when its printed keywords don't ("spells with flashback", Altar of the Lost).
@@ -75,6 +76,7 @@ internal fun spellPaymentContextFor(
     isFromHand = isFromHand,
     isFromGraveyard = isFromGraveyard,
     isFromAnyGraveyard = isFromAnyGraveyard,
+    notOwnedByCaster = caster != null && cardComponent.ownerId != null && cardComponent.ownerId != caster,
     isDisturbCast = isDisturbCast,
     cardTypes = cardComponent.typeLine.cardTypes,
     keywords = if (isFlashbackCast) cardComponent.baseKeywords + com.wingedsheep.sdk.core.Keyword.FLASHBACK

@@ -970,6 +970,7 @@ export const PASSIVE_COUNTER_TYPES: readonly CounterType[] = [
   CounterType.MANIFESTATION,
   // Five-Alarm Fire: one per creature that deals combat damage; remove five to deal 5 damage.
   CounterType.BLAZE,
+  CounterType.BLESSING,
   // Magosi, the Waterveil: banked by skipping a turn; remove one to take an extra turn.
   CounterType.EON,
   // Azor's Elocutors: one each upkeep, five wins the game; damage to its controller removes one.

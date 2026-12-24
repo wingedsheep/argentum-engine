@@ -34,7 +34,7 @@ val JourneyToTheLostCity = card("Journey to the Lost City") {
             val exiled = moveTracked(gather(CardSource.TopOfLibrary(DynamicAmounts.fixed(4), Player.You)), CardDestination.ToZone(Zone.EXILE), linkToSource = true)
             val die = rollDiceResult(sides = 20)
             ifThen(Conditions.CompareAmounts(die.amount, ComparisonOperator.LTE, DynamicAmounts.fixed(9))) { move(chooseUpTo(1, exiled, filter = GameObjectFilter.Land), CardDestination.ToZone(Zone.BATTLEFIELD)) }
-            ifThen(Conditions.And(Conditions.CompareAmounts(die.amount, ComparisonOperator.GTE, DynamicAmounts.fixed(10)), Conditions.CompareAmounts(die.amount, ComparisonOperator.LTE, DynamicAmounts.fixed(19)))) {
+            ifThen(Conditions.All(Conditions.CompareAmounts(die.amount, ComparisonOperator.GTE, DynamicAmounts.fixed(10)), Conditions.CompareAmounts(die.amount, ComparisonOperator.LTE, DynamicAmounts.fixed(19)))) {
                         val creatures = filter(exiled, GameObjectFilter.Creature)
                         run(Effects.CreateToken(
                     power = 2, toughness = 2, count = 1,

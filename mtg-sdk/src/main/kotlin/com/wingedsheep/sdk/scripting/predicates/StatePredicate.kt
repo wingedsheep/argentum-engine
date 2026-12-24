@@ -198,6 +198,13 @@ sealed interface StatePredicate {
         override val description: String = "attacking one of your opponents"
     }
 
+    /** Unlike IsAttackingAnOpponent this includes their planeswalkers, but still excludes battles. */
+    @SerialName("IsAttackingAnOpponentOrTheirPlaneswalkers")
+    @Serializable
+    data object IsAttackingAnOpponentOrTheirPlaneswalkers : Entity {
+        override val description: String = "attacking your opponents or planeswalkers they control"
+    }
+
     /**
      * Attacking a **battle** rather than a player or planeswalker (Rampaging Geoderm: "If it's
      * attacking a battle, put a +1/+1 counter on it instead"). Reads the attacker's declared
@@ -1036,6 +1043,20 @@ sealed interface StatePredicate {
         override val description: String = "milled this turn"
     }
 
+    /** The surveil route of a library-to-graveyard move. Neither mill nor arbitrary library moves qualify. */
+    @SerialName("SurveilledThisTurn")
+    @Serializable
+    data object SurveilledThisTurn : History {
+        override val description = "you surveilled this turn"
+    }
+
+    /** Status changed this turn, independent of entry time or present face. */
+    @SerialName("TurnedFaceUpThisTurn")
+    @Serializable
+    data object TurnedFaceUpThisTurn : History {
+        override val description = "turned face up this turn"
+    }
+
     /**
      * This card is currently in a graveyard *and* its owner discarded it this turn — Shadow of the
      * Grave's "all cards in your graveyard that you cycled or discarded this turn". Any discard
@@ -1225,6 +1246,13 @@ sealed interface StatePredicate {
     @Serializable
     data object HasMorphAbility : Entity {
         override val description: String = "with a morph ability"
+    }
+
+    /** The printed partnership ability, including on cards in a library. */
+    @SerialName("HasDoctorsCompanion")
+    @Serializable
+    data object HasDoctorsCompanion : Entity {
+        override val description: String = "with Doctor's companion"
     }
 
     /**

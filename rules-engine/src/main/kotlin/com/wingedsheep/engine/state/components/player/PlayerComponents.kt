@@ -2677,6 +2677,10 @@ data class CombatDamageReceivedThisTurnComponent(
     val amount: Int = 0
 ) : Component
 
+/** Names captured at combat damage time, independent of the source object's later identity. */
+@Serializable
+data class CombatDamageCreatureNamesComponent(val names: Set<String>) : Component
+
 /**
  * Every source that dealt damage to this player this turn, each frozen as it stood when it dealt the
  * damage ([com.wingedsheep.engine.state.components.battlefield.DamageSourceLki]: controller,

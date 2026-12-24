@@ -379,7 +379,15 @@ internal class ActivationCostPayer(
                 firstTapSlice = firstTapSlice,
                 exileChoices = exileChoices,
                 exiledAsCost = exileChoices.filter { it in movedByCost }.ifEmpty { costExiles.map { it.entityId } },
-                exiledAsCostSnapshots = costExiles.filter { it.isBattlefieldDeparture }.mapNotNull { it.lastKnown },
+                exiledAsCostSnapshots = costExiles.mapNotNull { event ->
+                    when {
+                        event.isBattlefieldDeparture -> event.lastKnown
+                        // A spell loses its announced X and chosen face when exiled (CR 202.3e).
+                        event.fromZone == Zone.STACK -> captureEntitySnapshots(listOf(event.entityId), state)
+                            .firstOrNull()?.copy(manaValue = com.wingedsheep.engine.mechanics.ManaValues.of(state, event.entityId))
+                        else -> null
+                    }
+                },
                 discardedCards = costResult.events.filterIsInstance<CardsDiscardedEvent>().flatMap { it.cardIds },
                 countersRemovedAsCost = costResult.events.filterIsInstance<CountersRemovedEvent>().sumOf { it.amount },
                 lifePaid = phyrexianLife + costResult.events.lifePaidBy(action.playerId),

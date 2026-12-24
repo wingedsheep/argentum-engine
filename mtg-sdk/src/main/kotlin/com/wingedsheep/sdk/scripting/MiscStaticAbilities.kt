@@ -42,16 +42,19 @@ import kotlinx.serialization.Serializable
 data class CrewSaddleContribution(
     val characteristic: CrewSaddleCharacteristic = CrewSaddleCharacteristic.POWER,
     val modifier: Int = 0,
-    val costs: Set<CrewSaddleCost> = CrewSaddleCost.entries.toSet()
+    val costs: Set<CrewSaddleCost> = setOf(CrewSaddleCost.CREW, CrewSaddleCost.SADDLE),
+    val multiplier: Int = 1
 ) : StaticAbility {
     override val description: String
         get() {
             val verbs = when (costs) {
                 setOf(CrewSaddleCost.CREW) -> "crews Vehicles"
+                setOf(CrewSaddleCost.CREW, CrewSaddleCost.STATION) -> "stations Spacecraft and crews Vehicles"
                 setOf(CrewSaddleCost.SADDLE) -> "saddles Mounts"
                 else -> "saddles Mounts and crews Vehicles"
             }
             return when {
+                multiplier == 3 -> "This creature $verbs as though its power were tripled"
                 characteristic == CrewSaddleCharacteristic.TOUGHNESS && modifier == 0 ->
                     "This creature $verbs using its toughness rather than its power"
                 characteristic == CrewSaddleCharacteristic.POWER && modifier > 0 ->
@@ -74,7 +77,8 @@ enum class CrewSaddleCharacteristic {
 @Serializable
 enum class CrewSaddleCost {
     CREW,
-    SADDLE
+    SADDLE,
+    STATION
 }
 
 /**
@@ -115,6 +119,15 @@ data class AlternativeCrewCost(
 @Serializable
 data object ControlEnchantedPermanent : StaticAbility {
     override val description: String = "You control enchanted permanent"
+}
+
+/** A layer-two effect whose controller changes as the designation changes holders. */
+@Serializable
+@SerialName("DesignationControlsEnchantedPermanent")
+data class DesignationControlsEnchantedPermanent(
+    val designation: com.wingedsheep.sdk.core.PlayerDesignation
+) : StaticAbility {
+    override val description: String = "${designation.noun.replaceFirstChar { it.uppercase() }} controls enchanted permanent"
 }
 
 /**
@@ -2100,9 +2113,12 @@ data class FlipAdditionalCoins(
 @Serializable
 data class RollAdditionalDice(
     val extraDice: Int = 1,
+    /** A planar-only replacement ignores chosen dice, never numeric results. */
+    val planarOnly: Boolean = false,
 ) : StaticAbility {
     override val description: String =
-        if (extraDice == 1) "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll"
+        if (planarOnly) "If you would roll one or more planar dice, roll $extraDice more and ignore $extraDice"
+        else if (extraDice == 1) "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll"
         else "If you would roll one or more dice, instead roll that many dice plus $extraDice and ignore the $extraDice lowest rolls"
 }
 
@@ -2409,6 +2425,7 @@ data class AdditionalSourceTriggers(
     val sourceFilter: GameObjectFilter,
     val excludeSelf: Boolean = true,
     val alsoSource: Boolean = false,
+    val cause: AbilityTriggerCause? = null,
     val condition: Condition? = null,
     override val description: String = "If a triggered ability of another permanent matching the filter you control triggers, it triggers an additional time"
 ) : StaticAbility {
@@ -2499,6 +2516,22 @@ data class AdditionalCastOrCopyTriggers(
 data object AdditionalLifeGainTriggers : StaticAbility {
     override val description: String =
         "If you gaining life causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time"
+}
+
+@Serializable
+@SerialName("AdditionalCombatDamageToPlayerTriggers")
+data object AdditionalCombatDamageToPlayerTriggers : StaticAbility {
+    override val description: String =
+        "If a creature you control dealing combat damage to a player causes a triggered ability " +
+            "of a permanent you control to trigger, that ability triggers an additional time"
+}
+
+/** CR 603.2d — damage to your creature causes an ability of a permanent you control to trigger. */
+@Serializable
+@SerialName("AdditionalDamageReceivedTriggers")
+data object AdditionalDamageReceivedTriggers : StaticAbility {
+    override val description: String =
+        "If a creature you control being dealt damage causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time"
 }
 
 /**

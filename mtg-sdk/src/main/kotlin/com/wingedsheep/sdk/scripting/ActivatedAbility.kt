@@ -1074,6 +1074,9 @@ sealed interface AbilityCost : TextReplaceable<AbilityCost> {
          * [minCount] == [maxCount] == `slots.size`. Build via `craft(slots = ...)`.
          */
         val slots: List<GameObjectFilter> = emptyList(),
+        /** The selected materials must all have a common card type before exile. */
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val sharedCardType: Boolean = false,
     ) : AbilityCost {
         /** The keyword spells out counts and omits the article in "Craft with artifact". */
         internal val materialDescription: String get() = materials(short = true)

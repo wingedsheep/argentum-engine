@@ -180,6 +180,7 @@ internal object ProjectionReuse {
         is Modification.ChangeColor -> modification.offBattlefield == null
         is Modification.CanBlockAdditional -> modification.dynamicCount == null
         // Reads its source, which is a permanent only while the effect is a static ability's.
+        is Modification.ChangeControllerToHolder -> false
         Modification.ChangeControllerToSourceController -> fromStaticAbility
         else -> false
     }

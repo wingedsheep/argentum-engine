@@ -19,7 +19,6 @@ object LostCavernsOfIxalanCommanderSet : MtgSet {
     override val displayName = "The Lost Caverns of Ixalan Commander"
     override val releaseDate = "2023-11-17"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

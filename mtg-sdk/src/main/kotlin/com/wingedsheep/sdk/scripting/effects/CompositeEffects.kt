@@ -1678,7 +1678,8 @@ data class EffectChoice(
 @Serializable
 data class ChooseActionEffect(
     val choices: List<EffectChoice>,
-    val player: EffectTarget = EffectTarget.Controller
+    val player: EffectTarget = EffectTarget.Controller,
+    val villainous: Boolean = false
 ) : Effect {
     override val description: String = buildString {
         append("Choose one —\n")

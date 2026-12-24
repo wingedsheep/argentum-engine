@@ -483,6 +483,12 @@ sealed interface ManaRestriction {
         override val description: String = restrictions.joinToString(". ") { it.description }
     }
 
+    @SerialName("SpellsNotOwnedByCaster")
+    @Serializable
+    data object SpellsNotOwnedByCaster : ManaRestriction {
+        override val description: String = "Spend this mana only to cast spells you don't own"
+    }
+
     /**
      * "Spend this mana only to cast spells." Any spell qualifies; ability activations and special
      * actions (turning a permanent face up, unlocking a door) don't. Piracy.

@@ -868,6 +868,11 @@ data class VoteCastEvent(
     val sourceName: String?
 ) : GameEvent
 
+/** A single trigger point, after the last vote (including optional additional votes). */
+@Serializable
+@SerialName("VotingFinishedEvent")
+data class VotingFinishedEvent(val ballots: List<VoteCastEvent>) : GameEvent
+
 /**
  * A creature type that had been chosen secretly is now public information — "Reveal the creature
  * type you chose" (A Killer Among Us), the reveal half of the hidden-agenda pair (CR 702.106c).

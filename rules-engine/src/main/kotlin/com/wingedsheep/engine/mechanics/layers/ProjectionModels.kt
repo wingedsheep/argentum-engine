@@ -334,6 +334,13 @@ sealed interface Modification {
         override val layer get() = Layer.CONTROL
     }
 
+    @Serializable
+    data class ChangeControllerToHolder(
+        val designation: com.wingedsheep.sdk.core.PlayerDesignation
+    ) : Modification {
+        override val layer get() = Layer.CONTROL
+    }
+
     // --- Layer 3: Text-changing ---
 
     /**
@@ -393,7 +400,10 @@ sealed interface Modification {
      * Used for effects like "is a Wall in addition to its other creature types."
      */
     @Serializable
-    data class AddSubtype(val subtype: String) : Modification {
+    data class AddSubtype(
+        val subtype: String,
+        val ownedCardType: com.wingedsheep.sdk.core.CardType? = null
+    ) : Modification {
         override val layer get() = Layer.TYPE
     }
 

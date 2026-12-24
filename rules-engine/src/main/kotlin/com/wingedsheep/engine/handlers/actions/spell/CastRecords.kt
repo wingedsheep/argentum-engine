@@ -300,10 +300,11 @@ internal class CastRecords(
         val riderTapped = authorization.mayPlayEntersTapped.takeIf {
             grant == null && authorization.linkedExileGranter == null && !isForageCast
         } ?: emptyList()
-        if (riderCounter != null || riderSubtype != null || riderAbility != null || riderTapped.isNotEmpty()) {
+        if (riderCounter != null || riderSubtype != null || riderAbility != null || grant?.exileOnLeave == true || riderTapped.isNotEmpty()) {
             newState = newState.updateEntity(action.cardId) { c ->
                 c.with(CastThisWayEntryRiderComponent(
                     entersWithCounter = riderCounter, addedSubtype = riderSubtype, grantedAbility = riderAbility,
+                    exileOnLeave = grant?.exileOnLeave == true,
                     entersTapped = riderTapped,
                 ))
             }
@@ -376,6 +377,12 @@ internal class CastRecords(
         }
 
         val castFromZone = castCostTotaller.castSourceZone(originState, action.cardId)
+        if (action.useAlternativeCost && action.altAllows(AlternativeCostType.GRANTED) && cardDef != null) {
+            val grant = costCalculator.findAlternativeCastingCosts(originState, action.playerId, cardDef).firstOrNull()
+            grant?.takeIf { it.oncePerTurn }?.sourceId?.let { source ->
+                newState = newState.updateEntity(source) { it.with(MayCastWithoutPayingCostUsedThisTurnComponent) }
+            }
+        }
         if (action.useWithoutPayingManaCost) {
             costCalculator.oncePerTurnFreeCastSourceToConsume(newState, action.playerId, cardDef, castFromZone)?.let { source ->
                 newState = newState.updateEntity(source) { c -> c.with(MayCastWithoutPayingCostUsedThisTurnComponent) }

@@ -59,7 +59,7 @@ enum class TapSymbolInCost { WITH, WITHOUT }
  *   ability is that Saga's final chapter ability (CR 714.2e; Historian's Boon).
  */
 @Serializable
-enum class AbilityTriggerCause { ATTACK, PERMANENT_ENTERING, FINAL_SAGA_CHAPTER }
+enum class AbilityTriggerCause { ATTACK, PERMANENT_ENTERING, FINAL_SAGA_CHAPTER, TURNED_FACE_UP }
 
 /**
  * Represents a game event type used by both replacement effects and triggered abilities.
@@ -657,6 +657,12 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val player: Player = Player.Each
     ) : EventPattern {
         override val description: String = "${player.description} loses the game"
+    }
+
+    @Serializable
+    @SerialName("VotingFinished")
+    data object VotingFinished : EventPattern {
+        override val description: String = "players finish voting"
     }
 
     /**
@@ -4327,13 +4333,18 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
          * Contrast Satoru, the Infiltrator ("Satoru and/or one or more other creatures"),
          * which deliberately counts itself and leaves this false.
          */
-        val excludeSource: Boolean = false
+        val excludeSource: Boolean = false,
+        /** Created tokens enter from nowhere. Copies of permanent spells enter from the stack. */
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val createdOnly: Boolean = false
     ) : EventPattern {
         override val description: String = buildString {
+            if (createdOnly) append("you create ")
             append("one or more ")
             if (excludeSource) append("other ")
             append(describeObjectForEvent(filter))
-            append(" you control enter the battlefield")
+            if (createdOnly) append(" tokens") else append(" you control enter the battlefield")
         }
 
         override fun applyTextReplacement(replacer: TextReplacer): EventPattern {

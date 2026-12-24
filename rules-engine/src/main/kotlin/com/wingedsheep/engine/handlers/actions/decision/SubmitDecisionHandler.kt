@@ -56,7 +56,9 @@ class SubmitDecisionHandler(
             action.playerId,
             // A secret answer stays out of the shared log until it is revealed, and a private
             // question's answer never enters it: the line alone would say the question was asked.
-            description = if (answersSecretly(state) || state.pendingQuestionIsPrivate) null
+            description = if ((state.peekContinuation() as? Suspension)?.answer is SecretChoiceContinuation ||
+                ((state.peekContinuation() as? Suspension)?.answer as? VoteContinuation)?.secret == true ||
+                state.pendingQuestionIsPrivate) null
                 else buildDecisionDescription(state, pending, action.response, nameSource = !privateSource),
             privateSourceName = pending.context.sourceName?.takeIf { privateSource },
         )

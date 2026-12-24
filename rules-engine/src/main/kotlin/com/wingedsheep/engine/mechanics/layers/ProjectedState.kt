@@ -45,7 +45,7 @@ data class CrossZoneSubtypeGrant(
     val subtypes: Set<String>,
     val includeControlledSpells: Boolean,
     val includeOwnedCardsOutsideBattlefield: Boolean,
-    val replacesCreatureTypes: Boolean = false
+    val cardType: com.wingedsheep.sdk.core.CardType = com.wingedsheep.sdk.core.CardType.CREATURE
 )
 
 /**
@@ -408,43 +408,27 @@ class ProjectedState(
      * for objects with no projection entry, so a Leyline-granted type drives type-matters checks
      * (targeting "a Zombie spell" / "a Zombie card in your graveyard", search filters, …).
      */
-    fun withCrossZoneSubtypes(state: GameState, entityId: EntityId, subtypes: Set<String>): Set<String> =
-        applySubtypeGrants(crossZoneGrantsOn(state, entityId), subtypes)
-
-    /**
-     * [subtypes] — the ones the face being cast has of itself — after the cross-zone grants over
-     * [casterId]'s creature spells. For what looks at a spell while it is being cast (cost modifiers,
-     * restricted mana), when the card may still sit in the zone it is cast from (CR 601.2a, 601.2f).
-     */
-    fun spellSubtypes(casterId: EntityId, isCreature: Boolean, subtypes: Set<String>): Set<String> =
-        if (crossZoneSubtypeGrants.isEmpty() || !isCreature) subtypes
-        else applySubtypeGrants(
-            crossZoneSubtypeGrants.filter { it.includeControlledSpells && it.controllerId == casterId }, subtypes
-        )
-
-    private fun applySubtypeGrants(grants: List<CrossZoneSubtypeGrant>, subtypes: Set<String>): Set<String> =
-        grants.fold(subtypes) { current, grant ->
-            (if (grant.replacesCreatureTypes) current - allCreatureTypes else current) + grant.subtypes
-        }
-
-    private fun crossZoneGrantsOn(state: GameState, entityId: EntityId): List<CrossZoneSubtypeGrant> {
-        if (crossZoneSubtypeGrants.isEmpty()) return emptyList()
-        val container = state.getEntity(entityId) ?: return emptyList()
-        val card = container.get<CardComponent>() ?: return emptyList()
-        // Only creature spells / creature cards gain the type ("creature spells ... creature cards ...").
-        if (!card.typeLine.isCreature) return emptyList()
+    fun crossZoneGrantedSubtypes(state: GameState, entityId: EntityId): Set<String> {
+        if (crossZoneSubtypeGrants.isEmpty()) return emptySet()
+        val container = state.getEntity(entityId) ?: return emptySet()
+        val card = container.get<CardComponent>() ?: return emptySet()
+        val cardTypes = card.typeLine.cardTypes
 
         return if (state.isSpellOnStack(entityId)) {
             // A spell's controller is its ControllerComponent if present, else its caster.
             val controller = container.get<ControllerComponent>()?.playerId
                 ?: container.get<SpellOnStackComponent>()?.casterId
-                ?: return emptyList()
-            crossZoneSubtypeGrants.filter { it.includeControlledSpells && it.controllerId == controller }
+                ?: return emptySet()
+            crossZoneSubtypeGrants
+                .filter { it.includeControlledSpells && it.controllerId == controller && it.cardType in cardTypes }
+                .flatMapTo(mutableSetOf()) { it.subtypes }
         } else {
             // Battlefield permanents are covered by Layer 4 projection, not this overlay.
-            if (entityId in state.getBattlefield()) return emptyList()
-            val owner = card.ownerId ?: return emptyList()
-            crossZoneSubtypeGrants.filter { it.includeOwnedCardsOutsideBattlefield && it.controllerId == owner }
+            if (entityId in state.getBattlefield()) return emptySet()
+            val owner = card.ownerId ?: return emptySet()
+            crossZoneSubtypeGrants
+                .filter { it.includeOwnedCardsOutsideBattlefield && it.controllerId == owner && it.cardType in cardTypes }
+                .flatMapTo(mutableSetOf()) { it.subtypes }
         }
     }
 

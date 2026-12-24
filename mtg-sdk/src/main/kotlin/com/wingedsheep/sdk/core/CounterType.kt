@@ -104,6 +104,7 @@ value class CounterType(val name: String) {
          * battle analogue of [LOYALTY].
          */
         val DEFENSE = CounterType("DEFENSE")
+        val STORY = CounterType("STORY")
         val CHARGE = CounterType("CHARGE")
         val COMPONENT = CounterType("COMPONENT")
         val GEM = CounterType("GEM")
@@ -219,6 +220,7 @@ value class CounterType(val name: String) {
         val LUCK = CounterType("LUCK")
         val CHORUS = CounterType("CHORUS")
         val DREAM = CounterType("DREAM")
+        val DUTY = CounterType("DUTY")
         val QUEST = CounterType("QUEST")
         val GROWTH = CounterType("GROWTH")
         val VORTEX = CounterType("VORTEX")
@@ -1100,6 +1102,7 @@ value class CounterType(val name: String) {
          * one per creature, and removing five is the cost of its 5-damage ability.
          */
         val BLAZE = CounterType("BLAZE")
+        val BLESSING = CounterType("BLESSING")
 
         /**
          * Eon counter (ZEN — Magosi, the Waterveil). Passive store with no inherent rule: the land's
@@ -1143,6 +1146,7 @@ value class CounterType(val name: String) {
             MINUS_TWO_MINUS_TWO,
             LOYALTY,
             DEFENSE,
+            STORY,
             CHARGE,
             COMPONENT,
             GEM,
@@ -1196,6 +1200,7 @@ value class CounterType(val name: String) {
             LUCK,
             CHORUS,
             DREAM,
+            DUTY,
             QUEST,
             GROWTH,
             VORTEX,
@@ -1333,6 +1338,7 @@ value class CounterType(val name: String) {
             CRYSTAL,
             MANIFESTATION,
             BLAZE,
+            BLESSING,
             EON,
             FILIBUSTER,
             INFECTION,

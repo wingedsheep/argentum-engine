@@ -29,6 +29,7 @@ val TitaniaNaturesForce = card("Titania, Nature's Force") {
             power = 5, toughness = 3, count = 1,
             creatureTypes = setOf("Elemental"),
             colors = setOf(Color.GREEN),
+            imageUri = "https://cards.scryfall.io/normal/front/e/e/ee793f2e-f5e0-4cdb-b620-6959ff4b6541.jpg?1783919912"
         )
     }
 

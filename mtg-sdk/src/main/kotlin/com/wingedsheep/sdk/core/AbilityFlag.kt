@@ -14,6 +14,7 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 enum class AbilityFlag(val displayName: String) {
+    ADDITIONAL_VILLAINOUS_CHOICE("Opponents face each villainous choice an additional time"),
     MAY_VOTE_AGAIN("While voting, you may vote an additional time"),
 
     // ── Evasion flags ───────────────────────────────────────────

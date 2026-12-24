@@ -147,6 +147,11 @@ class TargetFinder(
                 if (excludeId != null) baseTargets.filter { it != excludeId } else baseTargets
             }
         }
+        val owners = (requirement as? TargetObject)?.otherOwnerCondition?.let {
+            com.wingedsheep.engine.mechanics.targeting.OwnerTargetDistribution.eligibleOwners(
+                state, it, controllerId, sourceId, predicateEvaluator
+            )
+        }
         if (ignoreTargetingRestrictions) return candidates
         val projected = state.projectedState
         val sourceColors = sourceId?.takeIf { state.hasEntity(it) }?.let { id ->
@@ -160,6 +165,9 @@ class TargetFinder(
         val zoneLocks by lazy(LazyThreadSafetyMode.NONE) { UntargetableByRules.zoneLocks(state) }
         val restricted = UntargetableByRules.targetingProhibited(state, targetingSourceType, sourceId)
         return candidates.filter { id ->
+            if (owners != null && state.getEntity(id)
+                    ?.get<com.wingedsheep.engine.state.components.identity.OwnerComponent>()?.playerId !in owners
+            ) return@filter false
             if (restricted && (id in state.turnOrder || id in state.getBattlefield())) return@filter false
             if (id in state.turnOrder) {
                 !PlayerProtectionRules.blocksTargeting(

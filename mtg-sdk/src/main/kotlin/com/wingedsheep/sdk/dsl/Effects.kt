@@ -24,6 +24,7 @@ import com.wingedsheep.sdk.scripting.values.LandControllerScope
 import com.wingedsheep.sdk.scripting.values.ManaColorSet
 import com.wingedsheep.sdk.scripting.effects.AddOneManaOfEachColorAmongEffect
 import com.wingedsheep.sdk.scripting.effects.ManaColorSource
+import com.wingedsheep.sdk.scripting.effects.ManaExpiry
 import com.wingedsheep.sdk.scripting.effects.ManaRestriction
 import com.wingedsheep.sdk.scripting.effects.ManaSpellRider
 import com.wingedsheep.sdk.scripting.effects.AddCardTypeEffect
@@ -426,6 +427,11 @@ object Effects {
     fun DoubleDamageThisTurn(appliesTo: EventPattern.DamageEvent): Effect =
         com.wingedsheep.sdk.scripting.effects.AmplifyDamageThisTurnEffect(
             DynamicAmount.Fixed(0), appliesTo, multiplier = 2
+        )
+
+    fun MultiplyDamageThisTurn(multiplier: Int, appliesTo: EventPattern.DamageEvent): Effect =
+        com.wingedsheep.sdk.scripting.effects.AmplifyDamageThisTurnEffect(
+            DynamicAmount.Fixed(0), appliesTo, multiplier = multiplier
         )
 
     /**
@@ -1948,11 +1954,13 @@ object Effects {
     fun MarkSpellExileWithCounters(
         target: EffectTarget = EffectTarget.TriggeringEntity,
         counterType: CounterType = com.wingedsheep.sdk.core.CounterType.PLUS_ONE_PLUS_ONE,
-        count: Int = 1
+        count: Int = 1,
+        grantSuspend: Boolean = false
     ): Effect = com.wingedsheep.sdk.scripting.effects.MarkSpellExileWithCountersEffect(
         target = target,
         counterType = counterType,
-        count = count
+        count = count,
+        grantSuspend = grantSuspend
     )
 
     /**
@@ -4553,9 +4561,10 @@ object Effects {
         allowedCardTypes: List<String>? = null,
         lookAtOpponentHand: Boolean = false,
         slot: com.wingedsheep.sdk.scripting.ChoiceSlot = com.wingedsheep.sdk.scripting.ChoiceSlot.CARD_TYPE,
-        prompt: String = "Choose a card type"
+        prompt: String = "Choose a card type",
+        sharedByCraftMaterials: Boolean = false,
     ): Effect = com.wingedsheep.sdk.scripting.effects.ChooseCardTypeForSourceEffect(
-        allowedCardTypes, lookAtOpponentHand, slot, prompt
+        allowedCardTypes, lookAtOpponentHand, slot, prompt, sharedByCraftMaterials
     )
 
     /**
@@ -5442,8 +5451,12 @@ object Effects {
         spendAsAnyColor: com.wingedsheep.sdk.scripting.effects.ManaSpentAsAnyColor? = null,
         withAnyManaColor: Boolean = false,
         fixedAlternativeManaCost: ManaCost? = null,
+        affinityFor: com.wingedsheep.sdk.core.CardType? = null,
         foretellCostReduction: Int? = null,
+        withoutPayingManaCost: Boolean = false,
     ): Effect = GrantMayPlayFromExileEffect(
+        withoutPayingManaCost = withoutPayingManaCost,
+        affinityFor = affinityFor,
         foretellCostReduction = foretellCostReduction,
         from = from.key,
         expiry = expiry,
@@ -5822,6 +5835,19 @@ object Effects {
         withAnyManaType = withAnyManaType,
     )
 
+    /** CR 701 time travel. Take both snapshots before a counter is moved. */
+    fun TimeTravel(): Effect = Pipeline(descriptionOverride = "Time travel") {
+        val suspended = gather(Zone.EXILE, filter = GameObjectFilter.Any.suspended())
+        val permanents = gather(GameObjectFilter.Permanent.youControl().withCounter(CounterType.TIME))
+        val choose = ChooseAction(listOf(
+            EffectChoice("Add a time counter", AddCounters(CounterType.TIME, 1, EffectTarget.IterationEntity)),
+            EffectChoice("Remove a time counter", RemoveCounters(CounterType.TIME, 1, EffectTarget.IterationEntity)),
+            EffectChoice("Leave unchanged", Nothing)
+        ))
+        run(ForEachInCollection(suspended, choose))
+        run(ForEachInCollection(permanents, choose))
+    }
+
     /**
      * Suspend an already-exiled [target] with [timeCounters] time counters (CR 702.62) — a
      * reusable two-step chain: put N time counters on the card, then mark it suspended. The
@@ -5834,6 +5860,12 @@ object Effects {
      * (Taigam, Master Opportunist exiles "the spell you cast"); a printed `suspend N—[cost]`
      * exiles the card from hand as its cast cost.
      */
+    fun Suspend(target: EffectTarget, timeCounters: DynamicAmount): Effect =
+        CompositeEffect(listOf(
+            AddDynamicCountersEffect(CounterType.TIME, timeCounters, target),
+            GrantSuspendEffect(target),
+        ))
+
     fun Suspend(target: EffectTarget, timeCounters: Int): Effect =
         CompositeEffect(
             listOf(
@@ -5942,6 +5974,12 @@ object Effects {
         choices: List<EffectChoice>,
         player: EffectTarget = EffectTarget.Controller
     ): Effect = ChooseActionEffect(choices, player)
+
+    /** CR 701, villainous choice. Unlike an ordinary choice, it can be repeated by The Valeyard. */
+    fun VillainousChoice(
+        choices: List<EffectChoice>,
+        player: EffectTarget = EffectTarget.Controller
+    ): Effect = ChooseActionEffect(choices, player, villainous = true)
 
     // =========================================================================
     // Stack Effects (counter, copy, retarget)
@@ -6332,17 +6370,26 @@ object Effects {
      * Contrast [CopyTargetSpell] with `copies`, which is the 707.10c "you may choose new targets"
      * shape and pauses for a decision per copy.
      */
+    fun GatherOtherPossibleTargets(
+        candidates: GameObjectFilter, storeAs: String,
+        target: EffectTarget = EffectTarget.TriggeringEntity,
+    ): Effect = com.wingedsheep.sdk.scripting.effects.CopyForOtherPossibleTargetsEffect(
+        target = target, candidates = candidates, storeCandidatesAs = storeAs,
+    )
+
     fun CopyForEachOtherPossibleTarget(
         candidates: GameObjectFilter,
         target: EffectTarget = EffectTarget.TriggeringEntity,
         copier: Player = Player.You,
         includePlayers: Boolean = false,
+        among: CollectionSlot? = null,
     ): Effect =
         com.wingedsheep.sdk.scripting.effects.CopyForOtherPossibleTargetsEffect(
             target = target,
             candidates = candidates,
             copier = copier,
             includePlayers = includePlayers,
+            collection = among?.key,
         )
 
     /**
@@ -6938,6 +6985,8 @@ object Effects {
     fun Goad(target: EffectTarget): Effect =
         GoadEffect(target)
 
+    fun RemoveGoad(target: EffectTarget): Effect = GoadEffect(target, remove = true)
+
     /** Mark a creature as required to attack this turn if able. */
     fun MarkMustAttackThisTurn(target: EffectTarget): Effect =
         MarkMustAttackEffect(target)
@@ -7222,6 +7271,16 @@ object Effects {
     fun Vote(choices: List<String>, voteCounts: Map<String, String> = emptyMap()): Effect =
         com.wingedsheep.sdk.scripting.effects.VoteEffect(choices, voteCounts)
 
+    fun SecretVote(from: CollectionSlot, storeBallotsAs: String, excludeVoter: Boolean = false): Effect =
+        com.wingedsheep.sdk.scripting.effects.VoteEffect(
+            emptyList(), from = from.key, storeBallotsAs = storeBallotsAs, secret = true, excludeVoter = excludeVoter
+        )
+
+    fun SecretVote(choices: List<String>, storeVoters: Map<String, String>): Effect =
+        com.wingedsheep.sdk.scripting.effects.VoteEffect(
+            choices, storeVoters = storeVoters, secret = true
+        )
+
     /** Vote on the objects in a public collection, retaining all winners including ties. */
     fun Vote(from: CollectionSlot, storeWinnersAs: String): Effect =
         com.wingedsheep.sdk.scripting.effects.VoteEffect(
@@ -7233,6 +7292,8 @@ object Effects {
      * to each die's natural result ("roll a d20 and subtract X" is a negative modifier);
      * [storeTotalAs] records the sum of the results.
      */
+    fun RollPlanarDie(): Effect = com.wingedsheep.sdk.scripting.effects.RollDiceEffect(planar = true)
+
     fun RollDice(
         count: DynamicAmount = DynamicAmount.Fixed(1),
         sides: Int = 6,

@@ -99,7 +99,7 @@ internal enum class AmountSign {
             is DynamicAmount.LastKnownSourceCounters, is DynamicAmount.LastKnownDamageDealtToSource,
             is DynamicAmount.CastX, is DynamicAmount.CastChoice, is DynamicAmount.TotalManaSpent,
             is DynamicAmount.ManaSpentOnX, is DynamicAmount.ManaSpentFromSubtype, is DynamicAmount.ManaOfColorSpent,
-            is DynamicAmount.SnowManaSpent, is DynamicAmount.DistinctColorsManaSpent, is DynamicAmount.DevotionTo, is DynamicAmount.CommanderCastCount,
+            is DynamicAmount.SnowManaSpent, is DynamicAmount.DistinctColorsManaSpent, is DynamicAmount.DevotionTo, is DynamicAmount.CommanderMaxManaValue, is DynamicAmount.CommanderCastCount,
             is DynamicAmount.CommanderColorIdentityCount,
             is DynamicAmount.StoredCardManaValue, is DynamicAmount.DistinctEntitiesInCollections,
             is DynamicAmount.DistinctCardTypesInCollections, is DynamicAmount.DistinctNamesInCollections,
@@ -135,6 +135,7 @@ internal enum class AmountSign {
          * key that could be negative has to say so here.
          */
         private fun contextSign(key: ContextPropertyKey): AmountSign = when (key) {
+            ContextPropertyKey.TRIGGERING_ATTACKERS_TOTAL_POWER -> UNKNOWN
             ContextPropertyKey.MAX_NOTED_EXILE_MANA_VALUE,
             ContextPropertyKey.TRIGGER_DIE_RESULT, ContextPropertyKey.TRIGGER_HIGHEST_DIE_RESULT,
             ContextPropertyKey.TRIGGER_DAMAGE_AMOUNT, ContextPropertyKey.TRIGGER_RECIPIENT_TOUGHNESS,

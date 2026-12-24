@@ -51,6 +51,14 @@ class GoadExecutor : EffectExecutor<GoadEffect> {
 
         val goaderId = context.controllerId
         val existing = state.getEntity(targetId)?.get<GoadedComponent>()
+        if (effect.remove) {
+            val expired = existing?.goaderIds ?: return unchanged()
+            val name = state.getEntity(targetId)?.get<CardComponent>()?.name ?: "Creature"
+            val updated = state.updateEntity(targetId) { it.without<GoadedComponent>() }
+            return EffectResult.success(updated, expired.map {
+                com.wingedsheep.engine.core.CreatureNoLongerGoadedEvent(targetId, name, it, emptySet())
+            })
+        }
         if (existing != null && goaderId in existing.goaderIds) {
             // CR 701.15d: same player goading again has no effect.
             return unchanged()

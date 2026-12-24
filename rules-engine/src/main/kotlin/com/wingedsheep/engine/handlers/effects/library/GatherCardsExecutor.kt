@@ -135,7 +135,11 @@ class GatherCardsExecutor(
             is CardSource.FromZone -> {
                 val playerIds = resolvePlayers(source.player, context, state)
                     ?: return EffectResult.error(state, "Could not resolve player for GatherCards")
-                val allCards = playerIds.flatMap { playerId ->
+                val allCards = if (source.zone == Zone.STACK) {
+                    state.stack.filter { id ->
+                        source.player == Player.Each || state.projectedState.getController(id) in playerIds
+                    }
+                } else playerIds.flatMap { playerId ->
                     if (source.zone == Zone.SIDEBOARD && state.isPlayerControlledByEffect(playerId)) emptyList()
                     else zoneCards(state, playerId, source.zone)
                 }

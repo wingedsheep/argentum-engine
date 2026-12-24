@@ -460,6 +460,7 @@ class TriggerMatcher(
                     matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
                     (!trigger.firstTimeEachTurn || event.firstThisTurn)
             }
+            EventPattern.VotingFinished -> event is com.wingedsheep.engine.core.VotingFinishedEvent
             is EventPattern.RingTemptedEvent -> {
                 event is com.wingedsheep.engine.core.RingTemptedEvent &&
                     matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId) &&
@@ -3584,6 +3585,7 @@ class TriggerMatcher(
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsPrepared,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttacking,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttackingAlone,
+        com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttackingAnOpponentOrTheirPlaneswalkers,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttackingAnOpponent,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttackingABattle,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsAttackingYouOrYourPlaneswalkers,
@@ -3615,13 +3617,15 @@ class TriggerMatcher(
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedABattleThisTurn,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.CouldNotHaveAttackedThisTurn,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.FoughtThisTurn,
+        com.wingedsheep.sdk.scripting.predicates.StatePredicate.TurnedFaceUpThisTurn,
+        com.wingedsheep.sdk.scripting.predicates.StatePredicate.SurveilledThisTurn,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedLastTurn,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.AttackedThisCombat,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.BlockedThisCombat,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.BlockedOrWasBlockedSinceLastUpkeep,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.BlockedThisTurn,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsFaceUp,
-        com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasMorphAbility,
+        com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasMorphAbility, com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasDoctorsCompanion,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasDisguiseAbility,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsRingBearer,
         com.wingedsheep.sdk.scripting.predicates.StatePredicate.HasGreatestPower,

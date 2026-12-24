@@ -2123,6 +2123,10 @@ data class GrantMayPlayFromExileEffect(
      * cards, which decides which cards get a permission at all.
      */
     val castSpellTypes: Set<com.wingedsheep.sdk.core.CardType>? = null,
+    /** Extra affinity on a spell cast via this permission, in addition to any printed instances. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val affinityFor: com.wingedsheep.sdk.core.CardType? = null,
     /**
      * Caps how many plays the permission over the whole collection authorises; null (the default)
      * is unlimited. Each cast (or land play) of a granted card spends one, and the last one revokes
@@ -2142,6 +2146,10 @@ data class GrantMayPlayFromExileEffect(
     val onePerCardType: Boolean = false,
     /** The face-down card becomes foretold with its mana cost reduced by this much generic mana. */
     val foretellCostReduction: Int? = null,
+    /** An optional free cast with its own budget, independent of an overlapping paid permission. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val withoutPayingManaCost: Boolean = false,
 ) : Effect {
     init {
         require(!(withAnyManaColor && spendAsAnyColor != null)) {
@@ -2150,6 +2158,10 @@ data class GrantMayPlayFromExileEffect(
         require(foretellCostReduction == null ||
             (foretellCostReduction >= 0 && nonLandOnly && expiry == MayPlayExpiry.Permanent &&
                 fixedAlternativeManaCost == null && !fixedAlternativeCostIsManaValue))
+        require(!withoutPayingManaCost || (nonLandOnly && fixedAlternativeManaCost == null &&
+            !fixedAlternativeCostIsManaValue && foretellCostReduction == null)) {
+            "A free cast requires a cast-only permission with no other alternative cost"
+        }
         require(!onePerCardType || nonLandOnly) { "A per-type spell limit requires a cast-only permission" }
         require(maxPlays == null || maxPlays >= 1) { "maxPlays must be at least 1, or null for unlimited" }
         require(castSpellTypes == null || castSpellTypes.isNotEmpty()) { "castSpellTypes must name a type, or be null for any spell" }
@@ -2184,6 +2196,7 @@ data class GrantMayPlayFromExileEffect(
             append(" if it's ${if (types.first() in "aeiou") "an" else "a"} $types spell")
         }
         if (castFaceIndex != null) append(" as its alternative face")
+        if (withoutPayingManaCost) append(" without paying its mana cost")
         if (fixedAlternativeCostIsManaValue) {
             append(if (waterbend) " by waterbending {X} rather than paying their mana cost, where X is their mana value"
                    else " for their mana value rather than their mana cost")

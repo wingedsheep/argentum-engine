@@ -34,7 +34,7 @@ val IllithidHarvester = card("Illithid Harvester") {
         typeLine = "Sorcery — Adventure"
         oracleText = "Tap X target creatures. They don't untap during their controllers' next untap steps. (Then exile this card. You may cast the creature later from exile.)"
         spell {
-            target = TargetObject(filter = TargetFilter.Creature, unlimited = true, dynamicMinCount = DynamicAmounts.xValue(), dynamicMaxCount = DynamicAmounts.xValue())
+            target = TargetObject(filter = TargetFilter.Creature, dynamicMinCount = DynamicAmounts.xValue(), dynamicMaxCount = DynamicAmounts.xValue())
             effect = Effects.ForEachTarget(Effects.Tap(EffectTarget.ContextTarget(0)) then Effects.GrantKeyword(AbilityFlag.DOESNT_UNTAP, EffectTarget.ContextTarget(0), Duration.UntilAfterAffectedControllersNextUntap()))
         }
     }

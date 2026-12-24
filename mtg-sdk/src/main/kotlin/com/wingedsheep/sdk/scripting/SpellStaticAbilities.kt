@@ -159,9 +159,17 @@ data class GrantAlternativeCastingCost(
     val cost: String,
     val additionalCosts: List<AdditionalCost> = emptyList(),
     val spellFilter: GameObjectFilter = GameObjectFilter.Any,
-    val asThoughFlash: Boolean = false
+    val asThoughFlash: Boolean = false,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val oncePerTurn: Boolean = false,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val duringYourTurnOnly: Boolean = false,
 ) : StaticAbility {
     override val description: String = buildString {
+        if (oncePerTurn) append(if (duringYourTurnOnly) "Once during each of your turns: " else "Once each turn: ")
+        else if (duringYourTurnOnly) append("During your turn: ")
         if (spellFilter == GameObjectFilter.Any) {
             append("You may ${describePayment()} rather than pay the mana cost for spells you cast")
         } else {
@@ -356,8 +364,11 @@ data class GrantKeywordToOwnSpells(
     val keywordParameter: Int? = null,
     val fromZone: Zone? = null,
     val firstFromZoneEachTurn: Boolean = false,
+    val firstHistoricEachTurn: Boolean = false,
     /** Only the first spell this turn with at least one of these card types gets the keyword. */
     val firstOfTypesEachTurn: Set<com.wingedsheep.sdk.core.CardType> = emptySet(),
+    /** An explicit cost including colored mana, e.g. replicate {2}{U}. */
+    val keywordCost: ManaCost? = null,
 ) : StaticAbility {
     override val description: String = buildString {
         append(
@@ -368,6 +379,7 @@ data class GrantKeywordToOwnSpells(
         fromZone?.let { append(" from ${it.displayName.lowercase()}") }
         append(" have ${keyword.displayName.lowercase()}")
         keywordParameter?.let { append(" $it") }
+        keywordCost?.let { append(" $it") }
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = spellFilter.applyTextReplacement(replacer)
@@ -778,11 +790,13 @@ data class MayCastFromGraveyard(
     val additionalCost: AdditionalCost? = null,
     val playsLands: Boolean = false,
     val grantedAbilityOnEntry: TriggeredAbility? = null,
-    val withAnyManaColor: Boolean = false
+    val withAnyManaColor: Boolean = false,
+    /** A permanent played under this permission is exiled if it would leave the battlefield. */
+    val exileOnLeave: Boolean = false
 ) : StaticAbility {
     /** True when this grant carries a cast-this-way entry rider (finality counter / added subtype / granted ability). */
     val hasEntryRider: Boolean
-        get() = entersWithCounter != null || addedSubtypeOnEntry != null || grantedAbilityOnEntry != null
+        get() = entersWithCounter != null || addedSubtypeOnEntry != null || grantedAbilityOnEntry != null || exileOnLeave
 
     override val description: String = buildString {
         when {

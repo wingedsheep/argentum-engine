@@ -52,7 +52,7 @@ class SneakCastEnumerator : ActionEnumerator {
 
             // Honor cast restrictions exactly like the normal cast path (CR 601.3).
             if (!context.legality.castRestrictionsMet(
-                    state, playerId, cardDef.script.castRestrictions
+                    state, playerId, cardDef.script.castRestrictions, cardId
                 )
             ) continue
 
@@ -135,7 +135,7 @@ class SneakCastEnumerator : ActionEnumerator {
 
                 val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
                 if (!context.legality.castRestrictionsMet(
-                        state, playerId, cardDef.script.castRestrictions
+                        state, playerId, cardDef.script.castRestrictions, cardId
                     )
                 ) continue
 

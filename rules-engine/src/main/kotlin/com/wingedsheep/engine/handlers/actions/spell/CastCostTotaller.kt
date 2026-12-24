@@ -340,7 +340,8 @@ internal class CastCostTotaller(
         return when {
             // "Without paying its mana cost" is a {0} alternative cost (CR 118.9): increases still
             // land on it, and reductions then take them back off (CR 601.2f).
-            playForFree && castSpell != null -> calc.calculateFreeCastCost(
+            castSpell != null && (playForFree || zoneResolver.graveyardGrantAdditionalCost(state, action)
+                is AdditionalCost.PayLifeEqualToManaValueOfSpell) -> calc.calculateFreeCastCost(
                 state,
                 castSpell,
                 action.playerId,

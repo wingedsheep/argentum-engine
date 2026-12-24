@@ -119,6 +119,8 @@ data class GainKeywordsOfCards(
                 append("As long as a creature card with $first is in a graveyard, ")
             KeywordCardPool.CREATURE_CARDS_IN_EXILE ->
                 append("As long as a creature card in exile has $first, ")
+            KeywordCardPool.CRAFT_MATERIALS ->
+                append("As long as an exiled card used to craft this permanent has $first, ")
             KeywordCardPool.CARDS_EXILED_WITH_SOURCE ->
                 append("As long as a card exiled with this permanent has $first, ")
             KeywordCardPool.CREATURE_CARDS_EXILED_WITH_DELVE ->
@@ -152,6 +154,9 @@ enum class KeywordCardPool {
      * still in exile; a new object after a zone change starts with an empty pile (Eater of Virtue).
      */
     CARDS_EXILED_WITH_SOURCE,
+
+    /** Exiled cards used to pay the source's craft cost (CR 702.167c). */
+    CRAFT_MATERIALS,
 
     /**
      * The creature cards exiled to pay the source's **delve** as it was cast (CR 702.66a, recorded

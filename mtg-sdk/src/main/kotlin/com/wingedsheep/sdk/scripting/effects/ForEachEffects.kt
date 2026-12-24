@@ -225,6 +225,8 @@ sealed interface IterationSpace {
          * `Player.InCollection(TRIGGER_DAMAGED_PLAYERS)` (Hordewing Skaab).
          */
         const val TRIGGER_DAMAGED_PLAYERS = "trigger.damagedPlayers"
+        const val VOTED_TOGETHER = "trigger.votedTogether"
+        const val VOTED_DIFFERENTLY = "trigger.votedDifferently"
     }
 }
 

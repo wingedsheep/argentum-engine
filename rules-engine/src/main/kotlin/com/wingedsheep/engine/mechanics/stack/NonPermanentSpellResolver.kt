@@ -686,6 +686,9 @@ internal class NonPermanentSpellResolver(
         // Add counters granted by AfterResolveDestinationComponent (e.g., Goliath Daydreamer's dream counter).
         if (destinationZone == Zone.EXILE && exileAfterResolveComp != null && exileAfterResolveComp.withCounters.isNotEmpty()) {
             newState = applyExileCounters(newState, spellId, exileAfterResolveComp.withCounters, events)
+            if (destination.exiledRiderFollows && exileAfterResolveComp.grantSuspend) {
+                newState = newState.markSuspended(spellId)
+            }
         }
 
         // "Exile that spell instead of putting it into your graveyard as it resolves. If you do, …"

@@ -922,8 +922,9 @@ data class GoadEffect(
     val target: EffectTarget = EffectTarget.ContextTarget(0),
     /** Pipeline output containing the target only when this player newly goaded it. */
     val storeGoadedAs: String? = null,
+    val remove: Boolean = false,
 ) : Effect {
-    override val description: String = "Goad ${target.description}"
+    override val description: String = if (remove) "${target.description} is no longer goaded" else "Goad ${target.description}"
 }
 
 /**

@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.handlers.effects.player
 
+import com.wingedsheep.engine.state.components.battlefield.CraftedFromExiledComponent
+import com.wingedsheep.engine.handlers.costs.CraftSlotMatching
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.core.ChooseCardTypeForSourceContinuation
@@ -46,7 +48,13 @@ class ChooseCardTypeForSourceExecutor : EffectExecutor<ChooseCardTypeForSourceEf
         val sourceId = context.sourceId ?: return EffectResult.success(state)
         val source = state.getEntity(sourceId)
 
-        val options = effect.allowedCardTypes ?: allCardTypes
+        val allowed = effect.allowedCardTypes ?: allCardTypes
+        val options = if (effect.sharedByCraftMaterials) {
+            val exile = state.turnOrder.flatMap { state.getExile(it) }.toSet()
+            val materials = source?.get<CraftedFromExiledComponent>()?.exiledIds.orEmpty().filter { it in exile }
+            val shared = CraftSlotMatching.sharedTypes(state, materials, minimum = 2)
+            allowed.filter { CardType.fromString(it) in shared }
+        } else allowed
         if (options.isEmpty()) return EffectResult.success(state)
 
         // "look at an opponent's hand, then choose …" — a durable reveal to the controller first.

@@ -20,7 +20,7 @@ val ModifyMemory = card("Modify Memory") {
     spell {
         val a = target(TargetFilter.Creature)
         val b = target(TargetFilter(GameObjectFilter.Creature.withControllerPredicate(ControllerPredicate.Not(ControllerPredicate.ControlledByReferencedPlayer(EffectTarget.PlayerRef(Player.ControllerOf("first creature", a)))))))
-        effect = Effects.ExchangeControl(a, b) then Effects.If(Conditions.And(Conditions.EntityMatches(a, GameObjectFilter.Creature.youDontControl()), Conditions.EntityMatches(b, GameObjectFilter.Creature.youDontControl())), Effects.DrawCards(3))
+        effect = Effects.ExchangeControl(a, b) then Effects.If(Conditions.All(Conditions.EntityMatches(a, GameObjectFilter.Creature.youDontControl()), Conditions.EntityMatches(b, GameObjectFilter.Creature.youDontControl())), Effects.DrawCards(3))
     }
 
     metadata {

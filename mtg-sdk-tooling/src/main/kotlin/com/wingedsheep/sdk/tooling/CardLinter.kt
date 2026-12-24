@@ -878,6 +878,7 @@ object CardLinter {
         put("StoreNumber" to "name", write(Space.NUMBER))
         put("FlipCoins" to "storeHeadsAs", write(Space.NUMBER))
         put("FlipCoinsUntilLoss" to "storeWinsAs", write(Space.NUMBER))
+        put("Vote" to "storeBallotsAs", write(Space.COLLECTION))
         put("Vote" to "from", read(Space.COLLECTION))
         put("Vote" to "storeWinnersAs", write(Space.COLLECTION))
         put("Goad" to "storeGoadedAs", write(Space.COLLECTION))
@@ -918,6 +919,7 @@ object CardLinter {
         )) put(type to "from", read(Space.COLLECTION))
         put("GrantCantBeBlockedExceptByCollection" to "collection", read(Space.COLLECTION))
         put("CopyForOtherPossibleTargets" to "collection", read(Space.COLLECTION))
+        put("CopyForOtherPossibleTargets" to "storeCandidatesAs", write(Space.COLLECTION))
         put("ChoosePile" to "pileA", read(Space.COLLECTION))
         put("ChoosePile" to "pileB", read(Space.COLLECTION))
         put("ForEachCapturedController" to "collection", read(Space.COLLECTION))
@@ -991,7 +993,8 @@ object CardLinter {
                 (obj["storeResultsAs"] as? JsonArray).orEmpty().map { Kind.WRITE to (Space.NUMBER to it.jsonPrimitive.content) } +
                     (obj["resultCounts"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.NUMBER to it) }
             type == "Vote" ->
-                (obj["voteCounts"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.NUMBER to it) }
+                (obj["voteCounts"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.NUMBER to it) } +
+                    (obj["storeVoters"] as? JsonObject)?.keys.orEmpty().map { Kind.WRITE to (Space.COLLECTION to it) }
             type == "ChooseCreatureType" ->
                 listOf(Kind.WRITE to (Space.CHOSEN to "chosenCreatureType"))
             // Paying "Reveal the creature type you chose" publishes the source's secret note into
@@ -1726,6 +1729,8 @@ object CardLinter {
             val seeded = listOf(
                 com.wingedsheep.sdk.scripting.effects.IterationSpace.TRIGGER_CAPTURED_COLLECTION,
                 com.wingedsheep.sdk.scripting.effects.IterationSpace.TRIGGER_DAMAGED_PLAYERS,
+                com.wingedsheep.sdk.scripting.effects.IterationSpace.VOTED_TOGETHER,
+                com.wingedsheep.sdk.scripting.effects.IterationSpace.VOTED_DIFFERENTLY,
             )
             return when (read.space) {
                 Space.COLLECTION -> read.name in seeded

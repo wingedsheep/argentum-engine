@@ -9,7 +9,6 @@ import com.wingedsheep.sdk.model.Printing
  * Commander Masters (2023)
  *
  * Commander-focused reprint set with a handful of new legends.
- * It is intentionally incomplete relative to the official set.
  *
  * Set Code: CMM
  * Release Date: August 4, 2023
@@ -20,7 +19,6 @@ object CommanderMastersSet : MtgSet {
     override val displayName = "Commander Masters"
     override val releaseDate = "2023-08-04"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

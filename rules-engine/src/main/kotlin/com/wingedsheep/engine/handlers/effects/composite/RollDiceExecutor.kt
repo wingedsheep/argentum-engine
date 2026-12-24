@@ -33,6 +33,9 @@ class RollDiceExecutor(
 ) : EffectExecutor<RollDiceEffect> {
     override val effectType: KClass<RollDiceEffect> = RollDiceEffect::class
     override fun execute(state: GameState, effect: RollDiceEffect, context: EffectContext): EffectResult {
+        // The planar die exists only in Planechase. None of the supported formats supplies
+        // one, so the activated ability resolves without a numeric roll or a die-roll trigger.
+        if (effect.planar) return EffectResult(state, emptyList())
         val count = amountEvaluator.evaluate(state, effect.count, context).coerceAtLeast(0)
         val players = context.resolvePlayerTargets(effect.player, state)
         var current = state

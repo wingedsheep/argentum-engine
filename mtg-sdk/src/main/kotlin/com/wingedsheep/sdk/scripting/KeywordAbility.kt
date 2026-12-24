@@ -550,7 +550,7 @@ sealed interface KeywordAbility {
             }
             require(!multi || additionalCost == null || additionalCostPaid(2) != null) {
                 "A repeatable optional cost's non-mana half must be an amount that scales " +
-                    "(pay life, pay player counters, discard, exile); got ${additionalCost?.description}"
+                    "(pay life, pay player counters, discard, tap permanents, exile); got ${additionalCost?.description}"
             }
         }
 
@@ -595,6 +595,7 @@ sealed interface KeywordAbility {
                     AdditionalCost.Atom(atom.copy(amount = DynamicAmount.Fixed(it.amount * times)))
                 }
                 is CostAtom.Discard -> AdditionalCost.Atom(atom.copy(count = atom.count * times))
+                is CostAtom.TapPermanents -> AdditionalCost.Atom(atom.copy(count = atom.count * times))
                 is CostAtom.ExileFrom -> if (atom.singleZone) null
                     else AdditionalCost.Atom(atom.copy(count = atom.count * times))
                 else -> null
@@ -1523,10 +1524,12 @@ sealed interface KeywordAbility {
     @Serializable
     data class Splice(
         val cost: ManaCost,
-        val onto: Subtype = Subtype.ARCANE,
+        /** A null subtype selects the printed "instant or sorcery" quality. */
+        val onto: Subtype? = Subtype.ARCANE,
     ) : KeywordAbility {
         override val keyword: Keyword = Keyword.SPLICE
-        override val description: String = "Splice onto $onto $cost"
+        val quality: String get() = onto?.value ?: "instant or sorcery"
+        override val description: String = "Splice onto $quality $cost"
     }
 
     // =========================================================================

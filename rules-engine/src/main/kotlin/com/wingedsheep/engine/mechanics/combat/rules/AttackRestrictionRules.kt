@@ -245,6 +245,12 @@ class CantAttackUnlessDefenderRule(
             else -> null
         }
 
+        for (grant in projected.liveStaticGrants) {
+            val you = grant.entityId
+            if (you !in state.turnOrder) continue
+            val restriction = violated(you, you, grant.ability) ?: continue
+            return "Creature ${restriction.description}"
+        }
         for (holder in state.getBattlefield()) {
             val container = state.getEntity(holder) ?: continue
             if (container.has<FaceDownComponent>() || projected.hasLostAllAbilities(holder)) continue

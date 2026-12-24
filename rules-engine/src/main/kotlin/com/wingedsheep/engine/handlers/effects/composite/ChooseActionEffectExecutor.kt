@@ -52,6 +52,22 @@ class ChooseActionEffectExecutor(
         val choosingPlayerId = context.resolvePlayerTarget(effect.player, state)
             ?: return EffectResult.error(state, "Could not resolve player for ChooseActionEffect")
 
+        if (effect.villainous) {
+            // Count the replacements once. Each decision is made separately and each branch
+            // finishes resolving before the chooser is asked again.
+            val extra = state.getOpponents(choosingPlayerId).sumOf { opponent ->
+                state.controlledBattlefield(opponent).count {
+                    state.projectedState.hasKeyword(it, com.wingedsheep.sdk.core.AbilityFlag.ADDITIONAL_VILLAINOUS_CHOICE)
+                }
+            }
+            if (extra > 0) {
+                val sequence = com.wingedsheep.sdk.scripting.effects.CompositeEffect(
+                    List(1 + extra) { effect.copy(villainous = false) }
+                )
+                return effectExecutor(state, sequence, context)
+            }
+        }
+
         // Filter to feasible choices
         // Inside a counter-kind loop, `{counter}` in a label names the kind being visited
         // ("Put another {counter} counter on it" — Dramatist's Puppet), so each per-kind

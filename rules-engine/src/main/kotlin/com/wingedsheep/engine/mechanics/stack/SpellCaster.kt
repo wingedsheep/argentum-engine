@@ -135,7 +135,8 @@ internal class SpellCaster(
         alternativeCost: com.wingedsheep.engine.core.AlternativeCostType? = null,
         // Payment can tap or remove the source that made the origin visible. This immutable
         // input is consulted only while capturing the event; the event retains no GameState.
-        castOriginState: GameState = state
+        castOriginState: GameState = state,
+        freeCast: Boolean = false,
     ): ExecutionResult {
         val container = state.getEntity(cardId)
             ?: return ExecutionResult.error(state, "Card not found: $cardId")
@@ -337,7 +338,7 @@ internal class SpellCaster(
             .copy(priorityPassedBy = emptySet())
         val objectOnStack = newState.objectRef(cardId)
 
-        newState = consumeCastPermissions(newState, cardId, casterId, castFaceDown)
+        newState = consumeCastPermissions(newState, cardId, casterId, castFaceDown, freeCast)
         // The spell is a new object (CR 400.7): it is no longer the card its owner discarded this turn
         // (Mayhem's gate, Shadow of the Grave's filter), wherever it resolves to.
         newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService.untrackDiscardedCard(newState, cardId)
@@ -529,7 +530,8 @@ internal class SpellCaster(
         state: GameState,
         cardId: EntityId,
         casterId: EntityId,
-        castFaceDown: Boolean
+        castFaceDown: Boolean,
+        freeCast: Boolean,
     ): GameState {
         // "Cast a spell from among those cards" (Chandra, Hope's Beacon): a single-use grant is
         // spent for its whole group by this cast — permanent or not, and before the per-card
@@ -542,7 +544,7 @@ internal class SpellCaster(
                 else cardRegistry.getCard(card.cardDefinitionId)?.cardFaces?.getOrNull(face)?.typeLine
             (faceTypes ?: card?.typeLine)?.cardTypes.orEmpty()
         } else emptySet()
-        var newState = state.spendCappedMayPlayFor(cardId, casterId, castTypes)
+        var newState = state.spendCappedMayPlayFor(cardId, casterId, castTypes, freeCast)
         // Consume one-shot free-cast permissions used to play this spell. If the
         // spell is later countered or fizzles and AfterResolveDestinationComponent sends
         // it back to exile, the permission must already be gone — otherwise the

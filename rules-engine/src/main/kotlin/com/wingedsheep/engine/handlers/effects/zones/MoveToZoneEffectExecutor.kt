@@ -58,8 +58,15 @@ class MoveToZoneEffectExecutor(
         effect: MoveToZoneEffect,
         context: EffectContext
     ): EffectResult {
-        val result = move(state, effect, context)
-        return withDepartedPermanent(state, result, context.resolveTarget(effect.target, state))
+        val targetId = context.resolveTarget(effect.target, state)
+        val result = withDepartedPermanent(state, move(state, effect, context), targetId)
+        val cost = effect.foretellCost ?: return result
+        if (targetId == null || targetId !in state.getBattlefield()) return result
+        val owner = state.getEntity(targetId)?.get<OwnerComponent>()?.playerId ?: return result
+        if (targetId !in result.state.getZone(owner, Zone.EXILE)) return result
+        return result.copy(state = com.wingedsheep.engine.mechanics.ForetellGrants.markForetold(
+            result.state, targetId, owner, cost, emptyMap()
+        ))
     }
 
     /**

@@ -23,7 +23,6 @@ object MurdersAtKarlovManorCommanderSet : MtgSet {
     override val displayName = "Murders at Karlov Manor Commander"
     override val releaseDate = "2024-02-09"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

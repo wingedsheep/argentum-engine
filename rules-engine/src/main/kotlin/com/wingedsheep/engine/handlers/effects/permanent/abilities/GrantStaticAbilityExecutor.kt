@@ -158,6 +158,8 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
         }
         is com.wingedsheep.sdk.scripting.CantAttackYou ->
             ability.copy(filter = ResolutionFilterBaker.bake(ability.filter, context, state))
+        is com.wingedsheep.sdk.scripting.CanOnlyBlockCreaturesWith ->
+            ability.copy(blockerFilter = ResolutionFilterBaker.bake(ability.blockerFilter, context, state))
         is CantBeBlockedBy -> {
             val baked = ResolutionFilterBaker.bake(ability.blockerFilter, context, state)
             if (baked == ability.blockerFilter) ability else ability.copy(blockerFilter = baked)

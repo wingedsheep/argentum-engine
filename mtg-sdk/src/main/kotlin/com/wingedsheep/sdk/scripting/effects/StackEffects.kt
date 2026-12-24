@@ -1201,8 +1201,18 @@ data class CopyForOtherPossibleTargetsEffect(
     val includePlayers: Boolean = false,
     /** Limit legal targets to this player and their permanents. Skip the original target's controller. */
     val otherDefender: EffectTarget? = null,
+    /** Store the legal alternatives for a selection or payment before making copies. */
+    val storeCandidatesAs: String? = null,
 ) : Effect {
     override val description: String = buildString {
+        if (storeCandidatesAs != null) {
+            append("Find other ${candidates.description} that spell could target")
+            return@buildString
+        }
+        if (collection != null && selection == PossibleTargetCopies.EACH) {
+            append("Copy that spell for each chosen target")
+            return@buildString
+        }
         if (otherDefender != null) {
             append("Choose that player or a permanent they control as the target of a copy")
             return@buildString
@@ -1596,6 +1606,7 @@ data class GrantNextSpellKeywordEffect(
         /** Cost-payment keywords and cast triggers supported by the granted keyword resolver. */
         val SUPPORTED_KEYWORDS: Set<com.wingedsheep.sdk.core.Keyword> = setOf(
             com.wingedsheep.sdk.core.Keyword.CASCADE,
+            com.wingedsheep.sdk.core.Keyword.STORM,
             com.wingedsheep.sdk.core.Keyword.IMPROVISE,
             com.wingedsheep.sdk.core.Keyword.CONVOKE,
             com.wingedsheep.sdk.core.Keyword.DELVE,
@@ -1744,7 +1755,8 @@ data class ModifySpellCostsEffect(
 data class MarkSpellExileWithCountersEffect(
     val target: com.wingedsheep.sdk.scripting.targets.EffectTarget = com.wingedsheep.sdk.scripting.targets.EffectTarget.TriggeringEntity,
     val counterType: CounterType = com.wingedsheep.sdk.core.CounterType.PLUS_ONE_PLUS_ONE,
-    val count: Int = 1
+    val count: Int = 1,
+    val grantSuspend: Boolean = false
 ) : Effect {
     override val description: String = buildString {
         if (count == 0) {
@@ -1754,6 +1766,7 @@ data class MarkSpellExileWithCountersEffect(
         append("Exile that card with ")
         if (count == 1) append("a ${counterType.printed} counter") else append("$count ${counterType.printed} counters")
         append(" on it instead of putting it into your graveyard as it resolves")
+        if (grantSuspend) append(". If it doesn’t have suspend, it gains suspend")
     }
 }
 

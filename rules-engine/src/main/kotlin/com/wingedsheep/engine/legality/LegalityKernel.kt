@@ -163,9 +163,10 @@ class LegalityKernel(
         state: GameState,
         playerId: EntityId,
         restrictions: List<CastRestriction>,
+        spellCardId: EntityId? = null,
     ): String? {
         if (restrictions.isEmpty()) return null
-        val context = EffectContext(sourceId = null, controllerId = playerId, targets = emptyList(), xValue = 0)
+        val context = EffectContext(sourceId = spellCardId, controllerId = playerId)
         return restrictions.firstNotNullOfOrNull { castRestrictionFailure(state, it, context) }
     }
 
@@ -190,8 +191,9 @@ class LegalityKernel(
     }
 
     /** Boolean spelling of [castRestrictionsFailure]. */
-    fun castRestrictionsMet(state: GameState, playerId: EntityId, restrictions: List<CastRestriction>): Boolean =
-        castRestrictionsFailure(state, playerId, restrictions) == null
+    fun castRestrictionsMet(
+        state: GameState, playerId: EntityId, restrictions: List<CastRestriction>, spellCardId: EntityId? = null,
+    ): Boolean = castRestrictionsFailure(state, playerId, restrictions, spellCardId) == null
 
     private fun castRestrictionFailure(state: GameState, restriction: CastRestriction, context: EffectContext): String? =
         when (restriction) {

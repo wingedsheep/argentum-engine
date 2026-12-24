@@ -18,7 +18,6 @@ import com.wingedsheep.sdk.model.TokenPrinting
  *
  * This package is an mtgish-tooling auto-generated seed: the cards first printed in CMR plus
  * reprint [Printing] rows for cards whose canonical definition already lives in an earlier set.
- * It is intentionally incomplete relative to the official set.
  */
 object CommanderLegendsSet : MtgSet {
 

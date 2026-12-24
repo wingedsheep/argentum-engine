@@ -275,5 +275,11 @@ data class VoteContinuation(
     val voteCounts: Map<String, String>,
     val candidates: List<EntityId> = emptyList(),
     val storeWinnersAs: String? = null,
+    val secret: Boolean = false,
+    val ballots: List<VoteCastEvent> = emptyList(),
+    val storeBallotsAs: String? = null,
+    val storeVoters: Map<String, String> = emptyMap(),
+    val excludeVoter: Boolean = false,
+    val choiceOnly: Boolean = false,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
 ) : AnswerContinuation

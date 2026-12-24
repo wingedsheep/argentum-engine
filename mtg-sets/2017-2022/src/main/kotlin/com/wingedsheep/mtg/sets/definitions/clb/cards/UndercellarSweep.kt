@@ -25,7 +25,7 @@ val UndercellarSweep = card("Undercellar Sweep") {
 
     triggeredAbility {
         trigger = Triggers.you.attacks()
-        interveningIf = Conditions.Or(Conditions.YouHaveTheInitiative, PlayerHasDesignation(Player.EachAttackedPlayer, PlayerDesignation.INITIATIVE))
+        interveningIf = Conditions.Any(Conditions.YouHaveTheInitiative, PlayerHasDesignation(Player.EachAttackedPlayer, PlayerDesignation.INITIATIVE))
         effect = Effects.CreateToken(
             power = 1, toughness = 1, count = 2,
             creatureTypes = setOf("Soldier"),

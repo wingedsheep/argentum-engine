@@ -40,8 +40,11 @@ val SanwellAvengerAce = card("Sanwell, Avenger Ace") {
         effect = Effects.Pipeline {
             val cards = gather(CardSource.TopOfLibrary(6))
             val exiled = moveTracked(cards, CardDestination.ToZone(Zone.EXILE))
-            val eligible = filter(exiled, GameObjectFilter.ArtifactCreature or GameObjectFilter.Any.withSubtype("Vehicle"))
-            val chosen = chooseSpell(eligible, prompt = "You may cast a Vehicle or artifact creature spell")
+            val chosen = chooseSpell(
+                exiled,
+                filter = GameObjectFilter.ArtifactCreature or GameObjectFilter.Any.withSubtype("Vehicle"),
+                prompt = "You may cast a Vehicle or artifact creature spell"
+            )
             run(Effects.CastFromCollection(chosen))
             val rest = filter(exiled, GameObjectFilter.Any.currentlyIn(Zone.EXILE))
             toLibraryBottom(rest, order = CardOrder.Random)

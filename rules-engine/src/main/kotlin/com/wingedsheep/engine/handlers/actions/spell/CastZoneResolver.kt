@@ -553,7 +553,8 @@ class CastZoneResolver(
                     it.exileCastThisWay == selection.exileCastThisWay &&
                     it.additionalCost == selection.additionalCost &&
                     it.grantedAbilityOnEntry == selection.grantedAbilityOnEntry &&
-                    it.withAnyManaColor == selection.withAnyManaColor
+                    it.withAnyManaColor == selection.withAnyManaColor &&
+                    it.exileOnLeave == selection.exileOnLeave
             }?.let { return it }
         }
         // Unspecified: a mandatory rider still wins, and among the rest a grant that owes no extra

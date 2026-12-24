@@ -38,7 +38,7 @@ val TashaTheWitchQueen = card("Tasha, the Witch Queen") {
     }
 
     loyaltyAbility(1) {
-        target = TargetObject(filter = TargetFilter((GameObjectFilter.Instant or GameObjectFilter.Sorcery).ownedByOpponent(), zone = Zone.GRAVEYARD), unlimited = true, ownerDistribution = OwnerDistribution.UP_TO_ONE)
+        target = TargetObject(filter = TargetFilter((GameObjectFilter.Instant or GameObjectFilter.Sorcery).ownedByOpponent(), zone = Zone.GRAVEYARD), ownerDistribution = OwnerDistribution.UP_TO_ONE)
         effect = Effects.DrawCards(1) then Effects.ForEachTarget(Effects.Exile(EffectTarget.ContextTarget(0), fromZone = Zone.GRAVEYARD, addCounterType = CounterType.PAGE))
     }
 

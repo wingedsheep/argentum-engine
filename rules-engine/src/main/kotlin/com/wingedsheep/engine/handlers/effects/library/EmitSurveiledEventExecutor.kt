@@ -46,8 +46,15 @@ class EmitSurveiledEventExecutor : EffectExecutor<EmitSurveiledEventEffect> {
         // event is, so the conditions and the triggers can never disagree. "First time each turn"
         // is read before this surveil marks the player.
         val firstThisTurn = state.getEntity(playerId)?.has<SurveiledThisTurnComponent>() != true
-        val marked = state.updateEntity(playerId) {
+        var marked = state.updateEntity(playerId) {
             it.with(ScriedOrSurveiledThisTurnComponent).with(SurveiledThisTurnComponent)
+        }
+        // Only cards that actually arrived in the graveyard qualify. Leaving that zone erases the stamp.
+        for (id in context.pipeline.storedCollections[effect.gatherCollection].orEmpty()) {
+            val arrival = marked.getEntity(id)
+                ?.get<com.wingedsheep.engine.state.components.identity.PutIntoGraveyardThisTurnComponent>()
+                ?: continue
+            if (arrival.fromLibrary) marked = marked.updateEntity(id) { it.with(arrival.copy(surveilledBy = playerId)) }
         }
         return EffectResult.success(
             marked,

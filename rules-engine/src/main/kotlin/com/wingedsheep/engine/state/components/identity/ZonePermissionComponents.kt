@@ -313,6 +313,7 @@ data class AfterResolveDestinationComponent(
     val onlyIfResolved: Boolean = false,
     val linkedSourceId: EntityId? = null,
     val exiledRider: com.wingedsheep.sdk.scripting.effects.ExiledSpellRider? = null,
+    val grantSuspend: Boolean = false,
     val everyStackExit: Boolean = false
 ) : Component {
     /** The zone [destination] names — the members differ in placement, not only in zone. */

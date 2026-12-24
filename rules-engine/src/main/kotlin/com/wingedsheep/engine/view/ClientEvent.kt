@@ -1847,6 +1847,7 @@ is PermanentsSacrificedEvent -> {
 
             // The ballot's own decision line ("Opponent: (Selvala's Stampede) Chose Free") already
             // logs each vote as it is cast; a second entry would only repeat it.
+            is com.wingedsheep.engine.core.VotingFinishedEvent -> null
             is VoteCastEvent -> null
 
             is CreatureTypeChosenEvent -> ClientEvent.CreatureTypeChosen(

@@ -138,6 +138,8 @@ object DynamicAmounts {
     /** The number of players in [scope] ("the number of opponents you have"). */
     fun playerCount(scope: Player = Player.EachOpponent): DynamicAmount = DynamicAmount.PlayerCount(scope)
 
+    fun playersLost(): DynamicAmount = DynamicAmount.PlayerCount(Player.Each, lost = true)
+
     /** The number of players in [scope] for whom [condition] holds. */
     fun countPlayersWith(scope: Player, condition: com.wingedsheep.sdk.scripting.conditions.Condition): DynamicAmount =
         DynamicAmount.CountPlayersWith(scope, condition)
@@ -537,6 +539,10 @@ object DynamicAmounts {
     fun commanderColorIdentityCount(player: Player = Player.You): DynamicAmount =
         DynamicAmount.CommanderColorIdentityCount(player)
 
+    /** Commander designation persists in every zone, including hand and library (CR 903.3). */
+    fun commanderMaxManaValue(player: Player = Player.You): DynamicAmount =
+        DynamicAmount.CommanderMaxManaValue(player)
+
     fun commanderCastCount(player: Player = Player.You): DynamicAmount =
         DynamicAmount.CommanderCastCount(player)
 
@@ -910,6 +916,10 @@ object DynamicAmounts {
     fun diedBatchTotalPower(): DynamicAmount =
         DynamicAmount.ContextProperty(ContextPropertyKey.DIED_BATCH_TOTAL_POWER)
 
+    /** Total current power of the attackers that caused this trigger, using LKI for departures. */
+    fun triggeringAttackersTotalPower(): DynamicAmount =
+        DynamicAmount.ContextProperty(ContextPropertyKey.TRIGGERING_ATTACKERS_TOTAL_POWER)
+
     // =========================================================================
     // Prevention-reaction values
     // =========================================================================
@@ -1252,7 +1262,8 @@ object DynamicAmounts {
     fun permanentsSacrificedThisTurn(
         filter: GameObjectFilter = GameObjectFilter.Any,
         player: Player = Player.You,
-    ): DynamicAmount = DynamicAmount.PermanentsSacrificedThisTurn(player, filter)
+        countDistinctCardTypes: Boolean = false,
+    ): DynamicAmount = DynamicAmount.PermanentsSacrificedThisTurn(player, filter, countDistinctCardTypes)
 
     /**
      * "The number of [filter] spells [player] has cast this turn", optionally excluding the
@@ -1279,6 +1290,10 @@ object DynamicAmounts {
      *     filter = GameObjectFilter.InstantOrSorcery, beforeTriggeringSpell = true)
      * ```
      */
+    fun totalManaValueOfSpellsCastThisTurn(
+        player: Player = Player.You, filter: GameObjectFilter = GameObjectFilter.Any, excludeSelf: Boolean = false
+    ): DynamicAmount = DynamicAmount.SpellsCastThisTurn(player, filter, excludeSelf, sumManaValue = true)
+
     fun spellsCastThisTurn(
         player: Player = Player.You,
         filter: GameObjectFilter = GameObjectFilter.Any,
@@ -1626,6 +1641,10 @@ object DynamicAmounts {
 
     /** The total mana value of the cards in [collection]. */
     fun manaValueSumOf(collection: CollectionSlot): DynamicAmount = manaValueSumOf(collection.key)
+
+    /** Combined power of the objects in a stored collection, including continuous effects. */
+    fun powerSumOf(collection: CollectionSlot): DynamicAmount =
+        DynamicAmount.SumOfCollection(collection.key, CardMeasure.Power)
 
     /** The number of mana symbols of [colors] in the mana costs of the cards in [collection] (typed form). */
     fun manaSymbolsIn(collection: CollectionSlot, vararg colors: Color): DynamicAmount =
