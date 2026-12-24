@@ -1,0 +1,463 @@
+package com.wingedsheep.rules.support
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.ZoneKey
+import com.wingedsheep.engine.state.components.battlefield.CountersComponent
+import com.wingedsheep.engine.state.components.battlefield.DamageComponent
+import com.wingedsheep.engine.state.components.battlefield.TappedComponent
+import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.PlayerComponent
+import com.wingedsheep.engine.state.components.player.ManaPoolComponent
+import com.wingedsheep.engine.state.components.stack.ChosenTarget
+import com.wingedsheep.engine.support.GameTestDriver
+import com.wingedsheep.mtg.sets.tokens.PredefinedTokens
+import com.wingedsheep.rules.coverage.Vocabulary
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.model.CardDefinition
+import com.wingedsheep.sdk.model.Deck
+import com.wingedsheep.sdk.model.EntityId
+
+/** Something a spell or ability can point at: a [Seat] or an [Obj]. */
+sealed interface Target {
+    val id: EntityId
+}
+
+/** Thrown when the engine rejects an action. [Game.illegal] asserts on it. */
+class IllegalMove(message: String) : AssertionError(message)
+
+/**
+ * A game in the first player's main phase, with empty hands and boards and a library of blank lands.
+ *
+ * Tests read as play: seats control permanents, cast spells, attack and block. Every payment is exact: a spell is
+ * cast with precisely the mana named, and the test fails if any of it is left over, so a wrong cost
+ * can't pass. An unexpected decision fails the test where it appears instead of being answered for it.
+ */
+class Game(players: Int = 2, format: Format = Format.Standard) {
+    val driver = GameTestDriver()
+    val seats: List<Seat>
+
+    val you get() = seats[0]
+    val opponent get() = seats[1]
+    val thirdPlayer get() = seats[2]
+
+    init {
+        driver.registerCards(PredefinedTokens.allTokens + filler)
+        val decks = List(players) { Deck.of(filler.name to LIBRARY_SIZE) }
+        seats = driver.initMultiplayer(decks, format = format).map { Seat(this, it) }
+        seats.forEach { seat -> seat.hand.forEach { it.putInto(Zone.LIBRARY) } }
+        advanceTo(Step.PRECOMBAT_MAIN)
+    }
+
+    val state: GameState get() = driver.state
+    val decision: PendingDecision? get() = driver.pendingDecision
+    val stackSize: Int get() = driver.stackSize
+    val activePlayer: Seat get() = seat(state.activePlayerId!!)
+    val step: Step get() = state.step
+    val battlefield: List<Obj> get() = seats.flatMap { it.battlefield }
+
+    fun seat(id: EntityId) = seats.first { it.id == id }
+    fun obj(id: EntityId) = Obj(this, id)
+
+    /** Makes [card] known to the game, and its vocabulary known to the coverage ledger. */
+    fun register(card: CardDefinition) {
+        Vocabulary.record(card)
+        driver.registerCard(card)
+    }
+
+    fun submit(action: GameAction) {
+        Vocabulary.record(action)
+        check(decision == null || action is SubmitDecision) { "Answer the pending decision first: $decision" }
+        val result = driver.submit(action)
+        result.error?.let { throw IllegalMove("${action::class.simpleName}: $it") }
+    }
+
+    /** Asserts that the engine rejects what [move] attempts, and leaves the game as it was. */
+    fun illegal(move: () -> Unit) {
+        val before = state
+        try {
+            move()
+        } catch (_: IllegalMove) {
+            driver.replaceState(before)
+            return
+        }
+        throw AssertionError("Expected the move to be illegal, but the engine accepted it")
+    }
+
+    // ── Priority and the turn ─────────────────────────────────────────────
+
+    fun pass() = submit(PassPriority(state.priorityPlayerId!!))
+
+    /** Resolves the stack until it is empty or somebody has a decision to make. */
+    fun resolve() {
+        repeat(MAX_PASSES) {
+            if (decision != null || stackSize == 0) return
+            pass()
+        }
+        error("The stack never emptied")
+    }
+
+    /** Resolves only the top object of the stack. */
+    fun resolveTop() {
+        val size = stackSize
+        repeat(seats.size) { if (decision == null && stackSize == size) pass() }
+    }
+
+    fun givePriorityTo(seat: Seat) {
+        repeat(seats.size) { if (state.priorityPlayerId != seat.id) pass() }
+        check(state.priorityPlayerId == seat.id) { "Couldn't hand priority over in $step" }
+    }
+
+    /** Passes priority until [step] of [whose] turn (by default, whoever gets there first). */
+    fun advanceTo(step: Step, whose: Seat? = null) {
+        repeat(MAX_PASSES) {
+            if (state.step == step && (whose == null || state.activePlayerId == whose.id)) return
+            passOnce()
+        }
+        error("Never reached $step (now in ${state.step})")
+    }
+
+    fun advanceToNextTurn() {
+        val current = state.activePlayerId
+        repeat(MAX_PASSES) {
+            if (state.activePlayerId != current && state.step == Step.PRECOMBAT_MAIN) return
+            passOnce()
+        }
+        error("The turn never ended")
+    }
+
+    /** Passes once, declaring no attacks or blocks and accepting the default combat damage on the way. */
+    private fun passOnce() {
+        when (val pending = decision) {
+            null -> {
+                val before = state
+                driver.autoSubmitCombatDeclarationIfNeeded()
+                if (state === before) pass()
+            }
+            is CombatResolutionDecision -> driver.confirmCombatDamage()
+            is SelectCardsDecision ->
+                if (step == Step.CLEANUP) driver.autoResolveDecision() else error("Unanswered decision: $pending")
+            else -> error("Unanswered decision: $pending")
+        }
+    }
+
+    // ── Combat ────────────────────────────────────────────────────────────
+
+    /** The active player attacks [defender] with [attackers]. */
+    fun attack(vararg attackers: Obj, defender: Target = seats.first { it != activePlayer }) =
+        attackEach(*attackers.map { it to defender }.toTypedArray())
+
+    fun attackEach(vararg attacks: Pair<Obj, Target>, bands: List<Set<Obj>> = emptyList()) {
+        advanceTo(Step.DECLARE_ATTACKERS)
+        val declared = attacks.associate { (attacker, defender) -> attacker.id to defender.id }
+        submit(DeclareAttackers(activePlayer.id, declared, bands.map { band -> band.map { it.id }.toSet() }))
+    }
+
+    /** Declares the whole block at once: `block(wall to dragon, bear to dragon)`. */
+    fun block(vararg blocks: Pair<Obj, Obj>) {
+        advanceTo(Step.DECLARE_BLOCKERS)
+        val declared = blocks.groupBy({ it.first.id }, { it.second.id })
+        val defender = blocks.firstOrNull()?.first?.controller ?: seats.first { it != activePlayer }
+        givePriorityTo(defender)
+        submit(DeclareBlockers(defender.id, declared))
+    }
+
+    /** Plays out combat, assigning damage by the engine's defaults unless [assign] already answered. */
+    fun combatDamage() = advanceTo(Step.POSTCOMBAT_MAIN)
+
+    /**
+     * Runs combat up to the damage decision and assigns [damage] (source to recipient, amount). A source
+     * named here deals nothing to the recipients left out; the others keep the engine's defaults.
+     */
+    fun assign(vararg damage: Pair<Pair<Obj, Target>, Int>) {
+        repeat(MAX_PASSES) {
+            if (decision is CombatResolutionDecision) {
+                val sources = damage.map { (edge, _) -> edge.first.id }
+                val unnamed = pending<CombatResolutionDecision>().edges.filter { it.sourceId in sources }
+                    .associate { (it.sourceId to it.targetId) to 0 }
+                val plan = unnamed + damage.associate { (edge, amount) -> (edge.first.id to edge.second.id) to amount }
+                val result = driver.submitCombatDamage(plan)
+                result.error?.let { throw IllegalMove("Damage assignment: $it") }
+                return
+            }
+            check(step != Step.POSTCOMBAT_MAIN) { "Nobody had a combat damage choice" }
+            passOnce()
+        }
+    }
+
+    // ── Decisions ─────────────────────────────────────────────────────────
+
+    inline fun <reified T : PendingDecision> pending(): T =
+        decision as? T ?: throw AssertionError("Expected a ${T::class.simpleName}, but have $decision")
+
+    fun answer(response: DecisionResponse) = submit(SubmitDecision(decision!!.playerId, response))
+
+    fun yes() = answerYesNo(true)
+    fun no() = answerYesNo(false)
+    private fun answerYesNo(choice: Boolean) = answer(YesNoResponse(pending<YesNoDecision>().id, choice))
+
+    /** Picks the [index]th option, where the labels say less than the position does. */
+    fun chooseOption(index: Int) = answer(OptionChosenResponse(pending<ChooseOptionDecision>().id, index))
+
+    fun chooseTargets(vararg targets: Target) =
+        answer(TargetsResponse(pending<ChooseTargetsDecision>().id, mapOf(0 to targets.map { it.id })))
+
+    /** Selects cards or permanents, from whichever selection prompt is open. */
+    fun choose(vararg chosen: Target) {
+        val ids = chosen.map { it.id }
+        when (val pending = decision) {
+            is OrderObjectsDecision, is ReorderLibraryDecision -> answer(OrderedResponse(pending.id, ids))
+            is ChooseTargetsDecision -> chooseTargets(*chosen)
+            is SearchLibraryDecision -> answer(CardsSelectedResponse(pending.id, ids))
+            else -> answer(CardsSelectedResponse(pending<SelectCardsDecision>().id, ids))
+        }
+    }
+
+    fun chooseColor(color: Color) = answer(ColorChosenResponse(pending<ChooseColorDecision>().id, color))
+    fun chooseNumber(number: Int) = answer(NumberChosenResponse(pending<ChooseNumberDecision>().id, number))
+    fun chooseMode(vararg modes: Int) = answer(ModesChosenResponse(pending<ChooseModeDecision>().id, modes.toList()))
+
+    /** Picks the option whose label contains [label]. */
+    fun chooseOption(label: String) {
+        val pending = pending<ChooseOptionDecision>()
+        val index = pending.options.indexOfFirst { it.equals(label, ignoreCase = true) }
+            .takeIf { it >= 0 } ?: pending.options.indexOfFirst { it.contains(label, ignoreCase = true) }
+        check(index >= 0) { "No option '$label' among ${pending.options.take(20)}" }
+        answer(OptionChosenResponse(pending.id, index))
+    }
+
+    fun distribute(vararg amounts: Pair<Target, Int>) =
+        answer(DistributionResponse(pending<DistributeDecision>().id, amounts.associate { it.first.id to it.second }))
+
+    /** Answers a "pay this?" prompt by paying [cost], which the payer is given. */
+    fun payMana(cost: String) {
+        val pending = pending<SelectManaSourcesDecision>()
+        seat(pending.playerId).addMana(cost)
+        answer(ManaSourcesSelectedResponse(pending.id, autoPay = true))
+    }
+
+    /** Answers a "pay this?" prompt with mana the payer already has. */
+    fun pay() = answer(ManaSourcesSelectedResponse(pending<SelectManaSourcesDecision>().id, autoPay = true))
+
+    fun declineToPay() = answer(ManaSourcesSelectedResponse(pending<SelectManaSourcesDecision>().id, declined = true))
+
+    // ── Shared by Seat and Obj ────────────────────────────────────────────
+
+    internal fun chosenTarget(target: Target): ChosenTarget {
+        if (state.getEntity(target.id)?.get<PlayerComponent>() != null) return ChosenTarget.Player(target.id)
+        if (target.id in state.stack) return ChosenTarget.Spell(target.id)
+        val key = zoneOf(target.id) ?: return ChosenTarget.Permanent(target.id)
+        return if (key.zoneType == Zone.BATTLEFIELD) ChosenTarget.Permanent(target.id)
+        else ChosenTarget.Card(target.id, key.ownerId, key.zoneType)
+    }
+
+    internal fun zoneOf(id: EntityId): ZoneKey? = state.zones.entries.firstOrNull { id in it.value }?.key
+
+    companion object {
+        /** Every library is made of these: a land that does nothing, so no test depends on what is drawn. */
+        val filler = land(name = "Blank Land")
+        const val LIBRARY_SIZE = 40
+        private const val MAX_PASSES = 200
+    }
+}
+
+/** A player, and everything a player can do. */
+class Seat(val game: Game, override val id: EntityId) : Target {
+    private val driver get() = game.driver
+    private val state get() = game.state
+
+    // ── Setup ─────────────────────────────────────────────────────────────
+
+    /** Puts [card] onto the battlefield, ready to act, without it "entering". */
+    fun controls(card: CardDefinition, tapped: Boolean = false, summoningSick: Boolean = false): Obj {
+        game.register(card)
+        val id = if (card.isCreature) driver.putCreatureOnBattlefield(this.id, card.name)
+        else driver.putPermanentOnBattlefield(this.id, card.name)
+        if (!summoningSick) driver.removeSummoningSickness(id)
+        card.startingLoyalty?.let { driver.addComponent(id, CountersComponent(mapOf(CounterType.LOYALTY to it))) }
+        if (tapped) driver.tapPermanent(id)
+        return game.obj(id)
+    }
+
+    fun holds(card: CardDefinition): Obj = put(card, driver::putCardInHand)
+    fun hasInGraveyard(card: CardDefinition): Obj = put(card, driver::putCardInGraveyard)
+    fun hasInExile(card: CardDefinition): Obj = put(card, driver::putCardInExile)
+    fun hasOnTopOfLibrary(card: CardDefinition): Obj = put(card, driver::putCardOnTopOfLibrary)
+
+    private fun put(card: CardDefinition, into: (EntityId, String) -> EntityId): Obj {
+        game.register(card)
+        return game.obj(into(id, card.name))
+    }
+
+    fun addMana(cost: String, x: Int = 0) {
+        for (symbol in ManaCost.parse(cost).symbols) when (symbol) {
+            is ManaSymbol.Colored -> driver.giveMana(id, symbol.color)
+            is ManaSymbol.Phyrexian -> driver.giveMana(id, symbol.color)
+            is ManaSymbol.Generic -> driver.giveColorlessMana(id, symbol.amount)
+            is ManaSymbol.Colorless -> driver.giveColorlessMana(id, 1)
+            is ManaSymbol.X -> driver.giveColorlessMana(id, x)
+            else -> error("Name the mana that pays for $symbol")
+        }
+    }
+
+    // ── Reading ───────────────────────────────────────────────────────────
+
+    var life: Int
+        get() = state.lifeTotal(id)
+        set(value) = driver.setLifeTotal(id, value)
+
+    val hand get() = zone(Zone.HAND)
+    val library get() = zone(Zone.LIBRARY)
+    val graveyard get() = zone(Zone.GRAVEYARD)
+    val exile get() = zone(Zone.EXILE)
+    val battlefield get() = state.projectedState.getBattlefieldControlledBy(id).map(game::obj)
+    val creatures get() = battlefield.filter { it.isCreature }
+    val tokens get() = battlefield.filter { it.isToken }
+    val hasLost get() = id !in state.activePlayers
+
+    fun zone(zone: Zone): List<Obj> = state.getZone(id, zone).map(game::obj)
+    fun counters(type: CounterType): Int = state.getEntity(id)?.get<CountersComponent>()?.getCount(type) ?: 0
+
+    val pool get() = state.getEntity(id)?.get<ManaPoolComponent>() ?: ManaPoolComponent()
+    val floatingMana get() = with(pool) { white + blue + black + red + green + colorless + restrictedMana.size }
+
+    // ── Playing ───────────────────────────────────────────────────────────
+
+    /** Puts [card] in hand and casts it. See the other overload. */
+    fun casts(
+        card: CardDefinition,
+        vararg targets: Target,
+        x: Int? = null,
+        paying: String = card.manaCost.toString(),
+        with: CastSpell.() -> CastSpell = { this },
+    ): Obj = casts(holds(card), *targets, x = x, paying = paying, with = with)
+
+    /**
+     * Casts [card] from wherever it is, with exactly the mana [paying] names, and leaves it on the stack.
+     * [with] fills in what the other parameters don't cover (an alternative cost, chosen modes, ...).
+     */
+    fun casts(
+        card: Obj,
+        vararg targets: Target,
+        x: Int? = null,
+        paying: String = card.printed.manaCost.toString(),
+        with: CastSpell.() -> CastSpell = { this },
+    ): Obj {
+        game.givePriorityTo(this)
+        val before = floatingMana
+        addMana(paying, x ?: 0)
+        val spell = CastSpell(
+            id, card.id, targets.map(game::chosenTarget), x, PaymentStrategy.FromPool,
+        ).with()
+        game.submit(spell)
+        spentExactly(before, paying)
+        return card
+    }
+
+    /** Casts [card] and resolves the stack. */
+    fun resolves(
+        card: CardDefinition,
+        vararg targets: Target,
+        x: Int? = null,
+        paying: String = card.manaCost.toString(),
+        with: CastSpell.() -> CastSpell = { this },
+    ): Obj = casts(card, *targets, x = x, paying = paying, with = with).also { game.resolve() }
+
+    /** Activates the [index]th activated ability of [source] (printed ones first, then granted ones). */
+    fun activates(
+        source: Obj,
+        vararg targets: Target,
+        index: Int = 0,
+        x: Int? = null,
+        paying: String = "",
+        with: ActivateAbility.() -> ActivateAbility = { this },
+    ) {
+        game.givePriorityTo(this)
+        val before = floatingMana
+        addMana(paying, x ?: 0)
+        val granted = driver.legalActions(id).map { it.action }.filterIsInstance<ActivateAbility>()
+            .filter { it.sourceId == source.id }.map { it.abilityId }
+        val abilities = (source.printed.activatedAbilities.map { it.id } + granted).distinct()
+        val ability = abilities.getOrNull(index) ?: throw IllegalMove("${source.name} has no activated ability #$index")
+        game.submit(
+            ActivateAbility(
+                id, source.id, ability, targets.map(game::chosenTarget), xValue = x,
+                paymentStrategy = PaymentStrategy.FromPool,
+            ).with()
+        )
+        if (paying.isNotEmpty()) spentExactly(before, paying)
+    }
+
+    /** Takes any other action, with exactly the mana [paying] names. */
+    fun takes(paying: String = "", action: (EntityId) -> GameAction) {
+        game.givePriorityTo(this)
+        val before = floatingMana
+        addMana(paying)
+        game.submit(action(id))
+        if (paying.isNotEmpty()) spentExactly(before, paying)
+    }
+
+    fun plays(land: Obj) = takes { PlayLand(it, land.id) }
+
+    /** What the engine offers this player right now. */
+    val legalActions get() = driver.legalActions(id).filter { it.affordable }.map { it.action }
+
+    fun canCast(card: Obj) = legalActions.any { it is CastSpell && it.cardId == card.id }
+
+    private fun spentExactly(before: Int, paid: String) {
+        // Paying can pause for a decision; the cost is then settled later.
+        if (game.decision == null && floatingMana > before) {
+            throw IllegalMove("Cost less than $paid: ${floatingMana - before} mana left over")
+        }
+    }
+
+    override fun equals(other: Any?) = other is Seat && other.id == id
+    override fun hashCode() = id.hashCode()
+    override fun toString() = "Player ${game.seats.indexOf(this) + 1}"
+}
+
+/** A card, token or spell. Characteristics are the projected ones: what the game sees, not what is printed. */
+class Obj(val game: Game, override val id: EntityId) : Target {
+    private val state get() = game.state
+    private val projected get() = state.projectedState
+    private val entity get() = state.getEntity(id)
+    private val card get() = entity?.get<CardComponent>()
+
+    val printed: CardDefinition get() = game.driver.cardRegistry.requireCard(card!!.cardDefinitionId)
+    val name get() = projected.getName(id) ?: card?.name
+    val zone: Zone? get() = game.zoneOf(id)?.zoneType ?: Zone.STACK.takeIf { id in state.stack }
+    val owner get() = game.seat(card!!.ownerId!!)
+    val controller get() = projected.getController(id)?.let(game::seat)
+
+    val power get() = projected.getPower(id)
+    val toughness get() = projected.getToughness(id)
+    val stats get() = power to toughness
+    val colors get() = if (onBattlefield) projected.getColors(id) else card?.colors.orEmpty().map { it.name }.toSet()
+    val types get() = projected.getTypes(id)
+    val subtypes get() = projected.getSubtypes(id)
+    val isCreature get() = projected.isCreature(id)
+    val isTapped get() = entity?.has<TappedComponent>() == true
+    val isToken get() = entity?.has<com.wingedsheep.engine.state.components.identity.TokenComponent>() == true
+    val damage get() = entity?.get<DamageComponent>()?.amount ?: 0
+
+    val onBattlefield get() = zone == Zone.BATTLEFIELD
+    val inGraveyard get() = zone == Zone.GRAVEYARD
+
+    infix fun has(keyword: Keyword) = projected.hasKeyword(id, keyword)
+    fun counters(type: CounterType = CounterType.PLUS_ONE_PLUS_ONE) =
+        entity?.get<CountersComponent>()?.getCount(type) ?: 0
+
+    fun withCounters(type: CounterType, count: Int): Obj = apply {
+        val present = entity?.get<CountersComponent>() ?: CountersComponent()
+        game.driver.addComponent(id, present.withAdded(type, count))
+    }
+
+    internal fun putInto(zone: Zone) {
+        val from = game.zoneOf(id)!!
+        game.driver.replaceState(state.moveToZone(id, from, ZoneKey(from.ownerId, zone)))
+    }
+
+    override fun equals(other: Any?) = other is Obj && other.id == id
+    override fun hashCode() = id.hashCode()
+    override fun toString() = "$name [$zone]"
+}

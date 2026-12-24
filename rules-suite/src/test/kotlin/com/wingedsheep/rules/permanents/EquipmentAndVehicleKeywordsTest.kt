@@ -1,0 +1,123 @@
+package com.wingedsheep.rules.permanents
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+
+/** Keywords of the permanents that need creatures to do anything: Equipment, Vehicles, Mounts. */
+class EquipmentAndVehicleKeywordsTest : RulesTest({
+
+    /** An Equipment that arrives with its own creature. */
+    fun RulesTest.Section.bringsItsOwnBearer(cr: String, stats: Pair<Int, Int>, type: String, ability: CardBuilder.() -> Unit) =
+        rule(cr, "creates a ${stats.first}/${stats.second} $type and equips it") {
+            you.resolves(equipment { ability(); staticAbility { this.ability = ModifyStats(1, 1, Filters.EquippedCreature) } })
+            val bearer = you.tokens.single()
+            bearer.stats shouldBe (stats.first + 1 to stats.second + 1)
+            bearer.subtypes shouldContain type
+        }
+
+    keyword("Living weapon") { bringsItsOwnBearer("702.92a", 0 to 0, "Germ") { livingWeapon() } }
+    keyword(Keyword.FOR_MIRRODIN) { bringsItsOwnBearer("702.163a", 2 to 2, "Rebel") { forMirrodin() } }
+    keyword(Keyword.JOB_SELECT) { bringsItsOwnBearer("702.182a", 1 to 1, "Hero") { jobSelect() } }
+
+    keyword(Keyword.RECONFIGURE) {
+        rule("702.151b", "stops being a creature while attached") {
+            val bear = you.controls(creature(2, 2))
+            val gauntlet = you.controls(creature(2, 2, type = "Artifact Creature — Equipment Leech") {
+                staticAbility { ability = ModifyStats(2, 2, Filters.EquippedCreature) }
+                reconfigure("{1}")
+            })
+            you.activates(gauntlet, bear, index = 0, paying = "{1}")
+            resolve()
+            bear.stats shouldBe (4 to 4)
+            gauntlet.isCreature shouldBe false
+            you.activates(gauntlet, index = 1, paying = "{1}")
+            resolve()
+            bear.stats shouldBe (2 to 2)
+            gauntlet.isCreature shouldBe true
+        }
+    }
+
+    keyword(Keyword.CREW) {
+        rule("702.122a", "becomes a creature when creatures of enough power are tapped, even new ones") {
+            val vehicle = you.controls(creature(4, 4, type = "Artifact — Vehicle") { keywordAbility(KeywordAbility.crew(3)) })
+            val pilot = you.controls(creature(2, 2), summoningSick = true)
+            val helper = you.controls(creature(1, 1))
+            vehicle.isCreature shouldBe false
+            illegal { you.takes { CrewVehicle(it, vehicle.id, listOf(pilot.id)) } }
+            you.takes { CrewVehicle(it, vehicle.id, listOf(pilot.id, helper.id)) }
+            resolve()
+            vehicle.isCreature shouldBe true
+            pilot.isTapped shouldBe true
+            advanceToNextTurn()
+            vehicle.isCreature shouldBe false
+        }
+    }
+
+    keyword(Keyword.SADDLE) {
+        rule("702.171a", "is saddled for the turn, by other creatures, at sorcery speed") {
+            val mount = you.controls(creature(2, 2, type = "Creature — Mount") {
+                keywordAbility(KeywordAbility.saddle(1))
+                triggeredAbility {
+                    trigger = Triggers.self.attacks()
+                    triggerRestriction = Conditions.SourceIsSaddled
+                    effect = gainLife()
+                }
+            })
+            val rider = you.controls(creature(1, 1))
+            illegal { you.takes { SaddleMount(it, mount.id, listOf(mount.id)) } }
+            you.takes { SaddleMount(it, mount.id, listOf(rider.id)) }
+            resolve()
+            attack(mount)
+            resolve()
+            you.life shouldBe 21
+        }
+    }
+
+    keyword(Keyword.CRAFT) {
+        rule("702.167a", "exiles itself and its materials, and returns transformed") {
+            val landmark = you.controls(
+                CardDefinition.doubleFacedPermanent(
+                    frontFace = artifact { craft(GameObjectFilter.Artifact, "{2}", count = 1) },
+                    backFace = creature(4, 4, cost = "", type = "Artifact Creature — Golem"),
+                )
+            )
+            val material = you.hasInGraveyard(artifact())
+            you.activates(landmark, paying = "{2}") { copy(costPayment = costs(exiling = listOf(material))) }
+            resolve()
+            you.creatures.single().stats shouldBe (4 to 4)
+            material.zone shouldBe Zone.EXILE
+        }
+    }
+
+    keyword(Keyword.COMPLEATED) {
+        rule("702.150a", "enters with two fewer loyalty for each symbol paid with life") {
+            val tamiyo = planeswalkerOf("{1}{G/P}")
+            val withMana = you.casts(tamiyo, paying = "{1}{G}")
+            resolve()
+            withMana.counters(CounterType.LOYALTY) shouldBe 5
+            val withLife = opponent.also { advanceTo(Step.PRECOMBAT_MAIN, it) }.casts(tamiyo, paying = "{1}")
+            resolve()
+            withLife.counters(CounterType.LOYALTY) shouldBe 3
+            opponent.life shouldBe 18
+        }
+    }
+})
+
+private fun planeswalkerOf(cost: String) = permanent("Legendary Planeswalker — Tamiyo", cost) {
+    startingLoyalty = 5
+    keywords(Keyword.COMPLEATED)
+}

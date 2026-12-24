@@ -1,0 +1,178 @@
+package com.wingedsheep.rules.permanents
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+
+/** Keywords that decide what may happen to a permanent. */
+class ProtectionKeywordsTest : RulesTest({
+
+    keyword(Keyword.HEXPROOF) {
+        rule("702.11b", "can't be the target of an opponent's spells, but can be of yours") {
+            val bear = you.controls(creature(2, 2, Keyword.HEXPROOF))
+            illegal { opponent.casts(destroySpell, bear) }
+            you.resolves(destroySpell, bear)
+            bear.inGraveyard shouldBe true
+        }
+        rule("702.11d", "hexproof from a quality stops only sources with that quality") {
+            val bear = you.controls(creature(2, 2) { keywordAbility(KeywordAbility.hexproofFrom(Color.RED)) })
+            illegal { opponent.casts(damageSpell(1, "{R}"), bear) }
+            opponent.resolves(damageSpell(1, "{B}"), bear)
+            bear.damage shouldBe 1
+        }
+        rule("702.11c", "a player with hexproof can't be targeted by opponents") {
+            you.resolves(spell(Effects.GrantHexproof()))
+            illegal { opponent.casts(damageSpell(1), you) }
+            you.resolves(damageSpell(1), you)
+            you.life shouldBe 19
+        }
+    }
+
+    keyword(Keyword.SHROUD) {
+        rule("702.18a", "can't be the target of anyone's spells or abilities") {
+            val bear = you.controls(creature(2, 2, Keyword.SHROUD))
+            illegal { opponent.casts(destroySpell, bear) }
+            illegal { you.casts(destroySpell, bear) }
+        }
+    }
+
+    keyword(Keyword.WARD) {
+        rule("702.21a", "counters an opponent's spell unless they pay") {
+            val bear = you.controls(creature(2, 2) { keywordAbility(KeywordAbility.Ward(WardCost.Mana("{2}"))) })
+            opponent.resolves(destroySpell, bear) // with no mana there is nothing to ask
+            bear.onBattlefield shouldBe true
+            opponent.addMana("{2}")
+            opponent.resolves(destroySpell, bear)
+            pay()
+            resolve()
+            bear.inGraveyard shouldBe true
+        }
+        rule("702.21a", "does not trigger for its controller's own spells") {
+            val bear = you.controls(creature(2, 2) { keywordAbility(KeywordAbility.Ward(WardCost.Mana("{2}"))) })
+            you.resolves(destroySpell, bear)
+            bear.inGraveyard shouldBe true
+        }
+    }
+
+    keyword(Keyword.PROTECTION) {
+        fun knight() = creature(2, 2) { keywordAbility(KeywordAbility.protectionFrom(Color.RED)) }
+        rule("702.16b", "can't be targeted by sources of the quality, whoever controls them") {
+            val knight = you.controls(knight())
+            illegal { you.casts(damageSpell(1, "{R}"), knight) }
+            you.resolves(damageSpell(1, "{B}"), knight)
+            knight.damage shouldBe 1
+        }
+        rule("702.16c", "drops an Aura of the quality") {
+            val pacifism = you.resolves(aura("{R}"), opponent.controls(creature(2, 2)))
+            pacifism.onBattlefield shouldBe true
+            val host = opponent.creatures.single()
+            opponent.resolves(targeting(TargetFilter.Creature) { Effects.GrantProtectionFromColor(Color.RED, it) }, host)
+            pacifism.inGraveyard shouldBe true
+        }
+        rule("702.16e", "prevents all damage from sources of the quality") {
+            val knight = you.controls(knight())
+            you.resolves(spell(Patterns.Group.dealDamageToAll(5, GroupFilter.AllCreatures), "{R}"))
+            knight.onBattlefield shouldBe true
+        }
+        rule("702.16f", "can't be blocked by creatures of the quality") {
+            val knight = you.controls(knight())
+            val goblin = opponent.controls(creature(1, 1, cost = "{R}"))
+            val bear = opponent.controls(creature(1, 1, cost = "{G}"))
+            attack(knight)
+            illegal { block(goblin to knight) }
+            block(bear to knight)
+        }
+    }
+
+    keyword(Keyword.PROTECTION_FROM_EACH_OPPONENT) {
+        rule("702.16k", "can't be targeted or damaged by anything opponents control") {
+            val fable = you.controls(creature(2, 2, Keyword.PROTECTION_FROM_EACH_OPPONENT))
+            illegal { opponent.casts(destroySpell, fable) }
+            opponent.resolves(spell(Patterns.Group.dealDamageToAll(5, GroupFilter.AllCreatures)))
+            fable.onBattlefield shouldBe true
+            you.resolves(destroySpell, fable)
+            fable.inGraveyard shouldBe true
+        }
+    }
+
+    keyword(Keyword.INDESTRUCTIBLE) {
+        rule("702.12b", "survives destruction and lethal damage") {
+            val god = you.controls(creature(2, 2, Keyword.INDESTRUCTIBLE))
+            opponent.resolves(destroySpell, god)
+            opponent.resolves(damageSpell(5), god)
+            god.onBattlefield shouldBe true
+        }
+        rule("704.5f", "still dies with toughness 0") {
+            val god = you.controls(creature(2, 2, Keyword.INDESTRUCTIBLE))
+            opponent.resolves(targeting(TargetFilter.Creature) { Effects.ModifyStats(0, -2, it) }, god)
+            god.inGraveyard shouldBe true
+        }
+    }
+
+    keyword(Keyword.UMBRA_ARMOR) {
+        rule("702.89a", "is destroyed in place of the permanent it enchants, whose damage is removed") {
+            val bear = you.controls(creature(2, 2))
+            val umbra = you.resolves(aura { keywords(Keyword.UMBRA_ARMOR) }, bear)
+            opponent.resolves(damageSpell(3), bear)
+            umbra.inGraveyard shouldBe true
+            bear.onBattlefield shouldBe true
+            bear.damage shouldBe 0
+        }
+    }
+
+    keyword(Keyword.PHASING) {
+        rule("702.26a", "phases out in its controller's untap step, and in again at the next") {
+            val ghost = you.controls(creature(2, 2, Keyword.PHASING))
+            advanceTo(Step.UPKEEP, opponent)
+            you.creatures shouldBe listOf(ghost)
+            advanceTo(Step.UPKEEP, you)
+            you.creatures shouldBe emptyList()
+            advanceTo(Step.UPKEEP, opponent)
+            advanceTo(Step.UPKEEP, you)
+            you.creatures shouldBe listOf(ghost)
+        }
+        rule("702.26g", "takes what is attached to it along, and keeps its counters") {
+            val ghost = you.controls(creature(2, 2)).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+            val aura = you.resolves(aura { staticAbility { ability = ModifyStats(1, 1, GroupFilter.attachedCreature()) } }, ghost)
+            you.resolves(targeting(TargetFilter.Creature) { Effects.PhaseOut(it) }, ghost)
+            you.battlefield shouldBe emptyList()
+            advanceTo(Step.UPKEEP, opponent)
+            advanceTo(Step.UPKEEP, you)
+            you.battlefield.toSet() shouldBe setOf(ghost, aura)
+            ghost.stats shouldBe (4 to 4)
+        }
+    }
+
+    keyword(Keyword.CHANGELING) {
+        rule("702.73a", "is every creature type, in every zone") {
+            val shapeshifter = you.controls(creature(1, 1, Keyword.CHANGELING, type = "Creature — Shapeshifter"))
+            you.controls(static(ModifyStats(1, 1, GroupFilter(GameObjectFilter.Creature.withSubtype(Subtype.ELF)))))
+            you.controls(static(ModifyStats(1, 1, GroupFilter(GameObjectFilter.Creature.withSubtype(Subtype.GOBLIN)))))
+            shapeshifter.stats shouldBe (3 to 3)
+            val inGrave = you.hasInGraveyard(creature(1, 1, Keyword.CHANGELING, type = "Creature — Shapeshifter"))
+            val zombie = TargetFilter(GameObjectFilter.Creature.withSubtype(Subtype.ZOMBIE), zone = Zone.GRAVEYARD)
+            you.resolves(targeting(zombie) { Effects.ReturnToHand(it) }, inGrave)
+            inGrave.zone shouldBe Zone.HAND
+        }
+    }
+
+    keyword(Keyword.DEVOID) {
+        rule("702.114a", "is colorless despite its mana cost") {
+            val drone = you.controls(creature(2, 2, Keyword.DEVOID, cost = "{1}{U}"))
+            drone.colors shouldBe emptySet()
+        }
+    }
+})

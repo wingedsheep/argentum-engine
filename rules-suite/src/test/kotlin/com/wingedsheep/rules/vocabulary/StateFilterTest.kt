@@ -1,0 +1,423 @@
+package com.wingedsheep.rules.vocabulary
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.state.components.identity.RoomFaceId
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.predicates.*
+import com.wingedsheep.sdk.scripting.predicates.StatePredicate as It
+
+/** What each word of a filter about an object's situation matches: "tapped", "attacking", "dealt damage this turn". */
+class StateFilterTest : RulesTest({
+
+    section("Status") {
+        fact("tapped and untapped") {
+            val tapped = you.controls(creature(1, 1), tapped = true)
+            val untapped = you.controls(creature(1, 1))
+            matching(It.IsTapped) shouldBe setOf(tapped)
+            matching(It.IsUntapped) shouldBe setOf(untapped)
+            matching(It.Not(It.IsTapped)) shouldBe setOf(untapped)
+            matching(It.Or(listOf(It.IsTapped, It.IsUntapped))) shouldBe setOf(tapped, untapped)
+            matching(It.And(listOf(It.IsTapped, It.IsUntapped))) shouldBe emptySet()
+        }
+        fact("which zone it is in") {
+            val here = you.controls(creature(1, 1))
+            val gone = you.hasInGraveyard(creature(1, 1))
+            matching(It.IsOnBattlefield) shouldBe setOf(here)
+            matching(It.InZone(Zone.GRAVEYARD)) shouldBe setOf(gone)
+        }
+        fact("which counters it has") {
+            val grown = you.controls(creature(1, 1)).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 2)
+            val charged = you.controls(artifact()).withCounters(CounterType.CHARGE, 1)
+            you.controls(creature(1, 1))
+            matching(It.HasAnyCounter) shouldBe setOf(grown, charged)
+            matching(It.HasCounter(CounterType.PLUS_ONE_PLUS_ONE, 2)) shouldBe setOf(grown)
+            matching(It.HasCounter(CounterType.CHARGE, 2)) shouldBe emptySet()
+        }
+        fact("face down or face up") {
+            val hidden = you.casts(creature(5, 5, cost = "{6}") { keywordAbility(KeywordAbility.morph("{1}")) }, paying = "{3}") {
+                copy(castFaceDown = true)
+            }
+            resolve()
+            val plain = you.controls(creature(1, 1))
+            matching(It.IsFaceDown) shouldBe setOf(hidden)
+            (plain in matching(It.IsFaceUp)) shouldBe true
+            matching(It.HasMorphAbility) shouldBe setOf(hidden)
+        }
+        fact("which player's thing it is") {
+            val mine = you.controls(creature(1, 1))
+            val theirs = opponent.controls(creature(1, 1))
+            val stolen = opponent.controls(creature(1, 1))
+            you.resolves(targeting(TargetFilter.Creature) { Effects.GainControl(it) }, stolen)
+            fun ours(predicate: ControllerPredicate, knowing: Knowing = { this }) =
+                matching(predicate, knowing = knowing).filter { it.onBattlefield }.toSet()
+            ours(ControllerPredicate.ControlledByYou) shouldBe setOf(mine, stolen)
+            ours(ControllerPredicate.ControlledByOpponent) shouldBe setOf(theirs)
+            ours(ControllerPredicate.ControlledByAny) shouldBe setOf(mine, theirs, stolen)
+            ours(ControllerPredicate.ControlledByActivePlayer) shouldBe setOf(mine, stolen)
+            ours(ControllerPredicate.OwnedByYou) shouldBe setOf(mine)
+            ours(ControllerPredicate.OwnedByOpponent) shouldBe setOf(theirs, stolen)
+            ours(ControllerPredicate.Not(ControllerPredicate.OwnedByOpponent)) shouldBe setOf(mine)
+            ours(ControllerPredicate.And(listOf(ControllerPredicate.ControlledByYou, ControllerPredicate.OwnedByOpponent))) shouldBe setOf(stolen)
+            ours(ControllerPredicate.Or(listOf(ControllerPredicate.ControlledByOpponent, ControllerPredicate.OwnedByOpponent))) shouldBe setOf(theirs, stolen)
+            ours(ControllerPredicate.ControlledByTargetPlayer, targeting(opponent)) shouldBe setOf(theirs)
+            ours(ControllerPredicate.ControlledByTargetOpponent, targeting(opponent)) shouldBe setOf(theirs)
+            ours(ControllerPredicate.OwnedByTargetPlayer, targeting(opponent)) shouldBe setOf(theirs, stolen)
+            ours(ControllerPredicate.ControlledByTriggeringPlayer, about(player = opponent)) shouldBe setOf(theirs)
+            ours(ControllerPredicate.OwnedByTriggeringPlayer, about(player = opponent)) shouldBe setOf(theirs, stolen)
+            ours(ControllerPredicate.ControlledByReferencedPlayer(EffectTarget.ContextTarget(0)), targeting(opponent)) shouldBe setOf(theirs)
+            ours(ControllerPredicate.OwnedByReferencedPlayer(EffectTarget.ContextTarget(0)), targeting(opponent)) shouldBe setOf(theirs, stolen)
+        }
+        fact("its place among the creatures") {
+            val runt = opponent.controls(creature(1, 1, cost = "{5}"))
+            val small = you.controls(creature(2, 2, cost = "{1}"))
+            val big = you.controls(creature(4, 4, cost = "{3}"))
+            matching(It.HasGreatestPower) shouldBe setOf(big, runt)
+            matching(It.HasLeastPower) shouldBe setOf(small, runt)
+            matching(It.HasLeastPowerAmongAllCreatures) shouldBe setOf(runt)
+            matching(It.HasGreatestManaValueAmongAllCreatures) shouldBe setOf(runt)
+            matching(It.HasLeastManaValueAmong(Filter.Creature)) shouldBe setOf(small)
+        }
+        fact("its abilities") {
+            val forest = you.controls(land("Basic Land — Forest"))
+            val pinger = you.controls(creature(1, 1) { activatedAbility { cost = Costs.Tap; effect = gainLife() } })
+            val spy = you.controls(creature(1, 1) { keywordAbility(KeywordAbility.disguise("{1}")) })
+            matching(It.HasManaAbility) shouldBe setOf(forest)
+            matching(It.HasActivatedAbilities(1, excludeManaAbilities = true)) shouldBe setOf(pinger)
+            matching(It.HasActivatedAbilities(1)) shouldBe setOf(pinger, forest)
+            matching(It.HasDisguiseAbility) shouldBe setOf(spy)
+        }
+        fact("its controller's situation") {
+            val mine = you.controls(creature(1, 1))
+            opponent.controls(creature(1, 1))
+            you.controls(land("Basic Land — Island"))
+            matching(Filter.Creature.copy(statePredicates = listOf(
+                It.ControllerMeets(Conditions.YouControl(Filter.Land.withSubtype("Island")))
+            ))) shouldBe setOf(mine)
+        }
+    }
+
+    section("Attachments") {
+        fact("enchanted, equipped and modified") {
+            val enchanted = you.controls(creature(1, 1))
+            val equipped = you.controls(creature(1, 1))
+            val grown = you.controls(creature(1, 1)).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+            you.controls(creature(1, 1))
+            val aura = you.resolves(aura(), enchanted)
+            val sword = you.controls(equipment())
+            you.activates(sword, equipped)
+            resolve()
+            matching(It.IsEnchanted) shouldBe setOf(enchanted)
+            matching(It.IsEquipped) shouldBe setOf(equipped)
+            matching(It.IsModified) shouldBe setOf(enchanted, equipped, grown)
+            matching(It.IsEnchantedByAura(ControllerPredicate.ControlledByYou)) shouldBe setOf(enchanted)
+            matching(It.IsEnchantedByAura(ControllerPredicate.ControlledByOpponent)) shouldBe emptySet()
+            matching(It.HasAttached(Filter.Artifact)) shouldBe setOf(equipped)
+            matching(It.AttachedTo(Filter.Creature)) shouldBe setOf(aura, sword)
+            matching(It.AttachedToCardType(CardType.CREATURE)) shouldBe setOf(aura, sword)
+            matching(It.IsAttachedToSource, enchanted) shouldBe setOf(aura)
+            matching(It.IsAttachedToBySource, aura) shouldBe setOf(enchanted)
+        }
+        fact("the object an ability names") {
+            val one = you.controls(creature(1, 1))
+            val two = you.controls(creature(1, 1))
+            matching(It.IsSource, one) shouldBe setOf(one)
+            matching(It.IsTriggeringEntity, one, knowing = about(two)) shouldBe setOf(two)
+            matching(It.IsEntity(EffectTarget.ContextTarget(0)), one, knowing = targeting(two)) shouldBe setOf(two)
+        }
+        fact("the permanent granting an ability") {
+            val sword = you.controls(equipment())
+            matching(It.IsGrantingPermanent, knowing = { copy(granterId = sword.id) }) shouldBe setOf(sword)
+        }
+    }
+
+    section("Combat") {
+        fact("attacking, blocking and blocked") {
+            val blocked = you.controls(creature(2, 2, type = "Creature — Elf"))
+            val loose = you.controls(creature(2, 2))
+            val home = you.controls(creature(2, 2))
+            val blocker = opponent.controls(creature(1, 5))
+            attack(blocked, loose)
+            matching(It.IsAttacking) shouldBe setOf(blocked, loose)
+            matching(It.IsAttackingAlone) shouldBe emptySet()
+            matching(It.IsAttackingAnOpponent) shouldBe setOf(blocked, loose)
+            matching(It.IsAttackingYouOrYourPlaneswalkers, by = opponent) shouldBe setOf(blocked, loose)
+            matching(It.IsAttackingYouOrYourPlaneswalkers) shouldBe emptySet()
+            matching(It.IsAttackingPlayer(EffectTarget.ContextTarget(0)), knowing = targeting(opponent)) shouldBe setOf(blocked, loose)
+            matching(It.IsAttackingDefenderOf(EffectTarget.Self), blocker, by = opponent) shouldBe setOf(blocked, loose)
+            matching(It.InSameBandAsSource, loose) shouldBe setOf(loose)
+            matching(ControllerPredicate.ControlledByDefendingPlayer) shouldBe setOf(blocker)
+            block(blocker to blocked)
+            matching(It.IsBlocking) shouldBe setOf(blocker)
+            matching(It.IsBlocked) shouldBe setOf(blocked)
+            matching(It.IsUnblocked) shouldBe setOf(loose)
+            matching(It.IsBlockedBySource, blocker) shouldBe setOf(blocked)
+            matching(It.IsBlockingSource, blocked) shouldBe setOf(blocker)
+            matching(It.IsCombatPairedWithSource, blocker) shouldBe setOf(blocked)
+            matching(It.IsBlockingEntity(EffectTarget.ContextTarget(0)), knowing = targeting(blocked)) shouldBe setOf(blocker)
+            // "For each attacker, creatures blocking that creature get +0/+1."
+            you.resolves(spell(ForEachInGroupEffect(
+                GroupFilter(Filter.Creature.copy(statePredicates = listOf(It.IsAttacking))),
+                Effects.ForEachInGroup(GroupFilter(Filter.Creature.copy(statePredicates = listOf(It.IsBlockingIterationEntity))),
+                    Effects.ModifyStats(0, 1, EffectTarget.IterationEntity)),
+            )))
+            blocker.stats shouldBe (1 to 6)
+            matching(It.AttackedThisCombat) shouldBe setOf(blocked, loose)
+            matching(It.BlockedThisCombat) shouldBe setOf(blocker)
+            combatDamage()
+            matching(It.IsAttacking) shouldBe emptySet()
+            matching(It.AttackedThisTurn) shouldBe setOf(blocked, loose)
+            matching(It.AttackedYouThisTurn, by = opponent) shouldBe setOf(blocked, loose)
+            matching(It.BlockedThisTurn) shouldBe setOf(blocker)
+            matching(It.BlockedOrWasBlockedSinceLastUpkeep) shouldBe setOf(blocker, blocked)
+            matching(It.BlockPairedWithEntity(EffectTarget.Self, BlockDirection.BLOCKED), blocked) shouldBe setOf(blocker)
+            matching(It.BlockPairedWithMatchingThisTurn(Filter.Any.withSubtype("Elf"))) shouldBe setOf(blocker)
+            (home in matching(It.AttackedThisTurn)) shouldBe false
+        }
+        fact("a creature attacking alone, and the turn after") {
+            val lone = you.controls(creature(2, 2))
+            attack(lone)
+            matching(It.IsAttackingAlone) shouldBe setOf(lone)
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            matching(It.AttackedLastTurn) shouldBe setOf(lone)
+        }
+        fact("a creature that had no chance to attack") {
+            val sick = you.resolves(creature(1, 1))
+            val able = you.controls(creature(1, 1))
+            advanceTo(Step.END, you)
+            val couldNot = matching(It.CouldNotHaveAttackedThisTurn)
+            (sick in couldNot) shouldBe true
+            (able in couldNot) shouldBe false
+        }
+        fact("attacking a battle, and its protector") {
+            val siege = you.resolves(CardDefinition.doubleFacedPermanent(
+                frontFace = permanent("Battle — Siege") { startingDefense = 5 },
+                backFace = creature(1, 1, cost = ""),
+            ))
+            matching(It.IsProtectedBy(ControllerPredicate.ControlledByOpponent)) shouldBe setOf(siege)
+            val raider = you.controls(creature(2, 2))
+            val other = you.controls(creature(2, 2))
+            attackEach(raider to siege, other to opponent)
+            matching(It.IsAttackingABattle) shouldBe setOf(raider)
+            combatDamage()
+            matching(It.AttackedABattleThisTurn) shouldBe setOf(raider)
+        }
+    }
+
+    section("Damage dealt and received") {
+        fact("by whom and to whom") {
+            val striker = you.controls(creature(2, 2))
+            val wounded = opponent.controls(creature(1, 5))
+            val untouched = opponent.controls(creature(1, 5))
+            val idol = opponent.controls(artifact())
+            attack(striker)
+            combatDamage()
+            matching(It.HasDealtDamage()) shouldBe setOf(striker)
+            matching(It.HasDealtDamage(thisTurnOnly = true, combatOnly = true, recipient = DamageRecipientKind.Player)) shouldBe setOf(striker)
+            matching(It.HasDealtDamage(recipient = DamageRecipientKind.Creature)) shouldBe emptySet()
+            matching(It.DealtDamageToSourceControllerThisTurn, idol, by = opponent) shouldBe setOf(striker)
+            matching(It.DealtCombatDamageToSourceControllerThisTurn, idol, by = opponent) shouldBe setOf(striker)
+            matching(It.ControllerDealtCombatDamageBySourceThisTurn, striker) shouldBe setOf(wounded, untouched, idol)
+            val pinger = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Free
+                    val victim = target(TargetFilter.Creature)
+                    effect = Effects.DealDamage(1, victim)
+                }
+            })
+            you.activates(pinger, wounded)
+            resolve()
+            matching(It.WasDealtDamageThisTurn()) shouldBe setOf(wounded)
+            matching(It.WasDealtDamageThisTurn(DamageType.Combat)) shouldBe emptySet()
+            matching(It.WasDealtDamageBySourceThisTurn, pinger) shouldBe setOf(wounded)
+            matching(It.WasDealtDamageThisTurnBy(Filter.Creature)) shouldBe setOf(wounded)
+            matching(It.DealtDamageToSourceThisTurn, wounded) shouldBe setOf(pinger)
+        }
+    }
+
+    section("What happened this turn") {
+        fact("entered, tapped, untapped and used") {
+            val old = you.controls(creature(1, 1) { activatedAbility { cost = Costs.Tap; effect = gainLife() } })
+            advanceToNextTurn()
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            val fresh = you.resolves(creature(1, 1))
+            matching(It.EnteredThisTurn()) shouldBe setOf(fresh)
+            matching(It.EnteredThisTurn(underYourControl = true, castByYou = true)) shouldBe setOf(fresh)
+            matching(It.EnteredThisTurn(underYourControl = true), by = opponent) shouldBe emptySet()
+            matching(It.EnteredSinceYourLastTurnEnded) shouldBe setOf(fresh)
+            matching(It.StartedTurnUntapped) shouldBe setOf(old)
+            matching(It.ControlledContinuouslySince(ControlMark.TURN_BEGAN)) shouldBe setOf(old)
+            you.activates(old)
+            resolve()
+            matching(It.ActivatedThisTurn) shouldBe setOf(old)
+            matching(It.BecameTappedOnlyOnceThisTurn) shouldBe setOf(old)
+        }
+        fact("received a counter") {
+            val grown = you.controls(creature(1, 1))
+            you.controls(creature(1, 1)).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+            you.resolves(targeting(TargetFilter.Creature) { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, it) }, grown)
+            matching(It.ReceivedCounterThisTurn(CounterType.PLUS_ONE_PLUS_ONE, placedByController = true)) shouldBe setOf(grown)
+            matching(It.ReceivedCounterThisTurn(CounterType.STUN)) shouldBe emptySet()
+        }
+        fact("drawn, discarded, milled or put into a graveyard") {
+            val drawn = you.hasOnTopOfLibrary(creature(1, 1))
+            you.resolves(spell(Effects.DrawCards(1)))
+            matching(It.DrawnThisTurn) shouldBe setOf(drawn)
+            you.resolves(spell(Effects.Discard(1)))
+            matching(It.DiscardedThisTurn) shouldBe setOf(drawn)
+            val milled = you.hasOnTopOfLibrary(creature(1, 1))
+            you.resolves(spell(Patterns.Library.mill(1)))
+            matching(It.MilledThisTurn) shouldBe setOf(milled)
+            val died = you.controls(creature(1, 1))
+            val old = you.hasInGraveyard(creature(1, 1))
+            you.resolves(destroySpell, died)
+            matching(It.PutIntoGraveyardFromBattlefieldThisTurn) shouldBe setOf(died)
+            val today = matching(It.PutIntoGraveyardThisTurn)
+            today shouldContainAll setOf(drawn, milled, died)
+            (old in today) shouldBe false
+            matching(It.PutIntoGraveyardThisCombat) shouldBe emptySet()
+        }
+        fact("sharing a name with a spell cast this turn") {
+            val twin = you.hasInGraveyard(creature(1, 1, name = "Echoing Bear"))
+            you.hasInGraveyard(creature(1, 1))
+            val cast = you.resolves(creature(1, 1, name = "Echoing Bear"))
+            matching(It.SharesNameWithSpellCastThisTurn) shouldBe setOf(twin, cast)
+        }
+    }
+
+    section("On the stack and in exile") {
+        fact("a spell that was cast, with a single target") {
+            val bear = opponent.controls(creature(1, 1))
+            val bolt = you.casts(damageSpell(1), bear)
+            val plain = you.casts(spell(gainLife()))
+            matching(It.WasCast()) shouldBe setOf(bolt, plain)
+            matching(It.WasCast(fromZone = Zone.GRAVEYARD)) shouldBe emptySet()
+            matching(It.WasCast(nthSpellThisTurn = 2)) shouldBe setOf(plain)
+            matching(It.HasSingleTarget) shouldBe setOf(bolt)
+        }
+        fact("exiled by you, or with this permanent") {
+            val lens = you.resolves(artifact {
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    val victim = target(TargetFilter.Creature)
+                    effect = Effects.ExileUntilLeaves(victim)
+                }
+            })
+            // nothing to target yet, so the trigger was removed
+            matching(It.ExiledWithSource, lens) shouldBe emptySet()
+            val bear = opponent.controls(creature(1, 1))
+            val lens2 = you.resolves(lens.printed)
+            chooseTargets(bear)
+            resolve()
+            matching(It.ExiledWithSource, lens2) shouldBe setOf(bear)
+            matching(It.ExiledByYou) shouldBe setOf(bear)
+        }
+        fact("foretold, suspended and warped cards") {
+            val foretold = you.holds(sorcery("{5}", text = { keywordAbility(KeywordAbility.foretell("{1}")) }) { effect = gainLife() })
+            you.takes("{2}") { ForetellCard(it, foretold.id, PaymentStrategy.FromPool) }
+            val suspended = you.holds(creature(4, 4, cost = "{5}") { keywordAbility(KeywordAbility.suspend("{1}", 3)) })
+            you.takes("{1}") { SuspendCardFromHand(it, suspended.id, PaymentStrategy.FromPool) }
+            val warped = you.resolves(creature(3, 3, cost = "{5}") { warp = "{1}" }, paying = "{1}", with = via(AlternativeCostType.WARP))
+            matching(It.IsForetold) shouldBe setOf(foretold)
+            matching(It.IsSuspended) shouldBe setOf(suspended)
+            matching(It.WasCastForWarp) shouldBe setOf(warped)
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            matching(It.IsWarpExiled) shouldBe setOf(warped)
+        }
+    }
+
+    section("Designations") {
+        fact("monstrous, renowned and suspected") {
+            fun after(effect: (EffectTarget) -> Effect) =
+                you.controls(creature(1, 1)).also { you.resolves(targeting(TargetFilter.Creature, effect = effect), it) }
+            val monster = after { Effects.BecomeMonstrous(it) }
+            val renowned = after { Effects.BecomeRenowned(it) }
+            val suspect = after { Effects.Suspect(it) }
+            matching(It.IsMonstrous) shouldBe setOf(monster)
+            matching(It.IsRenowned) shouldBe setOf(renowned)
+            matching(It.IsSuspected) shouldBe setOf(suspect)
+        }
+        fact("a solved Case and a prepared creature") {
+            val case = you.controls(permanent("Enchantment — Case") { toSolve(Conditions.YouControl(Filter.Creature)) })
+            val scholar = you.controls(creature(1, 1) {
+                prepare("Notes") { manaCost = "{1}"; typeLine = "Sorcery"; spell { effect = gainLife() } }
+            })
+            you.resolves(targeting(TargetFilter.Creature) { Effects.BecomePrepared(it) }, scholar)
+            matching(It.IsPrepared) shouldBe setOf(scholar)
+            matching(It.IsSolved) shouldBe emptySet()
+            advanceToNextTurn()
+            matching(It.IsSolved) shouldBe setOf(case)
+        }
+        fact("a Room with a locked door") {
+            fun room() = card("Hall // Attic") {
+                layout = CardLayout.SPLIT
+                face("Hall") { manaCost = "{1}"; typeLine = "Enchantment — Room" }
+                face("Attic") { manaCost = "{2}"; typeLine = "Enchantment — Room" }
+            }
+            val room = you.holds(room())
+            you.casts(room, paying = "{1}") { copy(faceIndex = 0) }
+            resolve()
+            matching(It.HasLockedDoor) shouldBe setOf(room)
+            you.takes("{2}") { UnlockRoomDoor(it, room.id, RoomFaceId("Attic"), PaymentStrategy.FromPool) }
+            matching(It.HasLockedDoor) shouldBe emptySet()
+        }
+        fact("saddled and crewed") {
+            val mount = you.controls(creature(2, 2, type = "Creature — Mount") { keywordAbility(KeywordAbility.saddle(1)) })
+            val rider = you.controls(creature(1, 1))
+            you.takes { SaddleMount(it, mount.id, listOf(rider.id)) }
+            resolve()
+            matching(It.IsSaddled) shouldBe setOf(mount)
+            matching(It.CrewedOrSaddledSourceThisTurn, mount) shouldBe setOf(rider)
+            matching(It.CrewedOrSaddledBySourceThisTurn, rider) shouldBe setOf(mount)
+        }
+        fact("paired by soulbond") {
+            val friend = you.controls(creature(1, 1))
+            val mage = you.casts(creature(2, 2) { soulbond() })
+            resolve()
+            if (decision is YesNoDecision) yes()
+            if (decision is SelectCardsDecision) choose(friend)
+            resolve()
+            matching(It.IsPaired) shouldBe setOf(friend, mage)
+            matching(It.IsPairedWith(Filter.Creature.powerAtLeast(2))) shouldBe setOf(friend)
+        }
+        fact("transformed, embalmed and carrying the Ring") {
+            val wolf = you.resolves(CardDefinition.doubleFacedCreature(
+                frontFace = creature(2, 2) { daybound() },
+                backFace = creature(4, 4, cost = "") { nightbound() },
+            ))
+            matching(It.IsTransformed) shouldBe emptySet()
+            you.resolves(spell(Effects.BecomeNight))
+            matching(It.IsTransformed) shouldBe setOf(wolf)
+            you.resolves(spell(Effects.TheRingTemptsYou()))
+            if (decision is SelectCardsDecision) choose(wolf)
+            matching(It.IsRingBearer) shouldBe setOf(wolf)
+            val mummy = you.hasInGraveyard(creature(2, 3, type = "Creature — Human") { embalm("{1}") })
+            you.activates(mummy, paying = "{1}")
+            resolve()
+            matching(It.IsEmbalmed) shouldBe you.tokens.toSet()
+        }
+        fact("a token made by this permanent") {
+            val hive = you.controls(artifact {
+                activatedAbility { cost = Costs.Free; effect = CreateTokenEffect(power = 1, toughness = 1, colors = emptySet(), creatureTypes = setOf("Insect"), stampCreator = true) }
+            })
+            you.activates(hive)
+            resolve()
+            matching(It.CreatedBySource, hive) shouldBe you.tokens.toSet()
+        }
+    }
+})
