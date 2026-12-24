@@ -8369,6 +8369,8 @@ This is the player-arm prerequisite for the planned composable mixed `TargetUnio
   name while a reference outside the battlefield — an Imprint pile's exiled card, which has no projection
   entry — compares under its printed one. A reference that resolves to nothing matches nothing (this is
   what keeps an un-imprinted Extraplanar Lens inert), and a blank name never matches.
+  With `EffectTarget.TriggeringEntity` on a cast trigger, the name is the one the spell was **cast with**, even after
+  the spell has left the stack (Mishra, Artificer Prodigy; Bloodbond March); a face-down spell has none.
 - `.sharingColorWithPermanentYouControl(filter)` — `CardPredicate.SharesColorWithPermanentYouControl`:
   shares ≥1 (projected) color with at least one permanent the evaluating player controls matching
   `filter`. Used by Ringsight ("search your library for a card that shares a color with a legendary

@@ -250,6 +250,12 @@ data class TriggerContext(
      */
     val xValueOfTriggeringSpell: Int? = null,
     /**
+     * The name the triggering spell was cast with, blank if it had none (face down). "The same name
+     * as that spell" still means this once the spell has left the stack and its card shows another
+     * face (CR 608.2h).
+     */
+    val triggeringSpellName: String? = null,
+    /**
      * Power of the creature the trigger's source (an Aura/Equipment) was attached to, captured
      * when the trigger fired. Carried as last-known information (CR 608.2h) so that an
      * "enchanted creature deals damage equal to its power" ability still uses the right power
@@ -837,7 +843,8 @@ data class TriggerContext(
                 colorsSpentOnTriggeringSpell = event.distinctColorsSpent.takeIf { it > 0 },
                 timesTriggeringSpellWasKicked = event.timesKicked.takeIf { it > 0 },
                 manaValueOfTriggeringSpell = event.manaValue.takeIf { it > 0 },
-                xValueOfTriggeringSpell = event.xValue
+                xValueOfTriggeringSpell = event.xValue,
+                triggeringSpellName = event.spellName
             )
         }
 

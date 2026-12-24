@@ -370,6 +370,7 @@ internal class SpellCaster(
                 spellEntityId = cardId,
                 cardName = eventName,
                 casterId = casterId,
+                spellName = com.wingedsheep.engine.mechanics.ObjectNames.of(newState.getEntity(cardId)!!).orEmpty(),
                 targetNames = targetNames,
                 xValue = boundXValue,
                 cardPresentation = eventPresentationFactory.castSpellIdentity(

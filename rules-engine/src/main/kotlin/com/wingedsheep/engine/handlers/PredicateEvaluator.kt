@@ -1234,6 +1234,12 @@ class PredicateEvaluator(
             CardPredicate.SharesNameWithLinkedExile -> matchesSharesNameWithLinkedExile(state, container, card, projectedValues, context)
 
             is CardPredicate.SharesNameWith -> {
+                // "The same name as that spell": the name it was cast with, wherever its card is now.
+                if (predicate.entity == EffectTarget.TriggeringEntity) {
+                    context?.resolution?.triggerContext?.triggeringSpellName?.let {
+                        return ObjectNames.share(nameOf(container, projectedValues), it)
+                    }
+                }
                 val referenceId = resolveEntity(state, predicate.entity, context, projected) ?: return false
                 // The triggering permanent may have left before this trigger resolved. A token
                 // can even have ceased to exist (Eye of Singularity). A face-down snapshot keeps

@@ -924,6 +924,12 @@ data class SpellCastEvent(
      */
     val cardPresentation: EventCardPresentation? = null,
     /**
+     * The name the spell has on the stack ([com.wingedsheep.engine.mechanics.ObjectNames]): the face
+     * it was cast as, or blank for a face-down spell, which has none (CR 708.2a). Null only in events
+     * serialized before this field existed.
+     */
+    val spellName: String? = null,
+    /**
      * Which optional-additional-cost mechanic this cast declared, or null when none — the fact
      * "whenever you cast a kicked spell" filters on (`SpellCastPredicate.WasKicked` matches
      * [ChoiceSlot.KICKED] only, so a bargained spell doesn't satisfy it).

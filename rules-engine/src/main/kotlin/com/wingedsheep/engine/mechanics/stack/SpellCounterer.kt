@@ -10,6 +10,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.library.LibraryRevealUtils
+import com.wingedsheep.engine.handlers.effects.permanent.types.restoreDfcFrontFace
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
@@ -142,6 +143,7 @@ class SpellCounterer(
         newState = com.wingedsheep.engine.mechanics.BestowCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.mechanics.PrototypeCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
+        newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
         if (destZone == Zone.GRAVEYARD) {
             newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
                 .recordSpellGraveyardArrival(newState, spellId, ownerId)
@@ -202,6 +204,7 @@ class SpellCounterer(
         var prepared = com.wingedsheep.engine.mechanics.BestowCasts.end(state, spellId)
         prepared = com.wingedsheep.engine.mechanics.PrototypeCasts.end(prepared, spellId)
         prepared = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(prepared, spellId)
+        prepared = restoreDfcFrontFace(prepared, cardRegistry, spellId)
         prepared = prepared.updateEntity(spellId) {
             it.without<SpellOnStackComponent>().without<TargetsComponent>().without<TextReplacementComponent>()
                 .without<FaceDownComponent>().without<FaceDownModeComponent>()
@@ -355,6 +358,7 @@ class SpellCounterer(
         newState = com.wingedsheep.engine.mechanics.BestowCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.mechanics.PrototypeCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
+        newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
         if (destZone == Zone.GRAVEYARD) {
             newState = com.wingedsheep.engine.handlers.effects.ZoneTransitionService
                 .recordSpellGraveyardArrival(newState, spellId, ownerId)
@@ -433,6 +437,7 @@ class SpellCounterer(
         newState = com.wingedsheep.engine.mechanics.BestowCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.mechanics.PrototypeCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
+        newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
 
         // Remove stack components and optionally grant the counter's controller a free recast
         // (Kheru Spellsnatcher).
@@ -522,6 +527,7 @@ class SpellCounterer(
         newState = com.wingedsheep.engine.mechanics.BestowCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.mechanics.PrototypeCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
+        newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
         newState = newState.updateEntity(spellId) { c ->
             c.without<SpellOnStackComponent>()
                 .without<TextReplacementComponent>()
@@ -686,6 +692,7 @@ class SpellCounterer(
         newState = com.wingedsheep.engine.mechanics.BestowCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.mechanics.PrototypeCasts.end(newState, spellId)
         newState = com.wingedsheep.engine.mechanics.SplitSpellCasts.end(newState, spellId)
+        newState = restoreDfcFrontFace(newState, cardRegistry, spellId)
         newState = newState.updateEntity(spellId) { c ->
             c.without<SpellOnStackComponent>()
                 .without<TextReplacementComponent>()
