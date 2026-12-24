@@ -392,6 +392,15 @@ class Seat(val game: Game, override val id: EntityId) : Target {
         with: CastSpell.() -> CastSpell = { this },
     ): Obj = casts(card, *targets, x = x, paying = paying, with = with).also { game.resolve() }
 
+    /** Casts [card] from wherever it is and lets everything on the stack resolve. */
+    fun resolves(
+        card: Obj,
+        vararg targets: Target,
+        x: Int? = null,
+        paying: String = card.printed.manaCost.toString(),
+        with: CastSpell.() -> CastSpell = { this },
+    ): Obj = casts(card, *targets, x = x, paying = paying, with = with).also { game.resolve() }
+
     /** Activates the [index]th activated ability of [source] (printed ones first, then granted ones). */
     fun activates(
         source: Obj,

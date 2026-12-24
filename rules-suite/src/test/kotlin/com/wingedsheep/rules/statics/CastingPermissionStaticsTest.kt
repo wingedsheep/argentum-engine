@@ -1,0 +1,296 @@
+package com.wingedsheep.rules.statics
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.sdk.scripting.AdditionalCost
+
+/** Static abilities that open up other zones, other costs and other times to cast and play from. */
+class CastingPermissionStaticsTest : RulesTest({
+
+    val creatures = Filter.Creature
+    val lands = Filter.Land
+    val bear = creature(2, 2, cost = "{2}")
+    val free: CastSpell.() -> CastSpell = { copy(useWithoutPayingManaCost = true) }
+
+    section("From the top of the library") {
+        fact("lands, and spells of a kind") {
+            you.controls(static(PlayLandsAndCastFilteredFromTopOfLibrary(creatures)))
+            val instant = you.hasOnTopOfLibrary(spell(gainLife()))
+            illegal { you.casts(instant) }
+            you.does(instant) { Effects.Exile(it) }
+            you.resolves(you.hasOnTopOfLibrary(bear), paying = "{2}")
+            you.plays(you.hasOnTopOfLibrary(land()))
+        }
+        fact("only so many spells each turn") {
+            you.controls(static(CastSpellTypesFromTopOfLibrary(creatures, maxCastsPerTurn = 1)))
+            you.resolves(you.hasOnTopOfLibrary(bear), paying = "{2}")
+            illegal { you.casts(you.hasOnTopOfLibrary(bear), paying = "{2}") }
+        }
+        fact("for another cost") {
+            you.controls(static(PlayFromTopWithAlternativeCost(withoutPayingManaCost = true)))
+            you.casts(you.hasOnTopOfLibrary(bear), paying = "")
+        }
+        rule("702.170a", "plotted, for its mana cost") {
+            you.controls(static(PlotFromTopOfLibrary()))
+            val top = you.hasOnTopOfLibrary(bear)
+            you.takes("{2}") { PlotCard(it, top.id, PaymentStrategy.FromPool) }
+            top.zone shouldBe Zone.EXILE
+        }
+    }
+
+    section("From the graveyard") {
+        fact("spells of a kind, and lands") {
+            val lurrus = you.controls(static(MayCastFromGraveyard(creatures, oncePerTurn = true)))
+            you.resolves(you.hasInGraveyard(bear), paying = "{2}")
+            illegal { you.casts(you.hasInGraveyard(bear), paying = "{2}") }
+            val land = you.hasInGraveyard(land())
+            illegal { you.plays(land) }
+            you.does(lurrus) { Effects.Destroy(it) }
+            you.controls(static(MayPlayLandsFromGraveyard))
+            you.plays(land)
+        }
+        fact("one permanent of each type") {
+            you.controls(static(MayPlayPermanentsFromGraveyard))
+            you.resolves(you.hasInGraveyard(bear), paying = "{2}")
+            illegal { you.casts(you.hasInGraveyard(bear), paying = "{2}") }
+            you.resolves(you.hasInGraveyard(artifact()))
+            you.plays(you.hasInGraveyard(land()))
+        }
+        fact("itself") {
+            val squee = you.hasInGraveyard(creature(2, 1, cost = "{1}") {
+                staticAbility { ability = MayCastSelfFromZones(listOf(Zone.GRAVEYARD, Zone.EXILE)) }
+            })
+            you.resolves(squee, paying = "{1}")
+            squee.onBattlefield shouldBe true
+        }
+        fact("itself, for a price of its own") {
+            val monarch = you.hasInGraveyard(creature(2, 2, cost = "{5}") {
+                staticAbility { ability = MayCastSelfFromZones(listOf(Zone.GRAVEYARD), alternativeManaCost = ManaCost.parse("{1}")) }
+            })
+            you.resolves(monarch, paying = "{1}", with = via(AlternativeCostType.SELF_ZONE))
+        }
+    }
+
+    section("Keywords for cards in the graveyard") {
+        fun Section.lends(words: String, ability: StaticAbility, setUp: Game.(Obj) -> CastSpell.() -> CastSpell) = fact(words) {
+            val granter = you.controls(static(ability))
+            val spell = you.hasInGraveyard(instant("{1}") { effect = gainLife() })
+            you.casts(spell, paying = "{1}", with = setUp(granter))
+            resolve()
+            you.life shouldBe 21
+        }
+        val instants = Filter.Instant
+        lends("flashback", GraveyardCardsHaveCastKeyword(GraveyardCastKeyword.Flashback, instants)) { via(AlternativeCostType.FLASHBACK) }
+        lends("beam me up", GraveyardCardsHaveCastKeyword(GraveyardCastKeyword.BeamMeUp(), instants)) { granter ->
+            val crew = you.controls(bear)
+            val beam = via(AlternativeCostType.BEAM_ME_UP, costs(returning = listOf(crew)));
+            { beam().copy(beamMeUpSource = granter.id) }
+        }
+        lends("escape", GraveyardCardsHaveEscape(instants, additionalCost = Costs.additional.ExileOtherCards(1))) {
+            val fuel = you.hasInGraveyard(land())
+            via(AlternativeCostType.ESCAPE, costs(exiling = listOf(fuel)))
+        }
+        fact("mayhem") {
+            you.controls(static(GraveyardCardsHaveCastKeyword(GraveyardCastKeyword.Mayhem, instants)))
+            val spell = you.holds(instant("{1}") { effect = gainLife() })
+            you.does(Effects.Discard(1))
+            you.casts(spell, paying = "{1}", with = via(AlternativeCostType.MAYHEM))
+        }
+        fact("dredge") {
+            you.controls(static(GraveyardCardsHaveDredge(lands, 2)))
+            val land = you.hasInGraveyard(land())
+            you.does(Effects.DrawCards(1))
+            yes()
+            land.zone shouldBe Zone.HAND
+            you.graveyard.size shouldBe 3 // the two milled, and the spell
+        }
+        fact("sneak") {
+            you.controls(static(GraveyardCreaturesHaveSneak(ManaCost.parse("{1}"))))
+            val rat = you.hasInGraveyard(bear)
+            val attacker = you.controls(creature(1, 1))
+            attack(attacker)
+            block()
+            you.casts(rat, paying = "{1}", with = via(AlternativeCostType.SNEAK, costs(returning = listOf(attacker))))
+            resolve()
+            rat.onBattlefield shouldBe true
+        }
+    }
+
+    section("From exile") {
+        fact("cards in exile, or exiled with it") {
+            you.controls(static(MayPlayCardsFromExile(creatures)))
+            you.casts(you.hasInExile(bear), paying = "{2}")
+            resolve()
+            val vault = you.controls(static(GrantMayCastFromLinkedExile()))
+            val stolen = opponent.hasOnTopOfLibrary(spell(gainLife(), "{1}"))
+            illegal { you.casts(stolen, paying = "{1}") }
+        }
+    }
+
+    section("From another player's hand") {
+        fact("their spells and lands") {
+            val card = opponent.holds(bear)
+            illegal { you.casts(card, paying = "{2}") }
+            you.does(opponent) { Effects.GrantStaticAbility(PlayFromHandOf(it), EffectTarget.Controller) }
+            you.casts(card, paying = "{2}")
+            resolve()
+            card.controller shouldBe you
+        }
+    }
+
+    section("For another cost") {
+        fact("nothing at all, once each turn") {
+            you.controls(static(MayCastWithoutPayingManaCost(controllerOnly = true, spellFilter = creatures, oncePerTurn = true)))
+            you.resolves(bear, paying = "", with = free)
+            illegal { you.casts(bear, paying = "", with = free) }
+        }
+        fact("a fixed one") {
+            you.controls(static(GrantAlternativeCastingCost("{W}", spellFilter = creatures)))
+            you.casts(bear, paying = "{W}", with = via(AlternativeCostType.GRANTED))
+        }
+        rule("702.119a", "emerge") {
+            you.controls(static(GrantEmergeToOwnSpells(creatures)))
+            val fodder = you.controls(creature(1, 1, cost = "{1}"))
+            you.casts(bear, paying = "{1}", with = via(AlternativeCostType.EMERGE, costs(sacrificing = listOf(fodder))))
+        }
+        rule("702.188a", "web-slinging") {
+            you.controls(static(GrantWebSlingingToSpells(ManaCost.parse("{W}"), creatures)))
+            val tapped = you.controls(creature(1, 1), tapped = true)
+            you.casts(creature(5, 5, cost = "{5}"), paying = "{W}", with = via(AlternativeCostType.WEB_SLINGING, costs(returning = listOf(tapped))))
+        }
+        rule("702.185a", "warp") {
+            you.controls(static(GrantWarpToCardsInHand(creatures, ManaCost.parse("{1}"))))
+            val drone = you.resolves(creature(5, 5, cost = "{5}"), paying = "{1}", with = via(AlternativeCostType.WARP))
+            advanceTo(Step.END)
+            resolve()
+            drone.zone shouldBe Zone.EXILE
+        }
+        rule("702.35a", "madness, for its mana cost") {
+            you.controls(static(GrantMadnessToOwnedCards(Filter.Instant)))
+            you.holds(instant("{1}") { effect = gainLife() })
+            you.does(Effects.Discard(1))
+            you.addMana("{1}")
+            yes()
+            resolve()
+            you.life shouldBe 21
+        }
+        rule("702.94a", "miracle") {
+            you.controls(static(GrantMiracleToCardsInHand(Filter.Instant, ManaCost.parse("{W}"))))
+            you.hasOnTopOfLibrary(instant("{7}") { effect = gainLife() })
+            you.does(Effects.DrawCards(1))
+            yes()
+            resolve()
+            you.addMana("{W}")
+            yes()
+            resolve()
+            you.life shouldBe 21
+        }
+        rule("702.29a", "cycling") {
+            val granter = you.controls(static(GrantCyclingToCardsInHand(creatures, KeywordAbility.cycling("{1}") as KeywordAbility.Cycling)))
+            val card = you.holds(bear)
+            you.takes("{1}") { CycleCard(it, card.id, PaymentStrategy.FromPool, grantedBy = granter.id) }
+            you.controls(static(FreeCyclingCosts))
+            val other = you.holds(bear)
+            you.takes { CycleCard(it, other.id, PaymentStrategy.FromPool, grantedBy = granter.id) }
+            resolve()
+            you.hand.size shouldBe 2
+        }
+        rule("702.143a", "foretell, even on another player's turn, for less") {
+            you.controls(static(GrantForetellToCardsInHand(creatures, costReduction = 2)))
+            you.controls(static(MayForetellOnAnyTurn))
+            you.controls(static(ModifySpecialActionCost(SpecialActionKind.FORETELL, CostModification.ReduceGeneric(1))))
+            val card = you.holds(creature(4, 4, cost = "{4}"))
+            advanceTo(Step.UPKEEP, opponent)
+            givePriorityTo(you)
+            you.takes("{1}") { ForetellCard(it, card.id, PaymentStrategy.FromPool) }
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            you.casts(card, paying = "{2}")
+        }
+    }
+
+    section("With something extra") {
+        rule("702.175a", "offspring") {
+            you.controls(static(GrantOffspringToOwnSpells(ManaCost.parse("{2}"), creatures)))
+            you.resolves(creature(3, 3, cost = "{1}"), paying = "{3}", with = paying(ChoiceSlot.OFFSPRING))
+            you.tokens.single().stats shouldBe (1 to 1)
+        }
+        rule("702.51a", "convoke") {
+            you.controls(static(GrantKeywordToOwnSpells(Keyword.CONVOKE)))
+            val helper = you.controls(creature(1, 1))
+            you.casts(bear, paying = "{1}") {
+                copy(alternativePayment = AlternativePaymentChoice(convokedCreatures = mapOf(helper.id to ConvokePayment())))
+            }
+            helper.isTapped shouldBe true
+        }
+        fact("mana for counters") {
+            you.controls(static(AdditionalManaForEntryCounters(creatures)))
+            you.resolves(bear, paying = "{5}", with = { copy(additionalManaForCounters = 3) }).counters() shouldBe 3
+        }
+        fact("a sacrifice for each symbol of a color") {
+            you.controls(static(SacrificePerManaSymbol(Color.BLACK, lands)))
+            val fodder = List(2) { you.controls(land()) }
+            val spell = spell(gainLife(), "{B}{B}")
+            illegal { you.casts(spell, paying = "{B}{B}", with = { copy(additionalCostPayment = costs(sacrificing = fodder.take(1))) }) }
+            you.casts(spell, paying = "{B}{B}", with = { copy(additionalCostPayment = costs(sacrificing = fodder)) })
+        }
+    }
+
+    section("At another time") {
+        rule("702.8a", "as though they had flash") {
+            opponent.controls(static(GrantFlashToSpellType(creatures, controllerOnly = true)))
+            opponent.casts(bear, paying = "{2}")
+            you.controls(static(GrantFlashToSpellType(creatures)))
+            opponent.controls(static(GrantFlashToSpellType(Filter.Artifact)))
+            illegal { opponent.casts(enchantment()) }
+            opponent.casts(artifact())
+        }
+    }
+
+    section("On cascade") {
+        rule("702.85b", "a land among the exiled cards enters tapped") {
+            you.controls(static(CascadeMayPutOntoBattlefield()))
+            you.hasOnTopOfLibrary(instant("{1}") { effect = gainLife() })
+            val land = you.hasOnTopOfLibrary(land())
+            you.casts(creature(3, 3, Keyword.CASCADE, cost = "{3}") {
+                triggeredAbility { trigger = Triggers.self.isCast(); effect = Effects.Cascade }
+            }, paying = "{3}")
+            resolveTop()
+            choose(land)
+            listOf(land.onBattlefield, land.isTapped) shouldBe listOf(true, true)
+            yes()
+            resolve()
+            you.life shouldBe 21
+        }
+    }
+
+    section("Searching") {
+        fact("your opponents' searches are yours") {
+            you.controls(static(ControlOpponentsLibrarySearches))
+            val prize = opponent.hasOnTopOfLibrary(creature(9, 9))
+            opponent.does(Patterns.Library.searchLibrary(creatures))
+            decision!!.playerId shouldBe you.id
+            choose(prize)
+            prize.zone shouldBe Zone.EXILE
+            you.casts(prize)
+        }
+    }
+})

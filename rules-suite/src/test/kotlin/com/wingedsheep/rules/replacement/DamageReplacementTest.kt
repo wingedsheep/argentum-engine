@@ -1,0 +1,104 @@
+package com.wingedsheep.rules.replacement
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+import com.wingedsheep.sdk.scripting.EventPattern.DamageEvent
+
+/** Replacement and prevention effects that change damage, and the order they apply in. */
+class DamageReplacementTest : RulesTest({
+
+    val creatures = Filter.Creature
+    val any = DamageEvent()
+    val toYou = DamageEvent(recipient = Recipient.You)
+    val toIt = DamageEvent(recipient = Recipient.Self)
+
+    /** Three damage dealt to you while you control [effects] leaves you at [life]. */
+    fun Section.shotFor3(words: String, vararg effects: ReplacementEffect, life: Int) = fact(words) {
+        effects.forEach { you.controls(replacing(it)) }
+        opponent.resolves(damageSpell(3), you)
+        you.life shouldBe life
+    }
+
+    section("A different amount") {
+        shotFor3("doubled", DoubleDamage(appliesTo = any), life = 14)
+        shotFor3("halved, rounded down", HalveDamage(appliesTo = any), life = 19)
+        shotFor3("more", ModifyDamageAmount(2, appliesTo = any), life = 15)
+        shotFor3("less", ModifyDamageAmount(-1, appliesTo = any), life = 18)
+        shotFor3("at most", CapDamage(1, appliesTo = toYou), life = 19)
+        shotFor3("at least", SetMinimumDamage(5, appliesTo = any), life = 15)
+        shotFor3("prevented", PreventDamage(appliesTo = toYou), life = 20)
+        shotFor3("all but 1 prevented", PreventDamage(allBut = 1, appliesTo = toYou), life = 19)
+        shotFor3("half prevented, rounded up", PreventDamage(half = true, appliesTo = toYou), life = 19)
+        shotFor3("only from other amounts", PreventDamage(appliesTo = DamageEvent(amount = AmountFilter.AtLeast(4))), life = 17)
+        shotFor3("only up to an amount", PreventDamage(appliesTo = DamageEvent(amount = AmountFilter.AtMost(3))), life = 20)
+        shotFor3("only exactly an amount", PreventDamage(appliesTo = DamageEvent(amount = AmountFilter.Exactly(3))), life = 20)
+        shotFor3("prevented, then you gain life", PreventDamage(appliesTo = toYou, onPrevented = gainLife()), life = 21)
+        shotFor3("turned into something else", ReplaceDamageWith(gainLife(2), appliesTo = toYou), life = 22)
+        shotFor3("not prevented after all", PreventDamage(appliesTo = toYou), DamageCantBePrevented(), life = 17)
+        rule("616.1", "the affected player chooses the order") {
+            you.controls(replacing(DoubleDamage(appliesTo = any)))
+            you.controls(replacing(ModifyDamageAmount(-1, appliesTo = any)))
+            opponent.casts(damageSpell(3), you)
+            resolve()
+            decision!!.playerId shouldBe you.id
+            chooseOption(0)
+            you.life shouldBeIn listOf(15, 16)
+        }
+        rule("120.3", "combat damage and noncombat damage are told apart") {
+            you.controls(replacing(PreventDamage(appliesTo = DamageEvent(damageType = DamageType.NonCombat))))
+            opponent.resolves(damageSpell(3), you)
+            you.life shouldBe 20
+            attack(you.controls(creature(2, 2)))
+            combatDamage()
+            opponent.life shouldBe 18
+        }
+    }
+
+    section("Somewhere else") {
+        rule("614.9", "redirected to a permanent") {
+            val wall = you.controls(creature(0, 8) { replacementEffect(RedirectDamage(EffectTarget.Self, toYou)) })
+            opponent.resolves(damageSpell(3), you)
+            listOf(you.life, wall.damage) shouldBe listOf(20, 3)
+        }
+    }
+
+    section("Damage to a permanent") {
+        fact("costs a counter instead, one for all of it or one for each") {
+            val hydra = you.controls(creature(0, 1) { replacementEffect(PreventDamageByRemovingCounter()) })
+                .withCounters(CounterType.PLUS_ONE_PLUS_ONE, 3)
+            val spike = you.controls(creature(0, 1) { replacementEffect(PreventDamagePerCounter(CounterType.CHARGE)) })
+                .withCounters(CounterType.CHARGE, 2)
+            listOf(hydra, spike).forEach { opponent.resolves(damageSpell(2), it) }
+            listOf(hydra, spike).map { it.damage } shouldBe listOf(0, 0)
+            listOf(hydra.counters(), spike.counters(CounterType.CHARGE)) shouldBe listOf(2, 0)
+        }
+        fact("heals what it was dealt before") {
+            val hero = you.controls(creature(3, 3) { replacementEffect(HealOtherDamage(toIt)) })
+            repeat(2) { opponent.resolves(damageSpell(2), hero) }
+            hero.damage shouldBe 2
+        }
+        fact("leaves a planeswalker with some loyalty") {
+            val walker = you.controls(planeswalker(3) { replacementEffect(LoyaltyDamageFloor(1, appliesTo = toIt)) })
+            opponent.resolves(damageSpell(9), walker)
+            walker.counters(CounterType.LOYALTY) shouldBe 1
+        }
+    }
+})

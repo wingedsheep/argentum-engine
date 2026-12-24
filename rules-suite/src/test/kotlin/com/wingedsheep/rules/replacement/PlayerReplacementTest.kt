@@ -1,0 +1,225 @@
+package com.wingedsheep.rules.replacement
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+import com.wingedsheep.sdk.scripting.EventPattern.*
+import com.wingedsheep.sdk.scripting.effects.LifeLossOrigin
+
+/** Replacement effects about counters, tokens, life, cards and the game itself. */
+class PlayerReplacementTest : RulesTest({
+
+    val creatures = Filter.Creature
+    val bear = creature(2, 2)
+    val twoTokens = Effects.CreateToken(1, 1, count = 2, creatureTypes = setOf("Rat"))
+
+    section("Counters") {
+        /** Two +1/+1 counters put on your creature become [total] with [effect]. */
+        fun Section.twoCounters(words: String, effect: ReplacementEffect, total: Int) = fact(words) {
+            you.controls(replacing(effect))
+            val bear = you.controls(bear)
+            you.does(bear) { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 2, it) }
+            bear.counters() shouldBe total
+        }
+        twoCounters("one more", ModifyCounterPlacement(), total = 3)
+        twoCounters("twice as many", ScaleCounterPlacement(), total = 4)
+        twoCounters("half as many", ScaleCounterPlacement(CounterPlacementScale.HALF_ROUNDED_DOWN), total = 1)
+        fact("only one, and no more this turn") {
+            you.controls(replacing(CapCounterPlacementThisTurn()))
+            repeat(2) { opponent.does(you) { Effects.AddCounters(CounterType.POISON, 3, it) } }
+            you.counters(CounterType.POISON) shouldBe 1
+        }
+    }
+
+    section("Tokens") {
+        fun Section.twoTokens(words: String, effect: ReplacementEffect, count: Int) = fact(words) {
+            you.controls(replacing(effect))
+            you.does(twoTokens)
+            you.tokens.size shouldBe count
+        }
+        twoTokens("one more", ModifyTokenCount(1), count = 3)
+        twoTokens("twice as many", MultiplyTokenCreation(), count = 4)
+        twoTokens("a different one besides", CreateAdditionalToken("Food"), count = 3)
+        fact("other ones instead") {
+            you.controls(replacing(ReplaceTokenCreationWithToken(listOf(Effects.CreateToken(5, 5, creatureTypes = setOf("Dragon"))))))
+            you.does(twoTokens)
+            you.tokens.map { it.stats } shouldBe listOf(5 to 5, 5 to 5)
+        }
+        fact("copies of the enchanted creature instead") {
+            you.resolves(aura { replacementEffect(ReplaceTokenCreationWithAttachedCopy(optional = false)) }, you.controls(creature(7, 7)))
+            you.does(twoTokens)
+            you.tokens.map { it.stats } shouldBe listOf(7 to 7, 7 to 7)
+        }
+    }
+
+    section("Life") {
+        fun Section.life(words: String, effect: ReplacementEffect, change: Effect, life: Int) = fact(words) {
+            you.controls(replacing(effect))
+            you.does(change)
+            you.life shouldBe life
+        }
+        life("gain twice as much", ModifyLifeGain(), gainLife(2), life = 24)
+        life("gain none", PreventLifeGain(), gainLife(2), life = 20)
+        life("gain something else", ReplaceLifeGainWith(Effects.LoseLife(1, EffectTarget.Controller)), gainLife(2), life = 19)
+        life("lose twice as much", ModifyLifeLoss(2), Effects.LoseLife(2, EffectTarget.Controller), life = 16)
+        fact("gain what radiation would take") {
+            you.controls(replacing(GainLifeInsteadOfLosingLife(LifeLossOrigin.RADIATION)))
+            opponent.does(you) { Effects.AddCounters(CounterType.RAD, 1, it) }
+            advanceTo(Step.UPKEEP, opponent)
+            advanceTo(Step.DRAW, you)
+            val top = you.hasOnTopOfLibrary(bear)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            resolve()
+            top.inGraveyard shouldBe true
+            you.life shouldBe 21
+        }
+        fact("never below 1 from damage") {
+            you.controls(replacing(LifeLossFloor()))
+            opponent.resolves(damageSpell(30), you)
+            you.life shouldBe 1
+        }
+        fact("something else rather than 0") {
+            you.controls(replacing(ReplaceLifeReductionToZero(Effects.SetLifeTotal(7))))
+            opponent.resolves(damageSpell(30), you)
+            you.life shouldBe 7
+        }
+        fact("exile cards from the library rather than pay life") {
+            you.controls(replacing(ReplaceLifePaymentWithLibraryExile()))
+            you.activates(you.controls(artifact { activatedAbility { cost = Costs.PayLife(3); effect = Effects.DrawCards(0) } }))
+            listOf(you.life, you.exile.size) shouldBe listOf(20, 3)
+        }
+        rule("104.3a", "something else rather than lose the game") {
+            you.controls(enchantment {
+                replacementEffect(ReplaceGameLossWith(Effects.Exile(EffectTarget.Self) then Effects.SetLifeTotal(20)))
+            })
+            opponent.resolves(damageSpell(30), you)
+            you.life shouldBe 20
+            opponent.resolves(damageSpell(30), you)
+            you.hasLost shouldBe true
+        }
+    }
+
+    section("Drawing, discarding and searching") {
+        fun Section.draw2(words: String, effect: ReplacementEffect, hand: Int, life: Int = 20) = fact(words) {
+            you.controls(replacing(effect))
+            you.does(Effects.DrawCards(2))
+            listOf(you.hand.size, you.life) shouldBe listOf(hand, life)
+        }
+        draw2("one more", ModifyDrawAmount(1), hand = 3)
+        draw2("not at all", PreventDraw(), hand = 0)
+        draw2("something else, for each card", ReplaceDrawWith(gainLife()), hand = 0, life = 22)
+        fact("discarded onto the library") {
+            val card = you.holds(bear)
+            you.controls(replacing(OptionalEffectDiscardDestination(CardDestination.ToZone(Zone.LIBRARY, placement = ZonePlacement.Top))))
+            you.does(Effects.Discard(1))
+            chooseOption(pending<ChooseOptionDecision>().options.indexOfFirst { "library" in it.lowercase() })
+            you.library.first() shouldBe card
+        }
+        rule("701.23f", "a search reaches only the top cards") {
+            you.controls(replacing(LimitLibrarySearch(SearchLibraryEvent(Player.EachOpponent), topCount = 2)))
+            val prize = opponent.hasOnTopOfLibrary(bear)
+            repeat(2) { opponent.hasOnTopOfLibrary(artifact()) }
+            opponent.does(Patterns.Library.searchLibrary(creatures))
+            if (decision != null) choose()
+            prize.zone shouldBe Zone.LIBRARY
+        }
+    }
+
+    section("Keyword actions") {
+        rule("701.22a", "scry, surveil or mill more") {
+            you.controls(replacing(ModifyKeywordActionAmount(MillEvent(), multiplier = 2)))
+            you.does(Patterns.Library.mill(2))
+            you.graveyard.size shouldBe 5 // and the spell
+            you.controls(replacing(ModifyKeywordActionAmount(ScryEvent(), modifier = 1)))
+            you.does(Effects.Scry(1))
+            pending<SelectCardsDecision>().options.size shouldBe 2
+        }
+        rule("701.34a", "proliferate twice") {
+            val bear = you.controls(bear).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+            you.controls(replacing(RepeatKeywordAction(2, EventPattern.ProliferatedEvent())))
+            you.does(Effects.Proliferate())
+            repeat(2) { choose(bear) }
+            bear.counters() shouldBe 3
+        }
+        rule("701.50a", "draw a card first, then connive") {
+            you.controls(replacing(ModifyKeywordAction(gainLife(), ConnivedEvent(creatures.youControl()))))
+            you.does(you.controls(bear)) { Effects.Connive(target = it) }
+            you.life shouldBe 21
+        }
+        rule("701.48a", "do something else instead, even from the graveyard") {
+            you.hasInGraveyard(creature(2, 2) {
+                replacementEffect(ReplaceKeywordAction(gainLife(), LearnEvent(), activeZones = setOf(Zone.GRAVEYARD)))
+            })
+            you.does(Patterns.Mechanic.learn())
+            you.life shouldBe 21
+        }
+    }
+
+    section("Countering and destroying") {
+        fact("a spell that would be countered is exiled") {
+            you.controls(replacing(ExileCounteredSpellInstead(then = gainLife())))
+            val spell = opponent.casts(spell(gainLife()))
+            you.resolves(counterSpell, spell)
+            spell.zone shouldBe Zone.EXILE
+            you.life shouldBe 21
+        }
+        rule("701.19b", "a permanent that would be destroyed regenerates") {
+            val troll = you.controls(creature(2, 2) { replacementEffect(RegenerateInsteadOfDestruction()) })
+            opponent.resolves(destroySpell, troll)
+            listOf(troll.onBattlefield, troll.isTapped) shouldBe listOf(true, true)
+        }
+        rule("614.8", "a permanent that would be destroyed does something else") {
+            you.controls(replacing(ReplaceDestructionWith(gainLife(), DestroyEvent(creatures.youControl()))))
+            val bear = you.controls(bear)
+            opponent.resolves(destroySpell, bear)
+            bear.onBattlefield shouldBe true
+            you.life shouldBe 21
+        }
+        fact("a permanent that would die is exiled, and something else happens too") {
+            val nexus = you.controls(creature(2, 2) {
+                replacementEffect(RedirectZoneChangeWith(
+                    Zone.EXILE, gainLife(), selfOnly = true, appliesTo = EventPattern.ZoneChangeEvent(from = Zone.BATTLEFIELD, to = Zone.GRAVEYARD),
+                ))
+            })
+            opponent.resolves(destroySpell, nexus)
+            nexus.zone shouldBe Zone.EXILE
+            you.life shouldBe 21
+        }
+    }
+
+    section("Turns") {
+        rule("500.7", "extra turns are skipped") {
+            you.controls(replacing(SkipExtraTurns()))
+            you.does(Effects.TakeExtraTurn())
+            advanceTo(Step.UPKEEP)
+            activePlayer shouldBe opponent
+        }
+        rule("614.10", "a turn may be skipped for something else") {
+            val vault = opponent.controls(artifact {
+                replacementEffect(OptionalSkipTurnWith(Effects.Untap(EffectTarget.Self), restrictions = listOf(Conditions.SourceIsTapped)))
+            }, tapped = true)
+            repeat(30) { if (decision == null) pass() }
+            chooseOption(pending<ChooseOptionDecision>().options.indexOfFirst { "skip" in it.lowercase() })
+            advanceTo(Step.UPKEEP)
+            activePlayer shouldBe you
+            vault.isTapped shouldBe false
+        }
+    }
+})

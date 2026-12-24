@@ -1,0 +1,118 @@
+package com.wingedsheep.rules.replacement
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+import com.wingedsheep.sdk.scripting.effects.EntersWithCharacteristics
+
+/** Replacement effects that change how, or as what, a permanent enters the battlefield. */
+class EntryReplacementTest : RulesTest({
+
+    val creatures = Filter.Creature
+    val bear = creature(2, 2)
+    fun entering(filter: Filter) = EventPattern.ZoneChangeEvent(filter, to = Zone.BATTLEFIELD)
+
+    section("Tapped, untapped or changed") {
+        rule("614.1d", "others enter tapped, unless they enter untapped") {
+            opponent.controls(replacing(PermanentsEnterTapped(entering(creatures))))
+            you.resolves(bear).isTapped shouldBe true
+            you.controls(replacing(EntersUntapped(entering(creatures))))
+            you.casts(bear).let { late ->
+                resolve()
+                if (decision != null) chooseOption(1)
+                late.onBattlefield shouldBe true
+            }
+        }
+        rule("614.1c", "with a keyword, or as something more") {
+            you.controls(replacing(EntersWithKeywords(listOf(Keyword.HASTE))))
+            you.controls(replacing(EntersAs(EntersWithCharacteristics(addedSubtypes = setOf(Subtype("Mutant")), addedColors = setOf(Color.BLUE)))))
+            val bear = you.resolves(bear)
+            bear has Keyword.HASTE shouldBe true
+            listOf("Mutant" in bear.subtypes, "BLUE" in bear.colors) shouldBe listOf(true, true)
+        }
+        rule("614.1c", "with counters for cards it exiles") {
+            val fuel = List(3) { you.hasInGraveyard(bear) }
+            val eater = you.casts(creature(0, 0) { replacementEffect(EntersWithExileCounters(creatures, maxCards = Amount.Fixed(2))) })
+            resolve()
+            choose(fuel[0], fuel[1])
+            eater.counters() shouldBe 2
+            fuel.map { it.zone } shouldBe listOf(Zone.EXILE, Zone.EXILE, Zone.GRAVEYARD)
+        }
+    }
+
+    section("As it enters") {
+        rule("614.12a", "something happens first") {
+            you.resolves(artifact { replacementEffect(OnEnterRun(gainLife())) })
+            you.life shouldBe 21
+        }
+        rule("614.12a", "it enters only if a cost is paid") {
+            fun diamond() = artifact { replacementEffect(EntersOnlyIfPaid(Costs.pay.Discard(Filter.Land))) }
+            you.resolves(diamond()).inGraveyard shouldBe true
+            val fuel = you.holds(land())
+            val paid = you.casts(diamond())
+            resolve()
+            if (decision is YesNoDecision) yes()
+            if (decision is SelectCardsDecision) choose(fuel)
+            listOf(paid.onBattlefield, fuel.inGraveyard) shouldBe listOf(true, true)
+        }
+        rule("707.5", "it may be a copy") {
+            val giant = opponent.controls(creature(6, 6, Keyword.FLYING))
+            val clone = you.casts(creature(0, 1) { replacementEffect(EntersAsCopy(additionalKeywords = listOf(Keyword.HASTE))) })
+            resolve()
+            if (decision is YesNoDecision) yes()
+            choose(giant)
+            clone.stats shouldBe (6 to 6)
+            (clone has Keyword.FLYING && clone has Keyword.HASTE) shouldBe true
+        }
+        fact("under another player's control") {
+            you.controls(replacing(RedirectEntryController(entering(creatures))))
+            opponent.does(opponent.hasInGraveyard(bear)) { Effects.Move(it, Zone.BATTLEFIELD) }
+            you.creatures.size shouldBe 1
+        }
+        fact("and then its putter does something") {
+            you.controls(replacing(PutOntoBattlefieldThen(gainLife(), Player.You, appliesTo = entering(creatures))))
+            you.resolves(bear)
+            you.life shouldBe 21
+        }
+    }
+
+    section("As it transforms") {
+        fun transforming(back: CardBuilder.() -> Unit) = CardDefinition.doubleFacedPermanent(
+            frontFace = creature(1, 1, cost = "{0}"),
+            backFace = permanent("Enchantment — Aura Curse", cost = "", text = back),
+        )
+        rule("701.27a", "it is attached to a player") {
+            val curse = you.controls(transforming { auraTarget = Targets.Player; replacementEffect(AttachToPlayerAsTransforms()) })
+            you.does(curse) { Effects.Transform(it) }
+            chooseOption(1)
+            curse.onBattlefield shouldBe true
+        }
+        rule("701.27a", "it becomes a copy") {
+            val giant = you.hasInExile(creature(6, 6))
+            val shifter = you.controls(CardDefinition.doubleFacedCreature(
+                creature(1, 1),
+                creature(4, 4, cost = "") { replacementEffect(BecomesCopyAsTransforms()) },
+            ))
+            you.does(shifter) { Effects.Transform(it) }
+            if (decision != null) choose(giant)
+            shifter.stats shouldBe (6 to 6)
+        }
+    }
+})

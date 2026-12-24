@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.dsl.SpellBuilder
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.ReplacementEffect
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
@@ -55,6 +56,9 @@ fun enchantment(cost: String = "{0}", text: CardBuilder.() -> Unit = {}) =
 
 /** An enchantment whose only text is one static ability. */
 fun static(ability: StaticAbility) = enchantment { staticAbility { this.ability = ability } }
+
+/** An enchantment with nothing but [effect]. */
+fun replacing(effect: ReplacementEffect) = enchantment { replacementEffect(effect) }
 
 fun land(type: String = "Land", name: String? = null, text: CardBuilder.() -> Unit = {}) =
     permanent(type, cost = "", name = name, text = text)

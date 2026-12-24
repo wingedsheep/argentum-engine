@@ -1,0 +1,40 @@
+package com.wingedsheep.rules.support
+
+import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.dsl.CardBuilder
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.scripting.TriggerSpec
+import io.kotest.matchers.shouldBe
+
+/**
+ * Specs for trigger events: a permanent of yours gives you {E} each time its trigger goes off, so the
+ * energy you end up with is the number of times it did.
+ */
+
+/** "Whenever [trigger], you get {E}." */
+fun CardBuilder.countsEach(trigger: TriggerSpec) =
+    triggeredAbility { this.trigger = trigger; effect = Effects.GetEnergy(1) }
+
+/** [event] sets off a bystander's [trigger] exactly [times] times. */
+fun RulesTest.Section.fires(words: String, trigger: TriggerSpec, times: Int = 1, players: Int = 2, event: Game.() -> Unit) =
+    fact(words, players) {
+        you.controls(enchantment { countsEach(trigger) })
+        event()
+        resolve()
+        decision shouldBe null
+        you.counters(CounterType.ENERGY) shouldBe times
+    }
+
+/** What [event] does to a 2/2 creature that also has [text] sets off its own [trigger] exactly [times] times. */
+fun RulesTest.Section.itself(
+    words: String,
+    trigger: TriggerSpec,
+    times: Int = 1,
+    text: CardBuilder.() -> Unit = {},
+    event: Game.(Obj) -> Unit,
+) = fact(words) {
+    event(you.controls(creature(2, 2) { countsEach(trigger); text() }))
+    resolve()
+    decision shouldBe null
+    you.counters(CounterType.ENERGY) shouldBe times
+}
