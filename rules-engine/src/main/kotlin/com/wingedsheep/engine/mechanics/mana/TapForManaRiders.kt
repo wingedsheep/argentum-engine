@@ -14,14 +14,18 @@ import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
 import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalManaOnSourceTap
+import com.wingedsheep.sdk.scripting.BonusManaRecipient
 import com.wingedsheep.sdk.scripting.TappedForManaType
+import com.wingedsheep.sdk.scripting.effects.AddColorlessManaEffect
+import com.wingedsheep.sdk.scripting.effects.AddManaEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 
 /**
  * The non-mana half of "whenever a [permanent] is tapped for mana, …" ([AdditionalManaOnSourceTap.rider])
  * for sources tapped to pay a cost: Overabundance's damage, Winter's Night's "doesn't untap".
- * [ManaSolver] already credits the bonus mana, so only the rider runs here. A manual activation
- * runs both in `ManaAbilityResolutionPipeline`.
+ * [ManaSolver] already credits the payer's bonus mana, so only the rider runs here, plus the bonus a
+ * borrowed permanent's own controller adds ([BonusManaRecipient.PERMANENT_CONTROLLER]), which is no part
+ * of the payment. A manual activation does it all in `ManaAbilityResolutionPipeline`.
  */
 internal object TapForManaRiders {
 
@@ -34,7 +38,7 @@ internal object TapForManaRiders {
         predicateEvaluator: PredicateEvaluator,
         effectExecutor: (GameState, Effect, EffectContext) -> EffectResult,
     ): Pair<GameState, List<GameEvent>> {
-        if (!anyRider(state, cardRegistry)) return state to emptyList()
+        if (!anyApplies(state, cardRegistry)) return state to emptyList()
         val holders = state.getBattlefield().flatMap { id ->
             state.functioningPrintedStatics(id, cardRegistry).filterIsInstance<AdditionalManaOnSourceTap>().map { id to it }
         } + state.projectedState.liveStaticGrants.mapNotNull { grant ->
@@ -45,7 +49,9 @@ internal object TapForManaRiders {
         val events = mutableListOf<GameEvent>()
         val doublers = SourceTriggerDoublers(cardRegistry, predicateEvaluator, predicateEvaluator.conditions)
         for ((holderId, static) in holders) {
-            val rider = static.rider ?: continue
+            val otherRecipient = current.projectedState.getController(sourceId)
+                ?.takeIf { it != tapperId && static.recipient == BonusManaRecipient.PERMANENT_CONTROLLER && !static.optional }
+            if (static.rider == null && otherRecipient == null) continue
             val produced = when (static.whenProducing) {
                 TappedForManaType.ANY -> true
                 TappedForManaType.COLORLESS -> production != null && production.color == null
@@ -63,22 +69,37 @@ internal object TapForManaRiders {
                 )) continue
             val context = EffectContext(sourceId = holderId, controllerId = tapperId, triggeringEntityId = sourceId)
             val firings = 1 + doublers.collect(current).count { doublers.doubles(current, it, holderId, controller) }
-            repeat(firings) {
-                val result = effectExecutor(current, rider, context)
+            fun execute(effect: Effect, effectContext: EffectContext) {
+                val result = effectExecutor(current, effect, effectContext)
                 current = result.state
                 events.addAll(result.events)
+            }
+            val bonusColor = static.color
+                ?: current.getEntity(holderId)?.chosenColor().takeIf { static.whenProducing == TappedForManaType.CHOSEN_COLOR }
+                ?: production?.color
+            repeat(firings) {
+                if (otherRecipient != null && production != null) {
+                    execute(
+                        if (bonusColor != null) AddManaEffect(bonusColor, static.amount) else AddColorlessManaEffect(static.amount),
+                        context.copy(controllerId = otherRecipient)
+                    )
+                }
+                static.rider?.let { execute(it, context) }
             }
         }
         return current to events
     }
 
-    /** A projection-free gate: this runs for every auto-tapped source, and almost no board has a rider. */
-    private fun anyRider(state: GameState, cardRegistry: CardRegistry): Boolean =
-        state.grantedStaticAbilities.any { (it.ability as? AdditionalManaOnSourceTap)?.rider != null } ||
+    /** A projection-free gate: this runs for every auto-tapped source, and almost no board has one of these. */
+    private fun anyApplies(state: GameState, cardRegistry: CardRegistry): Boolean =
+        state.grantedStaticAbilities.any { (it.ability as? AdditionalManaOnSourceTap)?.let(::applies) == true } ||
             state.getBattlefield().any { id ->
                 val container = state.getEntity(id) ?: return@any false
                 val definition = container.faceUpCardDefinition(cardRegistry) ?: return@any false
                 RoomFaceStatics.activeStaticAbilities(container, definition)
-                    .any { (it as? AdditionalManaOnSourceTap)?.rider != null }
+                    .any { (it as? AdditionalManaOnSourceTap)?.let(::applies) == true }
             }
+
+    private fun applies(static: AdditionalManaOnSourceTap): Boolean =
+        static.rider != null || static.recipient == BonusManaRecipient.PERMANENT_CONTROLLER
 }

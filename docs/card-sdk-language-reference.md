@@ -14894,12 +14894,15 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   `{S}` spent. When auto-pay taps a snow land for a `{S}` pip, it also spends that land's any-color
   snow-aura bonus on a further `{S}` pip (a fixed-color bonus floats instead). (Elvish Guidance = fixed `{G}`; **Fertile
   Ground** = `anyColor`; **Market Festival** = `anyColor`, `amount = 2`; **Glittering Frost** = `anyColor` + `GrantSupertype("SNOW")` on a snow Aura)
-- `AdditionalManaOnSourceTap(sourceFilter, color = null, amount = 1, rider = null, whenProducing = TappedForManaType.ANY, optional = false, restriction = null)` — global: "Whenever
+- `AdditionalManaOnSourceTap(sourceFilter, color = null, amount = 1, rider = null, whenProducing = TappedForManaType.ANY, optional = false, restriction = null, recipient = BonusManaRecipient.TAPPING_PLAYER)` — global: "Whenever
   a `<sourceFilter>` is tapped for mana, that player adds …". `color = null` mirrors the produced color.
   For a fixed color, `optional = true` asks the player tapping the source whether to add the bonus, all of it
   or none, and `restriction` limits what an optional bonus is spent on. **Snowfall**
   (`restriction = ManaRestriction.CumulativeUpkeepOnly`) offers {U} for an Island or {U}{U} for a snow Island. Explicitly tap the source to choose
   the bonus. Automatic payment plans count only guaranteed mana.
+  `recipient` says who gets the bonus when a player taps a permanent someone else controls (Piracy):
+  `TAPPING_PLAYER` for "that player adds" / "add an additional", `PERMANENT_CONTROLLER` for "**its controller** adds"
+  (Gauntlet of Power, Gauntlet of Might, Extraplanar Lens, Snowfall). A rider is still the tapping player's.
   A rider can name the permanent that produced the mana with `EffectTarget.TriggeringEntity`.
   Winter's Night uses that reference to stop the tapped snow land untapping next time.
   `rider` is an optional non-mana `Effect` resolved inline, controlled by the tapping player

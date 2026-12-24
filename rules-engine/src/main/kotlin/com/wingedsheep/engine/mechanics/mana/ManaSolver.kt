@@ -62,6 +62,7 @@ import com.wingedsheep.engine.mechanics.durations.GrantDurationGate
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.sdk.scripting.ActivatedAbility
 import com.wingedsheep.sdk.scripting.AdditionalManaOnSourceTap
+import com.wingedsheep.sdk.scripting.BonusManaRecipient
 import com.wingedsheep.sdk.scripting.TappedForManaType
 import com.wingedsheep.sdk.scripting.AdditionalManaOnTap
 import com.wingedsheep.sdk.scripting.DampLandManaProduction
@@ -2732,6 +2733,10 @@ class ManaSolver private constructor(
             // A player can explicitly tap to choose this bonus. Do not count the optional,
             // restricted payment as guaranteed unrestricted mana when planning auto-taps.
             if (onSourceTap.optional) continue
+            // "Its controller adds …": a borrowed land's bonus isn't the payer's to spend.
+            if (onSourceTap.recipient == BonusManaRecipient.PERMANENT_CONTROLLER &&
+                state.projectedState.getController(source.entityId) != tappingPlayerId
+            ) continue
 
             // Gate on the produced-mana type. At solve time the produced type is inferred from
             // what the source can supply: COLORLESS applies only to a source that produces {C},
