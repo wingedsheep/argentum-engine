@@ -139,7 +139,9 @@ class ForceSacrificeExecutor(
             )
         }
 
+        // A paused edict resumes here outside the effect executor, after the last player chooses.
         return sacrificeChoices(state, choices)
+            .withDepartureController(filterContext.effectControllerId ?: filterContext.controllerId)
     }
 
     /** Rotate [playerIds] into APNAP order (CR 101.4); players outside the turn order keep their place at the end. */

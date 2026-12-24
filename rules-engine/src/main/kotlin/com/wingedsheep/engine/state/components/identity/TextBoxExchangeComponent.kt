@@ -32,6 +32,8 @@ import kotlinx.serialization.Serializable
 data class TextBoxExchangeComponent(
     val ownCard: CardComponent,
     val textOf: CardComponent,
+    /** Full text of a graveyard card, rather than a one-time exchange of rules text. */
+    val fromGraveyard: Boolean = false,
 ) : Component
 
 /**

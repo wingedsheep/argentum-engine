@@ -1,6 +1,8 @@
 package com.wingedsheep.mtg.sets.definitions.sth
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.sdk.limited.BoosterStrategy
+import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
@@ -10,10 +12,6 @@ import com.wingedsheep.sdk.model.Printing
  *
  * Set Code: STH
  * Release Date: 1998-03-02
- *
- * Scaffolded as the canonical home for cards reprinted in later sets (e.g. Eighth
- * Edition). Only the cards relocated here so far are implemented; the set is
- * otherwise incomplete.
  */
 object StrongholdSet : MtgSet {
 
@@ -21,8 +19,10 @@ object StrongholdSet : MtgSet {
     override val displayName = "Stronghold"
     override val releaseDate = "1998-03-02"
     override val block = "Tempest"
-    override val basicLandsFallbackCode = "POR"
-    override val incomplete = true
+    override val basicLandsFallbackCode = "TMP"
+
+    // The original packs have no mythic or basic land slot (mtg.wtf/pack/sth).
+    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

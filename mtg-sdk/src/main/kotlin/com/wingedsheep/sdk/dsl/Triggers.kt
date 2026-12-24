@@ -224,10 +224,10 @@ class ObjectTriggerSubject internal constructor(
      * "dies" — put into a graveyard from the battlefield (CR 700.4). Also the wording for a
      * noncreature permanent "put into a graveyard from the battlefield": same event.
      */
-    fun dies(recordedAs: String? = null): TriggerSpec =
+    fun dies(recordedAs: String? = null, movedByOpponentEffect: Boolean = false): TriggerSpec =
         spec(ZoneChangeEvent(
             filter = filterOrAny, from = Zone.BATTLEFIELD, to = Zone.GRAVEYARD,
-            recordedAs = recordedAs
+            recordedAs = recordedAs, movedByOpponentEffect = movedByOpponentEffect
         ))
 
     /**

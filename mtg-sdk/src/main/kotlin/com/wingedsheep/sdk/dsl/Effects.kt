@@ -6330,7 +6330,8 @@ object Effects {
         to: EffectTarget? = null,
         spell: EffectTarget = EffectTarget.ContextTarget(0),
         changes: ChangedTargets = ChangedTargets.ONE,
-    ): Effect = ChangeTargetEffect(newTargetMustBePlayer, onlyIfCurrentTargetIsController, to, spell, changes)
+        newTargetMustBeCreature: Boolean = false,
+    ): Effect = ChangeTargetEffect(newTargetMustBePlayer, onlyIfCurrentTargetIsController, to, spell, changes, newTargetMustBeCreature)
 
     /**
      * Reselect the target of the triggering spell or ability at random.

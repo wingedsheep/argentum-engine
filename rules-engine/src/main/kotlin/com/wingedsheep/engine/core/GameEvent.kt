@@ -88,6 +88,8 @@ data class ZoneChangeEvent(
      */
     val wasSacrificed: Boolean = false,
     val destroyedBy: EntityId? = null,
+    /** Controller of the resolving instruction that moved the permanent. Costs and state-based actions have none. */
+    val movedByEffectController: EntityId? = null,
     /**
      * True when this battlefield exit was the exile of a material chosen to pay a Craft cost
      * (CR 702.167). Lets a SELF exile trigger ("When this creature is exiled from the battlefield

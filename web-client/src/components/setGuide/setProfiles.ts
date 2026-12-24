@@ -274,6 +274,25 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Rampage', inPlay: 'A creature with rampage gets a bonus for each blocker beyond the first.' },
     ],
   },
+  STH: {
+    tagline: 'Where should the next point of damage go?',
+    setting: 'The Weatherlight crew enters the Stronghold on Rath to rescue Sisay and recover the Legacy from Volrath.',
+    gameplay: 'The en-Kor can redirect damage to other creatures. Spikes pass their counters to allies. Save mana and wait for blocks before deciding which creature to protect.',
+    tips: [
+      'Send damage from an en-Kor to Wall of Essence to gain life during combat.',
+      'Move a counter from a dying Spike to a creature that can still win its fight.',
+      'Cast Smite after blocking and before damage. The attacker stays blocked even if the blocker leaves.',
+    ],
+    tryIf: 'combat tricks, shared abilities and damage redirection',
+    power: 4, speed: 3, complexity: 4,
+    themes: ['aggro', 'flyers', 'bigThings'],
+    mechanics: [
+      { name: 'Spikes', inPlay: 'Spend mana to move +1/+1 counters from a Spike onto another creature.' },
+      { name: 'Damage redirection', inPlay: 'Each activation of an en-Kor redirects one point of damage that it would take this turn.' },
+      { name: 'Slivers', inPlay: 'Both players benefit from shared abilities. Check the opposing Slivers before adding another.' },
+      { name: 'Buyback', inPlay: 'Pay an extra cost when casting a spell to get it back in hand as it resolves.' },
+    ],
+  },
   TMP: {
     tagline: 'Two races unfold on the same battlefield.',
     setting: 'The Weatherlight pursues the stolen Legacy to Rath, where the Soltari and Dauthi are trapped between planes.',

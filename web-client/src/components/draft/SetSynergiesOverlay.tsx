@@ -798,6 +798,42 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  STH: {
+    setCode: 'STH',
+    setName: 'Stronghold',
+    archetypes: [
+      {
+        name: 'Protected Flyers',
+        colors: ['W', 'U'],
+        keyCard: 'Crystalline Sliver',
+        description: 'Hold the ground with Wall of Tears and attack with Cloud Spirit. Use Crystalline Sliver to protect Slivers once your targeted tricks have resolved.',
+      },
+      {
+        name: 'Evasion and Escape',
+        colors: ['U', 'B'],
+        keyCard: 'Hibernation Sliver',
+        description: 'Use Dauthi Trapper to sneak past blockers. Keep life in reserve to return a Sliver in response to removal.',
+      },
+      {
+        name: 'Sacrifice and Burn',
+        colors: ['B', 'R'],
+        keyCard: 'Acidic Sliver',
+        description: 'Make tokens with Lab Rats to feed Stronghold Assassin. Sacrifice blocked Slivers to Acidic Sliver to deal the final points.',
+      },
+      {
+        name: 'Pressure and Pump',
+        colors: ['R', 'G'],
+        keyCard: 'Spined Sliver',
+        description: 'Attack with Spined Sliver and Spike Worker. Move counters after blocks and keep Shock ready for a larger blocker.',
+      },
+      {
+        name: 'Damage Control',
+        colors: ['G', 'W'],
+        keyCard: 'Victual Sliver',
+        description: 'Redirect damage from Warrior en-Kor to Wall of Blossoms. Grow your attackers with Spike counters and cash in a doomed Sliver for life.',
+      },
+    ],
+  },
   FUT: {
     setCode: 'FUT',
     setName: 'Future Sight',

@@ -2,6 +2,7 @@ package com.wingedsheep.engine.handlers.effects
 
 import com.wingedsheep.engine.mechanics.targeting.TargetValidator
 import com.wingedsheep.engine.core.EffectResult
+import com.wingedsheep.engine.core.ZoneChangeEvent
 import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.handlers.continuations.stateWithOutputsHandedOn
 import com.wingedsheep.engine.event.StateTriggerPoller
@@ -173,6 +174,7 @@ class EffectExecutorRegistry(
         val instructionContext = context.withCurrentObjectReferences(state,
             com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter.originFor(effect, context))
         val executed = executor.execute(state, effect, instructionContext)
+            .withDepartureController(context.effectControllerId ?: context.controllerId)
         // An entrant this put onto the battlefield owes its controller an entry-copy order
         // (CR 616.1): ask, then replay this instruction with the answer.
         com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.askIfUnasked(
@@ -187,7 +189,10 @@ class EffectExecutorRegistry(
                 }))
         } else executed
         val references = instructionContext.objectReferences.authorize(result.events)
-        val finished = result.copy(state = com.wingedsheep.engine.handlers.continuations.propagateObjectReferences(result.state, references))
+        val afterMoves = if (result.events.any { it is ZoneChangeEvent }) {
+            com.wingedsheep.engine.mechanics.GraveyardText.refresh(result.state, cardRegistry)
+        } else result.state
+        val finished = result.copy(state = com.wingedsheep.engine.handlers.continuations.propagateObjectReferences(afterMoves, references))
         val recorded = finished.copy(state = com.wingedsheep.engine.core.ControlHistory.record(finished.state, finished.events))
         val completed = runReplacementRiders(recorded, context).let { done ->
             // An instruction is one event for "the next time …" replacement grants: one it spent

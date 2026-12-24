@@ -5027,6 +5027,10 @@ object CardIntentAnalyzer {
                     (if (space.players == Player.Each) visitedOpponentLossTags(effect.body) else emptySet())
                 // "Untap all lands you control" (Emrakul, the Exigent Doom's cast trigger): every
                 // land of ours taps for mana again, the same payoff as the mana it makes.
+                space is IterationSpace.Group &&
+                    space.filter == GroupFilter(GameObjectFilter.Creature or GameObjectFilter.Land) &&
+                    effect.body == TapUntapEffect(EffectTarget.IterationEntity, tap = false) ->
+                    inner + IntentTag.SYMMETRIC_RULE
                 space is IterationSpace.Group && untapsOurLands(space.filter, effect.body) -> inner + IntentTag.RAMP
                 // "Untap all creatures you control" (Jace, Ingenious Mind-Mage; an extra combat's
                 // "untap all creatures that attacked"): our attackers stand back up to block or attack
@@ -6590,6 +6594,7 @@ object CardIntentAnalyzer {
             // uses it when it is about to be lost anyway.
             sharedWithCreatureType(static.filter) -> when {
                 static.ability.isManaAbility -> setOf(IntentTag.RAMP)
+                static.ability.effect == MoveToZoneEffect(EffectTarget.Self, Zone.HAND) -> setOf(IntentTag.PROTECTION)
                 TargetPolarityAnalyzer.grantedActivatedPolarity(static.ability) != TargetPolarity.HARMFUL ||
                     blinksItsHolder(static.ability.effect) ->
                     analyzeEffect(static.ability.effect, static.ability.targetRequirements).tags
@@ -6677,7 +6682,11 @@ object CardIntentAnalyzer {
                 opponentsOnly(static.filter.baseFilter.controllerPredicate) -> setOf(IntentTag.FORCED_ATTACK)
             else -> emptySet()
         }
-        is MustBlock -> if (static.filter.scope == Scope.Self) setOf(IntentTag.COMBAT_RESTRICTION) else emptySet()
+        is MustBlock -> when {
+            static.filter.scope == Scope.Self -> setOf(IntentTag.COMBAT_RESTRICTION)
+            static.filter == GroupFilter.AllCreatures -> setOf(IntentTag.SYMMETRIC_RULE)
+            else -> emptySet()
+        }
         // "This creature must be blocked if able" (Gaea's Protector), "equipped creature … must be
         // blocked by an Eldrazi if able" (Slayer's Cleaver), "All Walls able to block this creature
         // do so" (Marble Priest): the lasting form of the one-shot [MustBeBlockedEffect] — it pulls
@@ -6732,7 +6741,9 @@ object CardIntentAnalyzer {
         is AssignDamageEqualToToughness ->
             if (onlyOurCreatures(static.filter)) setOf(IntentTag.COMBAT_ENHANCEMENT) else emptySet()
         is CanAttackDespiteDefender ->
-            if (onlyOurCreatures(static.filter)) setOf(IntentTag.COMBAT_ENHANCEMENT) else emptySet()
+            if (onlyOurCreatures(static.filter) || sharedWithCreatureType(static.filter)) {
+                setOf(IntentTag.COMBAT_ENHANCEMENT)
+            } else emptySet()
         is GrantKeywordToOwnSpells -> ownSpellKeywordTags(static.keyword)
         is LoyaltyActivationPermission -> if (static.instantSpeed) setOf(IntentTag.OFF_TURN_PLAY) else emptySet()
         is BlockTax -> if (static.lifePerBlocker > 0 || static.amountPerBlocker != DynamicAmount.Fixed(0)) {

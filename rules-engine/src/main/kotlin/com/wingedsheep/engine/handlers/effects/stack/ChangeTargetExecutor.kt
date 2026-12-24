@@ -76,6 +76,7 @@ class ChangeTargetExecutor(
         effect.newTarget?.let { fixed ->
             val newTargetId = context.resolveTarget(fixed, state) ?: return EffectResult.success(state)
             if (effect.newTargetMustBePlayer && newTargetId !in state.turnOrder) return EffectResult.success(state)
+            if (effect.newTargetMustBeCreature && !state.projectedState.isCreature(newTargetId)) return EffectResult.success(state)
             if (effect.changes == ChangedTargets.ALL) {
                 if (newTargetId !in judge.legalForEveryTarget()) return EffectResult.success(state)
                 return replaceTargetSlots(state, spellEntityId, spellTargets.indices.toList(), newTargetId)
@@ -104,6 +105,9 @@ class ChangeTargetExecutor(
         // requirement, so the redirect can never make an otherwise-illegal choice legal.
         if (effect.newTargetMustBePlayer) {
             legalNewTargets = legalNewTargets.filter { it in state.turnOrder }
+        }
+        if (effect.newTargetMustBeCreature) {
+            legalNewTargets = legalNewTargets.filter { it in state.getBattlefield() && state.projectedState.isCreature(it) }
         }
 
         if (legalNewTargets.isEmpty()) {

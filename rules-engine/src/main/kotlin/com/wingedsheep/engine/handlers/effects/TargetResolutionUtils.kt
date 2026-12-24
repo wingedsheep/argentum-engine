@@ -264,6 +264,8 @@ object TargetResolutionUtils {
      */
     private fun controllerOf(reference: EffectTarget.SingleEntity, context: EffectContext, state: GameState): EntityId? {
         val chosen = chosenTargetOf(reference, context)
+        // A mixed player/permanent target reads as "that player or that permanent's controller".
+        if (chosen is ChosenTarget.Player) return chosen.playerId
         val id = chosen?.toEntityId() ?: resolveEntity(reference, context, state) ?: return null
         if (reference == EffectTarget.DamageRecipient) return damageRecipientController(id, context, state)
         if (reference == EffectTarget.TriggeringEntity) damageSourceControllerOfTrigger(context, state)?.let { return it }

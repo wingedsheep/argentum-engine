@@ -204,6 +204,8 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         val requireEmergeSacrifice: Boolean = false,
         /** Require destruction by a resolving spell or ability controlled by an opponent. */
         val destroyedByOpponent: Boolean = false,
+        /** A resolving opposing spell or ability directly caused this departure, including a forced sacrifice. */
+        val movedByOpponentEffect: Boolean = false,
         /** Require the departing battlefield object to match a record on this source. */
         val recordedAs: String? = null,
         /** A zone to omit from an otherwise unrestricted origin, e.g. non-battlefield cards. */
