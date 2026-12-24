@@ -1232,29 +1232,32 @@ class CostCalculator(
             targetDiscounts(state, cardDef, casterId, modifiers).isNotEmpty()
     }
 
-    /** Each "costs less if it targets …" reduction that applies to this cast, with the permanent it is on. */
+    /** What each "costs less if it targets …" reduction that applies to this cast asks for, with the permanent it is on. */
     private fun targetDiscounts(
         state: GameState,
         cardDef: CardDefinition,
         casterId: EntityId,
         modifiers: List<Pair<EntityId, ModifySpellCost>>,
         announcedX: Int? = null,
-    ): List<Pair<CostReductionSource.FixedIfAnyTargetMatches, EntityId?>> = buildList {
+    ): List<Pair<GameObjectFilter, EntityId?>> = buildList {
         for (ability in cardDef.script.staticAbilities) {
             if (ability !is ModifySpellCost) continue
             if (ability.target != SpellCostTarget.SelfCast) continue
-            val src = sourceFromModification(ability.modification)
-            if (src is CostReductionSource.FixedIfAnyTargetMatches) add(src to null)
+            targetDiscountFilter(ability.modification)?.let { add(it to null) }
         }
         // A permanent's target-conditional discount (Strong Back: "Aura spells you cast that target
         // enchanted creature cost {3} less") is just as unknowable before targets are chosen.
         for ((sourceId, ability) in modifiers) {
-            val src = sourceFromModification(ability.modification) as? CostReductionSource.FixedIfAnyTargetMatches
-                ?: continue
+            val filter = targetDiscountFilter(ability.modification) ?: continue
             if (!targetMatchesSpell(ability.target, cardDef, casterId, sourceId, state, manaValue = spellManaValue(cardDef, announcedX), spell = spellTraitsFor(state, cardDef, casterId))) continue
-            add(src to sourceId)
+            add(filter to sourceId)
         }
     }
+
+    /** What a spell has to target to earn [modification]'s "costs less if it targets …" discount, generic or colored. */
+    private fun targetDiscountFilter(modification: CostModification): GameObjectFilter? =
+        (modification as? CostModification.ReduceColoredIfAnyTargetMatches)?.filter
+            ?: (sourceFromModification(modification) as? CostReductionSource.FixedIfAnyTargetMatches)?.filter
 
     /**
      * A spell's pre-target price: [min] is [calculateMinPossibleCost]'s cheapest reachable cost,
@@ -1448,7 +1451,7 @@ class CostCalculator(
 
         /** A legal target earning each of [targetDiscounts]. A spell with no targets earns none. */
         val optimisticTargets: List<EntityId> = targetDiscounts
-            .mapNotNull { (src, sourceId) -> findAnyMatch(state, casterId, legalTargets, src.filter, sourceId) }
+            .mapNotNull { (filter, sourceId) -> findAnyMatch(state, casterId, legalTargets, filter, sourceId) }
             .distinct()
 
         /**

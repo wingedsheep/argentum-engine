@@ -88,8 +88,31 @@ class Game(
     fun submit(action: GameAction) {
         Vocabulary.record(action)
         check(decision == null || action is SubmitDecision) { "Answer the pending decision first: $decision" }
+        val offered = move(action)?.takeUnless { action is CastSpell && action.targets.any(::isHiddenCard) }?.let { driver.legalActions(action.playerId).filter { it.affordable }.map { offer -> move(offer.action) } }
         val result = driver.submit(action)
         result.error?.let { throw IllegalMove("${action::class.simpleName}: $it") }
+        if (offered != null && move(action) !in offered) throw AssertionError("The engine accepted a move it doesn't offer: $action")
+    }
+
+    /** No real spell targets a card in a hand or library, so the engine offers none that does; some tests here do. */
+    private fun isHiddenCard(target: ChosenTarget) = target is ChosenTarget.Card && target.zone in setOf(Zone.HAND, Zone.LIBRARY)
+
+    /** What a player picks from the moves on offer to start [action], or null if it isn't picked from there. */
+    private fun move(action: GameAction): List<Any?>? = when (action) {
+        is CastSpell -> listOf("cast", action.cardId)
+        is ActivateAbility -> listOf("activate", action.sourceId, action.abilityId)
+        is PlayLand -> listOf("play", action.cardId)
+        is CycleCard -> listOf("cycle", action.cardId)
+        is TypecycleCard -> listOf("typecycle", action.cardId)
+        is ForetellCard -> listOf("foretell", action.cardId)
+        is PlotCard -> listOf("plot", action.cardId)
+        is SuspendCardFromHand -> listOf("suspend", action.cardId)
+        is PutCompanionIntoHand -> listOf("companion", action.cardId)
+        is TurnFaceUp -> listOf("face up", action.sourceId)
+        is UnlockRoomDoor -> listOf("unlock", action.roomId, action.faceId)
+        is CrewVehicle -> listOf("crew", action.vehicleId)
+        is SaddleMount -> listOf("saddle", action.mountId)
+        else -> null
     }
 
     /** Asserts that the engine rejects what [move] attempts, and leaves the game as it was. */

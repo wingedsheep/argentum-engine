@@ -122,6 +122,10 @@ class ManaProductionTest : RulesTest({
             you.resolves(creature(1, 1, cost = "{2/W}"), paying = "{W}")
             you.resolves(creature(1, 1, cost = "{2/W}"), paying = "{B}{B}")
             illegal { you.casts(creature(1, 1, cost = "{2/W}"), paying = "{B}") }
+            you.addMana("{B}")
+            you.controls(land("Basic Land — Island", name = "Island"))
+            you.takes { CastSpell(it, you.holds(creature(1, 1, cost = "{2/W}")).id) }
+            (you.floatingMana to you.battlefield.count { it.isTapped }) shouldBe (0 to 1)
         }
         rule("107.4f", "a hybrid Phyrexian symbol is paid with either color") {
             you.casts(creature(1, 1, cost = "{G/U/P}"), paying = "{U}")
