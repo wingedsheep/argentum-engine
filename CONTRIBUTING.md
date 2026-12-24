@@ -61,11 +61,10 @@ works through the missing cards one unit at a time:
 - **Triage** — each missing card is checked against its Scryfall oracle text
   and rulings: either it composes from existing SDK primitives, or it's blocked
   on a named missing capability (a *gap*).
-- **Cards** — up to about 50 per unit, using the `add-card` skill: canonical printing placement, reprint rows, a scenario test when the
-  card earns one.
+- **Cards** — up to about 50 per unit, using the `add-card` skill: canonical printing placement and reprint rows.
 - **Gaps** — up to five missing engine capabilities per unit, shipped with
-  the cards they unlock and built with the `add-feature` skill, with engine
-  tests and the SDK reference updated.
+  the cards they unlock and built with the `add-feature` skill, with
+  `rules-suite` tests and the SDK reference updated.
 - **Every unit** is gated (`just loop-gate`), reviewed by fresh-context
   subagents (`review-changes`), and only then committed.
 
@@ -104,15 +103,13 @@ for, roughly in order:
    second most common reason PRs get sent back. Please read
    [`docs/architecture-principles.md`](docs/architecture-principles.md) before
    adding a new `Effect` type or executor.
-3. **Tested where it matters.** A card built from primitives other cards
-   already exercise doesn't need its own test — the card snapshots cover it.
-   Write one when the card adds a new primitive, is the first to use an
-   existing one, or leans on a subtle rules interaction (last-known
-   information, replacement or layer ordering, linked exile). When you do,
-   a scenario test that exercises the card on a real board is worth more
-   than a unit test of the executor in isolation. The
-   `generate-scenario` skill produces a starting point; a manual playthrough
-   in the UI catches the rest.
+3. **Tested where it matters.** A card built from features the engine already
+   has doesn't need a test: the [`rules-suite`](rules-suite/README.md) covers
+   the features and the card snapshots cover the card. A new engine feature,
+   or a fix to one, needs a rule in the `rules-suite`; so does a subtle
+   interaction your card leans on that no rule there pins down yet. The
+   `generate-scenario` skill gives you a board for a manual playthrough in
+   the UI, which catches the rest.
 4. **UX is considered.** A correctly-implemented card with no visible trigger,
    no obvious targeting prompt, or a missing log line is still a broken
    experience. Trace the player flow through the web client from both seats
@@ -123,7 +120,7 @@ for, roughly in order:
    `Patterns.*` — those are quick to review together. If a card
    introduces a new effect, executor, condition, or other engine-level
    primitive, please keep it to **one new-effect card per PR** and include
-   tests for the new primitive itself (not just the card that uses it).
+   tests for the new primitive itself in the `rules-suite`.
    That way a regression in the new primitive can be caught and reverted
    without touching the unrelated cards.
 
@@ -136,8 +133,7 @@ this same pipeline at a much slower pace — Parts 17–19 cover it click by cli
 if the summary below moves too fast.
 
 1. **Implement** — run the `add-card` skill with the card name and set code.
-   It handles Scryfall lookup, oracle errata, set registration, and a starter
-   scenario test when the card needs one.
+   It handles Scryfall lookup, oracle errata and set registration.
 2. **Generate a scenario and play it manually** — run the `generate-scenario`
    skill with a brief description of what you want to test (the interesting
    interaction, not just the happy path), then start the server and client

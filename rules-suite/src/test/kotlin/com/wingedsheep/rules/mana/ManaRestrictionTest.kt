@@ -161,6 +161,28 @@ class ManaRestrictionTest : RulesTest({
         only(Only.CostsContainingSymbolOnly(ManaSymbol.X), xSpell)
         only(Only.AnyOf(listOf(Only.LegendarySpellsOnly(), Only.UnlockDoorOnly)), legend, unlocking)
         only(Only.AllOf(listOf(Only.CreatureSpellsOnly, Only.ColoredSpellsOnly())), redElf)
+        fact("the kind chosen for its source") {
+            fun Game.rock(choice: ChoiceType, restriction: Only) = you.casts(artifact {
+                replacementEffect(EntersWithChoice(choice))
+                activatedAbility { cost = Costs.Free; manaAbility = true; effect = Effects.AddMana(Color.RED, 1, restriction) }
+            }).also { resolveTop() }
+            fun Game.pays(rock: Obj, card: CardDefinition, allowed: Boolean) {
+                you.activates(rock)
+                val spell = you.holds(card)
+                val cast = { you.takes { CastSpell(it, spell.id, paymentStrategy = PaymentStrategy.FromPool) } }
+                if (allowed) { cast(); resolve() } else illegal { cast() }
+            }
+            val elves = rock(ChoiceType.CREATURE_TYPE, Only.OfChosenType(creatureOnly = true))
+            chooseOption("Elf")
+            pays(elves, creature(1, 1, cost = "{1}", type = "Creature — Elf"), allowed = true)
+            pays(elves, creature(1, 1, cost = "{1}", type = "Creature — Orc"), allowed = false)
+            advanceToNextTurn()
+            advanceToNextTurn()
+            val reds = rock(ChoiceType.COLOR, Only.SpellsOfChosenColor(exactColorCount = 1))
+            chooseColor(Color.RED)
+            pays(reds, creature(1, 1, cost = "{R}"), allowed = true)
+            pays(reds, artifact("{1}"), allowed = false)
+        }
     }
 
     section("Mana that can't be spent on something") {

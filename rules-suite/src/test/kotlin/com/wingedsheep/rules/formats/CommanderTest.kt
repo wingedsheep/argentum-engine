@@ -1,0 +1,98 @@
+package com.wingedsheep.rules.formats
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+import com.wingedsheep.sdk.core.Format
+
+/** Commander: the command zone, its tax, commander damage, and what refers to "your commander". */
+class CommanderTest : RulesTest({
+
+    val chief = creature(7, 7, cost = "{1}{G}", type = "Legendary Creature — Elf", name = "Chief")
+    fun Game.commander() = obj(state.getZone(you.id, Zone.COMMAND).single())
+    fun Section.commander(cr: String, behaviour: String, body: Game.() -> Unit) = rule(cr, behaviour, format = Format.Commander(), commander = chief, body = body)
+
+    section("The command zone") {
+        commander("903.7", "each player starts at 40 life with their commander there") {
+            seats.map { it.life } shouldBe listOf(40, 40)
+            commander().name shouldBe "Chief"
+        }
+        commander("903.8", "costs {2} more for each time it was cast from there") {
+            val chief = commander()
+            you.resolves(chief, paying = "{1}{G}")
+            opponent.resolves(destroySpell, chief)
+            yes()
+            chief.zone shouldBe Zone.COMMAND
+            illegal { you.casts(chief, paying = "{1}{G}") }
+            you.resolves(chief, paying = "{3}{G}")
+        }
+        commander("903.9a", "or its owner leaves it in the graveyard") {
+            val chief = commander()
+            you.resolves(chief, paying = "{1}{G}")
+            opponent.resolves(destroySpell, chief)
+            no()
+            chief.inGraveyard shouldBe true
+        }
+        commander("903.10a", "21 combat damage from one commander loses the game") {
+            val chief = commander()
+            you.resolves(chief, paying = "{1}{G}")
+            repeat(3) {
+                opponent.hasLost shouldBe false
+                advanceToNextTurn()
+                advanceToNextTurn()
+                attack(chief)
+                block()
+                resolveTop()
+            }
+            (opponent.life to opponent.hasLost) shouldBe (19 to true)
+        }
+    }
+
+    section("Your commander") {
+        commander("903.3", "is a commander wherever it is") {
+            matching(Filter.Any.commander()) shouldContain commander()
+        }
+        commander("608.2g", "cast for free as an ability resolves") {
+            val chief = commander()
+            you.does(Effects.Pipeline {
+                run(Effects.CastFromCollectionWithoutPayingCost(chooseSpell(gather(Zone.COMMAND, filter = Filter.Any.commander()))))
+            })
+            choose(chief)
+            resolve()
+            chief.onBattlefield shouldBe true
+        }
+        commander("701.22a", "sharing a creature type with a spell its land's mana paid for") {
+            val path = you.controls(land {
+                activatedAbility {
+                    cost = Costs.Tap
+                    manaAbility = true
+                    effect = Effects.AddManaOfChoice(ManaColorSet.CommanderIdentity, riders = setOf(ManaSpellRider.ScryOnSharedTypeWithCommander(1)))
+                }
+            })
+            for ((type, scries) in listOf("Orc" to false, "Elf" to true)) {
+                you.activates(path)
+                you.casts(creature(1, 1, cost = "{G}", type = "Creature — $type"), paying = "")
+                resolveTop()
+                (decision != null) shouldBe scries
+                if (decision == null) you.does(path) { Effects.Untap(it) }
+            }
+        }
+    }
+})

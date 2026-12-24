@@ -56,6 +56,18 @@ class CombatTriggersTest : RulesTest({
             attack(it)
             if (decision is YesNoDecision) yes() else choose(it)
         }
+        fact("alone against a player, or a battle", players = 3) {
+            you.controls(enchantment { countsEach(Triggers.a(Filter.Creature.youControl()).attacks(setOf(AttackPredicate.AloneAgainstPlayer))) })
+            attackEach(you.controls(bear()) to opponent, you.controls(bear()) to thirdPlayer, you.controls(bear()) to thirdPlayer)
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
+        itself("a battle", Triggers.self.attacks(setOf(AttackPredicate.DefenderIsBattle))) {
+            val siege = you.casts(permanent("Battle — Siege") { startingDefense = 3 })
+            resolveTop()
+            if (decision != null) chooseOption(0)
+            attackEach(it to siege)
+        }
     }
 
     section("Blocking") {

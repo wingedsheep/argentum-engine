@@ -16,6 +16,7 @@ import com.wingedsheep.mtg.sets.tokens.PredefinedTokens
 import com.wingedsheep.rules.coverage.Vocabulary
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.model.CardDefinition
+import com.wingedsheep.sdk.model.CardEntry
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.tooling.CardValidator
@@ -35,7 +36,13 @@ class IllegalMove(message: String) : AssertionError(message)
  * cast with precisely the mana named, and the test fails if any of it is left over, so a wrong cost
  * can't pass. An unexpected decision fails the test where it appears instead of being answered for it.
  */
-class Game(players: Int = 2, format: Format = Format.Standard, commander: CardDefinition? = null) {
+class Game(
+    players: Int = 2,
+    format: Format = Format.Standard,
+    commander: CardDefinition? = null,
+    companion: CardDefinition? = null,
+    alsoExisting: List<CardDefinition> = emptyList(),
+) {
     val driver = GameTestDriver()
     val seats: List<Seat>
 
@@ -44,10 +51,14 @@ class Game(players: Int = 2, format: Format = Format.Standard, commander: CardDe
     val thirdPlayer get() = seats[2]
 
     init {
+        Vocabulary.record(format)
         driver.registerCards(PredefinedTokens.allTokens + filler)
+        (alsoExisting + listOfNotNull(companion)).forEach(::register)
         val leader = commander ?: format.commanderDamageThreshold?.let { anyCommander }
         leader?.let(::register)
-        val decks = List(players) { Deck.of(filler.name to LIBRARY_SIZE) }
+        val library = List(LIBRARY_SIZE) { filler.name }
+        val decks = List(players) { Deck(library) }.toMutableList()
+        companion?.let { decks[0] = Deck(library, sideboard = listOf(CardEntry(it.name)), companion = it.name) }
         val teams = if (format.sharesTeamLife || format is Format.TeamVsTeam) (0 until players).chunked(2) else null
         seats = driver.initMultiplayer(
             decks, format = format, commanders = leader?.let { List(players) { _ -> it.name } }.orEmpty(), teams = teams,

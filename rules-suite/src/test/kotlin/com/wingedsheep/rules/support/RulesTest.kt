@@ -55,7 +55,7 @@ abstract class RulesTest(body: RulesTest.() -> Unit) : FunSpec() {
         commander: CardDefinition? = null,
         body: Game.() -> Unit,
     ) {
-        val rule = Rule(cr, behaviour, players, format, commander, body)
+        val rule = Rule(cr, behaviour, { Game(players, format, commander) }, body)
         test(rule.title) { rule.run() }
     }
 
@@ -68,27 +68,33 @@ abstract class RulesTest(body: RulesTest.() -> Unit) : FunSpec() {
             players: Int = 2,
             format: Format = Format.Standard,
             commander: CardDefinition? = null,
+            companion: CardDefinition? = null,
             body: Game.() -> Unit,
         ) {
-            rules += Rule(cr, behaviour, players, format, commander, body)
+            rules += Rule(cr, behaviour, { Game(players, format, commander, companion) }, body)
         }
 
         /** Something the engine's vocabulary means that no single rule states. */
-        fun fact(behaviour: String, players: Int = 2, format: Format = Format.Standard, commander: CardDefinition? = null, body: Game.() -> Unit) {
-            rules += Rule(null, behaviour, players, format, commander, body)
+        fun fact(
+            behaviour: String,
+            players: Int = 2,
+            format: Format = Format.Standard,
+            commander: CardDefinition? = null,
+            alsoExisting: List<CardDefinition> = emptyList(),
+            body: Game.() -> Unit,
+        ) {
+            rules += Rule(null, behaviour, { Game(players, format, commander, alsoExisting = alsoExisting) }, body)
         }
     }
 
     internal class Rule(
         cr: String?,
         behaviour: String,
-        private val players: Int,
-        private val format: Format,
-        private val commander: CardDefinition?,
+        private val game: () -> Game,
         private val body: Game.() -> Unit,
     ) {
         val title = behaviour + cr?.let { " (CR $it)" }.orEmpty()
 
-        fun run() = Game(players, format, commander).body()
+        fun run() = game().body()
     }
 }

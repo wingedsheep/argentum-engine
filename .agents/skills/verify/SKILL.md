@@ -26,7 +26,7 @@ waiting on.
 |---|---|
 | Agent-loop unit, before opening its PR | `just loop-gate` (diff-based; CI runs the full suite) |
 | Card using only existing effects | `just build` |
-| Card or feature with new engine behavior | `just test` |
+| New or changed engine behavior | `just test-suite` while working (every engine feature), then `just test` |
 | Engine-only | `just test-rules` (engine tests + every card scenario) |
 | One set's card scenarios | `just test-scenarios <era>` (`just where <SET>` gives the era) |
 | Server/DTO/masking | `just test-server` |
@@ -101,8 +101,10 @@ appears in your diff. If it doesn't, it isn't yours.
 
 ## Tests belong where the truth is
 
-The **engine is the source of truth**, so card and mechanic behavior is proven in `rules-engine`
-(`com.wingedsheep.engine.scenarios`) — ~2400 scenario tests live there.
+The **engine is the source of truth**, so its behaviour is proven in the [`rules-suite`](../../../rules-suite/README.md):
+one rule per behaviour, organised by rules area. A full run (`just test-suite`) also fails when a keyword or SDK
+type has no test. New features go there; cards composed of existing features get no test. The per-card
+scenario tests under `mtg-sets/<era>/tests` are kept, not added to.
 
 `game-server` tests cover only genuine game-server concerns: state masking, DTO transformation, and
 session/tournament orchestration. Never write a `game-server` scenario test to prove engine behavior.

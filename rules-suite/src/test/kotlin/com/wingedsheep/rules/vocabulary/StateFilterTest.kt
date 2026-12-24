@@ -228,6 +228,16 @@ class StateFilterTest : RulesTest({
             }
             idle.isTapped shouldBe false
         }
+        fact("attacking the player this enchants", players = 3) {
+            val curse = you.resolves(card("Curse") {
+                manaCost = "{0}"; typeLine = "Enchantment — Aura Curse"; auraTarget = Targets.Player
+                staticAbility { ability = GrantKeyword(Keyword.TRAMPLE, GroupFilter(Filter.Creature.attackingEnchantedPlayer())) }
+            }, opponent)
+            curse.onBattlefield shouldBe true
+            val (at, past) = List(2) { you.controls(creature(1, 1)) }
+            attackEach(at to opponent, past to thirdPlayer)
+            ((at has Keyword.TRAMPLE) to (past has Keyword.TRAMPLE)) shouldBe (true to false)
+        }
     }
 
     section("Damage dealt and received") {
@@ -349,6 +359,20 @@ class StateFilterTest : RulesTest({
             matching(It.WasCastForWarp) shouldBe setOf(warped)
             advanceTo(Step.PRECOMBAT_MAIN, opponent)
             matching(It.IsWarpExiled) shouldBe setOf(warped)
+        }
+        fact("not yet the target of an ability from another permanent with this name") {
+            val artisans = List(2) {
+                creature(1, 1, name = "Artisans") {
+                    activatedAbility {
+                        cost = Costs.Free
+                        target(TargetFilter(Filter.Artifact.notTargetedByAbilityFromSameNamedSource(), zone = Zone.STACK))
+                        effect = Effects.CounterSpell()
+                    }
+                }
+            }.map { you.controls(it) }
+            val relic = you.casts(artifact())
+            you.activates(artisans[0], relic)
+            illegal { you.activates(artisans[1], relic) }
         }
     }
 

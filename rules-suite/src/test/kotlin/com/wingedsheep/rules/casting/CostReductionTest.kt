@@ -61,6 +61,10 @@ class CostReductionTest : RulesTest({
             val enforcer = creature(4, 4, cost = "{5}{U}") { keywordAbility(KeywordAbility.Affinity(CardType.ARTIFACT)) }
             you.casts(enforcer, paying = "{2}{U}")
         }
+        rule("702.41a", "or permanent of a subtype") {
+            repeat(2) { you.controls(creature(1, 1, type = "Creature — Elf")) }
+            you.casts(creature(4, 4, cost = "{5}") { keywordAbility(KeywordAbility.AffinityForSubtype(Subtype.ELF)) }, paying = "{3}")
+        }
     }
 
     keyword(Keyword.VIVID) {

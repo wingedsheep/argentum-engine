@@ -85,6 +85,23 @@ class StackEffectsTest : RulesTest({
             you.does(other) { Effects.ReturnSpellOrPermanentToOwnersHand(it) }
             other.zone shouldBe Zone.HAND
         }
+        fact("each spell and ability an opponent has there, unless they pay") {
+            val spell = opponent.casts(instant { effect = gainLife() })
+            opponent.activates(opponent.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } }))
+            you.casts(instant { effect = Effects.CounterUnlessPays("{4}", target = CounterTarget.SpellOrAbility, targetSource = CounterTargetSource.EachOnStack()) })
+            resolveTop()
+            stackSize shouldBe 0
+            (spell.inGraveyard to opponent.life) shouldBe (true to 20)
+        }
+        fact("whatever triggered this, or targeted it") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.anOpponent.casts(); effect = Effects.CounterUnlessPays("{3}", targetSource = CounterTargetSource.TriggeringEntity) } })
+            opponent.resolves(instant { effect = gainLife() })
+            opponent.life shouldBe 20
+            val keeper = you.controls(creature(1, 1) { triggeredAbility { trigger = Triggers.self.becomesTarget(); effect = Effects.CounterTargetingSource() } })
+            opponent.activates(opponent.controls(artifact { activatedAbility { cost = Costs.Free; val t = target(TargetFilter.Creature); effect = Effects.Destroy(t) } }), keeper)
+            resolve()
+            keeper.onBattlefield shouldBe true
+        }
     }
 
     section("Copying") {
@@ -163,6 +180,23 @@ class StackEffectsTest : RulesTest({
             resolve()
             if (decision is YesNoDecision) no()
             rock.inGraveyard shouldBe true
+        }
+        fact("the ability that targeted something") {
+            val hoplite = you.controls(creature(1, 1) {
+                triggeredAbility { trigger = Triggers.self.becomesTarget(); oncePerTurn = true; effect = Effects.CopyTargetTriggeredAbility(EffectTarget.TargetingSource) }
+            })
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.you.gainsLife()
+                    val t = target(TargetFilter.Creature)
+                    effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, t)
+                }
+            })
+            you.casts(instant { effect = gainLife() })
+            resolveTop()
+            if (decision != null) chooseTargets(hoplite)
+            repeat(6) { if (decision != null) { if (decision is YesNoDecision) no() else choose(hoplite) } else if (stackSize > 0) resolveTop() }
+            hoplite.stats shouldBe (3 to 3)
         }
     }
 

@@ -205,11 +205,6 @@ class LegalityKernel(
                 else null
             is CastRestriction.OnlyIfCondition ->
                 if (!conditionEvaluator.evaluate(state, restriction.condition, context)) "Casting condition not met" else null
-            // Timing is the caller's sorcery-speed check; this entry only documents the requirement.
-            is CastRestriction.TimingRequirement -> null
-            is CastRestriction.All -> restriction.restrictions.firstNotNullOfOrNull {
-                castRestrictionFailure(state, it, context)
-            }
         }
 
     // =========================================================================

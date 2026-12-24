@@ -90,6 +90,25 @@ class ManaProductionTest : RulesTest({
             chooseColor(Color.BLUE)
             you.pays("U") shouldBe true
         }
+        fact("a color of a card exiled with it") {
+            you.hasInGraveyard(creature(1, 1, cost = "{R}"))
+            val pit = you.controls(land {
+                activatedAbility { cost = Costs.Free; effect = Effects.Pipeline { exile(gather(Zone.GRAVEYARD), linkToSource = true) } }
+                activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddManaOfColorAmongLinkedExile() }
+            })
+            you.activates(pit)
+            resolve()
+            you.activates(pit, index = 1)
+            you.pool.red shouldBe 1
+        }
+        fact("a type the land sacrificed or untapped for it could make") {
+            val (forest, island) = listOf("Forest", "Island").map { you.controls(land("Basic Land — $it", name = it), tapped = it == "Island") }
+            fun explorer(cost: AbilityCost, colors: ManaColorSet) = you.controls(artifact { activatedAbility { this.cost = cost; manaAbility = true; effect = Effects.AddManaOfChoice(colors) } })
+            you.activates(explorer(Costs.Sacrifice(Filter.Land), ManaColorSet.SacrificedLand())) { copy(costPayment = costs(sacrificing = listOf(forest))) }
+            you.pool.green shouldBe 1
+            you.activates(explorer(Costs.UntapPermanents(1, Filter.Land), ManaColorSet.UntappedLand())) { copy(costPayment = costs(tapping = listOf(island))) }
+            you.pool.blue shouldBe 1
+        }
     }
 
     section("Mana symbols") {

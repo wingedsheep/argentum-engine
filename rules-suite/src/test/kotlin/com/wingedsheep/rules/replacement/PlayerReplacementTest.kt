@@ -177,6 +177,11 @@ class PlayerReplacementTest : RulesTest({
             you.does(Patterns.Mechanic.learn())
             you.life shouldBe 21
         }
+        rule("701.25a", "surveil more") {
+            you.controls(replacing(ModifyKeywordActionAmount(EventPattern.SurveilEvent(), modifier = 2)))
+            you.does(Effects.Surveil(1))
+            pending<SelectCardsDecision>().options.size shouldBe 3
+        }
     }
 
     section("Countering and destroying") {

@@ -141,6 +141,17 @@ class CostModificationTest : RulesTest({
             if (decision is YesNoDecision) yes()
             you.casts(chief, paying = "{2}")
         }
+        fact("card type it shares with a card exiled with this") {
+            you.hasInGraveyard(creature(1, 1, type = "Artifact Creature — Golem"))
+            val prowler = you.controls(artifact {
+                activatedAbility { cost = Costs.Free; effect = Effects.Pipeline { exile(gather(Zone.GRAVEYARD), linkToSource = true) } }
+                staticAbility { ability = ModifySpellCost(SpellCostTarget.YouCast(Filter.Any), CostModification.ReduceGenericBy(Per.SharedCardTypesWithLinkedExile())) }
+            })
+            you.activates(prowler)
+            resolve()
+            you.resolves(creature(1, 1, cost = "{3}"), paying = "{2}")
+            you.resolves(creature(1, 1, cost = "{3}", type = "Artifact Creature — Golem"), paying = "{1}")
+        }
     }
 
     section("Taxes and discounts on colored mana and life") {

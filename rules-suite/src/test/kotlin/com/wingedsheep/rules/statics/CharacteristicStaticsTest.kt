@@ -175,6 +175,24 @@ class CharacteristicStaticsTest : RulesTest({
             you.hasInGraveyard(having(ZoneScopedStaticAbility(ModifyStats(1, 1, yours), setOf(Zone.GRAVEYARD))))
             you.controls(creature(2, 2)).stats shouldBe (3 to 3)
         }
+        rule("208.2a", "power and toughness equal to a number plus something") {
+            val mob = you.controls(creature(0, 0) {
+                dynamicStats(DynamicAmounts.battlefield(Player.You, Filter.Artifact).count(), powerOffset = 2, toughnessOffset = 1)
+            })
+            mob.stats shouldBe (2 to 1)
+            repeat(2) { you.controls(artifact()) }
+            mob.stats shouldBe (4 to 3)
+        }
+        fact("for the creature chosen as it entered") {
+            val (chosen, other) = List(2) { you.controls(creature(1, 1)) }
+            you.casts(enchantment {
+                replacementEffect(EntersWithChoice(ChoiceType.CREATURE_ON_BATTLEFIELD))
+                staticAbility { ability = GrantKeyword(Keyword.FLYING, Group(Filter.Creature, scope = Scope.ChosenCreature)) }
+            })
+            resolveTop()
+            choose(chosen)
+            ((chosen has Keyword.FLYING) to (other has Keyword.FLYING)) shouldBe (true to false)
+        }
     }
 
     section("Protection and targeting") {

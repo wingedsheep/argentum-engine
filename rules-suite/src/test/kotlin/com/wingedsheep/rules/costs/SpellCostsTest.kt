@@ -248,5 +248,15 @@ class SpellCostsTest : RulesTest({
             asked(Costs.pay.Discard())
             you.life shouldBe 15
         }
+        fact("its own mana cost") {
+            val leak = you.controls(artifact("{2}") {
+                activatedAbility { cost = Costs.Free; effect = Effects.PayOrSuffer(Costs.pay.OwnManaCost, suffer = Effects.SacrificeTarget(EffectTarget.Self)) }
+            })
+            you.activates(leak)
+            you.addMana("{2}")
+            resolve()
+            if (decision is YesNoDecision) yes() else pay()
+            (leak.onBattlefield to you.floatingMana) shouldBe (true to 0)
+        }
     }
 })

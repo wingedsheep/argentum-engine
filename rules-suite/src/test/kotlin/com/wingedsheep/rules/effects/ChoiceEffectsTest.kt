@@ -199,6 +199,18 @@ class ChoiceEffectsTest : RulesTest({
             answer(BudgetModalResponse(pick.id, listOf(0, 1)))
             you.life shouldBe 31
         }
+        rule("607.2d", "colors, and something for each") {
+            you.casts(artifact {
+                replacementEffect(EntersWithChoice(ChoiceType.COLOR, colorCount = 2))
+                activatedAbility { cost = Costs.Free; effect = Effects.ForEachChosenColor(effect = gainLife()) }
+            }).let { tablet ->
+                resolveTop()
+                chooseColors(Color.RED, Color.GREEN)
+                you.activates(tablet)
+                resolve()
+            }
+            you.life shouldBe 22
+        }
     }
 
     section("Paying as it resolves") {
@@ -252,6 +264,22 @@ class ChoiceEffectsTest : RulesTest({
             if (decision != null) choose(*cards.toTypedArray())
             you.life shouldBe 27
             you.exile.size shouldBe 2
+        }
+        fact("any amount of life") {
+            you.does(Effects.MayPayAnyAmountOfLife(Effects.DrawCards(DynamicAmounts.xValue())))
+            if (decision is YesNoDecision) yes()
+            chooseNumber(3)
+            (you.life to you.hand.size) shouldBe (17 to 3)
+        }
+        fact("one of several prices, offering only what can be paid") {
+            you.addMana("{G}")
+            you.does(Effects.ChooseAction(listOf("{G}", "{W}").map {
+                EffectChoice("Pay $it", Effects.PayMana(it) then gainLife(), feasibilityCheck = FeasibilityCheck.CanPayMana(ManaCost.parse(it)))
+            } + EffectChoice("Don't", Effects.Nothing)))
+            pending<ChooseOptionDecision>().options shouldBe listOf("Pay {G}", "Don't")
+            chooseOption(0)
+            resolve()
+            (you.life to you.floatingMana) shouldBe (21 to 0)
         }
     }
 })

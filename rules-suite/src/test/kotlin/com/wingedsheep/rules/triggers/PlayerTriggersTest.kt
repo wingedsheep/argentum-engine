@@ -120,6 +120,10 @@ class PlayerTriggersTest : RulesTest({
         }
         fires("you bend", Triggers.you.bends()) { you.does(you.controls(land())) { Effects.Earthbend(1, it) } }
         fires("you roll a high enough die", Triggers.you.rollsDie(minimumResult = 1)) { you.does(Effects.RollDice()) }
+        fires("damage to you is prevented", Triggers.you.damagePrevented()) {
+            you.does(Effects.PreventNextDamage(1, EffectTarget.Controller))
+            opponent.casts(damageSpell(1), you)
+        }
     }
 
     section("Designations and side quests") {

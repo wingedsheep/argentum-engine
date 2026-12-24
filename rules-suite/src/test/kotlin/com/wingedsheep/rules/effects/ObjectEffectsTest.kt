@@ -51,6 +51,13 @@ class ObjectEffectsTest : RulesTest({
             you.does(card) { Effects.ChangeOwnership(it) }
             card.owner shouldBe you
         }
+        fact("by whoever has the most creatures of a type") {
+            val orb = you.controls(artifact())
+            repeat(2) { opponent.controls(creature(1, 1, type = "Creature — Cleric")) }
+            you.controls(creature(1, 1, type = "Creature — Cleric"))
+            you.does(orb) { Effects.GainControlByMostOfSubtype(Subtype.CLERIC, it) }
+            orb.controller shouldBe opponent
+        }
     }
 
     section("Zones") {

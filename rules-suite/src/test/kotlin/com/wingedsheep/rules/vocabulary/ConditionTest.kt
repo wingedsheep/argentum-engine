@@ -145,6 +145,16 @@ class ConditionTest : RulesTest({
             bear.withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
             holds(SourceIsModified, bear) shouldBe true
         }
+        rule("607.2d", "what was chosen as it entered") {
+            you.casts(creature(1, 1) {
+                replacementEffect(EntersWithChoice(ChoiceType.COLOR))
+                staticAbility { condition = CastChoiceIs(ChoiceSlot.COLOR, "RED"); ability = GrantKeyword(Keyword.HASTE, GroupFilter.source()) }
+            }).let {
+                resolveTop()
+                chooseColor(Color.RED)
+                it has Keyword.HASTE shouldBe true
+            }
+        }
     }
 
     section("Targets") {
@@ -390,6 +400,23 @@ class ConditionTest : RulesTest({
             gains(SacrificedPermanentWasSuspected, suspect) shouldBe 1
             gains(YouSacrificedPermanentThisWay, orc()) shouldBe 1
         }
+        fact("with waterbending") {
+            val lesson = instant("{1}", text = { waterbendCost(amount = 2, optional = true) }) { effect = asking(WaterbendWasPaid) }
+            you.resolves(lesson)
+            you.life shouldBe 20
+            you.resolves(lesson, paying = "{3}", with = { copy(wasWaterbendPaid = true) })
+            you.life shouldBe 21
+        }
+        fact("by exiling a creature of a type") {
+            val exchange = instant(text = { additionalCost(Costs.additional.ExileCards(1, creatureCard, fromZone = CostZone.BATTLEFIELD)) }) {
+                effect = asking(ExiledAsCostHadSubtype("Thrull"))
+            }
+            for ((type, life) in listOf("Orc" to 20, "Thrull" to 21)) {
+                val paid = you.controls(creature(1, 1, type = "Creature — $type"))
+                you.resolves(exchange, with = { copy(additionalCostPayment = costs(exiling = listOf(paid))) })
+                you.life shouldBe life
+            }
+        }
     }
 
     section("The object a trigger is about") {
@@ -448,6 +475,60 @@ class ConditionTest : RulesTest({
             you.life shouldBe 20
             you.resolves(spell(idle))
             you.life shouldBe 21
+        }
+        fact("entering together: none paid for, or any from a zone") {
+            fun batch(condition: Condition) = watcher(Triggers.oneOrMore(creatureCard).enter(), condition)
+            you.controls(batch(NoManaSpentToCastEntered))
+            you.resolves(creature(1, 1, cost = "{1}"))
+            you.life shouldBe 20
+            you.resolves(creature(1, 1))
+            you.life shouldBe 21
+            you.controls(batch(AnyEnteredOrWasCastFrom(Zone.GRAVEYARD)))
+            you.resolves(creature(1, 1, cost = "{1}"))
+            you.life shouldBe 21
+            repeat(2) { you.hasInGraveyard(creature(1, 1)) }
+            you.does(Effects.Pipeline { move(gather(Zone.GRAVEYARD, filter = creatureCard), CardDestination.ToZone(Zone.BATTLEFIELD)) })
+            resolve()
+            you.life shouldBe 23
+        }
+        fact("not put there by this ability itself") {
+            repeat(2) { you.holds(land()) }
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.a(Filter.Land).enters()
+                    interveningIf = TriggeringEntityWasNotPutByThisSource
+                    effect = gainLife() then Effects.Pipeline {
+                        val land = chooseUpTo(1, gather(Zone.HAND, filter = Filter.Land))
+                        move(land, CardDestination.ToZone(Zone.BATTLEFIELD), markEnteredViaSourceAbility = true)
+                    }
+                }
+            })
+            you.takes { PlayLand(it, you.hand.first { card -> card.printed.isLand }.id) }
+            resolveTop()
+            choose(you.hand.first { it.printed.isLand })
+            resolve()
+            you.life shouldBe 21
+        }
+        fact("a clash you won") {
+            you.controls(watcher(Triggers.you.clashes(), YouWonTheClash))
+            for ((mine, theirs, life) in listOf(Triple("{1}", "{3}", 20), Triple("{3}", "{1}", 21))) {
+                you.hasOnTopOfLibrary(spell(idle, mine))
+                opponent.hasOnTopOfLibrary(spell(idle, theirs))
+                you.does(Patterns.Mechanic.clash())
+                while (decision != null || stackSize > 0) if (decision != null) driver.autoResolveDecision() else resolveTop()
+                you.life shouldBe life
+            }
+        }
+        fact("the Ring-bearer you chose, when it is another creature") {
+            val (gandalf, frodo) = you.controls(creature(1, 1) {
+                triggeredAbility { trigger = Triggers.you.isTemptedByTheRing(); effect = asking(YouChoseOtherCreatureAsRingBearer) }
+            }) to you.controls(creature(1, 1))
+            for ((bearer, life) in listOf(gandalf to 20, frodo to 21)) {
+                you.does(Effects.TheRingTemptsYou())
+                choose(bearer)
+                resolve()
+                you.life shouldBe life
+            }
         }
     }
 })

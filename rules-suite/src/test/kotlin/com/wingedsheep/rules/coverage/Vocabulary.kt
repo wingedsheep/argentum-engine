@@ -102,6 +102,12 @@ object Vocabulary {
         "Effect: StormCopyEffect" to "storm",
         "Effect: WardCounterEffect" to "ward",
         "Effect: WarpExileEffect" to "warp",
+        "Condition: SourceForetoldOnPriorTurn" to "foretell",
+        "Condition: SourcePlottedOnPriorTurn" to "plot",
+        "EffectTarget: EffectTarget.SpecificEntity" to "delayed triggers that remember an object",
+        "Gate: Gate.OnceEachTurn" to "'do this only once each turn'",
+        "ManaRestriction: ManaRestriction.SpecificCard" to "spending noted mana",
+        "Scope: Scope.Specific" to "effects on 'that creature' or what this is attached to",
         "EventPattern: EventPattern.CardPlayedFromPermissionEvent" to "playing a card from exile",
         "EventPattern: EventPattern.StateConditionMetEvent" to "state triggers",
     )

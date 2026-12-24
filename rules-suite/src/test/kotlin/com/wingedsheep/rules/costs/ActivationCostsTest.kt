@@ -95,6 +95,12 @@ class ActivationCostsTest : RulesTest({
             tome.counters(CounterType.CHARGE) shouldBe 1
             gained(3)
         }
+        fact("its own mana value") {
+            val rock = you.controls(artifact("{3}") { gainsLifeFor(AbilityCost.OwnManaValue) })
+            illegal { you.activates(rock, paying = "{2}") }
+            you.activates(rock, paying = "{3}")
+            gained()
+        }
     }
 
     section("Life, mana and the library") {
@@ -191,6 +197,19 @@ class ActivationCostsTest : RulesTest({
             gained()
             (bottom.zone to top.zone) shouldBe (Zone.GRAVEYARD to Zone.EXILE)
         }
+        fact("exiling cards that together have enough card types, or colored mana symbols") {
+            val (bear, relic, hedron) = listOf(creature(1, 1, cost = "{B}{B}"), artifact(), creature(1, 1, type = "Artifact Creature — Golem")).map { you.hasInGraveyard(it) }
+            fun total(measure: CardMeasure, atLeast: Int) =
+                you.controls(engine(AbilityCost.Atom(CostAtom.ExileFromGraveyardForTotal(minTotal = atLeast, measure = measure))))
+            val symbols = total(CardMeasure.ColoredManaSymbols(listOf(Color.BLACK)), 2)
+            illegal { you.activates(symbols) { copy(costPayment = costs(exiling = listOf(relic, hedron))) } }
+            val types = total(CardMeasure.DistinctCardTypes, 2)
+            illegal { you.activates(types) { copy(costPayment = costs(exiling = listOf(relic))) } }
+            you.activates(types) { copy(costPayment = costs(exiling = listOf(hedron))) }
+            gained()
+            you.activates(symbols) { copy(costPayment = costs(exiling = listOf(bear))) }
+            gained(2)
+        }
     }
 
     section("Other permanents") {
@@ -246,6 +265,30 @@ class ActivationCostsTest : RulesTest({
             granting(Costs.ExileGrantingPermanent).let { (bear, sword) -> you.activates(bear); resolve(); sword.zone shouldBe Zone.EXILE }
             granting(Costs.TapGrantingPermanent).let { (bear, sword) -> you.activates(bear); sword.isTapped shouldBe true }
             gained(3)
+        }
+        rule("607.2d", "sacrificing a creature of the chosen type") {
+            val (elf, orc) = listOf("Elf", "Orc").map { you.controls(creature(1, 1, type = "Creature — $it")) }
+            val cannon = you.casts(artifact {
+                replacementEffect(EntersWithChoice(ChoiceType.CREATURE_TYPE))
+                gainsLifeFor(Costs.SacrificeChosenCreatureType)
+            })
+            resolveTop()
+            chooseOption("Elf")
+            illegal { you.activates(cannon) { copy(costPayment = costs(sacrificing = listOf(orc))) } }
+            you.activates(cannon) { copy(costPayment = costs(sacrificing = listOf(elf))) }
+            gained()
+        }
+        fact("revealing the creature type you noted") {
+            val killer = you.controls(artifact {
+                activatedAbility { cost = Costs.Free; effect = Effects.SecretlyChooseCreatureType(listOf("Elf", "Orc")) }
+                gainsLifeFor(Costs.RevealNotedCreatureType)
+            })
+            illegal { you.activates(killer, index = 1) }
+            you.activates(killer)
+            resolve()
+            chooseOption("Elf")
+            you.activates(killer, index = 1)
+            gained()
         }
     }
 

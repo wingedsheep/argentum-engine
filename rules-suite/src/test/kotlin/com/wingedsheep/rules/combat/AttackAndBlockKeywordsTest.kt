@@ -4,7 +4,9 @@ import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
 import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.Player
 import io.kotest.matchers.shouldBe
 
 /** Keywords that do something when a creature attacks, blocks, becomes blocked or connects. */
@@ -100,7 +102,7 @@ class AttackAndBlockKeywordsTest : RulesTest({
                 triggeredAbility {
                     trigger = Triggers.self.attacks()
                     effect = Effects.Sacrifice(
-                        GameObjectFilter.Permanent, 2,
+                        Filter.Permanent, 2,
                         com.wingedsheep.sdk.scripting.targets.EffectTarget.PlayerRef(
                             com.wingedsheep.sdk.scripting.references.Player.DefendingPlayer
                         ),
@@ -126,6 +128,11 @@ class AttackAndBlockKeywordsTest : RulesTest({
             opponent.life shouldBe 18
             thirdPlayer.life shouldBe 18
             you.tokens shouldBe emptyList()
+        }
+        rule("702.116b", "each instance triggers separately", players = 3) {
+            val warrior = you.controls(creature(2, 2) { repeat(2) { keywordAbility(KeywordAbility.Simple(Keyword.MYRIAD)) } })
+            attack(warrior, defender = opponent)
+            stackSize shouldBe 2
         }
     }
 
@@ -160,6 +167,13 @@ class AttackAndBlockKeywordsTest : RulesTest({
             advanceTo(Step.END)
             resolve()
             you.tokens shouldBe emptyList()
+        }
+        rule("702.181a", "for a number counted as it attacks") {
+            val leader = you.controls(creature(1, 1) { mobilize(DynamicAmounts.battlefield(Player.You, Filter.Artifact).count(), "a number of") })
+            repeat(3) { you.controls(artifact()) }
+            attack(leader)
+            resolve()
+            you.tokens.size shouldBe 3
         }
     }
 
@@ -243,6 +257,13 @@ class AttackAndBlockKeywordsTest : RulesTest({
                     bands = listOf(setOf(bander, two[0], two[1])),
                 )
             }
+        }
+        rule("702.22b", "\"bands with other legendary creatures\" needs another of them") {
+            fun legend() = you.controls(creature(1, 1, type = "Legendary Creature — Bear") { keywordAbility(KeywordAbility.bandsWithOther(Supertype.LEGENDARY)) })
+            val (one, two) = legend() to legend()
+            val bear = you.controls(creature(2, 2))
+            illegal { attackEach(one to opponent, bear to opponent, bands = listOf(setOf(one, bear))) }
+            attackEach(one to opponent, two to opponent, bands = listOf(setOf(one, two)))
         }
         rule("702.22k", "the band's controller assigns the damage of creatures blocking it") {
             val bander = you.controls(creature(1, 1, Keyword.BANDING))

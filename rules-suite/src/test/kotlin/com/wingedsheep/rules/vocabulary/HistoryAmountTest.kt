@@ -136,6 +136,19 @@ class HistoryAmountTest : RulesTest({
             you.does(bear) { Effects.DealDamage(5, it) then Effects.GainLife(Amount.EntityProperty(EffectTarget.ContextTarget(0), Its.ExcessMarkedDamage)) }
             you.life shouldBe 23
         }
+        rule("702.154a", "the creatures it enlisted this combat") {
+            val knight = you.controls(creature(2, 2) {
+                staticAbility { ability = Enlist }
+                activatedAbility { cost = Costs.Free; effect = Effects.GainLife(DynamicAmounts.enlistmentsThisCombat(EffectTarget.Self)) }
+            })
+            val helper = you.controls(creature(3, 3))
+            attack(knight)
+            choose(helper)
+            resolve()
+            you.activates(knight)
+            resolve()
+            you.life shouldBe 21
+        }
     }
 
     section("What it was before it left") {

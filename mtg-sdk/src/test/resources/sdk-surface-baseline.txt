@@ -208,11 +208,9 @@ CardSource.LastKnownEquipmentAttachedToSource — CardSource
 CardSource.SourceLinkedBattlefield — CardSource
 CardSource.TappedAsCost — CardSource
 CardSource.TopOfLibrary — CardSource
-CastRestriction.All — CastRestriction
 CastRestriction.OnlyDuringPhase — CastRestriction
 CastRestriction.OnlyDuringStep — CastRestriction
 CastRestriction.OnlyIfCondition — CastRestriction
-CastRestriction.TimingRequirement — CastRestriction
 CharacteristicValue.Dynamic — CharacteristicValue
 CharacteristicValue.DynamicWithOffset — CharacteristicValue
 CharacteristicValue.Fixed — CharacteristicValue
