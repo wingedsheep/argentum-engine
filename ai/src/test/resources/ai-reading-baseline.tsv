@@ -1041,6 +1041,7 @@ Ardenvale Paladin
 Ardenvale Tactician
 Ardoz, Cobbler of War
 Ardyn, the Usurper
+Arena
 Arena Athlete
 Arena Trickster
 Arena of Glory
@@ -1403,6 +1404,7 @@ Avacynian Missionaries
 Avacynian Priest
 Avalanche
 Avalanche Caller
+Avalanche Riders
 Avalanche Tusker
 Avarax
 Avarice Amulet
@@ -2940,6 +2942,7 @@ Brotherhood's End
 Brothers Yamazaki
 Brothers of Fire
 Brought Back
+Browbeat
 Brown Ouphe
 Browse
 Bruce Banner
@@ -3563,6 +3566,7 @@ Chalk Outline
 Challenger Troll
 Chamber Sentry
 Chambered Nautilus
+Chameleon Blur
 Chameleon Colossus
 Chameleon, Master of Disguise
 Champion Lancer
@@ -4292,6 +4296,7 @@ Consign to Dust
 Consign to Memory
 Consign to the Pit
 Conspicuous Snoop
+Conspiracy
 Conspiracy Theorist	intent: GrantMayPlayFromExileEffect; intent: Pipeline(?→exile)
 Conspiracy Unraveler
 Constable Odo
@@ -5402,6 +5407,7 @@ Defiant Salvager
 Defiant Stand
 Defiant Strike
 Defiant Survivor
+Defiant Vanguard
 Defibrillating Current
 Defile
 Defiled Crypt // Cadaver Lab
@@ -5907,6 +5913,7 @@ Dockside Extortionist
 Dockworker Drone
 Doctor Doom
 Doctor Octopus, Master Planner
+Dodecapod
 Does Machines
 Dog Umbra
 Dog Walker
@@ -7440,6 +7447,7 @@ Fabrication Foundry
 Fabrication Module
 Face Yourself
 Face of Fear
+Faceless Butcher
 Faceless Devourer
 Faceless Haven
 Faces of the Past
@@ -8786,6 +8794,7 @@ Gathering of Darkness
 Gatstaf Arsonists
 Gatstaf Shepherd
 Gauntlet of Might
+Gauntlet of Power
 Gauntlets of Chaos	polarity: Pipeline(AttachedTo→graveyard)
 Gauntlets of Light
 Gavi, Nest Warden
@@ -10974,6 +10983,7 @@ Hunters' Feast
 Hunting Cheetah
 Hunting Drake
 Hunting Kavu
+Hunting Moa
 Hunting Pack
 Hunting Triad
 Hunting Wilds
@@ -11930,6 +11940,7 @@ Jokulhaups
 Jolene, Plundering Pugilist
 Jolly Gerbils
 Jolrael's Centaur
+Jolrael, Empress of Beasts
 Jolrael, Mwonvuli Recluse	timing: ForEach>SetBaseStatsEffect
 Jolrael, Voice of Zhalfir
 Jolt
@@ -14422,6 +14433,7 @@ Mindlash Sliver
 Mindleech Ghoul
 Mindleech Mass
 Mindleecher
+Mindless Automaton
 Mindless Conscription
 Mindless Null
 Mindlink Mech
@@ -14570,6 +14582,7 @@ Mishra's Research Desk
 Mishra's Self-Replicator
 Mishra's War Machine
 Mishra's Workshop
+Mishra, Artificer Prodigy
 Mishra, Claimed by Gix
 Mishra, Excavation Prodigy
 Mishra, Lost to Phyrexia
@@ -15075,6 +15088,7 @@ Mystic Compass
 Mystic Confluence
 Mystic Decree
 Mystic Denial
+Mystic Enforcer
 Mystic Forge	intent: Pipeline(TopOfLibrary→exile)
 Mystic Gate
 Mystic Genesis
@@ -16300,6 +16314,7 @@ Palladia-Mors, the Ruiner
 Palladium Myr
 Pallid Mycoderm
 Panacea
+Pandemonium
 Pang Tong, "Young Phoenix"
 Panharmonicon
 Panic
@@ -16672,6 +16687,7 @@ Phyrexian Revoker
 Phyrexian Scriptures	intent: ExileOpponentsGraveyardsEffect
 Phyrexian Slayer
 Phyrexian Swarmlord
+Phyrexian Totem
 Phyrexian Tower
 Phyrexian Tribute
 Phyrexian Tyranny
@@ -21409,6 +21425,7 @@ Spined Basher
 Spined Fluke
 Spined Karok
 Spined Megalodon
+Spined Sliver
 Spined Thopter
 Spined Tyrranax
 Spined Wurm
@@ -21991,6 +22008,7 @@ Stormrider Spirit
 Stormscale Scion
 Stormscape Apprentice
 Stormscape Battlemage
+Stormscape Familiar
 Stormscape Master
 Stormshriek Feral
 Stormsplitter
@@ -22847,6 +22865,7 @@ Teferi's Tutelage
 Teferi's Veil
 Teferi's Wavecaster
 Teferi, Hero of Dominaria
+Teferi, Mage of Zhalfir
 Teferi, Master of Time
 Teferi, Temporal Archmage
 Teferi, Temporal Pilgrim
@@ -23437,6 +23456,7 @@ Thornling
 Thornmantle Striker
 Thornplate Intimidator
 Thornscape Apprentice
+Thornscape Battlemage
 Thornscape Master
 Thornspire Verge
 Thorntooth Witch
@@ -24801,6 +24821,7 @@ Valley Rally
 Valley Rannet
 Valley Rotcaller
 Valleymaker
+Valor
 Valor Singer
 Valor in Akros
 Valor of the Worthy
@@ -25079,6 +25100,7 @@ Vexing Radgull
 Vexing Scuttler
 Vexing Shusher
 Veyran, Voice of Duality
+Vhati il-Dal
 Vial Smasher the Fierce
 Vial Smasher, Gleeful Grenadier
 Vial of Dragonfire
@@ -25963,6 +25985,7 @@ Whispering Snitch
 Whispering Specter
 Whispering Wizard
 Whispers of Emrakul
+Whispers of the Muse
 Whispersilk Cloak
 Whisperwood Elemental
 White Auracite
