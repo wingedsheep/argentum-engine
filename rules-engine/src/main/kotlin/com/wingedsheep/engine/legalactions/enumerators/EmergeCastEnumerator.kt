@@ -91,7 +91,7 @@ class EmergeCastEnumerator : ActionEnumerator {
             val costByCandidate = LinkedHashMap<EntityId, ManaCost>()
             for (creatureId in candidates.sortedBy { EmergeCasts.manaValueOf(state, it) }) {
                 val reduced = EmergeCasts.reduceForSacrifice(baseCost, state, creatureId, offering = emerge.offeringType != null)
-                if (context.canPayForSpell(reduced, context.paymentFor(cardId))) {
+                if (context.canPayForSpell(state, reduced, context.paymentFor(cardId))) {
                     costByCandidate[creatureId] = reduced
                 }
             }

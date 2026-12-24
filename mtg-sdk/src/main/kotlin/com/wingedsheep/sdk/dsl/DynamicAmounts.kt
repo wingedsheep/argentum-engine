@@ -1128,6 +1128,10 @@ object DynamicAmounts {
     fun playersDealtCombatDamageThisTurn(players: Player = Player.Each): DynamicAmount =
         DynamicAmount.TurnTracking(players, TurnTracker.DEALT_COMBAT_DAMAGE)
 
+    /** Creatures [player] controlled that dealt combat damage to a player this turn, including ones that have left (Excess). */
+    fun creaturesThatDealtCombatDamageToPlayerThisTurn(player: Player = Player.You): DynamicAmount =
+        DynamicAmount.TurnTracking(player, TurnTracker.CREATURES_DEALT_COMBAT_DAMAGE_TO_PLAYER)
+
     fun opponentCreaturesExiledThisTurn(): DynamicAmount =
         DynamicAmount.TurnTracking(Player.You, TurnTracker.OPPONENT_CREATURES_EXILED)
 

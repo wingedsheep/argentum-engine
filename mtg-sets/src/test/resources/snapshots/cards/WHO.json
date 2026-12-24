@@ -4175,7 +4175,7 @@
                         {
                             "type": "ChooseOption",
                             "optionType": "CARD_NAME",
-                            "storeAs": "named",
+                            "storeAs": "cardName0",
                             "cardNamePool": "CREATURE",
                             "sourceSlot": "CARD_NAME"
                         },
@@ -4195,7 +4195,7 @@
                                                             "IsCreature",
                                                             {
                                                                 "type": "NameEqualsChosen",
-                                                                "variableName": "named"
+                                                                "variableName": "cardName0"
                                                             }
                                                         ]
                                                     },
@@ -4228,7 +4228,7 @@
                         {
                             "type": "ChooseOption",
                             "optionType": "CARD_NAME",
-                            "storeAs": "named",
+                            "storeAs": "cardName0",
                             "cardNamePool": "CREATURE",
                             "sourceSlot": "SECOND_CARD_NAME"
                         },
@@ -4251,7 +4251,7 @@
                                                                     "IsCreature",
                                                                     {
                                                                         "type": "NameEqualsChosen",
-                                                                        "variableName": "named"
+                                                                        "variableName": "cardName0"
                                                                     }
                                                                 ]
                                                             },
@@ -4296,7 +4296,7 @@
                         {
                             "type": "ChooseOption",
                             "optionType": "CARD_NAME",
-                            "storeAs": "named",
+                            "storeAs": "cardName0",
                             "cardNamePool": "CREATURE",
                             "sourceSlot": "THIRD_CARD_NAME"
                         },
@@ -4322,7 +4322,7 @@
                                                                             "IsCreature",
                                                                             {
                                                                                 "type": "NameEqualsChosen",
-                                                                                "variableName": "named"
+                                                                                "variableName": "cardName0"
                                                                             }
                                                                         ]
                                                                     },

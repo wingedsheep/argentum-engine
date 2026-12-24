@@ -62,7 +62,7 @@ class SneakCastEnumerator : ActionEnumerator {
             )
             val sneakMana = sneakPricing.min
             val sneakManaByTargetCount = sneakPricing.byCountStrings()
-            if (!context.canPayForSpell(sneakMana, context.paymentFor(cardId))) {
+            if (!context.canPayForSpell(state, sneakMana, context.paymentFor(cardId))) {
                 continue
             }
 
@@ -145,7 +145,7 @@ class SneakCastEnumerator : ActionEnumerator {
                 )
                 val sneakMana = sneakPricing.min
                 val sneakManaByTargetCount = sneakPricing.byCountStrings()
-                if (!context.canPayForSpell(sneakMana, context.paymentFor(cardId))) continue
+                if (!context.canPayForSpell(state, sneakMana, context.paymentFor(cardId))) continue
 
                 val targetReqs = buildList {
                     addAll(cardDef.script.targetRequirements)

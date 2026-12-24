@@ -104,7 +104,7 @@ class MorphCastEnumerator : ActionEnumerator {
                 state, cardDef, playerId, cardId, withTable = !context.skipAutoTapPreview,
             )
             val normalEffectiveCost = normalPricing.min
-            val canAffordNormal = context.canPayForSpell(normalEffectiveCost, context.paymentFor(cardId))
+            val canAffordNormal = context.canPayForSpell(state, normalEffectiveCost, context.paymentFor(cardId))
             if (!canAffordNormal) {
                 result.add(
                     LegalAction(

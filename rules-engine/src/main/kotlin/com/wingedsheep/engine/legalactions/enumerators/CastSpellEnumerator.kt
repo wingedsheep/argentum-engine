@@ -238,7 +238,7 @@ class CastSpellEnumerator(
                 // grayed-out secondary face in those rare cases). Used by enumerateSecondaryFace
                 // to decide whether an unaffordable secondary face is still worth showing.
                 val primaryFaceCost = context.costCalculator.calculateMinPossibleCost(state, cardDef, playerId, cardId)
-                val primaryFaceAffordable = context.canPayForSpell(primaryFaceCost, context.paymentFor(cardId))
+                val primaryFaceAffordable = context.canPayForSpell(state, primaryFaceCost, context.paymentFor(cardId))
                 secondaryFaceAffordable = enumerateSecondaryFace(
                     context, cardId, cardDef, cardComponent, result,
                     primaryFaceAffordable = primaryFaceAffordable
@@ -437,7 +437,7 @@ class CastSpellEnumerator(
             val grantedAltCosts = coveringAltGrants.filter { grant ->
                 if (cardDef.manaCost.hasX && cardDef.script.xMinimum > 0 && !grant.manaCost.hasX) return@filter false
                 val altEffective = context.costCalculator.calculateMinPossibleCost(state, cardDef, playerId, cardId, baseCost = grant.manaCost)
-                context.canPayForSpell(altEffective, context.paymentFor(cardId)) &&
+                context.canPayForSpell(state, altEffective, context.paymentFor(cardId)) &&
                     grant.additionalCosts.all { cost ->
                         if (cost is AdditionalCost.PayLifeEqualToManaValueOfSpell) context.canPayLife(cardDef.manaCost.cmc)
                         else canPayAdditionalCostForAlternative(context, state, playerId, cardId, cost)
@@ -484,7 +484,7 @@ class CastSpellEnumerator(
             val evokeAbility = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Evoke>().firstOrNull()
             val canAffordEvoke = if (evokeAbility != null) {
                 val evokeMana = context.costCalculator.calculateMinPossibleCost(state, cardDef, playerId, cardId, baseCost = evokeAbility.cost)
-                context.canPayForSpell(evokeMana, context.paymentFor(cardId)) &&
+                context.canPayForSpell(state, evokeMana, context.paymentFor(cardId)) &&
                     evokeAbility.additionalCost.let { cost ->
                         cost == null || canPayAdditionalCostForAlternative(context, state, playerId, cardId, cost)
                     }
@@ -494,14 +494,14 @@ class CastSpellEnumerator(
             val impendingAbility = cardDef.keywordAbilities.filterIsInstance<KeywordAbility.Impending>().firstOrNull()
             val canAffordImpending = if (impendingAbility != null) {
                 val impendingMana = context.costCalculator.calculateMinPossibleCost(state, cardDef, playerId, cardId, baseCost = impendingAbility.cost)
-                context.canPayForSpell(impendingMana, context.paymentFor(cardId))
+                context.canPayForSpell(state, impendingMana, context.paymentFor(cardId))
             } else false
 
             val canAffordRetargeted = canAffordRetargetedAlternative(context, state, cardDef, cardId)
 
             // Check blight path affordability (base cost without the extra mana, but needs a creature)
             val canAffordBlightPath = if (blightOrPayCost != null && offer.blightCreatures.isNotEmpty()) {
-                context.canPayForSpell(blightBaseCost, spellContext)
+                context.canPayForSpell(state, blightBaseCost, spellContext)
             } else false
 
             // Check the or-pay leg path's affordability (base cost without the extra mana, but needs
@@ -510,7 +510,7 @@ class CastSpellEnumerator(
             val canAffordOrPayPath = if (orPayCost != null &&
                 SpellCosts.canPayFrom(costEnv, orPayCost.cost, offer.orPayTargets)
             ) {
-                context.canPayForSpell(orPayBaseCost, spellContext)
+                context.canPayForSpell(state, orPayBaseCost, spellContext)
             } else false
 
             // A `MayCastWithoutPayingManaCost` battlefield permission (e.g. Weftwalking) makes the
@@ -1717,7 +1717,7 @@ class CastSpellEnumerator(
                 requirements = cardDef.script.cleaveTargetRequirements.ifEmpty { cardDef.script.targetRequirements } +
                     listOfNotNull(cardDef.script.castAuraTarget),
             ).min
-            context.canPayForSpell(cleaveMana, context.paymentFor(cardId))
+            context.canPayForSpell(state, cleaveMana, context.paymentFor(cardId))
         } else false
 
         // Overload (CR 702.96) — likewise its own legal action below (untargeted).
@@ -1727,7 +1727,7 @@ class CastSpellEnumerator(
                 state, cardDef, playerId, cardId, baseCost = overloadAbility.cost, withTable = false,
                 requirements = listOfNotNull(cardDef.script.castAuraTarget),
             ).min
-            context.canPayForSpell(overloadMana, context.paymentFor(cardId))
+            context.canPayForSpell(state, overloadMana, context.paymentFor(cardId))
         } else false
 
         // Awaken (CR 702.113) — likewise its own legal action below (adds the land target).
@@ -1737,7 +1737,7 @@ class CastSpellEnumerator(
                 state, cardDef, playerId, cardId, baseCost = awakenAbility.cost, withTable = false,
                 requirements = cardDef.script.targetRequirements + awakenAbility.landTarget,
             ).min
-            context.canPayForSpell(awakenMana, context.paymentFor(cardId))
+            context.canPayForSpell(state, awakenMana, context.paymentFor(cardId))
         } else false
 
         return canAffordCleave || canAffordOverload || canAffordAwaken
@@ -1756,8 +1756,10 @@ class CastSpellEnumerator(
     ): Boolean {
         val playerId = context.playerId
         val cachedSources = context.availableManaSources
+        // Any assist is already taken off [payableCost].
+        val manaCovers = context.manaSolver.canPay(state, playerId, payableCost, spellContext = spellContext, precomputedSources = cachedSources)
         return if (convokeCreatures.isNotEmpty()) {
-            context.canPayForSpell(payableCost, spellContext) ||
+            manaCovers ||
                 context.costUtils.canAffordWithConvoke(
                     state, playerId, payableCost, convokeCreatures,
                     precomputedSources = cachedSources, spellContext = spellContext
@@ -1768,7 +1770,7 @@ class CastSpellEnumerator(
                     tapForGenericPermanents = improviseHelp
                 ))
         } else if (delveCards.isNotEmpty()) {
-            context.canPayForSpell(payableCost, spellContext) ||
+            manaCovers ||
                 context.costUtils.canAffordWithDelve(
                     state, playerId, payableCost, delveCards,
                     precomputedSources = cachedSources, spellContext = spellContext
@@ -1780,7 +1782,7 @@ class CastSpellEnumerator(
                 ))
         } else if (waterbendTaps != null) {
             // payableCost already includes the mandatory waterbend {N}; taps can cover up to {N}.
-            context.canPayForSpell(payableCost, spellContext) ||
+            manaCovers ||
                 context.costUtils.canAffordWithTapForGeneric(
                     state, playerId, payableCost,
                     waterbendTaps,
@@ -1789,13 +1791,13 @@ class CastSpellEnumerator(
         } else if (improviseHelp.isNotEmpty()) {
             // CR 702.126a: each tapped artifact pays {1} of the *generic* in the total cost,
             // so the colored pips still have to come from mana.
-            context.canPayForSpell(payableCost, spellContext) ||
+            manaCovers ||
                 context.costUtils.canAffordWithTapForGeneric(
                     state, playerId, payableCost, improviseHelp,
                     precomputedSources = cachedSources, spellContext = spellContext
                 )
         } else {
-            context.canPayForSpell(payableCost, spellContext)
+            manaCovers
         }
     }
 
@@ -2406,7 +2408,7 @@ class CastSpellEnumerator(
             val baseCost = pricing.min
             val costByTargetCount = pricing.byCountStrings()
             val spellContext = context.paymentFor(cardId, cardComponent)
-            val canAfford = context.canPayForSpell(baseCost, spellContext)
+            val canAfford = context.canPayForSpell(state, baseCost, spellContext)
             val autoTapPreview = if (context.skipAutoTapPreview) null else {
                 context.manaSolver.solve(state, playerId, baseCost, spellContext = spellContext, precomputedSources = context.availableManaSources)
                     ?.sources?.map { it.entityId }
@@ -2514,7 +2516,7 @@ class CastSpellEnumerator(
             val baseCost = pricing.min
             val costByTargetCount = pricing.byCountStrings()
             val spellContext = context.paymentFor(cardId, cardComponent)
-            val canAfford = context.canPayForSpell(baseCost, spellContext)
+            val canAfford = context.canPayForSpell(state, baseCost, spellContext)
             val autoTapPreview = if (context.skipAutoTapPreview) null else {
                 context.manaSolver.solve(state, playerId, baseCost, spellContext = spellContext, precomputedSources = context.availableManaSources)
                     ?.sources?.map { it.entityId }
@@ -2808,7 +2810,7 @@ class CastSpellEnumerator(
                     val kickedCost = kickedPricing.cost
                     val kickedCostByTargetCount = kickedPricing.costByTargetCount
                     val kickedSpellContext = context.paymentFor(cardId, cardComponent, isKicked = declaredSlot == ChoiceSlot.KICKED)
-                    val canAffordKickedMana = context.canPayForSpell(kickedCost, kickedSpellContext)
+                    val canAffordKickedMana = context.canPayForSpell(state, kickedCost, kickedSpellContext)
                     val kickedCostString = kickedCost.toString()
                     val kickedAutoTapPreview = if (context.skipAutoTapPreview) null else {
                         context.manaSolver.solve(state, playerId, kickedCost, spellContext = kickedSpellContext, precomputedSources = context.availableManaSources)
@@ -3115,7 +3117,7 @@ class CastSpellEnumerator(
                 state, cardDef, playerId, cardId, withTable = !context.skipAutoTapPreview,
             )
             val undeclaredCost = undeclaredPricing.min
-            if (!context.canPayForSpell(undeclaredCost, context.paymentFor(cardId))) {
+            if (!context.canPayForSpell(state, undeclaredCost, context.paymentFor(cardId))) {
                 result.add(LegalAction(
                     actionType = "CastSpell",
                     description = "Cast ${cardComponent.name}",
@@ -3232,7 +3234,7 @@ class CastSpellEnumerator(
             )
             val altCost = variantPricing.min
             val variantCostByTargetCount = variantPricing.byCountStrings()
-            val canAffordVariant = context.canPayForSpell(altCost, context.paymentFor(cardId))
+            val canAffordVariant = context.canPayForSpell(state, altCost, context.paymentFor(cardId))
             val variantCostString = altCost.toString()
             val variantAutoTapPreview = if (context.skipAutoTapPreview) null else {
                 context.manaSolver.solve(state, playerId, altCost, spellContext = context.paymentFor(cardId), precomputedSources = context.availableManaSources)
@@ -3813,7 +3815,7 @@ class CastSpellEnumerator(
         val costString = effectiveCost.toString()
         val costByTargetCount = pricing.byCountStrings()
 
-        val canAfford = context.canPayForSpell(effectiveCost, context.paymentForFace(cardId, back))
+        val canAfford = context.canPayForSpell(state, effectiveCost, context.paymentForFace(cardId, back))
         if (!canAfford) {
             // Surface it grayed out rather than dropping it: both faces belong in the
             // drag-to-play menu so the choice is deliberate (same reasoning as a spell back).
@@ -3918,7 +3920,7 @@ class CastSpellEnumerator(
         // conditional mana ("spend only to cast …") is judged identically on both sides and the
         // X ceiling below can never offer more than validation will accept.
         val spellContext = context.paymentFor(cardId, cardComponent)
-        val canAfford = costsPayable && context.canPayForSpell(effectiveCost, spellContext)
+        val canAfford = costsPayable && context.canPayForSpell(state, effectiveCost, spellContext)
         if (!canAfford) {
             // Secondary face is unaffordable. If the primary face is affordable, still surface
             // this face as a grayed-out option so the drag-to-play menu presents both and the

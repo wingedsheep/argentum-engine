@@ -1416,6 +1416,8 @@ object CardLinter {
                 requirementSlotCount(baseReqs),
                 requirementSlotCount(kickerReqs),
                 requirementSlotCount(cleaveReqs),
+                // An Aura spell's one target is its enchant ability's (CR 303.4a): "flash if it targets a commander".
+                if (script["auraTarget"] is JsonObject) 1 else 0,
             ),
             targetIds = requirementIds(baseReqs) + requirementIds(kickerReqs) + requirementIds(cleaveReqs),
             multiSlotTargetIds = multiSlotRequirementIds(baseReqs) +

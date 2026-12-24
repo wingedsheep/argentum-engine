@@ -338,11 +338,15 @@ class EnumerationContext(
         com.wingedsheep.engine.handlers.actions.spell.Assist.reach(state, playerId, cardRegistry, manaSolver)
     }
 
-    /** Whether the player, helped by one other player if the spell has assist, can pay [cost] for a spell. */
-    fun canPayForSpell(cost: com.wingedsheep.sdk.core.ManaCost, payment: SpellPaymentContext?): Boolean =
-        manaSolver.canPay(state, playerId, cost, spellContext = payment, precomputedSources = availableManaSources) ||
+    /**
+     * Whether the player, helped by one other player if the spell has assist, can pay [cost] for a spell.
+     * [payingIn] is the state the caster pays in, which can allow fewer mana sources than [state]
+     * ("Spend only mana produced by creatures to cast this spell").
+     */
+    fun canPayForSpell(payingIn: GameState, cost: com.wingedsheep.sdk.core.ManaCost, payment: SpellPaymentContext?): Boolean =
+        manaSolver.canPay(payingIn, playerId, cost, spellContext = payment, precomputedSources = availableManaSources) ||
             (cost.genericAmount > 0 && assistReach > 0 && manaSolver.canPay(
-                state, playerId, cost.reduceGeneric(assistReach), spellContext = payment, precomputedSources = availableManaSources
+                payingIn, playerId, cost.reduceGeneric(assistReach), spellContext = payment, precomputedSources = availableManaSources
             ))
 
     /** Whether the player can pay [cost] from their available sources — trivially true for {0}. */

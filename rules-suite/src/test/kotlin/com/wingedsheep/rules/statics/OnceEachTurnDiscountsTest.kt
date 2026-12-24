@@ -85,6 +85,14 @@ class OnceEachTurnDiscountsTest : RulesTest({
             bear.zone shouldBe Zone.HAND
             (you.floatingMana to opponent.floatingMana) shouldBe (1 to 2)
         }
+        rule("702.132a", "is no use when even one other player's mana leaves the caster short") {
+            you.controls(static(GrantAssist()))
+            val giant = you.holds(creature(4, 4, cost = "{4}{G}"))
+            you.addMana("{G}")
+            opponent.addMana("{2}")
+            givePriorityTo(you)
+            you.canCast(giant) shouldBe false
+        }
         fact("with something for having been helped") {
             asksForHelp(GrantAssist(firstSpellOnly = true, duringYourTurnOnly = true, whenAssisted = gainLife()))
             chooseOption(1)

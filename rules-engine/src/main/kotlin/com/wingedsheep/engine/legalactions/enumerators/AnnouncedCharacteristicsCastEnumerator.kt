@@ -134,7 +134,7 @@ class AnnouncedCharacteristicsCastEnumerator(private val kind: CharacteristicsAn
                     AlternativePaymentHandler(context.grantedKeywordResolver), zones, context.predicateEvaluator)
                 val cost = totals.totalCost(state, action, def, card, false, zones.hasCommanderCastPermission(state, player, id)) ?: continue
                 val sources = context.availableManaSources
-                val paymentContext = context.paymentFor(id)
+                val paymentContext = context.paymentFor(id, card)
                 fun hasKeyword(keyword: Keyword) =
                     context.grantedKeywordResolver.hasKeyword(state, player, def, keyword, id)
                 val hasConvoke = hasKeyword(Keyword.CONVOKE)

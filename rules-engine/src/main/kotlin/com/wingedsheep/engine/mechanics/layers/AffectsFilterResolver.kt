@@ -539,19 +539,7 @@ internal class AffectsFilterResolver(
         }
         // "Creatures attacking you" or "the last chosen player" (Triarch Stalker). Any other referenced
         // player needs a trigger or effect context that projection doesn't carry, so it fails closed.
-        is StatePredicate.IsAttackingPlayer -> {
-            val reference = predicate.player
-            val player = when {
-                reference == com.wingedsheep.sdk.scripting.targets.EffectTarget.Controller -> sourceController
-                reference is com.wingedsheep.sdk.scripting.targets.EffectTarget.PlayerRef &&
-                    reference.player == com.wingedsheep.sdk.scripting.references.Player.ChosenOpponent ->
-                    sourceId?.let(state::getEntity)?.chosenOpponent()
-                else -> null
-            }
-            val defenderId = container.get<AttackingComponent>()?.defenderId
-            player != null && defenderId != null && (defenderId == player ||
-                predicate.orTheirPermanents && projectedController(state, defenderId, projectedValues) == player)
-        }
+        is StatePredicate.IsAttackingPlayer -> isAttackingPlayer(state, predicate, container, projectedValues, sourceController, sourceId)
         StatePredicate.IsAttackingYouOrYourPlaneswalkers -> {
             val defenderId = container.get<AttackingComponent>()?.defenderId
             sourceController != null && defenderId != null && (
@@ -1258,6 +1246,27 @@ internal class AffectsFilterResolver(
         is CardPredicate.TargetsPlayer -> false
         is CardPredicate.WouldDestroy -> false
         is CardPredicate.AbilitySourceMatches -> false
+    }
+
+    private fun isAttackingPlayer(
+        state: GameState,
+        predicate: StatePredicate.IsAttackingPlayer,
+        container: ComponentContainer,
+        projectedValues: Map<EntityId, MutableProjectedValues>,
+        sourceController: EntityId?,
+        sourceId: EntityId?,
+    ): Boolean {
+        val reference = predicate.player
+        val player = when {
+            reference == com.wingedsheep.sdk.scripting.targets.EffectTarget.Controller -> sourceController
+            reference is com.wingedsheep.sdk.scripting.targets.EffectTarget.PlayerRef &&
+                reference.player == com.wingedsheep.sdk.scripting.references.Player.ChosenOpponent ->
+                sourceId?.let(state::getEntity)?.chosenOpponent()
+            else -> null
+        }
+        val defenderId = container.get<AttackingComponent>()?.defenderId
+        return player != null && defenderId != null && (defenderId == player ||
+            predicate.orTheirPermanents && projectedController(state, defenderId, projectedValues) == player)
     }
 
     /**

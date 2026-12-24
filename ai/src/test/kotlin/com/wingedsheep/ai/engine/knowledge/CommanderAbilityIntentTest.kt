@@ -29,7 +29,7 @@ class CommanderAbilityIntentTest : ScenarioTestBase() {
                 "The Tenth Doctor", "Kang Prime", "Sibylline Soothsayer", "The Eleventh Doctor",
                 "The Parting of the Ways", "Sinister Concierge",
             )) withClue(name) { ability(name) shouldContain IntentTag.FREE_SPELL }
-            ability("Amy Pond") shouldContain IntentTag.FREE_SPELL
+            ability("Amy Pond", 1) shouldContain IntentTag.FREE_SPELL
             val graveyard = ability("Doom's Time Platform")
             graveyard shouldContain IntentTag.FREE_SPELL
             graveyard shouldContain IntentTag.RECURSION

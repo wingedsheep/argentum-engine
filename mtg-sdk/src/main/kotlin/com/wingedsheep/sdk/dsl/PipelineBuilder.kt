@@ -2,6 +2,7 @@ package com.wingedsheep.sdk.dsl
 
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
@@ -1061,7 +1062,8 @@ class PipelineBuilder private constructor(private val shared: Shared) {
      * [pool] = [CardNamePool.NONLAND], "choose a nonland card name"; with [chooser] =
      * [Chooser.TargetPlayer], "target player chooses a card name" (Petra Sphinx). With
      * [recordOnSource], the name is also recorded durably on the source permanent for a later
-     * resolution to read through `namedFromChosenComponent()` (Medomai's Prophecy).
+     * resolution to read through `namedFromChosenComponent()` (Medomai's Prophecy). [sourceSlot]
+     * records it under that slot instead, so one permanent can remember several names (Day of the Moon).
      */
     fun chooseCardName(
         prompt: String? = null,
@@ -1069,10 +1071,11 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         pool: CardNamePool = CardNamePool.ANY,
         chooser: Chooser = Chooser.Controller,
         recordOnSource: Boolean = false,
-        name: String? = null
+        name: String? = null,
+        sourceSlot: ChoiceSlot? = null,
     ): ChosenSlot {
         val slot = ChosenSlot(slotKey("cardName", nextIndex(), name))
-        steps += Effects.ChooseCardName(slot.key, prompt, excludeBasicLandNames, pool, chooser, recordOnSource)
+        steps += Effects.ChooseCardName(slot.key, prompt, excludeBasicLandNames, pool, chooser, recordOnSource, sourceSlot)
         return slot
     }
 

@@ -18,34 +18,19 @@ val DayOfTheMoon = card("Day of the Moon") {
         "enchantment. (Until your next turn, they attack each combat if able and attack a player other " +
         "than you if able.)"
 
-    sagaChapter(1) {
-        effect = Effects.ChooseCardName(pool = CardNamePool.CREATURE, storeAs = "named", sourceSlot = ChoiceSlot.CARD_NAME) then
-            Effects.ForEachInGroup(
-                GroupFilter(GameObjectFilter.Creature.namedFromVariable("named") or
-                    GameObjectFilter.Creature.namedFromChosenComponent(ChoiceSlot.CARD_NAME)),
-                Effects.Goad(EffectTarget.IterationEntity)
-            )
-    }
-
-    sagaChapter(2) {
-        effect = Effects.ChooseCardName(pool = CardNamePool.CREATURE, storeAs = "named", sourceSlot = ChoiceSlot.SECOND_CARD_NAME) then
-            Effects.ForEachInGroup(
-                GroupFilter(GameObjectFilter.Creature.namedFromVariable("named") or
-                    GameObjectFilter.Creature.namedFromChosenComponent(ChoiceSlot.CARD_NAME) or
-                    GameObjectFilter.Creature.namedFromChosenComponent(ChoiceSlot.SECOND_CARD_NAME)),
-                Effects.Goad(EffectTarget.IterationEntity)
-            )
-    }
-
-    sagaChapter(3) {
-        effect = Effects.ChooseCardName(pool = CardNamePool.CREATURE, storeAs = "named", sourceSlot = ChoiceSlot.THIRD_CARD_NAME) then
-            Effects.ForEachInGroup(
-                GroupFilter(GameObjectFilter.Creature.namedFromVariable("named") or
-                    GameObjectFilter.Creature.namedFromChosenComponent(ChoiceSlot.CARD_NAME) or
-                    GameObjectFilter.Creature.namedFromChosenComponent(ChoiceSlot.SECOND_CARD_NAME) or
-                    GameObjectFilter.Creature.namedFromChosenComponent(ChoiceSlot.THIRD_CARD_NAME)),
-                Effects.Goad(EffectTarget.IterationEntity)
-            )
+    val slots = listOf(ChoiceSlot.CARD_NAME, ChoiceSlot.SECOND_CARD_NAME, ChoiceSlot.THIRD_CARD_NAME)
+    slots.forEachIndexed { index, slot ->
+        sagaChapter(index + 1) {
+            effect = Effects.Pipeline {
+                val named = chooseCardName(pool = CardNamePool.CREATURE, sourceSlot = slot)
+                // The name just chosen counts even if this enchantment has left and can't record it.
+                val chosenForThis = slots.take(index + 1).map { GameObjectFilter.Creature.namedFromChosenComponent(it) }
+                run(Effects.ForEachInGroup(
+                    GroupFilter(chosenForThis.fold(GameObjectFilter.Creature.namedFromVariable(named)) { all, one -> all or one }),
+                    Effects.Goad(EffectTarget.IterationEntity),
+                ))
+            }
+        }
     }
 
     metadata {

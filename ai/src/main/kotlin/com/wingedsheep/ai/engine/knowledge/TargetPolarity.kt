@@ -865,6 +865,13 @@ object TargetPolarityAnalyzer {
             if (space is IterationSpace.Collection) {
                 val chosenTargets = space.collection in chosenTargetCollections(effect)
                 val everyTarget = space.collection in allChosenTargets(effect)
+                // "For each permanent chosen this way, its controller may exile it" (Disorienting Choice):
+                // the loop collects the ones given up, and a later step exiles them together.
+                val collected = (leaf as ForEachEffect).collectCollections.values
+                if (everyTarget && EffectWalker.leaves(effect).any {
+                        it is MoveCollectionEffect && it.from in collected &&
+                            (it.destination as? CardDestination.ToZone)?.zone == Zone.EXILE
+                    }) for (slot in permanentSlots(requirements)) perSlot[slot] += TargetPolarity.HARMFUL
                 for (inner in EffectWalker.payoffLeaves(leaf.body)) {
                     for ((target, polarity) in classify(inner, definitions, source)) {
                         slotOf(target, requirements)?.let { perSlot[it] += polarity }
@@ -4770,7 +4777,17 @@ object TargetPolarityAnalyzer {
         // their draws, card selection for the trigger's controller, as a granted scry is.
         val fatesealed = fatesealStages(payoff)
         if (fatesealed.isNotEmpty()) readings += TargetPolarity.BENEFICIAL
+        // "Copy the exiled card. You may cast the copy without paying its mana cost" (Massimo, the
+        // Magician): the spell is the payoff, and the steps that line it up are only its set-up.
+        val castsForController = payoff.any { it is CastFromCollectionWithoutPayingCostEffect && it.caster == Chooser.Controller }
         for (leaf in payoff) {
+            if (castsForController) {
+                if (leaf is CastFromCollectionWithoutPayingCostEffect) readings += TargetPolarity.BENEFICIAL
+                if (leaf is CastFromCollectionWithoutPayingCostEffect || leaf is GatherCardsEffect && leaf.source !is CardSource.TopOfLibrary ||
+                    leaf is FilterCollectionEffect || leaf is SelectFromCollectionEffect ||
+                    leaf is com.wingedsheep.sdk.scripting.effects.CopyCollectionIntoCollectionEffect
+                ) continue
+            }
             if (fatesealed.any { it === leaf }) continue
             // "{1}{U}, {T}: Target player mills three cards" (Evanescent Intellect's grant): a mill
             // of a chosen player is aimed by whoever activates it — at an opponent, as the printed

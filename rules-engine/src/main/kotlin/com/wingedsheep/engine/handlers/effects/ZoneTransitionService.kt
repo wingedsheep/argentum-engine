@@ -1079,27 +1079,9 @@ class ZoneTransitionService(
         // turn" — Kami of Transience; "if a permanent was returned to your hand from the battlefield
         // this turn" — Miles O'Brien). Last-known projected type line, like 8b1; tokens count.
         if (leavingBattlefield && (actualDestZone == Zone.GRAVEYARD || actualDestZone == Zone.HAND)) {
-            val leftTypes = (lastKnownTypeLine ?: cardComponent.typeLine).cardTypes
-            if (leftTypes.isNotEmpty() && actualDestZone == Zone.GRAVEYARD) {
-                newState = newState.updateEntity(controllerId) { playerContainer ->
-                    val existing = playerContainer.get<com.wingedsheep.engine.state.components.player.ControlledCardTypesPutIntoGraveyardThisTurnComponent>()
-                        ?: com.wingedsheep.engine.state.components.player.ControlledCardTypesPutIntoGraveyardThisTurnComponent()
-                    playerContainer.with(existing.with(leftTypes))
-                }
-            }
-            if (leftTypes.isNotEmpty()) {
-                newState = newState.updateEntity(ownerId) { playerContainer ->
-                    if (actualDestZone == Zone.GRAVEYARD) {
-                        val existing = playerContainer.get<CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent>()
-                            ?: CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent()
-                        playerContainer.with(existing.with(leftTypes))
-                    } else {
-                        val existing = playerContainer.get<CardTypesReturnedToHandFromBattlefieldThisTurnComponent>()
-                            ?: CardTypesReturnedToHandFromBattlefieldThisTurnComponent()
-                        playerContainer.with(existing.with(leftTypes))
-                    }
-                }
-            }
+            newState = recordDepartedCardTypes(
+                newState, (lastKnownTypeLine ?: cardComponent.typeLine).cardTypes, controllerId, ownerId, actualDestZone
+            )
         }
 
         // 8b1d. Record a permanent destroyed by a spell or ability (CR 701.8a: moved from the
@@ -1264,6 +1246,31 @@ class ZoneTransitionService(
 
     // Stages of [move], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT
     // compilation (see MethodSizeTest).
+
+    /** The card types this departure adds to the turn's record, under its controller and its owner. */
+    private fun recordDepartedCardTypes(
+        state: GameState,
+        leftTypes: Set<com.wingedsheep.sdk.core.CardType>,
+        controllerId: EntityId,
+        ownerId: EntityId,
+        destination: Zone,
+    ): GameState {
+        if (leftTypes.isEmpty()) return state
+        if (destination != Zone.GRAVEYARD) return state.updateEntity(ownerId) { player ->
+            val existing = player.get<CardTypesReturnedToHandFromBattlefieldThisTurnComponent>()
+                ?: CardTypesReturnedToHandFromBattlefieldThisTurnComponent()
+            player.with(existing.with(leftTypes))
+        }
+        return state.updateEntity(controllerId) { player ->
+            val existing = player.get<com.wingedsheep.engine.state.components.player.ControlledCardTypesPutIntoGraveyardThisTurnComponent>()
+                ?: com.wingedsheep.engine.state.components.player.ControlledCardTypesPutIntoGraveyardThisTurnComponent()
+            player.with(existing.with(leftTypes))
+        }.updateEntity(ownerId) { player ->
+            val existing = player.get<CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent>()
+                ?: CardTypesPutIntoGraveyardFromBattlefieldThisTurnComponent()
+            player.with(existing.with(leftTypes))
+        }
+    }
 
     private fun updateExileManaValues(
         state: GameState,

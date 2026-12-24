@@ -107,7 +107,7 @@ class SecretChoiceDecisionTest : FunSpec({
         val question = ChooseOptionDecision("word", d.player2, "Choose secretly", DecisionContext(), effect.choice.let { it as SecretChoice.Word }.choices)
         fun answersAgainst(word: String): List<Int> {
             val state = d.state.suspendForDecision(
-                { question },
+                { id -> question.copy(id = id) },
                 SecretChoiceContinuation(effect, EffectContext(null, d.player1), d.player2,
                     remainingPlayers = emptyList(), words = mapOf(d.player1 to word)),
             ).state

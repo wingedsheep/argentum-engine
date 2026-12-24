@@ -74,7 +74,7 @@ class WebSlingingCastEnumerator : ActionEnumerator {
             )
             val webSlingMana = webSlingPricing.min
             val webSlingManaByTargetCount = webSlingPricing.byCountStrings()
-            if (!context.canPayForSpell(webSlingMana, context.paymentFor(cardId))) {
+            if (!context.canPayForSpell(state, webSlingMana, context.paymentFor(cardId))) {
                 continue
             }
 

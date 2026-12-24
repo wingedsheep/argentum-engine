@@ -2287,15 +2287,7 @@ class PredicateEvaluator(
             // (Echoing Assault's per-attacked-player trigger binds it as TriggeringPlayer). A
             // planeswalker or battle that player controls is a different defender and never
             // matches. Same no-last-known policy as IsAttackingAnOpponent.
-            is StatePredicate.IsAttackingPlayer -> {
-                val player = context?.let {
-                    it.resolvePlayerTarget(predicate.player)
-                        ?: resolveReferencedPlayerFromState(state, projected, predicate.player, it)
-                }
-                val defenderId = container.get<AttackingComponent>()?.defenderId
-                player != null && defenderId != null && (defenderId == player ||
-                    predicate.orTheirPermanents && projected.getController(defenderId) == player)
-            }
+            is StatePredicate.IsAttackingPlayer -> isAttackingPlayer(state, projected, container, predicate, context)
             StatePredicate.IsAttackingYouOrYourPlaneswalkers -> matchesIsAttackingYouOrYourPlaneswalkers(state, container, context, projected)
             // "Attacking enchanted player": the defender has to be the player the *source* Aura is
             // attached to (Curse of Hospitality). Scoped by attachment rather than by controller,
@@ -2867,6 +2859,22 @@ class PredicateEvaluator(
             is StatePredicate.And -> predicate.predicates.all { matchesStatePredicate(state, entityId, it, context, projected) }
             is StatePredicate.Not -> !matchesStatePredicate(state, entityId, predicate.predicate, context, projected)
         }
+    }
+
+    private fun isAttackingPlayer(
+        state: GameState,
+        projected: ProjectedState,
+        container: com.wingedsheep.engine.state.ComponentContainer,
+        predicate: StatePredicate.IsAttackingPlayer,
+        context: PredicateContext?,
+    ): Boolean {
+        val player = context?.let {
+            it.resolvePlayerTarget(predicate.player)
+                ?: resolveReferencedPlayerFromState(state, projected, predicate.player, it)
+        }
+        val defenderId = container.get<AttackingComponent>()?.defenderId
+        return player != null && defenderId != null && (defenderId == player ||
+            predicate.orTheirPermanents && projected.getController(defenderId) == player)
     }
 
     // Branches of [matchesStatePredicate], kept out of its body so it stays below HotSpot's 8000-byte limit for JIT

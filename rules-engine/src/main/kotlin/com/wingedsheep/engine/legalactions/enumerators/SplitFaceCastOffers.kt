@@ -69,7 +69,7 @@ internal object SplitFaceCastOffers {
         val effectiveCost = pricing?.min ?: context.costCalculator.calculateFreeCastCost(state,
             faceDef, playerId, fromZone = com.wingedsheep.sdk.core.Zone.HAND, card = cardDef, spellId = cardId)
         val costByTargetCount = pricing?.byCountStrings()
-        if (!context.canPayForSpell(effectiveCost, context.paymentForFace(cardId, faceDef))) return
+        if (!context.canPayForSpell(state, effectiveCost, context.paymentForFace(cardId, faceDef))) return
 
         val autoTapPreview = if (context.skipAutoTapPreview) null else {
             context.manaSolver

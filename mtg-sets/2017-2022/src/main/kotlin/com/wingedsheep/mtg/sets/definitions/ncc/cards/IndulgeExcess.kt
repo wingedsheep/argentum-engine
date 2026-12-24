@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.ncc.cards
 
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -9,9 +10,6 @@ import com.wingedsheep.sdk.model.CardLayout
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.EnteringAttackDefender
-import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.sdk.scripting.values.DynamicAmount
-import com.wingedsheep.sdk.scripting.values.TurnTracker
 
 val IndulgeExcess = card("Indulge // Excess") {
     colorIdentity = "R"
@@ -42,7 +40,7 @@ val IndulgeExcess = card("Indulge // Excess") {
         keywords(Keyword.AFTERMATH)
 
         spell {
-            effect = Effects.CreateTreasure(DynamicAmount.TurnTracking(Player.You, TurnTracker.CREATURES_DEALT_COMBAT_DAMAGE_TO_PLAYER))
+            effect = Effects.CreateTreasure(DynamicAmounts.creaturesThatDealtCombatDamageToPlayerThisTurn())
         }
     }
 

@@ -2504,7 +2504,10 @@ object CardIntentAnalyzer {
         if (leaves.any { it is CastFromCollectionWithoutPayingCostEffect || it is GrantMayPlayFromExileEffect ||
                 it is ShufflePileEffect }) {
             val recovered = closedCollections(leaves) {
-                it == CardSource.Entity(EffectTarget.Self) || it == CardSource.Entity(EffectTarget.TriggeringEntity)
+                it == CardSource.Entity(EffectTarget.Self) || it == CardSource.Entity(EffectTarget.TriggeringEntity) ||
+                    // The source, if it is still the card in our graveyard (Hildibrand Manderville).
+                    (it is CardSource.FromZone && it.zone == Zone.GRAVEYARD && it.player == Player.You &&
+                        it.filter == GameObjectFilter.Any.sourceItself())
             }
             if (leaves.any { it is CastFromCollectionWithoutPayingCostEffect && it.from in recovered &&
                     it.payManaCost && it.caster == Chooser.Controller }) return setOf(IntentTag.RECURSION)

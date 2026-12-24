@@ -1144,6 +1144,10 @@ internal object ExpiringGrantWindow {
         isPlainBattlefieldGroup(group) && group.baseFilter.anyOf.isEmpty() &&
             group.baseFilter.controllerPredicate == ControllerPredicate.ControlledByYou
 
+    private fun isPlainNamedGroup(group: GroupFilter): Boolean =
+        isPlainBattlefieldGroup(group) && group.baseFilter.anyOf.isEmpty() && group.baseFilter.controllerPredicate == null &&
+            group.baseFilter.cardPredicates.any { it is com.wingedsheep.sdk.scripting.predicates.CardPredicate.NameEquals }
+
     /** A group [groupMembers] can enumerate: battlefield-wide, with no resolution-time binding. */
     private fun isPlainBattlefieldGroup(group: GroupFilter): Boolean =
         group.scope is Scope.Battlefield && group.chosenSubtypeKey == null &&
@@ -2230,7 +2234,9 @@ internal object ExpiringGrantWindow {
                 // "Creatures you control can't be blocked this turn" (Glaring Spotlight):
                 // evasion for our whole team, spent only by an attack that connects this turn — so
                 // our turn, before blocks; on their turn it buys nothing.
-                leaf is CantBeBlockedGroupEffect && leaf.duration == Duration.EndOfTurn && isOurPlainGroup(leaf.filter) ->
+                // "Creatures named Leitmotif Composer" are ours too: we play the card that names them.
+                leaf is CantBeBlockedGroupEffect && leaf.duration == Duration.EndOfTurn &&
+                    (isOurPlainGroup(leaf.filter) || isPlainNamedGroup(leaf.filter)) ->
                     payoffs += Payoff(PayoffKind.CREATURE, EffectTarget.IterationEntity, connects = true)
                 // "Target creature can't be blocked by creatures of the color of your choice this turn"
                 // (Sungold Sentinel, Skrelv): the same evasion, its color picked on resolution.
