@@ -222,6 +222,9 @@ value class CounterType(val name: String) {
         val GROWTH = CounterType("GROWTH")
         val VORTEX = CounterType("VORTEX")
         val TIME = CounterType("TIME")
+
+        /** Fade counter, what fading counts down (CR 702.32a). */
+        val FADE = CounterType("FADE")
         val FEATHER = CounterType("FEATHER")
         val HOURGLASS = CounterType("HOURGLASS")
 
@@ -1193,6 +1196,7 @@ value class CounterType(val name: String) {
             GROWTH,
             VORTEX,
             TIME,
+            FADE,
             FEATHER,
             HOURGLASS,
             DECAYED,

@@ -17379,11 +17379,11 @@ MacCready, Lamplight Mayor (granted).
   last-known **+1/+1** count specifically rather than reaching for `Effects.MoveAllLastKnownCounters`
   (Servant of the Scale): that moves every counter kind, so a modular creature killed by -1/-1
   counters would hand its leftover -1/-1 counters to the target too.
-- `Fading(n)` — ETB with N fade counters; removes one each upkeep, sacrifice if can't. **Display-only
-  — nothing in the engine reads `Keyword.FADING`**, and unlike vanishing it cannot simply borrow the
-  time-counter machinery: fading counts a distinct fade counter type this codebase does not have, and
-  its third ability is "if you *can't* remove a counter, sacrifice it" — one turn earlier than
-  vanishing's. Hand-lower it, or add the counter type first.
+- `Fading(n)` — **engine-live.** Declare `keywordAbility(KeywordAbility.fading(n))` and nothing else. The engine
+  supplies both CR 702.32a abilities from
+  [`Fading`](../mtg-sdk/src/main/kotlin/com/wingedsheep/sdk/scripting/Fading.kt): it enters with n `CounterType.FADE`
+  counters, and each of your upkeeps removes one or, if there is none left, sacrifices it. So it lasts one upkeep
+  longer than `Vanishing(n)`.
 - `Vanishing(n)` — **engine-live.** Declare it and nothing else: `keywordAbility(KeywordAbility.vanishing(3))`
   (Deep Forest Hermit). The engine supplies all three CR 702.63a abilities from
   [`Vanishing`](../mtg-sdk/src/main/kotlin/com/wingedsheep/sdk/scripting/Vanishing.kt) — the

@@ -43,30 +43,41 @@ internal class MintedEntry(
 ) {
     private val zones by lazy { ZoneTransitionService(cardRegistry, predicateEvaluator) }
 
-    /** The next question owed by one of [count] tokens with [card]'s characteristics, or null. */
+    /** The next question owed by one of the tokens about to enter, each with its own entry of [cards], or null. */
     fun prepare(
         state: GameState,
         effect: Effect,
         context: EffectContext,
         controllerId: EntityId,
-        card: CardComponent,
-        count: Int,
+        cards: List<CardComponent>,
         entersTapped: Boolean = false,
     ): EffectResult? {
-        val definition = cardRegistry.getCard(card.cardDefinitionId) ?: return null
-        if (EntryPayment.costOf(definition) != null || EntryPayment.untappedLifeCostOf(definition) != null) {
+        val definitions = cards.map { cardRegistry.getCard(it.cardDefinitionId) }
+        if (definitions.any { EntryPayment.costOf(it) != null || EntryPayment.untappedLifeCostOf(it) != null }) {
             // Priced as the tokens would exist on the battlefield; the stand-ins never leave here.
-            val keys = (0 until count).map(EffectCopyEntry::mintedKey)
-            val prospective = keys.fold(state) { acc, key ->
-                acc.withEntity(key, ComponentContainer.of(card, ControllerComponent(controllerId)))
+            val keys = cards.indices.map(EffectCopyEntry::mintedKey)
+            val prospective = keys.foldIndexed(state) { index, acc, key ->
+                acc.withEntity(key, ComponentContainer.of(cards[index], ControllerComponent(controllerId)))
             }
             EffectEntryPayments.prepare(
                 prospective, effect, context, keys.associateWith { controllerId }, cardRegistry, predicateEvaluator, entersTapped
             )?.let { asked -> return asked.copy(state = keys.fold(asked.state) { acc, key -> acc.withoutEntity(key) }) }
         }
-        val devour = devourOf(card) ?: return null
-        return if (DevourTokenChooser.devourPicks(state, context, controllerId, count, devour, predicateEvaluator) != null) null
-        else DevourTokenChooser.pause(state, effect, context, controllerId, count, card.name, devour, predicateEvaluator)
+        // One list of picks per token, in creation order; a token with nothing to ask devours nothing.
+        var answered = context
+        while (answered.entryDevourPicks.size < cards.size) {
+            val card = cards[answered.entryDevourPicks.size]
+            val devour = devourOf(card)
+            if (devour != null &&
+                DevourTokenChooser.candidates(state, answered, controllerId, devour, predicateEvaluator).isNotEmpty()
+            ) {
+                return DevourTokenChooser.pause(
+                    state, effect, answered, controllerId, cards.size, card.name, devour, predicateEvaluator
+                )
+            }
+            answered = answered.copy(entryDevourPicks = answered.entryDevourPicks.plusElement(emptyList()))
+        }
+        return null
     }
 
     /** Whether token [index] isn't created after all: its price to enter went unpaid. */

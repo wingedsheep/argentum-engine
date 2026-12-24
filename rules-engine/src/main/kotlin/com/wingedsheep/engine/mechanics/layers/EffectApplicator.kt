@@ -69,7 +69,7 @@ internal class EffectApplicator(
         val tallied = keyword.startsWith(RENOWN_PREFIX) || keyword.startsWith(ABSORB_PREFIX)
         if (n == null || tallied || keyword.startsWith(CREW_PREFIX)) {
             keywords.add(keyword)
-            if (tallied || keyword == EXALTED_KEYWORD || keyword == VANISHING_KEYWORD || keyword == FLANKING_KEYWORD) {
+            if (tallied || keyword == EXALTED_KEYWORD || keyword == VANISHING_KEYWORD || keyword == FADING_KEYWORD || keyword == FLANKING_KEYWORD) {
                 values.grantedKeywordInstances.merge(keyword, 1, Int::plus)
             }
             return
@@ -721,4 +721,5 @@ private const val HEXPROOF_FROM_PREFIX = "HEXPROOF_FROM_"
 private val ABSORB_PREFIX = "${com.wingedsheep.sdk.core.Keyword.ABSORB.name}_"
 private val EXALTED_KEYWORD = com.wingedsheep.sdk.core.Keyword.EXALTED.name
 private val VANISHING_KEYWORD = com.wingedsheep.sdk.core.Keyword.VANISHING.name
+private val FADING_KEYWORD = com.wingedsheep.sdk.core.Keyword.FADING.name
 private val FLANKING_KEYWORD = com.wingedsheep.sdk.core.Keyword.FLANKING.name

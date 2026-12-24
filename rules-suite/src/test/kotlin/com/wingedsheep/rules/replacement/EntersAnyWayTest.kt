@@ -103,6 +103,34 @@ class EntersAnyWayTest : RulesTest({
         }
     }
 
+    section("A token copy of a Clone") {
+        fun Game.copiesAClone() {
+            val model = you.hasInGraveyard(creature(0, 1) { replacementEffect(EntersAsCopy()) })
+            you.casts(targeting(TargetFilter.CardInGraveyard) { Effects.CreateTokenCopyOfTarget(it, count = 2) }, model)
+            resolveTop()
+        }
+        fact("is asked what the creature it became asks") {
+            val snack = you.controls(creature(1, 1))
+            val (hydra, bear) = listOf(creature(5, 5) { replacementEffect(EntersWithDevour(multiplier = 2)) }, creature(2, 2))
+                .map { opponent.controls(it) }
+            copiesAClone()
+            choose(bear)
+            choose(hydra)
+            choose(snack)
+            you.tokens.map { it.stats to it.counters() } shouldBe listOf((2 to 2) to 0, (7 to 7) to 2)
+        }
+        fact("pays to enter, or isn't created") {
+            val golem = opponent.controls(creature(6, 6) { replacementEffect(EntersOnlyIfPaid(Costs.pay.Sacrifice(Filter.Creature))) })
+            you.controls(creature(1, 1))
+            copiesAClone()
+            choose(golem)
+            choose(golem)
+            if (decision is YesNoDecision) yes()
+            if (decision is SelectCardsDecision) choose(you.creatures.first())
+            you.creatures.map { it.stats } shouldBe listOf(6 to 6)
+        }
+    }
+
     section("An Aura") {
         enters("is attached to something", aura { staticAbility { ability = ModifyStats(3, 3) } }, {
             if (decision != null) chooseTargets(you.creatures.first())

@@ -88,7 +88,7 @@ internal object DevourTokenChooser {
     }
 
     /** What the next token may devour: [controllerId]'s matching permanents not already picked. */
-    private fun candidates(
+    fun candidates(
         state: GameState,
         context: EffectContext,
         controllerId: EntityId,

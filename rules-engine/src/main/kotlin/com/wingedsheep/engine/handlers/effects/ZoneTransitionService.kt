@@ -1381,6 +1381,7 @@ class ZoneTransitionService(
             },
             chosenCreature = container.chosenCreatureChoice(),
             copyTriggeredAbilities = com.wingedsheep.engine.state.components.stack.captureCopyTriggeredAbilities(state, entityId),
+            statusWords = predicateEvaluator.statusWordsOf(state, entityId),
             lookBackGrants = options.lookBackGrants
                 ?: LookBackGrants.of(state, entityId, cardRegistry, conditionEvaluator),
         )

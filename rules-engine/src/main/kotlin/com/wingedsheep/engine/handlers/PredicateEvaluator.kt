@@ -377,8 +377,9 @@ class PredicateEvaluator(
      * discipline. Only the status [EntitySnapshot] freezes is answered: attacking
      * ([EntitySnapshot.wasAttacking]), blocking ([EntitySnapshot.wasBlocking]), modified
      * ([EntitySnapshot.wasModified]), face-down ([EntitySnapshot.wasFaceDown]), tapped
-     * ([EntitySnapshot.wasTapped]), entered this turn or since your last turn ended ([EntitySnapshot.enteredOnTurn])
-     * and its damage sources this turn ([EntitySnapshot.damageSources]).
+     * ([EntitySnapshot.wasTapped]), entered this turn or since your last turn ended ([EntitySnapshot.enteredOnTurn]),
+     * its damage sources this turn ([EntitySnapshot.damageSources]) and [FROZEN_STATUS_WORDS]
+     * ([EntitySnapshot.statusWords]).
      */
     internal fun matchesSnapshotState(
         state: GameState,
@@ -446,8 +447,23 @@ class PredicateEvaluator(
                 val results = predicate.predicates.map { matchesSnapshotState(state, snapshot, it, context, zone) }
                 if (true in results) true else if (null in results) null else false
             }
+            StatePredicate.IsTriggeringEntity -> context.triggeringEntityId == snapshot.entityId
+            StatePredicate.IsGrantingPermanent -> context.granterId == snapshot.entityId
+            StatePredicate.IsAttachedToSource -> context.sourceId?.let { it == snapshot.attachedTo }
+            StatePredicate.IsAttachedToBySource -> context.sourceId?.let { it in snapshot.attachmentIds }
+            is StatePredicate.IsEnchantedByAura -> snapshot.attachments.any { aura ->
+                aura.hasSubtype(Subtype.AURA) &&
+                    aura.controllerId?.let { auraControllerMatches(state, it, predicate, context.controllerId) } == true
+            }
+            in FROZEN_STATUS_WORDS -> snapshot.statusWords?.contains(predicate)
+            in NEVER_TRUE_OF_A_PERMANENT -> if (zone == Zone.BATTLEFIELD) false else null
+            is StatePredicate.WasCast -> if (zone == Zone.BATTLEFIELD) false else null
             else -> null
         }
+
+    /** Which of [FROZEN_STATUS_WORDS] are true of [entityId] now, for the record it leaves behind (CR 608.2h). */
+    fun statusWordsOf(state: GameState, entityId: EntityId): Set<StatePredicate> =
+        FROZEN_STATUS_WORDS.filterTo(mutableSetOf()) { matchesStatePredicate(state, entityId, it, null, state.projectedState) }
 
     /**
      * Whether [snapshot], which shares the source's entity id, is of the source *object*: the same
@@ -2615,7 +2631,7 @@ class PredicateEvaluator(
 
             // Aura state scoped by who controls the Aura — "enchanted by Auras you control"
             // (Archon of the Wild Rose). "You" is this evaluation's controller.
-            is StatePredicate.IsEnchantedByAura -> matchesIsEnchantedByAura(state, container, predicate, context)
+            is StatePredicate.IsEnchantedByAura -> matchesIsEnchantedByAura(state, container, predicate, context, projected)
 
             // "a battle an opponent protects" — the protector (CR 310.9) stands in for the controller
             // in the reused ControllerPredicate. Fail closed with no context (no "you") or no
@@ -3097,6 +3113,7 @@ class PredicateEvaluator(
         container: ComponentContainer,
         predicate: StatePredicate.IsEnchantedByAura,
         context: PredicateContext?,
+        projected: ProjectedState,
     ): Boolean {
         val attachments = container.get<AttachmentsComponent>()
         if (attachments == null || attachments.attachedIds.isEmpty()) return false
@@ -3106,18 +3123,21 @@ class PredicateEvaluator(
         return attachments.attachedIds.any { attachId ->
             val aura = state.getEntity(attachId) ?: return@any false
             if (aura.get<CardComponent>()?.typeLine?.isAura != true) return@any false
-            val auraController = aura.get<ControllerComponent>()?.playerId ?: return@any false
-            predicate.auraController.evaluateWith { leaf ->
-                when (leaf) {
-                    ControllerPredicate.ControlledByYou -> auraController == you
-                    ControllerPredicate.ControlledByOpponent -> state.areOpponents(auraController, you)
-                    ControllerPredicate.ControlledByAny -> true
-                    ControllerPredicate.ControlledByDefendingPlayer -> isCombatDefender(state, auraController)
-                    ControllerPredicate.ControlledByActivePlayer ->
-                        auraController == state.activePlayerId
-                    else -> null
-                }
-            }
+            val auraController = projected.getController(attachId) ?: return@any false
+            auraControllerMatches(state, auraController, predicate, you)
+        }
+    }
+
+    private fun auraControllerMatches(
+        state: GameState, auraController: EntityId, predicate: StatePredicate.IsEnchantedByAura, you: EntityId,
+    ): Boolean = predicate.auraController.evaluateWith { leaf ->
+        when (leaf) {
+            ControllerPredicate.ControlledByYou -> auraController == you
+            ControllerPredicate.ControlledByOpponent -> state.areOpponents(auraController, you)
+            ControllerPredicate.ControlledByAny -> true
+            ControllerPredicate.ControlledByDefendingPlayer -> isCombatDefender(state, auraController)
+            ControllerPredicate.ControlledByActivePlayer -> auraController == state.activePlayerId
+            else -> null
         }
     }
 

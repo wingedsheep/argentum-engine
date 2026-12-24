@@ -465,6 +465,13 @@ data class EntitySnapshot(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val removedGraveyardAbilitiesAt: Long? = null,
+    /**
+     * Which of [com.wingedsheep.engine.handlers.FROZEN_STATUS_WORDS] were true of it as it left the
+     * battlefield. Null when whoever took the snapshot didn't ask.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val statusWords: Set<com.wingedsheep.sdk.scripting.predicates.StatePredicate>? = null,
 ) : EntityView {
     /** The last-known counterpart of [ProjectedState.abilitiesStrippedAt]. */
     val abilitiesStrippedAt: Long?
