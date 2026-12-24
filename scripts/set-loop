@@ -113,9 +113,9 @@ PROMPT="You are one iteration of an unattended loop implementing MTG set '$CODE'
 You are a fresh session: your memory is the ledger at $RUNS/$CODE-cards.md (create it if missing),
 the gap analysis at $RUNS/$CODE-gaps.md, and GitHub. Do exactly ONE of the steps below, then stop — except that merging a PR is followed by the next build step in the same session.
 
-The set is built in four phases: gap analysis once, then the Assay-ready sweep (the cards Argentum Assay
-already reads whole, authored to its compiled model), then every engine gap one PR at a time, then the
-remaining cards in big batches — by then every remaining card composes from existing primitives.
+The set is built in three phases: gap analysis once, then the Assay-ready sweep (the cards Argentum Assay
+already reads whole, authored to its compiled model), then bundles of engine gaps and the cards they unlock,
+until no card is left.
 
 Other loops may be running for other sets at the same time, so everything this set owns is named by its prefix
 'loop-$CODE-': every branch you create is 'loop-$CODE-<short-slug>'. All of them live in ONE long-lived worktree,
@@ -145,48 +145,36 @@ worktree: the set worktree, or an older per-branch 'loop-$CODE-*' worktree that 
      unscaffolded/absent), write \`- [x] sweep — nothing to sweep\`.
    Stop after writing it.
 1-4. Our PR is open -> follow the PR LIFECYCLE below (CI failed, conflicts, unreviewed, or ready to merge).
-   Merge bookkeeping: mark the unit done in the ledger. If it closed a gap, tick it \`[x]\`
-   in the gaps file and move the cards it unlocked (minus any it shipped) into '## Ready'. If it was an Assay sweep
+   Merge bookkeeping: mark the unit done in the ledger. If it closed gaps, tick each \`[x]\`
+   in the gaps file and move the cards they unlocked (minus any it shipped) into '## Ready'. If it was an Assay sweep
    whose after-count left nothing but dropped, unscaffolded and absent cards, tick the sweep \`[x]\`.
 5. No PR open, the '## Assay-ready' sweep line is not \`[x]\` or \`[!]\` (add it as \`[ ]\` if a gaps file predates it)
    -> Assay-ready sweep. \`git fetch\`, new 'loop-$CODE-assay-<n>' branch in the set worktree, from origin/main, and follow the
    assay-ready-sweep skill on the worktree: Stage 0's split (\`just assay-ready $CODE --names --tail\`, run there; never
    \`just assay-bake\` — the verdict ledger is someone else's deliberate commit), the capability pre-flight, the
    differential baseline, every card authored to \`oracle-assay compile\`'s JSON rather than to the oracle text, and
-   placed by bucket (an \`elsewhere\` canonical goes in its earliest printing's set, plus a row here). Take at most 30
+   placed by bucket (an \`elsewhere\` canonical goes in its earliest printing's set, plus a row here). Take at most 50
    cards to author (original + elsewhere) per PR, and every row-only and basic card plus the scoped
    \`generate-reprints.py --since origin/main\` tail. Leave out unscaffolded cards and \`absent\` ones — they join
    '## Ready' (or '## Gaps') as ordinary cards — and leave out any card another open PR already adds. A card the pre-flight
    or the differential shows needs new vocabulary, or that the batch can't make faithful, is dropped: name it in
    the gaps file under '## Assay-ready' as \`dropped: <card> — <reason>\`, add it to '## Gaps' or '## Ready', and
-   never sweep it again. One definition file and one scenario test file per authored card. Gate per Stage 5
+   never sweep it again. One definition file per authored card, a scenario test only when add-card Step 5 says it earns one. Gate per Stage 5
    (\`just loop-gate --rebless\` in place of \`just build\` and a separate rebless, moving only your cards, \`just assay-differential\` with only the delta
    classified, \`just check-card-printing\`), then re-run \`just assay-ready $CODE\` on the branch. Review it alongside the gate, push and open
    a PR titled '[agent-loop: $MODEL] Add <N> Assay-ready <set name> cards' whose body carries the split, the
    before/after differential triple, the before/after assay-ready count, dropped cards with reasons, and that
    nothing was play-tested. Record the unit and its after-count in the ledger; a sweep with cards left over gets
    another sweep PR once this one merges.
-6. No PR open, sweep \`[x]\` or \`[!]\`, an unticked gap whose deps are all \`[x]\` -> engine gap. \`git fetch\`, new 'loop-$CODE-' branch in the set worktree,
-   from origin/main. Take the first such gap, mark it \`[~]\`, and build it with the add-feature skill: the capability,
-   its SDK reference entry, engine tests, plus one or two of the cards it unlocks as proof (one scenario test file
-   per card). Commit, gate and review together, push, open a PR titled '[agent-loop: $MODEL] <capability> for <set name>' whose body
-   names the gap, the cards it unlocks, the gate run, and that nothing was play-tested. Record the unit in the ledger.
-7. No PR open, sweep \`[x]\` or \`[!]\`, no buildable gap left -> card batch. \`git fetch\`, new 'loop-$CODE-' branch in the set worktree, from origin/main. Take up
-   to 15 unimplemented cards from '## Ready', grouped by colour or theme. Give each card its own implementer
-   subagent (pair two cards only when one is a near-copy of the other): a subagent that implements card after card re-reads
-   every earlier card's context on each call, so a fresh agent per card is cheaper than a shared one. Keep TWO
-   running at a time, never more (the machine is shared): start the next card as soon as one returns. Run
-   \`just assay parse \"<first card>\"\` yourself before launching any, so they don't both rebuild Assay. Two cards that
-   would edit the same existing file, or need the same unscaffolded set, never run at the same time. Each follows the add-card skill through Step 6 and Step 9,
-   writing files only (one definition file and one scenario test file per card): no git, no Gradle builds, no
-   tests — skip Step 7 (manual UI check, done once per unit) and Step 10 (the AI check, run once per unit by the
-   PR LIFECYCLE's AI CHECK below — never skipped); the single gate below is the only build
-   and runs every new test class. \`just assay\`, \`just where\` and \`just check-card-printing\` are fine. A card that turns out to need
-   new vocabulary — or could only ship as a \"known approximation\" (an engine path, mana type or event that
-   doesn't match the printed text exactly) — is dropped from the batch and added to '## Gaps' as a new \`[ ]\` gap — the next iteration builds
-   it before more cards. Commit, gate with \`just loop-gate --rebless\` and review together, push, open a PR titled
-   '[agent-loop: $MODEL] Add <N> <set name> cards' whose body lists the cards, the gate run, and that nothing was
-   play-tested. Record the unit in the ledger. When '## Ready' holds no more than this batch, the batch takes the set
+6. No PR open, sweep \`[x]\` or \`[!]\`, and the ledger has a bundle in [gaps], or no unshipped bundle and a buildable gap
+   -> the bundle's GAPS PHASE (see BUNDLES). A new bundle first: \`git fetch\`, new 'loop-$CODE-<slug>' branch in the set
+   worktree, from origin/main.
+7. No PR open, sweep \`[x]\` or \`[!]\`, and the ledger has a bundle in [cards] or [shipping], or no unshipped bundle and no
+   buildable gap left (a new cards-only bundle, on a new branch as in step 6) -> the bundle's CARDS PHASE, then ship it
+   (see BUNDLES): commit, gate with \`just loop-gate --rebless\` and review together, push, open a PR titled
+   '[agent-loop: $MODEL] Add <N> <set name> cards' (plus ': <capabilities>' when it closes gaps) whose body lists the
+   gaps closed and what each unlocks, the cards, the dropped cards with the gap they need, the gate run, and that
+   nothing was play-tested. Record the unit in the ledger. When the bundle holds every card left, it takes the set
    to 100%: it also finishes the set per docs/finishing-a-set.md (see SET COMPLETION) and is titled
    '[agent-loop: $MODEL] Finish <set name>: last <N> cards + draftable'.
 8. No PR open, \`card-status\` shows every card implemented, set not yet finished -> finishing PR. Normally the unit that
@@ -198,7 +186,6 @@ worktree: the set worktree, or an older per-branch 'loop-$CODE-*' worktree that 
    new entry. Commit, run that doc's gates plus \`just loop-gate\` and review together, push, open a PR titled
    '[agent-loop: $MODEL] Finish <set name>: archetypes + draftable' and record the unit in the ledger.
 
-
 A card whose earliest real printing is in a set that isn't scaffolded yet (\`just check-card-printing\` says NOT
 SCAFFOLDED) is an ordinary '## Ready' card, never needs-human and never a reason to answer STUCK: scaffold that set
 yourself. Add its \`MtgSet\` object in the era module for its release year (mirror a neighbour; set
@@ -206,8 +193,8 @@ yourself. Add its \`MtgSet\` object in the era module for its release year (mirr
 canonical there with a \`Printing\` row in $CODE, and give every card of that set that is already implemented its
 \`Printing\` row too. To do that, list the set's Scryfall cards that already have a \`card(\"Name\")\` in mtg-sets, run
 \`just check-card-printing\` on each one (that refreshes its cache), then run \`scripts/generate-reprints.py --set <CODE> --cards-from <list>\`.
-Relocate any canonical it reports as misplaced. If that comes to more than about 15 rows, ship the scaffold and its rows
-as their own PR first ('[agent-loop: $MODEL] Scaffold <set name> for <card>'), and add the card in the next unit.
+Relocate any canonical it reports as misplaced. Commit the scaffold and its rows separately within
+the unit.
 
 If a step fails twice for the same PR, comment on it, mark it needs-human in the ledger (and the gap \`[!]\` if it
 was one), and move on. A sweep that fails twice marks the sweep line \`[!]\`, and its cards go through steps 6-7. Cards blocked on a \`[!]\` gap are skipped. When the only cards left are blocked on \`[!]\`
@@ -219,6 +206,8 @@ An unrelated failure on origin/main (a test in a module your change doesn't touc
 STUCK: run the gates for the modules you changed, note the unrelated failure in the ledger and the PR body,
 and carry on. Only answer STUCK when the failure is inside code your unit changed or depends on. If the
 failure is a trivial stale test, you may fix it in a separate one-commit PR.
+
+$LOOP_BUNDLE_PROTOCOL
 
 $LOOP_PR_PROTOCOL
 
@@ -248,7 +237,7 @@ $PRIORITY_CARDS
 At gap analysis and every pick, check these names against origin/main's actual corpus and this set's
 printing rows. Track the deck's missing cards and gaps separately in the ledger. Complete this deck
 before selecting cards or gaps only used by the rest of the set. Within the deck, sweep its Assay-ready
-cards first, then build gaps that unlock its remaining cards (dependencies first), then its ready cards.
+cards first, then bundles of the gaps that unlock its remaining cards (dependencies first) and its ready cards.
 Filter the sweep's authored cards AND row-only/basic rows to the priority list; do not mark the whole-set
 sweep done merely because the deck's sweep is empty. Existing global gaps files must be re-ranked for
 this deck. Never bypass a deck engine gap to work on unrelated set cards. Include missing reprints and

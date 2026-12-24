@@ -94,6 +94,19 @@ echo "{\\"type\\":\\"result\\",\\"result\\":\\"$VERDICT\\",\\"num_turns\\":1,\\"
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn("resolve the actual driving", self.prompt())
 
+    def test_units_are_bundles(self):
+        result = self.run_loop("astra")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        prompt = (self.root / "args").read_text()
+        self.assertIn("BUNDLES — a unit is a bundle", prompt)
+        self.assertIn("GAPS PHASE", prompt)
+        self.assertIn("CARDS PHASE", prompt)
+        self.assertIn("just loop-gate --rebless", prompt)
+        self.assertNotIn("up to 15", prompt)
+        # An unescaped backtick or variable in the prompt would run or vanish.
+        self.assertNotIn("command not found", result.stderr)
+        self.assertNotIn("$LOOP_BUNDLE_PROTOCOL", prompt)
+
     def test_bad_top_does_not_launch(self):
         for top in ("0", "ten", "-5"):
             with self.subTest(top=top):
