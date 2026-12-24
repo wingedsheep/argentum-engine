@@ -10,9 +10,9 @@ kotlinxCoroutines = "1.11.0"
 kotest = "6.3.0"
 mockk = "1.14.13"
 springBoot = "4.2.1"
-springdocOpenapi = "3.3.0"
+springdocOpenapi = "3.3.1"
 kover = "0.9.11"
-classgraph = "6.0.3"
+classgraph = "6.0.4"
 testcontainers = "2.0.5"
 
 [libraries]
