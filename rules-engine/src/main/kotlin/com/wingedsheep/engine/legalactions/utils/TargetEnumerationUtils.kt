@@ -4,6 +4,9 @@ import com.wingedsheep.engine.handlers.SourceTypeTargeting
 import com.wingedsheep.engine.mechanics.targeting.CreatureTypeTargets
 import com.wingedsheep.engine.mechanics.targeting.HexproofFromRules
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PipelineState
+import com.wingedsheep.engine.state.components.stack.ChosenTarget
+import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.TargetingSourceType
@@ -413,9 +416,18 @@ class TargetEnumerationUtils(
             val candidates = findValidTargets(state, playerId, req, sourceId, targetingSourceType, spellSubtypes)
             val bounds = com.wingedsheep.engine.mechanics.targeting.OwnerTargetDistribution.bounds(state, req, candidates)
                 ?: DynamicTargetCount.bounds(req, xValue = null) { amount ->
-                predicateEvaluator.amounts.evaluate(state, amount, EffectContext(sourceId = sourceId, controllerId = playerId,
-                    declaredCostSlot = declaredCostSlot, declaredCostTimes = declaredCostTimes))
-            }
+                    val context = EffectContext(sourceId = sourceId, controllerId = playerId,
+                        declaredCostSlot = declaredCostSlot, declaredCostTimes = declaredCostTimes)
+                    // Before the opponent has been picked, offer the largest legal group. The
+                    // validator evaluates the same expression against the actual choice.
+                    val bound = (amount as? DynamicAmount.AggregateBattlefield)?.player as? Player.BoundVariable
+                    if (bound != null && targetReqs.take(index).any { it.id == bound.name && it is TargetOpponent }) {
+                        state.getOpponents(playerId).maxOfOrNull { opponent ->
+                            val bindings = PipelineState(namedTargets = mapOf(bound.name to ChosenTarget.Player(opponent)))
+                            predicateEvaluator.amounts.evaluate(state, amount, context.copy(pipeline = bindings))
+                        } ?: 0
+                    } else predicateEvaluator.amounts.evaluate(state, amount, context)
+                }
             // "Up to one target … of each card type / color": a candidate with no category to claim
             // (a colourless card) can never be chosen, so it isn't offered.
             val distinctCategories = com.wingedsheep.engine.mechanics.targeting.OnePerCategoryTargets

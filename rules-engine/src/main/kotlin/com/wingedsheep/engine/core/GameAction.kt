@@ -689,7 +689,8 @@ data class ForetellCard(
 data class IgnoreStaticEffect(
     override val playerId: EntityId,
     val sourceId: EntityId,
-    val paymentStrategy: PaymentStrategy = PaymentStrategy.AutoPay
+    val paymentStrategy: PaymentStrategy = PaymentStrategy.AutoPay,
+    val sacrificeId: EntityId? = null
 ) : GameAction
 
 /**

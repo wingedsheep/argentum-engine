@@ -1,39 +1,22 @@
-package com.wingedsheep.mtg.sets.definitions.inv.cards
+package com.wingedsheep.mtg.sets.definitions.tmp.cards
 
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.namedFromVariable
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
-import com.wingedsheep.sdk.dsl.Targets
 
-/**
- * Lobotomy
- * {2}{U}{B}
- * Sorcery
- *
- * Target player reveals their hand, then you choose a card other than a basic land card
- * from it. Search that player's graveyard, hand, and library for all cards with the same
- * name as the chosen card and exile them. Then that player shuffles.
- *
- * Invasion engine gap #10 — the "capture a card's name" half of the "name a card" family.
- * Instead of typing a name, the controller picks a card and [PipelineBuilder.storeCardName]
- * records its name; the search then matches every card of that name via
- * [GameObjectFilter.namedFromVariable] ([CardPredicate.NameEqualsChosen]).
- *
- * The explicit slot names preserve the original hand-threaded keys so the serialized
- * tree (and the snapshot golden) is byte-identical to the pre-builder version.
- */
 val Lobotomy = card("Lobotomy") {
     manaCost = "{2}{U}{B}"
     colorIdentity = "UB"
     typeLine = "Sorcery"
     oracleText = "Target player reveals their hand, then you choose a card other than a basic land card from it. " +
-        "Search that player's graveyard, hand, and library for all cards with the same name as the chosen card " +
-        "and exile them. Then that player shuffles."
+        "Search that player's graveyard, hand, and library for all cards with the same name as the chosen " +
+        "card and exile them. Then that player shuffles."
 
     spell {
         val player = target(Targets.Player)
@@ -70,8 +53,13 @@ val Lobotomy = card("Lobotomy") {
 
     metadata {
         rarity = Rarity.UNCOMMON
-        collectorNumber = "255"
-        artist = "D. Alexander Gregory"
-        imageUri = "https://cards.scryfall.io/normal/front/f/f/ff307dbb-4ab6-457b-be56-47106864bf61.jpg?1562946537"
+        collectorNumber = "267"
+        artist = "Thomas M. Baxa"
+        imageUri = "https://cards.scryfall.io/normal/front/e/e/ee7ba92d-d327-4b1c-be40-708c5abb27df.jpg?1783946609"
+        ruling("2005-02-01", "The copies must be found if they are in publicly viewable zones. Finding copies while searching private zones is optional.")
+        ruling("2004-10-04", "If the player has no cards in their hand, you still get to look through their deck, but you do not get to exile any cards.")
+        ruling("2004-10-04", "You only get to pick one card from the player’s hand.")
+        ruling("2004-10-04", "It exiles the chosen card plus all others in the hand, library, and graveyard. Some people thought the chosen card was not exiled due to some vague wording.")
+        ruling("2004-10-04", "Does not affect cards on the battlefield.")
     }
 }

@@ -6,6 +6,7 @@ import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
 import com.wingedsheep.engine.handlers.SourceTypeTargeting
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PipelineState
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.TargetingSourceType
@@ -115,8 +116,12 @@ class TargetValidator(
         declaredCostTimes: Int = 1,
     ): TargetGroupBinding {
         if (requirements.isEmpty()) return TargetGroupBinding(emptyList(), null)
+        // A later variable-size group can count permanents of an already chosen player (Reap).
+        val bindings = if (requirements.any { it.dynamicMaxCount != null || it.dynamicMinCount != null }) {
+            PipelineState(namedTargets = EffectContext.buildNamedTargets(requirements, targets))
+        } else PipelineState.EMPTY
         val bounds = requirements.map {
-            countBounds(state, it, casterId, sourceId, xValue, retainedTargetIndices, declaredCostSlot, declaredCostTimes)
+            countBounds(state, it, casterId, sourceId, xValue, retainedTargetIndices, declaredCostSlot, declaredCostTimes, bindings)
         }
         val maxCounts = bounds.map { it.max }
         val minCounts = bounds.map { it.min }
@@ -190,6 +195,7 @@ class TargetValidator(
         retainedTargetIndices: Set<Int>?,
         declaredCostSlot: com.wingedsheep.sdk.scripting.ChoiceSlot?,
         declaredCostTimes: Int,
+        bindings: PipelineState,
     ): CountBounds {
         if (retainedTargetIndices != null) return CountBounds(req.effectiveMinCount, req.count)
         if (DynamicTargetCount.objectOf(req)?.ownerDistribution != null) {
@@ -201,7 +207,7 @@ class TargetValidator(
         val unboundedFallback = if (req.unlimited) Int.MAX_VALUE else req.count
         val bounds = DynamicTargetCount.bounds(req, xValue) { amount ->
             amountEvaluator.evaluate(state, amount, EffectContext(sourceId = sourceId, controllerId = casterId, xValue = xValue,
-                declaredCostSlot = declaredCostSlot, declaredCostTimes = declaredCostTimes))
+                declaredCostSlot = declaredCostSlot, declaredCostTimes = declaredCostTimes, pipeline = bindings))
         }
         return CountBounds(bounds.min, bounds.max ?: unboundedFallback)
     }

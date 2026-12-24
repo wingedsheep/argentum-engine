@@ -1,0 +1,223 @@
+{
+  "Aftershock": [
+    "removal",
+    "creature-removal"
+  ],
+  "Blood Frenzy": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bounty Hunter": [
+    "removal",
+    "creature-removal"
+  ],
+  "Capsize": [
+    "removal",
+    "creature-removal"
+  ],
+  "Carrionette": [
+    "removal",
+    "creature-removal"
+  ],
+  "Cursed Scroll": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Dark Banishing": [
+    "removal",
+    "creature-removal"
+  ],
+  "Deadshot": [
+    "removal",
+    "creature-removal"
+  ],
+  "Death Pits of Rath": [
+    "removal",
+    "creature-removal"
+  ],
+  "Diabolic Edict": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dregs of Sorrow": [
+    "removal",
+    "creature-removal"
+  ],
+  "Elite Javelineer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Elven Warhounds": [
+    "removal",
+    "creature-removal"
+  ],
+  "Enfeeblement": [
+    "removal",
+    "creature-removal"
+  ],
+  "Evincar's Justice": [
+    "removal",
+    "creature-removal"
+  ],
+  "Extinction": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fevered Convulsions": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fireslinger": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Flowstone Salamander": [
+    "removal",
+    "creature-removal"
+  ],
+  "Gaseous Form": [
+    "removal",
+    "creature-removal"
+  ],
+  "Goblin Bombardment": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Helm of Possession": [
+    "removal",
+    "creature-removal"
+  ],
+  "Kindle": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Legacy's Allure": [
+    "removal",
+    "creature-removal"
+  ],
+  "Legerdemain": [
+    "removal",
+    "creature-removal"
+  ],
+  "Lightning Blast": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Maddening Imp": [
+    "removal",
+    "creature-removal"
+  ],
+  "Magmasaur": [
+    "removal",
+    "creature-removal"
+  ],
+  "Master Decoy": [
+    "removal",
+    "creature-removal"
+  ],
+  "Mawcor": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Mogg Fanatic": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Needle Storm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Opportunist": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pacifism": [
+    "removal",
+    "creature-removal"
+  ],
+  "Perish": [
+    "removal",
+    "creature-removal"
+  ],
+  "Puppet Strings": [
+    "removal",
+    "creature-removal"
+  ],
+  "Reckless Spite": [
+    "removal",
+    "creature-removal"
+  ],
+  "Repentance": [
+    "removal",
+    "creature-removal"
+  ],
+  "Rolling Thunder": [
+    "removal",
+    "creature-removal"
+  ],
+  "Rootwater Hunter": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Searing Touch": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Shadowstorm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Soltari Guerrillas": [
+    "removal",
+    "creature-removal"
+  ],
+  "Spontaneous Combustion": [
+    "removal",
+    "creature-removal"
+  ],
+  "Starke of Rath": [
+    "removal",
+    "creature-removal"
+  ],
+  "Thalakos Dreamsower": [
+    "removal",
+    "creature-removal"
+  ],
+  "Time Ebb": [
+    "removal",
+    "creature-removal"
+  ],
+  "Torture Chamber": [
+    "removal",
+    "creature-removal"
+  ],
+  "Tradewind Rider": [
+    "removal",
+    "creature-removal"
+  ],
+  "Trumpeting Armodon": [
+    "removal",
+    "creature-removal"
+  ],
+  "Vhati il-Dal": [
+    "removal",
+    "creature-removal"
+  ],
+  "Volrath's Curse": [
+    "removal",
+    "creature-removal"
+  ],
+  "Winds of Rath": [
+    "removal",
+    "creature-removal"
+  ]
+}

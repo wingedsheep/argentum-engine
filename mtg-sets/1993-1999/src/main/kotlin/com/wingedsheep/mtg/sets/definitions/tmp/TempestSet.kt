@@ -1,9 +1,12 @@
 package com.wingedsheep.mtg.sets.definitions.tmp
 
 import com.wingedsheep.mtg.sets.discovery.CardDiscovery
+import com.wingedsheep.sdk.limited.BoosterStrategy
+import com.wingedsheep.sdk.limited.StandardBooster
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.MtgSet
 import com.wingedsheep.sdk.model.Printing
+import com.wingedsheep.sdk.model.TokenPrinting
 
 /**
  * Tempest Set (1997)
@@ -22,7 +25,9 @@ object TempestSet : MtgSet {
     override val displayName = "Tempest"
     override val releaseDate = "1997-10-14"
     override val block = "Tempest"
-    override val incomplete = true
+
+    // The original packs have no mythic or basic land slot (mtg.wtf/pack/tmp).
+    override val boosterStrategy: BoosterStrategy = StandardBooster(commons = 11, mythicChance = 0.0)
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)
@@ -35,6 +40,10 @@ object TempestSet : MtgSet {
     override val printings: List<Printing> by lazy {
         CardDiscovery.findPrintingsIn(CARDS_PACKAGE)
     }
+
+    override val tokenArt = listOf(
+        TokenPrinting("Reflection", "/images/tokens/inv-reflection.jpeg", power = 2, toughness = 2)
+    )
 
     private const val CARDS_PACKAGE = "com.wingedsheep.mtg.sets.definitions.tmp.cards"
 }

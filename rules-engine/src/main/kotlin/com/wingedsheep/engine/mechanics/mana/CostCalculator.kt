@@ -2578,7 +2578,7 @@ class CostCalculator(
 
     /**
      * Find alternative casting costs available to the caster from battlefield permanents.
-     * Scans permanents controlled by the caster for GrantAlternativeCastingCost abilities.
+     * Collects grants that apply to the caster, including grants available to all players.
      * Unfiltered: callers pricing a specific spell use the overload taking its definition.
      *
      * @return List of alternative cost grants available (may be empty)
@@ -2591,13 +2591,14 @@ class CostCalculator(
                 AlternativeCastingCostGrant(ManaCost.ZERO, listOf(cost), grant.sourceId, grant.spellFilter)
             )
         }
-        for (entityId in state.getBattlefield(casterId)) {
+        for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
             val permanentDef = container.faceUpCardDefinition(cardRegistry) ?: continue
             val classLevel = container.get<ClassLevelComponent>()?.currentLevel
 
             for (ability in permanentDef.script.effectiveStaticAbilities(classLevel)) {
                 if (ability is GrantAlternativeCastingCost) {
+                    if (ability.controllerOnly && modifierController(state, entityId) != casterId) continue
                     costs.add(
                         AlternativeCastingCostGrant(
                             manaCost = ManaCost.parse(ability.cost),

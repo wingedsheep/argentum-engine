@@ -637,13 +637,16 @@ data class EnchantPutOntoBattlefieldEffect(
 @Serializable
 data class BecomeAuraEffect(
     val enchant: GameObjectFilter,
-    val attachTo: EffectTarget
+    val attachTo: EffectTarget,
+    /** A reversible change to an Aura enchantment, losing the ability that made the change. */
+    val endCost: com.wingedsheep.sdk.core.ManaCost? = null
 ) : Effect {
     override val description: String = buildString {
         val host = enchant.description.lowercase()
         append("It becomes an Aura with enchant $host. Attach it to ")
         // A pipeline object is the one the same ability just made ("that creature"), not a target.
         append(if (attachTo is EffectTarget.PipelineTarget) "that $host" else attachTo.description)
+        if (endCost != null) append(". You may pay $endCost to end this effect")
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {

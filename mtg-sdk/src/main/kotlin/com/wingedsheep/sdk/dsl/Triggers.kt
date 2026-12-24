@@ -302,6 +302,10 @@ class ObjectTriggerSubject internal constructor(
      * once per matching partner, which is why [oncePerCombat] defaults on only without [by].
      */
     fun blocksOrBecomesBlocked(by: GameObjectFilter? = null, oncePerCombat: Boolean = by == null): TriggerSpec {
+        if (binding == TriggerBinding.ANY && filter != null) {
+            require(by != null && !oncePerCombat) { "A global pair trigger requires a partner and fires per pair" }
+            return spec(BlocksOrBecomesBlockedByEvent(partnerFilter = by, subjectFilter = filter))
+        }
         unfiltered("blocksOrBecomesBlocked")
         return spec(BlocksOrBecomesBlockedByEvent(partnerFilter = by, oncePerCombat = oncePerCombat))
     }
@@ -1272,6 +1276,11 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
     fun drawsNth(n: Int): TriggerSpec = spec(NthCardDrawnEvent(nthCard = n, player = player))
 
     /** "reveals a [card] card from the first draw of a turn" — with `RevealFirstDrawEachTurn` (Primitive Etchings). */
+    fun revealsDraw(card: GameObjectFilter? = null): TriggerSpec {
+        only("revealsDraw", Player.ChosenOpponent)
+        return spec(CardRevealedFromDrawEvent(cardFilter = card, player = player))
+    }
+
     fun revealsFirstDraw(card: GameObjectFilter? = null): TriggerSpec {
         only("revealsFirstDraw", Player.You)
         return spec(CardRevealedFromDrawEvent(cardFilter = card))

@@ -31,13 +31,18 @@ class CantAttackGroupExecutor(
         effect: CantAttackGroupEffect,
         context: EffectContext
     ): EffectResult {
+        val filter = ResolutionFilterBaker.bake(effect.filter, context, state, amountEvaluator)
+        val excluded = effect.exceptCollection?.let { context.pipeline.storedCollections[it] }.orEmpty()
         val newState = state.addFloatingEffect(
             layer = Layer.ABILITY,
             modification = SerializableModification.SetCantAttack,
             affectedEntities = emptySet(),
             duration = effect.duration,
             context = context,
-            dynamicGroupFilter = ResolutionFilterBaker.bake(effect.filter, context, state, amountEvaluator)
+            dynamicGroupFilter = if (excluded.isEmpty()) filter else filter.copy(
+                excludedEntities = filter.excludedEntities + excluded
+            ),
+            duringTurnOf = effect.duringTurnOf?.let { context.resolveTarget(it, state) }
         )
 
         return EffectResult.success(newState)

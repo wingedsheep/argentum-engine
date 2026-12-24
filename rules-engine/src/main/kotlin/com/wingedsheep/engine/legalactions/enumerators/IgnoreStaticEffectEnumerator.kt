@@ -26,6 +26,15 @@ class IgnoreStaticEffectEnumerator : ActionEnumerator {
         val result = mutableListOf<LegalAction>()
         // Every permanent, not only the player's own: an opponent's Leonin Arbiter binds them too.
         for (sourceId in state.getBattlefield()) {
+            for (permanent in StaticEffectOptOuts.sacrificeOptions(state, playerId, sourceId, context.cardRegistry)) {
+                val name = state.getEntity(permanent)?.get<CardComponent>()?.name ?: continue
+                result += LegalAction(
+                    actionType = "IgnoreStaticEffect",
+                    description = "Sacrifice $name to ignore this effect until end of turn",
+                    action = IgnoreStaticEffect(playerId, sourceId, sacrificeId = permanent),
+                    affordable = true
+                )
+            }
             val cost = StaticEffectOptOuts.ignoreCost(state, playerId, sourceId) ?: continue
             val name = state.getEntity(sourceId)?.get<CardComponent>()?.name ?: continue
             val affordable = context.manaSolver.canPay(
@@ -38,7 +47,9 @@ class IgnoreStaticEffectEnumerator : ActionEnumerator {
             }
             result += LegalAction(
                 actionType = "IgnoreStaticEffect",
-                description = "Pay $cost: ignore $name's effect this turn",
+                description = if (StaticEffectOptOuts.auraEndCost(state, playerId, sourceId) != null) {
+                    "Pay $cost to end $name's Aura effect"
+                } else "Pay $cost: ignore $name's effect this turn",
                 action = IgnoreStaticEffect(playerId, sourceId),
                 affordable = affordable,
                 manaCostString = cost.toString(),

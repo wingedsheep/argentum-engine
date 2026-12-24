@@ -553,7 +553,9 @@ data class MustAttackGroupEffect(
 @Serializable
 data class CantAttackGroupEffect(
     val filter: GroupFilter,
-    val duration: Duration = Duration.EndOfTurn
+    val duration: Duration = Duration.EndOfTurn,
+    val exceptCollection: String? = null,
+    val duringTurnOf: EffectTarget? = null
 ) : Effect {
     override val description: String = "${filter.description} can't attack ${duration.asWindow()}"
 

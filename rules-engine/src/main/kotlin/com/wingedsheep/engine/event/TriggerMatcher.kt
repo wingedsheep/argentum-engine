@@ -154,7 +154,7 @@ class TriggerMatcher(
             }
             is EventPattern.CardRevealedFromDrawEvent -> {
                 if (event !is CardRevealedFromDrawEvent) return false
-                if (event.playerId != controllerId) return false
+                if (!matchesPlayer(state, trigger.player, event.playerId, controllerId, sourceId)) return false
                 // "Whenever you reveal … this way" is linked to its source's own reveal (CR 607.1).
                 if (sourceId !in event.revealedBy) return false
                 val filter = trigger.cardFilter ?: return true
@@ -888,6 +888,7 @@ class TriggerMatcher(
         // SELF: the source creature itself; ATTACHED: the source's equipped/enchanted
         // creature (Barrow-Blade). Other bindings don't apply.
         if (event !is com.wingedsheep.engine.core.BlockingRelationshipsEvent) return false
+        if (binding == TriggerBinding.ANY) return trigger.subjectFilter != null
         val combatCreatureId = when (binding) {
             TriggerBinding.SELF -> sourceId
             TriggerBinding.ATTACHED -> state.getEntity(sourceId)
