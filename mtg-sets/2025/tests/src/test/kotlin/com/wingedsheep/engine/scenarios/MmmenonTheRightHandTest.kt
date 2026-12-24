@@ -19,7 +19,7 @@ import io.kotest.matchers.shouldNotBe
  *     other than your hand."
  *
  * Anchors the integration claim that the unit
- * [com.wingedsheep.engine.handlers.mana.ManaSpendRestrictionOnlyToCastSpellsFromNonHandTest] makes
+ * the rules suite makes
  * at the [com.wingedsheep.engine.mechanics.mana.ManaPool] level: that
  * [com.wingedsheep.sdk.scripting.effects.ManaRestriction.CastFromNonHandOnly] mana, sourced through
  * Mm'menon's granted artifact ability, funds a top-of-library cast but does NOT fund a hand cast of

@@ -26,7 +26,7 @@ import io.kotest.matchers.shouldBe
  * untapped Public Thoroughfare may tap *itself* to pay. `PayOrSufferExecutor` used to drop the
  * source from the candidate set regardless of the atom's `excludeSelf`, which silently outlawed
  * that line; it now reads the flag, matching `CostPaymentService`. The engine-level coverage for
- * both halves of that fix lives in `PayOrSufferSelfExclusionTest`.
+ * both halves of that fix lives in the rules suite.
  */
 class PublicThoroughfareScenarioTest : ScenarioTestBase() {
 

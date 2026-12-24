@@ -16,7 +16,7 @@ import io.kotest.matchers.shouldBe
 /**
  * End-to-end behaviour for two real FIN Summon Saga cards, confirming their chapter abilities fire
  * on entry while the permanent is a live creature. The generic saga-creature machinery is proven by
- * [CreatureSagaTest]; this pins two shipped cards.
+ * the rules suite; this pins two shipped cards.
  */
 class FinSummonSagaScenarioTest : FunSpec({
 

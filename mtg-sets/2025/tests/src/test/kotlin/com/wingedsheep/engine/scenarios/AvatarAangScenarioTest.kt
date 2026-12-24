@@ -28,7 +28,7 @@ import io.kotest.matchers.shouldBe
  * an upkeep "you may transform … If you do, gain 4 life, draw four cards, put four +1/+1 counters
  * on him, and he deals 4 damage to each opponent."
  *
- * The bend event/trigger/tracker machinery itself is proven in FourBendEventScenarioTest; here we
+ * The bend event/trigger/tracker machinery itself is proven in the rules suite; here we
  * pin Aang's own wiring: draw-per-bend, all-four transform, the {WUBRG} reduction reaching zero, and
  * the upkeep payoff.
  */

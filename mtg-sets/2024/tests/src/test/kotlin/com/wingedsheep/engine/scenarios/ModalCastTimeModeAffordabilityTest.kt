@@ -44,7 +44,7 @@ import com.wingedsheep.engine.core.Outcome
  * pending decision that can never be answered legally (the production Unfortunate
  * Accident soft-lock).
  *
- * The up-front `chosenModes` path is covered by [ModalPerModeAdditionalCostTest];
+ * The up-front `chosenModes` path is covered by the rules suite;
  * this covers the interactive decision flow in
  * [com.wingedsheep.engine.handlers.actions.spell.CastSpellHandler.presentCastModalModeDecision].
  */

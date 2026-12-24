@@ -17,7 +17,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
  * A "Summon Saga" (CR 714.1a): simultaneously a creature and a Saga. The saga machinery — lore
  * accrual (CR 714.3c), chapter triggers (CR 714.2b), and the final-chapter sacrifice (CR 714.4) —
  * runs while the permanent is a live 3/3 creature. No engine change is needed for the saga and
- * creature characteristics to co-exist (see CreatureSagaTest).
+ * creature characteristics to co-exist (see the rules suite).
  */
 val SummonChocoMog = card("Summon: Choco/Mog") {
     manaCost = "{2}{W}"

@@ -127,7 +127,6 @@ class WitnessProtectionScenarioTest : FunSpec({
         driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
 
         // Two distinctly-named legendary creatures — the legend rule would NOT normally apply
-        // (see LegendRuleTest's "different legendary names" case).
         val ragavan = driver.putCreatureOnBattlefield(player, "Test Hasty Prospector")
         val ghalta = driver.putCreatureOnBattlefield(player, "Ghalta, Primal Hunger")
 

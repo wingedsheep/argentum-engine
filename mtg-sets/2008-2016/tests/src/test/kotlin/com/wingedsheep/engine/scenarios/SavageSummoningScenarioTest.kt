@@ -26,7 +26,7 @@ import io.kotest.matchers.shouldNotBe
  * this turn can be cast as though it had flash. That spell can't be countered. That creature enters
  * with an additional +1/+1 counter on it."
  *
- * The flash grant's rules are pinned in `NextSpellFlashGrantTest`; this pins the card: one creature
+ * The flash grant's rules are pinned in the rules suite; this pins the card: one creature
  * spell gets all three riders, a noncreature spell in between spends none, and the creature after
  * it gets nothing.
  */

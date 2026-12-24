@@ -23,7 +23,7 @@ import io.kotest.matchers.types.shouldBeInstanceOf
  * restriction. What was missing is the cull that follows.
  *
  * The cast path was never affected — `PassPriorityHandler` checks SBAs after resolution — which is
- * why [LegendRuleTest] passed the whole time. The fixture here is Eiganjo Castle (CHK), one of the
+ * why the legend rule test for nonlands passed the whole time. The fixture here is Eiganjo Castle (CHK), one of the
  * 22 legendary lands already in the corpus.
  */
 class LegendRuleLandDropTest : ScenarioTestBase() {

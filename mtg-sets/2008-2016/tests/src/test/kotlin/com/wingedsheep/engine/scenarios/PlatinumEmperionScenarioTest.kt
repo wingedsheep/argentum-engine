@@ -13,7 +13,7 @@ import io.kotest.matchers.shouldNotBe
  *   Your life total can't change. (You can't gain or lose life. You can't pay any amount of life
  *   except 0.)
  *
- * The rules matrix of the loss half lives in the engine's `PlayersCantLoseLifeTest`; this pins the
+ * The rules matrix of the loss half lives in the rules suite; this pins the
  * card: its controller neither loses nor gains life, can't pay life for an alternative cost, and
  * its opponent's life total is untouched by it.
  */

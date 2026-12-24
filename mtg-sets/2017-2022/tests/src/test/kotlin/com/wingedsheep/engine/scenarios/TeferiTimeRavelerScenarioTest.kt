@@ -20,7 +20,7 @@ import io.kotest.matchers.shouldNotBe
  * Teferi, Time Raveler — the opponent-side sorcery-speed lock (`PlayersCantCastSpells` gated on
  * `Not(CouldCastSorcery)` from the caster's seat), the +1's until-your-next-turn flash grant for
  * sorceries, and the −3's optional bounce plus draw. The lock's CR 307.5 clauses are covered
- * clause-by-clause in `CouldCastSorceryRestrictionTest`.
+ * clause-by-clause in the rules suite.
  */
 class TeferiTimeRavelerScenarioTest : ScenarioTestBase() {
 

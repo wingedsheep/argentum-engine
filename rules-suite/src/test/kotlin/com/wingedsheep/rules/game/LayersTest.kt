@@ -80,6 +80,7 @@ class LayersTest : RulesTest({
             (bear has Keyword.FLYING) shouldBe true
         }
     }
+
     section("Dependency") {
         rule("613.8b", "within one layer too, before timestamps are asked") {
             val swamp = you.controls(land("Basic Land — Swamp", name = "Swamp"))
@@ -92,6 +93,12 @@ class LayersTest : RulesTest({
             you.controls(static(GrantKeyword(Keyword.INDESTRUCTIBLE, Group(Filter.Land.withSubtype("Forest")))))
             you.controls(static(SetLandTypesForGroup(Group(Filter.Land), setOf("Forest"))))
             (swamp has Keyword.INDESTRUCTIBLE) shouldBe true
+        }
+        rule("613.8b", "effects that wait for each other apply in the order they came") {
+            val lands = listOf("Forest", "Island").map { you.controls(land("Basic Land — $it", name = it)) }
+            for ((from, to) in listOf("Forest" to "Island", "Island" to "Forest"))
+                you.controls(static(SetLandTypesForGroup(Group(Filter.Land.withSubtype(from)), setOf(to))))
+            lands.map { it.subtypes } shouldBe List(2) { setOf("Forest") }
         }
     }
 })

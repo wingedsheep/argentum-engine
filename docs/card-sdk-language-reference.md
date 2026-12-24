@@ -11726,7 +11726,7 @@ controller's precombat main (CR 714.3c), chapter triggers (CR 714.2b), self-refe
 `EffectTarget.Self` resolution in a chapter effect, and the final-chapter sacrifice SBA (CR 714.4)
 all apply unchanged while the permanent is a live creature. A chapter effect's `Self` resolves to
 the saga permanent (e.g. "This creature deals damage equal to its power …"). Covered by
-`CreatureSagaTest` and `FinSummonSagaScenarioTest`. *(The standalone Summon Sagas all read
+the rules suite and `FinSummonSagaScenarioTest`. *(The standalone Summon Sagas all read
 "Sacrifice after N", so the default CR 714.4 sacrifice is correct; no opt-out flag exists. Eikon /
 Dominant back faces that "stay" instead self-exile on their final chapter, dodging 714.4 via its
 "not the source of a chapter ability on the stack" clause.)*
@@ -17451,7 +17451,7 @@ MacCready, Lamplight Mayor (granted).
   printed the card. Derived like vanishing: the trigger is gated on the **projected** keyword (so
   "loses all abilities" strips it) while N is read from the printed `KeywordAbility.Numeric`, and
   per CR 702.123b each printed instance becomes its own trigger with its own N — two instances are
-  two separate decisions, never one summed fabricate. Pinned by `FabricateScenarioTest`.
+  two separate decisions, never one summed fabricate. Pinned by the rules suite.
 - `Tribute(n)` — "Tribute N (As this creature enters, an opponent of your choice may put N +1/+1 counters on it.)"
   (CR 702.104). Display-only numeric keyword; wire it with the `card { tribute(n) }` builder helper
   (`dsl/mechanics/TributeDsl.kt`), which composes the Riot shape: an `EntersWithChoice(ChoiceType.MODE, chooser =
@@ -17583,7 +17583,7 @@ MacCready, Lamplight Mayor (granted).
   selfOnly = true, condition = SourceChosenModeIs(UNLEASH_MODE_COUNTER))` + `ConditionalStaticAbility(CantBlock(GroupFilter.source()),
   Conditions.SourceHasCounter(PLUS_ONE_PLUS_ONE))`. The blocking half reads the permanent's +1/+1 counters, not the
   choice: a counter from any source stops it blocking, and once they're gone it can block again. **Scope:** printed
-  unleash; a *granted* unleash isn't synthesized (no card grants it). Rakdos Drake. Engine test: `UnleashTest`.
+  unleash; a *granted* unleash isn't synthesized (no card grants it). Rakdos Drake. Engine test: the rules suite.
 - `Riot` — "Riot (This creature enters with your choice of a +1/+1 counter or haste.)" (CR 702.136). Display-only
   keyword; wire it with the `card { riot() }` builder helper, which composes the Khans-Siege
   `EntersWithChoice(ChoiceType.MODE, [counter, haste])` + a mode-gated `EntersWithCounters(count = 1, selfOnly = true,

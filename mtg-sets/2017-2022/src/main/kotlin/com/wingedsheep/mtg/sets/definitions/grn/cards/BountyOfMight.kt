@@ -14,7 +14,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
  * Target creature gets +3/+3 until end of turn.
  *
  * Each "target" is its own instance of the word, so the same creature may be chosen for any or all
- * of them (cross-requirement duplicates are legal; see TargetDistinctnessScenarioTest).
+ * of them (cross-requirement duplicates are legal; see the rules suite).
  */
 val BountyOfMight = card("Bounty of Might") {
     manaCost = "{4}{G}{G}"
