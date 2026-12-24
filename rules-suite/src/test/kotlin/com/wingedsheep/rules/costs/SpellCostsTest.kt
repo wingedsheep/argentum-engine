@@ -105,6 +105,13 @@ class SpellCostsTest : RulesTest({
             cast(Costs.additional.Forage, costs(exiling = cards))
             you.exile.size shouldBe 3
         }
+        rule("701.67a", "waterbend {X}, partly by tapping artifacts and creatures") {
+            val lesson = instant("{1}", text = { waterbendCost(isX = true) }) { effect = Effects.GainLife(DynamicAmounts.xValue()) }
+            val helper = you.controls(artifact())
+            you.casts(lesson, x = 3, paying = "{3}") { copy(alternativePayment = AlternativePaymentChoice(tapForGenericPermanents = setOf(helper.id))) }
+            resolve()
+            (you.life to helper.isTapped) shouldBe (23 to true)
+        }
     }
 
     section("Additional costs that choose or give") {
@@ -225,6 +232,17 @@ class SpellCostsTest : RulesTest({
             resolve()
             opponent.life shouldBe 18
             bear.inGraveyard shouldBe true
+        }
+        rule("702.21a", "a card discarded at random, or waterbending") {
+            val bear = warded(WardCost.Discard(random = true)) { holds(land()); holds(land()) }
+            yes()
+            resolve()
+            (bear.zone to opponent.hand.size) shouldBe (Zone.GRAVEYARD to 1)
+            val helpers = List(2) { opponent.controls(artifact()) }
+            val other = warded(WardCost.Mana("{2}", waterbend = true))
+            pay(tapping = helpers)
+            resolve()
+            other.inGraveyard shouldBe true
         }
     }
 

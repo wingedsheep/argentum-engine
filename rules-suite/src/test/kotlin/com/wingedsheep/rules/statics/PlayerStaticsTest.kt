@@ -1,5 +1,6 @@
 package com.wingedsheep.rules.statics
 
+import com.wingedsheep.engine.state.components.identity.RoomFaceId
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
@@ -115,6 +116,15 @@ class PlayerStaticsTest : RulesTest({
             opponent.does(you) { Effects.Sacrifice(creatures, 1, it) }
             listOf(card.zone, creature.zone) shouldBe listOf(Zone.HAND, Zone.BATTLEFIELD)
         }
+        fact("unlocking a door costs less") {
+            you.controls(static(ModifySpecialActionCost(SpecialActionKind.UNLOCK_DOOR, CostModification.ReduceGeneric(1))))
+            val room = you.resolves(card("Shed // Cellar") {
+                layout = CardLayout.SPLIT
+                face("Shed") { manaCost = "{1}"; typeLine = "Enchantment — Room" }
+                face("Cellar") { manaCost = "{3}"; typeLine = "Enchantment — Room" }
+            }, paying = "{1}") { copy(faceIndex = 0) }
+            you.takes("{2}") { UnlockRoomDoor(it, room.id, RoomFaceId("Cellar"), PaymentStrategy.FromPool) }
+        }
     }
 
     section("Hidden and revealed") {
@@ -160,6 +170,19 @@ class PlayerStaticsTest : RulesTest({
             you.casts(you.hasOnTopOfLibrary(spell(gainLife())))
             resolve()
             you.life shouldBe 21
+        }
+        fact("the first card you draw each of your turns, if you like") {
+            you.controls(enchantment { staticAbility { ability = RevealFirstDrawEachTurn(yourTurnsOnly = true) }; countsEach(Triggers.you.revealsFirstDraw(Filter.Land)) })
+            opponent.controls(enchantment { staticAbility { ability = RevealFirstDrawEachTurn(optional = true) }; countsEach(Triggers.you.revealsFirstDraw(Filter.Land)) })
+            you.does(Effects.DrawCards(2))
+            you.counters(CounterType.ENERGY) shouldBe 1
+            opponent.does(Effects.DrawCards(1))
+            yes()
+            resolve()
+            opponent.counters(CounterType.ENERGY) shouldBe 1
+            advanceTo(Step.UPKEEP, whose = opponent)
+            you.does(Effects.DrawCards(1))
+            you.counters(CounterType.ENERGY) shouldBe 1
         }
     }
 
@@ -302,6 +325,11 @@ class PlayerStaticsTest : RulesTest({
             you.controls(static(WinCoinFlips()))
             repeat(5) { you.does(Effects.FlipCoin(wonEffect = gainLife())) }
             you.life shouldBe 25
+        }
+        rule("705.3", "the first coin you flip each turn comes up heads") {
+            you.controls(static(WinCoinFlips(firstFlipEachTurn = true)))
+            you.does(Effects.FlipCoin(wonEffect = gainLife(), lostEffect = Effects.LoseLife(1, EffectTarget.Controller)))
+            you.life shouldBe 21
         }
     }
 })

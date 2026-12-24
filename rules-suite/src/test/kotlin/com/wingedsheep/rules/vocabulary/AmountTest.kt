@@ -158,6 +158,10 @@ class AmountTest : RulesTest({
             count(Amount.GraveyardRelativeCount(EffectTarget.Self, above = false), middle) shouldBe 1
             count(Amount.GraveyardRelativeCount(EffectTarget.Self, above = true, filter = creatures), bottom) shouldBe 1
         }
+        fact("besides the one that triggered it") {
+            val (one, _) = List(2) { you.controls(land("Basic Land — Forest")) }
+            count(Amount.AggregateBattlefield(Player.You, Filter.Land, excludeTriggeringEntity = true), knowing = about(one)) shouldBe 1
+        }
     }
 
     section("One object") {
@@ -244,6 +248,24 @@ class AmountTest : RulesTest({
             resolve()
             advanceTo(Step.UPKEEP, you)
             count(Amount.ExtraTurnsBegunThisGame()) shouldBe 1
+        }
+        fact("spells cast this turn, by type, before this one, or besides this one") {
+            val history = { amount: Amount, obj: Obj -> count(amount, source = obj, knowing = about(obj)) }
+            you.resolves(artifact())
+            you.resolves(instant { effect = gainLife() })
+            val third = you.casts(instant { effect = gainLife() })
+            history(DynamicAmounts.spellsCastThisTurn(countDistinctCardTypes = true), third) shouldBe 2
+            history(DynamicAmounts.spellsCastThisTurn(beforeTriggeringSpell = true), third) shouldBe 2
+            history(DynamicAmounts.spellsCastThisTurn(filter = Filter.Instant, excludeSelf = true), third) shouldBe 1
+        }
+        fact("what else entered, this turn or last") {
+            val elf = creature(1, 1, type = "Creature — Elf")
+            val first = you.resolves(elf)
+            you.resolves(elf)
+            count(DynamicAmounts.subtypeEnteredUnderControlThisTurn(Subtype.ELF, excludeSource = true), source = first) shouldBe 1
+            count(DynamicAmounts.subtypeEnteredUnderControlThisTurn(Subtype.ELF, excludeTriggeringEntity = true), knowing = about(first)) shouldBe 1
+            advanceToNextTurn()
+            count(DynamicAmounts.cardTypeEnteredUnderControlLastTurn(CardType.CREATURE, excludeSource = true), source = first) shouldBe 1
         }
     }
 

@@ -87,6 +87,22 @@ class PlayerEffectsTest : RulesTest({
             together(Patterns.Mechanic.joinForces { total -> run(Effects.GainLife(total)) })
             (you.life to opponent.life) shouldBe (25 to 21)
         }
+        fact("exchanged with a creature's toughness") {
+            val tree = you.controls(creature(0, 13) { activatedAbility { cost = Costs.Tap; effect = Effects.ExchangeLifeAndStat(stat = CreatureStat.TOUGHNESS) } })
+            you.activates(tree)
+            resolve()
+            (you.life to tree.toughness) shouldBe (13 to 20)
+        }
+        fact("exchanged with a player, drawing for what you lost") {
+            opponent.life = 17
+            you.does(opponent) { Effects.ExchangeLifeTotals(target = it, drawEqualToLifeLost = true) }
+            listOf(you.life, opponent.life, you.hand.size) shouldBe listOf(17, 20, 3)
+        }
+        fact("drained from each opponent by its own amount", players = 3) {
+            opponent.does(Effects.LoseLife(2, EffectTarget.Controller))
+            you.does(Effects.DrainLife(amount = DynamicAmounts.lifeLostThisTurn(), amountPerLoser = true))
+            listOf(you.life, opponent.life, thirdPlayer.life) shouldBe listOf(22, 16, 20)
+        }
     }
 
     section("Cards") {
@@ -178,6 +194,15 @@ class PlayerEffectsTest : RulesTest({
             opponent.does(Patterns.Library.searchLibrary(Filter.Land))
             decision shouldBe null
             opponent.hand shouldBe emptyList()
+        }
+        fact("second from the top of the library, or on the bottom") {
+            val (one, other) = List(2) { opponent.controls(artifact()) }
+            you.does(one) { Effects.PutSecondFromTopOrBottomOfLibrary(it) }
+            decision!!.playerId shouldBe opponent.id
+            chooseOption(0)
+            you.does(other) { Effects.PutSecondFromTopOrBottomOfLibrary(it) }
+            chooseOption(1)
+            (opponent.library.indexOf(one) to opponent.library.last()) shouldBe (1 to other)
         }
     }
 

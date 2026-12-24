@@ -118,6 +118,13 @@ class SpellCastTriggersTest : RulesTest({
         casting("something, when it could have targeted another creature", SpellCastPredicate.CouldTargetOther(Filter.Creature.youControl()),
             yes = { you.controls(creature(1, 9)); you.casts(bolt, it) },
             no = { you.casts(targeting(TargetFilter.Creature.powerAtLeast(7)) { Effects.Tap(it) }, opponent.controls(creature(7, 7))) })
+        fires("you cast a spell that targets only creatures you control",
+            Triggers.you.casts(requires = setOf(SpellCastPredicate.TargetsMatching(Filter.Creature.youControl(), only = true)))) {
+            val (mine, theirs) = you.controls(creature(1, 1)) to opponent.controls(creature(1, 1))
+            val either = instant { targets(TargetFilter.Creature, count = 2, optional = true); effect = gainLife() }
+            you.resolves(either, mine)
+            you.resolves(either, mine, theirs)
+        }
     }
 
     section("What paid for it") {

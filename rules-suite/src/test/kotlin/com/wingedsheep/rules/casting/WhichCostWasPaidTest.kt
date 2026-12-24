@@ -128,6 +128,19 @@ class WhichCostWasPaidTest : RulesTest({
                 replacementEffect(EntersWithDynamicCounters(count = DynamicAmounts.convokedCreatureCount() * 2))
             }, with = { copy(alternativePayment = AlternativePaymentChoice(convokedCreatures = hands.associate { it.id to ConvokePayment() })) }, paying = "").stats shouldBe (5 to 5)
         }
+        fact("both modes if it was blighted for") {
+            val strike = instant(text = { additionalCost(Costs.additional.BlightOrPay(blightAmount = 1, alternativeManaCost = "")) }) {
+                modal(chooseCount = 2, minChooseCount = 1, chooseAllIfBlightPaid = true) {
+                    mode("1") { effect = gainLife(1) }
+                    mode("10") { effect = gainLife(10) }
+                }
+            }
+            val bear = you.controls(creature(2, 2))
+            you.resolves(strike) { copy(chosenModes = listOf(0)) }
+            you.life shouldBe 21
+            you.resolves(strike) { copy(chosenModes = listOf(0, 1), additionalCostPayment = costs(blighting = listOf(bear))) }
+            you.life shouldBe 32
+        }
     }
 
     section("A promised gift") {

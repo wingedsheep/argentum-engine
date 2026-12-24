@@ -156,6 +156,32 @@ class CollectionTest : RulesTest({
             })
             card.zone shouldBe Zone.HAND
         }
+        fact("everything attached to them too, or all but the chosen targets") {
+            val host = you.controls(creature(2, 2))
+            val sword = you.controls(equipment())
+            you.activates(sword, host)
+            resolve()
+            val bystander = you.controls(artifact())
+            you.does(Effects.DestroyAllAndAttached(Filter.Creature))
+            listOf(host, sword, bystander).map { it.inGraveyard } shouldBe listOf(true, true, false)
+            val (kept, lost) = List(2) { opponent.controls(creature(1, 1)) }
+            you.does(kept) { Effects.Pipeline { destroy(gather(CardSource.BattlefieldMatching(Filter.Creature, excludeChosenTargets = true))) } }
+            listOf(kept, lost).map { it.onBattlefield } shouldBe listOf(true, false)
+        }
+        fact("what a player could sacrifice, or a graveyard without what was just sacrificed") {
+            opponent.controls(static(CantBeSacrificed(Group(Filter.Creature))))
+            opponent.controls(creature(1, 1))
+            you.does(opponent) { Effects.Pipeline {
+                ifNotEmpty(gather(CardSource.ControlledPermanents(Player.TargetPlayer, Filter.Creature, forSacrifice = true))) { run(gainLife()) } orElse { run(gainLife(5)) }
+            } }
+            you.life shouldBe 25
+            val old = you.hasInGraveyard(artifact())
+            val paid = you.controls(artifact())
+            you.does(Effects.SacrificeOwn(Filter.Artifact) then Effects.Pipeline {
+                toHand(gather(CardSource.FromZone(Zone.GRAVEYARD, Player.You, Filter.Artifact, excludeSacrificedThisWay = true)))
+            })
+            listOf(old.zone, paid.zone) shouldBe listOf(Zone.HAND, Zone.GRAVEYARD)
+        }
     }
 
     section("As it last was") {
@@ -265,6 +291,22 @@ class CollectionTest : RulesTest({
             }
             listOf(forest, grove, island).map { it.isTapped } shouldBe listOf(true, true, false)
         }
+        fact("when all of them, or enough of them, differ or agree in card type") {
+            fun Game.gains(first: String, second: String): Int {
+                val before = you.life
+                you.hasOnTopOfLibrary(permanent(first))
+                you.hasOnTopOfLibrary(permanent(second))
+                you.does(Effects.Pipeline {
+                    val top = gather(CardSource.TopOfLibrary(2))
+                    run(Effects.If(Conditions.AllInCollectionShareCardType(top), then = gainLife(1)))
+                    ifNotEmpty(top, minSize = 2, countDistinctCardTypes = true) { run(gainLife(10)) }
+                })
+                return you.life - before
+            }
+            gains("Artifact", "Artifact Land") shouldBe 11
+            gains("Artifact", "Artifact") shouldBe 1
+            gains("Artifact", "Enchantment") shouldBe 10
+        }
     }
 
     section("Choosing") {
@@ -373,6 +415,44 @@ class CollectionTest : RulesTest({
             })
             cards.map { it.stats } shouldBe listOf(2 to 2, 2 to 2)
         }
+        fact("a pile picked at random, or without seeing the cards") {
+            val cards = List(4) { you.hasOnTopOfLibrary(land()) }
+            you.does(Effects.Pipeline {
+                val top = gather(CardSource.TopOfLibrary(4), lookAudience = LookAudience.None)
+                val (a, b) = chooseAnyNumberSplit(top, alwaysPrompt = true)
+                val (gone, kept) = choosePile(a, b, atRandom = true)
+                toGraveyard(gone)
+                exile(kept)
+            })
+            choose(cards[0], cards[1])
+            cards.map { it.zone }.toSet() shouldBe setOf(Zone.GRAVEYARD, Zone.EXILE)
+            you.does(Effects.Pipeline {
+                val top = gather(CardSource.TopOfLibrary(2), lookAudience = LookAudience.None)
+                val (a, b) = chooseAnyNumberSplit(top, chooser = Chooser.Opponent, alwaysPrompt = true)
+                val (gone, kept) = choosePile(a, b, faceDown = true)
+                exile(gone)
+                toHand(kept)
+            })
+            choose()
+            val pile = decision!!
+            pile.playerId shouldBe you.id
+            chooseOption(0)
+            you.hand.size shouldBe 2
+        }
+        fact("one of each kind, to be sacrificed") {
+            val both = opponent.controls(permanent("Artifact Creature — Golem") { power = 1; toughness = 1 })
+            val land = opponent.controls(land())
+            val rock = opponent.controls(artifact())
+            you.does(opponent) { Effects.Pipeline {
+                val doomed = chooseOnePerCategory(
+                    gather(CardSource.ControlledPermanents(Player.TargetPlayer, Filter.Permanent)),
+                    listOf(Filter.Artifact, Filter.Creature), purpose = CategoryPickPurpose.SACRIFICE, distinctPicks = true,
+                )
+                sacrifice(doomed)
+            } }
+            // The creature has to be the Golem, so the artifact has to be the other one.
+            listOf(land, both, rock).map { it.inGraveyard } shouldBe listOf(false, true, true)
+        }
     }
 
     section("Acting on them") {
@@ -464,6 +544,19 @@ class CollectionTest : RulesTest({
             })
             listOf(hybrid.zone, elf.zone) shouldBe listOf(Zone.BATTLEFIELD, Zone.HAND)
             crew.all { it.onBattlefield } shouldBe true
+        }
+        fact("exiled, with a count and a total of power for each controller") {
+            you.controls(creature(2, 2)); you.controls(creature(3, 3))
+            opponent.controls(creature(0, 1))
+            you.does(Effects.Pipeline {
+                val creatures = gather(Filter.Creature)
+                val controllers = captureControllers(creatures, capturePower = true)
+                val exiled = moveTracked(creatures, CardDestination.ToZone(Zone.EXILE))
+                forEachCaptured(exiled, creatures, controllers, includeEmpty = true) { total ->
+                    run(Effects.GainLife(total.amount + 1))
+                }
+            })
+            listOf(you.life, opponent.life) shouldBe listOf(26, 21)
         }
     }
 

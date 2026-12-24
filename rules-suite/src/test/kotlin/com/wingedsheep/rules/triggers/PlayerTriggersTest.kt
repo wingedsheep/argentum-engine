@@ -124,6 +124,15 @@ class PlayerTriggersTest : RulesTest({
             you.does(Effects.PreventNextDamage(1, EffectTarget.Controller))
             opponent.casts(damageSpell(1), you)
         }
+        fun explored(card: CardDefinition): Game.() -> Unit = {
+            you.hasOnTopOfLibrary(card)
+            you.does(you.controls(creature(1, 1))) { Effects.Explore(it) }
+            if (decision != null) yes()
+        }
+        val aCreature = Triggers.a(Filter.Creature)
+        fires("a creature explores a land", aCreature.explores(ExploreReveal.LAND), event = explored(land()))
+        fires("a creature explores a nonland card", aCreature.explores(ExploreReveal.NONLAND), event = explored(artifact()))
+        fires("not a land", aCreature.explores(ExploreReveal.NONLAND), times = 0, event = explored(land()))
     }
 
     section("Designations and side quests") {

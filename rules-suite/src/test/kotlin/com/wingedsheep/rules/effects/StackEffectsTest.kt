@@ -102,6 +102,57 @@ class StackEffectsTest : RulesTest({
             resolve()
             keeper.onBattlefield shouldBe true
         }
+        fact("every spell but no ability, or every ability but no spell") {
+            val rock = opponent.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } })
+            opponent.casts(spell(gainLife(10)))
+            opponent.activates(rock)
+            you.does(Effects.CounterAllStackObjects(abilities = false, filter = TargetFilter.SpellOnStack.youDontControl()))
+            opponent.life shouldBe 21
+            opponent.casts(spell(gainLife(10)))
+            opponent.activates(rock)
+            you.does(Effects.CounterAllStackObjects(spells = false, abilities = true))
+            opponent.life shouldBe 31
+        }
+        fact("exiled instead: every spell, one kept with its exiler, one plotted, or one you may cast free") {
+            val lost = opponent.casts(spell(gainLife(10)))
+            you.does(Effects.ExileSpellsOnStack())
+            (lost.zone to opponent.life) shouldBe (Zone.EXILE to 20)
+            val queller = you.controls(artifact {
+                activatedAbility { target(TargetFilter.SpellOnStack); cost = Costs.Free; effect = Effects.ExileTargetSpell(linkToSource = true) }
+                activatedAbility { cost = Costs.Free; effect = Effects.Pipeline { toHand(gather(CardSource.FromLinkedExile())) } }
+            })
+            val kept = opponent.casts(spell(gainLife(10)))
+            you.activates(queller, kept)
+            resolve()
+            kept.zone shouldBe Zone.EXILE
+            you.activates(queller, index = 1)
+            resolve()
+            kept.zone shouldBe Zone.HAND
+            val permanent = opponent.casts(creature(1, 1, Keyword.FLASH, cost = "{3}"))
+            you.does(permanent) { Effects.CounterSpellToExile(grantFreeCast = true) }
+            you.casts(permanent, paying = "")
+            resolve()
+            permanent.controller shouldBe you
+            val plotted = you.casts(spell(gainLife(), "{4}"))
+            you.does(plotted) { Effects.ExileTargetSpell(makePlotted = true) }
+            you.life shouldBe 20
+            advanceToNextTurn()
+            advanceToNextTurn()
+            advanceTo(Step.PRECOMBAT_MAIN)
+            you.casts(plotted, paying = "")
+            resolve()
+            you.life shouldBe 21
+        }
+        rule("701.65a", "airbending a spell") {
+            val bender = enchantment { countsEach(Triggers.you.bends(setOf(BendType.AIR))) }
+            you.controls(bender)
+            val spell = opponent.casts(spell(gainLife(), "{5}"))
+            you.does(spell) { Effects.AirbendSpell(ManaCost.parse("{2}")) }
+            (spell.zone to you.counters(CounterType.ENERGY)) shouldBe (Zone.EXILE to 1)
+            opponent.casts(spell, paying = "{2}")
+            resolve()
+            opponent.life shouldBe 21
+        }
     }
 
     section("Copying") {
@@ -229,6 +280,27 @@ class StackEffectsTest : RulesTest({
             val bolt = you.casts(damageSpell(3), bear)
             you.does(bolt) { Effects.GrantKeywordToSpell(Keyword.LIFELINK, it) }
             you.life shouldBe 23
+        }
+        fact("only if it targets the permanent whose ability it is, or only from you to another player") {
+            val bear = you.controls(creature(0, 9))
+            val dragon = you.controls(creature(0, 9) {
+                activatedAbility { target(TargetFilter.SpellOnStack); cost = Costs.Free; effect = Effects.ChangeSpellTarget(targetMustBeSource = true) }
+            })
+            you.activates(dragon, opponent.casts(damageSpell(3), dragon))
+            resolveTop()
+            choose(bear)
+            resolve()
+            you.activates(dragon, opponent.casts(damageSpell(1), bear))
+            resolve()
+            listOf(bear.damage, dragon.damage) shouldBe listOf(4, 0)
+            val mirror = { spell: Obj -> you.does(spell) { Effects.ChangeTarget(spell = it, newTargetMustBePlayer = true, onlyIfCurrentTargetIsController = true) } }
+            mirror(opponent.casts(damageSpell(2), bear))
+            decision shouldBe null
+            bear.damage shouldBe 6
+            mirror(opponent.casts(damageSpell(2), you))
+            choose(opponent)
+            resolve()
+            listOf(you.life, opponent.life) shouldBe listOf(20, 18)
         }
     }
 

@@ -221,6 +221,21 @@ class PlayPermissionTest : RulesTest({
             listOf(opponent.life, you.life) shouldBe listOf(21, 25)
             forest.isTapped shouldBe true
         }
+        fact("for its mana cost, with mana of any type, or lands among them") {
+            val spell = you.hasInGraveyard(instant("{G}") { effect = gainLife() })
+            you.addMana("{R}")
+            withGraveyard { run(Effects.CastFromCollection(it, withAnyManaType = true)) }
+            if (decision is SelectManaSourcesDecision) pay()
+            resolve()
+            (you.life to you.floatingMana) shouldBe (21 to 0)
+            you.addMana("{G}{G}")
+            val more = List(2) { you.hasInGraveyard(instant("{G}") { effect = gainLife() }) }
+            you.does(Effects.Pipeline { run(Effects.CastAnyNumberFromCollection(gather(Zone.GRAVEYARD, filter = Filter.Instant))) })
+            for (each in more) { if (decision is SelectCardsDecision) choose(each); if (decision is SelectManaSourcesDecision) pay() }
+            if (decision is SelectCardsDecision) choose()
+            resolve()
+            you.life shouldBe 23
+        }
     }
 
     section("Under which conditions") {
@@ -315,6 +330,13 @@ class PlayPermissionTest : RulesTest({
             ))
             repeat(2) { you.takes { you.legalActions.filterIsInstance<TakePlayerAction>().single() } }
             (you.life to you.floatingMana) shouldBe (18 to 2)
+        }
+        fact("an action that uses the stack, at instant speed") {
+            you.does(Effects.GrantPlayerAction(Costs.pay.Mana("{1}"), gainLife(), PlayerActionTiming.Instant, "Pay {1}: gain 1 life"))
+            advanceTo(Step.BEGIN_COMBAT)
+            you.takes(paying = "{1}") { you.legalActions.filterIsInstance<TakePlayerAction>().single() }
+            resolve()
+            you.life shouldBe 21
         }
         fact("tapping lands you don't control for mana") {
             val forest = opponent.controls(land("Basic Land — Forest", name = "Forest"))

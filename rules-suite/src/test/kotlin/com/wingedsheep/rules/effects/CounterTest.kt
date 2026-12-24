@@ -136,6 +136,36 @@ class CounterTest : RulesTest({
             })
             listOf(Keyword.FLYING, Keyword.HASTE, Keyword.TRAMPLE).map { bear has it } shouldBe listOf(true, false, true)
         }
+        fact("a kind it doesn't have yet, at random or chosen") {
+            val kinds = listOf(CounterType.FLYING, CounterType.REACH)
+            val giant = you.controls(creature(3, 3) {
+                activatedAbility { cost = Costs.Free; effect = Effects.AddCounterOfAbsentKind(kinds = kinds, atRandom = true) }
+                activatedAbility { cost = Costs.Free; effect = Effects.AddCounterOfAbsentKind(kinds = kinds + CounterType.TRAMPLE) }
+            })
+            repeat(3) { you.activates(giant); resolve() }
+            kinds.map { giant.counters(it) } shouldBe listOf(1, 1)
+            you.activates(giant, index = 1)
+            resolve()
+            if (decision != null) chooseOption(0)
+            giant.counters(CounterType.TRAMPLE) shouldBe 1
+        }
+        fact("divided as you choose, up to so many in all") {
+            val (one, other) = List(2) { you.controls(creature(1, 1)) }
+            you.resolves(instant {
+                targets(TargetFilter.Creature, count = 2, optional = true)
+                effect = Effects.DistributeCountersAmongTargets(DynamicAmounts.fixed(3), upTo = true)
+            }, one, other)
+            distribute(one to 1, other to 1)
+            listOf(one, other).map { it.counters() } shouldBe listOf(1, 1)
+        }
+        fact("moved, drawing a card if any did") {
+            val (from, to) = List(2) { you.controls(creature(1, 1)) }
+            from.withCounters(CounterType.PLUS_ONE_PLUS_ONE, 2)
+            you.does(from, to) { a, b -> Effects.MoveChosenCountersToTarget(source = a, destination = b, drawCardOnMove = true) }
+            while (decision is ChooseNumberDecision) chooseNumber(1)
+            decision?.let { error("Unexpected $it") }
+            listOf(from.counters(), to.counters(), you.hand.size) shouldBe listOf(1, 1, 1)
+        }
     }
 
     section("Moving and removing them") {

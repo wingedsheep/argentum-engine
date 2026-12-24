@@ -42,6 +42,10 @@ class ChoiceEffectsTest : RulesTest({
             you.does(Effects.FlipTwoCoins(bothHeadsEffect = gainLife(1), bothTailsEffect = gainLife(5)))
             you.life shouldBe 21
         }
+        fact("until you lose, like it or not") {
+            you.does(Effects.FlipCoinsUntilLoss(storeWinsAs = "wins", mayStop = false) then Effects.GainLife(DynamicAmounts.storedNumber("wins")))
+            decision shouldBe null
+        }
     }
 
     section("Votes, contests and secrets") {
@@ -97,6 +101,15 @@ class ChoiceEffectsTest : RulesTest({
             decision!!.playerId shouldBe opponent.id
             chooseOption("Nonland")
             you.life shouldBe 21
+        }
+        fact("life bid for something, by everyone, whoever wins") {
+            val creature = you.controls(creature(2, 2))
+            you.does(creature) { Effects.OpenLifeBid(onWin = Effects.GainControl(it), participant = Player.Each, openingBid = 0, anyWinner = true) }
+            yes()
+            chooseNumber(2)
+            no()
+            resolve()
+            (creature.controller to opponent.life) shouldBe (opponent to 18)
         }
     }
 
@@ -210,6 +223,38 @@ class ChoiceEffectsTest : RulesTest({
                 resolve()
             }
             you.life shouldBe 22
+        }
+        fact("a number or an opponent at random", players = 3) {
+            you.does(Effects.ChooseNumberThen(then = gainLife(), minValue = 1, maxValue = 3, random = true))
+            (decision to you.life) shouldBe (null to 21)
+            val ruhan = you.controls(creature(4, 4) { activatedAbility { cost = Costs.Free; effect = Effects.ChooseOpponent(random = true) then Effects.LoseLife(1, EffectTarget.PlayerRef(Player.ChosenOpponent)) } })
+            you.activates(ruhan)
+            resolve()
+            (opponent.life + thirdPlayer.life) shouldBe 39
+        }
+        fact("a card type, a card name, or a land type") {
+            val (relic, bear) = you.controls(artifact()) to you.controls(creature(2, 2))
+            you.does(Effects.Pipeline {
+                val type = chooseOption(OptionType.CARD_TYPE)
+                run(Effects.Sacrifice(Filter.Permanent.ofChosenCardTypeFromVariable(type), 1, EffectTarget.PlayerRef(Player.Each)))
+            })
+            chooseOption("Artifact")
+            resolve()
+            listOf(relic, bear).map { it.onBattlefield } shouldBe listOf(false, true)
+            val card = you.hasOnTopOfLibrary(artifact())
+            you.does(Effects.Pipeline {
+                val name = chooseCardName(prompt = "Name")
+                run(Patterns.Library.mill(1))
+                run(Effects.If(Conditions.CollectionContainsMatch(Patterns.Library.milled, Filter.Any.namedFromVariable(name)), gainLife()))
+            })
+            chooseOption(card.name!!)
+            you.life shouldBe 21
+            val land = you.controls(land())
+            you.does(land) { target ->
+                Effects.Pipeline { run(Effects.SetLandType(target = target, fromChosen = chooseOption(OptionType.BASIC_LAND_TYPE), duration = Duration.EndOfTurn)) }
+            }
+            chooseOption("Island")
+            land.subtypes shouldBe setOf("Island")
         }
     }
 

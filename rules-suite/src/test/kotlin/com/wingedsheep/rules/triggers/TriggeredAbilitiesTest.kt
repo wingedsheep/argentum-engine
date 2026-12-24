@@ -233,5 +233,52 @@ class TriggeredAbilitiesTest : RulesTest({
             resolve()
             (you.life to you.counters(CounterType.ENERGY)) shouldBe (21 to 0)
         }
+        fact("one or more, each for a different player, or none", players = 3) {
+            fun lich(none: Boolean) = creature(1, 1) {
+                triggeredAbility {
+                    trigger = Triggers.self.dies()
+                    effect = ModalEffect(
+                        listOf(
+                            mode("1") { val it = target(Targets.Opponent); effect = Effects.LoseLife(1, it) },
+                            mode("10") { val it = target(Targets.Opponent); effect = Effects.LoseLife(10, it) },
+                        ),
+                        chooseCount = 2, minChooseCount = 1, mayChooseNone = none, eachModeTargetsDifferent = true,
+                    )
+                }
+            }
+            you.resolves(destroySpell, you.controls(lich(none = false)))
+            chooseOption("1")
+            chooseOption("10")
+            chooseTargets(opponent)
+            resolve()
+            listOf(opponent.life, thirdPlayer.life) shouldBe listOf(19, 10)
+            you.resolves(destroySpell, you.controls(lich(none = true)))
+            chooseOption("Don't choose a mode")
+            stackSize shouldBe 0
+        }
+        fact("at random, or not one chosen before") {
+            fun modes(vararg gains: Int) = gains.map { Mode.noTarget(gainLife(it), "Gain $it") }.toTypedArray()
+            you.resolves(artifact { triggeredAbility { trigger = Triggers.self.enters(); effect = ModalEffect.chooseOneAtRandom(*modes(1, 1)) } })
+            you.life shouldBe 21
+            val bowls = you.controls(artifact { activatedAbility { cost = Costs.Free; effect = ModalEffect.chooseOneNotYetChosen(*modes(1, 10)) } })
+            for (total in listOf(22, 32)) {
+                you.activates(bowls)
+                if (decision is ChooseModeDecision) chooseMode(0) else if (decision is ChooseOptionDecision) chooseOption(0)
+                resolve()
+                if (decision is ChooseOptionDecision) chooseOption(0)
+                you.life shouldBe total
+            }
+            illegal { you.activates(bowls) }
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.you.discards(); effect = ModalEffect.chooseOneNotYetChosenThisTurn(*modes(1, 10)) } })
+            you.does(Effects.DrawCards(3))
+            for (total in listOf(33, 43, 43)) {
+                you.does(Effects.Pipeline { discard(chooseExactly(1, from = gather(Zone.HAND), chooser = Chooser.Controller)) })
+                if (decision is SelectCardsDecision) choose(you.hand.first())
+                if (decision is ChooseModeDecision) chooseMode(0) else if (decision is ChooseOptionDecision) chooseOption(0)
+                resolve()
+                if (decision is ChooseOptionDecision) chooseOption(0)
+                you.life shouldBe total
+            }
+        }
     }
 })

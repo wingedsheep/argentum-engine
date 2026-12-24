@@ -58,6 +58,14 @@ class ObjectTriggersTest : RulesTest({
             opponent.does(other) { Effects.Destroy(it) }
             you.counters(CounterType.ENERGY) shouldBe 1
         }
+        itself("exiled to craft something", Triggers.self.leaves(to = Zone.EXILE, asCraftMaterial = true)) { gnome ->
+            val wheel = you.controls(CardDefinition.doubleFacedPermanent(artifact { craft(Filter.Creature, "{1}", count = 1) }, artifact()))
+            you.activates(wheel, paying = "{1}") { copy(costPayment = costs(exiling = listOf(gnome))) }
+        }
+        itself("sacrificed to cast something with emerge", Triggers.self.leaves(asEmergeSacrifice = true)) { gnome ->
+            you.casts(creature(5, 5, cost = "{7}") { emerge("{5}") }, paying = "{5}",
+                with = via(AlternativeCostType.EMERGE, costs(sacrificing = listOf(gnome))))
+        }
     }
 
     section("Tapping and mana") {
@@ -71,6 +79,12 @@ class ObjectTriggersTest : RulesTest({
             activatedAbility { cost = Costs.Free; manaAbility = true; effect = Effects.AddMana(Color.GREEN) }
         }) { you.activates(it) }
         fires("you expend 4", Triggers.you.expends(4)) { repeat(3) { you.resolves(artifact("{2}")) } }
+        fires("a creature becomes tapped other than by attacking", Triggers.a(Filter.Creature).becomesTapped(exceptReason = TapReason.ATTACK)) {
+            val (one, other) = List(2) { you.controls(creature(1, 1)) }
+            you.does(one) { Effects.Tap(it) }
+            advanceTo(Step.DECLARE_ATTACKERS)
+            attack(other)
+        }
     }
 
     section("Counters and attachments") {

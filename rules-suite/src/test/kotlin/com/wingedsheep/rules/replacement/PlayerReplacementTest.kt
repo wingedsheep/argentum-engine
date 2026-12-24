@@ -46,6 +46,17 @@ class PlayerReplacementTest : RulesTest({
             repeat(2) { opponent.does(you) { Effects.AddCounters(CounterType.POISON, 3, it) } }
             you.counters(CounterType.POISON) shouldBe 1
         }
+        rule("614.1a", "twice as many, but only from effects") {
+            you.controls(replacing(ScaleCounterPlacement(
+                appliesTo = EventPattern.CounterPlacementEvent(counterType = null, recipient = Recipient.PermanentYouControl), effectsOnly = true,
+            )))
+            val walker = you.controls(planeswalker(3) { loyaltyAbility(1) { effect = gainLife() } })
+            you.activates(walker)
+            resolve()
+            walker.counters(CounterType.LOYALTY) shouldBe 4
+            you.does(walker) { Effects.AddCounters(CounterType.LOYALTY, 1, it) }
+            walker.counters(CounterType.LOYALTY) shouldBe 6
+        }
     }
 
     section("Tokens") {
@@ -73,6 +84,26 @@ class PlayerReplacementTest : RulesTest({
             you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Bear")))
             if (decision != null) choose(giant)
             you.tokens.single().stats shouldBe (7 to 7)
+        }
+        fact("with one more of another kind, tapped if they are") {
+            you.controls(replacing(CreateAdditionalToken("Food", appliesTo = EventPattern.TokenCreationEvent(tokenFilter = Filter.Artifact.withSubtype("Treasure")),
+                inheritTapped = true, scale = AdditionalTokenScale.PER_MATCHING_TOKEN)))
+            you.does(Effects.CreateTreasure(2, tapped = true))
+            you.tokens.size shouldBe 4
+            you.tokens.all { it.isTapped } shouldBe true
+        }
+        fact("other ones instead, if you like") {
+            you.controls(replacing(ReplaceTokenCreationWithToken(listOf(Effects.CreateToken(5, 5, creatureTypes = setOf("Dragon"))), optional = true)))
+            you.does(twoTokens)
+            chooseOption(0)
+            you.tokens.map { it.stats } shouldBe listOf(5 to 5, 5 to 5)
+        }
+        fact("copies of what it enchants instead, if you like, once each turn") {
+            you.resolves(aura { replacementEffect(ReplaceTokenCreationWithCopy(optional = true)) }, you.controls(creature(7, 7)))
+            you.does(twoTokens)
+            yes()
+            you.does(twoTokens)
+            you.tokens.map { it.power } shouldBe listOf(7, 7, 1, 1)
         }
     }
 
@@ -121,6 +152,13 @@ class PlayerReplacementTest : RulesTest({
             opponent.resolves(damageSpell(30), you)
             you.hasLost shouldBe true
         }
+        fact("gained, no longer, though it can still be exchanged") {
+            you.controls(replacing(PreventLifeGain(EventPattern.LifeGainEvent(player = Player.Each), replacesOnly = true)))
+            opponent.life = 10
+            opponent.does(gainLife())
+            you.does(opponent) { Effects.ExchangeLifeTotals(target = it) }
+            listOf(you.life, opponent.life) shouldBe listOf(10, 10)
+        }
     }
 
     section("Drawing, discarding and searching") {
@@ -146,6 +184,16 @@ class PlayerReplacementTest : RulesTest({
             opponent.does(Patterns.Library.searchLibrary(creatures))
             if (decision != null) choose()
             prize.zone shouldBe Zone.LIBRARY
+        }
+        fact("something else, if you like, in your draw step") {
+            you.controls(replacing(ReplaceDrawWith(gainLife(), optional = true, restrictions = listOf(Conditions.IsInStep(Step.DRAW)))))
+            you.does(Effects.DrawCards(1))
+            (decision to you.hand.size) shouldBe (null to 1)
+            advanceToNextTurn()
+            advanceTo(Step.UPKEEP, whose = you)
+            advanceToDecision()
+            yes()
+            (you.life to you.hand.size) shouldBe (21 to 1)
         }
     }
 
@@ -202,16 +250,6 @@ class PlayerReplacementTest : RulesTest({
             val bear = you.controls(bear)
             opponent.resolves(destroySpell, bear)
             bear.onBattlefield shouldBe true
-            you.life shouldBe 21
-        }
-        fact("a permanent that would die is exiled, and something else happens too") {
-            val nexus = you.controls(creature(2, 2) {
-                replacementEffect(RedirectZoneChangeWith(
-                    Zone.EXILE, gainLife(), selfOnly = true, appliesTo = EventPattern.ZoneChangeEvent(from = Zone.BATTLEFIELD, to = Zone.GRAVEYARD),
-                ))
-            })
-            opponent.resolves(destroySpell, nexus)
-            nexus.zone shouldBe Zone.EXILE
             you.life shouldBe 21
         }
     }
