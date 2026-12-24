@@ -88,7 +88,9 @@ class GraveyardKeywordsTest : RulesTest({
     keyword(Keyword.BEAM_ME_UP) {
         rule("702.196a", "returns a creature you control to hand, and exiles the card") {
             val crew = you.controls(creature(1, 1))
+            val marooned = you.controls(creature(1, 1) { flags(AbilityFlag.CANT_BE_BEAMED_UP) })
             val card = you.hasInGraveyard(sorcery("{5}", text = { beamMeUp("{1}") }) { effect = gainLife() })
+            illegal { you.casts(card, paying = "{1}", with = via(BEAM_ME_UP, costs(returning = listOf(marooned)))) }
             you.casts(card, paying = "{1}", with = via(BEAM_ME_UP, costs(returning = listOf(crew))))
             resolve()
             crew.zone shouldBe Zone.HAND
