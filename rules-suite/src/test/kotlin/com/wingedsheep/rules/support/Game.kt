@@ -103,7 +103,10 @@ class Game(
         val refused = automatic?.let { refusal(it) }
         val refusedFromLands = automatic?.let { tapping(it) }
         val result = driver.submit(action)
-        result.error?.let { throw IllegalMove("${action::class.simpleName}: $it") }
+        result.error?.let {
+            if (automatic == null || refused != null) checkNotOffered(action, offers.orEmpty(), it)
+            throw IllegalMove("${action::class.simpleName}: $it")
+        }
         if (offers != null) checkOffered(action, offers)
         if (refused != null) throw AssertionError("Automatic payment fails where paying by hand works: $refused for $action")
         if (refusedFromLands != null) throw AssertionError("Tapping lands fails where paying by hand works: $refusedFromLands for $action")
@@ -143,6 +146,33 @@ class Game(
         targets.map { it.toEntityId() }.filter { it !in offered }.let {
             if (it.isNotEmpty()) throw AssertionError("The engine accepted a target it doesn't offer: $it for $action")
         }
+    }
+
+    /**
+     * A move the engine refuses must not be one it offers: not as it stands, nor with the target it was refused for.
+     * One that still has something to choose can't be judged, nor can its price: that may depend on the target.
+     */
+    private fun checkNotOffered(action: GameAction, offers: List<LegalAction>, why: String) {
+        if ("mana" in why || "Cannot pay" in why) return
+        val targets = when (action) {
+            is CastSpell -> action.targets.takeIf { action == CastSpell(action.playerId, action.cardId, action.targets, paymentStrategy = action.paymentStrategy) }
+            is ActivateAbility -> action.targets.takeIf { action == ActivateAbility(action.playerId, action.sourceId, action.abilityId, action.targets, paymentStrategy = action.paymentStrategy) }
+            is PlayLand, is CycleCard, is ForetellCard, is PlotCard -> emptyList()
+            else -> null
+        }
+        if (targets == null || targets.size > 1) return
+        val wrong = offers.filter { it.isPlain() && it.minTargets <= targets.size.coerceAtLeast(1) }.firstOrNull { offer ->
+            val offered = offer.validTargets.orEmpty() + offer.targetRequirements.orEmpty().flatMap { it.validTargets }
+            if (targets.isEmpty()) offered.isEmpty() else targets.single().toEntityId() in offered
+        }
+        if (wrong != null) throw AssertionError("The engine offers a move it refuses ($why): $wrong")
+    }
+
+    /** Whether nothing but its targets is left to choose. */
+    private fun LegalAction.isPlain() = when (val it = action) {
+        is CastSpell -> it == CastSpell(it.playerId, it.cardId)
+        is ActivateAbility -> it == ActivateAbility(it.playerId, it.sourceId, it.abilityId)
+        else -> true
     }
 
     /** [action] with its mana left to the engine, if it says how to pay. */

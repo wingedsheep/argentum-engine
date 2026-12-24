@@ -68,7 +68,8 @@ class DeathtouchTest : RulesTest({
 
 Every accepted move is also checked against what players are offered: the engine must list it as a legal action, with
 those targets, as affordable, and auto-pay must manage it wherever paying by hand did. A test that fails there has
-found a move a player could make but would never see.
+found a move a player could make but would never see. The other way round, a move the engine refuses must not have been
+on offer with that target.
 
 Each `matching(filter)` question is asked of every other reader the engine has for filters too: a static ability's
 group, "spells that ... cost less", last-known information, and "whenever a ... enters or leaves". They must all give
