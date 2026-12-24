@@ -84,7 +84,7 @@ class PlayerTriggersTest : RulesTest({
 
     section("Keyword actions") {
         fires("you investigate", Triggers.you.investigates()) { you.does(Effects.Investigate()) }
-        fires("you clash", Triggers.you.clashes()) {
+        fires("you clash", Triggers.you.clashes(), theirs = 1) {
             you.does(Patterns.Mechanic.clash())
             repeat(4) { if (decision is ChooseOptionDecision) chooseOption(0) else if (decision is SelectCardsDecision) choose() else if (decision is YesNoDecision) no() }
         }
@@ -104,7 +104,7 @@ class PlayerTriggersTest : RulesTest({
             if (decision is YesNoDecision) yes()
             if (decision is SelectCardsDecision) choose(clue)
         }
-        fires("a creature of yours explores", Triggers.a(creatures).explores()) {
+        fires("a creature of yours explores", Triggers.a(creatures).explores(), theirs = 1) {
             you.hasOnTopOfLibrary(land())
             you.does(you.controls(bear)) { Effects.Explore(it) }
         }
@@ -119,6 +119,11 @@ class PlayerTriggersTest : RulesTest({
             if (decision is SelectCardsDecision) choose(fodder)
         }
         fires("you bend", Triggers.you.bends()) { you.does(you.controls(land())) { Effects.Earthbend(1, it) } }
+        val (air, earth) = BendType.AIR to BendType.EARTH
+        for ((bend, times) in listOf(air to 1, earth to 0)) fires("you ${bend.name.lowercase()}bend, having airbent", Triggers.you.bends(setOf(bend)), times) {
+            you.does(you.controls(bear)) { Effects.Airbend() }
+            you.does(Effects.AirbendAll(creatures)) // there is none left
+        }
         fires("you roll a high enough die", Triggers.you.rollsDie(minimumResult = 1)) { you.does(Effects.RollDice()) }
         fires("damage to you is prevented", Triggers.you.damagePrevented()) {
             you.does(Effects.PreventNextDamage(1, EffectTarget.Controller))
@@ -130,8 +135,8 @@ class PlayerTriggersTest : RulesTest({
             if (decision != null) yes()
         }
         val aCreature = Triggers.a(Filter.Creature)
-        fires("a creature explores a land", aCreature.explores(ExploreReveal.LAND), event = explored(land()))
-        fires("a creature explores a nonland card", aCreature.explores(ExploreReveal.NONLAND), event = explored(artifact()))
+        fires("a creature explores a land", aCreature.explores(ExploreReveal.LAND), theirs = 1, event = explored(land()))
+        fires("a creature explores a nonland card", aCreature.explores(ExploreReveal.NONLAND), theirs = 1, event = explored(artifact()))
         fires("not a land", aCreature.explores(ExploreReveal.NONLAND), times = 0, event = explored(land()))
     }
 

@@ -3,24 +3,25 @@ package com.wingedsheep.rules.statics
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.core.TurnPart
 import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.model.*
 import com.wingedsheep.sdk.scripting.*
-import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
 import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.costs.*
 import com.wingedsheep.sdk.scripting.effects.*
 import com.wingedsheep.sdk.scripting.events.*
 import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
 import com.wingedsheep.sdk.scripting.references.*
 import com.wingedsheep.sdk.scripting.targets.*
 import com.wingedsheep.sdk.scripting.values.*
-import com.wingedsheep.sdk.dsl.Targets
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
 import io.kotest.matchers.*
 import io.kotest.matchers.collections.*
-import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
-import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
-import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
-import com.wingedsheep.sdk.core.TurnPart
 
 /** Static abilities that change what objects are: types, colors, names, abilities, control and protection. */
 class CharacteristicStaticsTest : RulesTest({
@@ -265,9 +266,11 @@ class CharacteristicStaticsTest : RulesTest({
             val walker = you.controls(creature(2, 2, Keyword.FORESTWALK))
             opponent.controls(land("Basic Land — Forest"))
             val blocker = opponent.controls(creature(2, 2))
-            opponent.controls(static(SuppressLandwalkForGroup(setOf(Keyword.FORESTWALK))))
+            val trail = opponent.controls(static(SuppressLandwalkForGroup(setOf(Keyword.FORESTWALK))))
             attack(walker)
-            block(blocker to walker)
+            legal { block(blocker to walker) }
+            you.does(trail) { Effects.RemoveAllAbilities(it) }
+            illegal { block(blocker to walker) }
         }
         fact("Auras can't enchant it") {
             val bear = you.controls(having(PreventEnchantment()))

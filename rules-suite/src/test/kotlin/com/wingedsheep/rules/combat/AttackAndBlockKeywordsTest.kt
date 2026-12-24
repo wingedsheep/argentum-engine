@@ -27,6 +27,13 @@ class AttackAndBlockKeywordsTest : RulesTest({
             resolve()
             squire.stats shouldBe (3 to 3)
         }
+        rule("613.1f", "a counter gives it back to a creature that lost its abilities") {
+            val squire = you.controls(creature(1, 1, Keyword.EXALTED)).withCounters(CounterType.EXALTED, 1)
+            you.does(squire) { Effects.RemoveAllAbilities(it) }
+            attack(squire)
+            resolve()
+            squire.stats shouldBe (2 to 2)
+        }
         rule("702.83b", "doesn't trigger when two creatures attack") {
             val squire = you.controls(creature(1, 1, Keyword.EXALTED))
             attack(squire, you.controls(creature(2, 2)))
@@ -265,6 +272,10 @@ class AttackAndBlockKeywordsTest : RulesTest({
             combatDamage()
             opponent.life shouldBe 20
             bear.inGraveyard shouldBe true
+        }
+        rule("702.22c", "it takes two") {
+            val bander = you.controls(creature(1, 1, Keyword.BANDING))
+            illegal { attackEach(bander to opponent, bands = listOf(setOf(bander))) }
         }
         rule("702.22c", "at most one creature without banding may join") {
             val bander = you.controls(creature(1, 1, Keyword.BANDING))

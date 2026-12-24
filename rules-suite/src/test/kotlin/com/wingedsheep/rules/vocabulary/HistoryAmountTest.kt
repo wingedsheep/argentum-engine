@@ -68,9 +68,11 @@ class HistoryAmountTest : RulesTest({
                     effect = Effects.GainLife(DynamicAmounts.countersRemovedAsCost())
                 }
             }).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 3)
-            you.activates(sage)
-            resolve()
-            you.life shouldBe 23
+            repeat(2) { // the second time there's nothing left to remove, and that's fine
+                you.activates(sage)
+                resolve()
+                you.life shouldBe 23
+            }
         }
     }
 
@@ -178,6 +180,8 @@ class HistoryAmountTest : RulesTest({
             val effigy = you.controls(creature(0, 4) {
                 triggeredAbility { trigger = Triggers.self.dies(); effect = Effects.GainLife(DynamicAmounts.lastKnownDamageDealtToSource()) }
             })
+            you.resolves(damageSpell(3), effigy)
+            advanceToNextTurn()
             you.resolves(damageSpell(1), effigy)
             you.resolves(damageSpell(4), effigy)
             you.life shouldBe 25
@@ -203,6 +207,8 @@ class HistoryAmountTest : RulesTest({
             count(DynamicAmounts.cardsCycledThisTurn()) shouldBe 1
             you.does(Effects.EmitLibrarySearched())
             count(DynamicAmounts.librarySearchesThisTurn()) shouldBe 1
+            advanceToNextTurn()
+            count(DynamicAmounts.librarySearchesThisTurn()) shouldBe 0
         }
         fact("players attacked this combat, and dealt combat damage this turn", players = 3) {
             val (one, other) = List(2) { you.controls(creature(1, 1)) }

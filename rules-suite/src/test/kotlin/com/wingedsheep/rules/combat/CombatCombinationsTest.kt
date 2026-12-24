@@ -90,6 +90,15 @@ class CombatCombinationsTest : RulesTest({
             combatDamage()
             opponent.life shouldBe 16
         }
+        rule("702.4b", "double strike with trample still has to deal with the blockers that survived the first strike") {
+            val hydra = you.controls(creature(3, 3, Keyword.DOUBLE_STRIKE, Keyword.TRAMPLE))
+            val (bear, wall) = opponent.controls(creature(2, 2)) to opponent.controls(creature(0, 5))
+            attack(hydra)
+            block(bear to hydra, wall to hydra)
+            assign((hydra to bear) to 2, (hydra to wall) to 1)
+            combatDamage()
+            (wall.damage to opponent.life) shouldBe (4 to 20)
+        }
         rule("702.4b", "double strike without trample deals nothing more after killing its blocker") {
             val knight = you.controls(creature(3, 3, Keyword.DOUBLE_STRIKE))
             val bear = opponent.controls(creature(2, 2))

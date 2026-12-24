@@ -71,6 +71,9 @@ those targets, as affordable, and auto-pay must manage it wherever paying by han
 found a move a player could make but would never see. The other way round, a move the engine refuses must not have been
 on offer with that target.
 
+Every payment that is accepted is then tampered with: one thing named twice, the card being cast, something an
+opponent has. The engine must refuse each of those, or ignore it and take a legal payment instead.
+
 Each `matching(filter)` question is asked of every other reader the engine has for filters too: a static ability's
 group, "spells that ... cost less", last-known information, and "whenever a ... enters or leaves". They must all give
 the same answer.

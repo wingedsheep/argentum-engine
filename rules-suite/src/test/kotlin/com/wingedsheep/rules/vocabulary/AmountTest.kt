@@ -146,6 +146,9 @@ class AmountTest : RulesTest({
             count(Amount.PartySize()) shouldBe 1
             repeat(2) { you.controls(creature(1, 1, type = "Creature — Cleric")) }
             count(Amount.PartySize()) shouldBe 2
+            opponent.controls(creature(1, 1, type = "Creature — Wizard"))
+            you.controls(permanent("Kindred Artifact — Wizard"))
+            count(Amount.PartySize()) shouldBe 2
             you.controls(creature(1, 1, type = "Creature — Wizard"))
             you.controls(creature(1, 1, type = "Creature — Warrior"))
             count(Amount.PartySize()) shouldBe 4

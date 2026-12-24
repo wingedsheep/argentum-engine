@@ -31,7 +31,7 @@ class CombatStaticsTest : RulesTest({
         creature(power, toughness, type = type) { staticAbility { this.ability = ability } }
 
     section("Evasion") {
-        /** An attacker with [ability] can be blocked by [can], and not by [cant]. */
+        /** An attacker with [ability] can be blocked by [can], and not by [cant] until it loses that ability. */
         fun Section.evades(words: String, ability: StaticAbility, cant: CardDefinition, can: CardDefinition?, given: Game.() -> Unit = {}) =
             fact(words) {
                 given()
@@ -39,7 +39,9 @@ class CombatStaticsTest : RulesTest({
                 val (no, yes) = opponent.controls(cant) to can?.let { opponent.controls(it) }
                 attack(attacker)
                 illegal { block(no to attacker) }
-                yes?.let { block(it to attacker) }
+                yes?.let { legal { block(it to attacker) } }
+                you.does(attacker) { Effects.RemoveAllAbilities(it) }
+                block(no to attacker)
             }
         val (big, small) = creature(5, 5) to creature(1, 1)
         val (red, green) = creature(1, 1, cost = "{R}") to creature(1, 1, cost = "{G}")
@@ -141,10 +143,23 @@ class CombatStaticsTest : RulesTest({
     }
 
     section("Attacking") {
-        fact("not at all, or only sometimes") {
-            illegal { attack(you.controls(having(CantAttack()))) }
-            illegal { attack(you.controls(having(CantAttackUnless(Conditions.YouControl(Filter.Artifact))))) }
-            illegal { attack(you.controls(having(CantAttackUnlessCoAttacker(creatures)))) }
+        for ((words, ability) in listOf(
+            "not at all" to CantAttack(),
+            "only sometimes" to CantAttackUnless(Conditions.YouControl(Filter.Artifact)),
+            "not alone" to CantAttackUnlessCoAttacker(creatures),
+        )) {
+            fact("$words, until it loses the ability") {
+                val pacifist = you.controls(having(ability))
+                illegal { attack(pacifist) }
+                you.does(pacifist) { Effects.RemoveAllAbilities(it) }
+                legal { attack(pacifist) }
+            }
+        }
+        fact("not alone, only for the enchanted creature") {
+            val (bound, free) = List(2) { you.controls(vanilla) }
+            you.resolves(aura { staticAbility { ability = CantAttackUnlessCoAttacker(creatures, Group.attachedCreature()) } }, bound)
+            illegal { attack(bound) }
+            attack(free)
         }
         fact("only alone") {
             val loner = you.controls(having(CanOnlyAttackAlone()))
@@ -157,8 +172,13 @@ class CombatStaticsTest : RulesTest({
             attack(pack, you.controls(vanilla))
         }
         fact("not you, or not you with some creatures") {
-            opponent.controls(static(CantBeAttackedBy(creatures.withKeyword(Keyword.FLYING))))
-            illegal { attack(you.controls(creature(1, 1, Keyword.FLYING))) }
+            val roof = opponent.controls(static(CantBeAttackedBy(creatures.withKeyword(Keyword.FLYING))))
+            val bird = you.controls(creature(1, 1, Keyword.FLYING))
+            illegal { attack(bird) }
+            legal {
+                you.does(roof) { Effects.TurnFaceDown(it) }
+                attack(bird)
+            }
             opponent.controls(static(CantAttackYou(Group(creatures.withSubtype("Rat")))))
             illegal { attack(you.controls(creature(1, 1, type = "Creature — Rat"))) }
             attack(you.controls(vanilla))

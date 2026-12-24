@@ -64,11 +64,11 @@ class TriggerWordingTest : RulesTest({
     }
 
     section("Only the first") {
-        fires("time each turn a Vehicle is crewed", Triggers.a().becomesCrewed(firstTimeEachTurn = true)) {
+        fires("time each turn a Vehicle is crewed", Triggers.a().becomesCrewed(firstTimeEachTurn = true), theirs = 1) {
             val vehicle = you.controls(permanent("Artifact — Vehicle") { power = 3; toughness = 3; keywordAbility(KeywordAbility.crew(1)) })
             repeat(2) { val driver = you.controls(bear); you.takes { CrewVehicle(it, vehicle.id, listOf(driver.id)) }; resolve() }
         }
-        fires("time each turn a Mount is saddled", Triggers.a().becomesSaddled(firstTimeEachTurn = true)) {
+        fires("time each turn a Mount is saddled", Triggers.a().becomesSaddled(firstTimeEachTurn = true), theirs = 1) {
             val mount = you.controls(creature(3, 3) { keywordAbility(KeywordAbility.saddle(1)) })
             repeat(2) { val rider = you.controls(bear); you.takes { SaddleMount(it, mount.id, listOf(rider.id)) }; resolve() }
         }
@@ -149,7 +149,7 @@ class TriggerWordingTest : RulesTest({
     }
 
     section("In combat") {
-        fires("one or more creatures block", Triggers.oneOrMore(creatures).block()) {
+        fires("one or more creatures block", Triggers.oneOrMore(creatures).block(), theirs = 1) {
             val (first, second) = List(2) { you.controls(bear) }
             yourAttack(first, second)
             block(opponent.controls(bear) to first, opponent.controls(bear) to second)
@@ -195,7 +195,7 @@ class TriggerWordingTest : RulesTest({
                 resolve()
             }
         }
-        fires("you clash and win", Triggers.you.clashes(andWins = true)) {
+        fires("you clash and win", Triggers.you.clashes(andWins = true), theirs = 1) {
             you.hasOnTopOfLibrary(artifact("{5}"))
             you.does(Patterns.Mechanic.clash())
             while (decision != null) if (decision is YesNoDecision) no() else choose()
@@ -212,7 +212,7 @@ class TriggerWordingTest : RulesTest({
         fires("you give a player counters, not just a permanent", Triggers.a().getsCounters(CounterType.POISON, by = Player.You, orPlayer = true)) {
             you.does(Effects.AddCounters(CounterType.POISON, 2, EffectTarget.PlayerRef(Player.EachOpponent))); opponent.counters(CounterType.POISON) shouldBe 2
         }
-        fires("counters are removed, each one", Triggers.a().losesCounters(CounterType.CHARGE, perCounter = true), times = 2) {
+        fires("counters are removed, each one", Triggers.a().losesCounters(CounterType.CHARGE, perCounter = true), times = 2, theirs = 2) {
             you.does(you.controls(artifact()).withCounters(CounterType.CHARGE, 3)) { Effects.RemoveCounters(CounterType.CHARGE, 2, it) }
         }
         fun turncoat(back: Boolean) = CardDefinition.doubleFacedPermanent(

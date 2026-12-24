@@ -292,12 +292,11 @@ class CollectionTest : RulesTest({
             listOf(forest, grove, island).map { it.isTapped } shouldBe listOf(true, true, false)
         }
         fact("when all of them, or enough of them, differ or agree in card type") {
-            fun Game.gains(first: String, second: String): Int {
+            fun Game.gains(vararg cards: String): Int {
                 val before = you.life
-                you.hasOnTopOfLibrary(permanent(first))
-                you.hasOnTopOfLibrary(permanent(second))
+                cards.forEach { you.hasOnTopOfLibrary(permanent(it)) }
                 you.does(Effects.Pipeline {
-                    val top = gather(CardSource.TopOfLibrary(2))
+                    val top = gather(CardSource.TopOfLibrary(cards.size))
                     run(Effects.If(Conditions.AllInCollectionShareCardType(top), then = gainLife(1)))
                     ifNotEmpty(top, minSize = 2, countDistinctCardTypes = true) { run(gainLife(10)) }
                 })
@@ -306,6 +305,8 @@ class CollectionTest : RulesTest({
             gains("Artifact", "Artifact Land") shouldBe 11
             gains("Artifact", "Artifact") shouldBe 1
             gains("Artifact", "Enchantment") shouldBe 10
+            gains("Artifact") shouldBe 1
+            gains() shouldBe 0
         }
     }
 

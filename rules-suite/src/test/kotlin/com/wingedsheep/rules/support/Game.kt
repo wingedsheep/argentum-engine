@@ -23,6 +23,7 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CardEntry
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.AdditionalCostPayment
 import com.wingedsheep.sdk.tooling.CardValidator
 
 /** Something a spell or ability can point at: a [Seat] or an [Obj]. */
@@ -102,6 +103,7 @@ class Game(
         val automatic = withAutomaticPayment(action)
         val refused = automatic?.let { refusal(it) }
         val refusedFromLands = automatic?.let { tapping(it) }
+        val cheat = cheating(action)
         val result = driver.submit(action)
         result.error?.let {
             if (automatic == null || refused != null) checkNotOffered(action, offers.orEmpty(), it)
@@ -110,12 +112,69 @@ class Game(
         if (offers != null) checkOffered(action, offers)
         if (refused != null) throw AssertionError("Automatic payment fails where paying by hand works: $refused for $action")
         if (refusedFromLands != null) throw AssertionError("Tapping lands fails where paying by hand works: $refusedFromLands for $action")
+        if (cheat != null) throw AssertionError("The engine lets a player pay with $cheat for $action")
     }
 
     /** Why the engine refuses [action], leaving the game as it was. */
     private fun refusal(action: GameAction): String? {
         val before = state
         return driver.submit(action).error.also { driver.replaceState(before) }
+    }
+
+    /**
+     * What the engine wrongly accepts in place of what [action] sacrifices, taps, exiles, ...: the same thing twice,
+     * somebody else's, or the card being cast.
+     */
+    private fun cheating(action: GameAction): String? {
+        val paid = when (action) {
+            is CastSpell -> action.additionalCostPayment
+            is ActivateAbility -> action.costPayment
+            else -> null
+        } ?: return null
+        fun with(payment: AdditionalCostPayment) = when (action) {
+            is CastSpell -> action.copy(additionalCostPayment = payment)
+            is ActivateAbility -> action.copy(costPayment = payment)
+            else -> action
+        }
+        if (refusal(action) != null) return null
+        val before = state
+        return payments.firstNotNullOfOrNull { paying ->
+            val used = paying.list(paid)?.takeIf { it.isNotEmpty() } ?: return@firstNotNullOfOrNull null
+            val twice = used + used.first()
+            val once = List(used.size) { used.first() }.takeIf { used.size > 1 }
+            val itself = (action as? CastSpell)?.let { used.drop(1) + it.cardId }?.takeIf { it != used }
+            fun accepts(ids: List<EntityId>) = refusal(with(paying.replace(paid, ids))) == null
+            when {
+                accepts(twice) -> "the same thing once too often"
+                once != null && accepts(once) -> "the same thing every time"
+                itself != null && accepts(itself) -> "the very card it is cast from"
+                else -> "what an opponent has".takeIf { opponentsCopyOf(used.first(), action.playerId)?.let { pays(it, with(paying.replace(paid, used.drop(1) + it))) } == true }
+            }.also { driver.replaceState(before) }
+        }
+    }
+
+    /** Whether [action] can be taken and something happens to [theirs]; the engine may also ignore it and pay another way. */
+    private fun pays(theirs: EntityId, action: GameAction): Boolean {
+        val before = state
+        val accepted = driver.submit(action).error == null
+        val after = state
+        driver.replaceState(before)
+        return accepted && after.getEntity(theirs) != before.getEntity(theirs)
+    }
+
+    /** Gives another player the same card in the same zone, if [player] has it. */
+    private fun opponentsCopyOf(id: EntityId, player: EntityId): EntityId? {
+        if (id !in state.getBattlefield() && zoneOf(id)?.ownerId != player) return null
+        val name = driver.state.getEntity(id)?.get<CardComponent>()?.name ?: return null
+        if (driver.cardRegistry.getCard(name) == null) return null
+        val other = seats.first { it.id != player }.id
+        return when (zoneOf(id)?.zoneType) {
+            Zone.BATTLEFIELD -> driver.putPermanentOnBattlefield(other, name)
+            Zone.GRAVEYARD -> driver.putCardInGraveyard(other, name)
+            Zone.HAND -> driver.putCardInHand(other, name)
+            Zone.EXILE -> driver.putCardInExile(other, name)
+            else -> null
+        }
     }
 
     /** Why the engine doesn't offer or refuses [action] when the mana it's paid with is still in lands. */
@@ -211,6 +270,13 @@ class Game(
         is CrewVehicle -> listOf("crew", action.vehicleId)
         is SaddleMount -> listOf("saddle", action.mountId)
         else -> null
+    }
+
+    /** Checks that the engine allows what [move] attempts, and leaves the game as it was. */
+    fun legal(move: () -> Unit) {
+        val before = state
+        move()
+        driver.replaceState(before)
     }
 
     /** Asserts that the engine rejects what [move] attempts, and leaves the game as it was. */
@@ -418,6 +484,21 @@ class Game(
     internal fun zoneOf(id: EntityId): ZoneKey? = state.zones.entries.firstOrNull { id in it.value }?.key
 
     companion object {
+        /** A way to name what pays a cost: how to read it, and how to replace it. */
+        private class Paying(val list: (AdditionalCostPayment) -> List<EntityId>?, val replace: AdditionalCostPayment.(List<EntityId>) -> AdditionalCostPayment)
+
+        private val payments = listOf(
+            Paying(AdditionalCostPayment::sacrificedPermanents) { copy(sacrificedPermanents = it) },
+            Paying(AdditionalCostPayment::tappedPermanents) { copy(tappedPermanents = it) },
+            Paying(AdditionalCostPayment::variableCostPermanents) { copy(variableCostPermanents = it) },
+            Paying(AdditionalCostPayment::bouncedPermanents) { copy(bouncedPermanents = it) },
+            Paying(AdditionalCostPayment::exiledCards) { copy(exiledCards = it) },
+            Paying(AdditionalCostPayment::discardedCards) { copy(discardedCards = it) },
+            Paying(AdditionalCostPayment::revealedCards) { copy(revealedCards = it) },
+            Paying(AdditionalCostPayment::beheldCards) { copy(beheldCards = it) },
+            Paying(AdditionalCostPayment::cardsPutOnLibrary) { copy(cardsPutOnLibrary = it) },
+        )
+
         /** A land for each color in WUBRG order, and one for colorless mana. */
         private val manaLands = listOf("Plains", "Island", "Swamp", "Mountain", "Forest").map { land("Basic Land — $it", name = "Mana $it") } +
             land(name = "Mana Waste") { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddColorlessMana(1) } }

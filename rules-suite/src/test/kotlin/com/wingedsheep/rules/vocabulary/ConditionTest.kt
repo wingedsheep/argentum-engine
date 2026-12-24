@@ -235,6 +235,18 @@ class ConditionTest : RulesTest({
             holds(PermanentWithCounterPutIntoGraveyardThisTurn(CounterType.PLUS_ONE_PLUS_ONE)) shouldBe true
             holds(VoidCondition) shouldBe true
         }
+        fact("and none of it still counts the turn after") {
+            val history = listOf(CreatureDiedThisTurnCondition, PermanentDestroyedThisTurn(creatureCard), PermanentLeftBattlefieldThisTurn(),
+                PermanentPutIntoZoneFromBattlefieldThisTurn(cardType = CardType.CREATURE), PermanentPutIntoZoneFromBattlefieldThisTurn(toZone = Zone.HAND),
+                SpellCounteredThisTurn(), VoidCondition, PlayerCommittedCrimeThisTurn(), PlayerDrewCardsThisTurn(), PlayerCastSpellsThisTurn(atLeast = 1))
+            you.resolves(destroySpell, you.controls(creature(1, 1)))
+            you.does(you.controls(creature(1, 1))) { Effects.ReturnToHand(it) }
+            you.does(Effects.DrawCards(1))
+            you.resolves(counterSpell, you.casts(damageSpell(1), opponent))
+            history.filterNot { holds(it) } shouldBe emptyList()
+            advanceTo(Step.UPKEEP, opponent)
+            history.filter { holds(it) } shouldBe emptyList()
+        }
         fact("a land leaving doesn't turn on void") {
             you.resolves(destroySpell, you.controls(land()))
             holds(VoidCondition) shouldBe false

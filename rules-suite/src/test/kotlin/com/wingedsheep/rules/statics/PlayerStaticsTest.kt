@@ -285,9 +285,10 @@ class PlayerStaticsTest : RulesTest({
             advanceTo(Step.BEGIN_COMBAT)
             listOf(you.pool.green, you.pool.red) shouldBe listOf(1, 0)
             you.does(omnath) { Effects.Destroy(it) }
-            you.controls(static(ConvertEmptyingMana(Color.RED)))
+            val ozai = you.controls(static(ConvertEmptyingMana(Color.RED)))
             advanceTo(Step.POSTCOMBAT_MAIN)
             listOf(you.pool.green, you.pool.red) shouldBe listOf(0, 1)
+            you.does(ozai) { Effects.Destroy(it) }
             you.controls(static(PreventManaPoolEmptying))
             advanceTo(Step.END)
             you.floatingMana shouldBe 1

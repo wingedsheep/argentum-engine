@@ -350,6 +350,10 @@ class CharacteristicsTest : RulesTest({
             })
             repeat(2) { you.activates(cudgels); resolve() }
             cudgels.power shouldBe 4
+            advanceToNextTurn()
+            you.activates(cudgels)
+            resolve()
+            cudgels.power shouldBe 2
         }
         fact("no longer suspected") {
             val bear = you.controls(creature(1, 1))

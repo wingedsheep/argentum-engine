@@ -28,7 +28,7 @@ class TriggerFormsTest : RulesTest({
     val bear = creature(2, 2)
 
     section("Whenever one or more…") {
-        fires("become tapped", Triggers.oneOrMore(creatures).becomeTapped()) {
+        fires("become tapped", Triggers.oneOrMore(creatures).becomeTapped(), theirs = 1) {
             repeat(2) { opponent.controls(bear) }
             you.does(Patterns.Group.tapAll(Group(creatures)))
         }
@@ -36,7 +36,7 @@ class TriggerFormsTest : RulesTest({
             repeat(2) { you.controls(bear, tapped = true) }
             advanceTo(Step.UPKEEP, whose = you)
         }
-        fires("go to any graveyard", Triggers.oneOrMore(creatures).putIntoGraveyards()) {
+        fires("go to any graveyard", Triggers.oneOrMore(creatures).putIntoGraveyards(), theirs = 1) {
             you.controls(bear); opponent.controls(bear)
             you.does(Effects.DestroyAll(creatures))
         }
@@ -86,6 +86,10 @@ class TriggerFormsTest : RulesTest({
         fires("you lose exactly 2 life", Triggers.you.losesLife(exactly = 2)) {
             listOf(1, 2, 3).forEach { you.does(Effects.LoseLife(it, EffectTarget.Controller)) }
         }
+        fires("not 2 life in one go from two creatures", Triggers.anOpponent.losesLife(exactly = 1), times = 0) {
+            attack(you.controls(creature(1, 1)), you.controls(creature(1, 1)))
+            combatDamage()
+        }
         fires("the first time each turn you cycle", Triggers.you.cycles(firstTimeEachTurn = true)) {
             repeat(2) { you.takes { CycleCard(it, you.holds(land { keywordAbility(KeywordAbility.cycling("{0}")) }).id) } }
         }
@@ -133,7 +137,7 @@ class TriggerFormsTest : RulesTest({
                 activatedAbility { cost = Costs.Free; val it = target(TargetFilter.Creature); effect = Effects.Untap(it) }
             }), target)
         }
-        fires("more damage than it needed", Triggers.a().dealsDamage(requireExcess = true)) {
+        fires("more damage than it needed", Triggers.a().dealsDamage(requireExcess = true), theirs = 1) {
             you.resolves(damageSpell(2), opponent.controls(bear))
             you.resolves(damageSpell(3), opponent.controls(bear))
         }
@@ -147,7 +151,7 @@ class TriggerFormsTest : RulesTest({
             you.controls(artifact())
             you.does(Effects.SacrificeOwn(Filter.Artifact))
         }
-        fires("you cast or copy a spell", Triggers.you.castsOrCopies(), times = 2) {
+        fires("you cast or copy a spell", Triggers.you.castsOrCopies(), times = 2, theirs = 4) {
             opponent.resolves(targeting(TargetFilter.SpellOnStack) { Effects.CopyTargetSpell(it) }, opponent.casts(spell(gainLife())))
             you.casts(targeting(TargetFilter.SpellOnStack) { Effects.CopyTargetSpell(it) }, opponent.casts(spell(gainLife())))
         }

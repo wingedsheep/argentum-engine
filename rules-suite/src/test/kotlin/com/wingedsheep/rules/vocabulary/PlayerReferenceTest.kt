@@ -114,6 +114,10 @@ class PlayerReferenceTest : RulesTest({
                     effect = gain(Player.ControllerOfCause)
                 }
             })
+            legal {
+                you.does(you) { Effects.Discard(1, it) }
+                you.life shouldBe 20 // not when you do it yourself
+            }
             opponent.does(you) { Effects.Discard(1, it) }
             gained() shouldBe listOf(opponent)
         }

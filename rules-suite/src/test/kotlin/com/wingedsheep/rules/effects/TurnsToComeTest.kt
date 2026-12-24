@@ -107,10 +107,22 @@ class TurnsToComeTest : RulesTest({
             })
             advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
             you.counters(CounterType.ENERGY) shouldBe 2
+            advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            you.counters(CounterType.ENERGY) shouldBe 4
         }
     }
 
     section("Taken over") {
+        rule("724.1", "even when that combat phase is an additional one") {
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            opponent.does(Effects.AddCombatPhase)
+            you.does(opponent) { Effects.HijackNextCombatPhase(it) }
+            advanceTo(Step.BEGIN_COMBAT)
+            CombatDeclarationControl.inputActorFor(state, opponent.id) shouldBe you.id
+            advanceTo(Step.END_COMBAT)
+            advanceTo(Step.BEGIN_COMBAT)
+            CombatDeclarationControl.inputActorFor(state, opponent.id) shouldBe opponent.id
+        }
         rule("724.1", "another player's next combat phase, but no more of the turn") {
             you.does(opponent) { Effects.HijackNextCombatPhase(it) }
             val pawn = opponent.controls(bear)

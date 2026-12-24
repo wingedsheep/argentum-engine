@@ -43,7 +43,7 @@ class ObjectTriggersTest : RulesTest({
         fires("cards leave your graveyard", Triggers.oneOrMore(creatures).leaveYourGraveyard()) {
             you.does(you.hasInGraveyard(bear)) { Effects.Exile(it) }
         }
-        fires("cards are exiled", Triggers.oneOrMore(creatures).putIntoExile()) { you.does(you.controls(bear)) { Effects.Exile(it) } }
+        fires("cards are exiled", Triggers.oneOrMore(creatures).putIntoExile(), theirs = 1) { you.does(you.controls(bear)) { Effects.Exile(it) } }
         fires("cards are put into your graveyard", Triggers.oneOrMore(creatures).putIntoYourGraveyard()) { you.does(you.controls(bear)) { Effects.Destroy(it) } }
         fires("cards are milled", Triggers.oneOrMore(Filter.Land).putIntoYourGraveyard(fromLibrary = true)) { you.does(Patterns.Library.mill(3)) }
         fires("you sacrifice a permanent", Triggers.you.sacrifices(creatures)) {
@@ -79,7 +79,7 @@ class ObjectTriggersTest : RulesTest({
             activatedAbility { cost = Costs.Free; manaAbility = true; effect = Effects.AddMana(Color.GREEN) }
         }) { you.activates(it) }
         fires("you expend 4", Triggers.you.expends(4)) { repeat(3) { you.resolves(artifact("{2}")) } }
-        fires("a creature becomes tapped other than by attacking", Triggers.a(Filter.Creature).becomesTapped(exceptReason = TapReason.ATTACK)) {
+        fires("a creature becomes tapped other than by attacking", Triggers.a(Filter.Creature).becomesTapped(exceptReason = TapReason.ATTACK), theirs = 1) {
             val (one, other) = List(2) { you.controls(creature(1, 1)) }
             you.does(one) { Effects.Tap(it) }
             advanceTo(Step.DECLARE_ATTACKERS)
@@ -96,14 +96,20 @@ class ObjectTriggersTest : RulesTest({
         itself("it gets counters, once however many", Triggers.self.getsCounters(CounterType.PLUS_ONE_PLUS_ONE)) { bear ->
             you.does(bear) { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 3, it) }
         }
+        val growth = CounterType.PLUS_ONE_PLUS_ONE
+        itself("not if there were none to get", Triggers.self.getsCounters(growth), times = 0) { bear -> you.does(bear) { Effects.AddCounters(growth, 0, it) } }
+        for ((words, trigger, times) in listOf(
+            Triple("it gets counters among others", Triggers.self.matching(creatures.youControl()).getsCounters(growth, batch = true), 1),
+            Triple("others get counters, not itself", Triggers.another(creatures.youControl()).getsCounters(growth, batch = true), 0),
+        )) itself(words, trigger, times) { bear -> you.does(bear) { Effects.AddCounters(growth, 1, it) } }
         itself("it loses its last counter", Triggers.self.losesCounters(CounterType.CHARGE, lastRemoved = true)) { bear ->
             bear.withCounters(CounterType.CHARGE, 2)
             repeat(2) { you.does(bear) { Effects.RemoveCounters(CounterType.CHARGE, 1, it) } }
         }
-        fires("an Equipment becomes attached", Triggers.a(Filter.Artifact).becomesAttached(to = creatures)) {
+        fires("an Equipment becomes attached", Triggers.a(Filter.Artifact).becomesAttached(to = creatures), theirs = 1) {
             you.activates(you.controls(equipment()), you.controls(bear))
         }
-        fires("an Aura becomes unattached", Triggers.a(Filter.Artifact).becomesUnattached(from = creatures)) {
+        fires("an Aura becomes unattached", Triggers.a(Filter.Artifact).becomesUnattached(from = creatures), theirs = 1) {
             val bear = you.controls(bear)
             you.activates(you.controls(equipment()), bear)
             resolve()
@@ -118,7 +124,7 @@ class ObjectTriggersTest : RulesTest({
             opponent.does(bear) { Effects.Untap(it) }
         }
         fires("a player chooses targets", Triggers.you.choosesTargets()) { you.does(opponent) { Effects.LoseLife(1, it) } }
-        fires("a spell or ability with a single target is put on the stack", Triggers.anyPlayer.putsSpellOrAbilityOnStack()) {
+        fires("a spell or ability with a single target is put on the stack", Triggers.anyPlayer.putsSpellOrAbilityOnStack(), theirs = 1) {
             you.does(gainLife())
             you.does(opponent) { Effects.LoseLife(1, it) }
         }
@@ -150,7 +156,8 @@ class ObjectTriggersTest : RulesTest({
             resolve()
             opponent.counters(CounterType.ENERGY) shouldBe 1
         }
-        fires("day becomes night", Triggers.dayBecomesNightOrNightBecomesDay) {
+        fires("day doesn't become day", Triggers.dayBecomesNightOrNightBecomesDay, times = 0) { repeat(2) { you.does(Effects.BecomeDay) } }
+        fires("day becomes night", Triggers.dayBecomesNightOrNightBecomesDay, theirs = 1) {
             you.does(Effects.BecomeDay)
             you.does(Effects.BecomeNight)
         }
@@ -165,11 +172,11 @@ class ObjectTriggersTest : RulesTest({
         fun mount(text: CardBuilder.() -> Unit = {}) = creature(4, 4, type = "Creature — Mount") { keywordAbility(KeywordAbility.saddle(1)); text() }
         itself("it crews a Vehicle", Triggers.self.crews()) { pilot -> you.controls(ship()).let { ship -> you.takes { CrewVehicle(it, ship.id, listOf(pilot.id)) } } }
         itself("it saddles a Mount", Triggers.self.saddles()) { rider -> you.controls(mount()).let { mount -> you.takes { SaddleMount(it, mount.id, listOf(rider.id)) } } }
-        fires("a Vehicle becomes crewed", Triggers.a().becomesCrewed()) {
+        fires("a Vehicle becomes crewed", Triggers.a().becomesCrewed(), theirs = 1) {
             val (ship, pilot) = you.controls(ship()) to you.controls(bear)
             you.takes { CrewVehicle(it, ship.id, listOf(pilot.id)) }
         }
-        fires("a Mount becomes saddled", Triggers.a().becomesSaddled()) {
+        fires("a Mount becomes saddled", Triggers.a().becomesSaddled(), theirs = 1) {
             val (mount, rider) = you.controls(mount()) to you.controls(bear)
             you.takes { SaddleMount(it, mount.id, listOf(rider.id)) }
         }

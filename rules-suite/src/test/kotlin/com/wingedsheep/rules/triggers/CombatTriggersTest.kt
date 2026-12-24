@@ -32,7 +32,7 @@ class CombatTriggersTest : RulesTest({
     section("Attacking") {
         fires("each creature you attack with", Triggers.a(mine).attacks(), times = 2) { attack(you.controls(bear()), you.controls(bear())) }
         fires("you attack, once however many attack", Triggers.you.attacks()) { attack(you.controls(bear()), you.controls(bear())) }
-        fires("creatures attack your opponents, together", TriggerSpec(EventPattern.CreaturesAttackYourOpponentEvent()), players = 3) {
+        fires("creatures attack your opponents, together", TriggerSpec(EventPattern.CreaturesAttackYourOpponentEvent()), players = 3, theirs = 1) {
             attackEach(you.controls(bear()) to opponent, you.controls(bear()) to opponent, you.controls(bear()) to thirdPlayer)
         }
         fact("you are attacked") {
@@ -55,6 +55,16 @@ class CombatTriggersTest : RulesTest({
         itself("it is exerted as it attacks", Triggers.self.exertedAsItAttacks(), text = { staticAbility { ability = ExertAsItAttacks() } }) {
             attack(it)
             if (decision is YesNoDecision) yes() else choose(it)
+        }
+        rule("607.2h", "not when it's exerted for something else") {
+            val trainee = you.controls(creature(2, 2) {
+                staticAbility { ability = ExertAsItAttacks() }
+                countsEach(Triggers.self.exertedAsItAttacks())
+                activatedAbility { cost = Costs.Exert; effect = gainLife() }
+            })
+            you.activates(trainee)
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 0
         }
         fact("alone against a player, or a battle", players = 3) {
             you.controls(enchantment { countsEach(Triggers.a(Filter.Creature.youControl()).attacks(setOf(AttackPredicate.AloneAgainstPlayer))) })
@@ -130,7 +140,7 @@ class CombatTriggersTest : RulesTest({
             combatDamage()
             opponent.counters(CounterType.ENERGY) shouldBe 1
         }
-        fires("opponents are dealt combat damage", TriggerSpec(EventPattern.OpponentsDealtCombatDamageEvent), players = 3) {
+        fires("opponents are dealt combat damage", TriggerSpec(EventPattern.OpponentsDealtCombatDamageEvent), players = 3, theirs = 1) {
             attackEach(you.controls(bear()) to opponent, you.controls(bear()) to thirdPlayer)
             combatDamage()
         }
@@ -150,7 +160,7 @@ class CombatTriggersTest : RulesTest({
             attack(you.controls(bear()))
             combatDamage()
         }
-        fires("a source's only target is dealt damage", Triggers.a().dealsDamage(requires = setOf(DamagePredicate.SourceSoleTargetIsRecipient))) {
+        fires("a source's only target is dealt damage", Triggers.a().dealsDamage(requires = setOf(DamagePredicate.SourceSoleTargetIsRecipient)), theirs = 1) {
             you.resolves(damageSpell(1), opponent)
         }
         rule("607.2d", "to one of two chosen players, against the other", players = 3) {
@@ -171,7 +181,7 @@ class CombatTriggersTest : RulesTest({
 
     section("Turning up in combat") {
         itself("it enters attacking", Triggers.self.entersAttacking(), times = 0) { attack(it) }
-        fires("creatures fight", Triggers.a(mine).fights()) {
+        fires("creatures fight", Triggers.a(mine).fights(), theirs = 1) {
             you.does(you.controls(bear()), opponent.controls(creature(1, 1))) { a, b -> Effects.Fight(a, b) }
         }
         itself("it becomes monstrous", Triggers.self.becomesMonstrous()) { you.does(it) { Effects.BecomeMonstrous(it) } }

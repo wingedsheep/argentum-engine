@@ -1,5 +1,7 @@
 package com.wingedsheep.rules.combat
 
+import com.wingedsheep.engine.core.DeclareAttackers
+import com.wingedsheep.engine.core.DeclareBlockers
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
 import com.wingedsheep.sdk.dsl.*
@@ -11,6 +13,17 @@ import io.kotest.matchers.shouldBe
 class CombatRulesTest : RulesTest({
 
     section("Declaring attackers") {
+        rule("508.1", "only in the declare attackers step") {
+            val bear = you.controls(creature(2, 2))
+            illegal { submit(DeclareAttackers(you.id, mapOf(bear.id to opponent.id))) }
+        }
+        rule("508.8", "without attackers, the step still has priority, and blocks and damage are skipped") {
+            advanceTo(Step.DECLARE_ATTACKERS)
+            pass()
+            step shouldBe Step.DECLARE_ATTACKERS
+            pass()
+            step shouldBe Step.END_COMBAT
+        }
         rule("508.1a", "tapped and summoning-sick creatures can't attack") {
             illegal { attack(you.controls(creature(2, 2), tapped = true)) }
             illegal { attack(you.controls(creature(2, 2), summoningSick = true)) }
@@ -64,7 +77,23 @@ class CombatRulesTest : RulesTest({
             val bear = opponent.controls(creature(2, 2))
             attack(lure)
             illegal { block() }
-            block(bear to lure)
+            legal { block(bear to lure) }
+            opponent.does(lure) { Effects.RemoveAllAbilities(it) }
+            block()
+        }
+        rule("802.4b", "each defending player blocks only what attacks them, in turn, before anybody gets priority", players = 3) {
+            val (one, two) = List(2) { you.controls(creature(2, 2)) }
+            val (guard, wall) = opponent.controls(creature(0, 3)) to thirdPlayer.controls(creature(0, 3))
+            attackEach(one to opponent, two to thirdPlayer)
+            advanceTo(Step.DECLARE_BLOCKERS)
+            illegal { block(guard to two) }
+            submit(DeclareBlockers(opponent.id, mapOf(guard.id to listOf(one.id))))
+            state.priorityPlayerId shouldBe thirdPlayer.id
+            illegal { pass() }
+            submit(DeclareBlockers(thirdPlayer.id, mapOf(wall.id to listOf(two.id))))
+            state.priorityPlayerId shouldBe you.id
+            combatDamage()
+            listOf(guard.damage, wall.damage, opponent.life, thirdPlayer.life) shouldBe listOf(2, 2, 20, 20)
         }
         rule("509.1b", "a restriction beats a requirement") {
             val lure = you.controls(creature(1, 1, Keyword.FLYING) { staticAbility { ability = MustBeBlocked() } })

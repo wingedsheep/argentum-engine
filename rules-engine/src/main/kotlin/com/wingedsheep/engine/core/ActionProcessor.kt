@@ -156,7 +156,23 @@ class ActionProcessor(
      */
     fun validate(state: GameState, action: GameAction): String? =
         // Basic validation that applies to all actions, then the handler's own.
-        validateBasics(state, action) ?: registry.validate(state, action)
+        validateBasics(state, action) ?: samePaymentTwice(action) ?: registry.validate(state, action)
+
+    /** One card or permanent pays a cost once: naming it again doesn't make it two (CR 118.3). */
+    private fun samePaymentTwice(action: GameAction): String? {
+        val payment = when (action) {
+            is CastSpell -> action.additionalCostPayment
+            is ActivateAbility -> action.costPayment
+            is CycleCard -> action.costPayment
+            is TypecycleCard -> action.costPayment
+            else -> null
+        } ?: return null
+        val chosen = listOf(
+            payment.sacrificedPermanents, payment.discardedCards, payment.exiledCards, payment.variableCostPermanents.orEmpty(),
+            payment.beheldCards, payment.revealedCards, payment.cardsPutOnLibrary, payment.tappedPermanents, payment.bouncedPermanents,
+        )
+        return "The same object can't pay a cost twice".takeIf { chosen.any { it.size != it.toSet().size } }
+    }
 
     /**
      * Basic validation that applies to all actions.

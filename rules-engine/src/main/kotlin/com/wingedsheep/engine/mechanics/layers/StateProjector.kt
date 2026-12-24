@@ -227,7 +227,7 @@ class StateProjector {
                 } else {
                     effect.affectedEntities
                 }
-                val settlesLater = effect.modification.appliesAfterLayers() ||
+                val settlesLater = effect.modification.isRulesEffect() ||
                     effect.affectsFilter?.let(::readsColorsOrAbilities) == true
                 val affected = if (settlesLater) {
                     effect.groupId?.let { lockedGroups[effect.sourceId to it] } ?: resolved
@@ -330,13 +330,12 @@ class StateProjector {
         // A locked CR 613.6 group keeps its frozen set.
         fun withCurrentSetResolved(effect: ContinuousEffect): ContinuousEffect {
             val filter = effect.affectsFilter
-            if (filter == null || effect.modification.appliesAfterLayers() || !readsColorsOrAbilities(filter)) return effect
+            if (filter == null || effect.modification.isRulesEffect() || !readsColorsOrAbilities(filter)) return effect
             val matching = filterResolver.resolveAffectedEntities(state, effect.sourceId, filter, projectedValues, effect.controllerId)
             val gated = applyControllerGate(effect.copy(affectedEntities = matching), projectedValues)
             return gated.copy(affectedEntities = lockAffected(effect, gated.affectedEntities))
         }
         val deferredRulesEffects = mutableListOf<Pair<ContinuousEffect, Boolean>>()
-        val deferredCantAttack = mutableListOf<Pair<ContinuousEffect, Boolean>>()
         for (sortedEffect in postTypeEffects) {
             val effect = withCurrentSetResolved(sortedEffect)
             if (effect.modification is Modification.CanAttackAsThoughHasty) continue
@@ -367,15 +366,10 @@ class StateProjector {
             // after Layer 6, so a "loses all abilities" effect of any timestamp leaves it in place.
             // Its CANT_BE_BLOCKED flag is therefore only visible after the P/T layers too — a
             // keyword-reading filter or condition inside Layers 6–7 doesn't see it.
+            // "Can't attack" is one as well, so a Moat reads the flying a newer Jump granted.
             // The rest of the family (must attack, can block more, …) is in [isRulesEffect].
             if (effect.modification.isRulesEffect()) {
                 deferredRulesEffects += effect to startedBeforeAbility
-                continue
-            }
-            // "Can't attack" is a rules effect too (CR 613.11): applied once Layer 6 is settled, so
-            // a Moat reads the flying a newer Jump granted.
-            if (effect.modification is Modification.SetCantAttack) {
-                deferredCantAttack += effect to startedBeforeAbility
                 continue
             }
             effectApplicator.applyEffect(effect, state, projectedValues,
@@ -524,10 +518,6 @@ class StateProjector {
                 effect.sourceId !in staticRemoveAllAbilitiesSources && !gainedAfterRemoval(effect) &&
                 projectedValues[effect.sourceId]?.lostAllAbilities == true) continue
             effectApplicator.applyEffect(withFinalSetResolved(effect), state, projectedValues)
-        }
-        for ((effect, startedBeforeAbility) in deferredCantAttack) {
-            effectApplicator.applyEffect(withFinalSetResolved(effect), state, projectedValues,
-                restrictionSurvivesSourceAbilityRemoval = startedBeforeAbility)
         }
 
         // Post-layer pass: grant CANT_BE_BLOCKED to creatures qualifying via
@@ -1556,6 +1546,7 @@ class StateProjector {
         for (sourceId in state.getBattlefield()) {
             val grant = state.getEntity(sourceId)
                 ?.get<CantBeBlockedWhilePropertyAtMostComponent>() ?: continue
+            if (projectedValues[sourceId]?.lostAllAbilities == true) continue
             val affected = filterResolver.resolveAffectedEntities(
                 state, sourceId, grant.affects, projectedValues
             )
