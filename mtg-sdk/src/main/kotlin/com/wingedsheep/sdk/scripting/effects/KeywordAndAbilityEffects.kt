@@ -62,6 +62,12 @@ data class GrantKeywordEffect(
         val durationSaid = duration == Duration.EndOfTurn && grant.endsWith(" this turn")
         if (duration.description.isNotEmpty() && !durationSaid) append(" ${duration.description}")
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newCondition = condition?.applyTextReplacement(replacer)
+        return if (newCondition === condition) this
+        else copy(condition = newCondition)
+    }
 }
 
 /**
@@ -352,6 +358,12 @@ data class GrantEscapeEffect(
             additionalCost != null -> append(". The escape cost is equal to its mana cost plus ${additionalCost.description.replaceFirstChar { it.lowercase() }}")
             else -> append(". The escape cost is equal to its mana cost")
         }
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAdditionalCost = additionalCost?.applyTextReplacement(replacer)
+        return if (newAdditionalCost === additionalCost) this
+        else copy(additionalCost = newAdditionalCost)
     }
 }
 

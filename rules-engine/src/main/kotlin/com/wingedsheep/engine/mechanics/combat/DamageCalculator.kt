@@ -304,30 +304,6 @@ class DamageCalculator(
     }
 
     /**
-     * Get the minimum damage requirements for each target.
-     * Used for UI to show what the minimum valid assignment is.
-     */
-    fun getMinimumAssignments(
-        state: GameState,
-        attackerId: EntityId
-    ): Map<EntityId, Int> {
-        val attackerContainer = state.getEntity(attackerId) ?: return emptyMap()
-
-        val orderedBlockers = (attackerContainer.get<DamageAssignmentOrderComponent>()?.orderedBlockers
-            ?: attackerContainer.get<BlockedComponent>()?.blockerIds
-            ?: return emptyMap()).filter { it in state.getBattlefield() }
-
-        val minimums = mutableMapOf<EntityId, Int>()
-
-        for (blockerId in orderedBlockers) {
-            val lethalInfo = calculateLethalDamage(state, blockerId, attackerId)
-            minimums[blockerId] = lethalInfo.lethalAmount
-        }
-
-        return minimums
-    }
-
-    /**
      * Estimate how much damage prevention would apply to a creature.
      *
      * Counts the creature's own absorb, then scans the battlefield for
@@ -384,7 +360,4 @@ class DamageCalculator(
         return totalPrevention
     }
 
-    private fun getCreatureName(state: GameState, creatureId: EntityId): String {
-        return state.getEntity(creatureId)?.get<CardComponent>()?.name ?: "creature"
-    }
 }

@@ -1,12 +1,10 @@
 package com.wingedsheep.mtg.sets.definitions.inv.cards
 
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
-import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 /**
@@ -26,21 +24,7 @@ val TeferisResponse = card("Teferi's Response") {
         "Draw two cards."
 
     spell {
-        val target = target(
-            TargetFilter(
-                    baseFilter = GameObjectFilter(
-                        cardPredicates = listOf(
-                            CardPredicate.TargetsMatching(
-                                GameObjectFilter.Land.youControl()
-                            )
-                        )
-                    ),
-                    zone = Zone.STACK
-                ).opponentControls(),
-        )
-        // Targets either a spell or an activated/triggered ability on the stack. The
-        // outer filter pins controller=opponent and requires at least one of the chosen
-        // targets to be a land you control (via CardPredicate.TargetsMatching).
+        target(TargetFilter.SpellOrAbilityOnStack.targetsMatching(GameObjectFilter.Land.youControl()).opponentControls())
         // Destroy the source permanent BEFORE countering — at this point the stack
         // entity still carries its ability component so we can read sourceId.
         effect = Effects.Destroy(EffectTarget.SourceOfAbility()) then

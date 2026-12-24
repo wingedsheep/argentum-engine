@@ -1,0 +1,132 @@
+package com.wingedsheep.rules.game
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/** Priority, and what happens to a spell or ability between being announced and being gone. */
+class StackTest : RulesTest({
+
+    val gain = instant { effect = gainLife() }
+    fun Filter.gains(times: Int = 1) = enchantment { triggeredAbility { trigger = Triggers.a(this@gains).enters(); effect = gainLife(times) } }
+
+    section("Priority") {
+        rule("117.4", "the top of the stack resolves once every player passes in a row", players = 3) {
+            you.casts(gain)
+            pass()
+            opponent.casts(gain)
+            repeat(2) { pass() }
+            opponent.life shouldBe 20
+            pass()
+            (you.life to opponent.life) shouldBe (20 to 21)
+        }
+        rule("117.3b", "the active player gets it back after each resolution") {
+            opponent.casts(gain)
+            resolve()
+            state.priorityPlayerId shouldBe you.id
+        }
+    }
+
+    section("Order") {
+        rule("405.5", "last in, first out") {
+            val bear = opponent.controls(creature(2, 2))
+            you.casts(damageSpell(2), bear)
+            opponent.casts(targeting(TargetFilter.Creature) { Effects.ModifyStats(0, 3, it) }.copy(typeLine = TypeLine.parse("Instant")), bear)
+            resolve()
+            (bear.onBattlefield to bear.damage) shouldBe (true to 2)
+        }
+        rule("603.3b", "triggers of the active player go on it first, so they resolve last") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.anyPlayer.beginningOf(Step.UPKEEP); effect = Effects.LoseLife(20, EffectTarget.PlayerRef(Player.EachOpponent)) } })
+            opponent.controls(enchantment { triggeredAbility { trigger = Triggers.anyPlayer.beginningOf(Step.UPKEEP); effect = gainLife(5) } })
+            advanceTo(Step.UPKEEP)
+            // It is the opponent's upkeep: theirs is below yours.
+            resolveTop()
+            (opponent.life to opponent.hasLost) shouldBe (0 to true)
+        }
+    }
+
+    section("Targets") {
+        rule("608.2b", "a spell does nothing once its only target is gone") {
+            val bear = opponent.controls(creature(2, 2))
+            you.casts(instant { val t = target(TargetFilter.Creature); effect = Effects.Destroy(t) then gainLife() }, bear)
+            opponent.resolves(destroySpell, bear)
+            resolve()
+            you.life shouldBe 20
+        }
+        rule("608.2b", "with one of two targets gone, it does what it can") {
+            val (first, second) = List(2) { opponent.controls(creature(2, 2)) }
+            you.casts(instant {
+                val (a, b) = target(TargetFilter.Creature) to target(TargetFilter.Creature)
+                effect = Effects.Destroy(a) then Effects.Destroy(b) then gainLife()
+            }, first, second)
+            opponent.resolves(destroySpell, first)
+            resolve()
+            (second.inGraveyard to you.life) shouldBe (true to 21)
+        }
+        rule("400.7", "a creature that left and came back is not the one that was targeted") {
+            val bear = opponent.controls(creature(2, 2))
+            you.casts(destroySpell, bear)
+            opponent.resolves(instant { val t = target(TargetFilter.Creature); effect = Effects.Move(t, Zone.EXILE) then Effects.Move(t, Zone.BATTLEFIELD) }, bear)
+            resolve()
+            opponent.creatures.size shouldBe 1
+        }
+        rule("601.2c", "a spell can't be cast without a legal target") {
+            illegal { you.casts(destroySpell) }
+        }
+    }
+
+    section("Abilities") {
+        rule("113.7a", "resolve even if their source has left") {
+            val rock = you.controls(artifact { activatedAbility { cost = Costs.Tap; effect = gainLife() } })
+            you.activates(rock)
+            opponent.resolves(instant { val t = target(TargetFilter.Artifact); effect = Effects.Destroy(t) }, rock)
+            resolve()
+            you.life shouldBe 21
+        }
+        rule("603.4", "an intervening \"if\" is asked when it triggers and again as it resolves") {
+            fun trigger() = enchantment {
+                triggeredAbility { trigger = Triggers.a(Filter.Artifact).enters(); interveningIf = Conditions.YouControl(Filter.Creature); effect = gainLife() }
+            }
+            you.controls(trigger())
+            you.resolves(artifact())
+            you.life shouldBe 20
+            val bear = you.controls(creature(2, 2))
+            you.casts(artifact())
+            resolveTop()
+            stackSize shouldBe 1
+            opponent.resolves(destroySpell, bear)
+            resolve()
+            you.life shouldBe 20
+        }
+        rule("603.6a", "a permanent sees itself and what enters with it") {
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf"), count = 1))
+            you.hasInGraveyard(Filter.Permanent.gains())
+            you.hasInGraveyard(creature(1, 1))
+            you.does(Effects.Pipeline { move(gather(Zone.GRAVEYARD, filter = Filter.Permanent), CardDestination.ToZone(Zone.BATTLEFIELD)) })
+            resolve()
+            you.life shouldBe 22
+        }
+        rule("605.3b", "mana abilities don't use it") {
+            val rock = you.controls(artifact { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddMana(Color.RED) } })
+            you.activates(rock)
+            (stackSize to you.pool.red) shouldBe (0 to 1)
+        }
+    }
+})

@@ -884,14 +884,20 @@ object ZoneMovementUtils {
      * @param targetZone The destination zone type
      * @return The execution result with updated state and events
      */
-    fun moveCardToZone(zones: ZoneTransitionService, state: GameState, entityId: EntityId, targetZone: Zone): EffectResult {
+    fun moveCardToZone(
+        zones: ZoneTransitionService,
+        state: GameState,
+        entityId: EntityId,
+        targetZone: Zone,
+        options: ZoneEntryOptions = ZoneEntryOptions(),
+    ): EffectResult {
         val container = state.getEntity(entityId)
             ?: return EffectResult.error(state, "Entity not found")
 
         container.get<CardComponent>()
             ?: return EffectResult.error(state, "Not a card")
 
-        val result = zones.moveToZone(state, entityId, targetZone)
+        val result = zones.moveToZone(state, entityId, targetZone, options)
         return EffectResult.success(result.state, result.events)
     }
 
@@ -2019,22 +2025,4 @@ object ZoneMovementUtils {
         )
     }
 
-    /**
-     * Move a permanent from battlefield to another zone, cleaning up permanent-only components.
-     *
-     * @param state The current game state
-     * @param entityId The entity to move
-     * @param targetZone The destination zone type
-     * @return The execution result with updated state and events
-     */
-    fun movePermanentToZone(zones: ZoneTransitionService, state: GameState, entityId: EntityId, targetZone: Zone): EffectResult {
-        val container = state.getEntity(entityId)
-            ?: return EffectResult.error(state, "Entity not found")
-
-        container.get<CardComponent>()
-            ?: return EffectResult.error(state, "Not a card")
-
-        val result = zones.moveToZone(state, entityId, targetZone)
-        return EffectResult.success(result.state, result.events)
-    }
 }

@@ -27,7 +27,7 @@ import com.wingedsheep.engine.core.Outcome
  * Tiered (CR 702.183) — "Choose one. As an additional cost to cast this spell, pay the cost
  * associated with that mode." Modeled as a choose-one [com.wingedsheep.sdk.scripting.effects.ModalEffect]
  * with per-tier `additionalManaCost`, reusing the same cast-time per-mode cost machinery as Spree
- * (proven generically by ModalPerModeAdditionalCostTest); these tests pin the mechanic through the
+ * (proven generically by the rules suite); these tests pin the mechanic through the
  * six real FIN Tiered cards.
  *
  * Each clause of 702.183a gets a paired assertion:

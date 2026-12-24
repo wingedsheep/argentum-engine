@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers
 
+import com.wingedsheep.engine.mechanics.mana.IntrinsicManaAbilities
 import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 import com.wingedsheep.engine.handlers.predicates.matchesFilterTree
 import com.wingedsheep.engine.event.entityId
@@ -225,10 +226,9 @@ class PredicateEvaluator(
      * independently of its source, and the source's last known information is what answers
      * questions about it).
      *
-     * **Partial by construction**, and deliberately so: what is answered here is card types,
-     * sub/supertypes, keywords, token-ness and controller — the characteristics an "…from an X
-     * source" clause is ever written against. A predicate outside that set (mana value, colors,
-     * P/T comparisons, "has a non-mana activated ability", …) reports
+     * **Partial by construction**, and deliberately so: what is answered here is what the snapshot
+     * froze — types, colors, keywords, power and toughness, mana value, token-ness and controller.
+     * A predicate outside that set ("has a non-mana activated ability", …) reports
      * *unanswerable* rather than guessing — see [matchesSnapshotPredicate] — and an unanswerable
      * predicate makes the whole filter fail to match, which is the same answer the caller got before
      * any snapshot existed. Of the state predicates only the combat status the snapshot freezes —
@@ -380,7 +380,7 @@ class PredicateEvaluator(
      * ([EntitySnapshot.wasTapped]), entered this turn or since your last turn ended ([EntitySnapshot.enteredOnTurn])
      * and its damage sources this turn ([EntitySnapshot.damageSources]).
      */
-    private fun matchesSnapshotState(
+    internal fun matchesSnapshotState(
         state: GameState,
         snapshot: EntitySnapshot,
         predicate: StatePredicate,
@@ -399,7 +399,13 @@ class PredicateEvaluator(
             StatePredicate.IsUntapped -> !snapshot.wasTapped
             StatePredicate.IsModified -> snapshot.wasModified
             StatePredicate.IsMonstrous -> snapshot.wasMonstrous
-            StatePredicate.IsEnchanted -> snapshot.attachments.any { it.hasSubtype(Subtype.AURA) }
+            StatePredicate.IsEnchanted -> snapshot.wasEnchanted || snapshot.attachments.any { it.hasSubtype(Subtype.AURA) }
+            StatePredicate.IsEquipped -> snapshot.wasEquipped
+            is StatePredicate.HasCounter -> (snapshot.counters[predicate.counterType] ?: 0) >= predicate.minCount
+            StatePredicate.HasAnyCounter -> snapshot.totalCounters > 0
+            StatePredicate.CreatedBySource -> context.sourceId?.let { it == snapshot.createdBy }
+            StatePredicate.SharesNameWithSpellCastThisTurn ->
+                com.wingedsheep.engine.handlers.predicates.sharesNameWithSpellCastThisTurn(state, snapshot.name)
             StatePredicate.IsFaceDown -> snapshot.wasFaceDown
             StatePredicate.IsFaceUp -> !snapshot.wasFaceDown
             // Only the caller knows whether the snapshot is of a permanent: "an ability of a land on
@@ -466,13 +472,19 @@ class PredicateEvaluator(
      * operand should: `And` is false if any operand is false, unknown if any is unknown; `Or` is
      * true if any operand is true, unknown if any is unknown.
      */
-    private fun matchesSnapshotPredicate(
+    internal fun matchesSnapshotPredicate(
         state: GameState,
         snapshot: EntitySnapshot,
         predicate: CardPredicate,
         context: PredicateContext,
     ): Boolean? {
         val typeLine = snapshot.typeLine
+        val manaValue = if (snapshot.wasFaceDown) 0 else snapshot.manaValue
+        fun hadSubtype(subtype: Subtype) =
+            typeLine?.hasSubtype(subtype) ?: snapshot.subtypes.any { it.equals(subtype.value, ignoreCase = true) }
+        fun stats(compare: (Int, Int) -> Boolean): Boolean? {
+            return compare(snapshot.power ?: return null, snapshot.toughness ?: return null)
+        }
         return when (predicate) {
             CardPredicate.IsCreature -> typeLine?.isCreature
             CardPredicate.IsLand -> typeLine?.isLand
@@ -520,20 +532,16 @@ class PredicateEvaluator(
                     ).any { it.name in colors }
                 }
             }
-            CardPredicate.ManaValueIsEven -> if (snapshot.wasFaceDown) true else snapshot.manaValue?.let { it % 2 == 0 }
-            CardPredicate.ManaValueIsOdd -> if (snapshot.wasFaceDown) false else snapshot.manaValue?.let { it % 2 != 0 }
+            CardPredicate.ManaValueIsEven -> manaValue?.let { it % 2 == 0 }
+            CardPredicate.ManaValueIsOdd -> manaValue?.let { it % 2 != 0 }
             CardPredicate.HasChosenSubtype -> {
                 val sourceId = context.sourceId ?: return false
                 val chosen = context.lastKnownSourceSnapshot?.takeIf { it.entityId == sourceId }?.chosenSubtype
                     ?: state.getEntity(sourceId)?.chosenSubtype() ?: return false
                 snapshot.subtypes.hasSubtype(chosen)
             }
-            is CardPredicate.HasSubtype ->
-                typeLine?.hasSubtype(predicate.subtype)
-                    ?: snapshot.subtypes.any { it.equals(predicate.subtype.value, ignoreCase = true) }
-            is CardPredicate.NotSubtype ->
-                (typeLine?.hasSubtype(predicate.subtype)
-                    ?: snapshot.subtypes.any { it.equals(predicate.subtype.value, ignoreCase = true) }).not()
+            is CardPredicate.HasSubtype -> hadSubtype(predicate.subtype)
+            is CardPredicate.NotSubtype -> !hadSubtype(predicate.subtype)
             // A face-down permanent has no name (CR 708.2a), so it matches no name — and so passes
             // a negated one ("a creature not named …"). An uncaptured name stays unknown.
             is CardPredicate.NameEquals ->
@@ -580,6 +588,27 @@ class PredicateEvaluator(
                     else -> false
                 }
             }
+            is CardPredicate.HasAnyOfSubtypes -> predicate.subtypes.any(::hadSubtype)
+            is CardPredicate.HasBasicLandType -> hadSubtype(Subtype(predicate.landType))
+            is CardPredicate.HasExactlyColors -> snapshot.colors?.let { it.size == predicate.count }
+            is CardPredicate.NotColor -> snapshot.colors?.let { predicate.color.name !in it }
+            is CardPredicate.NotKeyword -> !snapshot.keywords.containsKeyword(predicate.keyword)
+            // Power, toughness and mana value as they last were; null when it had, or froze, none.
+            is CardPredicate.PowerAtLeast -> snapshot.power?.let { it >= predicate.min }
+            is CardPredicate.PowerAtMost -> snapshot.power?.let { it <= predicate.max }
+            is CardPredicate.PowerEquals -> snapshot.power?.let { it == predicate.value }
+            is CardPredicate.ToughnessAtLeast -> snapshot.toughness?.let { it >= predicate.min }
+            is CardPredicate.ToughnessAtMost -> snapshot.toughness?.let { it <= predicate.max }
+            is CardPredicate.ToughnessEquals -> snapshot.toughness?.let { it == predicate.value }
+            is CardPredicate.BasePowerEquals -> snapshot.basePower?.let { it == predicate.value }
+            is CardPredicate.BaseToughnessEquals -> snapshot.baseToughness?.let { it == predicate.value }
+            is CardPredicate.PowerOrToughnessAtLeast -> stats { power, toughness -> power >= predicate.min || toughness >= predicate.min }
+            is CardPredicate.PowerOrToughnessAtMost -> stats { power, toughness -> power <= predicate.max || toughness <= predicate.max }
+            is CardPredicate.TotalPowerAndToughnessAtMost -> stats { power, toughness -> power + toughness <= predicate.max }
+            CardPredicate.ToughnessGreaterThanPower -> stats { power, toughness -> toughness > power }
+            is CardPredicate.ManaValueAtLeast -> manaValue?.let { it >= predicate.min }
+            is CardPredicate.ManaValueAtMost -> manaValue?.let { it <= predicate.max }
+            is CardPredicate.ManaValueEquals -> manaValue?.let { it == predicate.value }
             // Not frozen on the snapshot, so unknown. A predicate the snapshot *can* answer
             // belongs above; one it can't stays here, which keeps Not from inverting a guess.
             is CardPredicate.AbilitySourceMatches,
@@ -593,8 +622,6 @@ class PredicateEvaluator(
             CardPredicate.HasKicker,
             CardPredicate.CouldProduceColorlessMana,
             CardPredicate.HasAdventure,
-            is CardPredicate.HasAnyOfSubtypes,
-            is CardPredicate.HasBasicLandType,
             CardPredicate.HasChosenColor,
             CardPredicate.HasNoAbilities,
             CardPredicate.HasNonManaActivatedAbility,
@@ -608,36 +635,23 @@ class PredicateEvaluator(
             CardPredicate.IsLoyaltyAbility,
             CardPredicate.IsActivatedOrTriggeredAbility,
             CardPredicate.IsDoubleFaced,
-            is CardPredicate.HasExactlyColors,
             CardPredicate.IsTriggeredAbility,
-            is CardPredicate.ManaValueAtLeast,
-            is CardPredicate.ManaValueAtMost,
             is CardPredicate.ManaValueAtMostColorsSpent,
             CardPredicate.ManaCostPayableWithManaSpent,
             is CardPredicate.ManaValueAtMostDynamic,
             is CardPredicate.ManaValueAtMostEntity,
             is CardPredicate.ManaValueAtMostEntityManaSpent,
-            is CardPredicate.ManaValueEquals,
             is CardPredicate.ManaValueEqualsDynamic,
             CardPredicate.NameNotSharedWithControlledRoom,
-            is CardPredicate.NotColor,
-            is CardPredicate.NotKeyword,
             CardPredicate.NotOfSourceChosenType,
             is CardPredicate.OriginallyPrintedInSet,
-            is CardPredicate.PowerAtLeast,
-            is CardPredicate.PowerAtMost,
             is CardPredicate.CouldAttachTo,
             is CardPredicate.PowerAtMostEntity,
-            is CardPredicate.PowerEquals,
             is CardPredicate.PowerEqualsDynamic,
             is CardPredicate.PowerAtMostDynamic,
-            is CardPredicate.BasePowerEquals,
-            is CardPredicate.BaseToughnessEquals,
             is CardPredicate.PowerGreaterThanEntity,
             is CardPredicate.PowerLessThanEntity,
             is CardPredicate.CompareNumericProperty,
-            is CardPredicate.PowerOrToughnessAtLeast,
-            is CardPredicate.PowerOrToughnessAtMost,
             is CardPredicate.SharesCardTypeWith,
             CardPredicate.SharesCardTypeWithLinkedExile,
             is CardPredicate.SharesColorWith,
@@ -656,12 +670,7 @@ class PredicateEvaluator(
             is CardPredicate.TargetsMatching,
             is CardPredicate.TargetsPlayer,
             is CardPredicate.WouldDestroy,
-            is CardPredicate.TotalPowerAndToughnessAtMost,
-            is CardPredicate.ToughnessAtLeast,
-            is CardPredicate.ToughnessAtMost,
-            is CardPredicate.ToughnessEquals,
-            is CardPredicate.ToughnessEqualsDynamic,
-            CardPredicate.ToughnessGreaterThanPower -> null
+            is CardPredicate.ToughnessEqualsDynamic -> null
         }
     }
 
@@ -960,7 +969,12 @@ class PredicateEvaluator(
             CardPredicate.IsSnow -> "SNOW" in types()
             CardPredicate.IsNonlegendary -> "LEGENDARY" !in types()
             CardPredicate.HasNonManaActivatedAbility -> card.hasNonManaActivatedAbility && !lostInGraveyard()
-            CardPredicate.HasActivatedAbility -> card.hasActivatedAbility && !lostInGraveyard()
+            // A basic land type's mana ability is the land's own (CR 305.6), printed or not.
+            CardPredicate.HasActivatedAbility -> {
+                val intrinsic = if (projectedValues != null) IntrinsicManaAbilities.forEntity(state, projected, entityId)
+                else IntrinsicManaAbilities.forCard(card)
+                (card.hasActivatedAbility || intrinsic.isNotEmpty()) && !lostInGraveyard()
+            }
             CardPredicate.HasCycling -> card.hasCycling && !lostInGraveyard()
             CardPredicate.HasKicker -> card.hasKicker && !lostInGraveyard()
             // Reads the land's mana abilities off its definition (Naga Vitalist); fails closed with no registry.
@@ -1098,17 +1112,18 @@ class PredicateEvaluator(
                 baseToughness == predicate.value
             }
 
-            // Power/toughness predicates - use projected P/T
+            // Power/toughness predicates - use projected P/T. An object with no power or toughness
+            // (CR 208.3) matches none of them: a land isn't "power 2 or less".
             is CardPredicate.PowerEquals -> {
                 val power = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected)
                 power == predicate.value
             }
             is CardPredicate.PowerAtMost -> {
-                val power = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: 0
+                val power = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: return false
                 power <= predicate.max
             }
             is CardPredicate.PowerAtLeast -> {
-                val power = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: 0
+                val power = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: return false
                 power >= predicate.min
             }
             is CardPredicate.ToughnessEquals -> {
@@ -1116,31 +1131,31 @@ class PredicateEvaluator(
                 toughness == predicate.value
             }
             is CardPredicate.ToughnessAtMost -> {
-                val toughness = projectedValues?.toughness ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected) ?: 0
+                val toughness = projectedValues?.toughness ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected) ?: return false
                 toughness <= predicate.max
             }
             is CardPredicate.ToughnessAtLeast -> {
-                val toughness = projectedValues?.toughness ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected) ?: 0
+                val toughness = projectedValues?.toughness ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected) ?: return false
                 toughness >= predicate.min
             }
             is CardPredicate.PowerOrToughnessAtLeast -> {
-                val power = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: 0
-                val toughness = projectedValues?.toughness ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected) ?: 0
+                val power = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: return false
+                val toughness = projectedValues?.toughness ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected) ?: return false
                 power >= predicate.min || toughness >= predicate.min
             }
             is CardPredicate.PowerOrToughnessAtMost -> {
-                val power = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: 0
-                val toughness = projectedValues?.toughness ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected) ?: 0
+                val power = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: return false
+                val toughness = projectedValues?.toughness ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected) ?: return false
                 power <= predicate.max || toughness <= predicate.max
             }
             is CardPredicate.TotalPowerAndToughnessAtMost -> {
-                val power = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: 0
-                val toughness = projectedValues?.toughness ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected) ?: 0
+                val power = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: return false
+                val toughness = projectedValues?.toughness ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected) ?: return false
                 (power + toughness) <= predicate.max
             }
             CardPredicate.ToughnessGreaterThanPower -> {
-                val power = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: 0
-                val toughness = projectedValues?.toughness ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected) ?: 0
+                val power = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: return false
+                val toughness = projectedValues?.toughness ?: amounts.offBattlefieldStat(state, entityId, isPower = false, projected) ?: return false
                 toughness > power
             }
 
@@ -1148,7 +1163,7 @@ class PredicateEvaluator(
 
             is CardPredicate.PowerGreaterThanEntity -> {
                 val refPower = referencePower(state, projected, predicate.reference, context) ?: return false
-                val candidatePower = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: 0
+                val candidatePower = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: return false
                 candidatePower > refPower
             }
 
@@ -1166,13 +1181,13 @@ class PredicateEvaluator(
 
             is CardPredicate.PowerAtMostEntity -> {
                 val refPower = referencePower(state, projected, predicate.reference, context) ?: return false
-                val candidatePower = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: 0
+                val candidatePower = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: return false
                 candidatePower <= refPower
             }
 
             is CardPredicate.PowerLessThanEntity -> {
                 val refPower = referencePower(state, projected, predicate.reference, context) ?: return false
-                val candidatePower = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: 0
+                val candidatePower = projectedValues?.power ?: amounts.offBattlefieldStat(state, entityId, isPower = true, projected) ?: return false
                 candidatePower < refPower
             }
 

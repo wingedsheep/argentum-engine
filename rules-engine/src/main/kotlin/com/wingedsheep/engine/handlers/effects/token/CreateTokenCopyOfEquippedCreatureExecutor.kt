@@ -106,6 +106,9 @@ class CreateTokenCopyOfEquippedCreatureExecutor(
             return substituted.copy(state = hasted, events = substituted.events + hasteEvents)
         }
 
+        val mintedEntry = MintedEntry(cardRegistry, predicateEvaluator)
+        mintedEntry.prepare(state, effect, context, controllerId, tokenCard, count = 1)?.let { return it }
+
         val (tokenId, stateWithId) = state.newEntity()
         var newState = stateWithId
 
@@ -133,6 +136,7 @@ class CreateTokenCopyOfEquippedCreatureExecutor(
         }
 
         newState = newState.withEntity(tokenId, container)
+        if (mintedEntry.refused(newState, tokenId, controllerId, tokenCard, index = 0, context)) return EffectResult.success(state)
 
         // Add to battlefield
         newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator)
@@ -155,6 +159,8 @@ class CreateTokenCopyOfEquippedCreatureExecutor(
         // Consuls / Dauntless Dismantler on an opponent's token copy).
         newState = com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
             .applyCreatedTokenEntryTap(newState, tokenId, controllerId, predicateEvaluator = predicateEvaluator)
+        val (arrived, arrivalEvents) = mintedEntry.arrive(newState, tokenId, controllerId, index = 0, context)
+        newState = arrived
 
         // As-enters "enters with counters" (CR 614.1c): the copied creature's own EntersWithCounters
         // (a copy of a creature that "enters with a +1/+1 counter") plus global grants from other
@@ -162,7 +168,7 @@ class CreateTokenCopyOfEquippedCreatureExecutor(
         val (afterCounters, entryCounterEvents) = com.wingedsheep.engine.handlers.effects.EntersWithReplacements
             .applyOnEntry(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = predicateEvaluator)
         newState = afterCounters
-        val counterEvents = hasteEvents + entryCounterEvents
+        val counterEvents = hasteEvents + arrivalEvents + entryCounterEvents
 
         // As-enters "choose X as this enters" (CR 614.12) + granted riot (CR 702.136): pause for the
         // player's decision. Exactly one token is created, so there is no batch to resume; the entry

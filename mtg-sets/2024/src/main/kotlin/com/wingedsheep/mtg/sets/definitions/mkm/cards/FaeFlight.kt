@@ -30,7 +30,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetObject
  * Note the trigger targets nothing (CR 702.155a "enchanted creature" is not a target), so
  * shroud/hexproof on the enchanted creature can't stop it.
  *
- * `AuraEntersGrantsHexproofTest` already proves this exact wiring end-to-end: removal on the
+ * the rules suite already proves this exact wiring end-to-end: removal on the
  * stack, Aura flashed in, ETB trigger resolves, removal is countered on resolution (CR 608.2b).
  */
 val FaeFlight = card("Fae Flight") {

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.support.damageDealt
 import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.DamageUtils
@@ -153,14 +154,7 @@ class ProjectedControllerInReplacementsTest : FunSpec({
         driver.bothPass()
 
         // 3 damage to the stolen creature should be doubled to 6 under projection.
-        val amplified = DamageUtils.applyStaticDamageAmplification(
-            driver.zones.cardRegistry,
-            state = driver.state,
-            targetId = theirCreature,
-            amount = 3,
-            sourceId = null,
-            predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-        )
+        val amplified = driver.damageDealt(theirCreature, 3, source = null)
         amplified shouldBe 6
     }
 
@@ -182,14 +176,7 @@ class ProjectedControllerInReplacementsTest : FunSpec({
         driver.bothPass()
 
         // 3 damage to stolen creature gets +1 → 4 under projection.
-        val amplified = DamageUtils.applyStaticDamageAmplification(
-            driver.zones.cardRegistry,
-            state = driver.state,
-            targetId = theirCreature,
-            amount = 3,
-            sourceId = null,
-            predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-        )
+        val amplified = driver.damageDealt(theirCreature, 3, source = null)
         amplified shouldBe 4
     }
 
@@ -211,8 +198,7 @@ class ProjectedControllerInReplacementsTest : FunSpec({
         driver.bothPass()
 
         // Deal 3 damage to the stolen creature through the public DamageUtils entry point.
-        // This routes through the private applyStaticDamageReduction (which we cannot call
-        // directly), so this test covers the DamageUtils.applyStaticDamageReduction fix and
+        // This covers the DamageUtils fix and
         // — by code equivalence with DamageCalculator.estimateDamagePrevention — that
         // sibling fix as well.
         val result = DamageUtils.dealDamageToTarget(

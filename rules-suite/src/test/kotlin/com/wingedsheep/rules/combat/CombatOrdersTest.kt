@@ -1,0 +1,256 @@
+package com.wingedsheep.rules.combat
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.mechanics.combat.CombatDeclarationControl
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/** Orders given to creatures and players about combat: whom to attack, how many must block, and at what price. */
+class CombatOrdersTest : RulesTest({
+    val creatures = Filter.Creature
+    val bear = creature(2, 2)
+    fun Game.theirTurn() = advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+
+    section("Whom a creature must attack") {
+        rule("508.1d", "a player, not a planeswalker") {
+            val walker = opponent.controls(planeswalker(3))
+            val brute = you.controls(creature(2, 2) { staticAbility { ability = MustAttack(defender = MustAttackDefender.APlayer) } })
+            illegal { attack() }
+            illegal { attack(brute, defender = walker) }
+            attack(brute)
+        }
+        rule("508.1d", "the controller of the enchanted creature", players = 3) {
+            val hunter = you.controls(bear)
+            you.resolves(aura { staticAbility { ability = MustAttack(Group(creatures), defender = MustAttackDefender.EnchantedCreatureController) } }, thirdPlayer.controls(bear))
+            illegal { attack(hunter, defender = opponent) }
+            attack(hunter, defender = thirdPlayer)
+        }
+        rule("508.1d", "a player other than you", players = 3) {
+            you.does(Effects.MustAttackGroup(Group(creatures), MustAttackDefender.PlayerOtherThanYou, Duration.UntilYourNextTurn))
+            theirTurn()
+            val hunter = opponent.controls(bear)
+            illegal { attack(hunter, defender = you) }
+            attack(hunter, defender = thirdPlayer)
+        }
+        rule("508.1d", "this planeswalker") {
+            val gideon = you.controls(planeswalker(6) {
+                loyaltyAbility(+2) {
+                    target(Targets.Opponent)
+                    effect = Effects.MustAttackGroup(Group(creatures.targetOpponentControls()), MustAttackDefender.Source, Duration.DuringAffectedPlayersNextTurn)
+                }
+            })
+            val hunter = opponent.controls(bear)
+            you.activates(gideon, opponent)
+            theirTurn()
+            illegal { attack() }
+            illegal { attack(hunter, defender = you) }
+            attack(hunter, defender = gideon)
+        }
+    }
+
+    section("When it must attack") {
+        rule("508.1d", "during its controller's next combat, whenever that is") {
+            opponent.controls(bear).let { you.does(it) { t -> Effects.MarkMustAttackNextCombat(t) } }
+            theirTurn()
+            illegal { attack() }
+        }
+        rule("508.1d", "during its controller's next turn") {
+            val mine = you.controls(bear)
+            you.does(mine) { Effects.MarkMustAttackNextTurn(it) }
+            attack() // not this turn
+            theirTurn()
+            advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            illegal { attack() }
+            attack(mine)
+        }
+    }
+
+    section("Who must block it") {
+        val (one, two) = 0 to 1
+        fun Section.blockedBy(words: String, quota: BlockerQuota, vararg legal: List<Int>) = rule("509.1c", words) {
+            val unicorn = you.controls(creature(1, 9) { staticAbility { ability = MustBeBlocked(quota = quota) } })
+            val walls = List(2) { opponent.controls(bear) }
+            attack(unicorn)
+            for (choice in listOf(emptyList(), listOf(one), listOf(one, two)) - legal.toSet()) illegal { block(*choice.map { walls[it] to unicorn }.toTypedArray()) }
+            block(*legal.first().map { walls[it] to unicorn }.toTypedArray())
+        }
+        blockedBy("everything able to", BlockerQuota.EVERY, listOf(one, two))
+        blockedBy("exactly one creature", BlockerQuota.EXACTLY_ONE, listOf(one))
+        rule("509.1c", "at least one creature, this turn") {
+            val prey = you.controls(creature(1, 9))
+            you.does(prey) { Effects.MustBeBlocked(it, allCreatures = false) }
+            val walls = List(2) { opponent.controls(bear) }
+            attack(prey)
+            illegal { block() }
+            block(walls[1] to prey)
+        }
+    }
+
+    section("At a price") {
+        rule("508.1d", "a tax to attack that isn't a tax to block, and the reverse") {
+            fun creatureTaxed(attacking: Boolean) = creature(2, 2) {
+                staticAbility { ability = CantAttackOrBlockUnlessPay(DynamicAmounts.fixed(3), appliesToAttacking = attacking, appliesToBlocking = !attacking) }
+            }
+            val (attacker, blocker) = listOf(true, false).map { opponent.controls(creatureTaxed(it)) }
+            val raider = you.controls(bear)
+            attack(raider)
+            block(attacker to raider)
+            decision shouldBe null
+            combatDamage()
+            theirTurn()
+            attack(blocker)
+            decision shouldBe null
+        }
+        rule("508.1d", "a tax to attack your planeswalkers too, or only you") {
+            val walker = opponent.controls(planeswalker(3))
+            opponent.controls(static(AttackTax(DynamicAmounts.fixed(1), coversPlaneswalkers = true)))
+            attack(you.controls(bear), defender = walker)
+            payMana("{1}")
+        }
+        rule("508.1d", "returning an enchantment to hand") {
+            val serpent = you.controls(creature(4, 4) { staticAbility { ability = CantAttackUnlessPermanentCost(Filter.Enchantment, action = AttackPermanentCostAction.RETURN_TO_HAND) } })
+            illegal { attack(serpent) }
+            val charm = you.controls(enchantment())
+            attack(serpent)
+            if (decision != null) choose(charm)
+            charm.zone shouldBe Zone.HAND
+        }
+        rule("508.1c", "it can't attack you or your planeswalkers") {
+            val mine = opponent.controls(planeswalker(3))
+            val vowed = you.controls(bear)
+            opponent.controls(static(CantAttackYou(Group(creatures), coversPlaneswalkers = true)))
+            illegal { attack(vowed) }
+            illegal { attack(vowed, defender = mine) }
+        }
+        rule("508.1c", "it can't attack a player, but may attack their planeswalker") {
+            val walker = opponent.controls(planeswalker(3))
+            val hunter = you.controls(bear)
+            you.controls(static(CantAttackUnless(Conditions.Not(Conditions.YouControl(anything)), filter = Group(creatures), coversPlaneswalkers = false)))
+            illegal { attack(hunter) }
+            attack(hunter, defender = walker)
+        }
+    }
+
+    section("Declared by someone else") {
+        rule("508.1", "you choose which of their creatures attack") {
+            val theirs = List(2) { opponent.controls(bear) }
+            theirTurn()
+            you.does(Effects.ChooseAttackersAndBlockersThisTurn())
+            advanceTo(Step.DECLARE_ATTACKERS)
+            CombatDeclarationControl.inputActorFor(state, opponent.id) shouldBe you.id
+            attack(theirs[0])
+            combatDamage()
+            you.life shouldBe 18
+        }
+        rule("508.4", "a token enters attacking whoever its controller chooses", players = 3) {
+            attack(you.controls(creature(1, 1) {
+                triggeredAbility { trigger = Triggers.self.attacks(); effect = Effects.CreateToken(3, 3, creatureTypes = setOf("Bird"), tapped = true, attacking = true, attackDefender = EnteringAttackDefender.CONTROLLER_CHOOSES) }
+            }))
+            resolve()
+            choose(thirdPlayer)
+            combatDamage()
+            seats.map { it.life } shouldBe listOf(20, 19, 17)
+        }
+        rule("508.4", "a token copy enters tapped and attacking") {
+            attack(you.controls(creature(2, 2) {
+                triggeredAbility { trigger = Triggers.self.attacks(); effect = Effects.CreateTokenCopyOfTarget(EffectTarget.Self, tapped = true, attacking = true) }
+            }))
+            resolve()
+            you.tokens.single().isTapped shouldBe true
+            combatDamage()
+            opponent.life shouldBe 16
+        }
+    }
+
+    section("Changed on the way") {
+        rule("508.7", "whom it attacks is reselected, among players", players = 3) {
+            val goat = you.controls(creature(3, 3) { activatedAbility { cost = Costs.Free; effect = Effects.ReselectAttackDefender(EffectTarget.Self, AttackAssignment.RESELECT_PLAYER) } })
+            opponent.controls(planeswalker(3))
+            attack(goat)
+            you.activates(goat)
+            resolve()
+            choose(thirdPlayer)
+            combatDamage()
+            seats.map { it.life } shouldBe listOf(20, 20, 17)
+        }
+        rule("506.4", "a creature joins an attack") {
+            val pirate = you.controls(creature(5, 5), tapped = true)
+            attack(you.controls(bear))
+            you.does(pirate) { Effects.ReselectAttackDefender(it, AttackAssignment.JOIN_ATTACK) }
+            if (decision != null) choose(opponent)
+            combatDamage()
+            opponent.life shouldBe 13
+        }
+        rule("509.1h", "a blocker leaves combat, and what only it blocked is unblocked after all") {
+            for ((unblock, life) in listOf(false to 20, true to 18)) {
+                val attacker = you.controls(bear)
+                val efreet = opponent.controls(creature(3, 6))
+                attack(attacker)
+                block(efreet to attacker)
+                you.does(efreet) { Effects.RemoveFromCombat(it, unblockSoleBlockedAttackers = unblock) }
+                combatDamage()
+                opponent.life shouldBe life
+                advanceTo(Step.PRECOMBAT_MAIN, whose = opponent); advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+                you.does(Effects.DestroyAll(creatures))
+            }
+        }
+        rule("509.4", "a token enters blocking") {
+            val attacker = you.controls(bear)
+            attack(attacker)
+            block()
+            opponent.does(attacker) { Effects.CreateToken(4, 4, creatureTypes = setOf("Wall")) then
+                Effects.ForEachInCollection(CollectionSlot.CreatedTokens, Effects.BecomeBlocking(EffectTarget.IterationEntity, it, entering = true)) }
+            combatDamage()
+            attacker.onBattlefield shouldBe false
+        }
+        rule("510.1a", "assigns damage equal to its toughness, even when that is less") {
+            you.controls(static(AssignDamageEqualToToughness(Group(creatures.youControl()), onlyWhenToughnessGreaterThanPower = false)))
+            attack(you.controls(creature(5, 1)), you.controls(creature(1, 4)))
+            combatDamage()
+            opponent.life shouldBe 15
+        }
+        rule("701.43a", "exerted as it attacks, unless it already was this turn") {
+            val celebrant = you.controls(creature(2, 2) {
+                staticAbility { ability = ExertAsItAttacks(onlyIfNotExertedThisTurn = true) }
+                triggeredAbility { trigger = Triggers.self.exertedAsItAttacks(); effect = Effects.Untap(EffectTarget.Self) then Effects.AddCombatPhase }
+            })
+            attack(celebrant)
+            choose(celebrant)
+            resolve()
+            advanceTo(Step.END_COMBAT); advanceTo(Step.BEGIN_COMBAT)
+            attack(celebrant)
+            decision shouldBe null
+        }
+    }
+
+    section("What it remembers") {
+        fact("creatures it blocked, or was blocked by, this turn and this combat") {
+            val (attacker, wall) = you.controls(creature(1, 9)) to opponent.controls(creature(1, 9))
+            attack(attacker)
+            block(wall to attacker)
+            matching(creatures.wasBlockedByThisCombat(EffectTarget.Self), wall) shouldBe setOf(attacker)
+            combatDamage()
+            matching(creatures.wasBlockedByThisCombat(EffectTarget.Self), wall) shouldBe emptySet()
+            matching(creatures.wasBlockedByThisTurn(EffectTarget.Self), wall) shouldBe setOf(attacker)
+            matching(creatures.wasBlockedThisTurn()) shouldBe setOf(attacker)
+            matching(creatures.blockedThisTurn()) shouldBe setOf(wall)
+        }
+    }
+})

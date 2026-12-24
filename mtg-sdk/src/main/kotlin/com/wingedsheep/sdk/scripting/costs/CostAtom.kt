@@ -122,6 +122,12 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
                 return factor to (value.numericProperty as? EntityNumericProperty.CounterCount ?: return null)
             }
         }
+
+        override fun applyTextReplacement(replacer: TextReplacer): CostAtom {
+            val newAmount = amount.applyTextReplacement(replacer)
+            return if (newAmount === amount) this
+            else copy(amount = newAmount)
+        }
     }
 
     /**
@@ -337,7 +343,9 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
 
         override fun applyTextReplacement(replacer: TextReplacer): CostAtom {
             val newFilter = filter.applyTextReplacement(replacer)
-            return if (newFilter !== filter) copy(filter = newFilter) else this
+            val newExactly = exactly?.applyTextReplacement(replacer)
+            return if (newFilter === filter && newExactly === exactly) this
+            else copy(filter = newFilter, exactly = newExactly)
         }
     }
 
@@ -623,7 +631,9 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
 
         override fun applyTextReplacement(replacer: TextReplacer): CostAtom {
             val newFilter = filter.applyTextReplacement(replacer)
-            return if (newFilter !== filter) copy(filter = newFilter) else this
+            val newExactly = exactly?.applyTextReplacement(replacer)
+            return if (newFilter === filter && newExactly === exactly) this
+            else copy(filter = newFilter, exactly = newExactly)
         }
     }
 
@@ -674,6 +684,12 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
                 com.wingedsheep.sdk.scripting.targets.EffectTarget.Self,
                 com.wingedsheep.sdk.scripting.values.EntityNumericProperty.ManaValue,
             )
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): CostAtom {
+            val newAmount = amount.applyTextReplacement(replacer)
+            return if (newAmount === amount) this
+            else copy(amount = newAmount)
         }
     }
 
@@ -902,6 +918,12 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
             val TARGET_SUM: DynamicAmount = DynamicAmount.ContextProperty(
                 com.wingedsheep.sdk.scripting.values.ContextPropertyKey.TARGETS_TOTAL_MANA_VALUE
             )
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): CostAtom {
+            val newAmount = amount.applyTextReplacement(replacer)
+            return if (newAmount === amount) this
+            else copy(amount = newAmount)
         }
     }
 

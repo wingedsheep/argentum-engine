@@ -1,0 +1,243 @@
+package com.wingedsheep.rules.casting
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.core.AlternativeCostType.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.dsl.mechanics.squad
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import io.kotest.matchers.shouldBe
+
+/** Keywords that offer an optional additional cost, and what paying it buys. */
+class AdditionalCostsTest : RulesTest({
+
+    keyword("Kicker") {
+        fun card(text: KeywordAbility) = sorcery("{1}", text = { keywordAbility(text) }) {
+            effect = Effects.If(Conditions.WasKicked, gainLife(4), gainLife(2))
+        }
+        rule("702.33a", "changes the spell only if it was kicked") {
+            you.resolves(card(KeywordAbility.kicker("{2}")))
+            you.life shouldBe 22
+            you.resolves(card(KeywordAbility.kicker("{2}")), paying = "{3}", with = paying(ChoiceSlot.KICKED))
+            you.life shouldBe 26
+        }
+        rule("702.33a", "may be a nonmana cost") {
+            val fodder = you.controls(creature(1, 1))
+            you.resolves(
+                card(KeywordAbility.kicker(Costs.additional.SacrificePermanent(GameObjectFilter.Creature))),
+                with = paying(ChoiceSlot.KICKED, costs = costs(sacrificing = listOf(fodder))),
+            )
+            you.life shouldBe 24
+            fodder.inGraveyard shouldBe true
+        }
+        rule("702.33c", "multikicker may be paid any number of times") {
+            you.resolves(
+                sorcery("{1}", text = { keywordAbility(KeywordAbility.multikicker("{1}")) }) {
+                    effect = Effects.GainLife(DynamicAmounts.castChoice(ChoiceSlot.KICKED))
+                },
+                paying = "{4}", with = paying(ChoiceSlot.KICKED, 3),
+            )
+            you.life shouldBe 23
+        }
+    }
+
+    keyword("Buyback") {
+        rule("702.27a", "returns the spell to its owner's hand as it resolves") {
+            val spell = you.resolves(
+                sorcery("{1}", text = { keywordAbility(KeywordAbility.buyback("{3}")) }) { effect = gainLife() },
+                paying = "{4}", with = paying(ChoiceSlot.BOUGHT_BACK),
+            )
+            spell.zone shouldBe Zone.HAND
+        }
+    }
+
+    keyword(Keyword.ENTWINE) {
+        rule("702.42a", "chooses every mode") {
+            you.resolves(
+                sorcery("{1}", text = { entwine("{2}") }) {
+                    entwineModal {
+                        mode("You gain 1 life", gainLife(1))
+                        mode("You gain 3 life", gainLife(3))
+                    }
+                },
+                paying = "{3}",
+                with = { paying(ChoiceSlot.ENTWINED)().copy(chosenModes = listOf(0, 1)) },
+            )
+            you.life shouldBe 24
+        }
+    }
+
+    keyword(Keyword.REPLICATE) {
+        rule("702.56a", "copies the spell for each time it was paid") {
+            you.resolves(
+                sorcery("{1}", text = { keywordAbility(KeywordAbility.replicate("{1}")) }) { effect = gainLife() },
+                paying = "{3}", with = paying(ChoiceSlot.REPLICATED, 2),
+            )
+            you.life shouldBe 23
+        }
+    }
+
+    keyword(Keyword.SQUAD) {
+        rule("702.157a", "creates a token copy for each time it was paid") {
+            you.resolves(
+                creature(2, 2, cost = "{1}") { squad("{1}") },
+                paying = "{3}", with = paying(ChoiceSlot.SQUAD, 2),
+            )
+            you.tokens.map { it.stats } shouldBe listOf(2 to 2, 2 to 2)
+        }
+    }
+
+    keyword(Keyword.OFFSPRING) {
+        rule("702.175a", "creates a 1/1 token copy") {
+            you.resolves(
+                creature(3, 3, Keyword.FLYING, cost = "{1}") {
+                    keywordAbility(KeywordAbility.offspring("{2}"))
+                    triggeredAbility {
+                        trigger = Triggers.self.enters()
+                        interveningIf = Conditions.WasKicked
+                        effect = Effects.CreateTokenCopyOfSelf(overridePower = 1, overrideToughness = 1)
+                    }
+                },
+                paying = "{3}", with = paying(ChoiceSlot.KICKED),
+            )
+            you.tokens.single().stats shouldBe (1 to 1)
+            you.tokens.single() has Keyword.FLYING shouldBe true
+        }
+    }
+
+    keyword(Keyword.BARGAIN) {
+        rule("702.166a", "sacrifices an artifact, enchantment or token") {
+            val spell = sorcery("{1}", text = { bargain() }) {
+                effect = Effects.If(Conditions.WasBargained, gainLife(5), gainLife(1))
+            }
+            val bear = you.controls(creature(1, 1))
+            val trinket = you.controls(artifact())
+            illegal { you.casts(spell, with = paying(ChoiceSlot.BARGAINED, costs = costs(sacrificing = listOf(bear)))) }
+            you.resolves(spell, with = paying(ChoiceSlot.BARGAINED, costs = costs(sacrificing = listOf(trinket))))
+            you.life shouldBe 25
+        }
+    }
+
+    keyword(Keyword.CASUALTY) {
+        rule("702.153a", "sacrifices a creature with power N or greater to copy the spell") {
+            val spell = sorcery("{1}", text = { keywordAbility(KeywordAbility.casualty(2)) }) { effect = gainLife() }
+            val small = you.controls(creature(1, 1))
+            val big = you.controls(creature(2, 2))
+            illegal { you.casts(spell) { copy(casualtyCreature = small.id) } }
+            you.resolves(spell) { copy(casualtyCreature = big.id) }
+            you.life shouldBe 22
+            big.inGraveyard shouldBe true
+        }
+    }
+
+    keyword(Keyword.CONSPIRE) {
+        rule("702.78a", "taps two creatures sharing a color with the spell to copy it") {
+            val spell = sorcery("{R}", text = { keywordAbility(KeywordAbility.Conspire) }) { effect = gainLife() }
+            val red = List(2) { you.controls(creature(1, 1, cost = "{R}")) }
+            val blue = you.controls(creature(1, 1, cost = "{U}"))
+            illegal { you.casts(spell) { copy(conspiredCreatures = listOf(red[0].id, blue.id)) } }
+            you.resolves(spell) { copy(conspiredCreatures = red.map { it.id }) }
+            you.life shouldBe 22
+            red.map { it.isTapped } shouldBe listOf(true, true)
+        }
+    }
+
+    keyword(Keyword.TEAMWORK) {
+        rule("702.194a", "taps creatures with total power N or more") {
+            val spell = sorcery("{1}", text = { teamwork(3) }) {
+                effect = Effects.If(Conditions.TeamworkWasPaid, gainLife(5), gainLife(1))
+            }
+            val team = List(2) { you.controls(creature(2, 2)) }
+            illegal { you.casts(spell, with = paying(ChoiceSlot.TEAMWORK, costs = costs(choosing = team.take(1)))) }
+            you.resolves(spell, with = paying(ChoiceSlot.TEAMWORK, costs = costs(choosing = team)))
+            you.life shouldBe 25
+        }
+    }
+
+    keyword(Keyword.SPLICE) {
+        rule("702.47a", "adds the spliced card's text to an Arcane spell and keeps the card in hand") {
+            val rider = you.holds(instant("{5}", "Instant — Arcane", { splice("{1}") }) { effect = gainLife(3) })
+            you.resolves(
+                instant("{1}", "Instant — Arcane") { effect = gainLife(1) },
+                paying = "{2}",
+            ) { copy(splicedCardIds = listOf(rider.id)) }
+            you.life shouldBe 24
+            rider.zone shouldBe Zone.HAND
+        }
+    }
+
+    keyword("Gift") {
+        rule("702.174a", "promises an opponent the gift, which they get when the permanent enters") {
+            you.resolves(creature(2, 2, cost = "{1}") {
+                gift(GiftKind.CARD)
+                triggeredAbility {
+                    trigger = Triggers.self.enters()
+                    interveningIf = Conditions.GiftWasPromised
+                    effect = gainLife(3)
+                }
+            }) { copy(giftRecipient = opponent.id) }
+            opponent.hand.size shouldBe 1
+            you.life shouldBe 23
+        }
+    }
+
+    keyword("Collect evidence") {
+        rule("701.59a", "exiles cards from your graveyard with total mana value N or more") {
+            val cards = List(2) { you.hasInGraveyard(creature(1, 1, cost = "{3}")) }
+            val spell = sorcery("{1}", text = { collectEvidence(6) }) {
+                effect = Effects.If(Conditions.WasEvidenceCollected, gainLife(5), gainLife(1))
+            }
+            illegal {
+                you.casts(spell, with = paying(ChoiceSlot.EVIDENCE_COLLECTED, costs = costs(exiling = cards.take(1))))
+            }
+            you.resolves(spell, with = paying(ChoiceSlot.EVIDENCE_COLLECTED, costs = costs(exiling = cards)))
+            you.life shouldBe 25
+        }
+    }
+
+    section("Mandatory additional costs") {
+        fun altar() = sorcery("{1}", text = {
+            additionalCost(Costs.additional.SacrificePermanent(GameObjectFilter.Creature))
+        }) { effect = gainLife(3) }
+
+        rule("601.2h", "a spell can't be cast unless all of its costs can be paid") {
+            val card = you.holds(altar())
+            illegal { you.casts(card) }
+            val fodder = you.controls(creature(1, 1))
+            you.casts(card) { copy(additionalCostPayment = costs(sacrificing = listOf(fodder))) }
+            fodder.inGraveyard shouldBe true
+        }
+        rule("118.9d", "still apply when the spell is cast for an alternative cost") {
+            val fodder = you.controls(creature(1, 1))
+            val card = you.hasInGraveyard(sorcery("{5}", text = {
+                keywordAbility(KeywordAbility.flashback("{1}"))
+                additionalCost(Costs.additional.SacrificePermanent(GameObjectFilter.Creature))
+            }) { effect = gainLife(3) })
+            illegal { you.casts(card, paying = "{1}", with = via(FLASHBACK)) }
+            you.casts(card, paying = "{1}", with = via(FLASHBACK, costs(sacrificing = listOf(fodder))))
+        }
+        rule("701.59a", "evidence for the mana value of its targets") {
+            val target = opponent.controls(artifact("{3}"))
+            val necropsy = instant(text = { additionalCost(Costs.additional.CollectEvidenceForTargetsTotalManaValue) }) {
+                val it = target(TargetFilter.Artifact)
+                effect = Effects.Destroy(it)
+            }
+            val evidence = List(2) { you.hasInGraveyard(artifact("{2}")) }
+            illegal { you.casts(necropsy, target) { copy(additionalCostPayment = costs(exiling = evidence.take(1))) } }
+            you.resolves(necropsy, target) { copy(additionalCostPayment = costs(exiling = evidence)) }
+            target.inGraveyard shouldBe true
+        }
+        rule("702.138a", "other cards with so many card types among them") {
+            val goyf = you.hasInGraveyard(creature(2, 2) { keywordAbility(KeywordAbility.escape("{1}", Costs.additional.ExileOtherCardsWithCardTypes(2))) })
+            val fuel = listOf(artifact(), enchantment()).map { you.hasInGraveyard(it) }
+            illegal { you.casts(goyf, paying = "{1}", with = via(AlternativeCostType.ESCAPE, costs(exiling = listOf(goyf, fuel[0])))) }
+            you.casts(goyf, paying = "{1}", with = via(AlternativeCostType.ESCAPE, costs(exiling = fuel)))
+            resolve()
+            goyf.onBattlefield shouldBe true
+        }
+    }
+})

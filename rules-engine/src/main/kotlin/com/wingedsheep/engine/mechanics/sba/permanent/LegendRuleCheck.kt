@@ -120,7 +120,7 @@ class LegendRuleCheck(
     override fun check(state: GameState): ExecutionResult {
         if (!state.projectedState.anyHasType("LEGENDARY")) return ExecutionResult.success(state)
         val projected = state.projectedState
-        for (playerId in state.turnOrder) {
+        for (playerId in state.apnapOrder) {
             // The rule counts the legends a player *controls* (CR 704.5j), not the ones they own.
             val permanents = state.controlledBattlefield(playerId)
 

@@ -1,0 +1,387 @@
+package com.wingedsheep.rules.effects
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/** Spells and abilities on the stack: countering, copying and retargeting them. */
+class StackEffectsTest : RulesTest({
+
+    val creatures = Filter.Creature
+
+    /** "{0}: You gain 1 life", an ability worth countering. */
+    fun fountain() = artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } }
+
+    section("Countering") {
+        fact("into exile, a hand, a library or onto the battlefield") {
+            fun Game.countered(effect: Effect): Obj {
+                val bear = opponent.casts(creature(1, 1))
+                you.resolves(instant { target(TargetFilter.SpellOnStack); this.effect = effect }, bear)
+                return bear
+            }
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            countered(Effects.CounterSpellToExile()).zone shouldBe Zone.EXILE
+            countered(Effects.CounterSpellToHand()).zone shouldBe Zone.HAND
+            countered(Effects.CounterSpellToBattlefield()).controller shouldBe you
+            countered(Effects.CounterSpellToLibrary(LibraryChoicePosition.Top)) shouldBe opponent.library.first()
+        }
+        fact("onto the top or bottom of a library, as you choose") {
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            for (position in listOf("top", "bottom")) {
+                val bear = opponent.casts(creature(1, 1))
+                val memoryLapse = Effects.CounterSpellToLibrary(LibraryChoicePosition.Top, LibraryChoicePosition.Bottom)
+                you.resolves(instant { target(TargetFilter.SpellOnStack); effect = memoryLapse }, bear)
+                chooseOption(position)
+                (if (position == "top") opponent.library.first() else opponent.library.last()) shouldBe bear
+            }
+        }
+        fact("unless its controller pays, a fixed or counted amount") {
+            fun Game.taxed(effect: Effect): Obj {
+                val bear = opponent.casts(creature(1, 1))
+                opponent.addMana("{2}")
+                you.resolves(instant { target(TargetFilter.SpellOnStack); this.effect = effect }, bear)
+                return bear
+            }
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            taxed(Effects.CounterUnlessPays("{2}")).also { yes(); resolve() }.onBattlefield shouldBe true
+            taxed(Effects.CounterUnlessDynamicPays(Amount.Fixed(2))).also { no(); resolve() }.inGraveyard shouldBe true
+        }
+        rule("701.6a", "an ability, or everything there is") {
+            val fountain = opponent.controls(fountain())
+            opponent.activates(fountain)
+            you.casts(spell(gainLife(5)))
+            you.does(Effects.CounterAllOpponentStackObjects())
+            resolve()
+            listOf(you.life, opponent.life) shouldBe listOf(25, 20)
+            opponent.activates(fountain)
+            you.does(Effects.CounterAllStackObjects())
+            opponent.life shouldBe 20
+        }
+        fact("every spell of a kind, your own too") {
+            val red = instant("{R}") { effect = gainLife() }
+            you.casts(red)
+            opponent.casts(red)
+            opponent.casts(instant("{G}") { effect = gainLife(5) })
+            you.does(Effects.CounterAllStackObjects(abilities = false, filter = TargetFilter.SpellOnStack.withColor(Color.RED)))
+            (you.life to opponent.life) shouldBe (20 to 25)
+        }
+        fact("exiled instead of countered, even if it can't be countered") {
+            val spell = opponent.casts(spell(gainLife()))
+            you.casts(counterSpell, spell)
+            you.does(spell) { Effects.MakeSpellUncounterable(it) }
+            opponent.life shouldBe 21
+            val other = opponent.casts(spell(gainLife()))
+            you.does(other) { Effects.ExileTargetSpell() }
+            other.zone shouldBe Zone.EXILE
+            val third = opponent.casts(spell(gainLife()))
+            you.does(Effects.ExileSpellsOnStack(opponentsOnly = true))
+            third.zone shouldBe Zone.EXILE
+            opponent.life shouldBe 21
+        }
+        fact("returned to its owner's hand, spell or permanent") {
+            val spell = opponent.casts(spell(gainLife()))
+            you.does(spell) { Effects.ReturnSpellToOwnersHand() }
+            spell.zone shouldBe Zone.HAND
+            val other = opponent.casts(spell(gainLife()))
+            you.does(other) { Effects.ReturnSpellOrPermanentToOwnersHand(it) }
+            other.zone shouldBe Zone.HAND
+        }
+        fact("each spell and ability an opponent has there, unless they pay") {
+            val spell = opponent.casts(instant { effect = gainLife() })
+            opponent.activates(opponent.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } }))
+            you.casts(instant { effect = Effects.CounterUnlessPays("{4}", target = CounterTarget.SpellOrAbility, targetSource = CounterTargetSource.EachOnStack()) })
+            resolveTop()
+            stackSize shouldBe 0
+            (spell.inGraveyard to opponent.life) shouldBe (true to 20)
+        }
+        fact("whatever triggered this, or targeted it") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.anOpponent.casts(); effect = Effects.CounterUnlessPays("{3}", targetSource = CounterTargetSource.TriggeringEntity) } })
+            opponent.resolves(instant { effect = gainLife() })
+            opponent.life shouldBe 20
+            val keeper = you.controls(creature(1, 1) { triggeredAbility { trigger = Triggers.self.becomesTarget(); effect = Effects.CounterTargetingSource() } })
+            opponent.activates(opponent.controls(artifact { activatedAbility { cost = Costs.Free; val t = target(TargetFilter.Creature); effect = Effects.Destroy(t) } }), keeper)
+            resolve()
+            keeper.onBattlefield shouldBe true
+        }
+        fact("every spell but no ability, or every ability but no spell") {
+            val rock = opponent.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } })
+            opponent.casts(spell(gainLife(10)))
+            opponent.activates(rock)
+            you.does(Effects.CounterAllStackObjects(abilities = false, filter = TargetFilter.SpellOnStack.youDontControl()))
+            opponent.life shouldBe 21
+            opponent.casts(spell(gainLife(10)))
+            opponent.activates(rock)
+            you.does(Effects.CounterAllStackObjects(spells = false, abilities = true))
+            opponent.life shouldBe 31
+        }
+        fact("exiled instead: every spell, one kept with its exiler, one plotted, or one you may cast free") {
+            val lost = opponent.casts(spell(gainLife(10)))
+            you.does(Effects.ExileSpellsOnStack())
+            (lost.zone to opponent.life) shouldBe (Zone.EXILE to 20)
+            val queller = you.controls(artifact {
+                activatedAbility { target(TargetFilter.SpellOnStack); cost = Costs.Free; effect = Effects.ExileTargetSpell(linkToSource = true) }
+                activatedAbility { cost = Costs.Free; effect = Effects.Pipeline { toHand(gather(CardSource.FromLinkedExile())) } }
+            })
+            val kept = opponent.casts(spell(gainLife(10)))
+            you.activates(queller, kept)
+            resolve()
+            kept.zone shouldBe Zone.EXILE
+            you.activates(queller, index = 1)
+            resolve()
+            kept.zone shouldBe Zone.HAND
+            val permanent = opponent.casts(creature(1, 1, Keyword.FLASH, cost = "{3}"))
+            you.does(permanent) { Effects.CounterSpellToExile(grantFreeCast = true) }
+            you.casts(permanent, paying = "")
+            resolve()
+            permanent.controller shouldBe you
+            val plotted = you.casts(spell(gainLife(), "{4}"))
+            you.does(plotted) { Effects.ExileTargetSpell(makePlotted = true) }
+            you.life shouldBe 20
+            advanceToNextTurn()
+            advanceToNextTurn()
+            advanceTo(Step.PRECOMBAT_MAIN)
+            you.casts(plotted, paying = "")
+            resolve()
+            you.life shouldBe 21
+        }
+        rule("701.65a", "airbending a spell") {
+            val bender = enchantment { countsEach(Triggers.you.bends(setOf(BendType.AIR))) }
+            you.controls(bender)
+            val spell = opponent.casts(spell(gainLife(), "{5}"))
+            you.does(spell) { Effects.AirbendSpell(ManaCost.parse("{2}")) }
+            (spell.zone to you.counters(CounterType.ENERGY)) shouldBe (Zone.EXILE to 1)
+            opponent.casts(spell, paying = "{2}")
+            resolve()
+            opponent.life shouldBe 21
+        }
+        fact("a spell or ability that targets a land of yours, with the ability's source") {
+            val counter = instant {
+                target(TargetFilter.SpellOrAbilityOnStack.targetsMatching(Filter.Land.youControl()).opponentControls())
+                effect = Effects.Destroy(EffectTarget.SourceOfAbility()) then Effects.CounterSpellOrAbility()
+            }
+            val (mine, theirs) = you.controls(land()) to opponent.controls(land())
+            val wrecker = opponent.controls(creature(1, 1) {
+                activatedAbility { cost = Costs.Free; val it = target(TargetFilter.Land); effect = Effects.Destroy(it) }
+            })
+            opponent.activates(wrecker, theirs)
+            illegal { you.casts(counter, obj(state.stack.last())) }
+            opponent.activates(wrecker, mine)
+            you.casts(counter, obj(state.stack.last()))
+            resolve()
+            (mine.onBattlefield to wrecker.onBattlefield) shouldBe (true to false)
+        }
+    }
+
+    section("Copying") {
+        rule("707.10", "a copy of a spell resolves too, and isn't cast") {
+            val gain = you.casts(spell(gainLife(3)))
+            opponent.does(gain) { Effects.CopyTargetSpell(it) }
+            listOf(you.life, opponent.life) shouldBe listOf(23, 23)
+        }
+        rule("707.10c", "its controller may choose new targets for a copy") {
+            val (one, other) = List(2) { opponent.controls(creature(0, 9)) }
+            val bolt = you.casts(damageSpell(3), one)
+            you.does(bolt) { Effects.CopyTargetSpell(it) }
+            chooseTargets(other)
+            resolve()
+            listOf(one.damage, other.damage) shouldBe listOf(3, 3)
+        }
+        rule("707.10", "a copy keeps the same targets, players among them") {
+            val bolt = you.casts(damageSpell(3), opponent)
+            you.casts(targeting(TargetFilter.SpellOnStack) { Effects.CopyTargetSpell(it, mayChooseNewTargets = false) }, bolt)
+            resolve()
+            opponent.life shouldBe 14
+        }
+        fact("the next spell, or each one this turn") {
+            you.does(Effects.CopyNextSpellCast())
+            repeat(2) { you.does(gainLife()) }
+            you.life shouldBe 23
+            you.does(Effects.CopyEachSpellCast())
+            repeat(2) { you.does(gainLife()) }
+            you.life shouldBe 27
+        }
+        fact("each spell targeted") {
+            val gain = you.casts(spell(gainLife(3)))
+            you.casts(instant {
+                targets(TargetFilter.SpellOnStack, count = 2, minCount = 1)
+                effect = Effects.CopyEachTargetSpell()
+            }, gain)
+            resolve()
+            you.life shouldBe 26
+        }
+        fact("a triggered ability") {
+            you.controls(static(ModifyStats(0, 0, Group(creatures))))
+            you.casts(creature(1, 1) { triggeredAbility { trigger = Triggers.self.enters(); effect = gainLife() } })
+            resolveTop()
+            val trigger = obj(state.stack.last())
+            you.casts(instant {
+                val t = target(TargetFilter.TriggeredAbilityOnStack)
+                effect = Effects.CopyTargetTriggeredAbility(t)
+            }, trigger)
+            resolve()
+            you.life shouldBe 22
+        }
+        fact("an activated ability") {
+            you.activates(you.controls(fountain()))
+            you.casts(instant {
+                val t = target(TargetFilter.SpellOrAbilityOnStack)
+                effect = Effects.CopyTargetSpellOrAbility(t)
+            }, obj(state.stack.last()))
+            resolve()
+            you.life shouldBe 22
+        }
+        fact("for each other thing it could target") {
+            val bears = List(3) { opponent.controls(creature(0, 9)) }
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.you.casts(Filter.Instant)
+                    effect = Effects.CopyForEachOtherPossibleTarget(creatures)
+                }
+            })
+            you.resolves(damageSpell(2), bears[0])
+            bears.map { it.damage } shouldBe listOf(2, 2, 2)
+        }
+        fact("a chain its victims may pass on") {
+            val bear = opponent.controls(creature(1, 1))
+            val chain = instant {
+                val t = target(TargetFilter.Permanent)
+                effect = Effects.ChainCopy(Effects.Destroy(t), t, CopyRecipient.TARGET_CONTROLLER, TargetObject(filter = TargetFilter.Permanent))
+            }
+            val rock = you.controls(artifact())
+            you.resolves(chain, bear)
+            yes()
+            if (decision is ChooseTargetsDecision) chooseTargets(rock) else choose(rock)
+            resolve()
+            if (decision is YesNoDecision) no()
+            rock.inGraveyard shouldBe true
+        }
+        fact("the ability that targeted something") {
+            val hoplite = you.controls(creature(1, 1) {
+                triggeredAbility { trigger = Triggers.self.becomesTarget(); oncePerTurn = true; effect = Effects.CopyTargetTriggeredAbility(EffectTarget.TargetingSource) }
+            })
+            you.controls(enchantment {
+                triggeredAbility {
+                    trigger = Triggers.you.gainsLife()
+                    val t = target(TargetFilter.Creature)
+                    effect = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, t)
+                }
+            })
+            you.casts(instant { effect = gainLife() })
+            resolveTop()
+            if (decision != null) chooseTargets(hoplite)
+            repeat(6) { if (decision != null) { if (decision is YesNoDecision) no() else choose(hoplite) } else if (stackSize > 0) resolveTop() }
+            hoplite.stats shouldBe (3 to 3)
+        }
+    }
+
+    section("Retargeting") {
+        rule("115.7a", "changing the target of a spell with a single target") {
+            val (one, other) = List(2) { opponent.controls(creature(0, 9)) }
+            val bolt = you.casts(targeting(TargetFilter.Creature) { Effects.DealDamage(3, it) }, one)
+            you.does(bolt) { Effects.ChangeSpellTarget() }
+            choose(other)
+            resolve()
+            listOf(one.damage, other.damage) shouldBe listOf(0, 3)
+        }
+        rule("115.7a", "changing it to something in particular") {
+            val bolt = opponent.casts(damageSpell(3), you)
+            you.does(bolt, opponent) { spell, player -> Effects.ChangeTarget(to = player, spell = spell) }
+            if (decision != null) chooseTargets(opponent)
+            resolve()
+            listOf(you.life, opponent.life) shouldBe listOf(20, 17)
+        }
+        fact("at random") {
+            val bear = opponent.controls(creature(0, 9))
+            you.controls(enchantment {
+                triggeredAbility { trigger = Triggers.anyPlayer.casts(Filter.Instant); effect = Effects.ReselectTargetRandomly() }
+            })
+            you.resolves(targeting(TargetFilter.Creature) { Effects.DealDamage(3, it) }, bear)
+            bear.damage shouldBe 3
+        }
+        fact("a keyword for a spell") {
+            val bear = opponent.controls(creature(0, 9))
+            val bolt = you.casts(damageSpell(3), bear)
+            you.does(bolt) { Effects.GrantKeywordToSpell(Keyword.LIFELINK, it) }
+            you.life shouldBe 23
+        }
+        fact("only if it targets the permanent whose ability it is, or only from you to another player") {
+            val bear = you.controls(creature(0, 9))
+            val dragon = you.controls(creature(0, 9) {
+                activatedAbility { target(TargetFilter.SpellOnStack); cost = Costs.Free; effect = Effects.ChangeSpellTarget(targetMustBeSource = true) }
+            })
+            you.activates(dragon, opponent.casts(damageSpell(3), dragon))
+            resolveTop()
+            choose(bear)
+            resolve()
+            you.activates(dragon, opponent.casts(damageSpell(1), bear))
+            resolve()
+            listOf(bear.damage, dragon.damage) shouldBe listOf(4, 0)
+            val mirror = { spell: Obj -> you.does(spell) { Effects.ChangeTarget(spell = it, newTargetMustBePlayer = true, onlyIfCurrentTargetIsController = true) } }
+            mirror(opponent.casts(damageSpell(2), bear))
+            decision shouldBe null
+            bear.damage shouldBe 6
+            mirror(opponent.casts(damageSpell(2), you))
+            choose(opponent)
+            resolve()
+            listOf(you.life, opponent.life) shouldBe listOf(20, 18)
+        }
+    }
+
+    section("Afterwards") {
+        fact("exiled as it resolves, with counters") {
+            val gain = you.casts(spell(gainLife()))
+            you.does(gain) { Effects.MarkSpellExileWithCounters(it, CounterType.TIME, 2) }
+            gain.zone shouldBe Zone.EXILE
+            gain.counters(CounterType.TIME) shouldBe 2
+        }
+    }
+
+    section("Its targets, when it triggers something") {
+        /** An enchantment that, when a player chooses targets, lets [retarget] change them. */
+        fun meddler(retarget: () -> Effect) = enchantment {
+            triggeredAbility { trigger = Triggers.you.casts(Filter.Instant); effect = retarget() }
+        }
+        fact("changed by you") {
+            you.controls(meddler { Effects.ChangeTriggeringObjectTargets() })
+            val (first, second) = List(2) { opponent.controls(creature(1, 1)) }
+            you.casts(targeting(TargetFilter.Creature) { Effects.Exile(it) }, first)
+            resolveTop()
+            choose(second)
+            resolve()
+            listOf(first.zone, second.zone) shouldBe listOf(Zone.BATTLEFIELD, Zone.EXILE)
+        }
+        fact("changed by whoever owns a chosen card") {
+            opponent.hasOnTopOfLibrary(artifact("{5}"))
+            you.controls(meddler {
+                Effects.Pipeline {
+                    val revealed = gather(CardSource.TopOfLibrary(1, Player.Each), revealed = true)
+                    run(Effects.ChangeTriggeringObjectTargets(chooserOwnerOf = filter(revealed, CollectionFilter.GreatestManaValue)))
+                }
+            })
+            val (first, second) = List(2) { opponent.controls(creature(1, 1)) }
+            you.casts(targeting(TargetFilter.Creature) { Effects.Exile(it) }, first)
+            resolveTop()
+            decision!!.playerId shouldBe opponent.id
+            choose(second)
+            resolve()
+            listOf(first.zone, second.zone) shouldBe listOf(Zone.BATTLEFIELD, Zone.EXILE)
+        }
+    }
+})

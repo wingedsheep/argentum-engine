@@ -410,6 +410,10 @@ class CreateTokenCopyOfTargetExecutor(
                 amountEvaluator.predicates
             )?.let { return it }
         }
+        val mintedEntry = cardRegistry?.takeIf { selfCopy == null && auraHostId == null }?.let { MintedEntry(it, amountEvaluator.predicates) }
+        mintedEntry?.prepare(
+            state, effect, context, controllerId, tokenCard, firstIndex + cappedCount, entersTapped = effect.tapped
+        )?.let { return it }
         // CR 508.4: "its controller chooses ... as it enters" — every copy's defender is settled
         // before the first one is created, one question per token. The answers re-run the whole
         // effect from the top (EnteringAttackDefenderContinuation), so an Aura copy — whose host
@@ -534,6 +538,10 @@ class CreateTokenCopyOfTargetExecutor(
             }
 
             newState = newState.withEntity(tokenId, container)
+            if (mintedEntry?.refused(newState, tokenId, controllerId, tokenCard, firstIndex + index, context) == true) {
+                newState = stateBeforeToken
+                continue
+            }
             if (cardRegistry != null) newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, amountEvaluator.predicates)
             // A battlefield-entry replacement sends it elsewhere instead (Hallowed Moonlight).
             val diverted = TokenEntryRedirect.divert(newState, tokenId, state, amountEvaluator.predicates, cardRegistry)
@@ -551,6 +559,10 @@ class CreateTokenCopyOfTargetExecutor(
                     newState, tokenId, controllerId, definedTapped = effect.tapped,
                     predicateEvaluator = amountEvaluator.predicates
                 )
+            mintedEntry?.arrive(newState, tokenId, controllerId, firstIndex + index, context)?.let { (arrived, arrivalEvents) ->
+                newState = arrived
+                events.addAll(arrivalEvents)
+            }
             // The host the token enters attached to: the one its controller chose for an Aura copy
             // (CR 303.4f), or the effect's prescribed host when the token could legally be attached
             // to it. Legality is judged on the token's own characteristics, now that it exists.

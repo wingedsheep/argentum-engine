@@ -1,9 +1,8 @@
 package com.wingedsheep.engine.scenarios
 
-import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.support.damageDealt
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.engine.core.CombatResolutionDecision
-import com.wingedsheep.engine.handlers.effects.DamageUtils
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -109,32 +108,16 @@ class FatedFirepowerScenarioTest : FunSpec({
         val theirCreature = driver.putCreatureOnBattlefield(opponent, "Centaur Courser")
 
         withClue("your source dealing 3 to an opponent → 3 + 2 = 5") {
-            DamageUtils.applyStaticDamageAmplification(
-                driver.zones.cardRegistry,
-                driver.state, targetId = opponent, amount = 3, sourceId = myCreature,
-                predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-            ) shouldBe 5
+            driver.damageDealt(opponent, 3, source = myCreature) shouldBe 5
         }
         withClue("your source dealing 3 to a permanent an opponent controls → 3 + 2 = 5") {
-            DamageUtils.applyStaticDamageAmplification(
-                driver.zones.cardRegistry,
-                driver.state, targetId = theirCreature, amount = 3, sourceId = myCreature,
-                predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-            ) shouldBe 5
+            driver.damageDealt(theirCreature, 3, source = myCreature) shouldBe 5
         }
         withClue("your source dealing 3 to your OWN creature is NOT amplified") {
-            DamageUtils.applyStaticDamageAmplification(
-                driver.zones.cardRegistry,
-                driver.state, targetId = myOtherCreature, amount = 3, sourceId = myCreature,
-                predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-            ) shouldBe 3
+            driver.damageDealt(myOtherCreature, 3, source = myCreature) shouldBe 3
         }
         withClue("an opponent's source dealing 3 to you is NOT amplified") {
-            DamageUtils.applyStaticDamageAmplification(
-                driver.zones.cardRegistry,
-                driver.state, targetId = active, amount = 3, sourceId = theirCreature,
-                predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-            ) shouldBe 3
+            driver.damageDealt(active, 3, source = theirCreature) shouldBe 3
         }
     }
 
@@ -149,22 +132,14 @@ class FatedFirepowerScenarioTest : FunSpec({
         val myCreature = driver.putCreatureOnBattlefield(active, "Centaur Courser")
 
         withClue("3 fire counters → 3 + 3 = 6") {
-            DamageUtils.applyStaticDamageAmplification(
-                driver.zones.cardRegistry,
-                driver.state, targetId = opponent, amount = 3, sourceId = myCreature,
-                predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-            ) shouldBe 6
+            driver.damageDealt(opponent, 3, source = myCreature) shouldBe 6
         }
 
         driver.replaceState(driver.state.updateEntity(firepower) {
             it.with(CountersComponent(mapOf(CounterType.FIRE to 1)))
         })
         withClue("1 fire counter → 3 + 1 = 4") {
-            DamageUtils.applyStaticDamageAmplification(
-                driver.zones.cardRegistry,
-                driver.state, targetId = opponent, amount = 3, sourceId = myCreature,
-                predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-            ) shouldBe 4
+            driver.damageDealt(opponent, 3, source = myCreature) shouldBe 4
         }
     }
 })

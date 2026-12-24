@@ -1,29 +1,21 @@
 package com.wingedsheep.engine.legalactions.utils
 
-import com.wingedsheep.engine.handlers.SourceTypeTargeting
 import com.wingedsheep.engine.mechanics.targeting.CreatureTypeTargets
-import com.wingedsheep.engine.mechanics.targeting.HexproofFromRules
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.TargetingSourceType
 import com.wingedsheep.engine.legalactions.TargetInfo
-import com.wingedsheep.engine.mechanics.targeting.ColorProtection
 import com.wingedsheep.engine.mechanics.targeting.ControllerHexproof
 import com.wingedsheep.engine.mechanics.targeting.ControllerShroud
 import com.wingedsheep.engine.mechanics.targeting.DynamicTargetCount
-import com.wingedsheep.engine.mechanics.targeting.HexproofSuppression
 import com.wingedsheep.engine.mechanics.targeting.PlayerTargetRestriction
-import com.wingedsheep.engine.mechanics.targeting.OpponentCardTypeProtection
-import com.wingedsheep.engine.mechanics.targeting.SourceKindProtection
 import com.wingedsheep.engine.mechanics.targeting.StackObjectTargeting
+import com.wingedsheep.engine.mechanics.targeting.TargetingRestrictions
 import com.wingedsheep.engine.mechanics.targeting.UntargetableByRules
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
-import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -43,6 +35,8 @@ import com.wingedsheep.sdk.scripting.text.applyTextReplacement
 class TargetEnumerationUtils(
     private val predicateEvaluator: PredicateEvaluator
 ) {
+    private val restrictions = TargetingRestrictions(predicateEvaluator)
+
     fun findValidTargets(
         state: GameState,
         playerId: EntityId,
@@ -56,10 +50,7 @@ class TargetEnumerationUtils(
         val candidates = if (UntargetableByRules.targetingProhibited(state, targetingSourceType, sourceId)) {
             all.filterNot { it in state.turnOrder || it in state.getBattlefield() }
         } else all
-        // CantBeTargetedBy: keyed on the source and this requirement, so computed once.
-        val untargetableKeywords = UntargetableByRules.blockingKeywords(state, sourceId, targetingSourceType, requirement, spellSubtypes)
-        val unblocked = if (untargetableKeywords.isEmpty()) candidates
-        else candidates.filterNot { UntargetableByRules.isBlocked(state, it, untargetableKeywords) }
+        val unblocked = restrictions.targetable(state, candidates, requirement, playerId, sourceId, targetingSourceType, spellSubtypes)
         // CardsInZonesCantBeTargeted (Ground Seal; Tomik, Distinguished Advokist).
         val zoneLocks = UntargetableByRules.zoneLocks(state)
         return if (zoneLocks.isEmpty()) unblocked
@@ -139,16 +130,6 @@ class TargetEnumerationUtils(
                     val context = PredicateContext(controllerId = playerId, sourceId = sourceId)
                     state.getBattlefield().filter { entityId ->
                         if (!state.hasEntity(entityId)) return@filter false
-                        if (projected.hasKeyword(entityId, Keyword.HEXPROOF) &&
-                            HexproofSuppression.hexproofStops(state, projected, entityId, playerId, predicateEvaluator)
-                        ) return@filter false
-                        if (HexproofSuppression.shroudStops(state, projected, entityId, playerId, predicateEvaluator)) return@filter false
-                        if (sourceId != null && hasColorProtectionFromSource(state, entityId, sourceId)) return@filter false
-                        if (SourceKindProtection.targetingError(
-                                state, entityId, sourceId, playerId, targetingSourceType, predicateEvaluator
-                            ) != null
-                        ) return@filter false
-                        if (OpponentCardTypeProtection.targetingError(state, entityId, sourceId, playerId) != null) return@filter false
                         predicateEvaluator.matches(state, projected, entityId, permanentFilter, context)
                     }
                 }
@@ -195,47 +176,8 @@ class TargetEnumerationUtils(
         val context = PredicateContext(controllerId = playerId, sourceId = sourceId)
         return battlefield.filter { entityId ->
             if (filter.excludeSelf && entityId == sourceId) return@filter false
-            if (projected.hasKeyword(entityId, Keyword.HEXPROOF) &&
-                HexproofSuppression.hexproofStops(state, projected, entityId, playerId, predicateEvaluator)
-            ) return@filter false
-            if (sourceId != null &&
-                hasHexproofFromSource(state, entityId, sourceId) &&
-                // CR 702.11e: a hexproof suppressor looks through "hexproof from" as well.
-                HexproofSuppression.hexproofStops(state, projected, entityId, playerId, predicateEvaluator)
-            ) return@filter false
-            if (HexproofSuppression.shroudStops(state, projected, entityId, playerId, predicateEvaluator)) return@filter false
-            if (sourceId != null && hasColorProtectionFromSource(state, entityId, sourceId)) return@filter false
-            if (SourceKindProtection.targetingError(
-                    state, entityId, sourceId, playerId, targetingSourceType, predicateEvaluator
-                ) != null
-            ) return@filter false
-            if (OpponentCardTypeProtection.targetingError(state, entityId, sourceId, playerId) != null) return@filter false
             predicateEvaluator.matches(state, projected, entityId, filter.baseFilter, context)
         }
-    }
-
-    /**
-     * Protection's colour axis (CR 702.16b) — the same [ColorProtection] question the targeting
-     * validator asks, so a protected permanent isn't offered only to be rejected on submit.
-     */
-    private fun hasColorProtectionFromSource(state: GameState, targetId: EntityId, sourceId: EntityId): Boolean {
-        if (state.getEntity(sourceId) == null) return false
-        return ColorProtection.isProtected(state.projectedState, targetId, sourceColorNames(state, sourceId))
-    }
-
-    private fun sourceColorNames(state: GameState, sourceId: EntityId): Set<String> =
-        state.projectedState.colorsOf(sourceId)
-
-    private fun hasHexproofFromSource(state: GameState, targetId: EntityId, sourceId: EntityId): Boolean {
-        val projected = state.projectedState
-        val sourceColors = sourceColorNames(state, sourceId)
-        return HexproofFromRules.blockingQuality(
-            projected,
-            targetId,
-            sourceColors = sourceColors,
-            sourceCardTypes = SourceTypeTargeting.sourceCardTypes(state, sourceId),
-            sourceKnown = state.getEntity(sourceId) != null
-        ) != null
     }
 
     fun findValidGraveyardTargets(

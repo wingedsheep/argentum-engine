@@ -20,7 +20,7 @@ saves the later work.
 |---|---|---|---|
 | 1 | Every card that should exist, exists | `scripts/card-status --set <CODE>`, `just check-backlog*` | [1](#stage-1--completeness) |
 | 2 | Every compiled `CardDefinition` matches Scryfall field for field | `<Set>CardFieldVerificationTest` | [2](#stage-2--field-fidelity) |
-| 3 | The cards behave as printed when played | scenario tests + a self-play pass | [3](#stage-3--behaviour) |
+| 3 | The cards behave as printed when played | the rules-suite + a self-play pass | [3](#stage-3--behaviour) |
 | 4 | Every card's *script* says what its oracle text says | `assay-differential` + a per-card review | [4](#stage-4---dsl) |
 | 5 | Every token the set mints resolves *this set's* art | `token-art-gaps`, `TokenArtCoverageTest` | [5](#stage-5---tokens) |
 | 6 | The repo says so | snapshot re-bless, backlog archived, report written | [6](#stage-6--land-it) |
@@ -128,8 +128,9 @@ Field discrepancies are their own commit, separate from the harness that found t
 
 Fields being right does not make a card work.
 
-1. **Important cards must have scenario test.** , all special cards and
-   cards with tricky behaviour. `<CardName>ScenarioTest.kt` — `AGENTS.md`'s 
+1. **Every interaction the set leans on is a rule in the [`rules-suite`](../../../rules-suite/README.md).** Cards
+   composed of existing features need no test of their own; for the tricky ones, find the rule that proves the
+   interaction, and add it when there is none.
 2. **Play the set.** Follow [`docs/gym-self-play-testing.md`](../../../docs/gym-self-play-testing.md):
    `just gym-server`, then build an Explicit deck that concentrates the set's cards and drive the step
    loop for both seats. This is what surfaces the class of bug a scenario test can't — a card that
@@ -243,7 +244,7 @@ Set:              MSH — Marvel Super Heroes
 Completeness:     276/276 draft cards, 0 missing, N reprint rows, 20 basic lands  (scripts/card-status)
 Field fidelity:   276 cards × 13 fields vs Scryfall — 0 discrepancies  (MshCardFieldVerificationTest)
                   <N> fixed on the way: <one line per class from the taxonomy>
-Behaviour:        <N> scenario tests, <M> cards without one (<reason>); self-play: <what you played, what broke>
+Behaviour:        <rules added to the rules-suite>; self-play: <what you played, what broke>
 DSL fidelity:     276 cards reviewed in <B> batches — <N> divergent, all fixed
                   assay-differential: <D> divergent of <C> cards read whole (<rest> declined, not covered)
 Tokens:           <T> tokens from <N> cards — all resolve MSH art (token-art-gaps: none; TokenArtCoverageTest green)

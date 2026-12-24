@@ -18,7 +18,7 @@ import io.kotest.matchers.shouldBe
  *             its owner's hand.
  *   II, III — Until end of turn, whenever a [sea creature] attacks, draw a card.
  *
- * Generic saga-creature machinery is covered by CreatureSagaTest and the end-of-turn delayed
+ * Generic saga-creature machinery is covered by the rules suite and the end-of-turn delayed
  * attack-trigger primitive by SummonFenrirScenarioTest; this pins chapter I's *filtered* mass
  * bounce — non-sea creatures are returned while sea creatures (and Leviathan itself, a Leviathan)
  * stay put.

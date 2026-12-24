@@ -992,8 +992,10 @@ data class EntersTapped(
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
+        val newUnlessCondition = unlessCondition?.applyTextReplacement(replacer)
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo) copy(appliesTo = newAppliesTo) else this
+        return if (newUnlessCondition === unlessCondition && newAppliesTo === appliesTo) this
+        else copy(unlessCondition = newUnlessCondition, appliesTo = newAppliesTo)
     }
 }
 
@@ -1600,7 +1602,9 @@ data class RedirectDamage(
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo) copy(appliesTo = newAppliesTo) else this
+        val newCondition = condition?.applyTextReplacement(replacer)
+        return if (newAppliesTo === appliesTo && newCondition === condition) this
+        else copy(appliesTo = newAppliesTo, condition = newCondition)
     }
 }
 
@@ -2956,11 +2960,14 @@ data class EntersAsCopy(
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
         val newExceptions = exceptions.applyTextReplacement(replacer)
         val newCondition = condition?.applyTextReplacement(replacer)
+        val newCopyFilter = copyFilter.applyTextReplacement(replacer)
+        val newWhenCopied = whenCopied?.applyTextReplacement(replacer)
         val newConditional = conditionalExceptions.applyTextReplacement(replacer)
         return if (newAppliesTo !== appliesTo || newExceptions !== exceptions || newCondition !== condition ||
-            newConditional !== conditionalExceptions)
+            newConditional !== conditionalExceptions || newCopyFilter !== copyFilter ||
+            newWhenCopied !== whenCopied)
             copy(appliesTo = newAppliesTo, exceptions = newExceptions, condition = newCondition,
-                conditionalExceptions = newConditional) else this
+                conditionalExceptions = newConditional, copyFilter = newCopyFilter, whenCopied = newWhenCopied) else this
     }
 }
 

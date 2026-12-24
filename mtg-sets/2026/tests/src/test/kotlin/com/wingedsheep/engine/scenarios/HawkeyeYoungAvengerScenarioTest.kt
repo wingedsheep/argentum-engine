@@ -22,7 +22,7 @@ import com.wingedsheep.sdk.dsl.Targets
  * *silently unenforced* by the engine: the `ModifyDamageAmount` loop in `DamageUtils` checked the
  * source and recipient filters but not the damage type, while the `DoubleDamage` loop above it did
  * — and combat damage reaches both through the same
- * `applyStaticDamageAmplification(isCombatDamage = true)`. Hawkeye is the only card in the corpus
+ * `DamageReplacementChain`. Hawkeye is the only card in the corpus
  * pairing `ModifyDamageAmount` with a non-`Any` damage type, so the "combat damage is untouched"
  * cases here are the regression guard for that fix.
  */

@@ -312,9 +312,6 @@ internal object VariableCardsCostKind : SpellCostKind<AdditionalCost.VariableCar
     override fun validate(check: SpellCostCheck, cost: AdditionalCost.VariableCards): String? {
         val state = check.state
         val picks = chosen(cost, check.payment)
-        if (picks.distinct().size != picks.size) {
-            return "Each card can be chosen only once"
-        }
         // "Discard X cards": exactly the announced X (CR 601.2b), which may be 0.
         val announcedX = check.action.xValue
         if (cost.action == CardCostAction.DISCARD && announcedX != null && picks.size != announcedX) {
@@ -443,7 +440,6 @@ internal object AnyNumberForCostReductionCostKind : SpellCostKind<AdditionalCost
         val state = check.state
         val projected = state.projectedState
         val picks = chosen(cost, check.payment)
-        if (picks.size != picks.distinct().size) return "The same object can't be chosen twice"
         val context = PredicateContext(controllerId = check.playerId)
         for (id in picks) {
             val card = state.getEntity(id)?.get<CardComponent>() ?: return "Chosen object not found: $id"

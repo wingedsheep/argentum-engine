@@ -137,6 +137,13 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                 append(source.description)
             }
         }
+
+        override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
+            val newRecipient = recipient.applyTextReplacement(replacer)
+            val newSource = source.applyTextReplacement(replacer)
+            return if (newRecipient === recipient && newSource === source) this
+            else copy(recipient = newRecipient, source = newSource)
+        }
     }
 
     // =========================================================================
@@ -274,6 +281,12 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
             }
             append("counters would be placed on ")
             append(recipient.description)
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
+            val newRecipient = recipient.applyTextReplacement(replacer)
+            return if (newRecipient === recipient) this
+            else copy(recipient = newRecipient)
         }
     }
 
@@ -1356,6 +1369,12 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
             }
             if (includePlaneswalkers) append(" or a planeswalker they control")
         }
+
+        override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
+            val newAttackerFilter = attackerFilter?.applyTextReplacement(replacer)
+            return if (newAttackerFilter === attackerFilter) this
+            else copy(attackerFilter = newAttackerFilter)
+        }
     }
 
     /**
@@ -1797,6 +1816,13 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                 else -> append("$damaged is dealt $damage by ${source.description}")
             }
         }
+
+        override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
+            val newSource = source?.applyTextReplacement(replacer)
+            val newRecipient = recipient?.applyTextReplacement(replacer)
+            return if (newSource === source && newRecipient === recipient) this
+            else copy(source = newSource, recipient = newRecipient)
+        }
     }
 
     /**
@@ -1839,6 +1865,13 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
             append(" dealt damage ")
             if (sourceFilter == null) append("by this creature this turn dies")
             else append("this turn by ${sourceFilter.description} dies")
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
+            val newSourceFilter = sourceFilter?.applyTextReplacement(replacer)
+            val newDyingFilter = dyingFilter?.applyTextReplacement(replacer)
+            return if (newSourceFilter === sourceFilter && newDyingFilter === dyingFilter) this
+            else copy(sourceFilter = newSourceFilter, dyingFilter = newDyingFilter)
         }
     }
 
@@ -1954,6 +1987,14 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                         it !is SpellCastPredicate.CastAsPrepareSpell
                 }
                 .forEach { append(" ").append(it.description) }
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
+            val newSpellFilter = spellFilter.applyTextReplacement(replacer)
+            val rewritten = requires.toList().applyTextReplacement(replacer).toSet()
+            val newRequires = if (rewritten == requires) requires else rewritten
+            return if (newSpellFilter === spellFilter && newRequires === requires) this
+            else copy(spellFilter = newSpellFilter, requires = newRequires)
         }
     }
 
@@ -2928,6 +2969,12 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
             }
             append("is turned face up")
         }
+
+        override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter === filter) this
+            else copy(filter = newFilter)
+        }
     }
 
     /**
@@ -3156,6 +3203,12 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
             if (includePlayers) append(" or player")
             if (firstTimeEachTurn) append(" for the first time this turn")
         }
+
+        override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter === filter) this
+            else copy(filter = newFilter)
+        }
     }
 
     /**
@@ -3237,6 +3290,12 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                 else -> append("one or more ${typeLabel}counters are removed from $from")
             }
             if (byDamagePrevention) append(" this way")
+        }
+
+        override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter === filter) this
+            else copy(filter = newFilter)
         }
     }
 

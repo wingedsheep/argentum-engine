@@ -159,7 +159,7 @@ worktree: the set worktree, or an older per-branch 'loop-$CODE-*' worktree that 
    '## Ready' (or '## Gaps') as ordinary cards — and leave out any card another open PR already adds. A card the pre-flight
    or the differential shows needs new vocabulary, or that the batch can't make faithful, is dropped: name it in
    the gaps file under '## Assay-ready' as \`dropped: <card> — <reason>\`, add it to '## Gaps' or '## Ready', and
-   never sweep it again. One definition file per authored card, a scenario test only when add-card Step 5 says it earns one. Gate per Stage 5
+   never sweep it again. One definition file per authored card, no test for a card made of existing features. Gate per Stage 5
    (\`just loop-gate --rebless\` in place of \`just build\` and a separate rebless, moving only your cards, \`just assay-differential\` with only the delta
    classified, \`just check-card-printing\`), then re-run \`just assay-ready $CODE\` on the branch. Review it alongside the gate, push and open
    a PR titled '[agent-loop: $MODEL] Add <N> Assay-ready <set name> cards' whose body carries the split, the

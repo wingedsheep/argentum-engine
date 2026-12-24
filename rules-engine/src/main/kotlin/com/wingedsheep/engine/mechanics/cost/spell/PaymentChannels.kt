@@ -134,12 +134,6 @@ internal object SharedPayment {
         return shares
     }
 
-    /** The channels [costs] share that hold the same object twice — one object can't pay twice. */
-    fun repeated(draws: List<List<Draw>>, payment: AdditionalCostPayment?): Boolean =
-        payment != null && sharedChannels(draws).any { channel ->
-            channel.read(payment).let { it.distinct().size != it.size }
-        }
-
     private fun orderedSplit(entries: List<EntityId>, counts: List<Int?>): List<List<EntityId>> {
         var rest = entries
         return counts.map { count ->

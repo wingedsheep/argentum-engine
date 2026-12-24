@@ -50,7 +50,7 @@ class ExileOpponentsGraveyardsExecutor : EffectExecutor<ExileOpponentsGraveyards
                 // CR 610.3 "return it to its previous zone" sends these back to the graveyard
                 // rather than taking CardDestination.ToZoneExiledFrom's battlefield fallback.
                 newState = newState.updateEntity(cardId) { c ->
-                    c.with(ExiledFromZoneComponent(Zone.GRAVEYARD))
+                    c.with(ExiledFromZoneComponent(Zone.GRAVEYARD, exiledBy = context.controllerId))
                 }
                 events.add(
                     ZoneChangeEvent(

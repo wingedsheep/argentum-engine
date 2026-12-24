@@ -2321,13 +2321,6 @@ object Effects {
         com.wingedsheep.sdk.scripting.effects.MarkExileOnDeathEffect(target, duration)
 
     /**
-     * "If it would die this turn, exile it and its controller's graveyard instead" — the
-     * graveyard-wide sibling of [MarkExileOnDeath] (Burn Away).
-     */
-    fun MarkExileControllerGraveyardOnDeath(target: EffectTarget): Effect =
-        com.wingedsheep.sdk.scripting.effects.MarkExileControllerGraveyardOnDeathEffect(target)
-
-    /**
      * Grant an ability flag to a target.
      */
     fun GrantKeyword(

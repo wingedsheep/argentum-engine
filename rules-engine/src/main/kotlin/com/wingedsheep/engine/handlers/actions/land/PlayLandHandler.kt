@@ -898,7 +898,6 @@ class PlayLandHandler(
     }
 
     private fun hasPlayFromTopOfLibrary(state: GameState, playerId: EntityId, cardId: EntityId): Boolean {
-        val landCard = state.getEntity(cardId)?.get<CardComponent>() ?: return false
         for (entityId in state.getBattlefield(playerId)) {
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             for (ability in cardDef.liveStaticAbilities(state, entityId)) {
@@ -910,7 +909,9 @@ class PlayLandHandler(
                 } else ability
                 if (unwrapped is PlayFromTopOfLibrary) return true
                 // Isu the Abominable: only lands matching the permission's land filter (snow lands).
-                if (unwrapped is PlayLandsAndCastFilteredFromTopOfLibrary && unwrapped.allowsLand(landCard)) {
+                if (unwrapped is PlayLandsAndCastFilteredFromTopOfLibrary && 
+                    unwrapped.allowsLand(predicateEvaluator, state, playerId, entityId, cardId)
+                ) {
                     return true
                 }
             }

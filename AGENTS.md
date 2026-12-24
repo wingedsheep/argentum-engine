@@ -28,7 +28,7 @@ docs it points at; load those when the work needs them.
   remain actionable; an Assay decline is not a pass.
 - **Route to the matching skill, don't freelance:**
   - Implementing a card — or a batch of them — from a backlog file or by name → **`add-card`** (Scryfall
-    lookup, oracle errata, canonical-printing placement, a scenario test when the card earns one).
+    lookup, oracle errata, canonical-printing placement).
   - Any engine/SDK/server/client capability that isn't a single card — effect, trigger, condition,
     keyword, decision flow → **`add-feature`** (composition-first design, cross-layer tracing, perf + UX).
   - Starting a set that has no `backlog/sets/` entry yet → **`create-backlog-for-set`** (Scryfall dump,
@@ -66,15 +66,17 @@ docs it points at; load those when the work needs them.
   613.8 vs 613.7 and 704.5 vs 704.6 are easy to swap. Check the official Comprehensive Rules
   <https://magic.wizards.com/en/rules> — the plain-text `.txt` is too large to fetch into context, so
   `curl -o` it and `grep` locally. If you can't verify, describe the rule by name instead of guessing.
-- **One card, one test file — never batch cards into a shared test.** Not every card gets a test: a card
-  composed of well-trodden primitives is covered by the snapshot and lint nets (`add-card` Step 5 says
-  when one is earned). When a card does get one, it covers exactly that card: `<CardName>ScenarioTest.kt`
-  holding that card's tests. Five tested cards means five test files, not one `FooBatchScenarioTest`. Batched files hide which card a failure belongs to, make
-  `just test-class` useless for a single card, and turn every later edit into a merge conflict between
-  agents. Engine-level tests (a mechanic, a replacement effect) are the exception — those are named for
-  the mechanic and may exercise several cards. This bans the shared test *file*, not the shared *PR*:
-  bundling several cards that all compose existing primitives into one PR is the house shape, and
-  `CONTRIBUTING.md` encourages it. A card needing new engine vocabulary still gets a PR of its own, except in the
+- **A new engine feature gets a test; a card made of existing features doesn't.** Every capability added to the
+  engine or SDK — effect, trigger, condition, cost, keyword, replacement, a new option on an existing type — comes
+  with a rule in the [`rules-suite`](rules-suite/README.md) in the *same* PR, and so does every engine bug fix.
+  The suite is organised by rules area, tests each behaviour once with tiny inline cards, and fails when an SDK
+  type or keyword has no test, so extend the spec that owns the area rather than adding a file per feature or per
+  card. A card composed of features the engine already has gets **no** test: the suite covers the features, the
+  snapshot and lint nets cover the card. If a card leans on an interaction the suite doesn't pin down, that
+  interaction is the missing rule: add it to the suite. The per-card `<CardName>ScenarioTest.kt` files that exist
+  stay one card per file; don't add new ones.
+- **Bundle cards, not features.** Several cards that all compose existing primitives in one PR is the house shape,
+  and `CONTRIBUTING.md` encourages it. A card needing new engine vocabulary still gets a PR of its own, except in the
   card loops, which bundle up to five gaps with the cards they unlock (one commit per gap, each with its own tests).
 - **Keep [`docs/card-sdk-language-reference.md`](docs/card-sdk-language-reference.md) in sync.** Every SDK
   addition or change — effect, trigger, condition, keyword, dynamic amount, modal shape, replacement
@@ -130,6 +132,7 @@ docs it points at; load those when the work needs them.
 | `mtg-sets/<era>` | Card definitions, one module per fixed release-year range, independent of each other | sdk, sets/core |
 | `mtg-sets/<era>/tests` | Card scenario tests for that era's sets | engine, sets |
 | `rules-engine` | Core MTG rules (zero server deps) | sdk |
+| [`rules-suite`](rules-suite/README.md) | The engine's behavioural test suite: every keyword and SDK building block, by rules area | engine, sdk, sets |
 | `ai` | Built-in AI player + draft/deckbuild advisors | engine, sdk |
 | `mtg-search` | Scryfall-style search query language over a `SearchCard` projection. Kotlin Multiplatform: the server runs it on the JVM, the web-client runs it compiled to JS (`web-client/src/generated/mtg-search/`, refreshed by `just search-js`) — never a TypeScript port | — |
 | `gym` / `gym-server` / `gym-trainer` | RL/MCTS env + HTTP transport + self-play SPI | engine, sdk |

@@ -1,0 +1,303 @@
+package com.wingedsheep.rules.effects
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.state.components.identity.RoomFaceId
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/** Permanents that turn into something else, come back as something else, or stay on with something else. */
+class TransformationTest : RulesTest({
+
+    /** A permanent whose free ability does [effect]. */
+    fun engine(effect: Effect) = artifact { activatedAbility { cost = Costs.Free; this.effect = effect } }
+
+    /** "When this creature dies, [effect]." */
+    fun creatureThatOnDeath(effect: Effect) = creature(1, 1) {
+        triggeredAbility { trigger = Triggers.self.dies(); this.effect = effect }
+    }
+
+    section("Two-part cards") {
+        rule("710.4", "a flip card turns into its other half") {
+            val student = you.controls(CardDefinition.flipCard(
+                creature(1, 1, text = { activatedAbility { cost = Costs.Free; effect = Effects.Flip() } }),
+                creature(5, 5),
+            ))
+            you.activates(student)
+            resolve()
+            student.stats shouldBe (5 to 5)
+        }
+        rule("701.42a", "a pair of cards you own and control melds into one permanent") {
+            register(creature(9, 9, name = "Whole") { meldOf("Left Half", "Right Half") })
+            val right = you.controls(creature(1, 1, name = "Right Half"))
+            val left = you.controls(creature(1, 1, name = "Left Half") {
+                activatedAbility { cost = Costs.Free; effect = Effects.Meld(Filter.Creature.named("Right Half"), into = "Whole") }
+            })
+            you.activates(left)
+            resolve()
+            you.creatures.map { it.name to it.stats } shouldBe listOf("Whole" to (9 to 9))
+            you.does(you.creatures.single()) { Effects.Destroy(it) }
+            you.graveyard.filter { it == left || it == right }.toSet() shouldBe setOf(left, right)
+        }
+        rule("701.28a", "exiled and returned with the other face up") {
+            fun werewolf(front: CardBuilder.() -> Unit) =
+                CardDefinition.doubleFacedCreature(creature(1, 1, text = front), creature(3, 3, cost = ""))
+            val turning = you.controls(werewolf { activatedAbility { cost = Costs.Free; effect = Effects.ExileAndReturnTransformed() } })
+            you.activates(turning)
+            resolve()
+            turning.stats shouldBe (3 to 3)
+            val dying = you.controls(werewolf {
+                triggeredAbility { trigger = Triggers.self.dies(); effect = Effects.ReturnSelfFromGraveyardTransformed() }
+            })
+            you.does(dying) { Effects.Destroy(it) }
+            dying.stats shouldBe (3 to 3)
+        }
+        rule("709.5f", "a door locks, and unlocks") {
+            val room = you.resolves(card("Study // Cellar") {
+                layout = CardLayout.SPLIT
+                face("Study") { manaCost = "{1}"; typeLine = "Enchantment — Room" }
+                face("Cellar") { manaCost = "{2}"; typeLine = "Enchantment — Room" }
+            }, paying = "{1}") { copy(faceIndex = 0) }
+            val unlocked = Amount.UnlockedDoors(Player.You)
+            you.does(room) { Effects.UnlockDoor(it) then Effects.GainLife(unlocked) }
+            you.life shouldBe 22
+            you.does(room) { Effects.LockDoor(it) }
+            if (decision != null) chooseOption(0)
+            you.does(Effects.GainLife(unlocked))
+            you.life shouldBe 23
+        }
+        rule("723.3b", "a creature becomes unprepared") {
+            val scholar = you.resolves(creature(1, 1) {
+                prepare("Quick Study") { manaCost = "{1}"; typeLine = "Instant"; spell { effect = gainLife() } }
+            })
+            you.does(scholar) { Effects.BecomePrepared(it) }
+            you.exile.size shouldBe 1
+            you.does(scholar) { Effects.Unprepare(it) }
+            you.exile shouldBe emptyList()
+        }
+        fact("exiled and returned with its front face up") {
+            val (front, back) = creature(1, 1) to creature(5, 5, cost = "") {
+                activatedAbility { cost = Costs.Free; effect = Effects.ExileAndReturnTransformed(returnAs = ReturnFace.FRONT) }
+            }
+            val eikon = you.controls(CardDefinition.doubleFacedPermanent(front, back))
+            you.does(eikon) { Effects.Transform(it) }
+            eikon.stats shouldBe (5 to 5)
+            you.activates(eikon)
+            resolve()
+            eikon.stats shouldBe (1 to 1)
+        }
+        rule("701.42a", "a melded pair can enter tapped and attacking") {
+            register(creature(9, 9, name = "Whole Engine") { meldOf("Mishra", "Dragon Engine") })
+            val engine = you.controls(creature(1, 1, name = "Dragon Engine"))
+            val mishra = you.controls(creature(1, 1, name = "Mishra") {
+                triggeredAbility { trigger = Triggers.you.attacks(); effect = Effects.Meld(Filter.Creature.named("Dragon Engine"), into = "Whole Engine", tappedAndAttacking = true) }
+            })
+            attack(mishra, engine)
+            combatDamage()
+            opponent.life shouldBe 11
+        }
+    }
+
+    section("Back as an Aura, or no longer one") {
+        fact("returned attached to a creature") {
+            val boon = you.hasInGraveyard(aura {
+                staticAbility { ability = ModifyStats(2, 2) }
+                activatedAbility {
+                    cost = Costs.Free
+                    activateFromZone = Zone.GRAVEYARD
+                    val creature = target(TargetFilter.Creature)
+                    effect = Effects.ReturnSelfToBattlefieldAttached(creature)
+                }
+            })
+            val bear = you.controls(creature(1, 1))
+            you.activates(boon, bear)
+            resolve()
+            bear.stats shouldBe (3 to 3)
+        }
+        rule("303.4f", "a creature returns as an Aura") {
+            val bear = you.controls(creature(1, 1))
+            val lion = you.controls(creatureThatOnDeath(Effects.PutOntoBattlefieldAsAura(
+                Filter.Creature.youControl(), grantedStaticAbilities = listOf(ModifyStats(2, 2)),
+            )))
+            you.does(lion) { Effects.Destroy(it) }
+            if (decision != null) choose(bear)
+            lion.isCreature shouldBe false
+            bear.stats shouldBe (3 to 3)
+        }
+        fact("an Aura returns as something that isn't one") {
+            val bear = you.controls(creature(1, 1))
+            val maggot = you.resolves(aura {
+                triggeredAbility { trigger = Triggers.attached.dies(); effect = Effects.PutOntoBattlefieldAsNonAura() }
+            }, bear)
+            you.does(bear) { Effects.Destroy(it) }
+            maggot.onBattlefield shouldBe true
+            maggot.subtypes shouldBe emptySet()
+        }
+        fact("a permanent becomes an Aura on what it brought back") {
+            val bear = you.hasInGraveyard(creature(1, 1))
+            val necromancy = you.controls(enchantment {
+                activatedAbility {
+                    cost = Costs.Free
+                    val card = target(TargetFilter.CreatureInGraveyard)
+                    effect = Effects.Pipeline {
+                        run(Effects.AddSubtype("Aura", EffectTarget.Self, Duration.Permanent))
+                        val back = gather(CardSource.Entity(card))
+                        move(back, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You))
+                        run(Effects.EnchantPutOntoBattlefield(back))
+                    }
+                }
+            })
+            you.activates(necromancy, bear)
+            resolve()
+            bear.onBattlefield shouldBe true
+            necromancy.onBattlefield shouldBe true
+            you.does(bear) { Effects.Destroy(it) }
+            necromancy.inGraveyard shouldBe true
+        }
+        fact("a dead creature returns on its other face, tapped, or attached to a player as a curse") {
+            val back = land()
+            val god = you.controls(CardDefinition.doubleFacedPermanent(
+                creature(6, 6) { triggeredAbility { trigger = Triggers.self.dies(); effect = Effects.ReturnSelfFromGraveyardTransformed(tapped = true) } }, back,
+            ))
+            opponent.resolves(destroySpell, god)
+            listOf(god.onBattlefield, god.isTapped, god.isCreature) shouldBe listOf(true, true, false)
+            val host = you.controls(creature(2, 2))
+            val curse = permanent("Enchantment — Aura Curse", cost = "") {
+                auraTarget = Targets.Player
+                triggeredAbility {
+                    trigger = Triggers.player(Player.EnchantedPlayer).beginningOf(Step.UPKEEP)
+                    effect = Effects.DealDamage(DynamicAmounts.cursesAttachedToEnchantedPlayer(), EffectTarget.PlayerRef(Player.EnchantedPlayer))
+                }
+            }
+            val grace = you.resolves(CardDefinition.doubleFacedPermanent(aura {
+                triggeredAbility {
+                    trigger = Triggers.attached.dies()
+                    val cursed = target(Targets.Opponent)
+                    effect = Effects.ReturnSelfToBattlefieldAttached(target = cursed, transformed = true)
+                }
+            }, curse), host)
+            opponent.resolves(destroySpell, host)
+            if (decision != null) chooseTargets(opponent)
+            resolve()
+            grace.subtypes shouldBe setOf("Aura", "Curse")
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            opponent.life shouldBe 19
+        }
+        fact("a dead creature returns as an Aura that keeps its other abilities") {
+            val host = you.controls(creature(1, 1))
+            val troll = you.controls(creature(4, 4, Keyword.TRAMPLE) {
+                triggeredAbility {
+                    trigger = Triggers.self.dies()
+                    effect = Effects.PutOntoBattlefieldAsAura(Filter.Creature, grantedStaticAbilities = listOf(ModifyStats(3, 3)), losesOtherAbilities = false)
+                }
+            })
+            opponent.resolves(destroySpell, troll)
+            if (decision != null) choose(host)
+            listOf(host.stats, troll.isCreature, troll has Keyword.TRAMPLE) shouldBe listOf(4 to 4, false, true)
+        }
+    }
+
+    section("Kept with it") {
+        fact("a creature exiled with its Auras and counters, and returned with them") {
+            val bear = opponent.controls(creature(1, 1)).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 2)
+            val aura = you.resolves(aura { staticAbility { ability = ModifyStats(1, 1) } }, bear)
+            val coffin = you.controls(artifact {
+                activatedAbility { cost = Costs.Free; val t = target(TargetFilter.Creature); effect = Effects.ExileWithAurasNotingCounters(t) }
+                triggeredAbility { trigger = Triggers.self.leaves(); effect = Effects.ReturnNotedExileTappedWithAuras() }
+            })
+            you.activates(coffin, bear)
+            resolve()
+            listOf(bear.zone, aura.zone) shouldBe listOf(Zone.EXILE, Zone.EXILE)
+            you.does(coffin) { Effects.Destroy(it) }
+            bear.stats shouldBe (4 to 4)
+            bear.isTapped shouldBe true
+        }
+        fact("all permanents exiled, then back one at a time") {
+            val bears = List(2) { you.controls(creature(1, 1)) }
+            you.resolves(instant {
+                effect = Effects.ExileGroupAndLink(Group(Filter.Creature)) then Effects.CreateGlobalTriggeredAbility(
+                    TriggeredAbility.create(trigger = Triggers.anyPlayer.beginningOf(Step.UPKEEP), effect = Effects.ReturnOneFromLinkedExile()),
+                )
+            })
+            you.exile.size shouldBe 2
+            advanceToDecision()
+            choose(bears[0])
+            bears.map { it.onBattlefield } shouldBe listOf(true, false)
+        }
+        fact("a card exiled with another permanent") {
+            val card = you.hasInGraveyard(land())
+            val shrine = you.controls(engine(Effects.Pipeline { toHand(gather(CardSource.FromLinkedExile())) }))
+            you.does(shrine) {
+                Effects.Pipeline {
+                    val found = gather(Zone.GRAVEYARD, filter = Filter.Land)
+                    exile(found)
+                    run(Effects.LinkCollectionToPermanent(found, it))
+                }
+            }
+            you.activates(shrine)
+            resolve()
+            card.zone shouldBe Zone.HAND
+        }
+        fact("a copy of the card exiled with an Equipment") {
+            you.hasInGraveyard(creature(7, 7))
+            val bear = you.controls(creature(1, 1))
+            val aegis = you.controls(equipment {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.Pipeline { exile(gather(Zone.GRAVEYARD, filter = Filter.Creature), linkToSource = true) }
+                }
+                triggeredAbility { trigger = Triggers.self.becomesAttached(); effect = Effects.BecomeCopyOfLinkedExile() }
+            })
+            you.activates(aegis, index = if (aegis.printed.activatedAbilities.first().isEquipAbility) 1 else 0)
+            resolve()
+            you.takes { ActivateAbility(it, aegis.id, aegis.printed.activatedAbilities.single { a -> a.isEquipAbility }.id, listOf(chosenTarget(bear))) }
+            resolve()
+            bear.stats shouldBe (7 to 7)
+        }
+        fact("a card in hand, revealed for as long as it stays there") {
+            val card = you.holds(land())
+            opponent.sees(card) shouldBe false
+            you.does(card) { Effects.RevealCardInHand(it) }
+            opponent.sees(card) shouldBe true
+        }
+    }
+
+    section("Decided as it enters") {
+        fact("as big as what was sacrificed for it") {
+            val forests = List(2) { you.controls(land("Basic Land — Forest", name = "Forest")) }
+            val elemental = you.resolves(creature(0, 0) {
+                replacementEffect(OnEnterRun(
+                    Effects.SacrificeAnyNumber(Filter.Land) then Effects.RecordValueAsEntered(DynamicAmounts.permanentsSacrificedThisWay())
+                ))
+                dynamicStats(DynamicAmounts.propertyOf(EffectTarget.Self, EntityNumericProperty.ValueChosenAsEntered))
+            })
+            choose(*forests.toTypedArray())
+            elemental.stats shouldBe (2 to 2)
+        }
+        fact("flipped onto the table, destroying what it lands on") {
+            val bear = opponent.controls(creature(1, 1))
+            you.does(Effects.Pipeline { destroy(flipOntoBattlefield()) })
+            val throwing = pending<FlipOntoBattlefieldDecision>()
+            val spot = throwing.table.cards.single { it.entityId == bear.id }
+            answer(FlipThrowResponse.toward(throwing.id, throwing.table, spot.x, spot.y))
+            val landing = driver.events.filterIsInstance<CardFlippedOntoBattlefieldEvent>().single()
+            bear.onBattlefield shouldBe (bear.id !in landing.affected)
+        }
+    }
+})

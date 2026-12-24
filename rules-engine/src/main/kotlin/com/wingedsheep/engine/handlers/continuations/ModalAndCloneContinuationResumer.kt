@@ -58,6 +58,7 @@ class ModalAndCloneContinuationResumer(
         resumer(GrantedEntryCopyOrderContinuation::class, ::resumeGrantedEntryCopyOrder),
         resumer(EffectEntryChoiceContinuation::class, ::resumeEffectEntryChoice),
         resumer(EffectEntryPaymentContinuation::class, ::resumeEffectEntryPayment),
+        resumer(EffectEntryDevourContinuation::class, ::resumeEffectEntryDevour),
         resumer(LandEntryPaymentContinuation::class, ::resumeLandEntryPayment),
         resumer(EntersOnlyIfPaidSpellContinuation::class, ::resumeEntersOnlyIfPaidSpell),
         resumer(EffectDiscardDestinationContinuation::class, ::resumeEffectDiscardDestination),
@@ -303,6 +304,25 @@ class ModalAndCloneContinuationResumer(
         val result = services.effectExecutorRegistry.execute(state, continuation.effect, context)
         if (result.outcome !is Outcome.Done) return result.toExecutionResult()
         return checkForMore(result.stateWithOutputsHandedOn(), result.events)
+    }
+
+    /** Sacrifice what an effect's entrant devours, record it and replay the move that puts it there. */
+    private fun resumeEffectEntryDevour(
+        state: GameState,
+        continuation: EffectEntryDevourContinuation,
+        response: DecisionResponse,
+        checkForMore: CheckForMore,
+    ): ExecutionResult {
+        if (response !is CardsSelectedResponse) return ExecutionResult.error(state, "Expected card selection response for devour")
+        val sacrifice = com.wingedsheep.engine.handlers.effects.PermanentEntryReplacements
+            .sacrificeForDevour(state, services.zones, continuation.controllerId, response.selectedCards)
+        val context = com.wingedsheep.engine.handlers.effects.EffectEntryChoices.devoured(
+            continuation.context, continuation.entityId, sacrifice.devoured)
+        val result = services.effectExecutorRegistry.execute(sacrifice.state, continuation.effect, context)
+        if (result.outcome !is Outcome.Done) {
+            return result.toExecutionResult().let { it.copy(events = sacrifice.events + it.events) }
+        }
+        return checkForMore(result.stateWithOutputsHandedOn(), sacrifice.events + result.events)
     }
 
     /**
@@ -1344,6 +1364,15 @@ class ModalAndCloneContinuationResumer(
             )?.let { return it }
         }
 
+        // Counters that hang on what was just chosen (riot's, tribute's): a token was given its other
+        // counters as it was placed, before the question could be asked.
+        val chosenCounterEvents = if (continuation.fromZone != null || cardDef == null) emptyList() else {
+            val (countered, counterEvents) = com.wingedsheep.engine.handlers.effects.EntersWithReplacements
+                .applyChosenCounters(newState, entityId, cardDef, continuation.controllerId, services.predicateEvaluator)
+            newState = countered
+            counterEvents
+        }
+
         // Final choice resolved — the Saga's entry lore counters (CR 714.3a / 714.3b). A token that
         // paused for an as-enters choice left them to us: a read-ahead Saga's count *is* the number
         // just chosen (CR 702.155b), so they can only be placed now. No-op for a non-Saga, and for a
@@ -1384,7 +1413,7 @@ class ModalAndCloneContinuationResumer(
             simultaneousEntryGroup = continuation.simultaneousEntryGroup,
             oldObject = continuation.entryOldObject, newObject = continuation.entryNewObject,
         )
-        return checkForMore(newState, syntheticRiotEvents + zoneChangeEvent + sagaEvents)
+        return checkForMore(newState, syntheticRiotEvents + chosenCounterEvents + zoneChangeEvent + sagaEvents)
     }
 
     /**

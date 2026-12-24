@@ -1,5 +1,11 @@
 package com.wingedsheep.engine.legalactions
 
+import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.engine.state.ZoneKey
+import com.wingedsheep.engine.mechanics.mana.spellSubtypesOf
+import com.wingedsheep.engine.mechanics.mana.spellPaymentContextFor
+import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.state.LifePaymentPurpose
 
 import com.wingedsheep.engine.legality.LegalityKernel
@@ -281,6 +287,26 @@ class EnumerationContext(
     ): com.wingedsheep.sdk.core.ManaCost =
         cardDef?.let { costCalculator.calculateFreeCastCost(state, it, playerId, fromZone = fromZone, spellId = spellId) }
             ?: com.wingedsheep.sdk.core.ManaCost.ZERO
+
+    /**
+     * What conditional mana ("spend this mana only to …") is judged against when it pays for [cardId]
+     * cast from where it is now. The enumerators' half of `CastCostPayer.spellPaymentContext`: a price
+     * checked without it leaves restricted mana out, and the cast it could pay for is never offered.
+     * [spell] and [colors] are the card's, or those of the face of it being cast.
+     */
+    fun paymentFor(
+        cardId: EntityId,
+        spell: CardComponent? = state.getEntity(cardId)?.get<CardComponent>(),
+        colors: Set<Color> = state.projectedState.colorSetOf(cardId),
+    ): SpellPaymentContext? {
+        if (spell == null) return null
+        fun isIn(zone: Zone) = state.turnOrder.any { cardId in state.getZone(ZoneKey(it, zone)) }
+        return spellPaymentContextFor(
+            spell, subtypes = spellSubtypesOf(state, playerId, spell), colors = colors,
+            spellCard = state.objectRef(cardId), isFromExile = isIn(Zone.EXILE), isFromHand = isIn(Zone.HAND),
+            isFromGraveyard = cardId in state.getGraveyard(playerId), isFromAnyGraveyard = isIn(Zone.GRAVEYARD),
+        )
+    }
 
     /** Whether the player can pay [cost] from their available sources — trivially true for {0}. */
     fun canPayMana(

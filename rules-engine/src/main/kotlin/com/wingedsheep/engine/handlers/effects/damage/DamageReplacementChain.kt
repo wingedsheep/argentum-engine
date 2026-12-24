@@ -616,6 +616,7 @@ object DamageReplacementChain {
             })
         for (floating in state.floatingEffects) {
             val mod = floating.effect.modification
+            if (floating.eligibleSource != null && !sourceMatches(floating, floating.eligibleSource)) continue
             val key = "floating:${floating.id}"
             val hostName = floating.sourceName ?: "Damage prevention"
             val targetMatches = d.targetId in floating.effect.affectedEntities
@@ -793,7 +794,7 @@ object DamageReplacementChain {
                         DamageType.NonCombat -> !d.isCombatDamage
                     } &&
                     (mod.sourceFilter == null || sourceMatches(floating, mod.sourceFilter!!)) &&
-                    OptionalDamageRedirect.redirectShieldCovers(
+                    redirectShieldCovers(
                         viewState, floating, mod, d.targetId, evaluator, DamageUtils.redirectRecipient(viewState, mod, d.sourceSnapshot)
                     )) {
                     val recipient = DamageUtils.redirectRecipient(viewState, mod, d.sourceSnapshot)

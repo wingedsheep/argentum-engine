@@ -31,7 +31,7 @@ import io.kotest.matchers.shouldNotBe
 /**
  * Flash grants over cards *played* — `Effects.GrantFlashToNextCardPlayed`, scope
  * [FlashGrantScope.CARDS_PLAYED] (Scout's Warning) — and how every flash grant treats a card cast face
- * down. What a next-spell grant does for an ordinary cast is pinned in [NextSpellFlashGrantTest].
+ * down. What a next-spell grant does for an ordinary cast is pinned in the rules suite.
  *
  *  - Playing a card is casting it or playing it as a land (CR 701.18b), so a land creature may be
  *    played at instant speed — on its player's own turn with a land play left (CR 305.2b, 305.3).

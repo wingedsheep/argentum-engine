@@ -20,6 +20,7 @@ internal fun AnswerContinuation.objectReferences(): ObjectReferenceEnvironment? 
     }
     is EffectEntryChoiceContinuation -> context.objectReferences
     is EffectEntryPaymentContinuation -> context.objectReferences
+    is EffectEntryDevourContinuation -> context.objectReferences
     is EffectDiscardDestinationContinuation -> context.objectReferences
     is EffectDiscardOrderContinuation -> context.objectReferences
     is KeywordActionOrderContinuation -> context.objectReferences
@@ -60,7 +61,6 @@ internal fun AnswerContinuation.objectReferences(): ObjectReferenceEnvironment? 
     is PreventNextDamageLeavingAmountContinuation -> context.objectReferences
     is RedirectDamageSourceContinuation -> objectReferences
     is DamageReplacementContinuation -> context?.objectReferences
-    is OptionalRedirectEffectContinuation -> effectContext.objectReferences
     is CopyForChosenPossibleTargetContinuation -> effectContext.objectReferences
     is EachPlayerDiscardsOrLoseLifeContinuation -> objectReferences
     is DrawUpToContinuation -> objectReferences
@@ -159,6 +159,7 @@ internal fun AnswerContinuation.withObjectReferences(refs: ObjectReferenceEnviro
     })
     is EffectEntryChoiceContinuation -> copy(context = context.copy(objectReferences = refs))
     is EffectEntryPaymentContinuation -> copy(context = context.copy(objectReferences = refs))
+    is EffectEntryDevourContinuation -> copy(context = context.copy(objectReferences = refs))
     is EffectDiscardDestinationContinuation -> copy(context = context.copy(objectReferences = refs))
     is EffectDiscardOrderContinuation -> copy(context = context.copy(objectReferences = refs))
     is KeywordActionOrderContinuation -> copy(context = context.copy(objectReferences = refs))
@@ -199,7 +200,6 @@ internal fun AnswerContinuation.withObjectReferences(refs: ObjectReferenceEnviro
     is PreventNextDamageLeavingAmountContinuation -> copy(context = context.copy(objectReferences = refs))
     is RedirectDamageSourceContinuation -> copy(objectReferences = refs)
     is DamageReplacementContinuation -> copy(context = context?.copy(objectReferences = refs))
-    is OptionalRedirectEffectContinuation -> copy(effectContext = effectContext.copy(objectReferences = refs))
     is CopyForChosenPossibleTargetContinuation -> copy(effectContext = effectContext.copy(objectReferences = refs))
     is EachPlayerDiscardsOrLoseLifeContinuation -> copy(objectReferences = refs)
     is DrawUpToContinuation -> copy(objectReferences = refs)

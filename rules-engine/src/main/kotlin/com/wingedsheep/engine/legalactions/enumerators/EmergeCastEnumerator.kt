@@ -91,7 +91,7 @@ class EmergeCastEnumerator : ActionEnumerator {
             val costByCandidate = LinkedHashMap<EntityId, ManaCost>()
             for (creatureId in candidates.sortedBy { EmergeCasts.manaValueOf(state, it) }) {
                 val reduced = EmergeCasts.reduceForSacrifice(baseCost, state, creatureId, offering = emerge.offeringType != null)
-                if (context.manaSolver.canPay(state, playerId, reduced, precomputedSources = cachedSources)) {
+                if (context.manaSolver.canPay(state, playerId, reduced, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)) {
                     costByCandidate[creatureId] = reduced
                 }
             }
@@ -121,7 +121,7 @@ class EmergeCastEnumerator : ActionEnumerator {
             // the client re-prices off `costAfterSacrifice` as soon as the player picks.
             val autoTapPreview = if (context.skipAutoTapPreview) null else {
                 context.manaSolver
-                    .solve(state, playerId, costByCandidate.values.first(), precomputedSources = cachedSources)
+                    .solve(state, playerId, costByCandidate.values.first(), spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)
                     ?.sources?.map { it.entityId }
             }
 

@@ -33,8 +33,8 @@ interface TextReplacer {
  * [applyTextReplacement] returns `this` unchanged — the correct behavior for the many leaf
  * types that hold no replaceable text (subtype/color words). Types that *do* carry
  * replaceable children (filters, nested effects, …) override it to recurse. The override is
- * not compiler-enforced, so when adding a type that holds a creature type, color word, or a
- * nested [TextReplaceable], remember to override and propagate the replacement.
+ * not compiler-enforced; `TextReplacementCoverageTest` fails for a type that holds a nested
+ * [TextReplaceable] and forgets it.
  */
 interface TextReplaceable<T> {
     /**

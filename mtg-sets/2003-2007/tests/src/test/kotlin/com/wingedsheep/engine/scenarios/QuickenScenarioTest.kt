@@ -19,7 +19,7 @@ import io.kotest.matchers.shouldNotBe
 
 /**
  * Quicken (GPT #31) — "The next sorcery spell you cast this turn can be cast as though it had flash.
- * Draw a card." The one-shot grant's rules are pinned in `NextSpellFlashGrantTest`; this pins the
+ * Draw a card." The one-shot grant's rules are pinned in the rules suite; this pins the
  * card's wiring: it draws, flashes in exactly one sorcery, and leaves the next one at sorcery speed.
  */
 class QuickenScenarioTest : FunSpec({

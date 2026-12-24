@@ -44,15 +44,6 @@ internal class ActivationAutoTapper(
         val events: List<GameEvent>
     )
 
-    /** Tap a chosen mana source, charging its mana ability's life cost ([com.wingedsheep.engine.mechanics.mana.ManaAbilityLifeCost]). */
-    fun tapChosenSource(
-        state: GameState,
-        sourceId: EntityId,
-        playerId: EntityId,
-        production: com.wingedsheep.engine.mechanics.mana.ManaProduction? = null,
-    ): Pair<GameState, List<GameEvent>> =
-        manaAbilitySideEffectExecutor.tapForManaPayingLife(state, sourceId, playerId, production)
-
     /**
      * Auto-tap mana sources to cover a mana cost that can't be fully paid from the floating pool.
      * Taps sources for the shortfall and adds their mana to the pool so costHandler can consume it.

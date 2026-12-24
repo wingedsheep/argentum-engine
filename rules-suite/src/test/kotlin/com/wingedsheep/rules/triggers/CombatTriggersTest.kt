@@ -1,0 +1,194 @@
+package com.wingedsheep.rules.triggers
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+import com.wingedsheep.sdk.scripting.events.Recipient
+
+/** What sets off combat and damage triggers, and how many times. */
+class CombatTriggersTest : RulesTest({
+
+    val creatures = Filter.Creature
+    val mine = creatures.youControl()
+    fun bear(vararg keywords: Keyword) = creature(2, 2, *keywords)
+
+    section("Attacking") {
+        fires("each creature you attack with", Triggers.a(mine).attacks(), times = 2) { attack(you.controls(bear()), you.controls(bear())) }
+        fires("you attack, once however many attack", Triggers.you.attacks()) { attack(you.controls(bear()), you.controls(bear())) }
+        fires("creatures attack your opponents, together", TriggerSpec(EventPattern.CreaturesAttackYourOpponentEvent()), players = 3, theirs = 1) {
+            attackEach(you.controls(bear()) to opponent, you.controls(bear()) to opponent, you.controls(bear()) to thirdPlayer)
+        }
+        fact("you are attacked") {
+            opponent.controls(enchantment { countsEach(Triggers.you.isAttacked()) })
+            attack(you.controls(bear()), you.controls(bear()))
+            resolve()
+            opponent.counters(CounterType.ENERGY) shouldBe 1
+        }
+        itself("it attacks alone, or first this turn, or a player", Triggers.self.attacks(setOf(AttackPredicate.Alone, AttackPredicate.FirstTimeEachTurn, AttackPredicate.DefenderIsPlayer))) { attack(it) }
+        itself("not when it attacks with others", Triggers.self.attacks(setOf(AttackPredicate.Alone)), times = 0) { attack(it, you.controls(bear())) }
+        itself("it attacks with others, of enough power", Triggers.self.attacks(setOf(AttackPredicate.AttackerCountAtLeast(2), AttackPredicate.AttackersTotalPowerAtLeast(4)))) {
+            attack(it, you.controls(bear()))
+        }
+        itself("it trains", Triggers.self.trains(), text = { training() }) { attack(it, you.controls(creature(4, 4))) }
+        itself("it enlists", Triggers.self.enlists(), text = { staticAbility { ability = Enlist } }) {
+            val helper = you.controls(bear())
+            attack(it)
+            choose(helper)
+        }
+        itself("it is exerted as it attacks", Triggers.self.exertedAsItAttacks(), text = { staticAbility { ability = ExertAsItAttacks() } }) {
+            attack(it)
+            if (decision is YesNoDecision) yes() else choose(it)
+        }
+        rule("607.2h", "not when it's exerted for something else") {
+            val trainee = you.controls(creature(2, 2) {
+                staticAbility { ability = ExertAsItAttacks() }
+                countsEach(Triggers.self.exertedAsItAttacks())
+                activatedAbility { cost = Costs.Exert; effect = gainLife() }
+            })
+            you.activates(trainee)
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 0
+        }
+        fact("alone against a player, or a battle", players = 3) {
+            you.controls(enchantment { countsEach(Triggers.a(Filter.Creature.youControl()).attacks(setOf(AttackPredicate.AloneAgainstPlayer))) })
+            attackEach(you.controls(bear()) to opponent, you.controls(bear()) to thirdPlayer, you.controls(bear()) to thirdPlayer)
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
+        itself("a battle", Triggers.self.attacks(setOf(AttackPredicate.DefenderIsBattle))) {
+            val siege = you.casts(permanent("Battle — Siege") { startingDefense = 3 })
+            resolveTop()
+            if (decision != null) chooseOption(0)
+            attackEach(it to siege)
+        }
+        fact("you, or a planeswalker of yours, are attacked") {
+            val walker = you.controls(planeswalker(5))
+            you.controls(enchantment {
+                countsEach(Triggers.you.isAttacked(defenders = AttackedDefenders.EACH_PLANESWALKER_YOU_CONTROL))
+                triggeredAbility { trigger = Triggers.you.isAttacked(defenders = AttackedDefenders.YOU_AND_PLANESWALKERS_YOU_CONTROL); effect = gainLife(10) }
+            })
+            val (one, other) = List(2) { opponent.controls(creature(1, 1)) }
+            advanceTo(Step.DECLARE_ATTACKERS, opponent)
+            attackEach(one to walker, other to you)
+            resolve()
+            (you.counters(CounterType.ENERGY) to you.life) shouldBe (1 to 30)
+        }
+    }
+
+    section("Blocking") {
+        itself("it blocks", Triggers.self.blocks()) { bear ->
+            opponent.controls(creature(1, 1)).let { attacker ->
+                advanceTo(Step.PRECOMBAT_MAIN, opponent)
+                attack(attacker)
+                block(bear to attacker)
+            }
+        }
+        itself("it becomes blocked, once however many block", Triggers.self.becomesBlocked()) {
+            attack(it)
+            block(opponent.controls(bear()) to it, opponent.controls(bear()) to it)
+        }
+        itself("it becomes blocked by a creature, for each", Triggers.self.becomesBlocked(by = creatures), times = 2) {
+            attack(it)
+            block(opponent.controls(bear()) to it, opponent.controls(bear()) to it)
+        }
+        itself("it blocks or becomes blocked", Triggers.self.blocksOrBecomesBlocked()) {
+            attack(it)
+            block(opponent.controls(bear()) to it)
+        }
+        itself("it attacks and isn't blocked", Triggers.self.attacksAndIsntBlocked()) {
+            attack(it)
+            block()
+        }
+        itself("not if it is", Triggers.self.attacksAndIsntBlocked(), times = 0) {
+            attack(it)
+            block(opponent.controls(bear()) to it)
+        }
+    }
+
+    section("Damage") {
+        itself("it deals damage, combat or not", Triggers.self.dealsDamage(), times = 2, text = {
+            activatedAbility { cost = Costs.Free; val any = target(Targets.Any); effect = Effects.DealDamage(1, any) }
+        }) {
+            you.activates(it, opponent)
+            attack(it)
+            combatDamage()
+        }
+        fires("creatures deal combat damage to a player, together", Triggers.oneOrMore(mine).dealCombatDamageToAPlayer()) {
+            attack(you.controls(bear()), you.controls(bear()))
+            combatDamage()
+        }
+        fact("creatures deal combat damage to you, together") {
+            opponent.controls(enchantment { countsEach(Triggers.oneOrMore(creatures).dealCombatDamageToYou()) })
+            attack(you.controls(bear()), you.controls(bear()))
+            combatDamage()
+            opponent.counters(CounterType.ENERGY) shouldBe 1
+        }
+        fires("opponents are dealt combat damage", TriggerSpec(EventPattern.OpponentsDealtCombatDamageEvent), players = 3, theirs = 1) {
+            attackEach(you.controls(bear()) to opponent, you.controls(bear()) to thirdPlayer)
+            combatDamage()
+        }
+        itself("it is dealt damage", Triggers.self.isDealtDamage(), times = 1) { opponent.resolves(damageSpell(1), it) }
+        itself("a creature it damaged this turn dies", Triggers.self.damagedCreatureDies()) {
+            val blocker = opponent.controls(creature(0, 5))
+            attack(it)
+            block(blocker to it)
+            combatDamage()
+            you.does(blocker) { Effects.Destroy(it) }
+        }
+        itself("its spell damages its only target", Triggers.self.isDealtDamage(damageType = DamageType.NonCombat)) { opponent.resolves(damageSpell(1), it) }
+        itself("damage to it is prevented by a counter", Triggers.self.losesCounters(byDamagePrevention = true), text = {
+            replacementEffect(PreventDamageByRemovingCounter())
+        }) { opponent.resolves(damageSpell(1), it.withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)) }
+        fires("another player is dealt damage", Triggers.a(mine).dealsCombatDamage(to = Recipient.AnotherPlayer)) {
+            attack(you.controls(bear()))
+            combatDamage()
+        }
+        fires("a source's only target is dealt damage", Triggers.a().dealsDamage(requires = setOf(DamagePredicate.SourceSoleTargetIsRecipient)), theirs = 1) {
+            you.resolves(damageSpell(1), opponent)
+        }
+        rule("607.2d", "to one of two chosen players, against the other", players = 3) {
+            you.casts(enchantment {
+                replacementEffect(EntersWithChoice(ChoiceType.PLAYER, playerPair = true))
+                triggeredAbility {
+                    trigger = Triggers.a().dealsDamage(Recipient.AnyPlayer, requires = setOf(DamagePredicate.RecipientInChosenPair))
+                    effect = Effects.ForEachPlayer(CollectionSlot.TriggerCaptured.asPlayers, Effects.LoseLife(DynamicAmounts.triggerDamageAmount(), EffectTarget.Controller))
+                }
+            })
+            resolveTop()
+            chooseOption(0) // you and the opponent
+            you.resolves(damageSpell(3), opponent)
+            you.resolves(damageSpell(1), thirdPlayer)
+            seats.map { it.life } shouldBe listOf(17, 17, 19)
+        }
+    }
+
+    section("Turning up in combat") {
+        itself("it enters attacking", Triggers.self.entersAttacking(), times = 0) { attack(it) }
+        fires("creatures fight", Triggers.a(mine).fights(), theirs = 1) {
+            you.does(you.controls(bear()), opponent.controls(creature(1, 1))) { a, b -> Effects.Fight(a, b) }
+        }
+        itself("it fights, not others", Triggers.self.fights()) {
+            you.does(you.controls(bear()), opponent.controls(creature(1, 1))) { a, b -> Effects.Fight(a, b) }
+            you.does(it, opponent.controls(creature(1, 1))) { a, b -> Effects.Fight(a, b) }
+        }
+        itself("it becomes monstrous", Triggers.self.becomesMonstrous()) { you.does(it) { Effects.BecomeMonstrous(it) } }
+        itself("it becomes renowned", Triggers.self.becomesRenowned()) { you.does(it) { Effects.BecomeRenowned(it) } }
+    }
+})

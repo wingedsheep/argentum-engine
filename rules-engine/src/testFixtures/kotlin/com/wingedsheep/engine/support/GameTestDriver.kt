@@ -266,7 +266,10 @@ class GameTestDriver {
      * offered, distinct from [submitSuccess] which drives the handler directly.
      */
     fun legalActions(playerId: EntityId): List<com.wingedsheep.engine.legalactions.LegalAction> =
-        legalActionEnumerator.enumerate(_state, playerId)
+        // While asked for mana a player may only activate mana abilities (CR 605.3a).
+        com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow.openFor(_state, playerId)
+            ?.let { legalActionEnumerator.enumerateManaAbilities(_state, it.playerId) }
+            ?: legalActionEnumerator.enumerate(_state, playerId)
 
     /**
      * Submit an action and expect it to fail.

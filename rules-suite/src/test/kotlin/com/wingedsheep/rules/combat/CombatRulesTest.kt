@@ -1,0 +1,185 @@
+package com.wingedsheep.rules.combat
+
+import com.wingedsheep.engine.core.DeclareAttackers
+import com.wingedsheep.engine.core.DeclareBlockers
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import io.kotest.matchers.shouldBe
+
+/** The combat phase itself: declaring, restrictions and requirements, and assigning damage. */
+class CombatRulesTest : RulesTest({
+
+    section("Declaring attackers") {
+        rule("508.1", "only in the declare attackers step") {
+            val bear = you.controls(creature(2, 2))
+            illegal { submit(DeclareAttackers(you.id, mapOf(bear.id to opponent.id))) }
+        }
+        rule("508.8", "without attackers, the step still has priority, and blocks and damage are skipped") {
+            advanceTo(Step.DECLARE_ATTACKERS)
+            pass()
+            step shouldBe Step.DECLARE_ATTACKERS
+            pass()
+            step shouldBe Step.END_COMBAT
+        }
+        rule("508.1a", "tapped and summoning-sick creatures can't attack") {
+            illegal { attack(you.controls(creature(2, 2), tapped = true)) }
+            illegal { attack(you.controls(creature(2, 2), summoningSick = true)) }
+        }
+        rule("508.1d", "a creature that must attack can't stay home") {
+            you.controls(creature(2, 2) { staticAbility { ability = MustAttack() } })
+            illegal { attack() }
+        }
+        rule("508.1d", "a goaded creature must attack somebody other than the player who goaded it", players = 3) {
+            val brute = you.controls(creature(2, 2))
+            advanceTo(Step.PRECOMBAT_MAIN, thirdPlayer)
+            thirdPlayer.resolves(targeting(TargetFilter.Creature) { Effects.Goad(it) }, brute)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            illegal { attack(brute, defender = thirdPlayer) }
+            attack(brute, defender = opponent)
+        }
+        rule("508.1h", "an attack tax must be paid for each attacker") {
+            val bears = List(2) { you.controls(creature(2, 2)) }
+            opponent.controls(static(AttackTax(DynamicAmounts.fixed(2))))
+            attack(*bears.toTypedArray())
+            payMana("{4}")
+            you.floatingMana shouldBe 0
+        }
+    }
+
+    section("Declaring blockers") {
+        rule("509.1a", "a tapped creature can't block") {
+            val bear = you.controls(creature(2, 2))
+            val guard = opponent.controls(creature(2, 2), tapped = true)
+            attack(bear)
+            illegal { block(guard to bear) }
+        }
+        rule("509.1a", "a creature blocks only one attacker") {
+            val bears = List(2) { you.controls(creature(2, 2)) }
+            val guard = opponent.controls(creature(2, 2))
+            attack(*bears.toTypedArray())
+            illegal { block(guard to bears[0], guard to bears[1]) }
+        }
+        rule("509.1b", "an effect can let a creature block an additional attacker") {
+            val bears = List(2) { you.controls(creature(2, 2)) }
+            val guard = opponent.controls(creature(0, 5) {
+                staticAbility { ability = CanBlockAdditionalForCreatureGroup(1, GroupFilter.source()) }
+            })
+            attack(*bears.toTypedArray())
+            block(guard to bears[0], guard to bears[1])
+            combatDamage()
+            guard.damage shouldBe 4
+        }
+        rule("509.1c", "a creature that must be blocked can't be ignored by a creature able to block it") {
+            val lure = you.controls(creature(1, 1) { staticAbility { ability = MustBeBlocked() } })
+            val bear = opponent.controls(creature(2, 2))
+            attack(lure)
+            illegal { block() }
+            legal { block(bear to lure) }
+            opponent.does(lure) { Effects.RemoveAllAbilities(it) }
+            block()
+        }
+        rule("802.4b", "each defending player blocks only what attacks them, in turn, before anybody gets priority", players = 3) {
+            val (one, two) = List(2) { you.controls(creature(2, 2)) }
+            val (guard, wall) = opponent.controls(creature(0, 3)) to thirdPlayer.controls(creature(0, 3))
+            attackEach(one to opponent, two to thirdPlayer)
+            advanceTo(Step.DECLARE_BLOCKERS)
+            illegal { block(guard to two) }
+            submit(DeclareBlockers(opponent.id, mapOf(guard.id to listOf(one.id))))
+            state.priorityPlayerId shouldBe thirdPlayer.id
+            illegal { pass() }
+            submit(DeclareBlockers(thirdPlayer.id, mapOf(wall.id to listOf(two.id))))
+            state.priorityPlayerId shouldBe you.id
+            combatDamage()
+            listOf(guard.damage, wall.damage, opponent.life, thirdPlayer.life) shouldBe listOf(2, 2, 20, 20)
+        }
+        rule("509.1b", "a restriction beats a requirement") {
+            val lure = you.controls(creature(1, 1, Keyword.FLYING) { staticAbility { ability = MustBeBlocked() } })
+            opponent.controls(creature(2, 2))
+            attack(lure)
+            block()
+            combatDamage()
+            opponent.life shouldBe 19
+        }
+    }
+
+    section("Combat damage") {
+        rule("510.2", "damage is dealt simultaneously, so equal creatures trade") {
+            val mine = you.controls(creature(2, 2))
+            val theirs = opponent.controls(creature(2, 2))
+            attack(mine)
+            block(theirs to mine)
+            combatDamage()
+            (mine.inGraveyard to theirs.inGraveyard) shouldBe (true to true)
+        }
+        rule("510.1c", "the attacker divides its damage among its blockers as its controller chooses") {
+            val giant = you.controls(creature(4, 4))
+            val first = opponent.controls(creature(0, 3))
+            val second = opponent.controls(creature(0, 3))
+            attack(giant)
+            block(first to giant, second to giant)
+            assign((giant to first) to 1, (giant to second) to 3)
+            combatDamage()
+            first.damage shouldBe 1
+            second.inGraveyard shouldBe true
+        }
+        rule("510.1c", "a blocked creature deals no damage once its blocker is gone") {
+            val giant = you.controls(creature(4, 4))
+            val chump = opponent.controls(creature(1, 1))
+            attack(giant)
+            block(chump to giant)
+            you.resolves(destroySpell, chump)
+            combatDamage()
+            opponent.life shouldBe 20
+        }
+        rule("510.1b", "an unblocked creature damages the planeswalker it attacks, not the player") {
+            val bear = you.controls(creature(2, 2))
+            val walker = opponent.controls(planeswalker(5))
+            attack(bear, defender = walker)
+            combatDamage()
+            walker.counters(CounterType.LOYALTY) shouldBe 3
+            opponent.life shouldBe 20
+        }
+        rule("510.1a", "an effect can make a creature assign damage equal to its toughness") {
+            you.controls(static(AssignDamageEqualToToughness(GroupFilter.AllCreaturesYouControl)))
+            val wall = you.controls(creature(1, 5))
+            attack(wall)
+            combatDamage()
+            opponent.life shouldBe 15
+        }
+    }
+
+    section("Leaving combat") {
+        rule("506.4", "a creature that changes controllers is removed from combat") {
+            val giant = you.controls(creature(4, 4))
+            attack(giant)
+            opponent.resolves(targeting(TargetFilter.Creature) { Effects.GainControl(it) }, giant)
+            combatDamage()
+            (you.life to opponent.life) shouldBe (20 to 20)
+        }
+        rule("506.4b", "tapping a blocker doesn't stop its damage") {
+            val bear = you.controls(creature(2, 2))
+            val guard = opponent.controls(creature(2, 2))
+            attack(bear)
+            block(guard to bear)
+            you.resolves(targeting(TargetFilter.Creature) { Effects.Tap(it) }, guard)
+            combatDamage()
+            bear.inGraveyard shouldBe true
+        }
+    }
+
+    section("Additional combat phases") {
+        rule("500.8", "a creature with vigilance can attack in both") {
+            val guard = you.controls(creature(2, 2, Keyword.VIGILANCE))
+            attack(guard)
+            you.resolves(spell(Effects.AddCombatPhaseAfter(com.wingedsheep.sdk.scripting.effects.ExtraPhaseAnchor.ThisPhase)))
+            advanceTo(Step.END_COMBAT)
+            pass(); pass()
+            attack(guard)
+            combatDamage()
+            opponent.life shouldBe 16
+        }
+    }
+})

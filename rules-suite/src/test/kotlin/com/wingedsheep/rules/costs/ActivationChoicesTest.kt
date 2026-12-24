@@ -1,0 +1,193 @@
+package com.wingedsheep.rules.costs
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/**
+ * What the engine asks when an ability is activated without saying how to pay for it, and what else an
+ * ability's own text can say about being activated.
+ */
+class ActivationChoicesTest : RulesTest({
+    val bear = creature(2, 2)
+
+    /** Activates the only ability of an artifact with [cost], which gains you X life or, without X, 1. */
+    fun Game.uses(cost: AbilityCost, mana: String = "", ability: ActivatedAbilityBuilder.() -> Unit = { effect = Effects.GainLife(DynamicAmounts.xValue()) }) {
+        val source = you.controls(artifact { activatedAbility { this.cost = cost; ability() } })
+        you.addMana(mana)
+        you.activates(source)
+    }
+    val oneLife: ActivatedAbilityBuilder.() -> Unit = { effect = gainLife() }
+
+    section("X is asked for") {
+        fact("and then what to tap for it") {
+            val bears = List(3) { you.controls(bear) }
+            uses(Costs.TapXPermanents())
+            chooseNumber(2)
+            choose(bears[0], bears[2])
+            resolve()
+            (you.life to bears.map { it.isTapped }) shouldBe (22 to listOf(true, false, true))
+        }
+        fact("when it is mana, and what it buys is exiled from the graveyard") {
+            val cards = List(3) { you.hasInGraveyard(bear) }
+            uses(Costs.Composite(Costs.Mana("{X}"), Costs.ExileXFromGraveyard()), mana = "{2}")
+            if (decision is ChooseNumberDecision) chooseNumber(2)
+            if (decision != null) choose(cards[0], cards[1])
+            resolve()
+            (you.life to you.graveyard) shouldBe (22 to listOf(cards[2]))
+        }
+        fact("as the cards discarded") {
+            val cards = List(3) { you.holds(bear) }
+            uses(Costs.DiscardX())
+            choose(cards[0], cards[1])
+            resolve()
+            (you.life to you.hand) shouldBe (22 to listOf(cards[2]))
+        }
+        fact("as the mana value of the card discarded, before a target it bounds") {
+            val (small, large) = opponent.controls(creature(1, 1, cost = "{1}")) to opponent.controls(creature(5, 5, cost = "{5}"))
+            val card = you.holds(artifact("{2}"))
+            you.holds(artifact("{4}"))
+            uses(Costs.DiscardCardWithManaValueX()) {
+                target(TargetFilter.Creature.manaValueAtMostX())
+                effect = Effects.Destroy(EffectTarget.ContextTarget(0))
+            }
+            choose(card)
+            pending<ChooseTargetsDecision>().legalTargets.values.flatten() shouldBe listOf(small.id)
+            chooseTargets(small)
+            resolve()
+            (small.onBattlefield to large.onBattlefield) shouldBe (false to true)
+        }
+        fact("as the permanents sacrificed, returned or exiled") {
+            val bears = List(3) { you.controls(bear) }
+            uses(Costs.SacrificePermanents(Filter.Creature))
+            choose(bears[0], bears[1])
+            resolve()
+            (you.life to bears.map { it.onBattlefield }) shouldBe (22 to listOf(false, false, true))
+        }
+    }
+
+    section("What to pay with is asked for when there is a choice") {
+        fun asks(words: String, cost: AbilityCost, candidates: Game.() -> List<Obj>, paid: (Obj) -> Boolean) = fact(words) {
+            val (first, second) = candidates()
+            uses(cost, ability = oneLife)
+            choose(second)
+            resolve()
+            Triple(you.life, paid(first), paid(second)) shouldBe Triple(21, false, true)
+        }
+        asks("a permanent to sacrifice", Costs.Sacrifice(Filter.Creature), { List(2) { you.controls(bear) } }) { it.inGraveyard }
+        asks("a card to exile from a graveyard", Costs.ExileFromGraveyard(1), { List(2) { you.hasInGraveyard(bear) } }) { it.zone == Zone.EXILE }
+        asks("a card to exile from hand", Costs.ExileFromHand(1), { List(2) { you.holds(bear) } }) { it.zone == Zone.EXILE }
+        fact("a Swamp and a Forest, never one land for both") {
+            val both = you.controls(land("Land — Swamp Forest"))
+            val swamps = List(2) { you.controls(land("Land — Swamp")) }
+            uses(Costs.Composite(Costs.Sacrifice(Filter.Land.withSubtype("Swamp")), Costs.Sacrifice(Filter.Land.withSubtype("Forest"))), ability = oneLife)
+            choose(swamps[1])
+            resolve()
+            (you.life to listOf(both, swamps[0], swamps[1]).map { it.onBattlefield }) shouldBe (21 to listOf(false, true, false))
+        }
+    }
+
+    section("X is given") {
+        fact("by the ability") {
+            repeat(2) { you.holds(bear) }
+            val stone = you.controls(artifact { activatedAbility { cost = Costs.Mana("{X}"); xDefinedAs = DynamicAmounts.cardsInYourHand(); effect = gainLife() } })
+            illegal { you.activates(stone, paying = "{1}") }
+            you.activates(stone, paying = "{2}")
+            resolve()
+            you.life shouldBe 21
+        }
+        fact("a least value") {
+            val stone = you.controls(artifact { activatedAbility { cost = Costs.Mana("{X}"); minimumXValue = 2; effect = gainLife() } })
+            illegal { you.activates(stone, x = 1, paying = "{X}") }
+            you.activates(stone, x = 2, paying = "{X}")
+        }
+        fact("a color to be paid with") {
+            val stone = you.controls(artifact { activatedAbility { cost = Costs.Mana("{X}"); xManaRestriction = setOf(Color.RED); effect = gainLife() } })
+            illegal { you.activates(stone, x = 1, paying = "{G}") }
+            you.activates(stone, x = 1, paying = "{R}")
+        }
+    }
+
+    section("A cheaper activation") {
+        fact("for each of something") {
+            val codex = you.controls(artifact { activatedAbility { cost = Costs.Mana("{3}"); genericCostReduction = DynamicAmounts.creaturesYouControl(); effect = gainLife() } })
+            repeat(2) { you.controls(bear) }
+            you.activates(codex, paying = "{1}")
+        }
+        fact("under a condition") {
+            val codex = you.controls(artifact { activatedAbility { cost = Costs.Mana("{3}"); costsLessIf("{2}", Conditions.YouControl(Filter.Creature)); effect = gainLife() } })
+            illegal { you.activates(codex, paying = "{1}") }
+            you.controls(bear)
+            you.activates(codex, paying = "{1}")
+        }
+        rule("702.51a", "by tapping creatures, if it has convoke") {
+            val epic = you.controls(artifact { activatedAbility { cost = Costs.Mana("{2}"); hasConvoke = true; effect = gainLife() } })
+            val helper = you.controls(bear)
+            you.activates(epic, paying = "{1}") {
+                copy(alternativePayment = AlternativePaymentChoice(convokedCreatures = mapOf(helper.id to ConvokePayment(null))))
+            }
+            helper.isTapped shouldBe true
+        }
+    }
+
+    section("Its own limits") {
+        rule("702.142a", "boast: once each turn, only if it attacked") {
+            val raider = you.controls(creature(1, 1) { activatedAbility { isBoast = true; cost = Costs.Free; effect = gainLife() } })
+            illegal { you.activates(raider) }
+            attack(raider)
+            you.activates(raider)
+            resolve()
+            illegal { you.activates(raider) }
+        }
+        fact("power-up: only once") {
+            val brawler = you.controls(creature(1, 1) { activatedAbility { isPowerUp = true; cost = Costs.Free; effect = gainLife() } })
+            you.activates(brawler)
+            resolve()
+            illegal { you.activates(brawler) }
+        }
+        fact("can't be copied") {
+            val source = you.controls(artifact { activatedAbility { cost = Costs.Free; cantBeCopied = true; effect = gainLife() } })
+            you.activates(source)
+            val ability = obj(state.stack.last())
+            you.resolves(targeting(TargetFilter.ActivatedAbilityOnStack) { Effects.CopyTargetSpellOrAbility(it) }, ability)
+            you.life shouldBe 21
+        }
+        fact("a mana ability only while its player has priority") {
+            val diamond = you.controls(artifact { activatedAbility { cost = Costs.SacrificeSelf; manaAbility = true; requiresPriority = true; effect = Effects.AddMana(Color.RED, 3) } })
+            you.activates(diamond)
+            you.pool.red shouldBe 3
+        }
+        fact("mana of one color") {
+            val throne = you.controls(artifact { activatedAbility { cost = Costs.Mana("{2}"); payOnlyWithManaOf = ManaColorSet.Specific(setOf(Color.RED)); effect = gainLife() } })
+            illegal { you.activates(throne, paying = "{R}{G}") }
+            you.activates(throne, paying = "{R}{R}")
+        }
+    }
+
+    section("Doing it again") {
+        fact("several times at once, each its own ability on the stack") {
+            val pump = you.controls(creature(1, 1) { activatedAbility { cost = Costs.Mana("{1}"); effect = Effects.ModifyStats(1, 0, EffectTarget.Self) } })
+            you.activates(pump, paying = "{3}") { copy(repeatCount = 3) }
+            stackSize shouldBe 3
+            resolve()
+            pump.stats shouldBe (4 to 1)
+        }
+    }
+})

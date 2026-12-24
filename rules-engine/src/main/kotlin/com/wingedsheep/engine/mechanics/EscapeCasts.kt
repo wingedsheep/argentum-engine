@@ -10,9 +10,6 @@ import com.wingedsheep.sdk.scripting.KeywordAbility
 
 /** Escape costs available from printed abilities, individual grants, and battlefield statics. */
 object EscapeCasts {
-    fun printedEscape(cardDef: CardDefinition?): KeywordAbility.Escape? =
-        cardDef?.keywordAbilities?.filterIsInstance<KeywordAbility.Escape>()?.firstOrNull()
-
     fun availableEscape(
         state: GameState,
         cardId: EntityId,

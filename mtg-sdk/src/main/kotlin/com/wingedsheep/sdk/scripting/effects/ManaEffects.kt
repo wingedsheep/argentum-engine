@@ -201,6 +201,11 @@ data class AddManaEffect(
         }
         for (rider in riders) append(". ${rider.description}")
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAmount = amount.applyTextReplacement(replacer)
+        return if (newAmount === amount) this else copy(amount = newAmount)
+    }
 }
 
 /**
@@ -241,6 +246,11 @@ data class AddColorlessManaEffect(
             ManaExpiry.END_OF_TURN -> Unit
         }
         for (rider in riders) append(". ${rider.description}")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAmount = amount.applyTextReplacement(replacer)
+        return if (newAmount === amount) this else copy(amount = newAmount)
     }
 }
 
@@ -326,6 +336,11 @@ data class AddManaOfChoiceEffect(
         if (colorChosenByRecipient && recipient != EffectTarget.Controller) append(" they choose")
         if (restriction != null && restriction.description.isNotEmpty()) append(". ${restriction.description}")
         for (rider in riders) append(". ${rider.description}")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAmount = amount.applyTextReplacement(replacer)
+        return if (newAmount === amount) this else copy(amount = newAmount)
     }
 }
 
@@ -444,6 +459,11 @@ data class AddOneManaOfEachColorAmongEffect(
                 append("For each color among the exiled cards used to craft this permanent, add one mana of that color")
         }
         if (restriction != null) append(". ${restriction.description}")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
     }
 }
 

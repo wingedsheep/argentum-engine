@@ -38,6 +38,8 @@ jobs:
           - name: engine            # the engine's own tests (card scenarios are the groups below)
             tasks: ":rules-engine:test"
             forks: 3
+          - name: rules-suite       # every keyword and SDK building block, by rules area
+            tasks: ":rules-suite:test"
           # Card scenarios, one chronological slice of eras per runner. Sized for the corpus once the
           # remaining sets are finished, not just today's: 2017-2022 is the largest era module and sets
           # the floor, so no group is planned to outgrow it. Split that era module when it becomes the

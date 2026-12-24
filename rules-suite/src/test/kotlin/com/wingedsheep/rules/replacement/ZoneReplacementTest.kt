@@ -1,0 +1,118 @@
+package com.wingedsheep.rules.replacement
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/** "If ... would be put into a zone, ... instead." */
+class ZoneReplacementTest : RulesTest({
+    val dying = EventPattern.ZoneChangeEvent(filter = Filter.Creature, from = Zone.BATTLEFIELD, to = Zone.GRAVEYARD)
+
+    /** An activated ability that puts everything exiled with it into its owner's hand. */
+    fun CardBuilder.returnsExiled() = activatedAbility {
+        cost = Costs.Free
+        effect = Effects.Pipeline { toHand(gather(CardSource.FromLinkedExile())) }
+    }
+
+    section("Whatever would go there") {
+        rule("614.1a", "creatures that would die are exiled, and remembered") {
+            val gisa = you.controls(artifact {
+                replacementEffect(RedirectZoneChange(Zone.EXILE, dying, selfOnly = false, linkToSource = true))
+                returnsExiled()
+            })
+            val bear = opponent.controls(creature(2, 2))
+            you.resolves(destroySpell, bear)
+            bear.zone shouldBe Zone.EXILE
+            you.activates(gisa)
+            resolve()
+            bear.zone shouldBe Zone.HAND
+        }
+        rule("614.1a", "exiled and remembered, and something else happens too") {
+            val crystal = you.controls(artifact {
+                replacementEffect(RedirectZoneChangeWith(Zone.EXILE, additionalEffect = gainLife(2), selfOnly = false, linkToSource = true, appliesTo = dying))
+                returnsExiled()
+            })
+            val bear = opponent.controls(creature(2, 2))
+            you.resolves(destroySpell, bear)
+            resolve()
+            (bear.zone to you.life) shouldBe (Zone.EXILE to 22)
+            you.activates(crystal)
+            resolve()
+            bear.zone shouldBe Zone.HAND
+        }
+        fact("unless it was cycled") {
+            you.controls(replacing(RedirectZoneChange(
+                Zone.EXILE, EventPattern.ZoneChangeEvent(filter = Filter.Any.ownedByYou(), to = Zone.GRAVEYARD), requiredCause = ZoneChangeCause.NotCycled, selfOnly = false,
+            )))
+            val (cycled, discarded) = List(2) { you.holds(artifact { keywordAbility(KeywordAbility.cycling("{0}")) }) }
+            you.takes { CycleCard(it, cycled.id) }
+            resolve()
+            you.does(Effects.Pipeline { discard(filter(gather(Zone.HAND), Filter.Artifact)) })
+            (cycled.zone to discarded.zone) shouldBe (Zone.GRAVEYARD to Zone.EXILE)
+        }
+        fact("a card an opponent makes you discard, onto the library") {
+            you.controls(replacing(OptionalEffectDiscardDestination(
+                CardDestination.ToZone(Zone.LIBRARY, placement = ZonePlacement.Top),
+                EventPattern.DiscardEvent(Player.You, cause = ZoneChangeCause.DiscardedByOpponentEffect), reveal = true,
+            )))
+            val (kept, lost) = List(2) { you.holds(land()) }
+            opponent.does(you) { Effects.Discard(1, it) }
+            choose(kept)
+            chooseOption(pending<ChooseOptionDecision>().options.indexOfFirst { "library" in it.lowercase() })
+            (you.library.first() to opponent.sees(kept)) shouldBe (kept to true)
+            you.does(Effects.Discard(1))
+            lost.zone shouldBe Zone.GRAVEYARD
+        }
+    }
+
+    section("Itself") {
+        rule("614.12", "shuffled into its library, revealed, from anywhere") {
+            val nexus = instant(text = {
+                replacementEffect(RedirectZoneChange(Zone.LIBRARY, EventPattern.ZoneChangeEvent(to = Zone.GRAVEYARD), selfOnly = true, placement = ZonePlacement.Shuffled, reveal = true))
+            }) { effect = gainLife() }
+            you.resolves(nexus).zone shouldBe Zone.LIBRARY
+            val held = you.holds(nexus)
+            you.does(Effects.Pipeline { discard(gather(Zone.HAND)) })
+            held.zone shouldBe Zone.LIBRARY
+        }
+        fact("if you like, as an ability it was given") {
+            val slivers = List(2) { you.controls(creature(1, 1, type = "Creature — Sliver")) }
+            you.controls(static(GrantReplacementEffect(
+                RedirectZoneChange(Zone.LIBRARY, EventPattern.ZoneChangeEvent(from = Zone.BATTLEFIELD, to = Zone.GRAVEYARD), selfOnly = true, optional = true),
+                Group(Filter.Creature.withSubtype("Sliver")),
+            )))
+            you.resolves(destroySpell, slivers[0])
+            yes()
+            you.resolves(destroySpell, slivers[1])
+            no()
+            slivers.map { it.zone } shouldBe listOf(Zone.LIBRARY, Zone.GRAVEYARD)
+        }
+        fact("a permanent that would die is exiled, and something else happens too") {
+            val nexus = you.controls(creature(2, 2) {
+                replacementEffect(RedirectZoneChangeWith(
+                    Zone.EXILE, gainLife(), selfOnly = true, appliesTo = EventPattern.ZoneChangeEvent(from = Zone.BATTLEFIELD, to = Zone.GRAVEYARD),
+                ))
+            })
+            opponent.resolves(destroySpell, nexus)
+            nexus.zone shouldBe Zone.EXILE
+            you.life shouldBe 21
+        }
+    }
+})

@@ -122,8 +122,7 @@ class SubmitDecisionHandler(
         is AssignUnblockedToCreatureContinuation,
         is CombatResolutionContinuation,
         is DamageAssignmentContinuation,
-        is CombatDamageReplacementContinuation,
-        is CombatOptionalRedirectContinuation -> true
+        is CombatDamageReplacementContinuation -> true
         else -> false
     }
 

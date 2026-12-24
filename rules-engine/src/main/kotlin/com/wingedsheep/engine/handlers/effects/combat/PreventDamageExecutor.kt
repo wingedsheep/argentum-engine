@@ -316,41 +316,21 @@ class PreventDamageExecutor(
         context: EffectContext
     ): EffectResult {
         val controllerId = context.controllerId
-        // Only sources matching the eligibility filter are offered — "an artifact source of your
+        // Every source CR 609.7a allows is offered, if it matches the eligibility filter — "an artifact source of your
         // choice" (Circle of Protection: Artifacts), "a source that shares a color with the mana
         // spent" (Protective Sphere: colored sources). Permanents are judged on projected state and
         // stack spells, which have no projection, on their base characteristics. The filter is
         // evaluated *relative to the ability's source*, so it can name something hanging off it —
         // "the card exiled with this artifact" (Mourner's Shield).
-        // "A source of your choice of the chosen color" (Story Circle) reads the color chosen as
-        // the source entered when nothing chose one during this resolution.
-        val predicateContext = PredicateContext(
-            controllerId = controllerId,
-            sourceId = context.sourceId,
-            chosenColor = chosenColorFor(state, context)
-        )
-        val sourceIds = (state.getBattlefield() + state.stack).filter { entityId ->
-            state.getEntity(entityId)?.get<CardComponent>() != null &&
-                predicateEvaluator.matches(state, state.projectedState, entityId, eligible, predicateContext)
+        val bound = bindChosenValues(state, eligible, context) ?: return EffectResult.success(state)
+        // Not this ability's own spent source (a sacrificed Dark Sphere): naming it would do nothing.
+        val own = context.objectReferences.source
+        val choices = damageSourceChoices(state).filter {
+            (it.reference != own || state.isCurrentObject(it.reference)) && it.matches(state, bound, context, predicateEvaluator)
         }
-
-        if (sourceIds.isEmpty()) return EffectResult.success(state)
-
-        val decisionContext = DecisionContext(
-            sourceId = context.sourceId,
-            sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name }
-        )
-
-        val decision = { decisionId: String -> SelectCardsDecision(
-            id = decisionId,
-            playerId = controllerId,
-            prompt = "Choose a source of damage",
-            context = decisionContext,
-            options = sourceIds,
-            minSelections = 1,
-            maxSelections = 1,
-            useTargetingUI = true
-        ) }
+        if (choices.isEmpty()) return EffectResult.success(state)
+        // Whether it shares a color with another card is settled now: that card may be gone by then.
+        val recheck = bound.takeUnless { it == GameObjectFilter.Any || it.cardPredicates.any { p -> p is CardPredicate.SharesColorWith } }
 
         if (effect.amount != null && (effect.onPrevented != null || effect.recipientGroup != null ||
                 effect.recipientGroupIncludesController || effect.gainLifeFromPrevented)
@@ -391,8 +371,10 @@ class PreventDamageExecutor(
                 onPreventedTargets = if (effect.onPrevented != null) context.targets else emptyList(),
                 onPreventedNamedTargets = if (effect.onPrevented != null) context.pipeline.namedTargets else emptyMap(),
                 onPreventedBound = if (effect.onPrevented == null) emptyList() else frozenBindings(state, context),
+                choices = choices,
+                eligibleSource = recheck,
             )
-            return EffectResult.from(state.suspendForDecision(decision, continuation))
+            return chooseDamageSource(state, context, choices, continuation)
         } else if (effect.onPrevented != null && !effect.nextInstanceOnly) {
             // Reaction path (Deflecting Palm, New Way Forward): on prevention, run an arbitrary
             // follow-up effect keyed to the prevented amount (reflect, draw, …).
@@ -402,9 +384,11 @@ class PreventDamageExecutor(
             objectReferences = context.objectReferences,
                 sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name },
                 onPrevented = effect.onPrevented,
-                preventDamage = effect.preventDamage
+                preventDamage = effect.preventDamage,
+                choices = choices,
+                eligibleSource = recheck,
             )
-            return EffectResult.from(state.suspendForDecision(decision, continuation))
+            return chooseDamageSource(state, context, choices, continuation)
         } else {
             // A recipient shield, optionally with a reaction applied during prevention itself.
             //
@@ -455,9 +439,11 @@ class PreventDamageExecutor(
                 nextInstanceOnly = effect.nextInstanceOnly,
                 onPrevented = effect.onPrevented,
                 halvePreventedDamage = effect.halvePreventedDamage,
-                combatOnly = effect.scope == PreventionScope.CombatOnly
+                combatOnly = effect.scope == PreventionScope.CombatOnly,
+                choices = choices,
+                eligibleSource = recheck,
             )
-            return EffectResult.from(state.suspendForDecision(decision, continuation))
+            return chooseDamageSource(state, context, choices, continuation)
         }
     }
 

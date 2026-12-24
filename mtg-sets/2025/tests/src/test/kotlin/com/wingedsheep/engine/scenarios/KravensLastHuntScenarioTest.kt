@@ -23,7 +23,7 @@ import io.kotest.matchers.shouldBe
  *   III — Return target creature card from your graveyard to your hand.
  *
  * Generic saga machinery (lore accrual, chapter triggers, sacrifice after the final chapter) is
- * covered by CreatureSagaTest; this pins the three chapter effects. Later chapters are reached by
+ * covered by the rules suite; this pins the three chapter effects. Later chapters are reached by
  * passing priority through successive turns (the natural lore accrual), answering each chapter's
  * target choice by picking the sole legal target.
  */

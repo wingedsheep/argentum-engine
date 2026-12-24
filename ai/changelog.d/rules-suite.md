@@ -1,0 +1,1 @@
+- #5383 When it has to name a source of damage from a list that includes sources that have left, the AI picks the biggest threat instead of the first option.

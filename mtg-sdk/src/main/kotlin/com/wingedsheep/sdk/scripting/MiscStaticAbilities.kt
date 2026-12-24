@@ -105,6 +105,11 @@ data class AlternativeCrewCost(
 
     override val description: String
         get() = "You may ${cost.description} rather than pay this Vehicle's crew cost"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -1788,6 +1793,11 @@ data class LegendRuleDoesNotApplyTo(
     val filter: GameObjectFilter
 ) : StaticAbility {
     override val description: String = "The \"legend rule\" doesn't apply to ${filter.description} you control"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -2185,6 +2195,11 @@ data class UntapFilteredDuringOtherUntapSteps(
     val filter: GameObjectFilter
 ) : StaticAbility {
     override val description: String = "Untap each ${filter.description} you control during each other player's untap step"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -2407,8 +2422,10 @@ data class AdditionalSourceTriggers(
     override val description: String = "If a triggered ability of another permanent matching the filter you control triggers, it triggers an additional time"
 ) : StaticAbility {
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
-        val newFilter = sourceFilter.applyTextReplacement(replacer)
-        return if (newFilter !== sourceFilter) copy(sourceFilter = newFilter) else this
+        val newSourceFilter = sourceFilter.applyTextReplacement(replacer)
+        val newCondition = condition?.applyTextReplacement(replacer)
+        return if (newSourceFilter === sourceFilter && newCondition === condition) this
+        else copy(sourceFilter = newSourceFilter, condition = newCondition)
     }
 }
 
@@ -2766,6 +2783,11 @@ data class ReduceEquipCost(
     // `sourceItself()` describes as a bare predicate ("this"); name the bearer instead.
     private fun describeTarget(filter: GameObjectFilter): String =
         if (filter == GameObjectFilter.Any.sourceItself()) "this permanent" else filter.description
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newTargetFilter = targetFilter?.applyTextReplacement(replacer)
+        return if (newTargetFilter === targetFilter) this else copy(targetFilter = newTargetFilter)
+    }
 }
 
 /**

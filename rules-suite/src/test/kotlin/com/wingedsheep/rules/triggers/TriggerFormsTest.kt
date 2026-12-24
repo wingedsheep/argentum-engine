@@ -1,0 +1,250 @@
+package com.wingedsheep.rules.triggers
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/** The narrower forms a trigger comes in: "one or more", "for the first time each turn", "exactly", "another", "from". */
+class TriggerFormsTest : RulesTest({
+    val creatures = Filter.Creature
+    val mine = creatures.youControl()
+    val bear = creature(2, 2)
+
+    section("Whenever one or more…") {
+        fires("become tapped", Triggers.oneOrMore(creatures).becomeTapped(), theirs = 1) {
+            repeat(2) { opponent.controls(bear) }
+            you.does(Patterns.Group.tapAll(Group(creatures)))
+        }
+        fires("become untapped", Triggers.oneOrMore(mine).becomeUntapped()) {
+            repeat(2) { you.controls(bear, tapped = true) }
+            advanceTo(Step.UPKEEP, whose = you)
+        }
+        fires("go to any graveyard", Triggers.oneOrMore(creatures).putIntoGraveyards(), theirs = 1) {
+            you.controls(bear); opponent.controls(bear)
+            you.does(Effects.DestroyAll(creatures))
+        }
+        fires("you mill", Triggers.you.mills(batch = true)) { you.does(Patterns.Library.mill(3)) }
+        fires("you mill, each one", Triggers.you.mills(Filter.Land), times = 3) { you.does(Patterns.Library.mill(3)) }
+        fires("you sacrifice", Triggers.you.sacrifices(creatures, batch = true)) {
+            repeat(2) { you.controls(bear) }
+            you.does(Effects.SacrificeOwn(creatures, 2))
+        }
+        fires("deal combat damage, for each opponent hit", Triggers.oneOrMore(mine).dealCombatDamageToAnOpponent(), times = 2, players = 3) {
+            attackEach(*List(3) { you.controls(bear) to seats[1 + it % 2] }.toTypedArray())
+            combatDamage()
+        }
+        fires("deal combat damage, whoever is hit", Triggers.oneOrMore(mine).dealCombatDamageToOneOrMorePlayers(), players = 3) {
+            attackEach(you.controls(bear) to seats[1], you.controls(bear) to seats[2])
+            combatDamage()
+        }
+        fires("deal combat damage to your opponents", Triggers.oneOrMore(mine).dealCombatDamageToOneOrMoreOpponents(), players = 3) {
+            attackEach(you.controls(bear) to seats[1], you.controls(bear) to seats[2])
+            combatDamage()
+        }
+        fires("deal combat damage to a player or battle", Triggers.oneOrMore(mine).dealCombatDamageToAPlayerOrBattle()) {
+            repeat(2) { you.controls(bear) }
+            attack(*you.creatures.toTypedArray())
+            combatDamage()
+        }
+        fires("deal combat damage to you", Triggers.oneOrMore(creatures).dealCombatDamageToYou()) {
+            repeat(2) { opponent.controls(bear) }
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            attack(*opponent.creatures.toTypedArray(), defender = you)
+            combatDamage()
+        }
+        fires("get counters", Triggers.a(mine).getsCounters(CounterType.PLUS_ONE_PLUS_ONE, batch = true)) {
+            repeat(2) { you.controls(bear) }
+            you.does(Effects.ForEachInGroup(Group(mine)) { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 2, it) })
+        }
+        fires("dice are rolled", Triggers.you.rollsDice()) { you.does(Effects.RollDice(Amount.Fixed(2))) }
+    }
+
+    section("Only sometimes") {
+        fires("the first time each turn you gain life", Triggers.you.gainsLife(firstTimeEachTurn = true)) {
+            repeat(2) { you.does(gainLife()) }
+        }
+        fires("the first time each turn you lose life", Triggers.you.losesLife(firstTimeEachTurn = true)) {
+            repeat(2) { you.does(Effects.LoseLife(1, EffectTarget.Controller)) }
+        }
+        fires("you lose exactly 2 life", Triggers.you.losesLife(exactly = 2)) {
+            listOf(1, 2, 3).forEach { you.does(Effects.LoseLife(it, EffectTarget.Controller)) }
+        }
+        fires("not 2 life in one go from two creatures", Triggers.anOpponent.losesLife(exactly = 1), times = 0) {
+            attack(you.controls(creature(1, 1)), you.controls(creature(1, 1)))
+            combatDamage()
+        }
+        fires("the first time each turn you cycle", Triggers.you.cycles(firstTimeEachTurn = true)) {
+            repeat(2) { you.takes { CycleCard(it, you.holds(land { keywordAbility(KeywordAbility.cycling("{0}")) }).id) } }
+        }
+        fires("the first time each turn you surveil", Triggers.you.surveils(firstTimeEachTurn = true)) {
+            repeat(2) { you.does(Patterns.Library.surveil(1)); if (decision != null) choose() }
+        }
+        fires("the first time each turn you create a token", Triggers.you.createsToken(firstTimeEachTurn = true)) {
+            repeat(2) { you.does(Effects.CreateTreasure(1)) }
+        }
+        fires("you create a token of a kind", Triggers.you.createsToken(Filter.Artifact)) {
+            you.does(Effects.CreateTreasure(1))
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Goblin")))
+        }
+        fires("the first time each turn it gets counters", Triggers.a(mine).getsCounters(CounterType.PLUS_ONE_PLUS_ONE, firstTimeEachTurn = true)) {
+            val target = you.controls(bear)
+            repeat(2) { you.does(target) { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, it) } }
+        }
+        fires("it gets counters, for each one", Triggers.a(mine).getsCounters(CounterType.PLUS_ONE_PLUS_ONE, perCounter = true), times = 3) {
+            you.does(you.controls(bear)) { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 3, it) }
+        }
+        fires("it gets its third counter", Triggers.a(mine).getsCounters(CounterType.CHARGE, nth = 3)) {
+            val target = you.controls(bear)
+            listOf(2, 2, 1).forEach { n -> you.does(target) { Effects.AddCounters(CounterType.CHARGE, n, it) } }
+        }
+        fires("you put counters on it, not an opponent", Triggers.a(mine).getsCounters(CounterType.PLUS_ONE_PLUS_ONE, by = Player.You)) {
+            val target = you.controls(bear)
+            listOf(you, opponent).forEach { seat -> seat.does(target) { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, it) } }
+        }
+        fires("the first time each turn it becomes a target", Triggers.a(mine).becomesTarget(firstTimeEachTurn = true)) {
+            val target = you.controls(bear)
+            repeat(2) { you.does(target) { Effects.Tap(it) } }
+        }
+        fires("one spell targets several, once", Triggers.a(mine).becomesTarget(batch = true)) {
+            you.does(you.controls(bear), you.controls(bear)) { a, b -> Effects.Tap(a) then Effects.Tap(b) }
+        }
+        fires("it is the only target", Triggers.a(mine).becomesTarget(targetsOnlyIt = true)) {
+            val (first, second) = List(2) { you.controls(bear) }
+            you.does(first, second) { a, b -> Effects.Tap(a) then Effects.Tap(b) }
+            you.does(first) { Effects.Untap(it) }
+        }
+        fires("an ability, not a spell, targets it", Triggers.a(mine).becomesTarget(abilitiesOnly = true)) {
+            val target = you.controls(bear)
+            you.does(target) { Effects.Tap(it) }
+            you.activates(you.controls(artifact {
+                activatedAbility { cost = Costs.Free; val it = target(TargetFilter.Creature); effect = Effects.Untap(it) }
+            }), target)
+        }
+        fires("more damage than it needed", Triggers.a().dealsDamage(requireExcess = true), theirs = 1) {
+            you.resolves(damageSpell(2), opponent.controls(bear))
+            you.resolves(damageSpell(3), opponent.controls(bear))
+        }
+        fires("you cast your second spell of a kind each turn", Triggers.you.castsNth(2, creatures)) {
+            listOf(bear, artifact(), bear, bear).forEach { you.resolves(it) }
+        }
+    }
+
+    section("Whose, and from where") {
+        fires("you sacrifice another permanent", Triggers.you.sacrificesAnother()) {
+            you.controls(artifact())
+            you.does(Effects.SacrificeOwn(Filter.Artifact))
+        }
+        fires("you cast or copy a spell", Triggers.you.castsOrCopies(), times = 2, theirs = 4) {
+            opponent.resolves(targeting(TargetFilter.SpellOnStack) { Effects.CopyTargetSpell(it) }, opponent.casts(spell(gainLife())))
+            you.casts(targeting(TargetFilter.SpellOnStack) { Effects.CopyTargetSpell(it) }, opponent.casts(spell(gainLife())))
+        }
+        fires("you play a land from exile", Triggers.you.playsLandFrom(Zone.EXILE)) {
+            val exiled = you.hasInExile(land())
+            you.does(exiled) { Effects.Pipeline { run(Effects.GrantMayPlayFromExile(gather(CardSource.ChosenTargets))) } }
+            you.plays(exiled)
+        }
+        fires("you search your library", Triggers.you.searchesLibrary()) {
+            you.does(Patterns.Library.searchLibrary(creatures, count = 1))
+            if (decision != null) choose()
+        }
+        fires("you counter a spell", Triggers.you.countersASpell()) {
+            you.casts(counterSpell, opponent.casts(spell(gainLife())))
+        }
+        fires("you pay life, not lose it", Triggers.you.paysLife()) {
+            you.does(Effects.LoseLife(1, EffectTarget.Controller))
+            you.activates(you.controls(artifact { activatedAbility { cost = Costs.PayLife(1); effect = Effects.Nothing } }))
+        }
+        fires("you proliferate, even with nothing to choose", Triggers.you.proliferates()) { you.does(Effects.Proliferate()) }
+        fires("an opponent loses the game", Triggers.anOpponent.losesGame(), players = 3) { opponent.does(Effects.LoseGame(EffectTarget.Controller)) }
+        fires("a permanent is tapped for mana", Triggers.you.tapsPermanentForMana(Filter.Artifact)) {
+            you.activates(you.controls(artifact { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddColorlessMana(1) } }))
+        }
+        fires("a player is attacked by enough creatures", Triggers.you.attacksAPlayer(minAttackers = 2), players = 3) {
+            attackEach(*List(3) { you.controls(bear) to seats[1 + it % 2] }.toTypedArray())
+        }
+        fact("an ability of the enchanted permanent is activated") {
+            val bear = you.controls(creature(2, 2) { activatedAbility { cost = Costs.Free; effect = Effects.Nothing } })
+            you.resolves(aura { countsEach(Triggers.attached.hasAbilityActivated()) }, bear)
+            you.activates(bear)
+            resolve()
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
+        fires("a permanent entering triggers an ability of yours", Triggers.you.permanentEnteringTriggersAbility()) {
+            you.resolves(creature(1, 1) { triggeredAbility { trigger = Triggers.self.enters(); effect = Effects.Nothing } })
+        }
+        itself("it is sacrificed", Triggers.self.isSacrificed()) { you.does(Effects.SacrificeOwn(creatures)) }
+        fact("this card is cycled") {
+            you.takes { CycleCard(it, you.holds(land {
+                keywordAbility(KeywordAbility.cycling("{0}"))
+                triggeredAbility { trigger = Triggers.self.isCycled(); effect = gainLife() }
+            }).id) }
+            resolve()
+            you.life shouldBe 21
+        }
+        fact("this card goes to a graveyard from a hand, not from the battlefield") {
+            val card = creature(2, 2) {
+                triggeredAbility {
+                    trigger = Triggers.self.changesZone(from = Zone.HAND, to = Zone.GRAVEYARD)
+                    triggerZones = setOf(Zone.GRAVEYARD)
+                    effect = gainLife()
+                }
+            }
+            you.does(you.controls(card)) { Effects.Destroy(it) }
+            you.life shouldBe 20
+            you.holds(card)
+            you.does(Patterns.Hand.discardHand())
+            you.life shouldBe 21
+        }
+    }
+
+    section("How much") {
+        fun amounts(words: String, trigger: TriggerSpec, amount: Amount, expected: Int, event: Game.() -> Unit) =
+            fact(words) {
+                you.controls(enchantment { triggeredAbility { this.trigger = trigger; effect = Effects.AddDynamicCounters(CounterType.ENERGY, amount, EffectTarget.Controller) } })
+                event()
+                resolve()
+                you.counters(CounterType.ENERGY) shouldBe expected
+            }
+        amounts("life was gained", Triggers.you.gainsLife(), DynamicAmounts.triggerLifeGained(), 3) { you.does(gainLife(3)) }
+        amounts("life was lost", Triggers.you.losesLife(), DynamicAmounts.triggerLifeLost(), 3) { you.does(Effects.LoseLife(3, EffectTarget.Controller)) }
+        amounts("counters were put on", Triggers.a().getsCounters(), DynamicAmounts.triggerCountersPlaced(), 3) {
+            you.does(you.controls(bear)) { Effects.AddCounters(CounterType.CHARGE, 3, it) }
+        }
+        amounts("cards were discarded", Triggers.you.discards(batch = true), DynamicAmounts.triggerDiscardCount(), 2) {
+            repeat(2) { you.holds(bear) }
+            you.does(Patterns.Hand.discardHand())
+        }
+        amounts("the die showed", Triggers.you.rollsDie(), DynamicAmounts.triggerDieResult(), 1) { you.does(Effects.RollDice(sides = 1)) }
+        amounts("its power was", Triggers.a().dies(), DynamicAmounts.triggeringPower(), 2) { you.does(you.controls(bear)) { Effects.Destroy(it) } }
+        amounts("its mana value was", Triggers.a().dies(), DynamicAmounts.triggeringManaValue(), 4) {
+            you.does(you.controls(creature(1, 1, cost = "{4}"))) { Effects.Destroy(it) }
+        }
+        amounts("mana was spent on the spell", Triggers.you.casts(creatures), DynamicAmounts.manaSpentOnTriggeringSpell(), 3) { you.resolves(creature(1, 1, cost = "{3}")) }
+        amounts("X was", Triggers.you.casts(creatures), DynamicAmounts.xValueOfTriggeringSpell(), 4) { you.resolves(creature(1, 1, cost = "{X}"), x = 4) }
+        amounts("cards were scried", Triggers.you.scries(), DynamicAmounts.triggerScryCount(), 2) {
+            you.does(Patterns.Library.scry(2))
+            choose()
+            (decision as? ReorderLibraryDecision)?.let { choose(*it.cards.map(::obj).toTypedArray()) }
+        }
+        amounts("excess damage was dealt", Triggers.a().dealsDamage(requireExcess = true), DynamicAmounts.triggerExcessDamageAmount(), 3) {
+            you.resolves(damageSpell(5), opponent.controls(bear))
+        }
+    }
+})

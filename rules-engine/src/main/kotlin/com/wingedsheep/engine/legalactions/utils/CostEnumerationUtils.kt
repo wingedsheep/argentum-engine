@@ -305,52 +305,6 @@ class CostEnumerationUtils(
 
     // --- Morph cost targets ---
 
-    fun findMorphDiscardTargets(state: GameState, playerId: EntityId, filter: GameObjectFilter): List<EntityId> =
-        findDiscardTargets(state, playerId, filter)
-
-    fun findMorphRevealTargets(state: GameState, playerId: EntityId, filter: GameObjectFilter): List<EntityId> {
-        return findMorphDiscardTargets(state, playerId, filter) // Same logic
-    }
-
-    fun findMorphSacrificeTargets(
-        state: GameState,
-        playerId: EntityId,
-        filter: GameObjectFilter,
-        excludeEntityId: EntityId
-    ): List<EntityId> {
-        val predicateContext = PredicateContext(controllerId = playerId)
-        val projected = state.projectedState
-        return projected.getBattlefieldControlledBy(playerId).filter { entityId ->
-            if (entityId == excludeEntityId) return@filter false
-            val container = state.getEntity(entityId) ?: return@filter false
-            container.get<CardComponent>() ?: return@filter false
-            predicateEvaluator.matches(state, projected, entityId, filter, predicateContext)
-        }
-    }
-
-    fun findMorphExileTargets(state: GameState, playerId: EntityId, filter: GameObjectFilter, zone: Zone): List<EntityId> {
-        val zoneKey = ZoneKey(playerId, zone)
-        val cards = state.getZone(zoneKey)
-        val predicateContext = PredicateContext(controllerId = playerId)
-        return cards.filter { predicateEvaluator.matches(state, state.projectedState, it, filter, predicateContext) }
-    }
-
-    fun findReturnToHandTargets(
-        state: GameState,
-        playerId: EntityId,
-        filter: GameObjectFilter,
-        excludeEntityId: EntityId
-    ): List<EntityId> {
-        val predicateContext = PredicateContext(controllerId = playerId)
-        val projected = state.projectedState
-        return projected.getBattlefieldControlledBy(playerId).filter { entityId ->
-            if (entityId == excludeEntityId) return@filter false
-            val container = state.getEntity(entityId) ?: return@filter false
-            container.get<CardComponent>() ?: return@filter false
-            predicateEvaluator.matches(state, projected, entityId, filter, predicateContext)
-        }
-    }
-
     // --- Convoke ---
 
     fun findConvokeCreatures(state: GameState, playerId: EntityId): List<ConvokeCreatureData> {

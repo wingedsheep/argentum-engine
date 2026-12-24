@@ -247,6 +247,8 @@ class CostPaymentContinuationResumer(
         )
         return if (execution.success) {
             paid(execution.state, floated.events + execution.events, inner, checkForMore)
+        } else if (ManaPaymentWindow.isHandPicked(response)) {
+            ExecutionResult.error(state, "Selected sources cannot pay the cost")
         } else {
             declined(floated.state, inner, checkForMore)
         }
