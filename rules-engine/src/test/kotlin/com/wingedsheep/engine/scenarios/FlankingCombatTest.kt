@@ -117,7 +117,7 @@ class FlankingCombatTest : FunSpec({
         driver.findPermanent(attacker, "Test Flanking Sentinel") shouldNotBe null
     }
 
-    test("a blocker that also has flanking is not weakened (CR 702.25c)") {
+    test("a blocker that also has flanking is not weakened (CR 702.25a)") {
         // 0/3 flanking attacker, blocked by a 1/1 that ALSO has flanking.
         // The "becomes blocked by a creature without flanking" filter excludes it, so no -1/-1.
         // With 1 toughness intact and the attacker dealing 0, the blocker survives.

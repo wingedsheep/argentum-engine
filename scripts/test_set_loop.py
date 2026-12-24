@@ -113,6 +113,19 @@ echo '{"type":"result","result":""}'
         self.assertIn("set ecl complete", result.stdout)
         self.assertFalse((self.root / "sleeps").exists())
 
+    def test_units_are_bundles(self):
+        result = self.run_loop("astra")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        prompt = (self.root / "args").read_text()
+        self.assertIn("BUNDLES — a unit is a bundle", prompt)
+        self.assertIn("GAPS PHASE", prompt)
+        self.assertIn("CARDS PHASE", prompt)
+        self.assertIn("just loop-gate --rebless", prompt)
+        self.assertNotIn("up to 15", prompt)
+        # An unescaped backtick or variable in the prompt would run or vanish.
+        self.assertNotIn("command not found", result.stderr)
+        self.assertNotIn("$LOOP_BUNDLE_PROTOCOL", prompt)
+
     def test_picker_without_terminal_does_not_launch(self):
         result = self.run_loop("pick")
         self.assertEqual(result.returncode, 2)

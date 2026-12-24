@@ -125,6 +125,12 @@ data class GatedEffect(
     val hint: String? = null,
     val subject: EffectTarget.SingleEntity? = null
 ) : Effect, SelfReferentialDescription {
+    init {
+        require((gate as? Gate.MayPayX)?.eachPlayer != true || otherwise == null) {
+            "An each-player X payment runs its payoff for the payers only"
+        }
+    }
+
     // Built twice from one renderer: once over each sub-effect's self-noun *template* (so the
     // type-aware render layer can say "tap this land" / name the card), once over the plain
     // descriptions. The two agree once the placeholder is default-resolved.
@@ -171,7 +177,8 @@ data class GatedEffect(
                 if (otherwiseText != null) append(". If you don't, ${otherwiseText.lowercaseFirst()}")
             }
             is Gate.MayPayX -> buildString {
-                append("You may pay {X}${g.additionalManaCost}. If you do, ${thenText.lowercaseFirst()}")
+                if (g.eachPlayer) append("Each player may pay any amount of mana. Then each player ${thenText.lowercaseFirst()}")
+                else append("You may pay {X}${g.additionalManaCost}. If you do, ${thenText.lowercaseFirst()}")
                 if (otherwiseText != null) append(". Otherwise, ${otherwiseText.lowercaseFirst()}")
             }
             is Gate.MayPayAnyAmountOfLife -> buildString {
@@ -336,7 +343,17 @@ sealed interface Gate {
      */
     @SerialName("Gate.MayPayX")
     @Serializable
-    data class MayPayX(val additionalManaCost: ManaCost = ManaCost.ZERO) : Gate {
+    data class MayPayX(
+        val additionalManaCost: ManaCost = ManaCost.ZERO,
+        /** Gather each player's optional X payment before running any of the outcomes. */
+        val eachPlayer: Boolean = false
+    ) : Gate {
+        init {
+            require(!eachPlayer || additionalManaCost.isEmpty()) {
+                "An each-player X payment has no fixed part"
+            }
+        }
+
         override fun applyTextReplacement(replacer: TextReplacer): Gate = this
     }
 

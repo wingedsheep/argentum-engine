@@ -25,5 +25,18 @@ class StormCauldronScenarioTest : ScenarioTestBase() {
             game.findPermanents("Forest").size shouldBe 1
             game.isInHand(1, "Forest") shouldBe true
         }
+
+        test("a land that sacrificed itself for mana stays in the graveyard") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Storm Cauldron")
+                .withCardOnBattlefield(1, "Crystal Vein")
+                .build()
+            game.execute(ActivateAbility(
+                game.player1Id, game.findPermanent("Crystal Vein")!!,
+                cardRegistry.getCard("Crystal Vein")!!.activatedAbilities[1].id
+            )).error shouldBe null
+            game.resolveStack()
+            game.isInGraveyard(1, "Crystal Vein") shouldBe true
+        }
     }
 }

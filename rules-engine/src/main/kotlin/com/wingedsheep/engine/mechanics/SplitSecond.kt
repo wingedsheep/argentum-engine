@@ -64,7 +64,7 @@ object SplitSecond {
      */
     fun forbids(action: GameAction, isManaAbility: Boolean = false): Boolean = when (action) {
         is CastSpell, is CycleCard, is TypecycleCard, is CrewVehicle, is SaddleMount -> true
-        is ActivateAbility -> !isManaAbility
+        is ActivateAbility -> !isManaAbility && action.abilityId != ActivateAbility.DISCARD_FROM_HAND
         else -> false
     }
 

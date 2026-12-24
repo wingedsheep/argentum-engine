@@ -1805,6 +1805,15 @@ object CardIntentAnalyzer {
         addAll(destroyAllTags(root))
         addAll(handDisruptionTags(root, eachPlayer = null))
         addAll(symmetricDiscardTags(root))
+        // Tariff collects the unpaid permanents across players, then sacrifices them together.
+        val stages = readingLeaves(root)
+        if (stages.any { move ->
+                move is MoveCollectionEffect && move.moveType == MoveType.Sacrifice &&
+                    stages.any { loop ->
+                        loop is ForEachEffect && (loop.space as? IterationSpace.Players)?.players in SYMMETRIC_PLAYERS &&
+                            move.from in loop.collectCollections.values
+                    }
+            }) add(IntentTag.REMOVAL)
         addAll(discardPunisherTags(root, eachPlayer = null))
         addAll(regrowthTags(root, ownPile))
         if (phasesOutAnotherPlayersBoard(readingLeaves(root))) add(IntentTag.TAPPER)
@@ -2096,7 +2105,7 @@ object CardIntentAnalyzer {
      */
     private fun taxesItsHolder(ability: TriggeredAbility): Boolean {
         val harm = (ability.effect as? PayOrSufferEffect)?.suffer ?: ability.effect
-        return sacrificesItsHolder(harm) ||
+        return harm is SacrificeSelfEffect || sacrificesItsHolder(harm) ||
             TargetPolarityAnalyzer.grantedTriggerPolarity(ability.copy(effect = harm)) == TargetPolarity.HARMFUL
     }
 
@@ -2618,6 +2627,10 @@ object CardIntentAnalyzer {
         val moves = leaves.filterIsInstance<MoveCollectionEffect>().filter { it.from in ours }
         val zones = moves.map { (it.destination as? CardDestination.ToZone)?.zone }
         if (Zone.LIBRARY !in zones) return exilesPickFromOwnTop(leaves, ours, moves)
+        // Ancestral Knowledge puts the remainder back after exiling a chosen subset.
+        if (Zone.EXILE in zones) return exilesPickFromOwnTop(leaves, ours, moves.filter {
+            (it.destination as? CardDestination.ToZone)?.zone != Zone.LIBRARY
+        })
         if (zones.any { it != Zone.LIBRARY && it != Zone.GRAVEYARD }) return false
         return leaves.any { it is SelectFromCollectionEffect && it.from in ours } ||
             moves.any { it.order == CardOrder.ControllerChooses || it.order == CardOrder.OwnerChooses }
@@ -4835,7 +4848,8 @@ object CardIntentAnalyzer {
     private fun untapsOurLands(group: GroupFilter, body: Effect): Boolean {
         val filter = group.baseFilter
         if (filter.anyOf.isNotEmpty() || CardPredicate.IsLand !in filter.cardPredicates) return false
-        if (filter.controllerPredicate != ControllerPredicate.ControlledByYou) return false
+        // A global land untap (Llanowar Druid) also refreshes our matching lands.
+        if (filter.controllerPredicate != null && filter.controllerPredicate != ControllerPredicate.ControlledByYou) return false
         return EffectWalker.payoffLeaves(body).any { it is TapUntapEffect && !it.tap && it.target == EffectTarget.IterationEntity }
     }
 
@@ -6055,7 +6069,10 @@ object CardIntentAnalyzer {
         // "LEVEL 6+ … whenever this creature attacks, it deals 6 damage to each creature defending
         // player controls" is the sweeper the same trigger printed on Swathcutter Giant reads as.
         is GrantTriggeredAbility ->
-            if (static.filter.scope == Scope.Self)
+            if (static.filter.scope == Scope.AttachedTo && taxesItsHolder(static.ability) &&
+                EffectWalker.leaves(static.ability.effect).any { it is GatedEffect && it.gate is Gate.MayPay }
+            ) setOf(IntentTag.NEUTRALIZE)
+            else if (static.filter.scope == Scope.Self)
                 analyzeEffect(static.ability.effect, static.ability.allTargetRequirements).tags
             else if ((static.filter.scope == Scope.AttachedTo || grantsOnlyToOwnGroup(static.filter)) &&
                 TargetPolarityAnalyzer.grantedTriggerPolarity(static.ability) == TargetPolarity.BENEFICIAL
@@ -6397,6 +6414,12 @@ object CardIntentAnalyzer {
         // "Players can't get counters" (Solemnity) and a battlefield-wide "can't have counters put
         // on them" lock counters out; an Aura's or the creature's own (Blossombind) is read by
         // whatever else the card does to what it enchants.
+        is com.wingedsheep.sdk.scripting.PlayersCantActivateAbilities ->
+            if (static.affected == Player.Each) setOf(IntentTag.SYMMETRIC_RULE)
+            else if (static.affected == Player.EachOpponent) setOf(IntentTag.ACTIVATION_LOCK)
+            else emptySet()
+        is com.wingedsheep.sdk.scripting.CantBeTargetedBy ->
+            if (static.filter == GroupFilter.AllCreatures) setOf(IntentTag.SYMMETRIC_RULE) else emptySet()
         is PlayersCantGetCounters -> setOf(IntentTag.COUNTER_LOCK)
         // "Players can't search libraries" (Leonin Arbiter, Stranglehold's opponents-only form) and
         // Ashiok, Dream Render's own-library ban: the opponents' tutors and fetches find nothing (or
@@ -7199,7 +7222,7 @@ object CardIntentAnalyzer {
      * its attacker.
      */
     private val COMBAT_KEYWORDS = setOf(
-        Keyword.BANDING,
+        Keyword.BANDING, Keyword.FLANKING,
         Keyword.FIRST_STRIKE, Keyword.DOUBLE_STRIKE, Keyword.DEATHTOUCH, Keyword.LIFELINK,
         Keyword.VIGILANCE, Keyword.HASTE,
         // Damage dealt as -1/-1 counters (Barbed Bloodletter's "gains wither"): the blocker it

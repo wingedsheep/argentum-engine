@@ -27,8 +27,8 @@ Usage: just card-loop <list-file> [model] [--local]
 Implements every card of <list-file> the engine doesn't have yet. The list is a decklist export
 (Moxfield, Archidekt, MTGA: "1 Sol Ring (C21) 263", section headers, comments) or one card name per
 line; `scripts/card-list-status <list-file>` shows which of its cards are missing. Cards that compose
-from existing primitives ship in batches; cards that need new engine vocabulary are triaged into
-gaps and built one capability at a time.
+from existing primitives and the missing engine capabilities the others need (gaps) ship together in
+bundles of up to 50 cards.
 
 Default: one reviewed PR per unit, merged once CI is green, like set-loop.
 --local:  no pushes, PRs or merges. Every unit is reviewed and committed on one local branch,
@@ -69,6 +69,7 @@ SLUG=$(basename "$LIST" | sed -E 's/\.[A-Za-z0-9]+$//' | tr '[:upper:]' '[:lower
 [ -n "$SLUG" ] || SLUG=list
 NAME="cards-$SLUG"
 PREFIX="loop-$NAME-"
+PR_WT_NAME="loop-$NAME"
 
 MODEL=${ARGS[1]:-${MODEL:-claude-opus-5-5}}
 if [ "$MODEL" = pick ]; then
@@ -150,17 +151,8 @@ already in the corpus is READY and needs only its \`Printing\` row in <CODE>
 \`just check-card-printing\` on each says when a canonical sits in a later set than its earliest real printing and
 must be relocated."
 
-BATCH="Take up to 15 '## Ready' cards in list order. Hand them to ONE subagent (two at the same time, each with half,
-   if more than eight cards) that reads the add-card skill and SDK reference once and implements the cards one after another,
-   writing files only — no git, no \`just\`, no builds; the single gate is the only build. Use the add-card skill:
-   each canonical in its earliest real printing's set, \`Printing\` rows in every scaffolded set that reprints it
-   (\`scripts/generate-reprints.py --since origin/main\`), a scenario test only when add-card says the card earns one
-   (one test file per card, never a shared one). A card that turns out to need new vocabulary — or could only ship
-   as a \"known approximation\" (an engine path, mana type or event that doesn't match the printed text exactly) —
-   is dropped from the batch and added to '## Gaps' as a new \`[ ]\` gap."
-
-GAP="Take the first such gap, mark it \`[~]\`, and build it with the add-feature skill: the capability, its SDK
-   reference entry, engine tests, plus one or two of the cards it unlocks as proof (one scenario test file per card)."
+PLACEMENT="Each canonical goes in its earliest real printing's set, with \`Printing\` rows in every scaffolded set that reprints
+   it (\`scripts/generate-reprints.py --since origin/main\`). Top up in list order."
 
 SCAFFOLD="A card whose earliest real printing is in a set that isn't scaffolded yet (\`just check-card-printing\` says NOT
 SCAFFOLDED) is an ordinary '## Ready' card, never needs-human and never a reason to answer STUCK: scaffold that set
@@ -182,8 +174,8 @@ PR, never wait for CI; \`gh\` is for read-only lookups at most. All work happens
 \`git worktree add -b $BRANCH $WT origin/main\` after a \`git fetch\` if it's missing; reuse it if it exists). Never
 work in the main checkout, and never touch a branch or worktree other than this one. Other loops may be running.
 
-Start of every step: in the worktree, if there are uncommitted changes (an earlier session died mid-unit), finish
-that unit (gate, review, commit) as this step. Otherwise \`git fetch\` and \`git rebase origin/main\`; resolve
+Start of every step: in the worktree, if there are uncommitted changes (an earlier session died mid-unit), keep them:
+commit what is sound as a checkpoint and resume the bundle. Then \`git fetch\` and \`git rebase origin/main\`; resolve
 conflicts in snapshot goldens or generated files by re-blessing / re-baking, not by hand-merging; if a conflict
 can't be resolved cleanly, \`git rebase --abort\` and carry on from the current base, noting it in the ledger.
 Then regenerate the status file in the worktree. Don't duplicate work in flight: when triaging, check the open PRs
@@ -193,38 +185,45 @@ if \`gh\` is available, else skip the check) and mark a card another open PR alr
 
 $TRIAGE
 
-1. Uncommitted work in the worktree -> finish it as above.
+1. The ledger has an unshipped bundle -> resume it at step 3 or 4, by its phase.
 2. The status file lists missing cards not in '## Triaged' -> triage, no commit. Take up to 40 untriaged missing cards.
    Fan them out to subagents in chunks, each checking Scryfall oracle text (and rulings) against
    docs/card-sdk-language-reference.md and the source, returning one line per card: READY, or BLOCKED on a named
    missing capability. \`just assay compile \"<Card>\"\` printing a whole CardDefinition is strong evidence for READY.
    Merge the answers into the triage file (re-verify any existing gap line a card would join — they go stale), order
    '## Gaps' by dependencies first, then most cards unlocked. Stop after writing it.
-3. '## Ready' is empty and an unticked gap has all deps \`[x]\` -> engine gap. $GAP
-4. '## Ready' has cards -> card batch. $BATCH
+3. A bundle in [gaps], or no unshipped bundle and a buildable gap -> the bundle's GAPS PHASE.
+4. A bundle in [cards] or [shipping], or no unshipped bundle and '## Ready' has cards (a new cards-only bundle)
+   -> the bundle's CARDS PHASE, then ship it. $PLACEMENT
 
-COMMITTING A UNIT (steps 3 and 4):
-- Gate with \`just loop-gate --rebless\` from the worktree (the snapshot goldens are re-blessed in the same build;
+$LOOP_BUNDLE_PROTOCOL
+
+COMMITTING A UNIT: checkpoint commits are titled 'wip: <gap or cards>'. The unit's base is the newest commit on the
+branch that isn't a wip one (origin/main's head if the branch has no finished unit yet).
+- Gate with \`just loop-gate --rebless --base <unit base>\` from the worktree (earlier units already passed; the snapshot goldens are re-blessed in the same build;
   check from the printed diff that only your cards moved) and \`just check-card-printing\` per card. Never run
   \`just build\`, \`just test\` or any \`just e2e*\` recipe. A new or changed player-visible flow (an engine gap with
   a decision or prompt) gets a manual UI check as AGENTS.md describes; card-only batches skip it.
-- Review the unit's diff (\`git diff HEAD\` plus new files) with the review-changes skill in SPLIT MODE: you wrote
+- Review the unit's diff (\`git diff <unit base>\` plus new files), while the gate runs, with the review-changes skill in SPLIT MODE: you wrote
   the code, so you only dispatch — one TRIAGE subagent, then (unless it reviewed a single-area diff in a single
-  pass) one subagent per area it names (at most three) and one WEIGH subagent, each a fresh context, with the review
+  pass) one subagent per area it names (at most three besides cards) and one WEIGH subagent, each a fresh context, with the review
   dir \`$WT/.claude/loop-runs/review-$BRANCH/\`. A diff of only card definitions, their tests and goldens is reviewed
-  in a single pass by TRIAGE. Tell each that \`just loop-gate\` already passed, so nobody re-runs tests. Fix the
+  in a single pass by TRIAGE up to 25 cards; past that TRIAGE splits them into one reviewer per 25 or so, grouped by
+  mechanic. At most three reviewers at a time. Tell each that you are running \`just loop-gate\` yourself, so nobody runs
+  tests, and edit nothing until gate and reviewers are back. Fix the gate's failures and the
   findings WEIGH calls blocking or important; you may decline one only with a stated reason. Re-gate if anything
   changed. Without subagents (e.g. Codex), run the skill's sequential mode.
-- Commit once, titled '[agent-loop: $MODEL] Add <N> cards from $SLUG' (a card batch) or
-  '[agent-loop: $MODEL] <capability>' (a gap), whose body lists the cards (card, canonical set + number, what it's
+- Squash the unit's checkpoints into one commit (\`git reset --soft <unit base>\`, then commit), titled
+  '[agent-loop: $MODEL] Add <N> cards from $SLUG' (plus ': <capabilities>' when it closes gaps), so every finished
+  commit on the branch has passed the gate. Its body lists the gaps closed, the cards (card, canonical set + number, what it's
   built from), dropped cards with the gap they need, the review's fixes and declines, the gate run, and that nothing
-  was play-tested. Then bookkeeping: record the unit and its commit sha in the ledger; tick a closed gap \`[x]\` and
-  move the cards it unlocked (minus any it shipped) into '## Ready'; remove shipped cards from '## Ready'.
+  was play-tested. Then bookkeeping: record the unit and its commit sha in the ledger; tick each closed gap \`[x]\` and
+  move the cards they unlocked (minus any it shipped) into '## Ready'; remove shipped cards from '## Ready'.
 
 $SCAFFOLD
 
-If a unit fails twice, mark it needs-human in the ledger (and the gap \`[!]\` if it was one), \`git restore\` and
-\`git clean\` only the files that unit created in the worktree, and move on. Cards blocked on a \`[!]\` gap are skipped.
+If a unit fails twice as a whole, mark it needs-human in the ledger and its gaps \`[!]\`, name a branch
+'${PREFIX}failed-<slug>' at its last checkpoint so nothing is lost, take $BRANCH back to the unit base, and move on. Cards blocked on a \`[!]\` gap are skipped.
 When the regenerated status file lists no missing cards except ones marked 'in PR #<n>', answer CARDS_COMPLETE (the
 ledger names those PRs). When every remaining missing card is blocked on a \`[!]\` gap, answer STUCK naming those gaps.
 Follow AGENTS.md. Never revert or stash work that isn't yours.
@@ -239,36 +238,41 @@ committed. Do exactly ONE of the steps below, then stop — except that merging 
 step in the same session.
 
 Other loops may be running at the same time, so everything this loop owns is named by the prefix '$PREFIX':
-every branch you create is '$PREFIX<short-slug>', and its worktree is $REPO/.claude/worktrees/$PREFIX<short-slug>.
+every branch you create is '$PREFIX<short-slug>'. All of them live in ONE long-lived worktree,
+$REPO/.claude/worktrees/$PR_WT_NAME: never remove it, its build outputs keep each unit's builds incremental. Start a unit
+there with \`git -C <wt> fetch origin && git -C <wt> switch -C $PREFIX<short-slug> origin/main\`, or
+\`git worktree add --detach <wt> origin/main\` first if it is missing. If a dead session left it dirty, commit what is
+sound as a checkpoint; never \`git clean -x\`.
 Find our open PR by branch name only:
 \`gh pr list --author @me --state open --json number,headRefName --jq '.[] | select(.headRefName | startswith(\"$PREFIX\"))'\`
-Never touch a PR, branch or worktree without our prefix. Work on our PR in its worktree (recreate it with
-\`git worktree add\` if missing). Never work in the main checkout. A card another open PR (any author) already
+Never touch a PR, branch or worktree without our prefix. Work on our PR in that worktree
+(or an older per-branch one that still holds it). Never work in the main checkout. A card another open PR (any author) already
 adds is skipped, not duplicated.
 
 $TRIAGE
 
 1-4. Our PR is open -> follow the PR LIFECYCLE below (CI failed, conflicts, unreviewed, or ready to merge).
-   Merge bookkeeping: record the unit in the ledger. If it closed a gap, tick it \`[x]\` and move
-   the cards it unlocked (minus any it shipped) into '## Ready'. Remove shipped cards from '## Ready'.
-5. No PR open, and the status file (regenerated in a worktree '${PREFIX}triage' off fresh origin/main) lists missing
+   Merge bookkeeping: record the unit in the ledger. If it closed gaps, tick each \`[x]\` and move
+   the cards they unlocked (minus any it shipped) into '## Ready'. Remove shipped cards from '## Ready'.
+5. No PR open, no unshipped bundle, and the status file (regenerated in the worktree, detached at a fresh origin/main) lists missing
    cards not in '## Triaged' -> triage, no PR. Take up to 40 untriaged missing cards. Fan them out to subagents in
    chunks, each checking Scryfall oracle text (and rulings) against docs/card-sdk-language-reference.md and the
    source, returning one line per card: READY, or BLOCKED on a named missing capability.
    \`just assay compile \"<Card>\"\` printing a whole CardDefinition is strong evidence for READY. Merge the answers
    into the triage file (re-verify any existing gap line a card would join — they go stale), order '## Gaps' by
-   dependencies first, then most cards unlocked. Remove the worktree. Stop after writing it.
-6. No PR open, '## Ready' is empty, and an unticked gap has all deps \`[x]\` -> engine gap. \`git fetch\`, new
-   worktree + '$PREFIX' branch from origin/main. $GAP Commit, gate and review together, push, open a PR titled
-   '[agent-loop: $MODEL] <capability> for $SLUG' whose body names the gap, the cards it unlocks, the
-   gate run, and that nothing was play-tested. Record the unit in the ledger.
-7. No PR open, '## Ready' has cards -> card batch. \`git fetch\`, new worktree + '$PREFIX' branch from origin/main.
-   $BATCH Run \`just check-card-printing\` per card, commit, gate with \`just loop-gate --rebless\` and review together, push, and open
-   a PR titled '[agent-loop: $MODEL] Add <N> cards from $SLUG' whose body has a table of the cards
-   (card, canonical set + number, what it's built from), dropped cards with the gap they need, the gate run, and
-   that nothing was play-tested. Record the unit in the ledger.
+   dependencies first, then most cards unlocked. Stop after writing it.
+6. No PR open, and the ledger has a bundle in [gaps], or no unshipped bundle and a buildable gap -> the bundle's GAPS
+   PHASE, on a new '$PREFIX' branch if the bundle is new.
+7. No PR open, and the ledger has a bundle in [cards] or [shipping], or no unshipped bundle and '## Ready' has cards
+   (a new cards-only bundle, on a new '$PREFIX' branch) -> the bundle's CARDS PHASE, then ship it. $PLACEMENT Run
+   \`just check-card-printing\` per card, commit, gate with \`just loop-gate --rebless\` and review together, push, and open
+   a PR titled '[agent-loop: $MODEL] Add <N> cards from $SLUG' (plus ': <capabilities>' when it closes gaps) whose body
+   has the gaps closed, a table of the cards (card, canonical set + number, what it's built from), dropped cards with
+   the gap they need, the gate run, and that nothing was play-tested. Record the unit in the ledger.
 
-$SCAFFOLD If that comes to more than about 15 rows, ship the scaffold and its rows as their own PR first.
+$LOOP_BUNDLE_PROTOCOL
+
+$SCAFFOLD Commit the scaffold and its rows separately within the unit.
 
 If a step fails twice for the same PR, comment on it, mark it needs-human in the ledger (and the gap \`[!]\` if it
 was one), and move on. Cards blocked on a \`[!]\` gap are skipped. When the regenerated status file lists no

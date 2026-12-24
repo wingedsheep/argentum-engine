@@ -243,7 +243,8 @@ class PreventDamageExecutor(
         // Pin the shield to the object (CR 400.7). The ability's own source is the incarnation
         // the ability came from — the identity its damage carries (DealDamageExecutor), even
         // after it has left — and anything else is the object as it is now.
-        val sourceRef = (if (source == EffectTarget.Self) context.objectReferences.origin else null)
+        val sourceRef = context.chosenDamageReference(source, sourceId)
+            ?: (if (source == EffectTarget.Self) context.objectReferences.origin else null)
             ?: state.objectRef(sourceId)
         val (effectId, withId) = state.newEntity()
         val floating = withId.createFloatingEffect(
@@ -480,9 +481,12 @@ class PreventDamageExecutor(
         if (effect.direction == PreventionDirection.FromTarget && (effect.onPrevented != null || plainNextInstanceFromTarget)) {
             val targetId = context.resolveTarget(effect.target, state)
                 ?: return EffectResult.success(state)
-            state.getEntity(targetId) ?: return EffectResult.success(state)
+            // A departed token can still deal damage through an ability on the stack.
+            val chosenSourceRef = context.chosenDamageReference(effect.target, targetId)
+            if (chosenSourceRef == null && state.getEntity(targetId) == null) return EffectResult.success(state)
             val newState = state.installPreventAndReactShield(
                 damageSourceId = targetId,
+                chosenSourceRef = chosenSourceRef,
                 protectedEntityId = null,
                 controllerId = context.controllerId,
                 effectSourceId = context.sourceId,

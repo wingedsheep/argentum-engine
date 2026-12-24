@@ -118,11 +118,14 @@ every step 5-7 rather than trusting an old copy. The 'current deck' is the first
 has missing cards that aren't blocked on a [!] gap or marked dropped in the triage.
 
 Other loops may be running at the same time, so everything this loop owns is named by the prefix 'loop-cmdr-':
-every branch you create is 'loop-cmdr-<short-slug>', and its worktree is
-$REPO/.claude/worktrees/loop-cmdr-<short-slug>. Find our open PR by branch name only:
+every branch you create is 'loop-cmdr-<short-slug>'. All of them live in ONE long-lived worktree,
+$REPO/.claude/worktrees/loop-cmdr: never remove it, its build outputs keep each unit's builds incremental. Start a unit
+there with \`git -C <wt> fetch origin && git -C <wt> switch -C loop-cmdr-<short-slug> origin/main\`, or
+\`git worktree add --detach <wt> origin/main\` first if it is missing. If a dead session left it dirty, commit what is
+sound as a checkpoint; never \`git clean -x\`. Find our open PR by branch name only:
 \`gh pr list --author @me --state open --json number,headRefName --jq '.[] | select(.headRefName | startswith(\"loop-cmdr-\"))'\`
-Never touch a PR, branch or worktree without our prefix. Work on our PR in its worktree (recreate it with
-\`git worktree add\` if missing). Never work in the main checkout. A card another open PR (any author) already
+Never touch a PR, branch or worktree without our prefix. Work on our PR in that worktree
+(or an older per-branch one that still holds it). Never work in the main checkout. A card another open PR (any author) already
 adds is skipped, not duplicated.
 
 Triage format ($RUNS/commander-gaps.md), three sections:
@@ -133,38 +136,30 @@ Triage format ($RUNS/commander-gaps.md), three sections:
 '## Triaged decks' — the queue ranks already triaged, so a later step knows where to resume.
 
 1-4. Our PR is open -> follow the PR LIFECYCLE below (CI failed, conflicts, unreviewed, or ready to merge).
-   Merge bookkeeping: record the unit in the ledger. If it closed a gap, tick it \`[x]\` and move
-   the cards it unlocked (minus any it shipped) into '## Ready'. Remove shipped cards from '## Ready'.
-5. No PR open, the current deck or any of the next 9 decks with missing cards is not in '## Triaged decks' -> triage,
-   no PR. \`git fetch\`, worktree 'loop-cmdr-triage' off origin/main, regenerate the queue there. Take the missing
+   Merge bookkeeping: record the unit in the ledger. If it closed gaps, tick each \`[x]\` and move
+   the cards they unlocked (minus any it shipped) into '## Ready'. Remove shipped cards from '## Ready'.
+5. No PR open, no unshipped bundle, the current deck or any of the next 9 decks with missing cards is not in '## Triaged decks' -> triage,
+   no PR. \`git fetch\`, detach the worktree at origin/main, regenerate the queue there. Take the missing
    cards of up to 10 untriaged decks, starting at the current deck. Fan them out to subagents in chunks, each checking
    Scryfall oracle text (and rulings) against docs/card-sdk-language-reference.md and the source, returning one line
    per card: READY, or BLOCKED on a named missing capability. \`just assay compile \"<Card>\"\` printing a whole
    CardDefinition is strong evidence for READY. Merge the answers into the triage file (re-verify any existing gap
    line a card would join — they go stale), order '## Gaps' by dependencies first, then earliest first deck, then
-   most cards unlocked. Remove the worktree. Stop after writing it.
-6. No PR open, the current deck has no '## Ready' cards left, and an unticked gap that blocks it has all deps \`[x]\`
-   -> engine gap. \`git fetch\`, new worktree + 'loop-cmdr-' branch from origin/main. Take the first such gap, mark it
-   \`[~]\`, and build it with the add-feature skill: the capability, its SDK reference entry, engine tests, plus one or
-   two of the cards it unlocks as proof (one scenario test file per card). Commit, gate and review together, push, open a PR titled
-   '[agent-loop: $MODEL] <capability> for Commander staples' whose body names the gap, the cards and decks it
-   unlocks, the gate run, and that nothing was play-tested. Record the unit in the ledger.
-7. No PR open, '## Ready' has cards in the current deck or a later one -> card batch. \`git fetch\`, new worktree +
-   'loop-cmdr-' branch from origin/main, regenerate the queue there. Take up to 15 '## Ready' cards in queue order
-   (the current deck first, most widely played first, then spill into the next decks). Hand them to ONE subagent
-   (two at the same time, each with half, if more than eight cards) that reads the add-card skill and SDK reference once and
-   implements the cards one after another, writing files only — no git, no `just`, no builds; the single gate is
-   the only build. Use the add-card skill: each canonical in its earliest real printing's set, \`Printing\` rows in
-   every scaffolded set that reprints it (\`scripts/generate-reprints.py --since origin/main\`), a scenario test only
-   when add-card says the card earns one (one test file per card, never a shared one). A card that turns out to need
-   new vocabulary — or could only ship as a \"known approximation\" (an engine path, mana type or event that
-   doesn't match the printed text exactly) — is dropped from the batch and added to '## Gaps' as a new \`[ ]\` gap. Run
+   most cards unlocked. Stop after writing it.
+6. No PR open, and the ledger has a bundle in [gaps], or no unshipped bundle and a buildable gap that blocks the current
+   deck -> the bundle's GAPS PHASE (see BUNDLES). A new bundle gets a new 'loop-cmdr-' branch and takes the current
+   deck's gaps first, then those of the next decks in queue order.
+7. No PR open, and the ledger has a bundle in [cards] or [shipping], or no unshipped bundle and '## Ready' has cards in the
+   current deck or a later one (a new cards-only bundle, on a new 'loop-cmdr-' branch) -> the bundle's CARDS PHASE, then
+   ship it (see BUNDLES). Regenerate the queue and top up in queue order (the current deck first, most widely played
+   first, then spill into the next decks). Each canonical goes in its earliest real printing's set, with \`Printing\` rows
+   in every scaffolded set that reprints it (\`scripts/generate-reprints.py --since origin/main\`). Run
    \`just check-card-printing\` per card, commit, gate with \`just loop-gate --rebless\` (only your cards may move) and
    review together, regenerate the queue to see which decks became playable, push, and open a PR titled
-   '[agent-loop: $MODEL] Add <N> Commander staples' whose body has a table of the cards (card, real decks running it,
-   canonical set + number, what it's built from), the decks this PR makes fully playable, dropped cards with the
-   gap they need, the gate run, and that nothing was play-tested. Record the unit in the ledger.
-
+   '[agent-loop: $MODEL] Add <N> Commander staples' (plus ': <capabilities>' when it closes gaps) whose body has the gaps
+   closed, a table of the cards (card, real decks running it, canonical set + number, what it's built from), the decks
+   this PR makes fully playable, dropped cards with the gap they need, the gate run, and that nothing was play-tested.
+   Record the unit in the ledger.
 
 A card whose earliest real printing is in a set that isn't scaffolded yet (\`just check-card-printing\` says NOT
 SCAFFOLDED) is an ordinary '## Ready' card, never needs-human and never a reason to answer STUCK: scaffold that set
@@ -173,8 +168,8 @@ yourself. Add its \`MtgSet\` object in the era module for its release year (mirr
 canonical there, and give every card of that set that is already implemented its \`Printing\` row too. To do that,
 list the set's Scryfall cards that already have a \`card(\"Name\")\` in mtg-sets, run \`just check-card-printing\` on
 each one (that refreshes its cache), then run \`scripts/generate-reprints.py --set <CODE> --cards-from <list>\`.
-Relocate any canonical it reports as misplaced. If that comes to more than about 15 rows, ship the scaffold and its
-rows as their own PR first ('[agent-loop: $MODEL] Scaffold <set name> for <card>'), and add the card in the next unit.
+Relocate any canonical it reports as misplaced. Commit the scaffold and its rows separately within
+the unit.
 
 If a step fails twice for the same PR, comment on it, mark it needs-human in the ledger (and the gap \`[!]\` if it
 was one), and move on. Cards blocked on a \`[!]\` gap are skipped, and so is a deck whose only missing cards are.
@@ -185,6 +180,8 @@ An unrelated failure on origin/main (a test in a module your change doesn't touc
 STUCK: run the gates for the modules you changed, note the unrelated failure in the ledger and the PR body,
 and carry on. Only answer STUCK when the failure is inside code your unit changed or depends on. If the
 failure is a trivial stale test, you may fix it in a separate one-commit PR.
+
+$LOOP_BUNDLE_PROTOCOL
 
 $LOOP_PR_PROTOCOL
 

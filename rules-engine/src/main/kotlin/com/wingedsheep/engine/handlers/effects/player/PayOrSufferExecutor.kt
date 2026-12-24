@@ -868,6 +868,7 @@ class PayOrSufferExecutor(
         }
         val validCards = findValidCardsInZone(state, controllerId, cost.filter, cost.zone, context)
             .takeIf { it.size >= cost.count }.orEmpty()
+            .let { if (cost.topOnly) it.takeLast(cost.count) else it }
 
         val prompt = buildExilePrompt(cost, sourceName, effect)
 

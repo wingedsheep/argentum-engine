@@ -21,7 +21,8 @@ Deeper references, load when the step calls for them:
 share one branch and one PR** — that's the house shape (`Add five Aetherdrift cards`), and it amortizes one
 30-minute gate slot over all of them. A card that needs *new* engine vocabulary does **not** batch: it gets
 its own PR, with tests for the primitive itself, so a regression in it can be reverted without touching
-unrelated cards.
+unrelated cards. (The card loops bundle several gaps and their cards in one PR; when a loop prompt gives you
+bundle rules, those decide the PR's shape.)
 
 Given several card names:
 

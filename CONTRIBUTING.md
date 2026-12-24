@@ -61,11 +61,11 @@ works through the missing cards one unit at a time:
 - **Triage** — each missing card is checked against its Scryfall oracle text
   and rulings: either it composes from existing SDK primitives, or it's blocked
   on a named missing capability (a *gap*).
-- **Card batches** — up to 15 ready cards per unit, using the `add-card`
-  skill: canonical printing placement, reprint rows, a scenario test when the
+- **Cards** — up to about 50 per unit, using the `add-card` skill: canonical printing placement, reprint rows, a scenario test when the
   card earns one.
-- **Gaps** — one missing engine capability per unit, built with the
-  `add-feature` skill, with engine tests and the SDK reference updated.
+- **Gaps** — up to five missing engine capabilities per unit, shipped with
+  the cards they unlock and built with the `add-feature` skill, with engine
+  tests and the SDK reference updated.
 - **Every unit** is gated (`just loop-gate`), reviewed by fresh-context
   subagents (`review-changes`), and only then committed.
 
@@ -80,7 +80,8 @@ reports it's done:
    and model built it.
 
 A big list can be split across several PRs. Any prefix of the branch's commits
-is a coherent PR, because each commit passed the gate on its own.
+is a coherent PR, because each finished commit passed the gate (`wip:` commits
+are checkpoints of a unit still being built).
 
 **Before you start:** `main` is the source of truth. Work in flight is in the
 [open PRs](https://github.com/wingedsheep/argentum-engine/pulls); with the

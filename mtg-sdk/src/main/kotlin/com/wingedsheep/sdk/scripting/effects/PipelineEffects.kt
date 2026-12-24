@@ -1898,9 +1898,15 @@ data class SelectTargetEffect(
      * empty collection when there is no candidate. Only a single, mandatory pick can be random, so
      * the requirement must ask for exactly one target. Usually paired with [nonTargeting].
      */
-    val atRandom: Boolean = false
+    val atRandom: Boolean = false,
+    /** Choose from damage sources, including spells and departed objects mentioned on the stack. */
+    val damageSource: Boolean = false
 ) : Effect {
     init {
+        require(!damageSource || (nonTargeting && !atRandom && excluding.isEmpty() &&
+            requirement is com.wingedsheep.sdk.scripting.targets.TargetObject && requirement.requiresExactlyOneTarget)) {
+            "A damage source choice is one non-targeted object"
+        }
         require(!atRandom || requirement.requiresExactlyOneTarget) {
             "atRandom picks exactly one candidate: ${requirement.description} must ask for exactly one, not optional"
         }
@@ -2473,6 +2479,19 @@ sealed interface CollectionFilter {
     @SerialName("LastAdded")
     @Serializable
     data object LastAdded : CollectionFilter
+
+    /**
+     * Keep only the entry added to the collection first; an empty collection keeps nothing. The
+     * other end of [LastAdded]: over a gathered graveyard this is its bottom card (Phyrexian Furnace).
+     */
+    @SerialName("FirstAdded")
+    @Serializable
+    data object FirstAdded : CollectionFilter
+
+    /** Keep lands that can make any mana type the referenced land could produce. */
+    @SerialName("SharesManaTypeWith")
+    @Serializable
+    data class SharesManaTypeWith(val land: EffectTarget.SingleEntity) : CollectionFilter
 }
 
 /**

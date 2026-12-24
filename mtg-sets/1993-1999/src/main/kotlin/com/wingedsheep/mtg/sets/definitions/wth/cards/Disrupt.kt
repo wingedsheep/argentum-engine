@@ -31,6 +31,7 @@ val Disrupt = card("Disrupt") {
         rarity = Rarity.COMMON
         collectorNumber = "37"
         artist = "Adam Rex"
+        flavorText = "Oh, I'm sorry—did I break your concentration?"
         imageUri = "https://cards.scryfall.io/normal/front/c/6/c6cc89b0-9acf-452b-ac1a-bc7e90eb32fc.jpg?1562803281"
     }
 }

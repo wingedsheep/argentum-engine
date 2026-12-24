@@ -1306,6 +1306,10 @@ class ZoneTransitionService(
             lostAllAbilities = lastKnownLostAllAbilities,
             lostAllAbilitiesTimestamp = state.projectedState.abilitiesStrippedAt(entityId),
             typeLine = lastKnownTypeLine,
+            landManaTypes = if (projected.hasType(entityId, "LAND"))
+                com.wingedsheep.engine.mechanics.mana.LandManaColorInspector.typesLandCouldProduce(
+                    state, projected, entityId, cardRegistry, predicateEvaluator
+                ) else null,
             cardDefinitionId = cardComponent.cardDefinitionId,
             numberChoices = com.wingedsheep.engine.state.components.stack.numberChoicesOf(state, entityId),
             textChoices = com.wingedsheep.engine.state.components.stack.textChoicesOf(state, entityId),

@@ -107,7 +107,11 @@ class GatedEffectExecutor(
             val card = state.getEntity(id)?.get<CardComponent>() ?: return EffectResult.success(state)
             // An object with no mana cost has an unpayable one, not a free one (CR 118.6) — Dryad Arbor.
             val definition = cardRegistry.getCard(card.cardDefinitionId)
-            if (definition?.hasNoManaCost == true || definition?.typeLine?.isLand == true) {
+            // Ordinary creature tokens lack a definition, but still have no mana cost.
+            // Check before reductions: a printed {0} has a symbol, an absent cost does not.
+            // Nor does a face-down permanent (CR 708.2a), whatever the card under it costs.
+            val faceDown = state.projectedState.getProjectedValues(id)?.isFaceDown == true
+            if (faceDown || card.manaCost.isEmpty() || definition?.hasNoManaCost == true || definition?.typeLine?.isLand == true) {
                 return effect.otherwise?.let { effectExecutor(state, it, context) } ?: EffectResult.success(state)
             }
             val cost = card.manaCost.withXAs(0).reduceGeneric(payment.genericReduction)
@@ -627,7 +631,8 @@ class GatedEffectExecutor(
         effect: GatedEffect,
         context: EffectContext
     ): EffectResult {
-        val playerId = effect.decisionMaker
+        val payers = if (gate.eachPlayer) state.apnapOrder else null
+        val playerId = payers?.firstOrNull() ?: effect.decisionMaker
             ?.let { TargetResolutionUtils.resolvePlayerTarget(it, context, state) }
             ?: context.controllerId
 
@@ -657,6 +662,8 @@ class GatedEffectExecutor(
 
         val continuation = MayPayXContinuation(
             playerId = playerId,
+            remainingPayers = payers?.drop(1),
+            paymentPrompt = if (payers != null) effect.description else null,
             additionalManaCost = gate.additionalManaCost,
             sourceName = sourceName,
             effect = effect.then,

@@ -279,6 +279,8 @@ export const counterManaClass: Record<string, string> = {
   PARALYZATION: 'counter-stun',
   SLEIGHT: 'counter-charge',
   MUSIC: 'counter-verse',
+  SHELL: 'counter-shield',
+  MINING: 'counter-charge',
   CURRENCY: 'counter-gold',
   POLYP: 'counter-flood',
   ORE: 'counter-charge',

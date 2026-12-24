@@ -95,6 +95,25 @@ echo "{\\"type\\":\\"result\\",\\"result\\":\\"$VERDICT\\",\\"num_turns\\":1,\\"
         self.assertFalse((self.root / "gh-calls").exists())
         self.assertIn("push it and open one PR", result.stdout)
 
+    def test_units_are_bundles(self):
+        result = self.run_loop("Dina Deck.txt", "astra")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        prompt = (self.root / "args").read_text()
+        self.assertIn("BUNDLES — a unit is a bundle", prompt)
+        self.assertIn("GAPS PHASE", prompt)
+        self.assertIn("CARDS PHASE", prompt)
+        self.assertIn("just loop-gate --rebless", prompt)
+        self.assertNotIn("up to 15", prompt)
+        # An unescaped backtick or variable in the prompt would run or vanish.
+        self.assertNotIn("command not found", result.stderr)
+        self.assertNotIn("$LOOP_BUNDLE_PROTOCOL", prompt)
+
+    def test_local_units_are_gated_from_their_own_base(self):
+        result = self.run_loop("Dina Deck.txt", "astra", "--local")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("BUNDLES — a unit is a bundle", self.prompt())
+        self.assertIn("--base <unit base>", self.prompt())
+
     def test_local_flag_may_come_first(self):
         result = self.run_loop("--local", "Dina Deck.txt", "astra")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

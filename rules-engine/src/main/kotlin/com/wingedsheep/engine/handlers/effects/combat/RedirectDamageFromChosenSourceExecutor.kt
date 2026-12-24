@@ -26,21 +26,31 @@ class RedirectDamageFromChosenSourceExecutor : EffectExecutor<RedirectDamageFrom
             amount = effect.amount, protectedFilter = effect.protectedFilter,
             scope = effect.scope
         )
-        val decisionContext = DecisionContext(sourceId = context.sourceId,
-            sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name })
-        // Current battlefield/stack objects use the existing board/multi-zone selection flow.
-        // A departed object (or two visits of one card) needs a distinct labelled source choice.
-        val onBoard = choices.all { state.isCurrentObject(it.reference) } &&
-            choices.map { it.reference.entityId }.distinct().size == choices.size
-        val result = if (onBoard) state.suspendForDecision({ id -> SelectCardsDecision(
-            id, context.controllerId, "Choose a source of damage", decisionContext,
-            choices.map { it.reference.entityId }, 1, 1, useTargetingUI = true
-        ) }, continuation) else state.suspendForDecision({ id -> ChooseOptionDecision(
-            id, context.controllerId, "Choose a source of damage", decisionContext,
-            choices.map { it.name + if (state.isCurrentObject(it.reference)) "" else " — departed source" },
-            optionCardIds = choices.withIndex().filter { state.isCurrentObject(it.value.reference) }
-                .associate { it.index to listOf(it.value.reference.entityId) }
-        ) }, continuation)
-        return EffectResult.from(result)
+        return chooseDamageSource(state, context, choices, continuation)
     }
+}
+
+/** Use labelled options when two visits of a card cannot be distinguished on the board. */
+internal fun chooseDamageSource(
+    state: GameState,
+    context: EffectContext,
+    choices: List<ChosenDamageSource>,
+    continuation: AnswerContinuation
+): EffectResult {
+    val decisionContext = DecisionContext(sourceId = context.sourceId,
+        sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name })
+    // Current battlefield/stack objects use the existing board/multi-zone selection flow.
+    // A departed object (or two visits of one card) needs a distinct labelled source choice.
+    val onBoard = choices.all { state.isCurrentObject(it.reference) } &&
+        choices.map { it.reference.entityId }.distinct().size == choices.size
+    val result = if (onBoard) state.suspendForDecision({ id -> SelectCardsDecision(
+        id, context.controllerId, "Choose a source of damage", decisionContext,
+        choices.map { it.reference.entityId }, 1, 1, useTargetingUI = true
+    ) }, continuation) else state.suspendForDecision({ id -> ChooseOptionDecision(
+        id, context.controllerId, "Choose a source of damage", decisionContext,
+        choices.map { it.name + if (state.isCurrentObject(it.reference)) "" else " — departed source" },
+        optionCardIds = choices.withIndex().filter { state.isCurrentObject(it.value.reference) }
+            .associate { it.index to listOf(it.value.reference.entityId) }
+    ) }, continuation)
+    return EffectResult.from(result)
 }

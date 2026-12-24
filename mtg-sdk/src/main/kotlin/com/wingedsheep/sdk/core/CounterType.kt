@@ -1030,6 +1030,10 @@ value class CounterType(val name: String) {
         val SLEIGHT = CounterType("SLEIGHT")
         val MUSIC = CounterType("MUSIC")
 
+        /** Weatherlight counters for Roc Hatchling and Gemstone Mine. */
+        val SHELL = CounterType("SHELL")
+        val MINING = CounterType("MINING")
+
         /** Homelands counters spent by Trade Caravan, Coral Reef, Orcish Mine and Serrated Arrows. */
         val CURRENCY = CounterType("CURRENCY")
         val POLYP = CounterType("POLYP")
@@ -1294,6 +1298,8 @@ value class CounterType(val name: String) {
             PARALYZATION,
             SLEIGHT,
             MUSIC,
+            SHELL,
+            MINING,
             CURRENCY,
             POLYP,
             ORE,

@@ -28,6 +28,9 @@
 #   scripts/kill-stale-daemons.sh --sick-only --apply    # what gradle-locked runs while queued
 #   scripts/kill-stale-daemons.sh --ignore-lock <slot>   # treat the caller's own slot as free
 #   --quiet prints only what was killed.
+#
+# Every kill is also appended to ~/.cache/argentum/reaped-daemons.log (override: GRADLE_REAP_LOG), so
+# a build whose shared daemon vanished can find out which worktree's reaper took it, and why.
 
 set -euo pipefail
 
@@ -39,6 +42,7 @@ QUIET=0
 SICK_ONLY=0
 IGNORE_LOCK=""
 LOCK_FILE="${GRADLE_LOCK_FILE:-$HOME/.cache/argentum/gradle.lock}"
+REAP_LOG="${GRADLE_REAP_LOG:-$HOME/.cache/argentum/reaped-daemons.log}"
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -68,6 +72,11 @@ reap() { # pid rss label age reason
     rss_h=$(awk -v k="$2" 'BEGIN{printf "%.1f GB", k/1024/1024}')
     if [ "$APPLY" -eq 1 ]; then
         echo "kill  $3 pid=$1 age=$4 rss=$rss_h  ($5)"
+        # Logged before the kill: the build that loses its daemon may go looking straight away.
+        { mkdir -p "$(dirname "$REAP_LOG")" &&
+            printf '%s  %s pid=%s age=%s rss=%s  (%s)  by %s\n' \
+                "$(date '+%Y-%m-%d %H:%M:%S')" "$3" "$1" "$4" "$rss_h" "$5" "$PWD" >> "$REAP_LOG"
+        } 2>/dev/null || true
         kill "$1" 2>/dev/null || true
     else
         echo "would $3 pid=$1 age=$4 rss=$rss_h  ($5)"

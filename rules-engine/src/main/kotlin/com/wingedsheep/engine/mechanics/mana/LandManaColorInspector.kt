@@ -25,6 +25,14 @@ import com.wingedsheep.sdk.scripting.effects.AddManaOfChoiceEffect
 import com.wingedsheep.sdk.scripting.effects.CompositeEffect
 import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.values.ManaColorSet
+import kotlinx.serialization.Serializable
+
+/** The types of mana a land could produce. Colorless is a type but not a color (CR 106.1b). */
+@Serializable
+data class LandManaTypes(val colors: Set<Color> = emptySet(), val colorless: Boolean = false) {
+    fun sharesAnyWith(other: LandManaTypes): Boolean =
+        (colorless && other.colorless) || colors.any { it in other.colors }
+}
 
 /**
  * Inspects what colors a land's mana abilities *could* produce, regardless of whether
@@ -43,6 +51,18 @@ import com.wingedsheep.sdk.scripting.values.ManaColorSet
  * if a land an opponent controls could produce colorless mana").
  */
 object LandManaColorInspector {
+
+    /** Every type of mana a single land could produce: its colors and colorless (CR 106.1b, 106.7). */
+    fun typesLandCouldProduce(
+        state: GameState,
+        projected: ProjectedState,
+        entityId: EntityId,
+        cardRegistry: CardRegistry,
+        predicateEvaluator: PredicateEvaluator,
+    ): LandManaTypes = LandManaTypes(
+        colors = colorsLandCouldProduce(state, projected, entityId, cardRegistry, predicateEvaluator),
+        colorless = landCouldProduceColorless(state, projected, entityId, cardRegistry, predicateEvaluator),
+    )
 
     /**
      * The colors that any land in [landIds] could produce. Lands in [visiting] — the chain of

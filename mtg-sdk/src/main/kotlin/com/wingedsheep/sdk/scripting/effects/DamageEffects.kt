@@ -139,6 +139,8 @@ data class AmplifyDamageThisTurnEffect(
     val bonus: DynamicAmount,
     val appliesTo: EventPattern.DamageEvent,
     val multiplier: Int = 1,
+    /** When set, consume this replacement on that object's next matching damage event. */
+    val nextInstanceOf: EffectTarget? = null,
 ) : Effect {
     init {
         require(multiplier >= 1) { "AmplifyDamageThisTurnEffect.multiplier must be at least 1" }
@@ -160,6 +162,7 @@ data class AmplifyDamageThisTurnEffect(
             else -> "$multiplier times that damage"
         }
         val plus = if (multiplier > 1) "" else " plus $amount"
+        if (nextInstanceOf != null) return "The next time that source would deal damage this turn, it deals $scaled$plus instead"
         return "Until end of turn, if ${appliesTo.description}, it's $scaled$plus instead"
     }
 
