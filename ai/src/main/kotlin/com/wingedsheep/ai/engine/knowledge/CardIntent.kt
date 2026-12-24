@@ -425,6 +425,12 @@ enum class IntentTag {
      */
     SPELL_COPY,
 
+    /** Changes the announced X of a spell or ability on the stack, after payment. */
+    CHANGE_X,
+
+    /** Creates an actual card in the named zone. Conjured cards persist through zone changes. */
+    CONJURE,
+
     /**
      * Takes cards out of a graveyard that isn't only ours — "exile target card from a graveyard"
      * (Scavenging Ooze, Carrion Locust, Mourner's Shield's imprint), "exile target player's

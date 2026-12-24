@@ -2141,6 +2141,8 @@ data class GrantMayPlayFromExileEffect(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val affinityFor: com.wingedsheep.sdk.core.CardType? = null,
     val genericCostReduction: Int = 0,
+    /** Durnan grants undaunted until the card leaves exile. Count opponents when casting. */
+    val grantsUndaunted: Boolean = false,
     /**
      * Caps how many plays the permission over the whole collection authorises; null (the default)
      * is unlimited. Each cast (or land play) of a granted card spends one, and the last one revokes

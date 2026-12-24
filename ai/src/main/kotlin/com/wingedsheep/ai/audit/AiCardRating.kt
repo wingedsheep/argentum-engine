@@ -350,6 +350,8 @@ object AiCardRating {
         IntentTag.COUNTERSPELL to "Counterspell",
         IntentTag.SPELL_REDIRECT to "Redirects a spell",
         IntentTag.SPELL_COPY to "Copies a spell",
+        IntentTag.CHANGE_X to "Changes X on a spell or ability",
+        IntentTag.CONJURE to "Conjures cards",
         IntentTag.GRAVEYARD_HATE to "Graveyard hate",
         IntentTag.LIFEGAIN to "Life gain",
         IntentTag.DISCARD to "Discard",

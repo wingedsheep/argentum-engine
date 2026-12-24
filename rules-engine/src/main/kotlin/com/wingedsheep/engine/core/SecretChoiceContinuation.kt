@@ -17,5 +17,7 @@ data class SecretChoiceContinuation(
     val entities: Map<EntityId, EntityId?> = emptyMap(),
     val decisionIds: Map<EntityId, String> = emptyMap(),
     val sourceName: String? = null,
+    val controlledChoices: Map<EntityId, EntityId?> = emptyMap(),
+    val controlledDecisionIds: Map<EntityId, String> = emptyMap(),
     val objectReferences: ObjectReferenceEnvironment = effectContext.objectReferences,
 ) : AnswerContinuation

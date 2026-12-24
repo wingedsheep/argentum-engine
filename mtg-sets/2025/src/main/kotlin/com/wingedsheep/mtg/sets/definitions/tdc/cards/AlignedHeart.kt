@@ -26,6 +26,7 @@ val AlignedHeart = card("Aligned Heart") {
                 creatureTypes = setOf("Monk"),
                 colors = setOf(Color.WHITE),
                 keywords = setOf(Keyword.PROWESS),
+                imageUri = "https://cards.scryfall.io/normal/front/6/3/633d2d10-def7-426f-8496-ed6b45684299.jpg?1783906788"
             )
     }
 

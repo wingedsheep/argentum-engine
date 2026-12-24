@@ -19,6 +19,7 @@ import com.wingedsheep.engine.state.components.identity.copiableDoubleFacedCompo
 import com.wingedsheep.engine.state.components.identity.copiableNumericKeywords
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.model.CharacteristicValue
@@ -230,6 +231,10 @@ data class EntitySnapshot(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val castBy: EntityId? = null,
+    /** Last-known alternative cost for a triggering permanent that left before resolution. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val castUsing: Keyword? = null,
     /** Whether this permanent was its controller's Ring-bearer at capture. */
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
@@ -708,6 +713,7 @@ fun captureLastKnown(state: GameState, entityId: EntityId): EntitySnapshot {
         damagedCreatureIds = creaturesDamagedBy(state, entityId),
         wasCast = container?.has<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>() == true,
         castBy = container?.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.castBy,
+        castUsing = container?.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.castUsing,
         wasRingBearer = com.wingedsheep.engine.mechanics.targeting.SourceKindProtection.isRingBearer(state, entityId),
         wasMonstrous = container?.has<com.wingedsheep.engine.state.components.battlefield.MonstrousComponent>() == true,
         castFromZone = container?.let(::castFromZoneOf),

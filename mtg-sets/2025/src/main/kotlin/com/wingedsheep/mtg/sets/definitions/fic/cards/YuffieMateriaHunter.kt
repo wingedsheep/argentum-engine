@@ -26,7 +26,7 @@ val YuffieMateriaHunter = card("Yuffie, Materia Hunter") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val t = target(TargetFilter(GameObjectFilter.Artifact.notCreature()))
-        effect = Effects.GainControl(t, Duration.WhileYouControlSource) then
+        effect = Effects.GainControl(t, Duration.WhileYouControlSource()) then
             Effects.Pipeline {
             val equipment = chooseUpTo(
                 1, gather(GameObjectFilter.Artifact.youControl().withSubtype("Equipment").couldAttachTo(EffectTarget.Self)),

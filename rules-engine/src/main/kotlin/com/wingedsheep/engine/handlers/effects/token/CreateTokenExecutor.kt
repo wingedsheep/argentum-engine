@@ -169,7 +169,15 @@ class CreateTokenExecutor(
         delayedTriggerControllerId: EntityId = tokenControllerId
     ): EffectResult {
         if (count <= 0) return EffectResult.success(state)
-        val normalized = substitution.token.copy(
+        val template = substitution.token
+        if (template is com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect) {
+            val registry = cardRegistry ?: return EffectResult.error(state, "Predefined tokens require the card registry")
+            return CreatePredefinedTokenExecutor(registry, staticAbilityHandler, amountEvaluator, tokenArtRegistry).execute(
+                state, template.copy(count = count, dynamicCount = null, controller = null, tapped = riders.tapped),
+                context, rootEffect, tokenControllerId, alreadyApplied + substitution.applied
+            )
+        }
+        val normalized = (template as CreateTokenEffect).copy(
             count = com.wingedsheep.sdk.scripting.values.DynamicAmount.Fixed(count),
             controller = null,
             tapped = riders.tapped,

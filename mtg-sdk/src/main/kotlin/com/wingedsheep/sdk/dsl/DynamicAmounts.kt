@@ -1309,6 +1309,11 @@ object DynamicAmounts {
         player: Player = Player.You, filter: GameObjectFilter = GameObjectFilter.Any, excludeSelf: Boolean = false
     ): DynamicAmount = DynamicAmount.SpellsCastThisTurn(player, filter, excludeSelf, sumManaValue = true)
 
+    /** The greatest mana value among matching spells as cast this turn, or zero. */
+    fun greatestManaValueOfSpellsCastThisTurn(
+        player: Player = Player.You, filter: GameObjectFilter = GameObjectFilter.Any
+    ): DynamicAmount = DynamicAmount.SpellsCastThisTurn(player, filter, maxManaValue = true)
+
     fun spellsCastThisTurn(
         player: Player = Player.You,
         filter: GameObjectFilter = GameObjectFilter.Any,
@@ -1357,6 +1362,8 @@ object DynamicAmounts {
         DynamicAmount.TurnTracking(player, TurnTracker.NONTOKEN_PERMANENTS_PUT_DURING_THEIR_LAST_TURN)
 
     /** The starting life total of a player (20 in standard, 40 in commander). */
+    fun startingDeckSize(player: Player = Player.You): DynamicAmount = DynamicAmount.StartingDeckSize(player)
+
     fun startingLifeTotal(player: Player = Player.You): DynamicAmount =
         DynamicAmount.StartingLifeTotal(player)
 

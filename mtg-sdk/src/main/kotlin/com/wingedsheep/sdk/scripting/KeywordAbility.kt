@@ -91,6 +91,7 @@ sealed interface KeywordAbility {
             is WardCost.Life -> "Ward—Pay ${cost.amount} life"
             is WardCost.DynamicLife -> "Ward—Pay life equal to ${cost.amount.description}"
             is WardCost.Discard -> "Ward—Discard ${cost.description}"
+            is WardCost.Blight -> "Ward—${cost.description}"
             is WardCost.Sacrifice -> "Ward—Sacrifice ${cost.description}"
             // Capitalized: "Collect evidence N" is a keyword action, and the printed line reads
             // "Ward—Collect evidence 4."
@@ -2281,6 +2282,8 @@ sealed interface KeywordAbility {
          * projection keeps one `CREW_<n>` per distinct N and the crew readers take the cheapest.
          */
         fun grantedCrew(n: Int): String = "${Keyword.CREW.name}_$n"
+
+        fun grantedSaddle(n: Int): String = "${Keyword.SADDLE.name}_$n"
 
         /**
          * The projected keyword a *granted* "renown [n]" floats — `RENOWN_<n>` — for

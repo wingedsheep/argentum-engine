@@ -2,7 +2,6 @@ package com.wingedsheep.mtg.sets.definitions.fic.cards
 
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
@@ -52,7 +51,7 @@ val EyeOfNidhogg = card("Eye of Nidhogg") {
     }
 
     triggeredAbility {
-        trigger = Triggers.self.leaves(to = Zone.GRAVEYARD)
+        trigger = Triggers.self.dies()
         effect = Effects.ReturnToHandFromGraveyard(EffectTarget.Self)
     }
 

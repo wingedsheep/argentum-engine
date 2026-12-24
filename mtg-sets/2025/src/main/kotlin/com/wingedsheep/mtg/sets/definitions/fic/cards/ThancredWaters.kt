@@ -26,7 +26,7 @@ val ThancredWaters = card("Thancred Waters") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         val t = target(TargetFilter(GameObjectFilter.Permanent.legendary().youControl()).other())
-        effect = Effects.GrantKeyword(Keyword.INDESTRUCTIBLE, t, Duration.WhileYouControlSource)
+        effect = Effects.GrantKeyword(Keyword.INDESTRUCTIBLE, t, Duration.WhileYouControlSource())
     }
 
     triggeredAbility {

@@ -746,6 +746,36 @@ object PredefinedTokens {
      * Settlement — the green Aura enchantment token Preston Garvey, Minuteman creates (Fallout):
      * enchant land and "Enchanted land has '{T}: Add one mana of any color.'" Not a Role.
      */
+    val Contract = card("Contract") {
+        typeLine = "Enchantment — Aura"
+        colorIdentity = "W"
+        oracleText = "Enchant creature\n" +
+            "Whenever enchanted creature attacks, it gets +2/+0 until end of turn if it's attacking " +
+            "one of your opponents. Otherwise, its controller loses 2 life."
+        auraTarget = TargetObject(filter = TargetFilter.Creature)
+
+        triggeredAbility {
+            trigger = Triggers.attached.attacks()
+            effect = Effects.If(
+                Conditions.EntityMatches(
+                    EffectTarget.TriggeringEntity,
+                    GameObjectFilter.Creature.attackingAnOpponent()
+                ),
+                then = Effects.ModifyStats(2, 0, EffectTarget.TriggeringEntity),
+                otherwise = Effects.LoseLife(2, EffectTarget.ControllerOfTriggeringEntity)
+            )
+        }
+
+        metadata {
+            imageUri = "https://cards.scryfall.io/normal/front/4/c/4c5e0caa-a043-41de-acbf-cdf3a6b6ab18.jpg?1783903575"
+            artist = "Brian Valeza"
+        }
+    }
+
+    /**
+     * Settlement — the green Aura enchantment token Preston Garvey, Minuteman creates (Fallout):
+     * enchant land and "Enchanted land has '{T}: Add one mana of any color.'" Not a Role.
+     */
     val Settlement = card("Settlement") {
         typeLine = "Enchantment — Aura"
         colorIdentity = "G"
@@ -1708,7 +1738,41 @@ object PredefinedTokens {
         }
     }
 
+'    val ForestDryad = card("Forest Dryad") {
+        typeLine = "Land Creature — Forest Dryad"
+        colorIdentity = "G"
+        power = 1
+        toughness = 1
+        oracleText = "({T}: Add {G}.)"
+    }
+
+    val Sanctum = card("Sanctum") {
+        typeLine = "Land"
+        oracleText = "{T}: Add one mana of any color."
+        activatedAbility {
+            cost = Costs.Tap
+            manaAbility = true
+            effect = Effects.AddAnyColorMana()
+        }
+    }
+
+    val SeleniasCurse = card("Selenia's Curse") {
+        typeLine = "Legendary Enchantment — Aura Curse"
+        colorIdentity = "B"
+        oracleText = "Enchant player\nIf enchanted player would lose life, they lose twice that much life instead."
+        auraTarget = Targets.Player
+        replacementEffect(
+            com.wingedsheep.sdk.scripting.ModifyLifeLoss(
+                multiplier = 2,
+                appliesTo = com.wingedsheep.sdk.scripting.EventPattern.LifeLossEvent(player = Player.EnchantedPlayer)
+            )
+        )
+    }
+
     val allTokens: List<CardDefinition> = listOf(
+        ForestDryad,
+        Sanctum,
+        SeleniasCurse,
         Junk,
         EldraziSpawn,
         Treasure,
@@ -1738,6 +1802,7 @@ object PredefinedTokens {
         YoungHeroRole,
         Mask,
         SmokeBlessing,
+        Contract,
         Settlement,
         Incubator,
         Drone,

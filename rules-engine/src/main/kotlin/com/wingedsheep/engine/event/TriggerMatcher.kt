@@ -2737,6 +2737,9 @@ class TriggerMatcher(
     ): Boolean {
         if (trigger !is EventPattern.StepEvent) return false
         if (step != trigger.step) return false
+        // beginUpkeep rotates the active team's snapshots before trigger detection. An empty
+        // previous board still counts as an upkeep, while a skipped upkeep never rotates it.
+        if (trigger.firstUpkeepOfGame && state.controlAtUpkeepStart[state.activePlayerId]?.previous != null) return false
         return matchesPlayerForStep(trigger.player, controllerId, state, sourceId)
     }
 
@@ -3493,6 +3496,7 @@ class TriggerMatcher(
         is com.wingedsheep.sdk.scripting.predicates.StatePredicate.BlockPairedWithMatchingThisTurn -> false
         is com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsBlockingEntity -> false
         is com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsPairedWith -> false
+        is com.wingedsheep.sdk.scripting.predicates.StatePredicate.InStoredCollection -> false
         is com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsEntity -> false
         // Suspected (CR 701.60a) reads off the floating-effect list, which is available here, so a
         // "whenever a suspected creature …" trigger filter gates exactly instead of failing open.

@@ -232,6 +232,7 @@ data class CardScript(
     /** Life paid per previous command-zone cast in place of the generic commander tax. */
     val commanderTaxLife: Int? = null,
     val chooseCommanderColor: Boolean = false,
+    val commanderDeckRule: CommanderDeckRule? = null,
 
     /**
      * Offers flash timing with a delayed sacrifice at the next [flashSacrificeAtStep]. Only casts
@@ -559,6 +560,20 @@ data class CardScript(
      */
     val castAuraTarget: TargetRequirement?
         get() = auraCastTarget ?: auraTarget
+
+    /**
+     * A single-target spell may get flash only for a subset of its normal targets. Restrict the
+     * cast offer and announcement, leaving its printed requirement intact for resolution.
+     */
+    val conditionalFlashTarget: com.wingedsheep.sdk.scripting.targets.TargetObject?
+        get() {
+            val condition = conditionalFlash as? com.wingedsheep.sdk.scripting.conditions.EntityMatches ?: return null
+            if (condition.entity != com.wingedsheep.sdk.scripting.targets.EffectTarget.ContextTarget(0)) return null
+            val target = targetRequirements.singleOrNull() as? com.wingedsheep.sdk.scripting.targets.TargetObject
+                ?: return null
+            if (target.count != 1 || target.unlimited || target.minCount != 1) return null
+            return target.copy(filter = target.filter.copy(baseFilter = target.filter.baseFilter and condition.filter))
+        }
 
     /**
      * Whether this spell requires targets when cast.

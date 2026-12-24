@@ -1218,9 +1218,13 @@ class CastPermissionUtils(
                         if (reductionGate != null && chosenTargetIds != null &&
                             !anyTargetInGroup(state, predicateEvaluator, entityId, owner, reductionGate, chosenTargetIds)
                         ) continue
-                        if (ability.firstEachTurn &&
-                            (activatorId != owner || activatedMatchingPermanentThisTurn(state, entityId, owner, ability.filter))
-                        ) continue
+                        if (ability.firstEachTurn) {
+                            val byTarget = ability.reach == ActivatedAbilityReach.ACTIVATED_BY_YOU
+                            val historyFilter = if (byTarget) reductionGate ?: continue else ability.filter
+                            if (activatorId != owner ||
+                                activatedMatchingPermanentThisTurn(state, entityId, owner, historyFilter, byTarget)
+                            ) continue
+                        }
                         if (!activationReached(
                                 state, ability.reach, ability.filter, entityId, owner, sourceId, activatorId,
                                 sourceInScope = sourceOnBattlefield,
@@ -1317,10 +1321,12 @@ class CastPermissionUtils(
         staticSourceId: EntityId,
         playerId: EntityId,
         filter: com.wingedsheep.sdk.scripting.filters.unified.GroupFilter,
+        byTarget: Boolean,
     ): Boolean {
-        val sources = state.getEntity(playerId)
+        val tracker = state.getEntity(playerId)
             ?.get<com.wingedsheep.engine.state.components.player.PermanentAbilitiesActivatedThisTurnComponent>()
-            ?.sources ?: return false
+            ?: return false
+        val sources = if (byTarget) tracker.targetedPermanents else tracker.sources
         val context = PredicateContext(sourceId = staticSourceId, controllerId = playerId)
         return sources.any { snapshot ->
             !(filter.excludeSelf && snapshot.entityId == staticSourceId) &&

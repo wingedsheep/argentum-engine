@@ -2416,6 +2416,7 @@ data class CastSpellRecord(
      * `CostGating.NthOfTypePerTurn.declaredCost` count "the first kicked spell you cast each turn".
      */
     val declaredCostSlot: com.wingedsheep.sdk.scripting.ChoiceSlot? = null,
+    val manaCost: com.wingedsheep.sdk.core.ManaCost? = null,
 )
 
 /**

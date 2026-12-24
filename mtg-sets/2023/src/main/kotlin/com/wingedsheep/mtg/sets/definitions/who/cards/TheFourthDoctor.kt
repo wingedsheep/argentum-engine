@@ -12,6 +12,7 @@ import com.wingedsheep.sdk.scripting.LookAtTopOfLibrary
 import com.wingedsheep.sdk.scripting.PlayLandsAndCastFilteredFromTopOfLibrary
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
 import com.wingedsheep.sdk.scripting.events.SpellCastPredicate
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val TheFourthDoctor = card("The Fourth Doctor") {
     manaCost = "{2}{G}{U}"
@@ -42,8 +43,9 @@ val TheFourthDoctor = card("The Fourth Doctor") {
     triggeredAbility {
         trigger = Triggers.or(
             Triggers.you.casts(GameObjectFilter.Historic, requires = setOf(SpellCastPredicate.CastFromZone(Zone.LIBRARY))),
-            Triggers.a(GameObjectFilter.Land.youControl() and GameObjectFilter.Historic).enters(from = Zone.LIBRARY)
+            Triggers.you.playsLandFrom(Zone.LIBRARY)
         )
+        triggerRestriction = Conditions.EntityMatches(EffectTarget.TriggeringEntity, GameObjectFilter.Historic)
         oncePerTurn = true
         effect = Effects.CreateFood()
     }

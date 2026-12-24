@@ -1337,8 +1337,9 @@ data class ReduceActivatedAbilityCost(
 ) : StaticAbility {
     init {
         require(!freeFirstPowerUp || (firstEachTurn && onceOnlyKind == OnceOnlyAbilityKind.POWER_UP))
-        require(!(firstEachTurn && reach != ActivatedAbilityReach.MATCHING_PERMANENTS)) {
-            "firstEachTurn counts activations of permanents; use the MATCHING_PERMANENTS reach"
+        require(!firstEachTurn || reach == ActivatedAbilityReach.MATCHING_PERMANENTS ||
+            (reach == ActivatedAbilityReach.ACTIVATED_BY_YOU && targeting != null)) {
+            "firstEachTurn requires a permanent source filter or an activation targeting a matching permanent"
         }
     }
 
@@ -1352,7 +1353,9 @@ data class ReduceActivatedAbilityCost(
             append("You may pay {0} rather than pay the power-up cost of the first power-up ability you activate during each of your turns")
             return@buildString
         }
-        if (firstEachTurn) {
+        if (firstEachTurn && reach == ActivatedAbilityReach.ACTIVATED_BY_YOU) {
+            append("The first activated ability you activate each turn")
+        } else if (firstEachTurn) {
             val noun = filter.baseFilter.description
             val article = if (noun.firstOrNull()?.lowercaseChar() in setOf('a', 'e', 'i', 'o', 'u')) "an" else "a"
             append("The first activated ability of $article $noun you activate each turn")

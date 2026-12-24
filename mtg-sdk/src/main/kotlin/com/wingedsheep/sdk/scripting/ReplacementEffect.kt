@@ -463,8 +463,9 @@ data class ReplaceTokenCreationWithToken(
     init {
         require(tokens.isNotEmpty()) { "ReplaceTokenCreationWithToken needs at least one substitute token" }
         tokens.forEach { token ->
-            require(token is com.wingedsheep.sdk.scripting.effects.CreateTokenEffect) {
-                "ReplaceTokenCreationWithToken.tokens must be CreateTokenEffects (Effects.CreateToken), was ${token::class.simpleName}"
+            require(token is com.wingedsheep.sdk.scripting.effects.CreateTokenEffect ||
+                token is com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect) {
+                "Expected a creature or predefined token template, was ${token::class.simpleName}"
             }
         }
     }
@@ -476,7 +477,7 @@ data class ReplaceTokenCreationWithToken(
         append("If ${appliesTo.description}, ")
         if (optional) append("you may instead create ")
         append(tokens.joinToString(" or ") {
-            "that many " + tokenNounPhrase(it as com.wingedsheep.sdk.scripting.effects.CreateTokenEffect)
+            "that many " + tokenNounPhrase(it)
         })
         if (!optional) append(" are created instead")
     }
@@ -490,6 +491,12 @@ data class ReplaceTokenCreationWithToken(
     }
 
     companion object {
+        fun tokenNounPhrase(effect: Effect): String = when (effect) {
+            is com.wingedsheep.sdk.scripting.effects.CreatePredefinedTokenEffect -> "${effect.tokenType} tokens"
+            is com.wingedsheep.sdk.scripting.effects.CreateTokenEffect -> tokenNounPhrase(effect)
+            else -> error("Unsupported substitute token")
+        }
+
         /** "5/5 red Dragon creature tokens with flying" — the plural noun phrase of [effect]. */
         fun tokenNounPhrase(effect: com.wingedsheep.sdk.scripting.effects.CreateTokenEffect): String = buildString {
             append("${effect.power}/${effect.toughness} ")
@@ -3501,6 +3508,8 @@ data class EntersWithChoice(
         }
         ChoiceType.CREATURE_ON_BATTLEFIELD -> if (permanentFilter == null && !mayChooseNothing) {
             "As this creature enters, choose another creature you control"
+        } else if (anyNumber) {
+            "As this permanent enters, choose any number of matching permanents"
         } else {
             val verb = if (mayChooseNothing) "you may choose" else "choose"
             val what = permanentFilter?.let { "${it.indefiniteArticle} ${it.description}" }

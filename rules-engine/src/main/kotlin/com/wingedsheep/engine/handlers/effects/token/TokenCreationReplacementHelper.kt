@@ -54,7 +54,7 @@ sealed interface TokenSubstitutionLookup
  * force ([applied], kept so a chained re-check can skip it — CR 614.5) and the [token] it creates
  * instead.
  */
-data class TokenSubstitution(val applied: ActiveReplacement, val token: CreateTokenEffect) : TokenSubstitutionLookup
+data class TokenSubstitution(val applied: ActiveReplacement, val token: Effect) : TokenSubstitutionLookup
 
 /**
  * A [ReplaceTokenCreationWithToken] that applies but [asks its controller][ReplaceTokenCreationWithToken.asksForChoice]
@@ -563,12 +563,12 @@ object TokenCreationReplacementHelper {
                 if (!effect.restrictions.all { conditionEvaluator.evaluate(state, it, restrictionContext) }) continue
             }
             if (!effect.asksForChoice) {
-                val token = effect.tokens.single() as? CreateTokenEffect ?: continue
+                val token = effect.tokens.single()
                 return TokenSubstitution(active, token)
             }
             val key = substitutionChoiceKey(state, active, tokenControllerId)
             val answer = choices[key] ?: return TokenSubstitutionChoice(active, effect, key)
-            val token = answer.toIntOrNull()?.let { effect.tokens.getOrNull(it) } as? CreateTokenEffect
+            val token = answer.toIntOrNull()?.let { effect.tokens.getOrNull(it) }
                 ?: continue // declined: this replacement doesn't apply to the event
             return TokenSubstitution(active, token)
         }
@@ -611,10 +611,10 @@ object TokenCreationReplacementHelper {
         tokenCount: Int
     ): EffectResult {
         val sourceName = state.getEntity(choice.applied.sourceId)?.get<CardComponent>()?.name ?: "Replacement"
-        val substitutes = choice.effect.tokens.map { it as CreateTokenEffect }
+        val substitutes = choice.effect.tokens
         val options = substitutes.map { token ->
             "Create $tokenCount ${ReplaceTokenCreationWithToken.tokenNounPhrase(token).let {
-                if (tokenCount == 1) it.replace(" creature tokens", " creature token") else it
+                if (tokenCount == 1) it.removeSuffix("s") else it
             }}"
         } + if (choice.effect.optional) listOf("Create the original tokens") else emptyList()
         val decision = { decisionId: String ->

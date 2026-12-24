@@ -270,6 +270,18 @@ class ActivateAbilityHandler(
             powerUp = activation.ability.isPowerUp,
             tappedForMana = activation.ability.isManaAbility && activation.effectiveCost.hasTapCost()
         ).let { recorded ->
+            if (action.targets.isEmpty()) return@let recorded
+            val targets = action.targets.mapNotNull { target ->
+                val permanent = target as? com.wingedsheep.engine.state.components.stack.ChosenTarget.Permanent
+                    ?: return@mapNotNull null
+                com.wingedsheep.engine.core.activationSourceSnapshot(state, permanent.entityId)
+            }
+            if (targets.isEmpty()) recorded else recorded.updateEntity(action.playerId) { player ->
+                val previous = player.get<PermanentAbilitiesActivatedThisTurnComponent>()
+                    ?: PermanentAbilitiesActivatedThisTurnComponent()
+                player.with(previous.copy(targetedPermanents = (previous.targetedPermanents + targets).distinct()))
+            }
+        }.let { recorded ->
             if (activation.ability.activateFromZone != com.wingedsheep.sdk.core.Zone.GRAVEYARD) recorded
             else recorded.updateEntity(action.playerId) { player ->
                 val previous = player.get<PermanentAbilitiesActivatedThisTurnComponent>()

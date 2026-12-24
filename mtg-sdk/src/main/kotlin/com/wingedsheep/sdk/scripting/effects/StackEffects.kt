@@ -602,6 +602,15 @@ sealed interface WardCost {
         override val clause: String = "discard $description"
     }
 
+    /** Blight is paid on one creature the payer controls, regardless of the number of counters. */
+    @SerialName("WardCost.Blight")
+    @Serializable
+    data class Blight(val amount: Int) : WardCost {
+        init { require(amount > 0) }
+        override val description: String = "Blight $amount"
+        override val clause: String = "blight $amount"
+    }
+
     /**
      * Ward with a sacrifice cost — e.g. Ward—Sacrifice a Food, or
      * Ward—Sacrifice three nonland permanents (Valgavoth, Terror Eater) via [count].
@@ -741,6 +750,7 @@ private fun wardPaymentVerbPhrase(cost: WardCost): String = when (cost) {
     is WardCost.Life -> "pays ${cost.amount} life"
     is WardCost.DynamicLife -> "pays life equal to ${cost.amount.description}"
     is WardCost.Discard -> "discards ${cost.description}"
+    is WardCost.Blight -> "blights ${cost.amount}"
     is WardCost.Sacrifice -> "sacrifices ${cost.description}"
     is WardCost.CollectEvidence ->
         "exiles cards with total mana value ${cost.amount} or greater from their graveyard"
@@ -1878,4 +1888,12 @@ data class ReturnSpellOrPermanentToOwnersHandEffect(
     val target: EffectTarget = EffectTarget.ContextTarget(0)
 ) : Effect {
     override val description: String = "Return target spell or permanent to its owner's hand"
+}
+
+/** Change X on a spell still on the stack without changing its payment or its cast history. */
+@Serializable
+@SerialName("DoubleSpellX")
+data class DoubleSpellXEffect(val target: EffectTarget, val setTo: Int? = null) : Effect {
+    override val description: String = if (setTo == null) "Double the value of X for ${target.description}"
+        else "Set the value of X for ${target.description} to $setTo"
 }

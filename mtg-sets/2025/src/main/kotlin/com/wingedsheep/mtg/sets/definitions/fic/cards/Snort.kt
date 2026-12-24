@@ -1,6 +1,5 @@
 package com.wingedsheep.mtg.sets.definitions.fic.cards
 
-import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
@@ -20,12 +19,14 @@ val Snort = card("Snort") {
     spell {
         effect = Effects.Pipeline {
             val participants = collectFrom(Player.Each) {
-                val player = storePlayer()
-                chooseUpTo(1, player, prompt = "Discard your hand and draw five cards?")
+                runStoringCollection { key ->
+                    Effects.May(Effects.StorePlayerIn(key), prompt = "Discard your hand and draw five cards?")
+                }
             }
             run(Effects.ForEachPlayer(participants.asPlayers, Patterns.Hand.discardHand() then Effects.DrawCards(5)))
-            val opponents = filter(participants.asPlayers, Conditions.PlayerIsOpponentOf(Player.Candidate))
-            run(Effects.DealDamage(5, EffectTarget.PlayerRef(opponents.asPlayers)))
+            val opponents = collectFrom(Player.EachOpponent) { storePlayer() }
+            val participatingOpponents = exclude(opponents, exclude(opponents, participants))
+            run(Effects.DealDamage(5, EffectTarget.PlayerRef(participatingOpponents.asPlayers)))
         }
     }
 

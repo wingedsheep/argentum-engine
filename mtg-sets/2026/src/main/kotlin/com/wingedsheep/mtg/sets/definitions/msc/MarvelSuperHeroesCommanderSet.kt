@@ -19,7 +19,6 @@ object MarvelSuperHeroesCommanderSet : MtgSet {
     override val displayName = "Marvel Super Heroes Commander"
     override val releaseDate = "2026-06-26"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

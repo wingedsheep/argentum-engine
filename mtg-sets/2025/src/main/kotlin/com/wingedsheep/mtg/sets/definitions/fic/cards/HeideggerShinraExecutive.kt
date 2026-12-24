@@ -40,6 +40,7 @@ val HeideggerShinraExecutive = card("Heidegger, Shinra Executive") {
             ),
             creatureTypes = setOf("Soldier"),
             colors = setOf(Color.WHITE),
+            imageUri = "https://cards.scryfall.io/normal/front/c/4/c459f2ec-2aa3-44f6-999f-b1467dd4e27c.jpg?1783906142"
         )
     }
 

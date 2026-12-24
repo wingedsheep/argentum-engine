@@ -40,7 +40,7 @@ class TokenExecutors(
             CreateTokenCopyOfChosenPermanentExecutor(cardRegistry, staticAbilityHandler, predicateEvaluator = zones.predicateEvaluator),
             CreateTokenCopyOfTargetExecutor(amountEvaluator, staticAbilityHandler, cardRegistry, targetFinder = targetFinder),
             CreateRandomCreatureTokenWithManaValueExecutor(amountEvaluator, staticAbilityHandler, cardRegistry)
-        ).map { simultaneous(it) }
+        ).map { simultaneous(it) } + ConjureExecutor(zones, cardRegistry, staticAbilityHandler)
     }
 
     /** Every token-creation executor is one instruction, including a heterogeneous batch. */

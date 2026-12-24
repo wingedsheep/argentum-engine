@@ -35,7 +35,7 @@ val NyssaOfTraken = card("Nyssa of Traken") {
             optional = false,
             reflexiveTargetRequirements = listOf(TargetObject(
                 filter = TargetFilter.Creature,
-                minCount = 0,
+                optional = true,
                 dynamicMaxCount = DynamicAmounts.permanentsSacrificedThisWay()
             )),
             reflexiveEffect = Effects.ForEachTarget(Effects.Tap(EffectTarget.ContextTarget(0))) then

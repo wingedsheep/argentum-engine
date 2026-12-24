@@ -15880,7 +15880,7 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   gate into the type only where no such shared owner exists.
 - Unlocked Room doors grant alternative costs just like other permanents. Access Maze combines
   `Costs.additional.PayLifeEqualToManaValueOfSpell` with a {0} mana payment once during each of your turns.
-- `GrantAlternativeCastingCost(cost, additionalCosts = emptyList(), spellFilter = Any, asThoughFlash = false, oncePerTurn = false, duringYourTurnOnly = false)` — a battlefield permission to
+- `GrantAlternativeCastingCost(cost, additionalCosts = emptyList(), spellFilter = Any, asThoughFlash = false, oncePerTurn = false, duringYourTurnOnly = false, asEvokeFromHand = false)` — a battlefield permission to
   substitute a different cost for a spell's mana cost (CR 118.9a): "You may pay {W}{U}{B}{R}{G}
   rather than pay the mana cost for spells you cast" (**Jodah, Archmage Eternal**; Leyline of
   Mutation). Scanned on demand by `CostCalculator.findAlternativeCastingCosts` over the caster's
@@ -15889,6 +15889,9 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   `oncePerTurn` consumes one allowance on the granting permanent when a spell is cast that way.
   `duringYourTurnOnly` limits that alternative to the controller’s own turns. Demon of Fate’s Design
   uses both with `Costs.additional.PayLifeEqualToManaValueOfSpell` for enchantments.
+  `asEvokeFromHand = true` restricts the grant to hand casts and records the evoke payment for
+  the sacrifice trigger on entry. **Ashling, the Limitless** uses this with an Elemental permanent
+  filter and a cost of `"{4}"`. A card with printed evoke can still use its printed cost.
 
   The grant carries the same **two halves** a card's own `selfAlternativeCost` does: `cost` is the
   mana half, and `additionalCosts` is the non-mana half. "Rather than pay the mana cost" says nothing
@@ -16919,6 +16922,9 @@ MacCready, Lamplight Mayor (granted).
   Axebane Ferox), `WardCost.PlayerCounters(counterType, amount)`, `WardCost.Choice(options)`,
   and `WardCost.Sacrifice(filter, count = 1)` ("Ward—Sacrifice a Food", Ygra; "Ward—Sacrifice three
   nonland permanents" with `count = 3`, Valgavoth, Terror Eater).
+  `WardCost.Blight(n)` lets the payer select a creature they control to receive n −1/−1 counters.
+  A creature that cannot receive the counters is ineligible. If there is no eligible creature or
+  the payer declines, ward counters the spell or ability (**Auntie Ool, Cursewretch**).
   For sacrifice ward, the opponent chooses which `count` matching permanent(s) they control to sacrifice
   (selecting fewer, or controlling fewer than `count`, counters their spell); valid fodder is matched
   against projected state, so subtypes granted by continuous effects count.
@@ -20404,6 +20410,12 @@ both spellings, and the ability its bare-noun line grants says "Regenerate this 
     Pirates this turn" (Admiral Beckett Brass: `NonlandPermanent.controllerMeets(
     Conditions.PlayerWasDealtCombatDamageThisTurnBy(Creature.withSubtype(PIRATE), atLeast = 3))` — inside
     `ControllerMeets`, `Player.You` is the candidate's controller).
+- `DynamicAmounts.greatestManaValueOfSpellsCastThisTurn(player, filter)` reads the greatest mana
+  value among matching cast records, including the announced X. It returns zero for no matches.
+- `GameObjectFilter.Any.hasXInManaCost()` also works with `Triggers.you.castsNth` and historical
+  spell counts. Casting with X equal to zero still counts.
+- `Effects.DoubleSpellX(target = EffectTarget.TriggeringEntity)` doubles X on the spell on the
+  stack. Its payment and cast record stay fixed. Subsequent copies and resolution use the new X.
 - `DynamicAmounts.totalManaValueOfSpellsCastThisTurn(player, filter, excludeSelf)` sums mana values
   in the cast history. **Call Forth the Tempest** excludes its own spell record.
 - `SpellsCastThisTurn(player, filter?, excludeSelf?, fromZone?, countDistinctCardTypes?, beforeTriggeringSpell?)` — count of spells `player` has cast
@@ -25408,3 +25420,29 @@ For Willie Lumpkin, Postman, grant `CantAttackYou` to the affected player for `D
   types across that zone. `Effects.ReduceSpellCosts` accepts a player for discounts granted to
   someone else. `Effects.CopyForChosenOtherPossibleTarget` can include players and restrict
   choices to the specified other defender and permanents they control.
+
+### Final Fantasy Commander interactions
+
+- `Triggers.you.flipsCoin(won = true)` matches each coin flip you win. Pass `false` for losses or omit `won` for either result. The event ignores discarded outcomes from effects that replace a flip with several flips. The player who flipped is `Player.TriggeringPlayer`. Setzer uses this trigger independently of the Vehicle damage ability that flips a coin.
+- `Effects.CreatePredefinedToken("The Blackjack")` creates the legendary 3/3 Vehicle artifact with flying and crew 2. `CounterType.CELL` is a cell counter with no inherent effect.
+- `EntersWithChoice(ChoiceType.CREATURE_ON_BATTLEFIELD, permanentFilter = filter, mayChooseNothing = true, anyNumber = true)` lets a player choose any subset of the matching permanents as an object enters. With `EntersRemovingCounters(filter, CounterType.PLUS_ONE_PLUS_ONE, chosenOnly = true, multiplier = 2)`, the entrant gets two counters for each counter actually removed from those permanents. Without a choice restriction, removal applies to all matches. The default multiplier is one.
+- `GameObjectFilter.Creature.inCollection(exiled)` limits a reflexive trigger's targets to members of a pipeline collection. Combine it with the target zone so that an earlier card in exile cannot be chosen for Espers to Magicite.
+- `MayCastFromGraveyard(filter, oncePerTurn = true, entersTapped = true)` attaches the tapped entry requirement to a permanent cast using the grant. A separate permission to cast the same card retains its own entry requirements.
+- `Effects.GrantMayPlayFromExile(cards, genericCostReduction = 2)` discounts spells cast with that permission. The discount only applies while the permission is open. It cannot reduce colored requirements.
+- A spell with one required permanent target can set `conditionalFlash = Conditions.TargetMatchesFilter(GameObjectFilter.Permanent.youControl())`. The instant-speed offer and cast announcement use the narrower target pool. The spell keeps its printed target restriction on the stack. This also works for flashback.
+- `Effects.GainControl(target, Duration.WhileTriggeringPlayerIsMonarch)` starts only if the triggering player still holds the crown and expires when the monarch changes, including succession after a player leaves.
+
+- `secretlyChooseControlledAndOther(candidates)` asks each player for one permanent they
+  control and one they do not control. Empty groups are skipped. It reveals all answers
+  together and returns one slot with the distinct choices, without triggering voting abilities.
+- `ReduceActivatedAbilityCost(reach = ActivatedAbilityReach.ACTIVATED_BY_YOU, targeting = GroupFilter.AllCreaturesYouControl, firstEachTurn = true, …)` counts only activations with matching targets. The engine checks the targets as they were when the ability was activated, including earlier activations before the discount source entered.
+
+### Playing lands and grouped departures
+
+- `Triggers.oneOrMore(GameObjectFilter.Land.opponentControls()).enter(excludePlayedLands = true)`
+  excludes lands accompanied by a land play in the same batch. Lands put onto the battlefield
+  by spells and abilities still count.
+- `Triggers.oneOrMore(GameObjectFilter.Permanent.youControl()).leave()` includes deaths and
+  other departures in one trigger. `leaveWithoutDying()` only counts moves to other zones.
+- `Effects.GrantMayPlayFromExile(slot, grantsUndaunted = true)` discounts the spell by one
+  generic mana per opponent remaining at cast time.

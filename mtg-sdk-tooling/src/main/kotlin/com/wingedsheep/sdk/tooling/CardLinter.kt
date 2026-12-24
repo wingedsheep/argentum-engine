@@ -1184,6 +1184,17 @@ object CardLinter {
             is JsonObject -> {
                 val type = element.typeName()
                 slotDeclarers[type]?.let { slots.declared.addAll(it) }
+                if (type == "ChooseOption") {
+                    val explicit = (element["sourceSlot"] as? JsonPrimitive)?.contentOrNull
+                    val record = (element["recordOnSource"] as? JsonPrimitive)?.booleanOrNull == true
+                    if (explicit != null) {
+                        slots.declared.add(explicit)
+                    } else if (record) {
+                        val option = (element["optionType"] as? JsonPrimitive)?.contentOrNull
+                        com.wingedsheep.sdk.scripting.effects.OptionType.entries
+                            .firstOrNull { it.name == option }?.let { slots.declared.add(it.recordSlot.name) }
+                    }
+                }
                 if (type == "EntersWithChoice") {
                     val choiceType = (element["choiceType"] as? JsonPrimitive)?.contentOrNull
                     choiceTypeToSlot[choiceType]?.let { slots.declared.add(it) }

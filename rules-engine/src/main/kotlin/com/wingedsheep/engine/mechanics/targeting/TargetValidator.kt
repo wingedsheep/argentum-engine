@@ -1094,6 +1094,10 @@ class TargetValidator(
             return "Target must be another card"
         }
 
+        if (filter.excludeTriggeringEntity && target.cardId == targetContext?.triggeringEntityId) {
+            return "Target must be another card"
+        }
+
         // Use unified filter - OwnedByYou predicate handles "your graveyard" restriction; a
         // separately-chosen player target (Drafna's Restoration) flows in via targetPlayerId so
         // OwnedByTargetPlayer matches "cards in target player's graveyard".

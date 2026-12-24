@@ -561,6 +561,7 @@ class BeginningPhaseManager(
         is StatePredicate.IsBlockingEntity -> false
         is StatePredicate.IsPairedWith -> false
         // Reference-relative identity; untap filtering carries no references.
+        is StatePredicate.InStoredCollection -> false
         is StatePredicate.IsEntity -> false
         // Untap candidates are battlefield permanents, so back face up is the whole CR 701.27g test.
         StatePredicate.IsTransformed ->

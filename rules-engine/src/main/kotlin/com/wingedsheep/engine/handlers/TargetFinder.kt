@@ -563,6 +563,7 @@ class TargetFinder(
 
             for (cardId in graveyard) {
                 if (filter.excludeSelf && cardId == sourceId) continue
+                if (filter.excludeTriggeringEntity && cardId == pipelineContext?.triggeringEntityId) continue
                 val predicateContext = targetingContext(controllerId, sourceId, ownerId = playerId, pipelineContext = pipelineContext)
                 if (predicateEvaluator.matches(state, state.projectedState, cardId, filter.baseFilter, predicateContext)) {
                     targets.add(cardId)
@@ -627,7 +628,10 @@ class TargetFinder(
         }
         return when (filter.zone) {
             Zone.BATTLEFIELD -> findPermanentTargets(state, requirement, controllerId, sourceId, ignoreTargetingRestrictions, targetingSourceType, triggeringEntityId, pipelineContext)
-            Zone.GRAVEYARD -> findGraveyardTargets(state, filter, controllerId, sourceId, pipelineContext)
+            Zone.GRAVEYARD -> findGraveyardTargets(
+                state, filter, controllerId, sourceId,
+                targetingContext(controllerId, sourceId, triggeringEntityId = triggeringEntityId, pipelineContext = pipelineContext)
+            )
             Zone.STACK -> findSpellTargets(state, requirement, controllerId, sourceId, pipelineContext)
             else -> findCardTargetsInZone(state, filter, controllerId)
         }

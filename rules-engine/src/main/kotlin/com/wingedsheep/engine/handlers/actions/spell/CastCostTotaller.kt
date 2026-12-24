@@ -681,7 +681,7 @@ internal class CastCostTotaller(
         // is priced here; the grant's non-mana half (Conspiracy Unraveler's "collect evidence 10") is
         // paid with the other additional costs.
         AlternativeCostType.GRANTED to {
-            calc.chosenAlternativeCastingCost(state, action, spell)?.let { priced(it.manaCost) }
+            calc.findAlternativeCastingCosts(state, playerId, spell, cardId).firstOrNull()?.let { priced(it.manaCost) }
         },
     )
 

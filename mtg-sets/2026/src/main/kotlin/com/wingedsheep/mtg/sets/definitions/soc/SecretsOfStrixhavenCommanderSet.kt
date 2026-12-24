@@ -11,7 +11,6 @@ object SecretsOfStrixhavenCommanderSet : MtgSet {
     override val displayName = "Secrets of Strixhaven Commander"
     override val releaseDate = "2026-04-24"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

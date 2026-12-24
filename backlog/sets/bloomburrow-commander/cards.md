@@ -2,38 +2,38 @@
 
 **Set Size:** 312 cards
 **Release Date:** August 2, 2024
-**Implemented:** 206 / 312
+**Implemented:** 312 / 312
 | Color      | Total | Done |
 |------------|-------|------|
-| White      | 37    | 0    |
-| Blue       | 27    | 0    |
-| Black      | 20    | 0    |
-| Red        | 24    | 0    |
-| Green      | 62    | 2    |
-| Multicolor | 40    | 1    |
-| Colorless  | 33    | 1    |
-| Land       | 69    | 8    |
+| White      | 37    | 37   |
+| Blue       | 27    | 27   |
+| Black      | 20    | 20   |
+| Red        | 24    | 24   |
+| Green      | 62    | 62   |
+| Multicolor | 40    | 40   |
+| Colorless  | 33    | 33   |
+| Land       | 69    | 69   |
 
 ---
 
 - [x] Abrade
-- [ ] Academy Manufactor
+- [x] Academy Manufactor
 - [x] Adarkar Wastes
-- [ ] Aether Channeler
+- [x] Aether Channeler
 - [x] Aetherize
 - [x] Agate Instigator
 - [x] Alchemist's Talent
-- [ ] An Offer You Can't Refuse
+- [x] An Offer You Can't Refuse
 - [x] Angel of the Ruins
-- [ ] Ant Queen
-- [ ] Arasta of the Endless Web
+- [x] Ant Queen
+- [x] Arasta of the Endless Web
 - [x] Arcane Signet
-- [ ] Arthur, Marigold Knight
-- [ ] Azorius Signet
+- [x] Arthur, Marigold Knight
+- [x] Azorius Signet
 - [x] Baird, Steward of Argive
-- [ ] Baleful Strix
+- [x] Baleful Strix
 - [x] Barren Moor
-- [ ] Bastion of Remembrance
+- [x] Bastion of Remembrance
 - [x] Battlefield Forge
 - [x] Beast Within
 - [x] Beastmaster Ascension
@@ -42,56 +42,56 @@
 - [x] Berserkers' Onslaught
 - [x] Bident of Thassa
 - [x] Big Score
-- [ ] Binding the Old Gods
-- [ ] Birds of Paradise
-- [ ] Blade Splicer
+- [x] Binding the Old Gods
+- [x] Birds of Paradise
+- [x] Blade Splicer
 - [x] Blasphemous Act
 - [x] Bloodroot Apothecary
 - [x] Body of Knowledge
 - [x] Bojuka Bog
 - [x] Bootleggers' Stash
-- [ ] Boros Signet
-- [ ] Boss's Chauffeur
+- [x] Boros Signet
+- [x] Boss's Chauffeur
 - [x] Brightcap Badger // Fungus Frolic
-- [ ] Broken Wings
+- [x] Broken Wings
 - [x] Brushland
 - [x] Burnished Hart
-- [ ] Calamity of Cinders
-- [ ] Canopy Vista
-- [ ] Cascade Bluffs
-- [ ] Castle Ardenvale
-- [ ] Casualties of War
+- [x] Calamity of Cinders
+- [x] Canopy Vista
+- [x] Cascade Bluffs
+- [x] Castle Ardenvale
+- [x] Casualties of War
 - [x] Chaos Warp
-- [ ] Chart a Course
+- [x] Chart a Course
 - [x] Chasm Skulker
-- [ ] Chatterfang, Squirrel General
-- [ ] Chatterstorm
+- [x] Chatterfang, Squirrel General
+- [x] Chatterstorm
 - [x] Chittering Witch
 - [x] Chitterspitter
 - [x] Cinder Glade
 - [x] Circuit Mender
 - [x] Clifftop Retreat
-- [ ] Cloudblazer
+- [x] Cloudblazer
 - [x] Coiling Oracle
-- [ ] Combat Celebrant
+- [x] Combat Celebrant
 - [x] Command Tower
 - [x] Communal Brewing
 - [x] Copperline Gorge
-- [ ] Coveted Jewel
+- [x] Coveted Jewel
 - [x] Cultivate
 - [x] Curiosity Crafter
-- [ ] Cut a Deal
-- [ ] Deadly Dispute
+- [x] Cut a Deal
+- [x] Deadly Dispute
 - [x] Decimate
 - [x] Decree of Pain
-- [ ] Deep Forest Hermit
-- [ ] Derevi, Empyrial Tactician
+- [x] Deep Forest Hermit
+- [x] Derevi, Empyrial Tactician
 - [x] Devilish Valet
 - [x] Domri, Anarch of Bolas
 - [x] Dusk // Dawn
 - [x] Echoing Assault
-- [ ] Elspeth, Sun's Champion
-- [ ] End-Raze Forerunners
+- [x] Elspeth, Sun's Champion
+- [x] End-Raze Forerunners
 - [x] Esika's Chariot
 - [x] Etali, Primal Storm
 - [x] Evercoat Ursine
@@ -101,13 +101,13 @@
 - [x] Faeburrow Elder
 - [x] Farseek
 - [x] Fellwar Stone
-- [ ] Ferrous Lake
-- [ ] Fisher's Talent
-- [ ] Flooded Grove
+- [x] Ferrous Lake
+- [x] Fisher's Talent
+- [x] Flooded Grove
 - [x] Flubs, the Fool
 - [x] Forgotten Ancient
 - [x] Forgotten Cave
-- [ ] Fortune Teller's Talent
+- [x] Fortune Teller's Talent
 - [x] Game Trail
 - [x] Garruk's Packleader
 - [x] Garruk's Uprising
@@ -117,41 +117,41 @@
 - [x] Ghirapur Orrery
 - [x] Gilded Goose
 - [x] Gilded Lotus
-- [ ] Glacial Fortress
+- [x] Glacial Fortress
 - [x] Golgari Rot Farm
-- [ ] Golgari Signet
+- [x] Golgari Signet
 - [x] Goreclaw, Terror of Qal Sisma
 - [x] Gourmand's Talent
 - [x] Gratuitous Violence
 - [x] Greater Good
-- [ ] Grim Backwoods
+- [x] Grim Backwoods
 - [x] Grothama, All-Devouring
 - [x] Grumgully, the Generous
 - [x] Gruul Signet
 - [x] Gruul Turf
-- [ ] Hanged Executioner
+- [x] Hanged Executioner
 - [x] Harmonize
-- [ ] Haunted Mire
+- [x] Haunted Mire
 - [x] Haywire Mite
 - [x] Hazel of the Rootbloom
-- [ ] Hazel's Brewmaster
+- [x] Hazel's Brewmaster
 - [x] Hedron Archive
 - [x] Helm of the Host
 - [x] Hinterland Harbor
-- [ ] Hoofprints of the Stag
-- [ ] Idol of Oblivion
+- [x] Hoofprints of the Stag
+- [x] Idol of Oblivion
 - [x] Illusionist's Gambit
 - [x] Illusory Ambusher
 - [x] Inferno Titan
-- [ ] Ink-Eyes, Servant of Oni
+- [x] Ink-Eyes, Servant of Oni
 - [x] Insatiable Frugivore
 - [x] Inspiring Overseer
 - [x] Intellectual Offering
 - [x] Ishai, Ojutai Dragonspeaker
-- [ ] Izzet Signet
+- [x] Izzet Signet
 - [x] Jace, the Mind Sculptor
 - [x] Jacked Rabbit
-- [ ] Jazal Goldmane
+- [x] Jazal Goldmane
 - [x] Jolrael, Mwonvuli Recluse
 - [x] Jungle Hollow
 - [x] Junk Winder
@@ -159,60 +159,60 @@
 - [x] Karn, the Great Creator
 - [x] Karplusan Forest
 - [x] Kodama of the East Tree
-- [ ] Kwain, Itinerant Meddler
-- [ ] Kykar, Wind's Fury
-- [ ] Liliana of the Dark Realms
+- [x] Kwain, Itinerant Meddler
+- [x] Kykar, Wind's Fury
+- [x] Liliana of the Dark Realms
 - [x] Llanowar Loamspeaker
 - [x] Llanowar Wastes
-- [ ] Loran of the Third Path
+- [x] Loran of the Third Path
 - [x] Lotus Cobra
-- [ ] Loyal Warhound
-- [ ] Luminous Broodmoth
+- [x] Loyal Warhound
+- [x] Luminous Broodmoth
 - [x] Maelstrom Pulse
-- [ ] Managorger Hydra
-- [ ] Mangara, the Diplomat
+- [x] Managorger Hydra
+- [x] Mangara, the Diplomat
 - [x] Marrow-Gnawer
-- [ ] Martial Coup
-- [ ] Martial Impetus
-- [ ] Maskwood Nexus
+- [x] Martial Coup
+- [x] Martial Impetus
+- [x] Maskwood Nexus
 - [x] Mind Stone
-- [ ] Moldervine Reclamation
+- [x] Moldervine Reclamation
 - [x] Moonstone Eulogist
-- [ ] Morbid Opportunist
+- [x] Morbid Opportunist
 - [x] Mossfire Valley
 - [x] Mosswort Bridge
 - [x] Mr. Foxglove
 - [x] Ms. Bumbleflower
-- [ ] Murmuration
+- [x] Murmuration
 - [x] Mystic Monastery
-- [ ] Nadier's Nightblade
-- [ ] Narset, Parter of Veils
+- [x] Nadier's Nightblade
+- [x] Narset, Parter of Veils
 - [x] Necroblossom Snarl
 - [x] Nested Shambler
 - [x] Nissa, Who Shakes the World
-- [ ] Octomancer
-- [ ] Ogre Slumlord
+- [x] Octomancer
+- [x] Ogre Slumlord
 - [x] Oran-Rief, the Vastwood
-- [ ] Ornithopter of Paradise
+- [x] Ornithopter of Paradise
 - [x] Outpost Siege
-- [ ] Overflowing Basin
+- [x] Overflowing Basin
 - [x] Path of Ancestry
 - [x] Path of Discovery
 - [x] Path to Exile
-- [ ] Perch Protection
+- [x] Perch Protection
 - [x] Perplexing Test
 - [x] Plaguecrafter
-- [ ] Plumb the Forbidden
-- [ ] Poison-Tip Archer
+- [x] Plumb the Forbidden
+- [x] Poison-Tip Archer
 - [x] Pollywog Prodigy
-- [ ] Prairie Stream
+- [x] Prairie Stream
 - [x] Primeval Bounty
-- [ ] Promise of Loyalty
+- [x] Promise of Loyalty
 - [x] Prosperous Bandit
-- [ ] Prosperous Innkeeper
+- [x] Prosperous Innkeeper
 - [x] Psychosis Crawler
 - [x] Pull from Tomorrow
-- [ ] Putrefy
+- [x] Putrefy
 - [x] Pyreswipe Hawk
 - [x] Raging Ravine
 - [x] Rain of Riches
@@ -220,12 +220,12 @@
 - [x] Rampant Growth
 - [x] Rapid Augmenter
 - [x] Rapid Hybridization
-- [ ] Ravenous Squirrel
+- [x] Ravenous Squirrel
 - [x] Razorverge Thicket
-- [ ] Realm-Cloaked Giant // Cast Off
+- [x] Realm-Cloaked Giant // Cast Off
 - [x] Reliquary Tower
-- [ ] Restoration Angel
-- [ ] Riot Control
+- [x] Restoration Angel
+- [x] Riot Control
 - [x] Rishkar, Peema Renegade
 - [x] Rites of Flourishing
 - [x] Rolling Hamsphere
@@ -233,14 +233,14 @@
 - [x] Rootcast Apprenticeship
 - [x] Rose Room Treasurer
 - [x] Rowdy Research
-- [ ] Rugged Prairie
+- [x] Rugged Prairie
 - [x] Sakura-Tribe Elder
-- [ ] Saw in Half
-- [ ] Scurry of Squirrels
+- [x] Saw in Half
+- [x] Scurry of Squirrels
 - [x] Seachrome Coast
-- [ ] Seaside Citadel
+- [x] Seaside Citadel
 - [x] Second Harvest
-- [ ] Secret Rendezvous
+- [x] Secret Rendezvous
 - [x] Selfless Spirit
 - [x] Selvala, Explorer Returned
 - [x] Shamanic Revelation
@@ -250,40 +250,40 @@
 - [x] Siege-Gang Commander
 - [x] Simic Ascendancy
 - [x] Skullclamp
-- [ ] Skyclave Apparition
-- [ ] Skycloud Expanse
+- [x] Skyclave Apparition
+- [x] Skycloud Expanse
 - [x] Skyfisher Spider
 - [x] Sol Ring
-- [ ] Solemn Simulacrum
-- [ ] Sphinx of Enlightenment
+- [x] Solemn Simulacrum
+- [x] Sphinx of Enlightenment
 - [x] Spine of Ish Sah
 - [x] Spirited Companion
-- [ ] Spore Frog
+- [x] Spore Frog
 - [x] Squirrel Mob
 - [x] Squirrel Nest
-- [ ] Squirrel Sovereign
+- [x] Squirrel Sovereign
 - [x] Starstorm
-- [ ] Steelburr Champion
-- [ ] Stolen by the Fae
-- [ ] Storm of Souls
+- [x] Steelburr Champion
+- [x] Stolen by the Fae
+- [x] Storm of Souls
 - [x] Sulfur Falls
-- [ ] Sun Titan
+- [x] Sun Titan
 - [x] Sunbird's Invocation
-- [ ] Sungrass Prairie
-- [ ] Sunpetal Grove
-- [ ] Sunscorch Regent
-- [ ] Sunscorched Divide
+- [x] Sungrass Prairie
+- [x] Sunpetal Grove
+- [x] Sunscorch Regent
+- [x] Sunscorched Divide
 - [x] Swarmyard
 - [x] Swarmyard Massacre
-- [ ] Swiftfoot Boots
+- [x] Swiftfoot Boots
 - [x] Sword of the Squeak
 - [x] Swords to Plowshares
 - [x] Tainted Wood
 - [x] Talisman of Impulse
-- [ ] Talisman of Resilience
+- [x] Talisman of Resilience
 - [x] Tamiyo, Field Researcher
 - [x] Tear Asunder
-- [ ] Teferi, Time Raveler
+- [x] Teferi, Time Raveler
 - [x] Temple of Abandon
 - [x] Temple of Enlightenment
 - [x] Temple of Epiphany
@@ -300,23 +300,23 @@
 - [x] The Gitrog Monster
 - [x] The Odd Acorn Gang
 - [x] Thickest in the Thicket
-- [ ] Thopter Engineer
+- [x] Thopter Engineer
 - [x] Thought Vessel
 - [x] Thran Dynamo
 - [x] Thriving Bluff
 - [x] Thriving Grove
 - [x] Thriving Heath
 - [x] Thriving Isle
-- [ ] Time Wipe
+- [x] Time Wipe
 - [x] Tireless Provisioner
 - [x] Toski, Bearer of Secrets
 - [x] Trailtracker Scout
 - [x] Tranquil Thicket
 - [x] Triskaidekaphile
 - [x] Twenty-Toed Toad
-- [ ] Twilight Mire
+- [x] Twilight Mire
 - [x] Unnatural Growth
-- [ ] Viridescent Bog
+- [x] Viridescent Bog
 - [x] Warstorm Surge
 - [x] Wildsear, Scouring Maw
 - [x] Windgrace's Judgment
@@ -326,5 +326,5 @@
 - [x] Wooded Ridgeline
 - [x] Woodland Cemetery
 - [x] Yavimaya Coast
-- [ ] Zinnia, Valley's Voice
-- [ ] Zulaport Cutthroat
+- [x] Zinnia, Valley's Voice
+- [x] Zulaport Cutthroat

@@ -253,7 +253,7 @@ class DynamicAmountEvaluator(
         is DynamicAmount.DamageSourcesThisTurn,
         is DynamicAmount.PermanentsSacrificedThisTurn,
         is DynamicAmount.SpellsCastThisTurn,
-        is DynamicAmount.StartingLifeTotal,
+        is DynamicAmount.StartingDeckSize, is DynamicAmount.StartingLifeTotal,
         DynamicAmount.StationCharge,
         is DynamicAmount.StoredCardManaValue,
         is DynamicAmount.SubtypeEnteredUnderControlThisTurn,
@@ -386,6 +386,11 @@ class DynamicAmountEvaluator(
                 val playerIds = resolveUnifiedPlayerIds(state, amount.player, context, projectedState)
                 val playerId = playerIds.firstOrNull() ?: return 0
                 state.lifeTotal(playerId)
+            }
+
+            is DynamicAmount.StartingDeckSize -> {
+                val player = resolveUnifiedPlayerIds(state, amount.player, context, projectedState).firstOrNull() ?: return 0
+                state.getEntity(player)?.get<PlayerComponent>()?.startingDeckSize ?: 0
             }
 
             is DynamicAmount.StartingLifeTotal -> {
@@ -1305,6 +1310,11 @@ class DynamicAmountEvaluator(
             val boundary = records.indexOfFirst { it.sourceEntityId == context.triggeringEntityId }
             return if (boundary < 0) emptyList() else records.subList(0, boundary)
         }
+        if (amount.maxManaValue) {
+            return playerIds.maxOfOrNull { playerId ->
+                history(playerId).asSequence().filter(::matches).maxOfOrNull { it.manaValue } ?: 0
+            } ?: 0
+        }
         if (amount.sumManaValue) {
             return playerIds.sumOf { playerId -> history(playerId).filter(::matches).sumOf { it.manaValue } }
         }
@@ -1584,7 +1594,9 @@ class DynamicAmountEvaluator(
         ContextPropertyKey.TRIGGERING_SPELL_MANA_VALUE -> context.triggerContext?.manaValueOfTriggeringSpell ?: 0
 
         ContextPropertyKey.TIMES_TRIGGERING_SPELL_WAS_KICKED -> context.triggerContext?.timesTriggeringSpellWasKicked ?: 0
-        ContextPropertyKey.X_VALUE_OF_TRIGGERING_SPELL -> context.triggerContext?.xValueOfTriggeringSpell ?: 0
+        ContextPropertyKey.X_VALUE_OF_TRIGGERING_SPELL ->
+            context.triggeringEntityId?.let { state.getEntity(it)?.get<SpellOnStackComponent>()?.xValue }
+                ?: context.triggerContext?.xValueOfTriggeringSpell ?: 0
 
         ContextPropertyKey.TRIGGER_DIE_RESULT -> context.triggerContext?.dieResult ?: 0
         ContextPropertyKey.TRIGGER_HIGHEST_DIE_RESULT -> context.triggerContext?.dieResults?.maxOrNull() ?: 0

@@ -281,7 +281,10 @@ class CastSpellEnumerator(
             val flashAuraTarget = cardDef.script.flashAuraTarget.takeIf {
                 !isInstant && !grantedFlash && !context.canPlaySorcerySpeed
             }
-            if (!isInstant && !grantedFlash && !context.canPlaySorcerySpeed && flashAuraTarget == null) {
+            val flashSpellTarget = cardDef.script.conditionalFlashTarget.takeIf {
+                !isInstant && !grantedFlash && !context.canPlaySorcerySpeed
+            }
+            if (!isInstant && !grantedFlash && !context.canPlaySorcerySpeed && flashAuraTarget == null && flashSpellTarget == null) {
                 val flashTypes = buildSet {
                     // A flash rider times only the cast that uses its own grant.
                     coveringAltGrants = coveringAltGrants.filter { it.asThoughFlash }
@@ -580,7 +583,7 @@ class CastSpellEnumerator(
             }
 
             val targetReqs = buildList {
-                addAll(cardDef.script.targetRequirements)
+                if (flashSpellTarget != null) add(flashSpellTarget) else addAll(cardDef.script.targetRequirements)
                 (flashAuraTarget ?: cardDef.script.castAuraTarget)?.let { add(it) }
             }
 
@@ -758,7 +761,23 @@ class CastSpellEnumerator(
             // The grants kept above are the affordable ones, so each one's non-mana half is payable too and
             // rides along as the client's picker payload — the same [SelfAltCostResult] shape the
             // card's own alternative cost uses, so the two paths emit one kind of cast action.
-            val grantedAltOffers = priceGrantedOffers(context, state, cardDef, cardId, grantedAltCosts, costInfo)
+            val altCostInfo = grantedAltCost?.let { priceGrantedAlternative(context, state, cardDef, cardId, it) }
+
+            // What the cast button reads. `manaCostString` stays a *parseable* mana cost — the
+            // client substitutes X into it, counts generic pips and drives the mana-source phase off
+            // it — so a purely non-mana grant can't borrow it for its label or it would show, and
+            // try to pay, "{0}". The human-facing half lives here instead, naming the non-mana cost
+            // ("collect evidence 10") the way the picker does.
+            val altCostLabel = grantedAltCost
+                ?.takeIf { grant ->
+                    (altCostInfo?.additionalCostInfo != null ||
+                        grant.additionalCosts.any { it is AdditionalCost.PayLifeEqualToManaValueOfSpell }) &&
+                        grant.manaCost.cmc == 0 && !grant.manaCost.hasX
+                }
+                ?.additionalCosts
+                ?.joinToString(", ") { it.description.replaceFirstChar { c -> c.lowercaseChar() } }
+                ?: if (grantedAltCost?.asEvokeFromHand == true) "evoke ${altCostInfo?.manaCostString}"
+                else altCostInfo?.manaCostString
 
             // Compute self-alternative cost info (e.g., Zahid)
             val selfAltCostResult = if (canAffordSelfAlternative && selfAltCost != null) {

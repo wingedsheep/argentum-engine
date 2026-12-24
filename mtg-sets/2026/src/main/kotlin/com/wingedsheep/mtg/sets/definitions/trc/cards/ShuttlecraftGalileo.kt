@@ -53,6 +53,7 @@ val ShuttlecraftGalileo = card("Shuttlecraft Galileo") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks()
+        triggerRestriction = Conditions.SourceCounterCountAtLeast(CounterType.CHARGE, 6)
         effect = Effects.ForEachTargetOf(targets(TargetFilter(GameObjectFilter.Creature.attacking()), count = 7, optional = true),
             Effects.GrantKeyword(Keyword.FLYING, EffectTarget.IterationEntity))
     }

@@ -23,6 +23,7 @@ val ChampionsFromBeyond = card("Champions from Beyond") {
         effect = Effects.CreateToken(
             power = 1, toughness = 1, count = DynamicAmounts.castX(),
             creatureTypes = setOf("Hero"),
+            imageUri = "https://cards.scryfall.io/normal/front/1/7/17fa0c1f-6737-487c-9101-0bec2e586795.jpg?1783906126"
         )
     }
 

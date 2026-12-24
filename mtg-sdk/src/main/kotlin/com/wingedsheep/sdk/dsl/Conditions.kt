@@ -2972,6 +2972,10 @@ object Conditions {
     val TriggeringEntityWasCast: ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasCast()
 
+    /** "If it emerged" checks the entering permanent's actual cast, including a granted emerge. */
+    val TriggeringEntityEmerged: ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.TriggeringEntityWasCast(castUsing = Keyword.EMERGE)
+
     /**
      * "If you cast it" about the triggering entity (The Sibsig Ceremony), or "if you cast it from
      * your [zone]" when one is given — `YouCastTriggeringEntity(Zone.HAND)` is "if you cast it from

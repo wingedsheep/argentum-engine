@@ -5,6 +5,7 @@ import com.wingedsheep.engine.state.Component
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.ObjectRef
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityId
 import com.wingedsheep.sdk.scripting.ProtectionScope
@@ -115,7 +116,11 @@ data object CastFromHandComponent : Component
  * have changed control on the stack (Commandeer). Null only in states saved before it was recorded.
  */
 @Serializable
-data class WasCastComponent(val castBy: EntityId? = null) : Component
+data class WasCastComponent(
+    val castBy: EntityId? = null,
+    /** The keyword whose alternative cost was paid, for enters triggers such as "if it emerged". */
+    val castUsing: Keyword? = null
+) : Component
 
 /**
  * Marks a permanent as having been cast from a graveyard (e.g., flashback, encore,

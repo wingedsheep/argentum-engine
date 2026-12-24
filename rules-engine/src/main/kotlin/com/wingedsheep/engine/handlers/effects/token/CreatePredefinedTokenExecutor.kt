@@ -61,7 +61,9 @@ class CreatePredefinedTokenExecutor(
         state: GameState,
         effect: CreatePredefinedTokenEffect,
         context: EffectContext,
-        rootEffect: com.wingedsheep.sdk.scripting.effects.Effect
+        rootEffect: com.wingedsheep.sdk.scripting.effects.Effect,
+        substituteController: EntityId? = null,
+        alreadyApplied: Set<com.wingedsheep.engine.replacement.ActiveReplacement> = emptySet()
     ): EffectResult {
         val cardDef = definitionAtCreation(state, effect, context)
             ?: return EffectResult.error(state, "No CardDefinition registered for predefined token '${effect.tokenType}'")
@@ -77,7 +79,7 @@ class CreatePredefinedTokenExecutor(
         }
         // "Created under your control instead" (Crafty Cutpurse) before any other token
         // replacement; a batch already redirected its whole event.
-        val tokenControllerId = if (TokenCreationBatch.active(context)) wouldBeControllerId
+        val tokenControllerId = substituteController ?: if (TokenCreationBatch.active(context)) wouldBeControllerId
         else when (val redirect = TokenCreationReplacementHelper.redirectController(
             state, wouldBeControllerId, prospectiveToken(cardDef, effect, wouldBeControllerId),
             context, rootEffect, amountEvaluator.predicates
@@ -97,7 +99,7 @@ class CreatePredefinedTokenExecutor(
         // tokens exactly as to CreateTokenEffect tokens — before any substitution gets a look,
         // the same order CreateTokenExecutor uses.
         val tokenCount = com.wingedsheep.engine.core.GameLimits.cappedTokenCount(
-            if (TokenCreationBatch.active(context)) baseTokenCount else TokenCreationReplacementHelper.applyCountReplacements(
+            if (substituteController != null || TokenCreationBatch.active(context)) baseTokenCount else TokenCreationReplacementHelper.applyCountReplacements(
                 state, tokenControllerId, baseTokenCount,
                 predicateEvaluator = amountEvaluator.predicates
             ),
@@ -105,7 +107,7 @@ class CreatePredefinedTokenExecutor(
         )
 
         // Check for token creation replacement effects (e.g., Mirrormind Crown)
-        val replacementResult = if (TokenCreationBatch.active(context)) null else TokenCreationReplacementHelper.checkReplacement(
+        val replacementResult = if (substituteController != null || TokenCreationBatch.active(context)) null else TokenCreationReplacementHelper.checkReplacement(
             state, effect, context, tokenCount, tokenControllerId, cardRegistry, staticAbilityHandler,
             predicateEvaluator = amountEvaluator.predicates
         )
@@ -119,12 +121,13 @@ class CreatePredefinedTokenExecutor(
             state, tokenControllerId, prospective,
             predicateEvaluator = amountEvaluator.predicates,
             eligibleSources = TokenCreationBatch.sources(context),
+            alreadyApplied = alreadyApplied,
             choices = context.pipeline.chosenValues,
         )?.let { lookup ->
             return when (lookup) {
                 is TokenSubstitution -> substituteExecutor.createSubstituteTokens(
                     state, lookup, context, tokenCount, tokenControllerId,
-                    riders = TokenRiders(tapped = effect.tapped), rootEffect = rootEffect
+                    riders = TokenRiders(tapped = effect.tapped), rootEffect = rootEffect, alreadyApplied = alreadyApplied
                 )
                 is TokenSubstitutionChoice ->
                     TokenCreationReplacementHelper.askForSubstitution(state, lookup, rootEffect, context, tokenCount)

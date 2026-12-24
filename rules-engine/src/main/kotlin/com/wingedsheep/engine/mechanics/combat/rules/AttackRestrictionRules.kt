@@ -388,8 +388,12 @@ class CantAttackYouDefenderRule(
                         defendingPlayer == state.getEntity(holder)?.get<CardComponent>()?.ownerId
                     else -> defendingPlayer == you
                 }
-                protected && (isPlayer || ability.coversPlaneswalkers) &&
-                    coversAttacker(predicateEvaluator, ctx, holder, you, ability.filter)
+                val matchesDefender = ability.planeswalkersOnly?.let { filter ->
+                    isPlaneswalker && predicateEvaluator.matches(
+                        state, projected, defenderId, filter, PredicateContext(controllerId = you, sourceId = holder)
+                    )
+                } ?: (isPlayer || ability.coversPlaneswalkers)
+                protected && matchesDefender && coversAttacker(predicateEvaluator, ctx, holder, you, ability.filter)
             }
             else -> false
         }

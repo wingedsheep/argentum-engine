@@ -45,7 +45,8 @@ data class GrantKeywordEffect(
     val keyword: String,
     val target: EffectTarget,
     val duration: Duration = Duration.EndOfTurn,
-    val condition: com.wingedsheep.sdk.scripting.conditions.Condition? = null
+    val condition: com.wingedsheep.sdk.scripting.conditions.Condition? = null,
+    val perpetual: Boolean = false
 ) : Effect {
     constructor(
         keyword: Keyword,

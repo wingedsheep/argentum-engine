@@ -33,7 +33,8 @@ val MegaFlare = card("Mega Flare") {
         effect = Effects.If(Conditions.WasKicked,
             Effects.CreateToken(
                 power = 6, toughness = 6, colors = setOf(Color.RED),
-                creatureTypes = setOf("Dragon"), keywords = setOf(Keyword.FLYING)
+                creatureTypes = setOf("Dragon"), keywords = setOf(Keyword.FLYING),
+                imageUri = "https://cards.scryfall.io/normal/front/7/c/7c66280f-287b-4294-9984-32484de2568a.jpg?1783935826"
             )
         ) then Effects.ForEachTarget(
             Effects.DealDamage(DynamicAmounts.battlefield(Player.You, GameObjectFilter.Creature).maxPower(), EffectTarget.ContextTarget(0))

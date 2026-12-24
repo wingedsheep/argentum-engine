@@ -241,6 +241,7 @@ data class GrantWard(
         is WardCost.Life -> "${filter.description} have \"Ward—Pay ${cost.amount} life.\""
         is WardCost.DynamicLife -> "${filter.description} have \"Ward—Pay life equal to ${cost.amount.description}.\""
         is WardCost.Discard -> "${filter.description} have \"Ward—Discard ${cost.description}.\""
+        is WardCost.Blight -> "${filter.description} have \"Ward—${cost.description}.\""
         is WardCost.Sacrifice -> "${filter.description} have \"Ward—Sacrifice ${cost.description}.\""
         is WardCost.CollectEvidence ->
             "${filter.description} have \"Ward—Collect evidence ${cost.amount}.\""

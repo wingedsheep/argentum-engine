@@ -1630,7 +1630,9 @@ data class PermanentAbilitiesActivatedThisTurnComponent(
     val graveyardActivations: Int = 0,
     /** Count activations separately from the deduplicated list of sources. */
     val landsTappedForMana: Int = 0,
-    val activatedPowerUp: Boolean = false
+    val activatedPowerUp: Boolean = false,
+    /** Permanent targets as of announcement, even when the activation source was in another zone. */
+    val targetedPermanents: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList(),
 ) : Component
 
 /**

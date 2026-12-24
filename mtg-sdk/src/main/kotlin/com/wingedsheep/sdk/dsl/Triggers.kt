@@ -824,7 +824,9 @@ class BatchTriggerSubject internal constructor(
     }
 
     /** "enter" (the battlefield). The matching members are the payoff's captured collection. */
-    fun enter(): TriggerSpec = spec(PermanentsEnteredEvent(filter = filter, excludeSource = excludeSource))
+    fun enter(excludePlayedLands: Boolean = false): TriggerSpec = spec(PermanentsEnteredEvent(
+        filter = filter, excludeSource = excludeSource, excludePlayedLands = excludePlayedLands
+    ))
 
     /**
      * "die" — once per death batch, so a board wipe fires it once. The filter picks the types:
@@ -832,6 +834,10 @@ class BatchTriggerSubject internal constructor(
      * (`oneOrMore(GameObjectFilter.CreatureOrArtifact.youControl()).die()`, Seer of Stolen Sight).
      */
     fun die(): TriggerSpec = spec(CreaturesYouControlDiedEvent(filter = filter, excludeSelf = excludeSource))
+
+    /** One departure trigger per batch, including cards destroyed or sacrificed together. */
+    fun leave(): TriggerSpec =
+        spec(LeaveBattlefieldWithoutDyingEvent(filter = filter, excludeSelf = excludeSource, includeDeaths = true))
 
     /** "leave the battlefield without dying" — to any zone but a graveyard. */
     fun leaveWithoutDying(): TriggerSpec =
@@ -1040,6 +1046,9 @@ class PlayerTriggerSubject internal constructor(private val player: Player) {
      * beginning of combat", [Step.END_COMBAT] "end of combat" (CR 511.1).
      */
     fun beginningOf(step: Step): TriggerSpec = spec(StepEvent(step, player))
+
+    /** "At the beginning of your first upkeep" (The Noble Serpent). */
+    fun beginningOfFirstUpkeep(): TriggerSpec = spec(StepEvent(Step.UPKEEP, player, firstUpkeepOfGame = true))
 
     // ---- Spells and abilities ----------------------------------------------------------------
 

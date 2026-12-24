@@ -3290,6 +3290,8 @@ object DamageUtils {
                     (youIncludesSharedLife && state.teamLifeOwnerOf(losingPlayerId) == state.teamLifeOwnerOf(sourceControllerId))
                 // Not `!= sourceControllerId`: a teammate is not an opponent (CR 102.3).
                 Player.EachOpponent -> state.isOpponentOf(losingPlayerId, sourceControllerId)
+                Player.EnchantedPlayer -> state.getEntity(active.sourceId)
+                    ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()?.targetId == losingPlayerId
                 else -> false
             }
             if (!playerMatches) continue

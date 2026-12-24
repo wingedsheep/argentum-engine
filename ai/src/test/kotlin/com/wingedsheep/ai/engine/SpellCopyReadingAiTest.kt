@@ -63,6 +63,13 @@ class SpellCopyReadingAiTest : ScenarioTestBase() {
     }
 
     init {
+        test("Unbound Flourishing doubles X for permanents and copies nonpermanent spells") {
+            val tags = tags("Unbound Flourishing")
+            tags shouldContain IntentTag.SPELL_COPY
+            tags shouldContain IntentTag.CHANGE_X
+            tags shouldNotContain IntentTag.COST_REDUCER
+        }
+
         test("copying a spell or ability reads as a spell copy") {
             for (card in listOf("Fork", "Double Major", "Lithoform Engine", "Echo, Perceptive Prodigy", "Kirol, Attentive First-Year")) {
                 withClue(card) { tags(card) shouldContain IntentTag.SPELL_COPY }

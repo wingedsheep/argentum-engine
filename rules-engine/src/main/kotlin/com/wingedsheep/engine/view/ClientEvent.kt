@@ -1971,6 +1971,7 @@ is PermanentsSacrificedEvent -> {
             is ManaPoolChangedEvent,
             is StaticAbilityGrantedEvent,
             is CopiableCharacteristicsChangedEvent,
+            is SpellXChangedEvent,
             is CopiableTriggeredAbilityAddedEvent,
             is DamagePreventionShieldCreatedEvent,
             is BlockerDeclarationPolicyChangedEvent,

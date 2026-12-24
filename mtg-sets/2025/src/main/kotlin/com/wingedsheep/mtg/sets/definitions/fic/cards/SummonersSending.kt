@@ -31,7 +31,8 @@ val SummonersSending = card("Summoner's Sending") {
             creatureTypes = setOf("Spirit"),
             colors = setOf(Color.WHITE),
             keywords = setOf(Keyword.FLYING),
-        ) then
+                imageUri = "https://cards.scryfall.io/normal/front/0/0/004f2ea4-0477-49b2-ad06-5aac7991103d.jpg?1783906143"
+            ) then
                 Effects.If(Conditions.CompareAmounts(DynamicAmounts.targetManaValue(), ComparisonOperator.GTE, 4), Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, CollectionSlot.CreatedTokens.asTarget))
         ))
     }

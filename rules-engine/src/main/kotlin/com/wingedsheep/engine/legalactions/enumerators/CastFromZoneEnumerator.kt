@@ -390,9 +390,7 @@ class CastFromZoneEnumerator(
     ) {
         if (cast.useAlternativeCost || cast.useWithoutPayingManaCost || spell.script.xMinimum > 0) return
         val grant = context.alternativeCastingCosts.firstOrNull {
-            it.additionalCosts.singleOrNull() is AdditionalCost.PayLifeEqualToManaValueOfSpell &&
-                it.manaCost == ManaCost.ZERO &&
-                context.costCalculator.alternativeCastingCostCovers(context.state, it, spell)
+            !it.asEvokeFromHand && context.costCalculator.alternativeCastingCostCovers(context.state, it, spell)
         } ?: return
         if (!context.canPayLife(spell.manaCost.cmc + cast.graveyardLifeCost)
         ) return
@@ -1812,7 +1810,8 @@ class CastFromZoneEnumerator(
                 castAs = form.castAs,
             ) ?: continue
 
-            if (!context.castTimingAllows(cardId, form.castAs)) continue
+            val flashSpellTarget = if (context.castTimingAllows(cardId, form.castAs)) null
+                else cardDef.script.conditionalFlashTarget ?: continue
 
             if (context.cantCastSpell(cardId)) {
                 result.add(
@@ -1880,7 +1879,7 @@ class CastFromZoneEnumerator(
             }
 
             val targetReqs = buildList {
-                addAll(cardDef.script.targetRequirements)
+                if (flashSpellTarget != null) add(flashSpellTarget) else addAll(cardDef.script.targetRequirements)
                 cardDef.script.castAuraTarget?.let { add(it) }
             }
 

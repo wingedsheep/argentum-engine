@@ -5,6 +5,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.ChooserResolution
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.faceDownDisplayName
 import com.wingedsheep.engine.state.nameVisibleToAll
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.EntityId
@@ -80,7 +81,11 @@ class ChoosePileExecutor : EffectExecutor<ChoosePileEffect> {
                 "$label (${piles[i].size} cards)"
             } else effect.pileLabels,
             optionCardIds = if (effect.faceDown) emptyMap()
-                else piles.withIndex().associate { (index, pile) -> index to pile }
+                // A choice can mix public and face-down exiled piles. Keep the public cards
+                // visible without disclosing opaque object ids for the others.
+                else piles.withIndex().associate { (index, pile) ->
+                    index to pile.filter { faceDownDisplayName(state, it) == null }
+                }
         ) }
 
         val continuation = ChoosePileContinuation(

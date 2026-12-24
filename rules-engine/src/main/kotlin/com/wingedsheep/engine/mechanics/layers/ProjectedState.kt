@@ -449,6 +449,17 @@ class ProjectedState(
      */
     fun getName(entityId: EntityId): String? = projectedValues.find(entityId)?.name
 
+    /** A printed saddle cost and a granted saddle cost are alternatives. */
+    fun saddleRequirement(entityId: EntityId, definition: com.wingedsheep.sdk.model.CardDefinition?): Int? {
+        val printed = if (hasLostAllAbilities(entityId)) null else definition?.keywordAbilities
+            ?.filterIsInstance<com.wingedsheep.sdk.scripting.KeywordAbility.Numeric>()
+            ?.filter { it.keyword == Keyword.SADDLE }?.minOfOrNull { it.n }
+        val granted = getKeywords(entityId).mapNotNull {
+            if (it.startsWith("SADDLE_")) it.substringAfter('_').toIntOrNull() else null
+        }.minOrNull()
+        return listOfNotNull(printed, granted).minOrNull()
+    }
+
     fun getKeywords(entityId: EntityId): Set<String> = projectedValues.find(entityId)?.keywords ?: emptySet()
 
     /**

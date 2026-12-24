@@ -36,6 +36,8 @@ sealed interface SecretChoice {
         val aboveLowestEffect: Effect? = null,
         /** Controller chooses an unused number, another participant guesses it; X is the guess. */
         val guessUnusedNumber: Boolean = false,
+        /** Capture all tied high bidders so the controller can choose one after the reveal. */
+        val storeHighestPlayers: String? = null,
     ) : SecretChoice
 
     /**
@@ -51,6 +53,8 @@ sealed interface SecretChoice {
         val from: String,
         val optional: Boolean = true,
         val storeMostChosen: String,
+        /** Choose one from each side without voting. The output contains all distinct choices. */
+        val onePerControlGroup: Boolean = false,
     ) : SecretChoice
 }
 
@@ -83,7 +87,9 @@ data class SecretChoiceEffect(
             }
             is SecretChoice.Entity -> {
                 val count = if (spec.optional) "up to one" else "one"
-                append("$players secretly choose $count object. Then those choices are revealed.")
+                if (spec.onePerControlGroup) {
+                    append("$players secretly choose an object they control and one they don't control. Then reveal those choices.")
+                } else append("$players secretly choose $count object. Then those choices are revealed.")
             }
         }
         then?.let { append(" ${it.description}") }

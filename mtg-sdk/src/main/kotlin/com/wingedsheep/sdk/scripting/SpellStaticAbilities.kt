@@ -150,6 +150,8 @@ data class GrantCantBeCountered(
  *   different alternative cost never drags these in.
  * @property spellFilter Which spells the grant covers, matched against the card being cast
  *   (default every spell).
+ * @property asEvokeFromHand Offer this as a separate evoke cost on spells cast from hand.
+ *   This leaves any printed evoke ability and its own payment available.
  * @property asThoughFlash A spell cast by paying this cost may be cast as though it had flash
  *   (CR 702.8). Only the granted-cost cast gains the timing; other ways of casting the card don't.
  */
@@ -166,8 +168,15 @@ data class GrantAlternativeCastingCost(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val duringYourTurnOnly: Boolean = false,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val asEvokeFromHand: Boolean = false,
 ) : StaticAbility {
     override val description: String = buildString {
+        if (asEvokeFromHand) {
+            append("${spellFilter.description} spells you cast from your hand gain evoke $cost as you cast them")
+            return@buildString
+        }
         if (oncePerTurn) append(if (duringYourTurnOnly) "Once during each of your turns: " else "Once each turn: ")
         else if (duringYourTurnOnly) append("During your turn: ")
         if (spellFilter == GameObjectFilter.Any) {

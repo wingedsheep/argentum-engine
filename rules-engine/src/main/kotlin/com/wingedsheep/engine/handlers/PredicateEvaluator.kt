@@ -2717,12 +2717,13 @@ class PredicateEvaluator(
                 attachedTo == sourceId
             }
 
+            is StatePredicate.InStoredCollection -> entityId in context?.storedCollections?.get(predicate.key).orEmpty()
+
             // Source-relative: the candidate card was exiled by the effect's source permanent, i.e.
             // its id is recorded in the source's LinkedExileComponent. Backs "target card exiled
             // with ~" reanimation (The Darkness Crystal). From an emblem, "~" is the object that
             // created it (Tibalt, Cosmic Impostor's emblem), even after that object has left.
             // Inert with no source context.
-            is StatePredicate.InStoredCollection -> entityId in context?.storedCollections?.get(predicate.key).orEmpty()
             StatePredicate.ExiledWithSource -> {
                 val sourceId = context?.sourceId ?: return false
                 entityId in com.wingedsheep.engine.handlers.effects.linkedexile.LinkedExileLookup.exiledWith(state, sourceId)
@@ -3440,9 +3441,8 @@ class PredicateEvaluator(
             is CardPredicate.ToughnessEqualsDynamic -> false
             CardPredicate.ManaValueIsEven -> record.manaValue % 2 == 0
             CardPredicate.ManaValueIsOdd -> record.manaValue % 2 != 0
-            // A cast-spell record stores the resolved mana value, not the printed cost, so we
-            // cannot recover which symbols were in the printed cost — nor its colored pips.
-            is CardPredicate.HasManaSymbolInCost -> false
+            // X is a printed symbol even when the player chose zero.
+            is CardPredicate.HasManaSymbolInCost -> !record.isFaceDown && record.manaCost?.has(predicate.kind) == true
             CardPredicate.HasRepeatedManaSymbol -> false
             is CardPredicate.ManaCostIs -> false
             is CardPredicate.ColoredManaSymbolsAtLeast -> false

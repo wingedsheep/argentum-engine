@@ -239,12 +239,13 @@ class CostCalculator(
         if (spellId != null && fromZone == Zone.EXILE) {
             for (grant in state.mayPlayPermissions) {
                 val affinity = grant.affinityFor
-                if (affinity == null && grant.genericCostReduction <= 0) continue
+                if (affinity == null && grant.genericCostReduction <= 0 && !grant.grantsUndaunted) continue
                 if (grant.controllerId == casterId && spellId in grant.cardIds &&
                     grant.authorizesSpell(spellColors, cardDef.typeLine.cardTypes) &&
                     grant.gateOpen(state, spellId, conditionEvaluator)
                 ) {
                     totalReduction += grant.genericCostReduction
+                    if (grant.grantsUndaunted) totalReduction += state.getOpponents(casterId).size
                     if (affinity != null) totalReduction += countPermanentsOfType(state, casterId, affinity)
                     break
                 }
@@ -2568,7 +2569,8 @@ class CostCalculator(
         val sourceId: EntityId? = null,
         val spellFilter: GameObjectFilter = GameObjectFilter.Any,
         val asThoughFlash: Boolean = false,
-        val oncePerTurn: Boolean = false
+        val oncePerTurn: Boolean = false,
+        val asEvokeFromHand: Boolean = false
     )
 
     /**
@@ -2601,9 +2603,13 @@ class CostCalculator(
     fun findAlternativeCastingCosts(
         state: GameState,
         casterId: EntityId,
-        spellCardDef: CardDefinition
+        spellCardDef: CardDefinition,
+        spellId: EntityId
     ): List<AlternativeCastingCostGrant> =
-        findAlternativeCastingCosts(state, casterId).filter { alternativeCastingCostCovers(state, it, spellCardDef) }
+        findAlternativeCastingCosts(state, casterId).filter {
+            (!it.asEvokeFromHand || spellId in state.getHand(casterId)) &&
+                alternativeCastingCostCovers(state, it, spellCardDef)
+        }
 
     /**
      * Find alternative casting costs available to the caster from battlefield permanents.
@@ -2627,6 +2633,7 @@ class CostCalculator(
                 .activeStaticAbilities(container, permanentDef)
             for (ability in statics) {
                 if (ability is GrantAlternativeCastingCost) {
+                    if (state.projectedState.hasLostAllAbilities(entityId)) continue
                     if (ability.duringYourTurnOnly && !state.isActiveTurnFor(casterId)) continue
                     if (ability.oncePerTurn &&
                         container.has<com.wingedsheep.engine.state.components.battlefield.MayCastWithoutPayingCostUsedThisTurnComponent>()
@@ -2638,7 +2645,8 @@ class CostCalculator(
                             sourceId = entityId,
                             spellFilter = ability.spellFilter,
                             asThoughFlash = ability.asThoughFlash,
-                            oncePerTurn = ability.oncePerTurn
+                            oncePerTurn = ability.oncePerTurn,
+                            asEvokeFromHand = ability.asEvokeFromHand
                         )
                     )
                 }

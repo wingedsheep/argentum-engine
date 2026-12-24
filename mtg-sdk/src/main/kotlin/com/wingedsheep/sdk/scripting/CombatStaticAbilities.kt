@@ -2,6 +2,7 @@ package com.wingedsheep.sdk.scripting
 
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.scripting.conditions.Condition
+import com.wingedsheep.sdk.scripting.filters.unified.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
@@ -55,12 +56,18 @@ data class CantAttackYou(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val previouslyAttackedThisTurn: Boolean = false,
+    /** Restrict attacks only against matching planeswalkers of the protected player (not that player). */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val planeswalkersOnly: GameObjectFilter? = null,
 ) : StaticAbility {
     init {
         require(protectedPlayer == Player.You || protectedPlayer == Player.OwnerOfSource)
     }
     override val description: String =
-        if (previouslyAttackedThisTurn)
+        if (planeswalkersOnly != null)
+            "${filter.description} can't attack ${planeswalkersOnly.description} you control"
+        else if (previouslyAttackedThisTurn)
             "${filter.description} can't attack a player it has already attacked this turn"
         else if (protectedPlayer == Player.OwnerOfSource)
             "${filter.description} can't attack its owner" +
@@ -68,7 +75,10 @@ data class CantAttackYou(
         else "${filter.description} can't attack you${if (coversPlaneswalkers) " or planeswalkers you control" else ""}"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newDefenders = planeswalkersOnly?.applyTextReplacement(replacer)
+        return if (newFilter !== filter || newDefenders !== planeswalkersOnly)
+            copy(filter = newFilter, planeswalkersOnly = newDefenders)
+        else this
     }
 }
 

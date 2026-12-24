@@ -354,6 +354,7 @@ internal class CardProjector(
                 it.startsWith("BUSHIDO_") -> Keyword.BUSHIDO
                 it.startsWith("RAMPAGE_") -> Keyword.RAMPAGE
                 it.startsWith("CREW_") -> Keyword.CREW
+                it.startsWith("SADDLE_") -> Keyword.SADDLE
                 it.startsWith("RENOWN_") -> Keyword.RENOWN
                 it.startsWith("ABSORB_") -> Keyword.ABSORB
                 else -> KEYWORDS_BY_NAME[it]
@@ -1070,10 +1071,7 @@ internal class CardProjector(
             // definition for the same reason `SaddleEnumerator` does — the handler resolves the saddle
             // keyword by definition id, so a renamed copy (CR 707.9) still saddles.
             saddleRequirement = if (onBattlefield) {
-                frame.cardDef?.keywordAbilities
-                    ?.filterIsInstance<KeywordAbility.Numeric>()
-                    ?.firstOrNull { it.keyword == Keyword.SADDLE }
-                    ?.n
+                frame.projectedState.saddleRequirement(frame.entityId, frame.cardDef)
             } else {
                 null
             },

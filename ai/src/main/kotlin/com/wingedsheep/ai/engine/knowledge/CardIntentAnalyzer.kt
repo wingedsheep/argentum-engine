@@ -4385,6 +4385,9 @@ object CardIntentAnalyzer {
         is CopyTargetSpellEffect, is CopyTargetSpellOrAbilityEffect, is CopyTargetTriggeredAbilityEffect,
         is CopyEachTargetSpellEffect, is CopyForOtherPossibleTargetsEffect, is CopyNextSpellCastEffect,
         is CopyEachSpellCastEffect -> setOf(IntentTag.SPELL_COPY)
+        is DoubleSpellXEffect -> setOf(IntentTag.CHANGE_X)
+        is ConjureEffect -> if (effect.destination == Zone.HAND && effect.player == EffectTarget.Controller)
+            setOf(IntentTag.CONJURE, IntentTag.DRAW) else setOf(IntentTag.CONJURE)
         // "The next time you cast an instant or sorcery spell from your hand this turn, put that card
         // into your hand instead of into your graveyard as it resolves" (Soulfire Grand Master) gets
         // the spell card back — the single-card return to hand. Sending it to exile or the bottom of
@@ -5596,6 +5599,7 @@ object CardIntentAnalyzer {
         val ours = effect.target == EffectTarget.Controller || effect.target == EffectTarget.PlayerRef(Player.You)
         return ours && when (val amount = effect.amount) {
             is DynamicAmount.Fixed -> amount.amount > STARTING_LIFE
+            is DynamicAmount.StartingDeckSize -> amount.player == Player.You
             is DynamicAmount.StartingLifeTotal -> amount.player == Player.You
             // "Your life total becomes the number of cards in your library" (Invincible Hymn): the
             // library is the deck less what was drawn, so it stays at or above the starting total for

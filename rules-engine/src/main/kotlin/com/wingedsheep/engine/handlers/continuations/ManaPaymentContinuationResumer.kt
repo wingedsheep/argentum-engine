@@ -26,6 +26,10 @@ import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.state.components.stack.TargetsComponent
 import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.scripting.effects.AddCountersEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.effects.CounterDestination
@@ -484,7 +488,10 @@ class ManaPaymentContinuationResumer(
             state, continuation.filter.youControl(), PredicateContext(controllerId = continuation.payingPlayerId),
             predicateEvaluator = predicateEvaluator
         ).toSet()
-        val selectedPermanents = response.selectedCards.filter { it in valid }
+        val selectedPermanents = response.selectedCards.filter {
+            it in valid && (continuation.blightAmount == null ||
+                state.projectedState.canReceiveCounters(it, CounterType.MINUS_ONE_MINUS_ONE))
+        }
 
         // Declined / underpaid → counter the spell.
         if (selectedPermanents.size < continuation.count) {
@@ -492,6 +499,24 @@ class ManaPaymentContinuationResumer(
                 state, continuation.spellEntityId, exileOrGraveyard(continuation.exileOnCounter),
                 continuation.controllerId ?: continuation.payingPlayerId, checkForMore
             )
+        }
+
+        continuation.blightAmount?.let { amount ->
+            val context = EffectContext(
+                sourceId = continuation.wardSourceId,
+                controllerId = continuation.payingPlayerId,
+                targets = listOf(ChosenTarget.Permanent(selectedPermanents.first()))
+            )
+            val placement = services.effectExecutorRegistry.execute(
+                state, AddCountersEffect(CounterType.MINUS_ONE_MINUS_ONE, amount, EffectTarget.ContextTarget(0)), context
+            ).toExecutionResult()
+            if (placement.error != null || placement.outcome is Outcome.Paused) return placement
+            return chargeNextWardPartOrNull(
+                placement.newState, placement.events.toList(),
+                continuation.remainingWardParts, continuation.spellEntityId,
+                continuation.payingPlayerId, continuation.wardSourceId, continuation.controllerId,
+                checkForMore
+            ) ?: checkForMore(placement.newState, placement.events)
         }
 
         // Paid — sacrifice the chosen permanents and let the spell resolve.

@@ -31,7 +31,7 @@ val FishingGear = card("Fishing Gear") {
             val chosen = chooseUpTo(1, top, filter = GameObjectFilter.Permanent, prompt = "Put a permanent onto the battlefield")
             move(chosen, CardDestination.ToZone(Zone.BATTLEFIELD))
             run(Effects.If(Conditions.Not(Conditions.CollectionContainsMatch(chosen)),
-                Effects.CreateToken(power = 1, toughness = 1, colors = setOf(Color.BLUE), creatureTypes = setOf("Fish"))
+                Effects.CreateToken(power = 1, toughness = 1, colors = setOf(Color.BLUE), creatureTypes = setOf("Fish"), imageUri = "https://cards.scryfall.io/normal/front/c/5/c5a8b2c9-c933-4b91-afc0-b211145a348e.jpg?1783903469")
             ))
         }
     }

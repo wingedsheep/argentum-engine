@@ -163,7 +163,10 @@ internal class CastRecords(
                     com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry).blitz(
                         state, action.playerId, cardDef!!, action.cardId
                     ) != null),
-            wasEvoked = hasKeyword(AlternativeCostType.EVOKE) { it is KeywordAbility.Evoke },
+            wasEvoked = hasKeyword(AlternativeCostType.EVOKE) { it is KeywordAbility.Evoke } ||
+                (paidWith(AlternativeCostType.GRANTED) &&
+                    costCalculator.findAlternativeCastingCosts(state, action.playerId, cardDef!!, action.cardId)
+                        .firstOrNull()?.asEvokeFromHand == true),
             wasImpending = hasKeyword(AlternativeCostType.IMPENDING) { it is KeywordAbility.Impending },
             // Cleave (CR 702.148): the spell resolves with its brackets-removed effect/target
             // variant instead of its printed one.
@@ -222,6 +225,7 @@ internal class CastRecords(
                 ?.mapNotNullTo(linkedSetOf()) { name -> com.wingedsheep.sdk.core.Color.entries.firstOrNull { it.name == name } }
                 ?: transformedFace?.colors ?: cardComponent.colors,
             isFaceDown = action.castFaceDown,
+            manaCost = if (action.castFaceDown) null else transformedFace?.manaCost ?: cardComponent.manaCost,
             spentManaSubtypes = payment.spentManaProvenance.spentSubtypes,
             // The cast card moves to the stack keeping its entity id, so this matches the resolving
             // spell's EffectContext.sourceId (used by SpellsCastThisTurn excludeSelf).
@@ -380,7 +384,7 @@ internal class CastRecords(
 
         val castFromZone = castCostTotaller.castSourceZone(originState, action.cardId)
         if (action.useAlternativeCost && action.altAllows(AlternativeCostType.GRANTED) && cardDef != null) {
-            val grant = costCalculator.findAlternativeCastingCosts(originState, action.playerId, cardDef).firstOrNull()
+            val grant = costCalculator.findAlternativeCastingCosts(originState, action.playerId, cardDef, action.cardId).firstOrNull()
             grant?.takeIf { it.oncePerTurn }?.sourceId?.let { source ->
                 newState = newState.updateEntity(source) { it.with(MayCastWithoutPayingCostUsedThisTurnComponent) }
             }

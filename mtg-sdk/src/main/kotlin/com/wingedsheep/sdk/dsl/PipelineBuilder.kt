@@ -140,10 +140,11 @@ value class SubtypeGroupsSlot(val key: String)
 @JvmInline
 value class StringListSlot(val key: String)
 
-/** Match objects with a subtype in the list stored in [slot]. */
+/** Match only objects in the collection captured in [slot]. */
 fun GameObjectFilter.inCollection(slot: CollectionSlot): GameObjectFilter =
     withStatePredicate(com.wingedsheep.sdk.scripting.predicates.StatePredicate.InStoredCollection(slot.key))
 
+/** Match objects with a subtype in the list stored in [slot]. */
 fun GameObjectFilter.withSubtypeInStoredList(slot: StringListSlot): GameObjectFilter = withSubtypeInStoredList(slot.key)
 
 /** Match objects with no subtype in the list stored in [slot] ("…that aren't of a type chosen this way"). */
@@ -1864,6 +1865,16 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     /** Every ballot, including repeated votes for the same object. */
     fun secretVote(from: CollectionSlot, excludeVoter: Boolean = false): CollectionSlot =
         runStoringCollection { Effects.SecretVote(from, it, excludeVoter) }
+
+    /** Call to the Void. Each player chooses from each nonempty group before anyone reveals. */
+    fun secretlyChooseControlledAndOther(from: CollectionSlot): CollectionSlot =
+        runStoringCollection { output ->
+            Effects.SecretChoice(
+                com.wingedsheep.sdk.scripting.effects.SecretChoice.Entity(
+                    from.key, optional = false, storeMostChosen = output, onePerControlGroup = true,
+                )
+            )
+        }
 
     /** Secret choices do not trigger voting abilities or allow additional votes. */
     fun opponentsSecretlyChoose(vararg choices: String): List<CollectionSlot> {

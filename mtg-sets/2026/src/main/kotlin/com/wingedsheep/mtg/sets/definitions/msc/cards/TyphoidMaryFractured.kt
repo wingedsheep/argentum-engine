@@ -31,11 +31,14 @@ val TyphoidMaryFractured = card("Typhoid Mary, Fractured") {
 
     triggeredAbility {
         trigger = Triggers.self.attacks()
-        effect = Effects.If(
-            Conditions.YouDiscardedACardThisTurn,
-            ModalEffect.chooseOne(mary, typhoid, bloody),
-            ModalEffect.chooseOneAtRandom(mary, typhoid, bloody)
-        )
+        triggerRestriction = Conditions.YouDiscardedACardThisTurn
+        effect = ModalEffect.chooseOne(mary, typhoid, bloody)
+    }
+
+    triggeredAbility {
+        trigger = Triggers.self.attacks()
+        triggerRestriction = Conditions.Not(Conditions.YouDiscardedACardThisTurn)
+        effect = ModalEffect.chooseOneAtRandom(mary, typhoid, bloody)
     }
 
     metadata {

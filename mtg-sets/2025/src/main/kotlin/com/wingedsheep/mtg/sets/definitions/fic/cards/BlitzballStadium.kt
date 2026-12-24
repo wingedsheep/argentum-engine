@@ -28,7 +28,7 @@ val BlitzballStadium = card("Blitzball Stadium") {
     triggeredAbility {
         trigger = Triggers.self.enters()
         target = TargetObject(
-            filter = TargetFilter.Creature.other(), minCount = 0,
+            filter = TargetFilter.Creature.other(), optional = true,
             dynamicMaxCount = DynamicAmounts.castX()
         )
         effect = Effects.ForEachTarget(Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, EffectTarget.ContextTarget(0)))

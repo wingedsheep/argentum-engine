@@ -21,7 +21,6 @@ object FinalFantasyCommanderSet : MtgSet {
     override val displayName = "Final Fantasy Commander"
     override val releaseDate = "2025-06-13"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

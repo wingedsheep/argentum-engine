@@ -7,7 +7,6 @@ import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.CardDestination
 import com.wingedsheep.sdk.scripting.effects.MoveType
-import com.wingedsheep.sdk.scripting.references.Player
 
 val CallToTheVoid = card("Call to the Void") {
     manaCost = "{4}{B}"
@@ -19,12 +18,8 @@ val CallToTheVoid = card("Call to the Void") {
     spell {
         effect = Effects.Pipeline {
             val creatures = gather(GameObjectFilter.Creature)
-            val own = collectFrom(Player.Each) { chooseExactly(1, gather(GameObjectFilter.Creature.youControl()), useTargetingUI = true) }
-            val others = collectFrom(Player.Each) {
-                chooseExactly(1, gather(GameObjectFilter.Creature.youDontControl()), useTargetingUI = true)
-            }
-            move(own, CardDestination.ToZone(Zone.GRAVEYARD), moveType = MoveType.Destroy)
-            move(exclude(others, own), CardDestination.ToZone(Zone.GRAVEYARD), moveType = MoveType.Destroy)
+            val chosen = secretlyChooseControlledAndOther(creatures)
+            move(chosen, CardDestination.ToZone(Zone.GRAVEYARD), moveType = MoveType.Destroy)
         }
     }
 

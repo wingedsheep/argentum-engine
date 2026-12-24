@@ -11,10 +11,8 @@ import com.wingedsheep.engine.mechanics.combat.rules.AttackAvailability
 import com.wingedsheep.engine.state.components.battlefield.SaddledComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.CrewSaddleCost
-import com.wingedsheep.sdk.scripting.KeywordAbility
 
 /**
  * Enumerates Saddle actions for permanents with Saddle N controlled by the player (CR 702.171a).
@@ -47,9 +45,7 @@ class SaddleEnumerator : ActionEnumerator {
             // but never offered the Saddle action.
             val cardDef = context.cardRegistry.getCard(cardComponent.cardDefinitionId) ?: continue
 
-            val saddleAbility = cardDef.keywordAbilities
-                .filterIsInstance<KeywordAbility.Numeric>()
-                .firstOrNull { it.keyword == Keyword.SADDLE } ?: continue
+            val saddleRequirement = projected.saddleRequirement(entityId, cardDef) ?: continue
 
             // Saddle is an activated ability (CR 702.171a) — mirror `SaddleMountHandler`'s
             // activation-prohibition check so it's never offered and then refused.
@@ -83,7 +79,7 @@ class SaddleEnumerator : ActionEnumerator {
             // A cost-modifying static can add mana to crew/saddle; the handler charges it after
             // tapping the creatures, so it's priced here the same way.
             val tax = TapForPowerActivationTax.of(context.castPermissionUtils, state, entityId, playerId)
-            val canAfford = totalAvailablePower >= saddleAbility.n &&
+            val canAfford = totalAvailablePower >= saddleRequirement &&
                 (tax.isEmpty() || context.manaSolver.canPay(state, playerId, tax))
             // Saddle has no once-each-turn clause (CR 702.171a), and re-activating it adds
             // saddlers that "creatures that saddled it this turn" payoffs count — so keep offering
@@ -102,7 +98,7 @@ class SaddleEnumerator : ActionEnumerator {
                     affordable = canAfford,
                     manaCostString = tax.takeUnless { it.isEmpty() }?.toString(),
                     tapForPower = true,
-                    tapForPowerRequired = saddleAbility.n,
+                    tapForPowerRequired = saddleRequirement,
                     tapForPowerCreatures = validSaddleCreatures
                 )
             )

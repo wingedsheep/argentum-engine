@@ -27,6 +27,7 @@ val RampartArchitect = card("Rampart Architect") {
             creatureTypes = setOf("Wall"),
             colors = setOf(Color.WHITE),
             keywords = setOf(Keyword.DEFENDER),
+            imageUri = "https://cards.scryfall.io/normal/front/9/b/9b154f90-cc26-4e45-b751-854e2017cd40.jpg?1783906806"
         )
     }
 

@@ -2981,6 +2981,10 @@ data class StaticAbilityGrantedEvent(val entityId: EntityId) : GameEvent
 @SerialName("CopiableCharacteristicsChangedEvent")
 data class CopiableCharacteristicsChangedEvent(val entityId: EntityId) : GameEvent
 
+@Serializable
+@SerialName("SpellXChangedEvent")
+data class SpellXChangedEvent(val spellId: EntityId, val xValue: Int) : GameEvent
+
 /** A copy exception added intrinsic triggered rules text to an existing permanent. */
 @Serializable
 @SerialName("CopiableTriggeredAbilityAddedEvent")

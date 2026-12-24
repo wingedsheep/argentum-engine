@@ -37,7 +37,9 @@ val ErisRoarOfTheStorm = card("Eris, Roar of the Storm") {
         )
     }
 
-    keywords(Keyword.FLYING, Keyword.PROWESS)
+    keywords(Keyword.FLYING)
+
+    prowess()
 
     triggeredAbility {
         trigger = Triggers.you.castsNth(2)

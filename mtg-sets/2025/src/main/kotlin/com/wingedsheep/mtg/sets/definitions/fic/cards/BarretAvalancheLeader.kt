@@ -29,6 +29,7 @@ val BarretAvalancheLeader = card("Barret, Avalanche Leader") {
             power = 2, toughness = 2, count = 1,
             creatureTypes = setOf("Rebel"),
             colors = setOf(Color.RED),
+            imageUri = "https://cards.scryfall.io/normal/front/6/a/6afbbdad-aeed-428a-b840-c33f59a18d0b.jpg?1783906141"
         )
     }
 

@@ -469,6 +469,7 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
     var conditionalFlash: Condition? = null
     var commanderTaxLife: Int? = null
     var chooseCommanderColor: Boolean = false
+    var commanderDeckRule: com.wingedsheep.sdk.model.CommanderDeckRule? = null
 
     /** Cast as though with flash, sacrificing the permanent at this step if cast that way. */
     var flashSacrificeAtStep: Step? = null
@@ -982,6 +983,7 @@ class CardBuilder(private val name: String) : ScriptDeclarations() {
             conditionalFlash = conditionalFlash,
             commanderTaxLife = commanderTaxLife,
             chooseCommanderColor = chooseCommanderColor,
+            commanderDeckRule = commanderDeckRule,
             flashSacrificeAtStep = flashSacrificeAtStep,
             kickerTargetRequirements = spellBuilder?.kickerTargetRequirements ?: emptyList(),
             kickerSpellEffect = spellBuilder?.kickerEffect,

@@ -85,12 +85,27 @@ object SecretChoiceLogic {
                 decisions.createNumberDecision(state, frame.currentPlayerId, context.sourceId, frame.sourceName,
                     "Secretly choose a number", choice.minValue, max, phase = DecisionPhase.RESOLUTION, answer = frame)
             }
-            is SecretChoice.Entity -> decisions.createCardSelectionDecision(
-                state, frame.currentPlayerId, context.sourceId, frame.sourceName, "Secretly choose an object",
-                options = context.pipeline.storedCollections[choice.from].orEmpty(),
-                minSelections = if (choice.optional) 0 else 1, maxSelections = 1,
-                useTargetingUI = true, answer = frame,
-            )
+            is SecretChoice.Entity -> {
+                val player = frame.currentPlayerId
+                val own = player !in frame.controlledChoices
+                val options = context.pipeline.storedCollections[choice.from].orEmpty().filter {
+                    !choice.onePerControlGroup || (state.projectedState.getController(it) == player) == own
+                }
+                if (choice.onePerControlGroup && options.isEmpty()) {
+                    if (!own) return advance(state, frame, amounts)
+                    return ask(state, frame.copy(controlledChoices = frame.controlledChoices + (player to null)), amounts, decisions)
+                }
+                val prompt = when {
+                    !choice.onePerControlGroup -> "Secretly choose an object"
+                    own -> "Secretly choose a permanent you control"
+                    else -> "Secretly choose a permanent you don't control"
+                }
+                decisions.createCardSelectionDecision(
+                    state, player, context.sourceId, frame.sourceName, prompt,
+                    options = options, minSelections = if (choice.optional) 0 else 1, maxSelections = 1,
+                    useTargetingUI = !choice.onePerControlGroup, answer = frame,
+                )
+            }
         }
     }
 
@@ -111,7 +126,15 @@ object SecretChoiceLogic {
             }
             is SecretChoice.Entity -> {
                 if (response !is CardsSelectedResponse) return ExecutionResult.error(state, "Expected entity choice")
-                frame.copy(entities = frame.entities + (frame.currentPlayerId to response.selectedCards.firstOrNull()))
+                val player = frame.currentPlayerId
+                val selected = response.selectedCards.firstOrNull()
+                if (choice.onePerControlGroup && player !in frame.controlledChoices) {
+                    return ask(state, frame.copy(
+                        controlledChoices = frame.controlledChoices + (player to selected),
+                        controlledDecisionIds = frame.controlledDecisionIds + (player to response.decisionId),
+                    ), amounts)
+                }
+                frame.copy(entities = frame.entities + (player to selected))
             }
         }.copy(decisionIds = frame.decisionIds + (frame.currentPlayerId to response.decisionId))
         return advance(state, answered, amounts)
@@ -144,6 +167,13 @@ object SecretChoiceLogic {
                 val eligible = frame.numbers.filterValues { it >= choice.outcomeMinValue }
                 if (eligible.isNotEmpty()) {
                     val highest = eligible.values.max()
+                    choice.storeHighestPlayers?.let { key ->
+                        collections = mapOf(key to eligible.filterValues { it == highest }.keys.toList())
+                        context = original.copy(
+                            xValue = highest,
+                            pipeline = original.pipeline.copy(storedCollections = original.pipeline.storedCollections + collections)
+                        )
+                    }
                     val lowest = eligible.values.min()
                     val groups = listOfNotNull(
                         choice.highestEffect?.let { it to eligible.filterValues { n -> n == highest } },
@@ -175,15 +205,27 @@ object SecretChoiceLogic {
                 }
             }
             is SecretChoice.Entity -> {
-                frame.entities.forEach { (player, selected) -> revealed += DecisionSubmittedEvent(
-                    frame.decisionIds[player].orEmpty(), player,
-                    selected?.let { "Revealed choice: ${nameVisibleToAll(state, it, state.getEntity(it)?.get<CardComponent>()?.name ?: "permanent")}" } ?: "Revealed choice: abstain") }
-                revealed += VotingFinishedEvent(frame.entities.mapNotNull { (player, selected) ->
-                    selected?.let { VoteCastEvent(player, it.value.toString(), original.sourceId, publicSourceName) }
-                })
-                val votes = frame.entities.values.filterNotNull().groupingBy { it }.eachCount()
-                val most = votes.values.maxOrNull()
-                val winners = original.pipeline.storedCollections[choice.from].orEmpty().distinct().filter { votes[it] == most && most != null }
+                fun reveal(answers: Map<EntityId, EntityId?>, ids: Map<EntityId, String>) {
+                    for ((player, selected) in answers) {
+                        val id = ids[player] ?: continue
+                        val name = selected?.let {
+                            nameVisibleToAll(state, it, state.getEntity(it)?.get<CardComponent>()?.name ?: "permanent")
+                        }
+                        revealed += DecisionSubmittedEvent(id, player, "Revealed choice: ${name ?: "abstain"}")
+                    }
+                }
+                reveal(frame.controlledChoices, frame.controlledDecisionIds)
+                reveal(frame.entities, frame.decisionIds)
+                val winners = if (choice.onePerControlGroup) {
+                    (frame.controlledChoices.values + frame.entities.values).filterNotNull().distinct()
+                } else {
+                    revealed += VotingFinishedEvent(frame.entities.mapNotNull { (player, selected) ->
+                        selected?.let { VoteCastEvent(player, it.value.toString(), original.sourceId, publicSourceName) }
+                    })
+                    val votes = frame.entities.values.filterNotNull().groupingBy { it }.eachCount()
+                    val most = votes.values.maxOrNull()
+                    original.pipeline.storedCollections[choice.from].orEmpty().distinct().filter { votes[it] == most && most != null }
+                }
                 collections = mapOf(choice.storeMostChosen to winners)
                 context = original.copy(pipeline = original.pipeline.copy(storedCollections = original.pipeline.storedCollections + collections))
             }

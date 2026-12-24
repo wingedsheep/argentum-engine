@@ -267,8 +267,11 @@ class DeckValidator @Autowired constructor(
                 .forEach { errors += requiresAnteIssue(it) }
         }
 
+        val unlimitedSize = format?.isCommanderShape == true && commanderAware &&
+            commanders.any { cardRegistry.getCard(it)?.script?.commanderDeckRule?.noMaximumSize == true }
         when {
-            profile.exactSize != null && totalCards != profile.exactSize -> {
+            profile.exactSize != null && totalCards != profile.exactSize &&
+                !(unlimitedSize && totalCards > profile.exactSize) -> {
                 errors += DeckValidationIssue(
                     code = if (totalCards < profile.exactSize) "TOO_FEW_CARDS" else "TOO_MANY_CARDS",
                     message = "${profile.formatLabel ?: "Deck"} requires exactly ${profile.exactSize} cards (have $totalCards)",
@@ -604,15 +607,26 @@ class DeckValidator @Autowired constructor(
 
         val commanderNames = commanderCards.map { it.name }.toSet()
         val allowed = allowedCommanderColors(commanderCards, countsByBaseName.keys)
+        val rules = commanderCards.mapNotNull { it.script.commanderDeckRule }
+        // One shared choice for the entire deck, never one choice per spell.
+        val extraColors = rules.sumOf { it.additionalInstantSorceryColors }
+        val spellColors = if (extraColors == 0) allowed else {
+            val needed = countsByBaseName.keys.mapNotNull { cardRegistry.getCard(it) }
+                .filter { it.typeLine.isInstant || it.typeLine.isSorcery }
+                .flatMapTo(mutableSetOf()) { it.colorIdentity } - allowed
+            allowed + needed.take(extraColors)
+        }
         val commanderLabel = commanderCards.joinToString(" and ") { it.name }
         for ((cardName, _) in countsByBaseName) {
             if (cardName in commanderNames) continue
             val card = cardRegistry.getCard(cardName) ?: continue
-            val violating = card.colorIdentity - allowed
+            if (rules.any { it.ignoresIdentity(card) }) continue
+            val legalColors = if (card.typeLine.isInstant || card.typeLine.isSorcery) spellColors else allowed
+            val violating = card.colorIdentity - legalColors
             if (violating.isNotEmpty()) {
                 errors += DeckValidationIssue(
                     code = "COLOR_IDENTITY_VIOLATION",
-                    message = colorIdentityMessage(cardName, violating, commanderLabel, allowed),
+                    message = colorIdentityMessage(cardName, violating, commanderLabel, legalColors),
                     cardName = cardName,
                 )
             }

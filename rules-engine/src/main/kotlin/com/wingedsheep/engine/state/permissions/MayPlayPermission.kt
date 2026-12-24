@@ -222,6 +222,8 @@ data class MayPlayPermission(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val affinityFor: com.wingedsheep.sdk.core.CardType? = null,
     val genericCostReduction: Int = 0,
+    /** Durnan grants undaunted until the card leaves exile. Count opponents when casting. */
+    val grantsUndaunted: Boolean = false,
     /**
      * When true, a cast authorized by this permission puts the card on the stack **transformed** —
      * back face up (CR 712.8c), so the back face supplies the spell's characteristics, targets, and

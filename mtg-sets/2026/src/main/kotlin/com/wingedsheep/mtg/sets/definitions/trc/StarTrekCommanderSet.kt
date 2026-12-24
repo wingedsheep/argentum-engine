@@ -19,7 +19,6 @@ object StarTrekCommanderSet : MtgSet {
     override val displayName = "Star Trek Commander"
     override val releaseDate = "2026-11-13"
     override val sealedSupported = false
-    override val incomplete = true
 
     override val cards: List<CardDefinition> by lazy {
         CardDiscovery.findIn(CARDS_PACKAGE)

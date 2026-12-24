@@ -29,7 +29,8 @@ val SOLDIERMilitaryProgram = card("SOLDIER Military Program") {
             modes = listOf(
                 mode("Create a Soldier token") {
                     effect = Effects.CreateToken(
-                        power = 1, toughness = 1, creatureTypes = setOf("Soldier"), colors = setOf(Color.WHITE)
+                        power = 1, toughness = 1, creatureTypes = setOf("Soldier"), colors = setOf(Color.WHITE),
+                        imageUri = "https://cards.scryfall.io/normal/front/c/4/c459f2ec-2aa3-44f6-999f-b1467dd4e27c.jpg?1783906142"
                     )
                 },
                 mode("Put a +1/+1 counter on each of up to two Soldiers") {

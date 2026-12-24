@@ -904,6 +904,13 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
         override val description: String = "${player.possessive} starting life total"
     }
 
+    /** Number of cards the player began the game with, including designated commanders. */
+    @SerialName("StartingDeckSize")
+    @Serializable
+    data class StartingDeckSize(val player: Player) : DynamicAmount {
+        override val description: String = "${player.possessive} starting deck size"
+    }
+
     /**
      * The amount of unspent mana currently in a player's mana pool. With [manaType] null it is the
      * whole pool (all colours plus colorless plus any restricted-mana entries — the pool's
@@ -2186,14 +2193,19 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
         val fromZone: Zone? = null,
         val countDistinctCardTypes: Boolean = false,
         val beforeTriggeringSpell: Boolean = false,
-        val sumManaValue: Boolean = false
+        val sumManaValue: Boolean = false,
+        val maxManaValue: Boolean = false
     ) : DynamicAmount {
         override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
             val newFilter = filter.applyTextReplacement(replacer)
             return if (newFilter !== filter) copy(filter = newFilter) else this
         }
         override val description: String = buildString {
-            append(if (sumManaValue) "the total mana value of " else "the number of ")
+            append(when {
+                maxManaValue -> "the greatest mana value among "
+                sumManaValue -> "the total mana value of "
+                else -> "the number of "
+            })
             if (countDistinctCardTypes) {
                 append("card types among ")
                 if (excludeSelf || beforeTriggeringSpell) append("other ")

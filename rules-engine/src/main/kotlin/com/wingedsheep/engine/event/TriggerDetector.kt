@@ -917,9 +917,7 @@ class TriggerDetector(
                 for (ability in entry.abilities) {
                     if (ability.binding != TriggerBinding.ATTACHED) continue
                     if (Zone.BATTLEFIELD !in ability.activeZones) continue
-                    val trigger = ability.trigger as? EventPattern.StepEvent ?: continue
-                    if (step != trigger.step) continue
-                    if (matcher.matchesPlayerForStep(trigger.player, enchantedController, state)) {
+                    if (matcher.matchesStepTrigger(ability.trigger, step, enchantedController, state)) {
                         triggers.add(
                             PendingTrigger(
                                 ability = ability,
@@ -3482,20 +3480,17 @@ class TriggerDetector(
 
                 val controllerId = entry.controllerId
                 val ownerEvents = fromGravByOwner[controllerId] ?: continue
-
-                // Check if any of the departed cards match the filter
-                val hasMatch = ownerEvents.any { event ->
+                val matching = ownerEvents.filter { event ->
                     cardMatchesGraveyardBatchFilter(state, event.entityId, trigger.filter)
                 }
-
-                if (hasMatch) {
+                if (matching.isNotEmpty()) {
                     triggers.add(
                         PendingTrigger(
                             ability = ability,
                             sourceId = entry.entityId,
                             sourceName = entry.cardComponent.name,
                             controllerId = controllerId,
-                            triggerContext = TriggerContext()
+                            triggerContext = TriggerContext(capturedEntityIds = matching.map { it.entityId })
                         )
                     )
                 }
@@ -4786,20 +4781,10 @@ class TriggerDetector(
         triggers: MutableList<PendingTrigger>,
         index: TriggerIndex
     ) {
-        // Collect all zone changes from battlefield to non-graveyard zones, grouped by owner
-        // (owner approximates controller; the entity has already left the battlefield)
-        data class LeaveInfo(val entityId: EntityId, val cardComponent: CardComponent)
-        val leavesByController = mutableMapOf<EntityId, MutableList<LeaveInfo>>()
-        for (event in events) {
-            if (event is ZoneChangeEvent && event.isBattlefieldDeparture &&
-                event.toZone != Zone.GRAVEYARD) {
-                val entity = state.getEntity(event.entityId) ?: continue
-                val card = entity.get<CardComponent>() ?: continue
-                if (!card.typeLine.isCreature) continue
-                leavesByController.getOrPut(event.ownerId) { mutableListOf() }
-                    .add(LeaveInfo(event.entityId, card))
-            }
-        }
+        // Use the pre-departure controller and characteristics, including tokens that ceased to exist.
+        val leavesByController = events.filterIsInstance<ZoneChangeEvent>()
+            .filter { it.isBattlefieldDeparture }
+            .groupBy { it.lastKnown?.controllerId ?: it.ownerId }
         if (leavesByController.isEmpty()) return
 
         for (entry in index.getEntitiesForCategory(TriggerCategory.LEAVE_WITHOUT_DYING)) {
@@ -4818,14 +4803,16 @@ class TriggerDetector(
                 }
                 if (relevantLeaves.isEmpty()) continue
 
-                // Check if any leaving creature matches the filter
-                val hasMatch = relevantLeaves.any { info ->
+                val hasMatch = relevantLeaves.any { event ->
+                    if (!trigger.includeDeaths && event.toZone == Zone.GRAVEYARD) return@any false
+                    val typeLine = event.lastKnown?.typeLine
+                        ?: state.getEntity(event.entityId)?.get<CardComponent>()?.typeLine
+                        ?: return@any false
                     trigger.filter.cardPredicates.all { predicate ->
                         when (predicate) {
-                            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsCreature ->
-                                info.cardComponent.typeLine.isCreature
-                            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasSubtype ->
-                                info.cardComponent.typeLine.hasSubtype(predicate.subtype)
+                            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsCreature -> typeLine.isCreature
+                            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsPermanent -> typeLine.isPermanent
+                            is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasSubtype -> typeLine.hasSubtype(predicate.subtype)
                             else -> true
                         }
                     }
@@ -5059,6 +5046,8 @@ class TriggerDetector(
             val created: Boolean,
             val entryGroup: String?
         )
+        val playedLands = events.filterIsInstance<com.wingedsheep.engine.core.LandPlayedEvent>()
+            .mapTo(mutableSetOf()) { it.cardId }
         val enters = mutableListOf<EnterInfo>()
         for (event in events) {
             if (event is ZoneChangeEvent && event.toZone == Zone.BATTLEFIELD) {
@@ -5079,6 +5068,7 @@ class TriggerDetector(
                 when (predicate) {
                     is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsCreature -> info.cardComponent.typeLine.isCreature
                     is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNoncreature -> !info.cardComponent.typeLine.isCreature
+                    is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsLand -> info.cardComponent.typeLine.isLand
                     is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNonland -> !info.cardComponent.typeLine.isLand
                     is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNonartifact -> !info.cardComponent.typeLine.isArtifact
                     is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsPermanent -> info.cardComponent.typeLine.isPermanent
@@ -5129,6 +5119,7 @@ class TriggerDetector(
                 // (excludeSource) never count the trigger's own source entering.
                 val matching = enters.filter { info ->
                     (!trigger.excludeSource || info.entityId != entry.entityId) &&
+                        (!trigger.excludePlayedLands || info.entityId !in playedLands) &&
                         controllerMatches(info.controllerId) &&
                         if (trigger.createdOnly) {
                             info.created && predicateEvaluator.matches(

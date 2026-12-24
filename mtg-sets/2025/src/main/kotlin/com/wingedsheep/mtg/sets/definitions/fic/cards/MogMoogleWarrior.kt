@@ -41,7 +41,8 @@ val MogMoogleWarrior = card("Mog, Moogle Warrior") {
             ifNotEmpty(discarded, GameObjectFilter.Creature) {
                 run(Effects.CreateToken(
                     power = 1, toughness = 2, colors = setOf(Color.WHITE),
-                    creatureTypes = setOf("Moogle"), keywords = setOf(Keyword.LIFELINK)
+                    creatureTypes = setOf("Moogle"), keywords = setOf(Keyword.LIFELINK),
+                    imageUri = "https://cards.scryfall.io/normal/front/2/0/20a709d5-4be5-487b-bfba-4b1821f2ebd3.jpg?1783906125"
                 ))
             }
             ifNotEmpty(discarded, GameObjectFilter.Noncreature) {

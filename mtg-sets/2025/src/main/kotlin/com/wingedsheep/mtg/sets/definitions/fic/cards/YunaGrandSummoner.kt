@@ -1,7 +1,6 @@
 package com.wingedsheep.mtg.sets.definitions.fic.cards
 
 import com.wingedsheep.sdk.core.CounterType
-import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.DynamicAmounts
@@ -33,7 +32,7 @@ val YunaGrandSummoner = card("Yuna, Grand Summoner") {
     }
 
     triggeredAbility {
-        trigger = Triggers.another(GameObjectFilter.Permanent.youControl()).leaves(to = Zone.GRAVEYARD)
+        trigger = Triggers.another(GameObjectFilter.Permanent.youControl()).dies()
         interveningIf = Conditions.TriggeringEntityHadCounters
         val t = target(TargetFilter.Creature)
         effect = Effects.May(Effects.AddDynamicCounters(CounterType.PLUS_ONE_PLUS_ONE, DynamicAmounts.lastKnownCounterCount(), t))

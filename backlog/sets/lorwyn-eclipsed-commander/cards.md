@@ -2,170 +2,170 @@
 
 **Set Size:** 153 cards
 **Release Date:** January 23, 2026
-**Implemented:** 18 / 153
+**Implemented:** 153 / 153
 | Color      | Total | Done |
 |------------|-------|------|
-| White      | 4     | 0    |
-| Blue       | 5     | 0    |
-| Black      | 29    | 5    |
-| Red        | 12    | 0    |
-| Green      | 29    | 2    |
-| Multicolor | 24    | 1    |
-| Colorless  | 10    | 0    |
-| Land       | 40    | 10   |
+| White      | 4     | 4    |
+| Blue       | 5     | 5    |
+| Black      | 29    | 29   |
+| Red        | 12    | 12   |
+| Green      | 29    | 29   |
+| Multicolor | 24    | 24   |
+| Colorless  | 10    | 10   |
+| Land       | 40    | 40   |
 
 ---
 
-- [ ] Aberrant Return
-- [ ] Abundant Countryside
-- [ ] Abundant Growth
-- [ ] Ancient Ziggurat
-- [ ] Arcane Signet
+- [x] Aberrant Return
+- [x] Abundant Countryside
+- [x] Abundant Growth
+- [x] Ancient Ziggurat
+- [x] Arcane Signet
 - [x] Archfiend of Ifnir
-- [ ] Ashling, the Limitless
-- [ ] Assassin's Trophy
-- [ ] Auntie Ool, Cursewretch
-- [ ] Avenger of Zendikar
-- [ ] Bane of Progress
-- [ ] Belonging
-- [ ] Binding the Old Gods
-- [ ] Black Sun's Zenith
-- [ ] Blasphemous Act
-- [ ] Blowfly Infestation
-- [ ] Canyon Slough
-- [ ] Carnifex Demon
-- [ ] Cathartic Pyre
-- [ ] Cathartic Reunion
-- [ ] Cavalier of Thorns
-- [ ] Chain Reaction
-- [ ] Channeler Initiate
-- [ ] Chimil, the Inner Sun
-- [ ] Chromatic Lantern
-- [ ] Cinder Glade
-- [ ] Command Tower
-- [ ] Commander's Sphere
-- [ ] Contagion Clasp
+- [x] Ashling, the Limitless
+- [x] Assassin's Trophy
+- [x] Auntie Ool, Cursewretch
+- [x] Avenger of Zendikar
+- [x] Bane of Progress
+- [x] Belonging
+- [x] Binding the Old Gods
+- [x] Black Sun's Zenith
+- [x] Blasphemous Act
+- [x] Blowfly Infestation
+- [x] Canyon Slough
+- [x] Carnifex Demon
+- [x] Cathartic Pyre
+- [x] Cathartic Reunion
+- [x] Cavalier of Thorns
+- [x] Chain Reaction
+- [x] Channeler Initiate
+- [x] Chimil, the Inner Sun
+- [x] Chromatic Lantern
+- [x] Cinder Glade
+- [x] Command Tower
+- [x] Commander's Sphere
+- [x] Contagion Clasp
 - [x] Cream of the Crop
-- [ ] Cultivate
-- [ ] Descendants' Fury
-- [ ] Devoted Druid
-- [ ] Distant Melody
-- [ ] Dragonskull Summit
-- [ ] Dread Tiller
+- [x] Cultivate
+- [x] Descendants' Fury
+- [x] Devoted Druid
+- [x] Distant Melody
+- [x] Dragonskull Summit
+- [x] Dread Tiller
 - [x] Dusk Urchins
-- [ ] Elemental Spectacle
-- [ ] Endurance
-- [ ] Eventide's Shadow
-- [ ] Everlasting Torment
-- [ ] Evolution Sage
-- [ ] Exotic Orchard
-- [ ] Faeburrow Elder
-- [ ] Fellwar Stone
-- [ ] Ferrafor, Young Yew
-- [ ] Fertile Ground
-- [ ] Festering Thicket
-- [ ] Fire Covenant
+- [x] Elemental Spectacle
+- [x] Endurance
+- [x] Eventide's Shadow
+- [x] Everlasting Torment
+- [x] Evolution Sage
+- [x] Exotic Orchard
+- [x] Faeburrow Elder
+- [x] Fellwar Stone
+- [x] Ferrafor, Young Yew
+- [x] Fertile Ground
+- [x] Festering Thicket
+- [x] Fire Covenant
 - [x] Flamekin Village
-- [ ] Flourishing Defenses
-- [ ] Foundation Breaker
-- [ ] Frontier Bivouac
-- [ ] Fury
-- [ ] Garruk's Uprising
-- [ ] Glissa Sunslayer
-- [ ] Golgari Rot Farm
-- [ ] Grave Titan
-- [ ] Grave Venerations
-- [ ] Greenwarden of Murasa
-- [ ] Grim Poppet
-- [ ] Gruul Turf
-- [ ] Hapatra, Vizier of Poisons
-- [ ] Harmonize
-- [ ] Haunting Voyage
-- [ ] Hoarder's Greed
-- [ ] Hoofprints of the Stag
-- [ ] Horde of Notions
+- [x] Flourishing Defenses
+- [x] Foundation Breaker
+- [x] Frontier Bivouac
+- [x] Fury
+- [x] Garruk's Uprising
+- [x] Glissa Sunslayer
+- [x] Golgari Rot Farm
+- [x] Grave Titan
+- [x] Grave Venerations
+- [x] Greenwarden of Murasa
+- [x] Grim Poppet
+- [x] Gruul Turf
+- [x] Hapatra, Vizier of Poisons
+- [x] Harmonize
+- [x] Haunting Voyage
+- [x] Hoarder's Greed
+- [x] Hoofprints of the Stag
+- [x] Horde of Notions
 - [x] Ifnir Deadlands
-- [ ] Ignoble Hierarch
-- [ ] Impulsivity
-- [ ] Incandescent Soulstoke
+- [x] Ignoble Hierarch
+- [x] Impulsivity
+- [x] Incandescent Soulstoke
 - [x] Incremental Blight
-- [ ] Infernal Grasp
-- [ ] Ingot Chewer
-- [ ] Jegantha, the Wellspring
-- [ ] Jubilation
-- [ ] Jungle Shrine
+- [x] Infernal Grasp
+- [x] Ingot Chewer
+- [x] Jegantha, the Wellspring
+- [x] Jubilation
+- [x] Jungle Shrine
 - [x] Kindred Summons
-- [ ] Kodama's Reach
+- [x] Kodama's Reach
 - [x] Kulrath Knight
-- [ ] Lamentation
-- [ ] Liliana, Death Wielder
-- [ ] Maelstrom Wanderer
-- [ ] Mass of Mysteries
-- [ ] Massacre Girl, Known Killer
-- [ ] Midnight Banshee
-- [ ] Muldrotha, the Gravetide
-- [ ] Mulldrifter
-- [ ] Necroskitter
-- [ ] Nesting Grounds
-- [ ] Night's Whisper
-- [ ] Oft-Nabbed Goat
-- [ ] Omnath, Locus of Rage
-- [ ] Omnath, Locus of the Roil
+- [x] Lamentation
+- [x] Liliana, Death Wielder
+- [x] Maelstrom Wanderer
+- [x] Mass of Mysteries
+- [x] Massacre Girl, Known Killer
+- [x] Midnight Banshee
+- [x] Muldrotha, the Gravetide
+- [x] Mulldrifter
+- [x] Necroskitter
+- [x] Nesting Grounds
+- [x] Night's Whisper
+- [x] Oft-Nabbed Goat
+- [x] Omnath, Locus of Rage
+- [x] Omnath, Locus of the Roil
 - [x] Opal Palace
-- [ ] Opulent Palace
-- [ ] Painful Truths
+- [x] Opulent Palace
+- [x] Painful Truths
 - [x] Path of Ancestry
-- [ ] Path to Exile
-- [ ] Persist
-- [ ] Primal Beyond
-- [ ] Puca's Covenant
+- [x] Path to Exile
+- [x] Persist
+- [x] Primal Beyond
+- [x] Puca's Covenant
 - [x] Puppeteer Clique
-- [ ] Putrefy
-- [ ] Raging Ravine
-- [ ] Rain-Slicked Copse
-- [ ] Rakdos Carnarium
-- [ ] Reality Shift
-- [ ] Realmwalker
-- [ ] Return of the Wildspeaker
-- [ ] Risen Reef
-- [ ] Riveteers Overlook
-- [ ] Rootbound Crag
-- [ ] Sandsteppe Citadel
-- [ ] Savage Lands
-- [ ] Seaside Citadel
-- [ ] Secluded Courtyard
-- [ ] Selvala, Heart of the Wilds
-- [ ] Shatter the Sky
-- [ ] Sheltered Thicket
-- [ ] Shriekmaw
-- [ ] Sinister Gnarlbark
-- [ ] Skinrender
-- [ ] Slithermuse
-- [ ] Smokebraider
-- [ ] Smoldering Marsh
-- [ ] Sodden Verdure
-- [ ] Sol Ring
-- [ ] Soul Snuffers
-- [ ] Springleaf Parade
-- [ ] Subterfuge
-- [ ] Terminate
-- [ ] Terramorphic Expanse
-- [ ] The Reaper, King No More
-- [ ] The Scorpion God
+- [x] Putrefy
+- [x] Raging Ravine
+- [x] Rain-Slicked Copse
+- [x] Rakdos Carnarium
+- [x] Reality Shift
+- [x] Realmwalker
+- [x] Return of the Wildspeaker
+- [x] Risen Reef
+- [x] Riveteers Overlook
+- [x] Rootbound Crag
+- [x] Sandsteppe Citadel
+- [x] Savage Lands
+- [x] Seaside Citadel
+- [x] Secluded Courtyard
+- [x] Selvala, Heart of the Wilds
+- [x] Shatter the Sky
+- [x] Sheltered Thicket
+- [x] Shriekmaw
+- [x] Sinister Gnarlbark
+- [x] Skinrender
+- [x] Slithermuse
+- [x] Smokebraider
+- [x] Smoldering Marsh
+- [x] Sodden Verdure
+- [x] Sol Ring
+- [x] Soul Snuffers
+- [x] Springleaf Parade
+- [x] Subterfuge
+- [x] Terminate
+- [x] Terramorphic Expanse
+- [x] The Reaper, King No More
+- [x] The Scorpion God
 - [x] Thriving Bluff
 - [x] Thriving Grove
 - [x] Thriving Heath
 - [x] Thriving Isle
 - [x] Thriving Moor
-- [ ] Timeless Lotus
-- [ ] Titan of Industry
+- [x] Timeless Lotus
+- [x] Titan of Industry
 - [x] Tree of Perdition
 - [x] Unclaimed Territory
-- [ ] Vernal Fen
-- [ ] Vernal Sovereign
-- [ ] Village Pillagers
-- [ ] Vraska, Betrayal's Sting
-- [ ] Wickerbough Elder
-- [ ] Wickersmith's Tools
-- [ ] Woodland Cemetery
-- [ ] Yarok, the Desecrated
+- [x] Vernal Fen
+- [x] Vernal Sovereign
+- [x] Village Pillagers
+- [x] Vraska, Betrayal's Sting
+- [x] Wickerbough Elder
+- [x] Wickersmith's Tools
+- [x] Woodland Cemetery
+- [x] Yarok, the Desecrated

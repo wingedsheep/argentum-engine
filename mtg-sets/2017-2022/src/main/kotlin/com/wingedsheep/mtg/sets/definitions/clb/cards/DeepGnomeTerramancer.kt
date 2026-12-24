@@ -23,7 +23,7 @@ val DeepGnomeTerramancer = card("Deep Gnome Terramancer") {
     keywords(Keyword.FLASH)
 
     triggeredAbility {
-        trigger = Triggers.oneOrMore(GameObjectFilter.Land.opponentControls()).enter()
+        trigger = Triggers.oneOrMore(GameObjectFilter.Land.opponentControls()).enter(excludePlayedLands = true)
         effectOncePerTurn = true
         effect = Effects.May(Patterns.Library.searchLibrary(GameObjectFilter.Land.withSubtype("Plains"), 1, SearchDestination.BATTLEFIELD, entersTapped = true))
     }

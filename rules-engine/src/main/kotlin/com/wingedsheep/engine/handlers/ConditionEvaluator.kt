@@ -2013,7 +2013,12 @@ class ConditionEvaluator(
             ?.takeIf { it.entityId == sourceId }
 
     /** How an object was cast: where from (null when not recorded), by whom, and whose card it is. */
-    private data class CastOrigin(val zone: Zone?, val castBy: EntityId?, val ownerId: EntityId?)
+    private data class CastOrigin(
+        val zone: Zone?,
+        val castBy: EntityId?,
+        val ownerId: EntityId?,
+        val castUsing: Keyword? = null
+    )
 
     /** How the source was cast, or null if it wasn't. */
     private fun sourceCastOrigin(state: GameState, ctx: ConditionEvaluationContext): CastOrigin? {
@@ -2040,11 +2045,11 @@ class ConditionEvaluator(
         departed: com.wingedsheep.engine.state.components.stack.EntitySnapshot?
     ): CastOrigin? {
         if (departed != null) {
-            return if (departed.wasCast) CastOrigin(departed.castFromZone, departed.castBy, departed.ownerId) else null
+            return if (departed.wasCast) CastOrigin(departed.castFromZone, departed.castBy, departed.ownerId, departed.castUsing) else null
         }
         val entity = entityId?.let(state::getEntity) ?: return null
         val marker = entity.get<WasCastComponent>() ?: return null
-        return CastOrigin(castFromZoneOf(entity), marker.castBy, entity.get<CardComponent>()?.ownerId)
+        return CastOrigin(castFromZoneOf(entity), marker.castBy, entity.get<CardComponent>()?.ownerId, marker.castUsing)
     }
 
     /** Whether [origin] fits the axes [WasCast] and [TriggeringEntityWasCast] share; null is "wasn't cast". */
@@ -2449,6 +2454,7 @@ class ConditionEvaluator(
     ): Boolean {
         val entityId = context.triggeringEntityId ?: return false
         val origin = permanentCastOrigin(state, entityId, departedTriggeringSnapshot(context, entityId))
+        if (condition.castUsing != null && condition.castUsing != origin?.castUsing) return false
         return castOriginMatches(state, origin, condition.zone, condition.caster, condition.zoneOwner, ctx)
     }
 
@@ -2704,6 +2710,7 @@ class ConditionEvaluator(
         val entity = state.getEntity(triggeringId) ?: return false
         val card = entity.get<CardComponent>() ?: return false
         val triggeringRecord = CastSpellRecord(
+            manaCost = card.manaCost,
             typeLine = card.typeLine,
             // On the stack an {X} counts as its chosen X (CR 202.3e), matching the SpellCastEvent.
             manaValue = ManaValues.of(state, triggeringId, card),

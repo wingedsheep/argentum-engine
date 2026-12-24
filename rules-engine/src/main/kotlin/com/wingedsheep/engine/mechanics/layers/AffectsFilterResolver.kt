@@ -576,6 +576,7 @@ internal class AffectsFilterResolver(
         is StatePredicate.IsPairedWith -> false
         // Reference-relative identity: a reference pinned at resolution (ResolutionFilterBaker)
         // names its object outright; any other needs an effect context projection doesn't have.
+        is StatePredicate.InStoredCollection -> false
         is StatePredicate.IsEntity ->
             (predicate.reference as? EffectTarget.SpecificEntity)
                 ?.entityId == entityId

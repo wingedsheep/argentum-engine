@@ -1384,6 +1384,7 @@ class ZoneTransitionService(
             wasModified = lastKnownWasModified,
             wasCast = container.has<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>(),
             castBy = container.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.castBy,
+            castUsing = container.get<com.wingedsheep.engine.state.components.battlefield.WasCastComponent>()?.castUsing,
             wasRingBearer = com.wingedsheep.engine.mechanics.targeting.SourceKindProtection.isRingBearer(state, entityId),
             wasMonstrous = container.has<com.wingedsheep.engine.state.components.battlefield.MonstrousComponent>(),
             castFromZone = com.wingedsheep.engine.state.components.stack.castFromZoneOf(container),
@@ -2676,6 +2677,7 @@ private fun filterSnapshotOf(
         typeLine = lki.typeLine,
         cardDefinitionId = lki.cardDefinitionId,
         name = lki.name.takeUnless { lki.wasFaceDown },
+        wasModified = lki.wasModified,
         wasToken = lki.wasToken,
         wasFaceDown = lki.wasFaceDown,
     )

@@ -20,7 +20,7 @@ val NefariousImp = card("Nefarious Imp") {
     keywords(Keyword.FLYING)
 
     triggeredAbility {
-        trigger = Triggers.a(GameObjectFilter.Permanent.youControl()).leaves()
+        trigger = Triggers.oneOrMore(GameObjectFilter.Permanent.youControl()).leave()
         effect = Effects.Scry(1)
     }
 

@@ -31,7 +31,7 @@ val CampsiteCuisine = card("Campsite Cuisine") {
         ) {
             val attackers = targets(
                 TargetFilter(GameObjectFilter.Creature.youControl().attacking()),
-                dynamicMaxCount = DynamicAmounts.permanentsSacrificedThisWay(), minCount = 0
+                dynamicMaxCount = DynamicAmounts.permanentsSacrificedThisWay(), optional = true
             )
             effect = Effects.ForEachTargetOf(attackers,
                 Effects.ModifyStats(3, 3, EffectTarget.IterationEntity) then

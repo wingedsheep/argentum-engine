@@ -31,7 +31,7 @@ val DurnanOfTheYawningPortal = card("Durnan of the Yawning Portal") {
             val (creature, rest) = chooseUpToSplit(1, gather(CardSource.TopOfLibrary(DynamicAmounts.fixed(4), Player.You)), filter = GameObjectFilter.Creature)
             val exiled = moveTracked(creature, CardDestination.ToZone(Zone.EXILE))
             toLibraryBottom(rest)
-            run(Effects.GrantMayPlayFromExile(exiled, MayPlayExpiry.Permanent))
+            run(Effects.GrantMayPlayFromExile(exiled, MayPlayExpiry.Permanent, nonLandOnly = true, grantsUndaunted = true))
         }
     }
 

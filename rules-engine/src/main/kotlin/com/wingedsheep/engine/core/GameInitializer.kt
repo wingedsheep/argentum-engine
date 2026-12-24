@@ -261,7 +261,7 @@ class GameInitializer(
             val startingLife = formatStartingLife ?: playerConfig.startingLife
 
             val playerContainer = ComponentContainer.of(
-                PlayerComponent(playerConfig.name, startingLife),
+                PlayerComponent(playerConfig.name, startingLife, playerConfig.deck.size),
                 LifeTotalComponent(startingLife),
                 ManaPoolComponent(),
                 LandDropsComponent(),

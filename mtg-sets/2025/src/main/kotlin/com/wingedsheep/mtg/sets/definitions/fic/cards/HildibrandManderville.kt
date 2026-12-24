@@ -40,7 +40,8 @@ val HildibrandManderville = card("Hildibrand Manderville") {
         oracleText = "Create a 2/2 black Zombie creature token. (Then exile this card. You may cast the creature later from exile.)"
         spell {
             effect = Effects.CreateToken(
-                power = 2, toughness = 2, creatureTypes = setOf("Zombie"), colors = setOf(Color.BLACK)
+                power = 2, toughness = 2, creatureTypes = setOf("Zombie"), colors = setOf(Color.BLACK),
+                imageUri = "https://cards.scryfall.io/normal/front/4/c/4cecd5c6-d6c8-4cd5-97a3-cddaf051af15.jpg?1783906142"
             )
         }
     }

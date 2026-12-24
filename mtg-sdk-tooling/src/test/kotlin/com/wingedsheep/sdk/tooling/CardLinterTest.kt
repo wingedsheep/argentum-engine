@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Patterns
@@ -383,6 +384,26 @@ class CardLinterTest : DescribeSpec({
             findings.shouldHaveSize(1)
             findings[0].shouldBeInstanceOf<CardValidationError.UndeclaredChoiceSlotRead>()
                 .message shouldContain "KICKED"
+        }
+
+        it("a creature type chosen by a pipeline must be recorded on the source to feed a static") {
+            fun equipment(record: Boolean) = card("Recorded type") {
+                manaCost = "{2}"
+                typeLine = "Artifact — Equipment"
+                activatedAbility {
+                    cost = Costs.Tap
+                    effect = Effects.Pipeline {
+                        chooseOption(com.wingedsheep.sdk.scripting.effects.OptionType.CREATURE_TYPE, recordOnSource = record)
+                    }
+                }
+                staticAbility {
+                    ability = com.wingedsheep.sdk.scripting.GrantChosenSubtype(GroupFilter.attachedCreature())
+                }
+            }
+            fun missing(record: Boolean) = CardLinter.lint(equipment(record))
+                .filterIsInstance<CardValidationError.UndeclaredChoiceSlotRead>()
+            missing(true).shouldBeEmpty()
+            missing(false).size shouldBe 1
         }
 
         it("accepts a land type chosen as the permanent enters, while catching a missing choice") {

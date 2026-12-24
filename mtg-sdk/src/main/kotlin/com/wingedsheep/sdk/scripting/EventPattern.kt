@@ -1906,8 +1906,14 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     @Serializable
     data class StepEvent(
         val step: Step,
-        val player: Player = Player.You
+        val player: Player = Player.You,
+        /** Only the first upkeep this player actually takes in the game, including additional upkeeps. */
+        val firstUpkeepOfGame: Boolean = false
     ) : EventPattern {
+        init {
+            require(!firstUpkeepOfGame || step == Step.UPKEEP)
+        }
+
         override val description: String = buildString {
             append("at the beginning of ")
             when (player) {
@@ -1915,7 +1921,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
                 Player.Each -> append("each ")
                 else -> append("${player.description}'s ")
             }
-            append(step.displayName)
+            append(if (firstUpkeepOfGame) "first upkeep" else step.displayName)
         }
     }
 
@@ -4240,13 +4246,17 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
     @Serializable
     data class LeaveBattlefieldWithoutDyingEvent(
         val filter: GameObjectFilter = GameObjectFilter.Companion.Creature,
-        val excludeSelf: Boolean = false
+        val excludeSelf: Boolean = false,
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val includeDeaths: Boolean = false
     ) : EventPattern {
         override val description: String = buildString {
             append("one or more ")
             if (excludeSelf) append("other ")
             append(describeObjectForEvent(filter))
-            append(" you control leave the battlefield without dying")
+            append(" you control leave the battlefield")
+            if (!includeDeaths) append(" without dying")
         }
 
         override fun applyTextReplacement(replacer: TextReplacer): EventPattern {
@@ -4348,7 +4358,10 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
         /** Created tokens enter from nowhere. Copies of permanent spells enter from the stack. */
         @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-        val createdOnly: Boolean = false
+        val createdOnly: Boolean = false,
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val excludePlayedLands: Boolean = false
     ) : EventPattern {
         override val description: String = buildString {
             if (createdOnly) append("you create ")
@@ -4356,6 +4369,7 @@ sealed interface EventPattern : TextReplaceable<EventPattern> {
             if (excludeSource) append("other ")
             append(describeObjectForEvent(filter))
             if (createdOnly) append(" tokens") else append(" you control enter the battlefield")
+            if (excludePlayedLands) append(" without being played")
         }
 
         override fun applyTextReplacement(replacer: TextReplacer): EventPattern {

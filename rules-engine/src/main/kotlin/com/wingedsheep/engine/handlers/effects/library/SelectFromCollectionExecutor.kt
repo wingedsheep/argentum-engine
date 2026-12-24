@@ -691,7 +691,11 @@ class SelectFromCollectionExecutor(
         // `{counter}` names the counter kind a `CounterKindsAmong` loop is visiting ("Choose a
         // token to get a {counter} counter" — Exotic Pets), so each per-kind pick says which.
         val prompt = effect.prompt?.let { template ->
-            context.chosenCounterType?.let { template.replace("{counter}", it.printed) } ?: template
+            val text = context.chosenCounterType?.let { template.replace("{counter}", it.printed) } ?: template
+            if ("{object}" in text) {
+                val name = context.iterationEntityId?.let { state.getEntity(it)?.get<CardComponent>()?.name }
+                text.replace("{object}", name ?: "this permanent")
+            } else text
         } ?: when {
             minSelections == maxSelections -> "Choose $minSelections card${if (minSelections != 1) "s" else ""}$where"
             minSelections == 0 -> "Choose up to $maxSelections card${if (maxSelections != 1) "s" else ""}$where"

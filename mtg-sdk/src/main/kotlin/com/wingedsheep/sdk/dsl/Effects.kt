@@ -267,6 +267,17 @@ import com.wingedsheep.sdk.scripting.targets.TargetPlayer
  */
 object Effects {
 
+    fun Conjure(
+        cardName: String,
+        destination: Zone = Zone.HAND,
+        count: Int = 1,
+        attachedTo: EffectTarget? = null,
+        player: EffectTarget = EffectTarget.Controller,
+    ): Effect = com.wingedsheep.sdk.scripting.effects.ConjureEffect(cardName, destination, count, attachedTo, player)
+
+    fun GrantKeywordPerpetually(keyword: Keyword, target: EffectTarget): Effect =
+        GrantKeywordEffect(keyword.name, target, Duration.Permanent, perpetual = true)
+
     // =========================================================================
     // Damage Effects
     // =========================================================================
@@ -5390,10 +5401,11 @@ object Effects {
         participants: List<Player> = listOf(Player.Each),
         then: Effect? = null,
         guessUnusedNumber: Boolean = false,
+        storeHighestPlayers: CollectionSlot? = null,
     ): Effect = SecretChoice(
         com.wingedsheep.sdk.scripting.effects.SecretChoice.Number(
             minValue, maxValue, outcomeMinValue, highestEffect, lowestEffect, tiedEffect,
-            matchedEffect, unmatchedEffect, aboveLowestEffect, guessUnusedNumber,
+            matchedEffect, unmatchedEffect, aboveLowestEffect, guessUnusedNumber, storeHighestPlayers?.key,
         ), participants, then,
     )
 
@@ -5472,11 +5484,13 @@ object Effects {
         fixedAlternativeManaCost: ManaCost? = null,
         affinityFor: com.wingedsheep.sdk.core.CardType? = null,
         genericCostReduction: Int = 0,
+        grantsUndaunted: Boolean = false,
         foretellCostReduction: Int? = null,
         withoutPayingManaCost: Boolean = false,
     ): Effect = GrantMayPlayFromExileEffect(
         withoutPayingManaCost = withoutPayingManaCost,
         affinityFor = affinityFor, genericCostReduction = genericCostReduction,
+        grantsUndaunted = grantsUndaunted,
         foretellCostReduction = foretellCostReduction,
         from = from.key,
         expiry = expiry,
@@ -6337,6 +6351,14 @@ object Effects {
         com.wingedsheep.sdk.scripting.effects.RetargetChooser.OwnerOfStored(chooserOwnerOf.key),
         spell
     )
+
+    /** Set the X of a spell or activated ability without changing its payment. */
+    fun SetSpellX(value: Int, target: EffectTarget = EffectTarget.TriggeringEntity): Effect =
+        com.wingedsheep.sdk.scripting.effects.DoubleSpellXEffect(target, setTo = value)
+
+    /** Double the X of a spell on the stack. This does not change how much was paid. */
+    fun DoubleSpellX(target: EffectTarget = EffectTarget.TriggeringEntity): Effect =
+        com.wingedsheep.sdk.scripting.effects.DoubleSpellXEffect(target)
 
     /**
      * Copy target instant or sorcery spell. You may choose new targets for the copy.

@@ -7,6 +7,7 @@ import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EntersWithReplacements
 import com.wingedsheep.engine.handlers.effects.FaceDownTurnUp
 import com.wingedsheep.engine.mechanics.daynight.DayNightService
+import com.wingedsheep.engine.mechanics.EmergeCasts
 import com.wingedsheep.engine.mechanics.layers.Layer
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
@@ -338,7 +339,7 @@ internal class PermanentEntry(
         // Track that this permanent entered the battlefield this turn
         updated = updated.with(EnteredThisTurnComponent)
 
-        updated = withCastOriginMarkers(updated, spellComponent)
+        updated = withCastOriginMarkers(updated, spellComponent, cardDef)
         updated = withCastChoices(updated, spellComponent, resolvingAsSpellCopy)
         // A payment of delve or escape links those cards to the resolving permanent. A card
         // that left exile and came back while the spell was on the stack is a new object.
@@ -383,13 +384,20 @@ internal class PermanentEntry(
     /** The zone the permanent was cast from, for "if it was cast from …" payoffs. */
     private fun withCastOriginMarkers(
         container: ComponentContainer,
-        spellComponent: SpellOnStackComponent
+        spellComponent: SpellOnStackComponent,
+        cardDef: com.wingedsheep.sdk.model.CardDefinition?
     ): ComponentContainer {
         var updated = container
         if (spellComponent.castFromZone != null) {
             updated = updated.with(
                 com.wingedsheep.engine.state.components.battlefield.WasCastComponent(
-                    castBy = spellComponent.castBy
+                    castBy = spellComponent.castBy,
+                    // Offering shares emerge's cost payment path but is a different keyword.
+                    castUsing = when (val cost = spellComponent.alternativeCost) {
+                        AlternativeCostType.EMERGE ->
+                            Keyword.EMERGE.takeIf { EmergeCasts.printedEmerge(cardDef)?.offeringType == null }
+                        else -> cost?.castUsing
+                    }
                 )
             )
         }
