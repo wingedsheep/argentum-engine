@@ -13,7 +13,7 @@ class DesecrateRealityScenarioTest : ScenarioTestBase() {
             val game = scenario().withPlayers()
                 .withCardInHand(1, "Desecrate Reality")
                 .withLandsOnBattlefield(1, "Wastes", 7)
-                .withCardInGraveyard(1, "Grey Ogre")
+                .withCardInGraveyard(1, "Centaur Courser")
                 .withCardInGraveyard(1, "Grizzly Bears")
                 .withCardOnBattlefield(2, "Grizzly Bears")
                 .inPhase(Phase.PRECOMBAT_MAIN, Step.PRECOMBAT_MAIN)
@@ -24,7 +24,7 @@ class DesecrateRealityScenarioTest : ScenarioTestBase() {
             if (game.getPendingDecision() is SelectManaSourcesDecision) game.submitManaSourcesAutoPay().error shouldBe null
             game.resolveStack()
             game.isInExile(2, "Grizzly Bears") shouldBe true
-            game.isOnBattlefield("Grey Ogre") shouldBe true
+            game.isOnBattlefield("Centaur Courser") shouldBe true
             game.isInGraveyard(1, "Grizzly Bears") shouldBe true
         }
     }

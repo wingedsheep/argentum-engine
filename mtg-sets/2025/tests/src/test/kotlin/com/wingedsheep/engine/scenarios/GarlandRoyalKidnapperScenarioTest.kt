@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.ChooseTargetsDecision
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
@@ -21,8 +22,12 @@ class GarlandRoyalKidnapperScenarioTest : ScenarioTestBase() {
             val bear = game.findPermanent("Grizzly Bears")!!
             game.castSpell(1, "Garland, Royal Kidnapper").error shouldBe null
             game.resolveStack()
-            if (game.hasPendingDecision()) game.selectTargets(listOf(game.player2Id)).error shouldBe null
-            game.resolveStack()
+            // The only eligible opponent can be chosen automatically before the theft trigger.
+            val decision = game.getPendingDecision() as? ChooseTargetsDecision
+            if (decision != null && game.player2Id in decision.legalTargets[0].orEmpty()) {
+                game.selectTargets(listOf(game.player2Id)).error shouldBe null
+                game.resolveStack()
+            }
             if (game.hasPendingDecision()) game.selectTargets(listOf(bear)).error shouldBe null
             game.resolveStack()
             game.state.monarch shouldBe game.player2Id

@@ -29,6 +29,9 @@ import com.wingedsheep.engine.state.components.identity.CopyWhileAttachedCompone
  * `CopyOfComponent` and the marker — mirroring the end-of-turn copy revert, but keyed to attachment
  * rather than the cleanup step.
  *
+ * A [Duration.WhileSourceTapped] copy (Zygon Infiltrator) tracks the copied creature in
+ * its copy history. No attachment is involved. Untapping or losing that creature ends the layer.
+ *
  * A [Duration.WhileSourceAttached] copy is an Aura's own "enchanted creature is a copy of …" static
  * (Metamorphic Alteration): it ends on the old host the same way, but while its source is still on
  * the battlefield and attached to another permanent, the same locked-in copiable values move onto
@@ -49,7 +52,7 @@ class AttachedCopyExpiryCheck(private val cardRegistry: CardRegistry) : StateBas
 
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
-            val marker = container.get<CopyWhileAttachedComponent>() ?: continue
+            val marker = container.get<CopyWhileAttachedComponent>()
 
             fun attached(id: com.wingedsheep.sdk.model.EntityId?): Boolean = id != null &&
                 id in state.getBattlefield() && state.getEntity(id)?.get<AttachedToComponent>()?.targetId == entityId
