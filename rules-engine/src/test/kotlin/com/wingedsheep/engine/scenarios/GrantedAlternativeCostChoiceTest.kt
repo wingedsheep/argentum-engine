@@ -2,9 +2,12 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
+import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.scripting.GrantAlternativeCastingCost
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
@@ -51,6 +54,22 @@ class GrantedAlternativeCostChoiceTest : ScenarioTestBase() {
             val game = board("Red Granter", "Two Mana Granter", wastes = 2)
             game.offers().map { it.manaCostString } shouldBe listOf("{2}")
             game.execute(game.offers().single().action).error shouldBe null
+        }
+
+        test("a cost with nothing to select is still named on the button") {
+            cardRegistry.register(card("Energy Granter") {
+                manaCost = "{3}"
+                typeLine = "Artifact"
+                staticAbility {
+                    ability = GrantAlternativeCastingCost(
+                        cost = "{0}",
+                        additionalCosts = listOf(Costs.additional.PayPlayerCounters(CounterType.ENERGY, 1)),
+                    )
+                }
+            })
+            val game = board("Energy Granter")
+            game.state = game.state.updateEntity(game.player1Id) { it.with(CountersComponent(mapOf(CounterType.ENERGY to 1))) }
+            game.offers().single().description shouldBe "Cast Hill Giant (pay {E})"
         }
 
         test("two sources of the same cost are one offer") {

@@ -749,13 +749,12 @@ class CastSpellEnumerator(
                 val info = priceGrantedAlternative(context, state, cardDef, cardId, grant, costInfo)
                 // What the cast button reads. `manaCostString` stays a *parseable* mana cost — the
                 // client substitutes X into it, counts generic pips and drives the mana-source phase
-                // off it — so a purely non-mana grant can't borrow it for its label or it would show,
-                // and try to pay, "{0}". The human-facing half lives here instead, naming the non-mana
-                // cost ("collect evidence 10") the way the picker does.
-                val label = grant.additionalCosts
-                    .takeIf { it.isNotEmpty() && info.additionalCostInfo != null && grant.manaCost.cmc == 0 && !grant.manaCost.hasX }
-                    ?.joinToString(", ") { it.description.replaceFirstChar { c -> c.lowercaseChar() } }
-                    ?: info.manaCostString
+                // off it — so the grant's non-mana costs ("collect evidence 10", "pay {E}") are named
+                // here, after whatever mana is still owed.
+                val nonMana = grant.additionalCosts
+                    .map { it.description.replaceFirstChar { c -> c.lowercaseChar() } }
+                val label = (listOf(info.manaCostString).filter { nonMana.isEmpty() || it != "{0}" } + nonMana)
+                    .joinToString(", ")
                 GrantedAltOffer(grant.sourceId, info, label)
             }
 
