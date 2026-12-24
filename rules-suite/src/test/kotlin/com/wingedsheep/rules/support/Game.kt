@@ -11,6 +11,7 @@ import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.GameTestDriver
+import com.wingedsheep.engine.view.Visibility
 import com.wingedsheep.mtg.sets.tokens.PredefinedTokens
 import com.wingedsheep.rules.coverage.Vocabulary
 import com.wingedsheep.sdk.core.*
@@ -172,6 +173,11 @@ class Game(players: Int = 2, format: Format = Format.Standard, commander: CardDe
 
     /** Plays out combat, assigning damage by the engine's defaults unless [assign] already answered. */
     fun combatDamage() = advanceTo(Step.POSTCOMBAT_MAIN)
+
+    /** Passes priority until somebody is asked something. */
+    fun advanceToDecision() {
+        repeat(MAX_PASSES) { if (decision == null) passOnce() else return }
+    }
 
     /**
      * Runs combat up to the damage decision and assigns [damage] (source to recipient, amount). A source
@@ -335,6 +341,11 @@ class Seat(val game: Game, override val id: EntityId) : Target {
 
     fun zone(zone: Zone): List<Obj> = state.getZone(id, zone).map(game::obj)
     fun counters(type: CounterType): Int = state.getEntity(id)?.get<CountersComponent>()?.getCount(type) ?: 0
+
+    /** Whether this player may know which card [card] is. */
+    fun sees(card: Obj): Boolean =
+        Visibility(driver.cardRegistry, conditionEvaluator = driver.services.conditionEvaluator)
+            .isCardIdentityVisibleTo(state, card.zone!!, card.id, id)
 
     val pool get() = state.getEntity(id)?.get<ManaPoolComponent>() ?: ManaPoolComponent()
     val floatingMana get() = with(pool) { white + blue + black + red + green + colorless + restrictedMana.size }
