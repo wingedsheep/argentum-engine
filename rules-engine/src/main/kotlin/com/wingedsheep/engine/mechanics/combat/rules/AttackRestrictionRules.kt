@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat.rules
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.mechanics.combat.matchesCombatGroup
 import com.wingedsheep.engine.handlers.CapturedObjectBinding
 import com.wingedsheep.engine.handlers.EffectContext
@@ -419,7 +420,7 @@ class CantBeAttackedWhileAttachedDefenderRule : AttackDefenderRule {
             return null
         }
         val card = defender.get<CardComponent>() ?: return null
-        val cardDef = ctx.cardRegistry.getCard(card.cardDefinitionId) ?: return null
+        val cardDef = ctx.state.functioningCardDefinition(defenderId, ctx.cardRegistry) ?: return null
         if (cardDef.staticAbilities.none { it is CantBeAttackedWhileAttached }) return null
         return "${card.name} can't be attacked while it's attached"
     }

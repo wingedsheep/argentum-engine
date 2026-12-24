@@ -731,6 +731,13 @@ class ProjectedState(
         projectedValues.find(entityId)?.lostAllAbilities == true
 
     /**
+     * Whether the abilities printed on this permanent's card are gone: it lost all abilities, or it is
+     * face down (CR 708.2). Every reader of what a permanent's card says it does asks this.
+     */
+    fun hasNoPrintedAbilities(entityId: EntityId): Boolean =
+        projectedValues.find(entityId)?.let { it.lostAllAbilities || it.isFaceDown } == true
+
+    /**
      * Whether this object's own mana abilities (CR 605.1a) are gone: it lost all abilities and no
      * "except mana abilities" clause spared them. Every reader of a permanent's mana abilities asks
      * this rather than [hasLostAllAbilities], which also covers Blood Sun's lands.

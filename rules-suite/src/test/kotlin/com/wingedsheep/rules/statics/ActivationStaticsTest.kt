@@ -1,5 +1,6 @@
 package com.wingedsheep.rules.statics
 
+import com.wingedsheep.engine.core.CoinFlipEvent
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.rules.support.*
 import com.wingedsheep.sdk.core.*
@@ -276,7 +277,8 @@ class ActivationStaticsTest : RulesTest({
         rule("705.1", "flip two coins, ignore one") {
             you.controls(static(FlipAdditionalCoins(2)))
             you.does(Effects.FlipCoin(wonEffect = gainLife(), lostEffect = gainLife()))
-            if (decision is YesNoDecision) yes()
+            if (decision is YesNoDecision) yes() // two different sides: choose one
+            driver.events.filterIsInstance<CoinFlipEvent>().map { it.ignored } shouldContainExactlyInAnyOrder listOf(false, true)
             you.life shouldBe 21
         }
         rule("706.2", "roll an extra die, ignore the lowest") {

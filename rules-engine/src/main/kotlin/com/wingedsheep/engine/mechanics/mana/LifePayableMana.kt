@@ -28,7 +28,7 @@ object LifePayableMana {
         for (entityId in state.controlledBattlefield(playerId)) {
             val container = state.getEntity(entityId) ?: continue
             if (container.has<FaceDownComponent>()) continue
-            if (projected.hasLostAllAbilities(entityId)) continue
+            if (projected.hasNoPrintedAbilities(entityId)) continue
             val card = container.get<CardComponent>() ?: continue
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             val classLevel = container.get<ClassLevelComponent>()?.currentLevel

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.mana
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent
 import com.wingedsheep.engine.event.SourceTriggerDoublers
@@ -11,7 +12,6 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.chosenColor
 import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.state.components.identity.RoomFaceStatics
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalManaOnSourceTap
 import com.wingedsheep.sdk.scripting.BonusManaRecipient
@@ -95,7 +95,7 @@ internal object TapForManaRiders {
         state.grantedStaticAbilities.any { (it.ability as? AdditionalManaOnSourceTap)?.let(::applies) == true } ||
             state.getBattlefield().any { id ->
                 val container = state.getEntity(id) ?: return@any false
-                val definition = container.faceUpCardDefinition(cardRegistry) ?: return@any false
+                val definition = state.functioningCardDefinition(id, cardRegistry) ?: return@any false
                 RoomFaceStatics.activeStaticAbilities(container, definition)
                     .any { (it as? AdditionalManaOnSourceTap)?.let(::applies) == true }
             }

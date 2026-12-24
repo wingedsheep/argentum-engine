@@ -64,7 +64,9 @@ data class ContinuousEffectData(
      * to apply — and reuse it in every later layer, and keep applying even if the source loses the
      * generating ability in Layer 6. Null for single-layer abilities, which need no grouping.
      */
-    val groupId: String? = null
+    val groupId: String? = null,
+    /** The permanent was given this ability by an effect, so it keeps it while face down (CR 708.2). */
+    val gained: Boolean = false
 ) {
     val layer: Layer get() = modification.layer
     val sublayer: Sublayer? get() = modification.sublayer
@@ -1212,7 +1214,14 @@ internal data class MutableProjectedValues(
 internal fun Modification.isAbilityGrant(): Boolean = this is Modification.GrantKeyword ||
     this is Modification.GrantKeywordOffBattlefield ||
     this is Modification.GrantStaticAbility || this is Modification.GrantUnprojectedAbility ||
-    this is Modification.GrantReplacementEffect
+    this is Modification.GrantReplacementEffect || this is Modification.GrantKeywordsOfCards ||
+    this is Modification.GrantProtectionFromColor || this is Modification.GrantProtectionFromCardType ||
+    this is Modification.GrantProtectionFromChosenColor || this is Modification.GrantProtectionFrom ||
+    this is Modification.GrantProtectionFromChosen || this is Modification.GrantProtectionFromControlledColors ||
+    this is Modification.GrantProtectionFromLinkedExiledCardTypes || this is Modification.GrantHexproofFrom ||
+    this is Modification.GrantHexproofFromOwnColors || this is Modification.GrantLandwalkFromChosen ||
+    this is Modification.GrantExileOnDeathAbility || this is Modification.ManaAbilitiesCostLife ||
+    this is Modification.PreventEnchantment
 
 /**
  * Whether this changes a rule of the game rather than a characteristic: what may, can't or must

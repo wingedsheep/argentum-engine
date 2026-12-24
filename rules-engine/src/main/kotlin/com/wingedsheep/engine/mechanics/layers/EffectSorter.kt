@@ -100,6 +100,11 @@ internal class EffectSorter {
             // its abilities (a Rune stripped of its abilities stops the Equipment's trample).
             if (effectA.grantedBy != null && effectA.grantedBy in effectB.affectedEntities) return true
         }
+        // "Creatures lose all abilities" is itself an ability its permanent can lose to another such
+        // effect, and then never applies. Two that take each other's are a loop: timestamps (CR 613.8b).
+        if (effectA.fromStaticAbility && effectB.modification is Modification.RemoveAllAbilities &&
+            (effectA.modification as? Modification.RemoveAllAbilities)?.rulesTextOnly == false &&
+            effectA.sourceId != effectB.sourceId && effectA.sourceId in effectB.affectedEntities) return true
         // An effect whose affected set reads keywords ("creatures with flying have vigilance"),
         // or whose existence is gated by a condition reading them ("has indestructible as long as
         // it has defender"), depends on a same-layer effect that grants or removes one of those

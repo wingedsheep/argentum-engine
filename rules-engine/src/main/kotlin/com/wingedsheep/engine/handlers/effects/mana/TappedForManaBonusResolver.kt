@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.mana
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.core.AnyColorTapBonus
 import com.wingedsheep.engine.core.ChooseAnyColorTapBonusContinuation
 import com.wingedsheep.engine.core.ColorChosenResponse
@@ -25,7 +26,6 @@ import com.wingedsheep.sdk.scripting.values.ManaColorSet
 import com.wingedsheep.engine.core.YesNoResponse
 import com.wingedsheep.sdk.scripting.effects.AddManaEffect
 import com.wingedsheep.engine.core.Outcome
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * Resolves "additional mana of any color" tap bonuses from [AdditionalManaOnTap] auras with
@@ -57,7 +57,7 @@ class TappedForManaBonusResolver(
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
             if (container.get<AttachedToComponent>()?.targetId != landId) continue
-            val cardDef = container.faceUpCardDefinition(cardRegistry) ?: continue
+            val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
             for (staticAbility in cardDef.script.staticAbilities) {
                 val bonus = staticAbility as? AdditionalManaOnTap ?: continue
                 if (!bonus.anyColor) continue

@@ -304,6 +304,7 @@ class CharacteristicStaticsTest : RulesTest({
             you.controls(static(LegendRuleDoesNotApplyTo(creatures)))
             val bob = creature(1, 1, type = "Legendary Creature — Bear")
             repeat(2) { you.resolves(bob) }
+            decision shouldBe null
             you.creatures.size shouldBe 2
         }
         fact("cards can't enter the battlefield from graveyards") {

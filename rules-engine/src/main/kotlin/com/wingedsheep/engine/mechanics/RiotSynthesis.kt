@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.handlers.effects.EntryCharacteristics
 import com.wingedsheep.engine.registry.CardRegistry
@@ -13,7 +14,6 @@ import com.wingedsheep.sdk.scripting.ChoiceType
 import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.GrantKeyword
 import com.wingedsheep.sdk.scripting.KeywordGrantReach
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * Granted-Riot synthesis. Riot (CR 702.136) is composed at authoring time into an
@@ -86,7 +86,7 @@ object RiotSynthesis {
             ) ?: state.projectedState
         }
         for (sourceId in state.getBattlefield()) {
-            val def = state.getEntity(sourceId)?.faceUpCardDefinition(cardRegistry) ?: continue
+            val def = state.functioningCardDefinition(sourceId, cardRegistry) ?: continue
             val srcController = state.projectedState.getController(sourceId) ?: continue
             for (ability in def.staticAbilities) {
                 if (ability !is GrantKeyword || ability.reach != KeywordGrantReach.PERMANENTS || ability.keyword != keyword.name) continue

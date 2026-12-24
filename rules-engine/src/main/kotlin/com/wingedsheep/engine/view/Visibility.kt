@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.view
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.state.components.battlefield.liveStaticAbilities
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
@@ -32,7 +33,6 @@ import com.wingedsheep.sdk.scripting.PlayFromTopOfLibrary
 import com.wingedsheep.sdk.scripting.PlayersRevealTopOfLibrary
 import com.wingedsheep.sdk.scripting.RevealTopOfLibrary
 import com.wingedsheep.sdk.scripting.StaticAbility
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * The engine's single source of truth for which card identities a player may see.
@@ -409,7 +409,7 @@ class Visibility(
         predicate: (StaticAbility) -> Boolean,
     ): Boolean {
         for (entityId in state.controlledBattlefield(playerId)) {
-            val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
+            val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
             if (cardDef.liveStaticAbilities(state, entityId).any { ability ->
                     isActive(state, ability, entityId, playerId, predicate)
                 }

@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.registry.CardRegistry
@@ -10,7 +11,6 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GrantMiracleToCardsInHand
 import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * Single source of truth for "does this card have miracle, and at what cost?" — used by every
@@ -60,7 +60,7 @@ object MiracleGrants {
     ): KeywordAbility.Miracle? {
         val context = PredicateContext(controllerId = playerId)
         for (entityId in state.controlledBattlefield(playerId)) {
-            val def = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
+            val def = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
             for (ability in def.script.staticAbilities) {
                 if (ability !is GrantMiracleToCardsInHand) continue
                 if (predicateEvaluator.matches(state, state.projectedState, cardId, ability.filter, context)) {

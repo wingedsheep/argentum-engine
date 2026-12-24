@@ -192,8 +192,8 @@ class PlayerReplacementTest : RulesTest({
             val prize = opponent.hasOnTopOfLibrary(bear)
             repeat(2) { opponent.hasOnTopOfLibrary(artifact()) }
             opponent.does(Patterns.Library.searchLibrary(creatures))
-            if (decision != null) choose()
-            prize.zone shouldBe Zone.LIBRARY
+            pending<SelectCardsDecision>().options shouldBe emptyList()
+            choose()
         }
         fact("something else, if you like, in your draw step") {
             you.controls(replacing(ReplaceDrawWith(gainLife(), optional = true, restrictions = listOf(Conditions.IsInStep(Step.DRAW)))))

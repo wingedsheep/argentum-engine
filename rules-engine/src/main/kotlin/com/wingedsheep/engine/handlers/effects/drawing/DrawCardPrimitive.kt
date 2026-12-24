@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.effects.drawing
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.CardRevealedFromDrawEvent
 import com.wingedsheep.engine.core.DrawFailedEvent
@@ -15,7 +16,6 @@ import com.wingedsheep.engine.state.components.player.AttemptedDrawFromEmptyLibr
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.RevealFirstDrawEachTurn
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * Primitive single-card draw.
@@ -182,7 +182,7 @@ class DrawCardPrimitive(
         val projected = state.projectedState
         val isTheirTurn = state.isActiveTurnFor(playerId)
         return projected.getBattlefieldControlledBy(playerId).mapNotNull { permanentId ->
-            val cardDef = state.getEntity(permanentId)?.faceUpCardDefinition(cardRegistry) ?: return@mapNotNull null
+            val cardDef = state.functioningCardDefinition(permanentId, cardRegistry) ?: return@mapNotNull null
             val reveals = cardDef.script.staticAbilities
                 .filterIsInstance<RevealFirstDrawEachTurn>()
                 .filter { !it.yourTurnsOnly || isTheirTurn }

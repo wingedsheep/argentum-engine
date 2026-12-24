@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.legalactions.utils
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
@@ -18,7 +19,6 @@ import com.wingedsheep.sdk.scripting.MayPlayLandsFromGraveyard
 import com.wingedsheep.sdk.scripting.PlayersCantPlayLands
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.engine.state.components.identity.emblemStaticAbilitiesOf
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * Utility for calculating additional land drops from static abilities.
@@ -52,7 +52,7 @@ object LandDropUtils {
         val projected = state.projectedState
         for (entityId in state.getBattlefield()) {
             val container = state.getEntity(entityId) ?: continue
-            val cardDef = container.faceUpCardDefinition(cardRegistry) ?: continue
+            val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
             val sourceController = projected.getController(entityId) ?: continue
             // Class levels and unlocked Room doors carry statics outside `script.staticAbilities`.
             for (ability in RoomFaceStatics.activeStaticAbilities(container, cardDef)) {

@@ -56,7 +56,7 @@ object ControllerGrants {
      * — the projected and emblem routes already see the loss.
      */
     fun isGrantingNow(state: GameState, entityId: EntityId, marker: ControllerGrantMarker, predicateEvaluator: PredicateEvaluator): Boolean =
-        !state.projectedState.hasLostAllAbilities(entityId) &&
+        !state.projectedState.hasNoPrintedAbilities(entityId) &&
             isActive(state, entityId, marker.condition, predicateEvaluator = predicateEvaluator)
 
     /**

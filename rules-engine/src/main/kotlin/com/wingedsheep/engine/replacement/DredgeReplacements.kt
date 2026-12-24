@@ -40,7 +40,7 @@ internal object DredgeReplacements {
         // granter that has lost all its abilities grants nothing.
         val projected = state.projectedState
         val grants = state.controlledBattlefield(player)
-            .filterNot { projected.hasLostAllAbilities(it) }
+            .filterNot { projected.hasNoPrintedAbilities(it) }
             .mapNotNull { granter ->
                 state.getEntity(granter)?.get<GrantsDredgeToGraveyardCardsComponent>()?.let { granter to it }
             }

@@ -1,12 +1,12 @@
 package com.wingedsheep.engine.core
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ConvertEmptyingMana
 import com.wingedsheep.sdk.scripting.RetainUnspentColoredMana
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * The [ConvertEmptyingMana] static that converts each player's would-be-lost mana, for every player
@@ -28,7 +28,7 @@ fun emptyingManaConversions(state: GameState, cardRegistry: CardRegistry): Map<E
     val projected = state.projectedState
     val result = mutableMapOf<EntityId, ConvertEmptyingMana>()
     for (entityId in state.getBattlefield()) {
-        val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
+        val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
         val conversion = cardDef.script.staticAbilities.firstNotNullOfOrNull { it as? ConvertEmptyingMana } ?: continue
         val controller = projected.getController(entityId) ?: continue
         result.putIfAbsent(controller, conversion)
@@ -56,7 +56,7 @@ fun retainedColorsFromStatics(
     val colors = mutableSetOf<Color>()
     for (entityId in state.getBattlefield()) {
         if (projected.getController(entityId) != playerId) continue
-        val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
+        val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
         for (ability in cardDef.script.staticAbilities) {
             if (ability is RetainUnspentColoredMana) colors.add(ability.color)
         }

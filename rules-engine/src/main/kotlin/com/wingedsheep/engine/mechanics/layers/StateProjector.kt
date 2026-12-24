@@ -275,8 +275,7 @@ class StateProjector {
         // abilities would create a paradox).
         val removeAllAbilitiesSources = sortedEffects
             .filter { it.modification is Modification.RemoveAllAbilities }
-            .map { it.sourceId }
-            .toSet()
+            .mapTo(HashSet()) { it.sourceId }
         // The Layer-6 checks below exempt only *static* removers (Humility): a creature that
         // stripped its own abilities with a resolved ability is no paradox and loses them all.
         val staticRemoveAllAbilitiesSources = sortedEffects
@@ -348,6 +347,15 @@ class StateProjector {
                 (groupFirstLayer[effect.sourceId to groupId]?.ordinal ?: Int.MAX_VALUE) < Layer.ABILITY.ordinal
             } ?: false
             if (effect.layer == Layer.ABILITY && !startedBeforeAbility && fromStrippedGraveyardCard(effect)) continue
+            // A Humility that lost its abilities to another effect first takes nobody's, and none of
+            // its own other effects is exempt any more.
+            if ((effect.modification as? Modification.RemoveAllAbilities)?.rulesTextOnly == false &&
+                effect.fromStaticAbility && !startedBeforeAbility && !gainedAfterRemoval(effect) &&
+                projectedValues[effect.sourceId]?.lostAllAbilities == true) {
+                removeAllAbilitiesSources -= effect.sourceId
+                staticRemoveAllAbilitiesSources -= effect.sourceId
+                continue
+            }
             // A static keyword grant whose source has already lost all abilities this pass no
             // longer exists (CR 604.2) — e.g. a creature's own "can't be blocked" under a Humility
             // that predates it. EffectSorter orders such a grant after the removal that strips its
@@ -1009,7 +1017,10 @@ class StateProjector {
                 val textReplacement = TextChanges.merge(globalText, container.get<TextReplacementComponent>())
                 val sourceTimestamp = container.get<com.wingedsheep.engine.state.components.battlefield.TimestampComponent>()?.timestamp
                     ?: state.timestamp
+                val faceDown = container.has<FaceDownComponent>()
                 for (effect in continuousEffectComponent.effects) {
+                    // A permanent turned face down has none of its card's abilities (CR 708.2).
+                    if (faceDown && !effect.gained) continue
                     val effectiveFilter = if (textReplacement != null && effect.affectsFilter != null) {
                         effect.affectsFilter.applyTextReplacement(textReplacement)
                     } else {
@@ -1546,7 +1557,7 @@ class StateProjector {
         for (sourceId in state.getBattlefield()) {
             val grant = state.getEntity(sourceId)
                 ?.get<CantBeBlockedWhilePropertyAtMostComponent>() ?: continue
-            if (projectedValues[sourceId]?.lostAllAbilities == true) continue
+            if (projectedValues[sourceId]?.let { it.lostAllAbilities || it.isFaceDown } == true) continue
             val affected = filterResolver.resolveAffectedEntities(
                 state, sourceId, grant.affects, projectedValues
             )

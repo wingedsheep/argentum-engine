@@ -34,11 +34,9 @@ class EntryReplacementTest : RulesTest({
             opponent.controls(replacing(PermanentsEnterTapped(entering(creatures))))
             you.resolves(bear).isTapped shouldBe true
             you.controls(replacing(EntersUntapped(entering(creatures))))
-            you.casts(bear).let { late ->
-                resolve()
-                if (decision != null) chooseOption(1)
-                late.onBattlefield shouldBe true
-            }
+            val late = you.casts(bear)
+            resolve()
+            late.isTapped shouldBe false
         }
         rule("614.1c", "with a keyword, or as something more") {
             you.controls(replacing(EntersWithKeywords(listOf(Keyword.HASTE))))
@@ -83,8 +81,9 @@ class EntryReplacementTest : RulesTest({
         }
         fact("under another player's control") {
             you.controls(replacing(RedirectEntryController(entering(creatures))))
-            opponent.does(opponent.hasInGraveyard(bear)) { Effects.Move(it, Zone.BATTLEFIELD) }
-            you.creatures.size shouldBe 1
+            val taken = opponent.hasInGraveyard(bear)
+            opponent.does(taken) { Effects.Move(it, Zone.BATTLEFIELD) }
+            taken.controller shouldBe you
         }
         fact("and then its putter does something") {
             you.controls(replacing(PutOntoBattlefieldThen(gainLife(), Player.You, appliesTo = entering(creatures))))

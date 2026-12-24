@@ -6,6 +6,8 @@ import com.wingedsheep.engine.state.components.player.CantCastSpellsComponent
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.AlternativePaymentChoice
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.PreventActivatedAbilities
 import kotlinx.serialization.json.Json
@@ -36,16 +38,47 @@ internal fun Game.forgeries(action: GameAction): List<Pair<String, GameAction>> 
     // Mulligans are everybody's at once, and teammates have priority together.
     val everybodys = action is TakeMulligan || action is KeepHand || (action is PassPriority && state.format.sharesTeamLife)
     if (!everybodys) seats.filter { it.id != action.playerId }.forEach { add("another player's move" to action.by(it.id)) }
+    fun permanents(what: String, holds: (Obj) -> Boolean) = battlefield.firstOrNull(holds)?.let { what to it.id }
+    val wrongCreatures = listOfNotNull(
+        permanents("an opponent's creature") { it.controller?.id != action.playerId && it.isCreature && !it.isTapped },
+        permanents("a tapped creature") { it.controller?.id == action.playerId && it.isCreature && it.isTapped },
+        permanents("a noncreature") { it.controller?.id == action.playerId && !it.isCreature },
+        "something that isn't there" to nobody,
+    )
     fun creatures(all: List<EntityId>, vehicle: EntityId, with: (List<EntityId>) -> GameAction) {
         add("no creatures" to with(emptyList()))
         add("the same creature twice" to with(all + all.first()))
         add("itself" to with(all + vehicle))
-        add("something that isn't there" to with(all + nobody))
-        battlefield.firstOrNull { it.controller?.id != action.playerId && it.isCreature && !it.isTapped }?.let { add("an opponent's creature" to with(all + it.id)) }
-        battlefield.firstOrNull { it.controller?.id == action.playerId && it.isCreature && it.isTapped }?.let { add("a tapped creature" to with(all + it.id)) }
-        battlefield.firstOrNull { it.controller?.id == action.playerId && !it.isCreature && it.id != vehicle }?.let { add("a noncreature" to with(all + it.id)) }
+        wrongCreatures.forEach { (what, id) -> add(what to with(all + id)) }
+    }
+    val alternative = when (action) { is CastSpell -> action.alternativePayment; is ActivateAbility -> action.alternativePayment; else -> null }
+    fun paid(what: String, change: AlternativePaymentChoice.() -> AlternativePaymentChoice) = add("$what in payment" to when (action) {
+        is CastSpell -> action.copy(alternativePayment = alternative!!.change())
+        is ActivateAbility -> action.copy(alternativePayment = alternative!!.change())
+        else -> action
+    })
+    alternative?.delvedCards?.firstOrNull()?.let { card ->
+        paid("a card delved twice") { copy(delvedCards = delvedCards + card) }
+        paid("a card that isn't there") { copy(delvedCards = delvedCards.drop(1) + nobody) }
+        seats.first { it.id != action.playerId }.graveyard.firstOrNull()?.let { theirs -> paid("an opponent's card") { copy(delvedCards = delvedCards.drop(1) + theirs.id) } }
+    }
+    alternative?.convokedCreatures?.entries?.firstOrNull()?.let { (creature, payment) ->
+        wrongCreatures.forEach { (what, id) -> paid(what) { copy(convokedCreatures = convokedCreatures - creature + (id to payment)) } }
     }
     when (action) {
+        is DeclareAttackers -> if (action.attackers.isNotEmpty()) {
+            val (attacker, defender) = action.attackers.entries.first()
+            wrongCreatures.forEach { (what, id) -> if (id !in action.attackers) add("$what attacking" to action.copy(attackers = action.attackers + (id to defender))) }
+            add("an attack on itself" to action.copy(attackers = action.attackers + (attacker to action.playerId)))
+            add("an attack on nobody" to action.copy(attackers = action.attackers + (attacker to nobody)))
+        }
+        is DeclareBlockers -> if (action.blockers.isNotEmpty()) {
+            val (blocker, attackers) = action.blockers.entries.first()
+            wrongCreatures.forEach { (what, id) -> if (id !in action.blockers) add("$what blocking" to action.copy(blockers = action.blockers + (id to attackers))) }
+            add("a creature blocked twice by the same" to action.copy(blockers = action.blockers + (blocker to attackers + attackers.first())))
+            add("a block of nothing" to action.copy(blockers = action.blockers + (blocker to attackers + nobody)))
+            add("a block of itself" to action.copy(blockers = action.blockers + (blocker to attackers + blocker)))
+        }
         is CrewVehicle -> if (action.crewCreatures.isNotEmpty()) creatures(action.crewCreatures, action.vehicleId) { action.copy(crewCreatures = it) }
         is SaddleMount -> creatures(action.saddleCreatures, action.mountId) { action.copy(saddleCreatures = it) }
         is SubmitDecision -> {
@@ -94,7 +127,9 @@ internal fun Game.situations(action: GameAction): List<Pair<String, (GameState) 
         "in an upkeep" to ::upkeep,
         "under \"abilities can't be activated\"" to {
             driver.replaceState(it)
-            seats.last().controls(static(PreventActivatedAbilities(GameObjectFilter.Any, anyZone = true)))
+            val lock = static(PreventActivatedAbilities(GameObjectFilter.Any, anyZone = true))
+            register(lock)
+            driver.putPermanentOnBattlefield(seats.last().id, lock.name)
             state
         },
     )
@@ -102,3 +137,23 @@ internal fun Game.situations(action: GameAction): List<Pair<String, (GameState) 
 }
 
 private fun upkeep(state: GameState) = state.copy(phase = Phase.BEGINNING, step = Step.UPKEEP)
+
+/** Something from the turn that ended [before] that only lasts a turn, but is still there [after] it. */
+internal fun leftOver(before: GameState, after: GameState): String? {
+    val marker = after.entities.entries.firstNotNullOfOrNull { (id, now) ->
+        val then = before.entities[id]?.all().orEmpty()
+        now.all().firstOrNull { ONE_TURN.containsMatchIn(it::class.simpleName!!) && it in then && !RESET.matches(it.toString()) && "turnNumber=" !in it.toString() }?.let { "$it on $id" }
+    }
+    val granted = with(after) {
+        (grantedTriggeredAbilities.map { it to it.duration } + grantedStateTriggeredAbilities.map { it to it.duration } + grantedActivatedAbilities.map { it to it.duration } +
+            grantedStaticAbilities.map { it to it.duration } + grantedReplacementEffects.map { it to it.duration } + grantedKeywordAbilities.map { it to it.duration } +
+            globalGrantedTriggeredAbilities.map { it to it.duration } + activeCounterPlacementModifiers.map { it to it.duration } +
+            floatingEffects.map { it to it.duration } + playerActionPermissions.map { it to it.action.duration }).firstOrNull { it.second == Duration.EndOfTurn }?.first
+    }
+    return marker ?: granted?.toString()
+}
+
+private val ONE_TURN = Regex("ThisTurn|^InAdditional|^AdditionalEndSteps|^IgnoresStatic|^SkippedTurnParts|^GraveyardPlayPermissionUsed")
+
+/** A count that starts again at nothing. One that records its turn number can stay: it no longer counts. */
+private val RESET = Regex("""\w+\((\w+=(0|\[]|\{}|false|null)(, )?)+\)""")

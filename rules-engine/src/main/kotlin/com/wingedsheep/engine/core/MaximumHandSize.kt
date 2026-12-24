@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.core
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.DynamicAmountEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
@@ -17,7 +18,6 @@ import com.wingedsheep.sdk.scripting.NoMaximumHandSize
 import com.wingedsheep.sdk.scripting.SetMaximumHandSize
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.references.Player
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * The single source of truth for a player's effective maximum hand size (CR 402.2).
@@ -77,7 +77,7 @@ object MaximumHandSize {
         for (permanentId in state.getBattlefield()) {
             val controllerId = projected.getController(permanentId) ?: continue
             val projectedAbilities = projectedTimestamps(state, permanentId)
-            val printed = state.getEntity(permanentId)?.faceUpCardDefinition(cardRegistry)?.script?.staticAbilities.orEmpty()
+            val printed = state.functioningCardDefinition(permanentId, cardRegistry)?.script?.staticAbilities.orEmpty()
             if (projectedAbilities.isEmpty() && printed.isEmpty()) continue
             val context = EffectContext(sourceId = permanentId, controllerId = controllerId)
             for ((ability, timestamp) in projectedAbilities) {

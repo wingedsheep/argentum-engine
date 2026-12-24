@@ -832,7 +832,7 @@ class CastPermissionUtils(
         val projected = state.projectedState
         for (entityId in state.getBattlefield()) {
             if (projected.getController(entityId) != playerId) continue
-            if (projected.hasLostAllAbilities(entityId)) continue
+            if (projected.hasNoPrintedAbilities(entityId)) continue
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             val classLevel = state.getEntity(entityId)
                 ?.get<com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent>()?.currentLevel
@@ -1652,7 +1652,7 @@ class CastPermissionUtils(
             }
         }
         for (sourceId in state.getBattlefield()) {
-            if (projected.hasLostAllAbilities(sourceId)) continue
+            if (projected.hasNoPrintedAbilities(sourceId)) continue
             val container = state.getEntity(sourceId) ?: continue
             if (container.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>()) continue
             val card = container.get<CardComponent>() ?: continue
@@ -1755,7 +1755,7 @@ class CastPermissionUtils(
             // Include unlocked Room face statics (CR 709.5) so a Room that grants activated
             // abilities (e.g. Greenhouse) only hands them out once its door is unlocked. A granter
             // that lost its abilities grants nothing.
-            val printedStatics = if (projected.hasLostAllAbilities(permanentId)) emptyList()
+            val printedStatics = if (projected.hasNoPrintedAbilities(permanentId)) emptyList()
                 else com.wingedsheep.engine.state.components.identity.RoomFaceStatics.activeStaticAbilities(container, cardDef)
             for (rawAbility in printedStatics) {
                 // A grant can be gated by a ConditionalStaticAbility (Nature's Embrace: the land host
@@ -1932,7 +1932,7 @@ class CastPermissionUtils(
         for (granterId in projected.staticAbilityHolders(state, cardRegistry)) {
             val granter = state.getEntity(granterId) ?: continue
             if (granter.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>()) continue
-            if (projected.hasLostAllAbilities(granterId)) continue
+            if (projected.hasNoPrintedAbilities(granterId)) continue
             val card = granter.get<CardComponent>() ?: continue
             val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
             val classLevel = granter.get<com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent>()?.currentLevel
@@ -1956,7 +1956,7 @@ class CastPermissionUtils(
                     if (sourceId == entityId) continue // a permanent doesn't copy its own abilities here
                     val sourceEntity = state.getEntity(sourceId) ?: continue
                     if (sourceEntity.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>()) continue
-                    if (projected.hasLostAllAbilities(sourceId)) continue
+                    if (projected.hasNoPrintedAbilities(sourceId)) continue
                     val matches = predicateEvaluator.matches(
                         state, projected, sourceId, gain.sourceFilter,
                         PredicateContext(controllerId = granterController, sourceId = granterId)
@@ -2000,12 +2000,7 @@ class CastPermissionUtils(
         val result = mutableListOf<com.wingedsheep.sdk.scripting.SpendAnyManaTypeForActivatedAbilities>()
         val projected = state.projectedState
         for (granterId in state.getBattlefield()) {
-            val granter = state.getEntity(granterId) ?: continue
-            if (granter.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>()) continue
-            val card = granter.get<CardComponent>() ?: continue
-            val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
-            val classLevel = granter.get<com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent>()?.currentLevel
-            for (ability in cardDef.script.effectiveStaticAbilities(classLevel)) {
+            for (ability in state.functioningPrintedStatics(granterId, cardRegistry)) {
                 val any = ability as? com.wingedsheep.sdk.scripting.SpendAnyManaTypeForActivatedAbilities ?: continue
                 val granterController = projected.getController(granterId) ?: continue
                 val applies = predicateEvaluator.matchesStaticGroup(
@@ -2214,13 +2209,8 @@ class CastPermissionUtils(
         val projected = state.projectedState
         var best: SpellManaRelaxation? = null
         for (granterId in state.getBattlefield()) {
-            val granter = state.getEntity(granterId) ?: continue
-            if (granter.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>()) continue
             if (projected.getController(granterId) != playerId) continue
-            val card = granter.get<CardComponent>() ?: continue
-            val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: continue
-            val classLevel = granter.get<com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent>()?.currentLevel
-            for (ability in cardDef.script.effectiveStaticAbilities(classLevel)) {
+            for (ability in state.functioningPrintedStatics(granterId, cardRegistry)) {
                 val any = ability as? com.wingedsheep.sdk.scripting.SpendAnyManaTypeForSpells ?: continue
                 val granted = if (any.asThoughAnyColor) SpellManaRelaxation.ANY_COLOR else SpellManaRelaxation.ANY_TYPE
                 if (best != null && best >= granted) continue

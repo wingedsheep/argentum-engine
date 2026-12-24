@@ -912,7 +912,7 @@ class DynamicAmountEvaluator(
             if (controllerOf(state, projection, entityId) !in playerIds) return@sumOf 0
             val entity = state.getEntity(entityId) ?: return@sumOf 0
             if (entity.has<FaceDownComponent>()) return@sumOf 0
-            val bonus = entity.get<IncreasesDevotionComponent>()?.amount ?: 0
+            val bonus = entity.get<IncreasesDevotionComponent>()?.amount?.takeUnless { projection.hasNoPrintedAbilities(entityId) } ?: 0
             val cost = entity.get<CardComponent>()?.manaCost ?: return@sumOf bonus
             cost.coloredSymbolCount(wanted) + bonus
         }

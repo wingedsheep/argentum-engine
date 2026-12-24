@@ -152,9 +152,17 @@ class CastingPermissionStaticsTest : RulesTest({
             you.controls(static(MayPlayCardsFromExile(creatures)))
             you.casts(you.hasInExile(bear), paying = "{2}")
             resolve()
-            val vault = you.controls(static(GrantMayCastFromLinkedExile()))
-            val stolen = opponent.hasOnTopOfLibrary(spell(gainLife(), "{1}"))
-            illegal { you.casts(stolen, paying = "{1}") }
+            val vault = you.controls(enchantment {
+                staticAbility { ability = GrantMayCastFromLinkedExile() }
+                activatedAbility { cost = Costs.Free; val card = target(TargetFilter.CardInGraveyard); effect = Effects.ExileLinkedToSource(card) }
+            })
+            val (first, second) = List(2) { opponent.hasInGraveyard(spell(gainLife(), "{1}")) }
+            listOf(first, second).forEach { you.activates(vault, it); resolve() }
+            illegal { you.casts(you.hasInExile(spell(gainLife(), "{1}")), paying = "{1}") }
+            you.casts(first, paying = "{1}")
+            resolve()
+            you.does(vault) { Effects.RemoveAllAbilities(it) }
+            illegal { you.casts(second, paying = "{1}") }
         }
     }
 

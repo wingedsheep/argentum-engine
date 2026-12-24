@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -9,7 +10,6 @@ import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.ManaSymbol
 import com.wingedsheep.sdk.model.EntityId
@@ -17,7 +17,6 @@ import com.wingedsheep.sdk.scripting.AttackTax
 import com.wingedsheep.sdk.scripting.BlockTax
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.sdk.scripting.CantAttackOrBlockUnlessPay
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * What a proposed attack or block costs in generic mana before it may be declared — Ghostly Prison,
@@ -98,7 +97,7 @@ object CombatTaxes {
             val defenderPermanents = projected.getBattlefieldControlledBy(defenderId)
             for (entityId in defenderPermanents) {
                 val container = state.getEntity(entityId) ?: continue
-                val cardDef = container.faceUpCardDefinition(cardRegistry) ?: continue
+                val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
                 for (ability in cardDef.staticAbilities) {
                     if (ability !is AttackTax) continue
                     totalTax += taxFrom(ability, entityId, defenderId)
@@ -193,7 +192,7 @@ object CombatTaxes {
                 predicateEvaluator.amounts.evaluate(state, tax.amountPerBlocker, context, projected).coerceAtLeast(0)))
         }
         for (entityId in projected.staticAbilityHolders(state, cardRegistry)) {
-            val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
+            val cardDef = state.functioningCardDefinition(entityId, cardRegistry) ?: continue
             for (ability in cardDef.staticAbilities) {
                 if (ability !is BlockTax || projected.hasLostAllAbilities(entityId)) continue
                 val controllerId = projected.getController(entityId) ?: continue
@@ -262,18 +261,9 @@ object CombatTaxes {
             // attachments (rather than scanning the battlefield) is what keeps this whole tax
             // monotone in the declared set: the charge still depends only on the creature being
             // declared, so dropping a creature drops exactly its own charge.
-            val ownStatics = container.get<CardComponent>()
-                ?.let { cardRegistry.getCard(it.cardDefinitionId) }
-                ?.staticAbilities
-                .orEmpty()
+            val ownStatics = state.functioningCardDefinition(creatureId, cardRegistry)?.staticAbilities.orEmpty()
             val attachedStatics = container.get<AttachmentsComponent>()?.attachedIds.orEmpty()
-                .flatMap { attachmentId ->
-                    state.getEntity(attachmentId)
-                        ?.get<CardComponent>()
-                        ?.let { cardRegistry.getCard(it.cardDefinitionId) }
-                        ?.staticAbilities
-                        .orEmpty()
-                }
+                .flatMap { state.functioningCardDefinition(it, cardRegistry)?.staticAbilities.orEmpty() }
 
             for (ability in ownStatics + attachedStatics) {
                 if (ability !is CantAttackOrBlockUnlessPay) continue

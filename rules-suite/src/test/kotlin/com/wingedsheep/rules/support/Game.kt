@@ -1,14 +1,19 @@
 package com.wingedsheep.rules.support
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
 import com.wingedsheep.engine.legalactions.LegalAction
+import com.wingedsheep.engine.mechanics.layers.Layer
+import com.wingedsheep.engine.mechanics.layers.SerializableModification
+import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
@@ -24,11 +29,17 @@ import com.wingedsheep.sdk.model.CardEntry
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.tooling.CardValidator
 
 /** Something a spell or ability can point at: a [Seat] or an [Obj]. */
 sealed interface Target {
     val id: EntityId
+}
+
+/** The game is played with the [index]th permanent with only static abilities turned face down or stripped of its abilities. */
+class Without(val index: Int, val how: How) {
+    enum class How(val words: String) { LOST("lost its abilities"), FACE_DOWN("is face down") }
 }
 
 /** Thrown when the engine rejects an action. [Game.illegal] asserts on it. */
@@ -49,7 +60,23 @@ class Game(
     alsoExisting: List<CardDefinition> = emptyList(),
     /** Stops where players look at their opening hands and may still mulligan. */
     openingHands: Boolean = false,
+    /** Takes the abilities of one permanent away: see [Without]. */
+    private val without: Without? = null,
 ) {
+    /** Permanents with nothing but static abilities, in the order they were put onto the battlefield. */
+    internal val statics = mutableListOf<CardDefinition>()
+
+    internal fun placed(permanent: EntityId, card: CardDefinition) {
+        val script = card.script
+        if ((script.staticAbilities.isEmpty() && script.replacementEffects.isEmpty()) || script.triggeredAbilities.isNotEmpty() || script.activatedAbilities.isNotEmpty()) return
+        statics += card
+        if (without?.index != statics.lastIndex) return
+        when (without.how) {
+            Without.How.FACE_DOWN -> driver.addComponent(permanent, FaceDownComponent)
+            Without.How.LOST -> driver.replaceState(state.addFloatingEffect(Layer.ABILITY, SerializableModification.RemoveAllAbilities, setOf(permanent), Duration.Permanent, EffectContext(null, you.id)))
+        }
+    }
+
     val driver = GameTestDriver()
     val seats: List<Seat>
 
@@ -98,6 +125,10 @@ class Game(
     fun submit(action: GameAction) {
         Vocabulary.record(action)
         check(decision == null || action is SubmitDecision || decision is SelectManaSourcesDecision) { "Answer the pending decision first: $decision" }
+        if (without != null) {
+            driver.submit(action).error?.let { throw IllegalMove(it) }
+            return
+        }
         val offers = move(action)?.takeUnless { action is CastSpell && action.targets.any(::isHiddenCard) }
             ?.let { wanted -> driver.legalActions(action.playerId).filter { it.affordable && move(it.action) == wanted } }
         val automatic = withAutomaticPayment(action)
@@ -114,6 +145,7 @@ class Game(
         }
         if (offers != null) checkOffered(action, offers)
         val after = state
+        if (after.turnNumber != before.turnNumber) leftOver(before, after)?.let { throw AssertionError("Still there on the next turn: $it") }
         driver.replaceState(before)
         val forged = forgeries.firstOrNull { (_, forgery) -> refusal(forgery) == null }
         val misjudged = misjudged(action)
@@ -415,6 +447,17 @@ class Game(
         }
     }
 
+    /** Plays on to the next turn after a rule is done, as long as nobody has anything to decide: see [leftOver]. */
+    internal fun playOutTheTurn() {
+        val current = state.turnNumber
+        repeat(MAX_PASSES) {
+            if (state.gameOver || state.turnNumber != current) return
+            val undecided = decision != null && decision !is CombatResolutionDecision && !(decision is SelectCardsDecision && step == Step.CLEANUP)
+            if (undecided || (decision == null && state.priorityPlayerId == null)) return
+            try { passOnce() } catch (_: IllegalMove) { return } // somebody must attack, block or keep a hand first
+        }
+    }
+
     // ── Combat ────────────────────────────────────────────────────────────
 
     /** The active player attacks [defender] with [attackers]. */
@@ -595,6 +638,7 @@ class Seat(val game: Game, override val id: EntityId) : Target {
         if (!summoningSick) driver.removeSummoningSickness(id)
         card.startingLoyalty?.let { driver.addComponent(id, CountersComponent(mapOf(CounterType.LOYALTY to it))) }
         if (tapped) driver.tapPermanent(id)
+        game.placed(id, card)
         return game.obj(id)
     }
 

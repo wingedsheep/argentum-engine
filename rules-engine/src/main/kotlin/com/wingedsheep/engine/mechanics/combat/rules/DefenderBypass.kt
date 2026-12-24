@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat.rules
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.mechanics.matchesStaticGroup
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
@@ -48,9 +49,8 @@ object DefenderBypass {
         if (container.has<CanAttackDespiteDefenderThisTurnComponent>()) return true
 
         // Static "can attack despite defender as long as <condition>" printed on the creature.
-        val cardComp = container.get<CardComponent>()
-        val cardDef = cardComp?.let { cardRegistry.getCard(it.cardDefinitionId) }
-        if (cardDef != null && !container.has<FaceDownComponent>()) {
+        val cardDef = state.functioningCardDefinition(entityId, cardRegistry)
+        if (cardDef != null) {
             val effectContext = EffectContext(sourceId = entityId, controllerId = controllerId)
             val selfBypass = cardDef.staticAbilities
                 .filterIsInstance<CanAttackDespiteDefender>()
@@ -74,7 +74,7 @@ object DefenderBypass {
             val permanent = state.getEntity(permanentId) ?: continue
             if (permanent.has<FaceDownComponent>()) continue
             val permCard = permanent.get<CardComponent>() ?: continue
-            val abilities = cardRegistry.getCard(permCard.cardDefinitionId)?.staticAbilities ?: continue
+            val abilities = state.functioningCardDefinition(permanentId, cardRegistry)?.staticAbilities ?: continue
             val grants = abilities.filterIsInstance<CanAttackDespiteDefender>()
                 .filter { it.filter.scope != Scope.Self }
             if (grants.isEmpty()) continue

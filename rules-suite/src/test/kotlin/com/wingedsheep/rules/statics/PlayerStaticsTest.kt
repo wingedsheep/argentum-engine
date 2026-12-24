@@ -220,10 +220,10 @@ class PlayerStaticsTest : RulesTest({
             pending<SelectCardsDecision>().minSelections shouldBe you.hand.size - 8
         }
         rule("402.2", "set to a number") {
-            repeat(3) { you.holds(land()) }
+            repeat(5) { you.holds(land()) }
             you.controls(static(SetMaximumHandSize(amount = Amount.Fixed(2))))
             advanceTo(Step.CLEANUP)
-            pending<SelectCardsDecision>().minSelections shouldBe 1
+            pending<SelectCardsDecision>().minSelections shouldBe 3
         }
     }
 
@@ -236,14 +236,18 @@ class PlayerStaticsTest : RulesTest({
         rule("502.3", "untapping during other players' untap steps") {
             val (creature, rock) = you.controls(bear, tapped = true) to you.controls(artifact(), tapped = true)
             you.controls(static(UntapFilteredDuringOtherUntapSteps(creatures)))
-            val seedborn = you.controls(artifact { staticAbility { ability = UntapSelfDuringOtherUntapSteps } }, tapped = true)
             advanceTo(Step.UPKEEP, opponent)
-            listOf(creature, rock, seedborn).map { it.isTapped } shouldBe listOf(false, true, false)
+            listOf(creature, rock).map { it.isTapped } shouldBe listOf(false, true)
             you.controls(static(UntapDuringOtherUntapSteps()))
             advanceTo(Step.UPKEEP, you)
             you.does(rock) { Effects.Tap(it) }
             advanceTo(Step.UPKEEP, opponent)
             rock.isTapped shouldBe false
+        }
+        rule("502.3", "untapping only itself then") {
+            val (itself, other) = you.controls(static(UntapSelfDuringOtherUntapSteps), tapped = true) to you.controls(bear, tapped = true)
+            advanceTo(Step.UPKEEP, opponent)
+            listOf(itself, other).map { it.isTapped } shouldBe listOf(false, true)
         }
         rule("502.3", "only so many untap, or counters come off instead") {
             val rocks = List(2) { you.controls(artifact(), tapped = true) }

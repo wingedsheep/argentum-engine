@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics
 
+import com.wingedsheep.engine.state.components.identity.functioningPrintedStatics
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.combat.BlockedComponent
@@ -78,14 +79,10 @@ object SneakWindow {
     ): com.wingedsheep.sdk.core.ManaCost? {
         for (permId in state.getBattlefield()) {
             if (cardId != null && state.projectedState.graveyardGrantFromLost(cardId, permId)) continue
-            val container = state.getEntity(permId) ?: continue
             // Projected controller — a control-changing effect on the granting permanent must move
             // the grant with it (CR 613), consistent with unblockedAttackers above.
             if (state.projectedState.getController(permId) != playerId) continue
-            val defId = container.get<com.wingedsheep.engine.state.components.identity.CardComponent>()?.cardDefinitionId ?: continue
-            val def = cardRegistry.getCard(defId) ?: continue
-            val classLevel = container.get<com.wingedsheep.engine.state.components.battlefield.ClassLevelComponent>()?.currentLevel
-            def.script.effectiveStaticAbilities(classLevel)
+            state.functioningPrintedStatics(permId, cardRegistry)
                 .filterIsInstance<com.wingedsheep.sdk.scripting.GraveyardCreaturesHaveSneak>()
                 .firstOrNull()?.let { return it.cost }
         }

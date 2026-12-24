@@ -114,7 +114,7 @@ class BattlefieldStaticsIndex private constructor(
                 }
 
                 val suppressComponent = container.get<SuppressesWardForGroupComponent>()
-                if (suppressComponent != null) {
+                if (suppressComponent != null && !projected.hasNoPrintedAbilities(permanentId)) {
                     val controller = projected.getController(permanentId)
                     if (controller != null) {
                         (suppressors ?: mutableListOf<WardSuppressor>().also { suppressors = it })

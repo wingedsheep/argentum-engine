@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.core
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.handlers.effects.copy.expireCopyLayers
 import com.wingedsheep.engine.handlers.DecisionHandler
 import com.wingedsheep.engine.handlers.effects.DamageUtils
@@ -140,7 +141,6 @@ import com.wingedsheep.engine.state.components.combat.PlayerAttackedPlayersThisT
 import com.wingedsheep.engine.state.components.player.CreatureLeftBattlefieldThisTurnComponent
 import com.wingedsheep.engine.state.components.player.CreatureDeathsThisTurnComponent
 import com.wingedsheep.sdk.scripting.effects.DelayedTriggerExpiry
-import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
 
 /**
  * Handles all end-of-turn cleanup: discard to hand size, damage removal,
@@ -678,7 +678,7 @@ class CleanupPhaseManager(
     private fun isManaPoolEmptyingPrevented(state: GameState): Boolean {
         val registry = cardRegistry
         for (entityId in state.getBattlefield()) {
-            val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(registry) ?: continue
+            val cardDef = state.functioningCardDefinition(entityId, registry) ?: continue
             if (cardDef.script.staticAbilities.any { it is PreventManaPoolEmptying }) {
                 return true
             }

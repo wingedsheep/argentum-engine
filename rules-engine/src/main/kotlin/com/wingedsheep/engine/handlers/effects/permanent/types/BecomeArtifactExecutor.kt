@@ -148,7 +148,7 @@ class BecomeArtifactExecutor(
                 val namespace = "granted${existing.size}"
                 val granted = staticAbilityHandler
                     .lowerToContinuousEffectData(effect.grantedStaticAbilities)
-                    .map { data -> data.groupId?.let { data.copy(groupId = "$namespace-$it") } ?: data }
+                    .map { data -> data.copy(groupId = data.groupId?.let { "$namespace-$it" }, gained = true) }
                 newState = newState.withEntity(
                     targetId,
                     container.with(ContinuousEffectSourceComponent(existing + granted))

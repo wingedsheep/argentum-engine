@@ -42,3 +42,12 @@ fun GameState.functioningPrintedStatics(entityId: EntityId, cardRegistry: CardRe
 /** [ComponentContainer.faceUpCardDefinition] for the entity [entityId]. */
 fun GameState.faceUpCardDefinition(entityId: EntityId, cardRegistry: CardRegistry): CardDefinition? =
     getEntity(entityId)?.faceUpCardDefinition(cardRegistry)
+
+/**
+ * The card whose static abilities the battlefield permanent [entityId] has right now: null when it is
+ * face down (CR 708.2) or has lost all abilities. For a scan that looks for a static ability; one that
+ * looks for a mana ability asks [com.wingedsheep.engine.mechanics.layers.ProjectedState] whether that
+ * was spared.
+ */
+fun GameState.functioningCardDefinition(entityId: EntityId, cardRegistry: CardRegistry): CardDefinition? =
+    if (projectedState.hasNoPrintedAbilities(entityId)) null else faceUpCardDefinition(entityId, cardRegistry)

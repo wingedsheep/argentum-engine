@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.view.projection
 
+import com.wingedsheep.engine.state.components.identity.functioningCardDefinition
 import com.wingedsheep.engine.state.components.identity.ownCardUnderTextExchange
 import com.wingedsheep.engine.mechanics.combat.BandsWithOtherRules
 import com.wingedsheep.engine.handlers.ConditionEvaluator
@@ -818,8 +819,7 @@ internal class CardProjector(
     private fun grantedColors(state: GameState, attachments: List<EntityId>): Set<Color> =
         attachments.mapNotNull { auraId ->
             val auraContainer = state.getEntity(auraId) ?: return@mapNotNull null
-            val grantsColor = auraContainer.get<CardComponent>()
-                ?.let { cardRegistry.getCard(it.cardDefinitionId) }
+            val grantsColor = state.functioningCardDefinition(auraId, cardRegistry)
                 ?.script?.staticAbilities?.any { it is GrantChosenColor } == true
             if (grantsColor) auraContainer.chosenColor() else null
         }.toSet()
