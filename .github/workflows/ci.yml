@@ -139,7 +139,7 @@ jobs:
           JSTACK="${JAVA_HOME}/bin/jstack"
           WATCHDOG_TIMEOUT=$((20 * 60))
 
-          ./gradlew ${{ matrix.tasks }} -PtestForks=${{ matrix.forks || 1 }} -PkotlinBackendThreads=4 &
+          ./gradlew ${{ matrix.tasks }} -PtestForks=${{ matrix.forks || 1 }} &
           BUILD_PID=$!
 
           (
