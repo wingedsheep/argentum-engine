@@ -11,6 +11,7 @@ import com.wingedsheep.engine.mechanics.layers.StaticAbilityHandler
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
+import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.DoubleFacedComponent
@@ -144,6 +145,9 @@ class ReturnSelfToBattlefieldAttachedExecutor(
 
             updated
         }
+        newState = newState.updateEntity(attachTargetId) { host ->
+            host.with(AttachmentsComponent(host.get<AttachmentsComponent>()?.attachedIds.orEmpty() + sourceId))
+        }
         newState = com.wingedsheep.engine.handlers.effects.EntryRiderReplacements
             .queueOnEnterRun(newState, sourceId, cardRegistry, predicateEvaluator)
 
@@ -156,6 +160,11 @@ class ReturnSelfToBattlefieldAttachedExecutor(
                 ownerId = ownerId,
                 oldObject = state.objectRef(sourceId),
                 newObject = newState.objectRef(sourceId)
+            ),
+            // CR 603.2e — entering attached is becoming attached.
+            com.wingedsheep.engine.core.PermanentAttachedEvent(
+                attachmentId = sourceId, attachmentName = enteringCard.name,
+                attachedToId = attachTargetId, controllerId = newControllerId,
             )
         )
 

@@ -29,7 +29,17 @@ class AddCountersExecutor(
         state: GameState,
         effect: AddCountersEffect,
         context: EffectContext
-    ): EffectResult = place(state, effect, context)
+    ): EffectResult {
+        // "Each opponent gets a poison counter" names several players: each gets their own.
+        val players = (effect.target as? EffectTarget.PlayerRef)?.let { context.resolvePlayerTargets(it, state) }.orEmpty()
+        if (players.size < 2 && context.resolvePlayerTarget(effect.target, state) != null || players.isEmpty()) {
+            return place(state, effect, context)
+        }
+        return players.fold(EffectResult.success(state)) { done, player ->
+            val placed = place(done.state, effect.copy(target = EffectTarget.SpecificEntity(player)), context)
+            EffectResult.success(placed.state, done.events + placed.events)
+        }
+    }
 
     internal fun place(
         state: GameState,

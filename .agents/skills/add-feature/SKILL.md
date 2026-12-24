@@ -173,9 +173,11 @@ silently unbuilt.
 
 ## Step 7: Tests
 
-**The `rules-engine` tests are the most important part of this step and the bar is high: they must cover
-the *complete* rules of the mechanic and its edge cases, not just the happy path.** The engine is the
-source of truth — if it implements a rule wrong, no amount of SDK or client testing catches it.
+**Every new feature gets rules in the [`rules-suite`](../../../rules-suite/README.md), and the bar is high: they
+must cover the *complete* rules of the mechanic and its edge cases, not just the happy path.** The engine is
+the source of truth — if it implements a rule wrong, no amount of SDK or client testing catches it. The suite
+fails while a new SDK type or keyword is used by no test; a new *option* on an existing type isn't caught by
+that gate, so cover it yourself.
 
 Treat the rules and rulings from Step 1.3 as the spec. **Every rule you looked up must have a paired test
 asserting the engine behaves as the CR and oracle rulings say** — including replacement-vs-trigger
@@ -186,10 +188,12 @@ engine test would fail if any rule it implements were broken.*
 Pick the layer that proves it (`architecture-principles.md` §5):
 
 - **SDK round-trip** (`mtg-sdk`) — the data type serializes and composes as intended.
-- **Engine unit/integration** (`rules-engine`) — construct `GameState` directly and assert on the
-  executor/projector/detector in isolation.
-- **Scenario** (`rules-engine`, package `com.wingedsheep.engine.scenarios`) — the feature working in a
-  realistic board state through a card that uses it.
+- **Rules** (`rules-suite`) — the feature played through the real action pipeline with a tiny inline card, in the
+  spec that owns its rules area. This is the default; don't test the same behaviour anywhere else.
+- **Engine unit** (`rules-engine`) — only for internals no game action can show (serialization, performance
+  guards, the kernel boundary tests).
+
+The cards that use the feature get no tests of their own.
 
 SDK and client tests are supporting layers; don't let them substitute for engine coverage. Harness
 details (`ScenarioTestBase` vs `GameTestDriver`, inline test cards) and which command to run: the

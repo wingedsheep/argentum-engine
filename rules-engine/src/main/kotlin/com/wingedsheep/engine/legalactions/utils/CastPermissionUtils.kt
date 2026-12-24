@@ -539,12 +539,12 @@ class CastPermissionUtils(
      * Abominable: snow lands only), or through Gwenom's play-anything permission.
      */
     fun hasPlayLandsFromTopOfLibrary(state: GameState, playerId: EntityId, landCardId: EntityId): Boolean {
-        val landCard = state.getEntity(landCardId)?.get<CardComponent>() ?: return false
         for (entityId in state.getBattlefield(playerId)) {
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             if (cardDef.liveStaticAbilities(state, entityId).any {
                     val active = activeStaticAbility(state, it, entityId, playerId)
-                    active is PlayLandsAndCastFilteredFromTopOfLibrary && active.allowsLand(landCard)
+                    active is PlayLandsAndCastFilteredFromTopOfLibrary && 
+                        active.allowsLand(predicateEvaluator, state, playerId, entityId, landCardId)
                 }) {
                 return true
             }

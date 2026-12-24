@@ -91,6 +91,7 @@ def plan(files: list[str]) -> tuple[list[str], bool]:
         if top in SUITE_MODULES and "src" in parts and parts[parts.index("src") + 1:][:1] == ("main",):
             suites.add(SUITE_MODULES[top])
             if top in CORE_MODULES:
+                suites.add(":rules-suite")
                 core_changed = True
                 content = True
         if rel.endswith("Test.kt") and "/src/test/" in rel:

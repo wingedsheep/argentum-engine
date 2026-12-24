@@ -1,0 +1,320 @@
+package com.wingedsheep.rules.permanents
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+
+/** Keywords about how a creature enters the battlefield, dies, or grows in between. */
+class CreatureKeywordsTest : RulesTest({
+
+    keyword(Keyword.AMPLIFY) {
+        rule("702.38a", "enters with counters for each creature card revealed that shares a type") {
+            val held = you.holds(creature(1, 1, type = "Creature — Beast"))
+            you.holds(creature(1, 1, type = "Creature — Elf"))
+            val rogon = you.casts(creature(4, 4, Keyword.AMPLIFY, type = "Creature — Beast") {
+                replacementEffect(EntersWithRevealCounters(countersPerReveal = 2))
+            })
+            resolve()
+            choose(held)
+            rogon.stats shouldBe (6 to 6)
+        }
+    }
+
+    keyword(Keyword.RIOT) {
+        rule("702.136a", "enters with a +1/+1 counter or haste") {
+            val ogre = creature(2, 2) { riot() }
+            val grown = you.casts(ogre)
+            resolve()
+            chooseOption("counter")
+            grown.stats shouldBe (3 to 3)
+            val fast = you.casts(ogre)
+            resolve()
+            chooseOption("haste")
+            fast.stats shouldBe (2 to 2)
+            (fast has Keyword.HASTE) shouldBe true
+        }
+    }
+
+    keyword(Keyword.UNLEASH) {
+        rule("702.98a", "may enter with a +1/+1 counter, and then can't block") {
+            val devil = opponent.controls(creature(1, 1) { unleash() }).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+            val tame = opponent.controls(creature(1, 1) { unleash() })
+            val attacker = you.controls(creature(2, 2))
+            attack(attacker)
+            illegal { block(devil to attacker) }
+            block(tame to attacker)
+        }
+        rule("702.98a", "offers the counter as it enters") {
+            val devil = you.casts(creature(1, 1) { unleash() })
+            resolve()
+            chooseOption(0)
+            devil.stats shouldBe (2 to 2)
+        }
+    }
+
+    keyword(Keyword.DEVOUR) {
+        rule("702.82a", "enters with counters for each creature sacrificed to it") {
+            val snacks = List(2) { you.controls(creature(1, 1)) }
+            val wurm = you.casts(creature(5, 5) {
+                keywords(Keyword.DEVOUR)
+                keywordAbility(KeywordAbility.devour(2))
+                replacementEffect(EntersWithDevour(multiplier = 2))
+            })
+            resolve()
+            choose(*snacks.toTypedArray())
+            wurm.stats shouldBe (9 to 9)
+            snacks.all { it.inGraveyard } shouldBe true
+        }
+    }
+
+    keyword(Keyword.TRIBUTE) {
+        fun snake() = creature(4, 4) {
+            tribute(3)
+            triggeredAbility {
+                trigger = Triggers.self.enters()
+                interveningIf = Conditions.TributeNotPaid
+                effect = gainLife(4)
+            }
+        }
+        rule("702.104a", "an opponent may pay with +1/+1 counters") {
+            val snake = you.casts(snake())
+            resolve()
+            chooseOption("Pay tribute")
+            resolve()
+            snake.stats shouldBe (7 to 7)
+            you.life shouldBe 20
+        }
+        rule("702.104b", "otherwise its ability triggers") {
+            val snake = you.casts(snake())
+            resolve()
+            chooseOption(1)
+            resolve()
+            snake.stats shouldBe (4 to 4)
+            you.life shouldBe 24
+        }
+    }
+
+    keyword(Keyword.RAVENOUS) {
+        rule("702.156a", "enters with X counters, and draws a card if X is 5 or more") {
+            val small = you.resolves(creature(1, 1, cost = "{X}") { ravenous() }, x = 4)
+            small.stats shouldBe (5 to 5)
+            you.hand.size shouldBe 0
+            val big = you.resolves(creature(1, 1, cost = "{X}") { ravenous() }, x = 5)
+            big.stats shouldBe (6 to 6)
+            you.hand.size shouldBe 1
+        }
+    }
+
+    keyword(Keyword.FABRICATE) {
+        fun artisan() = creature(2, 2) { keywordAbility(KeywordAbility.fabricate(2)) }
+        rule("702.123a", "puts counters on it, or makes that many 1/1 Servos") {
+            val grown = you.casts(artisan())
+            resolve()
+            yes()
+            resolve()
+            grown.stats shouldBe (4 to 4)
+            val plain = you.casts(artisan())
+            resolve()
+            no()
+            resolve()
+            plain.stats shouldBe (2 to 2)
+            you.tokens.map { it.stats } shouldBe listOf(1 to 1, 1 to 1)
+        }
+    }
+
+    keyword(Keyword.MODULAR) {
+        rule("702.43a", "enters with N counters and passes them on as it dies") {
+            val host = you.controls(creature(1, 1, type = "Artifact Creature — Golem"))
+            val mouser = you.resolves(creature(0, 0, type = "Artifact Creature — Cat") {
+                keywordAbility(KeywordAbility.modular(2))
+                replacementEffect(EntersWithCounters(CounterType.PLUS_ONE_PLUS_ONE, count = 2, selfOnly = true))
+                triggeredAbility {
+                    val heir = target(TargetFilter(GameObjectFilter.ArtifactCreature))
+                    trigger = Triggers.self.dies()
+                    optional = true
+                    effect = Effects.AddDynamicCounters(
+                        CounterType.PLUS_ONE_PLUS_ONE, DynamicAmounts.lastKnownPlusOneCounters(), heir,
+                    )
+                }
+            })
+            mouser.stats shouldBe (2 to 2)
+            you.resolves(destroySpell, mouser)
+            if (decision is ChooseTargetsDecision) chooseTargets(host)
+            resolve()
+            if (decision is YesNoDecision) yes()
+            resolve()
+            host.stats shouldBe (3 to 3)
+        }
+    }
+
+    keyword(Keyword.PERSIST) {
+        rule("702.79a", "returns with a -1/-1 counter, unless it had one") {
+            val troll = you.controls(creature(3, 3, Keyword.PERSIST))
+            opponent.resolves(destroySpell, troll)
+            troll.stats shouldBe (2 to 2)
+            opponent.resolves(destroySpell, troll)
+            troll.inGraveyard shouldBe true
+        }
+    }
+
+    keyword(Keyword.UNDYING) {
+        rule("702.93a", "returns with a +1/+1 counter, unless it had one") {
+            val ghoul = you.controls(creature(1, 1, Keyword.UNDYING))
+            opponent.resolves(destroySpell, ghoul)
+            ghoul.stats shouldBe (2 to 2)
+            opponent.resolves(destroySpell, ghoul)
+            ghoul.inGraveyard shouldBe true
+        }
+    }
+
+    keyword(Keyword.ENDURING) {
+        rule("603.6c", "returns as an enchantment that is no creature, once") {
+            val glimmer = you.controls(creature(2, 2, type = "Enchantment Creature — Glimmer") { enduring() })
+            opponent.resolves(destroySpell, glimmer)
+            glimmer.onBattlefield shouldBe true
+            glimmer.isCreature shouldBe false
+            opponent.resolves(destroySpell, glimmer)
+            glimmer.inGraveyard shouldBe true
+        }
+    }
+
+    keyword(Keyword.EVOLVE) {
+        rule("702.100a", "grows when a creature with greater power or toughness enters under your control") {
+            val raptor = you.controls(creature(1, 1) { evolve() })
+            you.resolves(creature(1, 1))
+            raptor.counters() shouldBe 0
+            you.resolves(creature(1, 2))
+            raptor.counters() shouldBe 1
+            opponent.advanceAndCast(creature(9, 9))
+            raptor.counters() shouldBe 1
+        }
+    }
+
+    keyword(Keyword.EXPLOIT) {
+        rule("702.110a", "may sacrifice a creature when it enters, for its payoff") {
+            val fodder = you.controls(creature(1, 1))
+            you.casts(creature(2, 2) { exploit(onExploit = gainLife(3)) })
+            resolve()
+            if (decision is YesNoDecision) yes()
+            if (decision is SelectCardsDecision) choose(fodder)
+            resolve()
+            fodder.inGraveyard shouldBe true
+            you.life shouldBe 23
+        }
+    }
+
+    keyword(Keyword.CHAMPION) {
+        rule("702.72a", "exiles another creature of the type until it leaves, or is sacrificed") {
+            val elf = you.controls(creature(1, 1, type = "Creature — Elf"))
+            val hero = creature(5, 5, type = "Creature — Elf") { champion(Subtype.ELF) }
+            val champion = you.casts(hero)
+            resolve()
+            if (decision is YesNoDecision) yes()
+            if (decision is SelectCardsDecision) choose(elf)
+            resolve()
+            elf.zone shouldBe Zone.EXILE
+            you.resolves(destroySpell, champion)
+            elf.onBattlefield shouldBe true
+        }
+        rule("702.72a", "is sacrificed with nothing to champion") {
+            val champion = you.resolves(creature(5, 5, type = "Creature — Elf") { champion(Subtype.ELF) })
+            champion.inGraveyard shouldBe true
+        }
+    }
+
+    keyword(Keyword.SOULBOND) {
+        rule("702.95a", "pairs with an unpaired creature, and both share the bonus while paired") {
+            val friend = you.controls(creature(1, 1))
+            val forcemage = you.casts(creature(2, 2) {
+                soulbond()
+                staticAbility { ability = ModifyStats(1, 1, GroupFilter.soulbondPair()) }
+            })
+            resolve()
+            if (decision is YesNoDecision) yes()
+            if (decision is SelectCardsDecision) choose(friend)
+            resolve()
+            forcemage.stats shouldBe (3 to 3)
+            friend.stats shouldBe (2 to 2)
+            opponent.resolves(destroySpell, forcemage)
+            friend.stats shouldBe (1 to 1)
+        }
+    }
+
+    keyword(Keyword.SOULSHIFT) {
+        rule("702.46a", "returns a Spirit card of mana value N or less to hand when it dies") {
+            val cheap = you.hasInGraveyard(creature(1, 1, cost = "{3}", type = "Creature — Spirit"))
+            you.hasInGraveyard(creature(1, 1, cost = "{4}", type = "Creature — Spirit"))
+            val kami = you.controls(creature(2, 2, cost = "{4}", type = "Creature — Spirit") { soulshift(3) })
+            you.resolves(destroySpell, kami)
+            chooseTargets(cheap)
+            resolve()
+            if (decision is YesNoDecision) yes()
+            resolve()
+            cheap.zone shouldBe Zone.HAND
+        }
+    }
+
+    keyword(Keyword.PROWESS) {
+        rule("702.108a", "gets +1/+1 until end of turn for each noncreature spell you cast") {
+            val monk = you.controls(creature(2, 2) { prowess() })
+            you.resolves(spell(gainLife()))
+            you.resolves(creature(1, 1))
+            opponent.resolves(spell(gainLife()))
+            monk.stats shouldBe (3 to 3)
+            advanceToNextTurn()
+            monk.stats shouldBe (2 to 2)
+        }
+    }
+
+    keyword(Keyword.FLURRY) {
+        rule("207.2c", "triggers on the second spell you cast each turn only") {
+            you.controls(creature(2, 1) { flurry { effect = gainLife() } })
+            repeat(3) { you.resolves(spell(Effects.Composite(emptyList()))) }
+            you.life shouldBe 21
+        }
+    }
+
+    keyword(Keyword.INCREMENT) {
+        rule("702.191a", "grows when you spend more mana on a spell than its power or toughness") {
+            val colony = you.controls(creature(1, 1) { increment() })
+            you.resolves(spell(gainLife(), "{1}"))
+            colony.counters() shouldBe 0
+            you.resolves(spell(gainLife(), "{2}"))
+            colony.counters() shouldBe 1
+            you.resolves(spell(gainLife(), "{2}"))
+            colony.counters() shouldBe 1
+        }
+    }
+
+    keyword(Keyword.EERIE) {
+        rule("207.2c", "triggers when an enchantment enters under your control") {
+            you.controls(creature(1, 1, Keyword.EERIE) {
+                triggeredAbility {
+                    trigger = Triggers.a(GameObjectFilter.Enchantment.youControl()).enters()
+                    effect = gainLife()
+                }
+            })
+            you.resolves(enchantment())
+            you.resolves(artifact())
+            you.life shouldBe 21
+        }
+    }
+})
+
+private fun Seat.advanceAndCast(card: CardDefinition) {
+    game.advanceTo(Step.PRECOMBAT_MAIN, this)
+    resolves(card)
+}

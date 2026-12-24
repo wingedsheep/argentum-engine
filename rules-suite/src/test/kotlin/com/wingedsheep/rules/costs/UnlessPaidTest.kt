@@ -1,0 +1,93 @@
+package com.wingedsheep.rules.costs
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/** "Unless you pay": each kind of cost an effect can ask for as it resolves, from its controller or from anyone. */
+class UnlessPaidTest : RulesTest({
+
+    /**
+     * [cost], paid by what [pays] does after [ready] has set up what it needs. Paying it means its price is [gone];
+     * declining it, or having nothing to pay it with, means losing 5 life.
+     */
+    class Price(val name: String, val cost: PayCost, val decline: Game.() -> Unit = { choose() }, val ready: Seat.() -> Obj, val pays: Game.(Obj) -> Unit = { choose(it) }, val gone: Game.(Obj) -> Boolean)
+
+    val prices = listOf(
+        Price("a sacrificed land", Costs.pay.Sacrifice(Filter.Land), ready = { controls(land()) }) { it.inGraveyard },
+        Price("another tapped creature", Costs.pay.TapAnother(Filter.Creature), ready = { controls(creature(1, 1)) }) { it.isTapped },
+        Price("a permanent returned to hand", Costs.pay.ReturnToHand(Filter.Artifact), ready = { controls(artifact()) }) { it.zone == Zone.HAND },
+        Price("a discarded card", Costs.pay.Discard(Filter.Creature), ready = { holds(creature(1, 1)) }) { it.inGraveyard },
+        Price("a card discarded at random", Costs.pay.Discard(random = true), decline = { no() }, ready = { holds(land()) }, pays = { yes() }) { it.inGraveyard },
+        Price("the whole hand", Costs.pay.DiscardHand, decline = { no() }, ready = { holds(land()); holds(land()) }, pays = { yes() }) { it.inGraveyard && you.hand.isEmpty() },
+        Price("a card exiled from the graveyard", Costs.pay.Exile(Filter.Creature, Zone.GRAVEYARD), ready = { hasInGraveyard(creature(1, 1)) }) { it.zone == Zone.EXILE },
+        Price("counters put on a creature", Costs.pay.PutCountersOnPermanent(CounterType.MINUS_ONE_MINUS_ONE, 1, Filter.Creature), ready = { controls(creature(2, 2)) }) { it.counters(CounterType.MINUS_ONE_MINUS_ONE) == 1 },
+        Price("a counter removed from a permanent", Costs.pay.RemoveCounters(1, CounterType.CHARGE, Filter.Artifact), ready = { controls(artifact()).withCounters(CounterType.CHARGE, 1) }) { it.counters(CounterType.CHARGE) == 0 },
+        Price("milled cards", Costs.pay.Atom(CostAtom.Mill(2)), decline = { no() }, ready = { hasOnTopOfLibrary(land()) }, pays = { yes() }) { it.inGraveyard },
+        Price("mana", Costs.pay.Mana("{2}"), decline = { no() }, ready = { controls(land()).also { addMana("{2}") } }, pays = { yes() }) { you.floatingMana == 0 },
+    )
+
+    section("Unless its controller pays") {
+        for (price in prices) with(price) {
+            fact(name) {
+                val source = you.controls(creature(3, 3) { activatedAbility { this.cost = Costs.Free; effect = Effects.PayOrSuffer(price.cost, suffer = Effects.LoseLife(5, EffectTarget.Controller)) } })
+                val paid = you.ready()
+                you.activates(source)
+                resolve()
+                decline()
+                you.life shouldBe 15
+                gone(paid) shouldBe false
+                you.activates(source)
+                resolve()
+                pays(paid)
+                resolve()
+                (gone(paid) to you.life) shouldBe (true to 15)
+            }
+        }
+        for (price in prices.filterNot { it.name in setOf("milled cards", "mana", "the whole hand") }) fact("${price.name}, and there is none") {
+            you.does(Effects.PayOrSuffer(price.cost, suffer = Effects.LoseLife(5, EffectTarget.Controller)))
+            decision shouldBe null
+            you.life shouldBe 15
+        }
+    }
+
+    section("Unless anyone pays") {
+        for (price in prices.take(2)) with(price) {
+            fact("$name, asking the next player when one declines") {
+                val source = you.controls(creature(3, 3) { activatedAbility { this.cost = Costs.Free; effect = Effects.AnyPlayerMayPay(price.cost, consequence = SacrificeSelfEffect, otherwise = gainLife()) } })
+                val (mine, theirs) = you.ready() to opponent.ready()
+                you.activates(source)
+                resolve()
+                if (decision != null) decline()
+                if (decision != null) decline()
+                resolve()
+                (gone(mine) || gone(theirs)) shouldBe false
+                you.life shouldBe 21
+                you.activates(source)
+                resolve()
+                decline()
+                pays(theirs)
+                resolve()
+                (gone(mine) to gone(theirs)) shouldBe (false to true)
+                source.inGraveyard shouldBe true
+            }
+        }
+    }
+})

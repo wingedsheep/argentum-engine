@@ -3,6 +3,7 @@ package com.wingedsheep.engine.scenarios
 import com.wingedsheep.engine.core.ActivateAbility
 import com.wingedsheep.engine.core.ManaSourcesSelectedResponse
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
+import com.wingedsheep.engine.core.SubmitDecision
 import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.support.GameTestDriver
@@ -74,7 +75,7 @@ class PayOrSufferManaWindowTest : FunSpec({
 
         driver.putCreatureOnBattlefield(player, "Upkeep Toll")
         val forestA = driver.putPermanentOnBattlefield(player, "Forest")
-        driver.putPermanentOnBattlefield(player, "Forest")
+        val forestB = driver.putPermanentOnBattlefield(player, "Forest")
 
         driver.advanceToMyNextUpkeep()
         driver.bothPass()
@@ -87,13 +88,15 @@ class PayOrSufferManaWindowTest : FunSpec({
         window.requiredCost shouldBe "{2}"
         window.canDecline shouldBe true
 
-        // Pick one Forest by hand; auto-pay would have chosen for us.
+        // One Forest covers {1} of {2}: refused, and the question stands.
+        driver.submitExpectFailure(
+            SubmitDecision(player, ManaSourcesSelectedResponse(window.id, selectedSources = listOf(forestA)))
+        )
         driver.submitDecision(
             player,
-            ManaSourcesSelectedResponse(window.id, selectedSources = listOf(forestA))
+            ManaSourcesSelectedResponse(window.id, selectedSources = listOf(forestA, forestB))
         )
-        // Only one Forest covers {1} of {2}, so the payment falls short and the toll is collected.
-        driver.findPermanent(player, "Upkeep Toll") shouldBe null
+        (driver.findPermanent(player, "Upkeep Toll") != null) shouldBe true
     }
 
     test("the toll is paid with a mana ability activated inside the window") {

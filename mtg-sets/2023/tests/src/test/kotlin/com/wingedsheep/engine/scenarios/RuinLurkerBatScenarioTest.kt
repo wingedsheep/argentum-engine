@@ -20,7 +20,7 @@ import io.kotest.matchers.shouldBe
  * your end step, if you descended this turn, scry 1."
  *
  * Engine-level coverage of the descend tracker itself lives in
- * [DescendTrackerTest]. This test just confirms the card wires the EOT trigger,
+ * the rules suite. This test just confirms the card wires the EOT trigger,
  * the descend intervening-if, and the scry payload together correctly — both
  * the gated-off and gated-on paths — by checking whether a `ScriedEvent` ever
  * lands.

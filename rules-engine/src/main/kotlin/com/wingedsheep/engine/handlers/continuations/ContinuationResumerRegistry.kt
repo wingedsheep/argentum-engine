@@ -48,13 +48,6 @@ class ContinuationResumerRegistry {
         resumers[resumer.frameType] = resumer
     }
 
-    /**
-     * Register a single auto-resumer.
-     */
-    fun <T : AutomaticContinuation> registerAutoResumer(autoResumer: AutoResumer<T>) {
-        autoResumers[autoResumer.frameType] = autoResumer
-    }
-
     /** Every [AnswerContinuation] type with a registered resumer; read by the coverage test. */
     fun registeredAnswerTypes(): Set<KClass<out AnswerContinuation>> = resumers.keys.toSet()
 
@@ -128,8 +121,4 @@ class ContinuationResumerRegistry {
         return resumer.autoResume(stateAfterPop, if (references == null) top else top.withObjectReferences(references), events, propagateThenContinue)
     }
 
-    /**
-     * Returns the number of registered resumers.
-     */
-    fun resumerCount(): Int = resumers.size
 }

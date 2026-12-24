@@ -27,7 +27,7 @@ import com.wingedsheep.sdk.core.Zone
  * whenever the commander next changes zones, restoring the "fresh question on next entry"
  * semantics of "since the last time state-based actions were checked".
  *
- * Only one commander is asked about per SBA pass — APNAP-by-turn-order is preserved by the
+ * Only one commander is asked about per SBA pass, the active player first (CR 101.4); the rest follow from the
  * outer loop in [com.wingedsheep.engine.mechanics.StateBasedActionChecker.checkAndApply].
  */
 class CommanderZoneChoiceCheck(
@@ -43,7 +43,7 @@ class CommanderZoneChoiceCheck(
         // zone-change replacement, so it never sits in a non-command zone for this SBA to see.
         if (format.alwaysDivertToCommand) return ExecutionResult.success(state)
 
-        for (playerId in state.turnOrder) {
+        for (playerId in state.apnapOrder) {
             for ((entityId, commander) in state.findEntitiesWith<CommanderComponent>()) {
                 if (commander.ownerId != playerId) continue
                 val container = state.getEntity(entityId) ?: continue

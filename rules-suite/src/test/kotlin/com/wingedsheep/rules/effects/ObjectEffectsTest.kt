@@ -1,0 +1,278 @@
+package com.wingedsheep.rules.effects
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/** Objects changing zones, changing hands, phasing, turning over and becoming tokens. */
+class ObjectEffectsTest : RulesTest({
+
+    val creatures = Filter.Creature
+
+    section("Control") {
+        fact("given, exchanged, or taken by whoever's turn it is") {
+            val mine = you.controls(creature(1, 1))
+            val theirs = opponent.controls(creature(2, 2))
+            you.does(mine, theirs) { a, b -> Effects.ExchangeControl(a, b) }
+            listOf(mine.controller, theirs.controller) shouldBe listOf(opponent, you)
+            you.does(theirs, opponent) { permanent, player -> Effects.GiveControl(permanent, player) }
+            theirs.controller shouldBe opponent
+            you.does(theirs) { Effects.GainControlByActivePlayer(it) }
+            theirs.controller shouldBe you
+        }
+        fact("held by whoever has the most life") {
+            val idol = you.controls(artifact {
+                activatedAbility { cost = Costs.Free; effect = Effects.GainControlByMostLife() }
+            })
+            opponent.life = 25
+            you.activates(idol)
+            resolve()
+            idol.controller shouldBe opponent
+        }
+        rule("108.3", "ownership rarely changes, but it can") {
+            val card = opponent.hasInExile(creature(1, 1))
+            you.does(card) { Effects.ChangeOwnership(it) }
+            card.owner shouldBe you
+        }
+        fact("by whoever has the most creatures of a type") {
+            val orb = you.controls(artifact())
+            repeat(2) { opponent.controls(creature(1, 1, type = "Creature — Cleric")) }
+            you.controls(creature(1, 1, type = "Creature — Cleric"))
+            you.does(orb) { Effects.GainControlByMostOfSubtype(Subtype.CLERIC, it) }
+            orb.controller shouldBe opponent
+        }
+        fact("whoever has the least life, or one of them you choose", players = 3) {
+            val keeper = you.controls(creature(4, 4) { activatedAbility { cost = Costs.Free; effect = Effects.GainControlByLowestLife() } })
+            opponent.life = 10
+            thirdPlayer.life = 10
+            you.activates(keeper)
+            resolve()
+            if (decision is ChooseOptionDecision) chooseOption("Player 3") else choose(thirdPlayer)
+            resolve()
+            keeper.controller shouldBe thirdPlayer
+        }
+    }
+
+    section("Zones") {
+        fact("exiled or removed until something leaves the battlefield") {
+            val bear = opponent.controls(creature(1, 1))
+            val jail = you.controls(enchantment {
+                activatedAbility {
+                    cost = Costs.Free
+                    val t = target(TargetFilter.Creature)
+                    effect = Effects.MoveUntilSourceLeaves(t, Zone.EXILE)
+                }
+            })
+            you.activates(jail, bear)
+            resolve()
+            bear.zone shouldBe Zone.EXILE
+            you.does(jail) { Effects.Destroy(it) }
+            bear.onBattlefield shouldBe true
+        }
+        fact("a library position of its owner's choice") {
+            val bear = opponent.controls(creature(1, 1))
+            you.does(bear) { Effects.PutOnTopOrBottomOfLibrary(it) }
+            decision!!.playerId shouldBe opponent.id
+            chooseOption("Bottom")
+            opponent.library.last() shouldBe bear
+        }
+        fact("everyone returns a permanent") {
+            val (mine, theirs) = you.controls(creature(1, 1)) to opponent.controls(creature(1, 1))
+            you.does(Effects.EachPlayerReturnPermanentToHand())
+            if (decision != null) choose(mine)
+            if (decision != null) choose(theirs)
+            listOf(mine.zone, theirs.zone) shouldBe listOf(Zone.HAND, Zone.HAND)
+        }
+        fact("everything opponents have in their graveyards") {
+            val (mine, theirs) = you.hasInGraveyard(land()) to opponent.hasInGraveyard(land())
+            you.does(Effects.ExileOpponentsGraveyards())
+            listOf(mine.zone, theirs.zone) shouldBe listOf(Zone.GRAVEYARD, Zone.EXILE)
+        }
+        fact("creatures that died this turn come back to hand") {
+            val old = you.hasInGraveyard(creature(1, 1))
+            advanceToNextTurn()
+            val bear = you.controls(creature(1, 1))
+            you.does(bear) { Effects.Destroy(it) }
+            you.does(Effects.ReturnCreaturesPutInGraveyardThisTurn())
+            bear.zone shouldBe Zone.HAND
+            old.inGraveyard shouldBe true
+        }
+        fact("every card with the same name comes back") {
+            val rat = creature(1, 1)
+            val rats = List(3) { you.hasInGraveyard(rat) }
+            you.does(rats[0]) { Effects.ReturnSameNamedFromGraveyard(it) }
+            rats.count { it.onBattlefield || it.zone == Zone.HAND } shouldBe 3
+        }
+        rule("701.65a", "a creature is exiled and its owner may play it") {
+            val bear = opponent.controls(creature(1, 1, cost = "{1}"))
+            you.does(bear) { Effects.ExileAndGrantOwnerPlayPermission(it, opponentCostIncrease = 2) }
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            opponent.casts(bear, paying = "{3}")
+        }
+        fact("sacrificed, but not itself, or so many for each player, or by its controller") {
+            val taskmaster = you.controls(creature(4, 3) { activatedAbility { cost = Costs.Free; effect = Effects.SacrificeOwn(Filter.Creature, excludeSource = true) } })
+            you.activates(taskmaster)
+            resolve()
+            taskmaster.onBattlefield shouldBe true
+            val snack = you.controls(creature(1, 1))
+            you.activates(taskmaster)
+            resolve()
+            listOf(taskmaster.onBattlefield, snack.onBattlefield) shouldBe listOf(true, false)
+            val theirs = opponent.controls(creature(1, 1))
+            you.does(theirs) { Effects.SacrificeTarget(it, sacrificedByItsController = true) }
+            theirs.inGraveyard shouldBe true
+            repeat(2) { opponent.controls(artifact()) }
+            repeat(2) { you.controls(artifact()) }
+            you.does(Effects.Sacrifice(Filter.Artifact, DynamicAmounts.battlefield(Player.You, Filter.Artifact.tapped()).count(), EffectTarget.PlayerRef(Player.ActivePlayerFirst), countPerPlayer = true))
+            listOf(you, opponent).map { seat -> seat.battlefield.count { !it.isCreature } } shouldBe listOf(2, 2)
+        }
+        rule("701.19c", "destroyed without regeneration") {
+            fun troll() = you.controls(creature(2, 2)).also { troll -> you.does(troll) { Effects.Regenerate(it) } }
+            val first = troll()
+            you.does(Effects.DestroyAll(Filter.Creature))
+            first.onBattlefield shouldBe true
+            you.does(Effects.DestroyAll(Filter.Creature, noRegenerate = true))
+            first.inGraveyard shouldBe true
+            val second = troll()
+            you.does(Effects.ForEachInGroup(Group(Filter.Creature), Effects.Move(EffectTarget.IterationEntity, Zone.GRAVEYARD, byDestruction = true), noRegenerate = true))
+            second.inGraveyard shouldBe true
+        }
+        rule("702.12b", "all at once, so whoever makes the rest indestructible still does as it dies") {
+            val captain = you.controls(creature(2, 2) { staticAbility { ability = GrantKeyword(Keyword.INDESTRUCTIBLE, Group(Filter.Creature.youControl()).other()) } })
+            val (before, after) = List(2) { you.controls(creature(1, 1)) }
+            you.does(Effects.DestroyAll(Filter.Creature))
+            listOf(captain, before, after).map { it.onBattlefield } shouldBe listOf(false, true, true)
+        }
+        fact("destroyed, but not the target, or not the one that triggered it") {
+            val bears = List(3) { opponent.controls(creature(2, 2)) }
+            you.does(bears[0]) { Patterns.Group.destroyAll(Group(Filter.Creature).otherThanTarget()) }
+            bears.map { it.onBattlefield } shouldBe listOf(true, false, false)
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.a(Filter.Creature).enters(); effect = Effects.DestroyAll(Filter.Creature, excludeTriggering = true) } })
+            val new = you.resolves(creature(1, 1))
+            listOf(bears[0], new).map { it.onBattlefield } shouldBe listOf(false, true)
+        }
+    }
+
+    section("Status") {
+        rule("702.26b", "phased-out permanents are treated as though they don't exist") {
+            val bear = you.controls(creature(1, 1))
+            val exile = you.controls(enchantment {
+                activatedAbility {
+                    cost = Costs.Free
+                    val t = target(TargetFilter.Creature)
+                    effect = Effects.PhaseOutUntilLeaves(t)
+                }
+                triggeredAbility { trigger = Triggers.self.leaves(); effect = Effects.PhaseInLinkedToSource() }
+            })
+            you.activates(exile, bear)
+            resolve()
+            you.creatures shouldBe emptyList()
+            you.does(exile) { Effects.Destroy(it) }
+            you.creatures shouldBe listOf(bear)
+        }
+        fact("the phasing event happens early") {
+            val bear = you.controls(creature(1, 1, Keyword.PHASING))
+            you.does(Effects.PerformPhasing(creatures))
+            you.creatures shouldBe emptyList()
+            you.does(Effects.PerformPhasing(creatures))
+            you.creatures shouldBe listOf(bear)
+        }
+        rule("708.2", "a creature turned face down is a 2/2 with no name, and it can be turned back") {
+            val giant = you.controls(creature(5, 5, Keyword.FLYING, cost = "{G}"))
+            you.does(giant) { Effects.TurnFaceDown(it) }
+            giant.stats shouldBe (2 to 2)
+            giant.colors shouldBe emptySet()
+            you.does(giant) { Effects.LookAtFaceDown(it, FaceDownLookScope.SINGLE_TARGET) }
+            you.does(giant) { Effects.RevealFaceDownPermanent(it) }
+            giant.stats shouldBe (2 to 2)
+            you.does(giant) { Effects.TurnFaceUp(it) }
+            giant.stats shouldBe (5 to 5)
+        }
+        rule("701.27a", "transforming shows the other face") {
+            val wolf = you.controls(CardDefinition.doubleFacedCreature(creature(1, 1, cost = "{1}"), creature(4, 4, cost = "")))
+            you.does(wolf) { Effects.Transform(it) }
+            wolf.stats shouldBe (4 to 4)
+            you.does(wolf) { Effects.Transform(it) }
+            wolf.stats shouldBe (1 to 1)
+        }
+    }
+
+    section("Attaching") {
+        rule("701.3a", "an Equipment moves onto a creature") {
+            val (one, other) = List(2) { you.controls(creature(1, 1)) }
+            val sword = you.controls(equipment { staticAbility { ability = ModifyStats(2, 0) } })
+            you.does(sword, one) { e, c -> Effects.AttachTargetEquipmentToCreature(e, c) }
+            one.power shouldBe 3
+            you.does(sword) { Effects.AttachToChosenHost(it) }
+            choose(other)
+            listOf(one.power, other.power) shouldBe listOf(1, 3)
+        }
+        fact("put onto the battlefield attached") {
+            val bear = you.controls(creature(1, 1))
+            val sword = you.hasInGraveyard(equipment { staticAbility { ability = ModifyStats(2, 0) } })
+            you.does(sword) { Effects.PutOntoBattlefieldAttachedToChosen(it) }
+            if (decision != null) choose(bear)
+            bear.power shouldBe 3
+        }
+    }
+
+    section("Tokens") {
+        rule("701.16a", "investigating makes a Clue") {
+            you.does(Effects.Investigate(2))
+            you.tokens.map { it.subtypes } shouldBe List(2) { setOf("Clue") }
+        }
+        rule("303.7", "a Role is an Aura token attached to a creature") {
+            val bear = you.controls(creature(1, 1))
+            you.does(bear) { Effects.CreateRoleToken("Monster Role", it) }
+            bear.stats shouldBe (2 to 2)
+        }
+        fact("different ones created together") {
+            you.does(Effects.CreateTokensTogether(
+                Effects.CreateToken(1, 1, creatureTypes = setOf("Soldier")), Effects.CreateToken(2, 2, creatureTypes = setOf("Knight"))))
+            you.tokens.map { it.stats }.toSet() shouldBe setOf(1 to 1, 2 to 2)
+        }
+        fact("a copy of a permanent you choose, or of the equipped creature") {
+            val bear = you.controls(creature(3, 3))
+            you.controls(creature(1, 1))
+            you.does(Effects.CreateTokenCopyOfChosenPermanent(creatures))
+            choose(bear)
+            you.tokens.single().stats shouldBe (3 to 3)
+            val sword = you.controls(equipment {
+                activatedAbility { cost = Costs.Free; effect = Effects.CreateTokenCopyOfEquippedCreature() }
+            })
+            you.does(sword, bear) { e, c -> Effects.AttachTargetEquipmentToCreature(e, c) }
+            you.activates(sword, index = 1)
+            resolve()
+            you.tokens.size shouldBe 2
+        }
+        rule("701.44a", "exploring reveals a card, and grows for a nonland") {
+            val scout = you.controls(creature(1, 1))
+            val card = you.hasOnTopOfLibrary(creature(1, 1))
+            you.does(scout) { Effects.Explore(it) }
+            no()
+            scout.counters() shouldBe 1
+            card.inGraveyard shouldBe true
+            you.hasOnTopOfLibrary(land()).let { land ->
+                you.does(scout) { Effects.Explore(it) }
+                land.zone shouldBe Zone.HAND
+            }
+        }
+    }
+})

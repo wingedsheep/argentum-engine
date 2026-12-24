@@ -597,7 +597,9 @@ data class AttacksWithoutTappingGroupEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newCondition = condition?.applyTextReplacement(replacer)
+        return if (newFilter === filter && newCondition === condition) this
+        else copy(filter = newFilter, condition = newCondition)
     }
 }
 
@@ -718,6 +720,11 @@ data class GrantCantBeBlockedExceptByEffect(
         append("${target.description} can't be blocked")
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
         append(" except by ${blockerFilter.description}")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newBlockerFilter = blockerFilter.applyTextReplacement(replacer)
+        return if (newBlockerFilter === blockerFilter) this else copy(blockerFilter = newBlockerFilter)
     }
 }
 
@@ -1254,6 +1261,11 @@ data class GrantCantBeBlockedExceptByCollectionEffect(
     val duration: Duration
 ) : Effect {
     override val description: String = "Can't be blocked except by the chosen creatures or ${alternativeFilter.description}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAlternativeFilter = alternativeFilter.applyTextReplacement(replacer)
+        return if (newAlternativeFilter === alternativeFilter) this else copy(alternativeFilter = newAlternativeFilter)
+    }
 }
 
 /** What does the targeting that [ProhibitTargetingEffect] rules out. */

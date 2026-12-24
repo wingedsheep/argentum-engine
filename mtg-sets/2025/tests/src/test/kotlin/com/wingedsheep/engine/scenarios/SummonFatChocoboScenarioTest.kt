@@ -20,7 +20,7 @@ import io.kotest.matchers.shouldNotBe
  *   II, III, IV — Kerplunk — Creatures you control gain trample until end of turn.
  *
  * The generic saga-creature machinery (lore accrual, chapter triggers, sacrifice after the final
- * chapter) is covered by CreatureSagaTest; this pins Fat Chocobo's chapter I token — its body, type,
+ * chapter) is covered by the rules suite; this pins Fat Chocobo's chapter I token — its body, type,
  * and embedded land-enters self-pump trigger — and the chapter II–IV trample grant.
  */
 class SummonFatChocoboScenarioTest : FunSpec({

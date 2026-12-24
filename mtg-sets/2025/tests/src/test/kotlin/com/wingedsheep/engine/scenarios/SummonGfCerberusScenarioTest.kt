@@ -23,7 +23,7 @@ import com.wingedsheep.engine.core.Outcome
  *   III — Triple — When you next cast an instant or sorcery spell this turn, copy it twice.
  *
  * Generic saga-creature machinery (lore accrual, chapter triggers, sacrifice after the final
- * chapter) is covered by CreatureSagaTest, and the copy-your-next-spell rider itself by
+ * chapter) is covered by the rules suite, and the copy-your-next-spell rider itself by
  * EtherScenarioTest; this pins Cerberus's chapters II and III producing one / two copies of the
  * next instant cast, doubling / tripling Shock's damage.
  */

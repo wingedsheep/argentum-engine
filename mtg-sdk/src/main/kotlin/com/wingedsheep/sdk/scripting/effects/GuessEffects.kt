@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting.effects
 
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -44,6 +45,13 @@ data class OpponentGuessesTopCardKindEffect(
     override val description: String =
         "Choose land or nonland. An opponent guesses whether the top card of your library is the " +
             "chosen kind. Reveal that card."
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newOnGuessedRight = onGuessedRight.applyTextReplacement(replacer)
+        val newOnGuessedWrong = onGuessedWrong.applyTextReplacement(replacer)
+        return if (newOnGuessedRight === onGuessedRight && newOnGuessedWrong === onGuessedWrong) this
+        else copy(onGuessedRight = newOnGuessedRight, onGuessedWrong = newOnGuessedWrong)
+    }
 }
 
 /**
@@ -84,4 +92,10 @@ data class PlayerGuessesConditionEffect(
     val promptNameVariable: String? = null,
 ) : Effect {
     override val description: String = "A player guesses whether ${condition.description}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newCondition = condition.applyTextReplacement(replacer)
+        return if (newCondition === condition) this
+        else copy(condition = newCondition)
+    }
 }

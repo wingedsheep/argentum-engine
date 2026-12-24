@@ -114,6 +114,7 @@ class CreateTokenCopyOfSourceExecutor(
         context: EffectContext,
         controllerId: EntityId,
         count: Int,
+        firstIndex: Int = 0,
     ): EffectResult {
         val sourceId = context.sourceId
             ?: return EffectResult.success(state)
@@ -137,7 +138,10 @@ class CreateTokenCopyOfSourceExecutor(
         val tokenCard = sourceCopyCharacteristics(sourceCard, effect, context, controllerId)
 
         val cappedCount = com.wingedsheep.engine.core.GameLimits.cappedTokenCount(count, "source-copy tokens")
+        val mintedEntry = MintedEntry(cardRegistry, predicateEvaluator)
+        mintedEntry.prepare(state, effect, context, controllerId, tokenCard, firstIndex + cappedCount)?.let { return it }
         for (index in 0 until cappedCount) {
+            val stateBeforeToken = newState
             val (tokenId, stateWithId) = newState.newEntity()
             newState = stateWithId
 
@@ -167,6 +171,10 @@ class CreateTokenCopyOfSourceExecutor(
             }
 
             newState = newState.withEntity(tokenId, container)
+            if (mintedEntry.refused(newState, tokenId, controllerId, tokenCard, firstIndex + index, context)) {
+                newState = stateBeforeToken
+                continue
+            }
 
             // Add to battlefield
             newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator)
@@ -184,6 +192,9 @@ class CreateTokenCopyOfSourceExecutor(
             // Consuls / Dauntless Dismantler on an opponent's token copy).
             newState = com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
                 .applyCreatedTokenEntryTap(newState, tokenId, controllerId, predicateEvaluator = predicateEvaluator)
+            val (arrived, arrivalEvents) = mintedEntry.arrive(newState, tokenId, controllerId, firstIndex + index, context)
+            newState = arrived
+            events.addAll(arrivalEvents)
 
             // As-enters "enters with counters" (CR 614.1c): the copied card's own EntersWithCounters
             // (a copy of a creature that "enters with a +1/+1 counter") plus global grants from other
@@ -211,6 +222,7 @@ class CreateTokenCopyOfSourceExecutor(
                             context = context,
                             controllerId = controllerId,
                             remaining = remaining,
+                            firstIndex = firstIndex + index + 1,
                         )
                     )
                 }

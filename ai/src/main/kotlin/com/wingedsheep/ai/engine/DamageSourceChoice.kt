@@ -8,6 +8,8 @@ import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.combat.AttackingComponent
 import com.wingedsheep.engine.state.components.combat.BlockingComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
+import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
+import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.sdk.model.EntityId
 
 /**
@@ -39,6 +41,36 @@ internal object DamageSourceChoice {
     fun choose(state: GameState, decision: SelectCardsDecision, playerId: EntityId): List<EntityId>? {
         if (decision.options.isEmpty() || decision.maxSelections < 1) return null
         return listOf(decision.options.maxBy { threat(state, playerId, it) })
+    }
+
+    /**
+     * The same question as labelled options, asked when a source that has left can be named too — it was
+     * sacrificed for the ability on the stack, so an opposing one is as pressing as a spell there.
+     */
+    fun chooseOption(state: GameState, answer: Any?, playerId: EntityId): Int? {
+        val choices = when (answer) {
+            is PreventDamageFromChosenSourceContinuation -> answer.choices
+            is DeflectDamageSourceChoiceContinuation -> answer.choices
+            is RedirectDamageSourceContinuation -> answer.choices
+            else -> return null
+        }
+        return choices.indices.maxByOrNull { index ->
+            val source = choices[index].reference
+            if (state.isCurrentObject(source)) threat(state, playerId, source.entityId)
+            else departedThreat(state, playerId, source.entityId)
+        }
+    }
+
+    private fun departedThreat(state: GameState, playerId: EntityId, source: EntityId): Int {
+        val position = state.stack.indexOfLast { abilityOf(state, it)?.first == source }
+        if (position < 0) return Int.MIN_VALUE
+        return if (abilityOf(state, state.stack[position])?.second == playerId) -1 else STACK + position
+    }
+
+    /** The source and the controller of an ability on the stack. */
+    private fun abilityOf(state: GameState, id: EntityId): Pair<EntityId, EntityId>? = state.getEntity(id)?.let { entity ->
+        entity.get<ActivatedAbilityOnStackComponent>()?.let { it.sourceId to it.controllerId }
+            ?: entity.get<TriggeredAbilityOnStackComponent>()?.let { it.sourceId to it.controllerId }
     }
 
     private fun threat(state: GameState, playerId: EntityId, source: EntityId): Int {

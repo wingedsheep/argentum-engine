@@ -1,0 +1,299 @@
+package com.wingedsheep.rules.costs
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+
+/** What a spell asks for besides its mana cost, when it may be cast at all, and what "unless you pay" asks. */
+class SpellCostsTest : RulesTest({
+
+    val creatures = Filter.Creature
+    val idle = Effects.Composite(emptyList())
+    val plusOne = CounterType.PLUS_ONE_PLUS_ONE
+
+    fun costing(cost: AdditionalCost, mana: String = "{0}", life: DynamicAmount = DynamicAmounts.fixed(1)) =
+        instant(mana, text = { additionalCost(cost) }) { effect = Effects.GainLife(life) }
+
+    fun Game.cast(cost: AdditionalCost, payment: AdditionalCostPayment, paying: String = "") =
+        you.resolves(costing(cost), paying = paying, with = { copy(additionalCostPayment = payment) })
+
+    section("Additional costs") {
+        rule("601.2h", "a spell can't be cast without its additional cost") {
+            illegal { you.casts(costing(Costs.additional.DiscardCards())) }
+        }
+        fact("as many as it says, not of what doesn't fit, and none at all unless each can be paid") {
+            fun rejects(cost: AdditionalCost, vararg payments: AdditionalCostPayment, x: Int? = null) = payments.forEach {
+                illegal { you.casts(costing(cost), x = x, with = { copy(additionalCostPayment = it) }) }
+            }
+            val feast = costing(Costs.additional.SacrificePermanents(creatures, minCount = 1))
+            you.canCast(you.holds(feast)) shouldBe false
+            val (one, two) = List(2) { you.controls(creature(1, 1)) }
+            val cards = List(2) { you.holds(land()) }
+            rejects(Costs.additional.DiscardCards(), costs(discarding = cards))
+            rejects(Costs.additional.SacrificePermanents(creatures, minCount = 1), costs())
+            rejects(Costs.additional.SacrificeX(creatures), costs(choosing = listOf(one)), costs(), x = 2)
+            you.resolves(costing(Costs.additional.TapPermanentsVariable()), with = { copy(additionalCostPayment = costs(choosing = listOf(one))) })
+            one.isTapped shouldBe true
+            rejects(Costs.additional.TapPermanentsVariable(), costs(choosing = listOf(one)))
+            val both = instant(text = { additionalCost(Costs.additional.DiscardCards()); additionalCost(Costs.additional.SacrificePermanent(creatures)) }) { effect = gainLife() }
+            for (half in listOf(costs(discarding = cards.take(1)), costs(sacrificing = listOf(two)))) illegal { you.casts(both, with = { copy(additionalCostPayment = half) }) }
+            you.resolves(both, with = { copy(additionalCostPayment = costs(discarding = cards.take(1), sacrificing = listOf(two))) })
+            cards[0].inGraveyard && two.inGraveyard shouldBe true
+        }
+        fact("discarding cards, or the whole hand") {
+            val cards = List(3) { you.holds(land()) }
+            cast(Costs.additional.DiscardCards(), costs(discarding = cards.take(1)))
+            you.hand shouldBe cards.drop(1)
+            you.resolves(costing(Costs.additional.DiscardHand))
+            you.hand shouldBe emptyList()
+        }
+        fact("sacrificing everything of a kind") {
+            repeat(2) { you.controls(creature(1, 1)) }
+            val rock = you.controls(artifact())
+            you.resolves(costing(Costs.additional.SacrificeAll(creatures)))
+            you.battlefield shouldBe listOf(rock)
+        }
+        fact("tapping, or putting counters on, a creature") {
+            val bear = you.controls(creature(2, 2))
+            cast(Costs.additional.PutCountersOnPermanent(CounterType.MINUS_ONE_MINUS_ONE), costs(puttingCountersOn = listOf(bear)))
+            bear.stats shouldBe (1 to 1)
+            cast(Costs.additional.TapPermanents(1), costs(tapping = listOf(bear)))
+            bear.isTapped shouldBe true
+        }
+        fact("revealing a card, or beholding a creature") {
+            val dragon = you.holds(creature(1, 1, type = "Creature — Dragon"))
+            val dragons = Filter.Any.withSubtype("Dragon")
+            cast(Costs.additional.RevealFromHand(dragons), costs(revealing = listOf(dragon)))
+            cast(Costs.additional.Behold(dragons), costs(beholding = listOf(dragon)))
+            dragon.zone shouldBe Zone.HAND
+            illegal { cast(Costs.additional.Behold(creatures.withSubtype("Elf")), costs(beholding = listOf(dragon))) }
+        }
+        fact("X life, or life for each target") {
+            you.resolves(costing(Costs.additional.PayXLife()), with = { copy(additionalCostPayment = AdditionalCostPayment(payXLifeAmount = 4)) })
+            you.life shouldBe 17
+            you.resolves(costing(Costs.additional.PayLifeEqualToManaValueOfSpell, mana = "{3}"))
+            you.life shouldBe 15
+            val bears = List(2) { opponent.controls(creature(1, 1)) }
+            you.resolves(instant(text = { additionalCost(Costs.additional.PayLifePerTarget(2)) }) {
+                targets(TargetFilter.Creature, count = 2)
+                effect = idle
+            }, *bears.toTypedArray())
+            you.life shouldBe 11
+        }
+        fact("exiling or discarding any number of cards") {
+            val cards = List(3) { you.hasInGraveyard(land()) }
+            cast(Costs.additional.ExileVariableCards(), costs(exiling = cards.take(2)))
+            you.exile.toSet() shouldBe cards.take(2).toSet()
+        }
+        fact("one thing or another, or more mana") {
+            val card = you.holds(land())
+            val either = Costs.additional.DiscardOrPay("{2}")
+            you.resolves(costing(either), paying = "{2}")
+            card.zone shouldBe Zone.HAND
+            cast(either, costs(discarding = listOf(card)))
+            card.inGraveyard shouldBe true
+        }
+        fact("several things at once") {
+            val card = you.holds(land())
+            cast(Costs.additional.Composite(listOf(Costs.additional.DiscardCards(), Costs.additional.PayLife(3))), costs(discarding = listOf(card)))
+            you.life shouldBe 18
+        }
+        fact("any number of creatures, for a cheaper spell") {
+            val fodder = List(2) { you.controls(creature(1, 1)) }
+            you.resolves(costing(Costs.additional.SacrificeAnyNumberForCostReduction(creatures, 2), mana = "{5}"), paying = "{1}",
+                with = { copy(additionalCostPayment = costs(sacrificing = fodder)) })
+            you.creatures shouldBe emptyList()
+        }
+        rule("701.61a", "foraging") {
+            val cards = List(3) { you.hasInGraveyard(land()) }
+            cast(Costs.additional.Forage, costs(exiling = cards))
+            you.exile.size shouldBe 3
+        }
+        rule("701.67a", "waterbend {X}, partly by tapping artifacts and creatures") {
+            val lesson = instant("{1}", text = { waterbendCost(isX = true) }) { effect = Effects.GainLife(DynamicAmounts.xValue()) }
+            val helper = you.controls(artifact())
+            you.casts(lesson, x = 3, paying = "{3}") { copy(alternativePayment = AlternativePaymentChoice(tapForGenericPermanents = setOf(helper.id))) }
+            resolve()
+            (you.life to helper.isTapped) shouldBe (23 to true)
+        }
+    }
+
+    section("Additional costs that choose or give") {
+        fact("one of two costs") {
+            val either = Costs.additional.Choice(Costs.additional.SacrificePermanent(Filter.Artifact), Costs.additional.DiscardCards())
+            val (rock, card) = you.controls(artifact()) to you.holds(land())
+            cast(either, costs(discarding = listOf(card)))
+            (rock.zone to card.zone) shouldBe (Zone.BATTLEFIELD to Zone.GRAVEYARD)
+            cast(either, costs(sacrificing = listOf(rock)))
+            illegal { you.casts(costing(either)) }
+        }
+        rule("701.68a", "blighting, or paying more mana") {
+            val bear = you.controls(creature(4, 4))
+            val either = Costs.additional.BlightOrPay(2, "{1}")
+            val spell = instant(text = { additionalCost(either) }) { effect = Effects.If(Conditions.BlightWasPaid, gainLife()) }
+            you.resolves(spell, paying = "{1}")
+            (you.life to bear.stats) shouldBe (20 to (4 to 4))
+            you.resolves(spell, paying = "", with = { copy(additionalCostPayment = costs(blighting = listOf(bear))) })
+            (you.life to bear.stats) shouldBe (21 to (2 to 2))
+        }
+        rule("701.68a", "blighting X, up to your greatest toughness") {
+            val bear = you.controls(creature(4, 4))
+            val soul = costing(Costs.additional.BlightVariable(), life = DynamicAmounts.castChoice(ChoiceSlot.BLIGHT_AMOUNT))
+            fun blight(x: Int) = you.resolves(soul, with = { copy(additionalCostPayment = costs(blighting = listOf(bear)).copy(blightAmount = x)) })
+            illegal { blight(5) }
+            blight(3)
+            (you.life to bear.stats) shouldBe (23 to (1 to 1))
+        }
+        fact("choosing a creature you control or a creature card in your hand") {
+            val brute = you.holds(creature(5, 5))
+            val emergence = instant(text = {
+                additionalCost(Costs.additional.ChooseEntity(mapOf(Zone.BATTLEFIELD to creatures, Zone.HAND to creatures), captureSnapshot = true))
+            }) { effect = Effects.GainLife(DynamicAmounts.propertyOf(EffectTarget.PipelineTarget("chosen"), EntityNumericProperty.Power)) }
+            you.resolves(emergence, with = { copy(additionalCostPayment = costs(beholding = listOf(brute))) })
+            you.life shouldBe 25
+        }
+        fact("beholding a card and exiling it") {
+            val card = you.holds(creature(1, 1))
+            cast(AdditionalCost.BeholdAndExile(creatures), costs(beholding = listOf(card)))
+            card.zone shouldBe Zone.EXILE
+        }
+        fact("an opponent gaining life") {
+            you.resolves(costing(Costs.additional.OthersGainLife(3)))
+            (you.life to opponent.life) shouldBe (21 to 23)
+        }
+    }
+
+    section("When a spell may be cast") {
+        fun limited(limit: SpellBuilder.() -> Unit) = instant { limit(); effect = gainLife() }
+        fact("only during a step or phase, or if something is true") {
+            illegal { you.casts(limited { castOnlyDuring(Step.DECLARE_ATTACKERS) }) }
+            illegal { you.casts(limited { castOnlyDuring(Phase.COMBAT) }) }
+            illegal { you.casts(limited { castOnlyIf(Conditions.YouControl(creatures)) }) }
+            val bear = you.controls(creature(1, 1))
+            you.casts(limited { castOnlyIf(Conditions.YouControl(creatures)) })
+            resolve()
+            attack(bear)
+            you.casts(limited { castOnlyDuring(Step.DECLARE_ATTACKERS) })
+            you.casts(limited { castOnlyDuring(Phase.COMBAT) })
+        }
+    }
+
+    section("Ward's costs") {
+        /** The opponent targets a creature with this ward while able to pay it. */
+        fun Game.warded(cost: WardCost, ready: Seat.() -> Unit = {}): Obj {
+            val bear = you.controls(creature(2, 2) { keywordAbility(KeywordAbility.Ward(cost)) })
+            opponent.ready()
+            opponent.resolves(destroySpell, bear)
+            return bear
+        }
+        rule("702.21a", "life, fixed or counted") {
+            val bear = warded(WardCost.Life(3))
+            yes()
+            resolve()
+            opponent.life shouldBe 17
+            bear.inGraveyard shouldBe true
+            warded(WardCost.DynamicLife(DynamicAmounts.fixed(2)))
+            no()
+            resolve()
+            opponent.life shouldBe 17
+            you.creatures.size shouldBe 1
+        }
+        rule("702.21a", "a discarded card or a sacrificed permanent") {
+            val bear = warded(WardCost.Discard()) { holds(land()) }
+            if (decision is YesNoDecision) yes()
+            if (decision is SelectCardsDecision) choose(opponent.hand.single())
+            resolve()
+            bear.inGraveyard shouldBe true
+            opponent.hand shouldBe emptyList()
+            val other = warded(WardCost.Sacrifice(Filter.Land)) { controls(land()) }
+            if (decision is YesNoDecision) yes()
+            if (decision is SelectCardsDecision) choose(opponent.battlefield.single())
+            resolve()
+            other.inGraveyard shouldBe true
+            opponent.battlefield shouldBe emptyList()
+        }
+        rule("702.21a", "counters, evidence, or several costs at once") {
+            val bear = warded(WardCost.PlayerCounters(CounterType.POISON, 5))
+            yes()
+            resolve()
+            opponent.counters(CounterType.POISON) shouldBe 5
+            bear.inGraveyard shouldBe true
+            warded(WardCost.CollectEvidence(4)) { hasInGraveyard(artifact("{4}")) }
+            if (decision is YesNoDecision) yes()
+            if (decision is SelectCardsDecision) choose(opponent.graveyard.first { it.printed.manaCost.cmc == 4 })
+            resolve()
+            opponent.exile.size shouldBe 1
+            warded(WardCost.Composite(listOf(WardCost.Mana("{2}"), WardCost.Life(2)))) { addMana("{2}") }
+            pay()
+            yes()
+            resolve()
+            (opponent.life to opponent.floatingMana) shouldBe (18 to 0)
+        }
+        rule("702.21a", "one of two costs") {
+            val bear = warded(WardCost.Choice(listOf(WardCost.Discard(), WardCost.Life(2)))) { holds(land()) }
+            chooseOption(1)
+            if (decision is YesNoDecision) yes()
+            resolve()
+            opponent.life shouldBe 18
+            bear.inGraveyard shouldBe true
+        }
+        rule("702.21a", "a card discarded at random, or waterbending") {
+            val bear = warded(WardCost.Discard(random = true)) { holds(land()); holds(land()) }
+            yes()
+            resolve()
+            (bear.zone to opponent.hand.size) shouldBe (Zone.GRAVEYARD to 1)
+            val helpers = List(2) { opponent.controls(artifact()) }
+            val other = warded(WardCost.Mana("{2}", waterbend = true))
+            pay(tapping = helpers)
+            resolve()
+            other.inGraveyard shouldBe true
+        }
+    }
+
+    section("Unless you pay") {
+        fun Game.asked(cost: PayCost, ready: Seat.() -> Unit = {}) {
+            you.ready()
+            you.resolves(spell(Effects.PayOrSuffer(cost, suffer = Effects.LoseLife(5, EffectTarget.Controller))))
+        }
+        fact("life") {
+            asked(Costs.pay.PayDynamicLife(DynamicAmounts.fixed(2)))
+            yes()
+            you.life shouldBe 18
+        }
+        fact("one of several costs") {
+            asked(Costs.pay.Choice(listOf(Costs.pay.PayLife(1), Costs.pay.Discard()))) { holds(land()) }
+            chooseOption(0)
+            yes()
+            you.life shouldBe 19
+        }
+        fact("a cost that can't be paid isn't offered") {
+            asked(Costs.pay.Discard())
+            you.life shouldBe 15
+        }
+        fact("its own mana cost") {
+            val leak = you.controls(artifact("{2}") {
+                activatedAbility { cost = Costs.Free; effect = Effects.PayOrSuffer(Costs.pay.OwnManaCost, suffer = Effects.SacrificeTarget(EffectTarget.Self)) }
+            })
+            you.activates(leak)
+            you.addMana("{2}")
+            resolve()
+            if (decision is YesNoDecision) yes() else pay()
+            (leak.onBattlefield to you.floatingMana) shouldBe (true to 0)
+        }
+    }
+})

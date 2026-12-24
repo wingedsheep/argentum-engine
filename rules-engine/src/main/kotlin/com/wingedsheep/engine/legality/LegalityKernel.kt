@@ -2,6 +2,7 @@ package com.wingedsheep.engine.legality
 
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
+import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.actions.spell.CastZoneResolver
 import com.wingedsheep.engine.mechanics.OnceOnlyActivationAllowance
 import com.wingedsheep.engine.registry.CardRegistry
@@ -137,15 +138,6 @@ class LegalityKernel(
         activationRestrictionFailure(state, playerId, sourceId, it, ability)
     }
 
-    /** Boolean spelling of [activationRestrictionFailure]. */
-    fun activationRestrictionMet(
-        state: GameState,
-        playerId: EntityId,
-        sourceId: EntityId,
-        restriction: ActivationRestriction,
-        ability: ActivatedAbility,
-    ): Boolean = activationRestrictionFailure(state, playerId, sourceId, restriction, ability) == null
-
     /** Boolean spelling of [activationRestrictionsFailure]. */
     fun activationRestrictionsMet(
         state: GameState,
@@ -205,11 +197,6 @@ class LegalityKernel(
                 else null
             is CastRestriction.OnlyIfCondition ->
                 if (!conditionEvaluator.evaluate(state, restriction.condition, context)) "Casting condition not met" else null
-            // Timing is the caller's sorcery-speed check; this entry only documents the requirement.
-            is CastRestriction.TimingRequirement -> null
-            is CastRestriction.All -> restriction.restrictions.firstNotNullOfOrNull {
-                castRestrictionFailure(state, it, context)
-            }
         }
 
     // =========================================================================
@@ -281,10 +268,9 @@ class LegalityKernel(
             }
             if (cap != null && card.manaCost.cmc > cap) return false
         }
-        return CastZoneResolver.matchesCardFilter(
-            card, grant.filter, state, granter.granterId, state.projectedState.colorSetOf(cardId),
-            subtypes = CastZoneResolver.effectiveSubtypes(state, cardId, card),
-            grantedKeywords = state.projectedState.offBattlefieldGrantedKeywords(state, cardId),
+        return conditionEvaluator.predicates.matches(
+            state, state.projectedState, cardId, grant.filter,
+            PredicateContext(controllerId = playerId, sourceId = granter.granterId),
         )
     }
 

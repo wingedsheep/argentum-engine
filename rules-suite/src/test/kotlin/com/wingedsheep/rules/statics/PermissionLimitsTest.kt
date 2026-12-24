@@ -1,0 +1,321 @@
+package com.wingedsheep.rules.statics
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/** The small print on static permissions and prohibitions: only on your turn, only once, only these abilities, in any zone. */
+class PermissionLimitsTest : RulesTest({
+    val creatures = Filter.Creature
+    val bear = creature(2, 2, cost = "{2}")
+    val free: CastSpell.() -> CastSpell = { copy(useWithoutPayingManaCost = true) }
+    val flash = creature(1, 1, Keyword.FLASH, cost = "{1}")
+
+    fun Game.onTheirTurn() { advanceTo(Step.PRECOMBAT_MAIN, whose = opponent); givePriorityTo(you) }
+
+    section("Casting from a graveyard") {
+        fact("only on your own turn") {
+            you.controls(static(MayCastFromGraveyard(creatures, duringYourTurnOnly = true)))
+            val (one, two) = List(2) { you.hasInGraveyard(flash) }
+            you.resolves(one, paying = "{1}")
+            onTheirTurn()
+            illegal { you.casts(two, paying = "{1}") }
+        }
+        fact("any graveyard, and lands too") {
+            you.controls(static(MayCastFromGraveyard(anything, fromAnyGraveyard = true)))
+            you.casts(opponent.hasInGraveyard(bear), paying = "{2}")
+            resolve()
+            val soil = you.hasInGraveyard(land())
+            illegal { you.plays(soil) }
+            you.controls(static(MayCastFromGraveyard(anything, playsLands = true)))
+            you.plays(soil)
+        }
+        fact("exiled afterwards, or whenever it leaves the stack") {
+            for ((exile, zones) in listOf(CastThisWayExile.INSTEAD_OF_GRAVEYARD to listOf(Zone.EXILE, Zone.HAND), CastThisWayExile.ON_ANY_STACK_EXIT to listOf(Zone.EXILE, Zone.EXILE))) {
+                val spells = List(2) {
+                    you.hasInGraveyard(instant(text = { staticAbility { ability = MayCastSelfFromZones(listOf(Zone.GRAVEYARD), exileCastThisWay = exile) } }) { effect = gainLife() })
+                }
+                you.resolves(spells[0])
+                you.casts(spells[1])
+                you.resolves(targeting(TargetFilter.SpellOnStack) { Effects.ReturnToHand(it) }, spells[1])
+                spells.map { it.zone } shouldBe zones
+            }
+        }
+        rule("702.34a", "flashback, on your turn only") {
+            you.controls(static(GraveyardCardsHaveCastKeyword(GraveyardCastKeyword.Flashback, Filter.Instant, duringYourTurnOnly = true)))
+            val (one, two) = List(2) { you.hasInGraveyard(instant("{1}") { effect = gainLife() }) }
+            you.resolves(one, paying = "{1}", with = via(AlternativeCostType.FLASHBACK))
+            onTheirTurn()
+            illegal { you.casts(two, paying = "{1}", with = via(AlternativeCostType.FLASHBACK)) }
+        }
+    }
+
+    section("Casting for nothing") {
+        fun Section.nothing(words: String, ability: StaticAbility, vararg castable: Boolean, between: Game.() -> Unit = {}) = fact(words) {
+            you.controls(static(ability))
+            castable.mapIndexed { i, _ ->
+                if (i > 0) between()
+                val spell = you.holds(flash)
+                you.legalActions.any { (it as? CastSpell)?.cardId == spell.id && it.useWithoutPayingManaCost }.also { can -> if (can) you.resolves(spell, paying = "", with = free) }
+            } shouldBe castable.toList()
+        }
+        nothing("every spell", MayCastWithoutPayingManaCost(controllerOnly = true), true, true)
+        nothing("the first spell each turn", MayCastWithoutPayingManaCost(firstSpellOfTurnOnly = true), true, false)
+        nothing("on your turn", MayCastWithoutPayingManaCost(controllerOnly = true, duringYourTurnOnly = true), true, false) { onTheirTurn() }
+        fact("for every player") {
+            opponent.controls(static(MayCastWithoutPayingManaCost()))
+            you.casts(bear, paying = "", with = free)
+        }
+        fact("a granted cost, at any time") {
+            you.controls(static(GrantAlternativeCastingCost("{0}", spellFilter = creatures, asThoughFlash = true)))
+            onTheirTurn()
+            val card = you.holds(bear)
+            illegal { you.casts(card, paying = "{2}") }
+            you.casts(card, paying = "", with = via(AlternativeCostType.GRANTED))
+        }
+    }
+
+    section("Casting from exile") {
+        /** You control a permanent with [ability] that exiled [cards] with itself. */
+        fun Game.vault(ability: StaticAbility, vararg cards: Obj): Obj {
+            val vault = you.controls(artifact {
+                staticAbility { this.ability = ability }
+                activatedAbility { cost = Costs.Free; val card = target(TargetFilter.CardInGraveyard); effect = Effects.ExileLinkedToSource(card) }
+            })
+            cards.forEach { you.activates(vault, it); resolve() }
+            return vault
+        }
+        fact("with it, for nothing, on your turn") {
+            val (one, two) = List(2) { you.hasInGraveyard(flash) }
+            vault(GrantMayCastFromLinkedExile(withoutPayingManaCost = true, duringYourTurnOnly = true), one, two)
+            you.resolves(one, paying = "")
+            onTheirTurn()
+            illegal { you.casts(two, paying = "") }
+        }
+        fact("with it, once a turn") {
+            val (one, two) = List(2) { you.hasInGraveyard(flash) }
+            vault(GrantMayCastFromLinkedExile(oncePerTurn = true), one, two)
+            you.resolves(one, paying = "{1}")
+            illegal { you.casts(two, paying = "{1}") }
+        }
+        fact("with it, this turn") {
+            val card = you.hasInGraveyard(flash)
+            vault(GrantMayCastFromLinkedExile(exiledThisTurnOnly = true), card)
+            you.legalActions.any { (it as? CastSpell)?.cardId == card.id } shouldBe false
+            you.addMana("{1}")
+            you.legalActions.any { (it as? CastSpell)?.cardId == card.id } shouldBe true
+            onTheirTurn()
+            illegal { you.casts(card, paying = "{1}") }
+        }
+        fact("with it, if you own it") {
+            val (mine, theirs) = you.hasInGraveyard(bear) to opponent.hasInGraveyard(bear)
+            vault(GrantMayCastFromLinkedExile(ownedByYou = true), mine, theirs)
+            illegal { you.casts(theirs, paying = "{2}") }
+            you.casts(mine, paying = "{2}")
+        }
+        fact("with it, for mana of any type") {
+            val card = you.hasInGraveyard(creature(1, 1, cost = "{G}"))
+            vault(GrantMayCastFromLinkedExile(withAnyManaType = true), card)
+            you.casts(card, paying = "{C}")
+        }
+        fact("or elsewhere, once a turn, for mana of any color or type") {
+            you.controls(static(MayPlayCardsFromExile(creatures, oncePerTurn = true, withAnyManaColor = true)))
+            val (green, blue) = you.hasInExile(creature(1, 1, cost = "{G}")) to you.hasInExile(creature(1, 1, cost = "{U}"))
+            you.resolves(green, paying = "{R}")
+            illegal { you.casts(blue, paying = "{U}") }
+            you.controls(static(MayPlayCardsFromExile(creatures, withAnyManaType = true)))
+            you.casts(blue, paying = "{C}")
+        }
+        fact("or an opponent's library, for mana of any color") {
+            val top = opponent.hasOnTopOfLibrary(creature(1, 1, cost = "{G}"))
+            you.does(opponent) { Effects.GrantStaticAbility(PlayFromTopWithAlternativeCost(libraryOwner = it, withoutPayingManaCost = false, withAnyManaColor = true), EffectTarget.Controller) }
+            illegal { you.casts(top, paying = "") }
+            you.casts(top, paying = "{R}")
+        }
+    }
+
+    section("Abilities that can't be activated") {
+        /** Which kinds of ability you can still activate with [lock] out. */
+        fun Section.locks(words: String, lock: StaticAbility, vararg open: String) = rule("602.5", words) {
+            val abilities = mapOf(
+                "mana" to you.controls(artifact { activatedAbility { cost = Costs.Free; manaAbility = true; effect = Effects.AddColorlessMana(1) } }),
+                "loyalty" to you.controls(planeswalker(3) { loyaltyAbility(0) { effect = gainLife() } }),
+                "tap" to you.controls(artifact { activatedAbility { cost = Costs.Tap; effect = gainLife() } }),
+                "free" to you.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } }),
+                "graveyard" to you.hasInGraveyard(artifact { activatedAbility { cost = Costs.Free; activateFromZone = Zone.GRAVEYARD; effect = gainLife() } }),
+            )
+            opponent.controls(static(lock))
+            abilities.filterValues { source -> you.legalActions.any { it is ActivateAbility && it.sourceId == source.id } }.keys shouldBe open.toSet()
+        }
+        locks("unless they're mana abilities", PreventActivatedAbilities(anything, ActivatedAbilityScope.NON_MANA), "mana", "graveyard")
+        locks("in any zone", PreventActivatedAbilities(anything, ActivatedAbilityScope.NON_MANA, anyZone = true), "mana")
+        locks("with a tap symbol in the cost", PreventActivatedAbilities(anything, tapSymbolOnly = true), "mana", "loyalty", "free", "graveyard")
+        locks("if they're loyalty abilities", PlayersCantActivateAbilities(abilities = ActivatedAbilityScope.LOYALTY), "mana", "tap", "free", "graveyard")
+        locks("unless they're mana or loyalty abilities, in any zone", PlayersCantActivateAbilities(abilities = ActivatedAbilityScope.NON_MANA_NON_LOYALTY, anyZone = true), "mana", "loyalty")
+        rule("101.2", "or spells cast, except on the player's own turn") {
+            val rock = { artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } } }
+            val (mine, theirs) = you.controls(rock()) to opponent.controls(rock())
+            you.controls(static(PlayersCantActivateAbilities(Player.Each, condition = Conditions.IsNotYourTurn, conditionFromActivator = true)))
+            you.controls(static(PlayersCantCastSpells(Player.Each, condition = Conditions.IsNotYourTurn, conditionFromCaster = true)))
+            you.casts(spell(gainLife()))
+            you.activates(mine)
+            illegal { opponent.activates(theirs) }
+            illegal { opponent.casts(spell(gainLife())) }
+        }
+        rule("305.2", "or lands played, by a player with more of them") {
+            opponent.controls(static(PlayersCantPlayLands(Player.EachOpponent, condition = Conditions.YouControlAtLeast(1, Filter.Land), conditionFromCaster = true)))
+            opponent.controls(land())
+            you.plays(you.holds(land()))
+            you.controls(static(GrantAdditionalLandDrop()))
+            illegal { you.plays(you.holds(land())) }
+        }
+        rule("101.2", "by paying life, unless they're mana abilities") {
+            opponent.controls(static(PlayersCantPayLifeForCosts(excludeManaAbilities = true)))
+            val (filter, drain) = listOf(true, false).map { mana ->
+                you.controls(artifact { activatedAbility { cost = Costs.PayLife(1); manaAbility = mana; effect = if (mana) Effects.AddColorlessMana(1) else gainLife() } })
+            }
+            you.activates(filter)
+            illegal { you.activates(drain) }
+        }
+        rule("101.2", "by sacrificing creatures, though effects still can") {
+            opponent.controls(static(CantBeSacrificed(Group(creatures), CantBeSacrificed.Scope.CASTING_AND_ACTIVATION_COSTS)))
+            val pawn = you.controls(bear)
+            val altar = you.controls(artifact { activatedAbility { cost = Costs.Sacrifice(creatures); effect = gainLife() } })
+            illegal { you.activates(altar) { copy(costPayment = costs(sacrificing = listOf(pawn))) } }
+            you.does(Effects.SacrificeOwn(creatures))
+            pawn.zone shouldBe Zone.GRAVEYARD
+        }
+        rule("101.2", "libraries searched by their owner's own effects") {
+            you.controls(static(PlayersCantSearchLibraries(Player.EachOpponent, LibrarySearchProhibition.OWN_LIBRARY_BY_OWN_EFFECTS)))
+            val search = Patterns.Library.searchLibrary(creatures)
+            opponent.hasOnTopOfLibrary(bear)
+            opponent.does(search)
+            decision shouldBe null
+            opponent.hand.size shouldBe 0
+        }
+    }
+
+    section("Activation costs") {
+        fun manaRock() = artifact { activatedAbility { cost = Costs.Mana("{1}"); manaAbility = true; effect = Effects.AddColorlessMana(2) } }
+        fun rock(cost: String) = artifact { activatedAbility { this.cost = Costs.Mana(cost); effect = gainLife() } }
+        rule("601.2f", "more or less, but not of mana abilities") {
+            val (mana, other) = you.controls(manaRock()) to you.controls(rock("{3}"))
+            opponent.controls(static(IncreaseActivatedAbilityCost(Group(anything), Amount.Fixed(3), excludeManaAbilities = true)))
+            you.controls(static(ReduceActivatedAbilityCost(Group(anything), Amount.Fixed(1), excludeManaAbilities = true)))
+            you.addMana("{1}")
+            you.activates(mana)
+            you.floatingMana shouldBe 2
+            you.activates(other, paying = "{3}")
+            you.floatingMana shouldBe 0
+        }
+        rule("601.2f", "less for the first ability each turn") {
+            you.controls(static(ReduceActivatedAbilityCost(Group(Filter.Artifact), Amount.Fixed(2), firstEachTurn = true)))
+            val rock = you.controls(rock("{3}"))
+            you.activates(rock, paying = "{1}")
+            illegal { you.activates(rock, paying = "{1}") }
+            you.activates(rock, paying = "{3}")
+        }
+        rule("606.4", "more, for loyalty abilities only") {
+            opponent.controls(static(IncreaseActivatedAbilityCost(Group(anything), Amount.Fixed(1), loyaltyAbilitiesOnly = true)))
+            val jace = you.controls(planeswalker(3) { loyaltyAbility(0) { effect = gainLife() } })
+            you.activates(you.controls(rock("{1}")), paying = "{1}")
+            resolve()
+            illegal { you.activates(jace) }
+            you.activates(jace, paying = "{1}")
+        }
+        rule("702.6a", "less to equip this, or everything else") {
+            val creature = you.controls(bear)
+            fun gear(ability: StaticAbility?) = you.controls(equipment("{2}") { ability?.let { a -> staticAbility { this.ability = a } } })
+            val own = gear(ReduceEquipCost(1, onlyOwnEquip = true))
+            val plain = gear(null)
+            you.activates(own, creature, paying = "{1}")
+            resolve()
+            illegal { you.activates(plain, creature, paying = "{1}") }
+            val other = gear(ReduceEquipCost(1, onlyOtherEquip = true))
+            illegal { you.activates(other, creature, paying = "{1}") }
+            you.activates(plain, creature, paying = "{1}")
+        }
+        rule("116.2k", "less to plot") {
+            you.controls(static(ModifySpecialActionCost(SpecialActionKind.PLOT, CostModification.ReduceGeneric(2))))
+            val outlaw = you.holds(creature(2, 2, cost = "{4}") { keywordAbility(KeywordAbility.plot("{3}")) })
+            you.takes("{1}") { PlotCard(it, outlaw.id, PaymentStrategy.FromPool) }
+            outlaw.zone shouldBe Zone.EXILE
+        }
+    }
+
+    section("Spells and abilities") {
+        rule("101.2", "that can't be countered") {
+            you.controls(static(GrantCantBeCountered(anything, includesAbilities = true)))
+            val rock = you.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } })
+            you.activates(rock)
+            opponent.resolves(targeting(TargetFilter.ActivatedOrTriggeredAbilityOnStack) { Effects.CounterAbility() }, obj(state.stack.last()))
+            you.life shouldBe 21
+        }
+    }
+
+    section("Triggering again") {
+        val gains = { trigger: TriggerSpec -> enchantment { triggeredAbility { this.trigger = trigger; effect = gainLife() } } }
+        rule("603.2d", "for permanents leaving, whoever controls them") {
+            you.controls(gains(Triggers.a(Filter.Artifact).leaves()))
+            you.controls(static(AdditionalETBOrLTBTriggers(Filter.Artifact, mustBeYouControl = false, directions = setOf(BattlefieldDirection.LEAVING))))
+            you.does(opponent.controls(artifact())) { Effects.ReturnToHand(it) }
+            resolve()
+            you.life shouldBe 22
+        }
+        rule("603.2d", "for its own abilities as well, or its attachments'") {
+            for ((exclude, also, total) in listOf(Triple(false, false, 22), Triple(true, true, 26))) {
+                val it = you.controls(creature(1, 1) {
+                    triggeredAbility { trigger = Triggers.you.casts(Filter.Instant); effect = gainLife() }
+                    staticAbility { ability = AdditionalSourceTriggers(if (also) Filter.Artifact else creatures, excludeSelf = exclude, alsoSource = also) }
+                })
+                you.casts(spell(Effects.DrawCards(1)))
+                resolve()
+                you.life shouldBe total
+                you.does(it) { t -> Effects.Destroy(t) } // an instant too, worth 2 more
+            }
+        }
+        rule("603.2d", "for creatures dying: the equipped creature's abilities, and emblems") {
+            val hero = you.controls(creature(1, 1) { triggeredAbility { trigger = Triggers.another(creatures).dies(); effect = gainLife() } })
+            val sword = you.controls(equipment { staticAbility { ability = AdditionalDeathTriggers(attachedCreature = true, includeEmblems = true) } })
+            you.activates(sword, hero)
+            resolve()
+            you.resolves(instant { effect = Effects.CreateGlobalTriggeredAbility(grantedTriggeredAbility { trigger = Triggers.a(creatures).dies(); effect = gainLife(10) }, emblem = true) })
+            you.controls(gains(Triggers.a(creatures).dies()))
+            you.does(opponent.controls(bear)) { Effects.Destroy(it) }
+            resolve()
+            you.life shouldBe 20 + 2 + 20 + 1
+        }
+        rule("101.2", "or not at all for creatures dying") {
+            you.controls(gains(Triggers.a(creatures).dies()))
+            opponent.controls(static(SuppressZoneChangeTriggers(causes = setOf(ZoneChangeTriggerCause.ENTERING, ZoneChangeTriggerCause.DYING))))
+            you.does(opponent.controls(bear)) { Effects.Destroy(it) }
+            you.life shouldBe 20
+        }
+        fact("and a saga's final chapter counts") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.you.finalSagaChapterTriggers(); effect = gainLife() } })
+            you.resolves(permanent("Enchantment — Saga") { for (n in 1..2) sagaChapter(n) { effect = Effects.DrawCards(1) } })
+            you.life shouldBe 20
+            advanceTo(Step.PRECOMBAT_MAIN, whose = opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, whose = you)
+            resolve()
+            you.life shouldBe 21
+        }
+    }
+})

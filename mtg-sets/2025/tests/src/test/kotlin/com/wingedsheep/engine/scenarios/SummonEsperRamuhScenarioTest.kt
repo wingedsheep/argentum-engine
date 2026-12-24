@@ -22,7 +22,7 @@ import io.kotest.matchers.shouldBe
  *  II, III — Wizards you control get +1/+0 until end of turn.
  *
  * Generic saga machinery (lore accrual, chapter triggers, final-chapter sacrifice) is covered by
- * [CreatureSagaTest]; this pins this card's two distinct chapter behaviours.
+ * the rules suite; this pins this card's two distinct chapter behaviours.
  */
 class SummonEsperRamuhScenarioTest : FunSpec({
 

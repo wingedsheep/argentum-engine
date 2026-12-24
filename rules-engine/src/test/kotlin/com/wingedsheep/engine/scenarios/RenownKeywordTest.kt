@@ -156,7 +156,7 @@ class RenownKeywordTest : FunSpec({
 
     /**
      * Pass priority through combat, auto-answering the ordering and damage-assignment decisions,
-     * until the postcombat main phase. Mirrors `FlankingCombatTest.resolveThroughCombat`; renown's
+     * until the postcombat main phase.  Renown's
      * trigger resolves inside this window. Returns the largest stack seen — in these tests every
      * stack object is a renown trigger, so that is how many renown abilities triggered at once.
      */

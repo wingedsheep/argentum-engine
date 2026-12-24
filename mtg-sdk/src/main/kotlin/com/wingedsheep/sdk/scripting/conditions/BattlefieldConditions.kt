@@ -411,4 +411,10 @@ data class ColorIsMostCommon(
         append(" among ${filter.description}")
         if (player != Player.Each) append(" controlled by ${player.description}")
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Condition {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this
+        else copy(filter = newFilter)
+    }
 }

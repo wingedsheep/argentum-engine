@@ -70,9 +70,4 @@ class ActionHandlerRegistry {
         return handlers.containsKey(actionType)
     }
 
-    /**
-     * Returns the number of registered handlers.
-     * Useful for testing and diagnostics.
-     */
-    fun handlerCount(): Int = handlers.size
 }

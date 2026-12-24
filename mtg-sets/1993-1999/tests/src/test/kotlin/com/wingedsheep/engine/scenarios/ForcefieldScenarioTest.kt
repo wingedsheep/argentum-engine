@@ -141,11 +141,9 @@ class ForcefieldScenarioTest : ScenarioTestBase() {
         test("damage from the chosen creature outside combat leaves the shield unused") {
             val game = board(); unblocked(game); activate(game); choose(game)
             val giant = game.findPermanent("Hill Giant")!!
-            val result = DamageUtils.applyDamagePreventionShields(game.state, game.player1Id, 5,
-                isCombatDamage = false, sourceId = giant, predicateEvaluator = services.predicateEvaluator)
-            result.remainingDamage shouldBe 5
-            game.state = result.state
-            finish(game); game.getLifeTotal(1) shouldBe 19
+            game.state = DamageUtils.dealDamageToTarget(services.zones, game.state, game.player1Id, 5, sourceId = giant).state
+            game.getLifeTotal(1) shouldBe 15
+            finish(game); game.getLifeTotal(1) shouldBe 14
         }
         test("face-down chosen source badge names it only to the player who may look under it") {
             val game = board(); val giant = game.findPermanent("Hill Giant")!!

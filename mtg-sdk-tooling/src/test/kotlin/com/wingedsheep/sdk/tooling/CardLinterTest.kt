@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.core.Step
 import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.TypeLine
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.CardBuilder
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Patterns
@@ -1260,6 +1261,31 @@ class CardLinterTest : DescribeSpec({
                 prowess()
             }
             findings(card).shouldBeEmpty()
+        }
+    }
+
+    describe("cascade keyword without its trigger") {
+
+        fun findings(text: CardBuilder.() -> Unit) = CardLinter.lint(
+            card("Cascader") {
+                manaCost = "{3}"
+                typeLine = "Artifact"
+                keywords(Keyword.CASCADE)
+                text()
+            }
+        ).filterIsInstance<CardValidationError.CascadeWithoutTrigger>()
+
+        it("flags the bare keyword") {
+            findings {}.shouldHaveSize(1)
+        }
+
+        it("accepts the keyword with its cast trigger") {
+            findings {
+                triggeredAbility {
+                    trigger = Triggers.self.isCast()
+                    effect = Effects.Cascade
+                }
+            }.shouldBeEmpty()
         }
     }
 })

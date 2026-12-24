@@ -18,7 +18,7 @@ val don't count toward the 50.
   branch that already holds its work. One bundle at a time: an unshipped one is always resumed before any new unit is picked. Its branch's
   \`git log\` and \`git status\` say what is done; never redo a committed part.
 - GAPS PHASE: build the gaps one after another, never in parallel (they edit the same engine files), each by its own
-  fresh subagent following the add-feature skill: the capability, its SDK reference entry, engine tests, and one or
+  fresh subagent following the add-feature skill: the capability, its SDK reference entry, its rules-suite tests, and one or
   two of the cards it unlocks as proof. It runs only its own new or touched test classes (\`just test-class\`), never
   the gate, and leaves the unit-wide UI and AI checks to you. Commit each gap separately as a checkpoint. When the
   last one is committed, set the ledger line to [cards] and STOP: a fresh session writes the cards.
@@ -28,7 +28,7 @@ val don't count toward the 50.
   every call. Keep TWO running, never more (the machine is shared), and start the next as one returns. Run
   \`just assay parse \"<first card>\"\` yourself first so they don't both rebuild Assay. Cards that edit the same
   existing file or need the same unscaffolded set never run at the same time. Commit as they return.
-- TESTS: a scenario test only when add-card Step 5 says the card earns one, in the card's own file, never a shared one.
+- TESTS: every gap gets rules in the rules-suite, in the spec that owns its area. A card made of existing features gets no test.
 - DROPS: a card that turns out to need new vocabulary, or could only ship as a \"known approximation\" (an engine path,
   mana type or event that doesn't match the printed text exactly), leaves the bundle and becomes a new \`[ ]\` gap. A gap
   that fails twice is reverted from the branch and marked \`[!]\`; ship the rest. Never hold a bundle for one card.

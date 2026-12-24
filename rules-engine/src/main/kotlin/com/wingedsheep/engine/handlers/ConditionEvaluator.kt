@@ -1320,7 +1320,6 @@ class ConditionEvaluator(
         is EffectTarget.ControllerOfPipelineTarget,
         EffectTarget.ControllerOfTriggeringEntity,
         EffectTarget.EachDamagedBySourceThisGame,
-        is EffectTarget.FilteredTarget,
         EffectTarget.GrantingSource,
         is EffectTarget.GroupRef,
         is EffectTarget.PipelineTarget,
@@ -2374,10 +2373,10 @@ class ConditionEvaluator(
         state: GameState,
         condition: APlayerControlsMostOfSubtype
     ): Boolean {
+        val projected = state.projectedState
         val counts = state.turnOrder.associateWith { playerId ->
-            state.entities.count { (_, container) ->
-                container.get<ControllerComponent>()?.playerId == playerId &&
-                container.get<CardComponent>()?.typeLine?.hasSubtype(condition.subtype) == true
+            projected.getBattlefieldControlledBy(playerId).count { entityId ->
+                projected.hasSubtype(entityId, condition.subtype.value)
             }
         }
         val maxCount = counts.values.maxOrNull() ?: return false

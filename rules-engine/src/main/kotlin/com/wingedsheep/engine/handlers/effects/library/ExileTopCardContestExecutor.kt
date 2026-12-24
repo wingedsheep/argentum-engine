@@ -4,7 +4,7 @@ import com.wingedsheep.engine.core.CardsRevealedEvent
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.GameEvent as EngineGameEvent
 import com.wingedsheep.engine.handlers.EffectContext
-import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.handlers.effects.EffectExecutor import com.wingedsheep.engine.handlers.effects.ZoneEntryOptions
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
@@ -61,7 +61,7 @@ class ExileTopCardContestExecutor(private val zones: ZoneTransitionService) : Ef
                 val topCardId = currentState.getZone(ZoneKey(playerId, Zone.LIBRARY)).firstOrNull() ?: continue
                 val card = currentState.getEntity(topCardId)?.get<CardComponent>()
                 val moveResult = com.wingedsheep.engine.handlers.effects.ZoneMovementUtils
-                    .moveCardToZone(zones, currentState, topCardId, Zone.EXILE)
+                    .moveCardToZone(zones, currentState, topCardId, Zone.EXILE, ZoneEntryOptions(exiledBy = context.controllerId))
                 if (moveResult.outcome !is Outcome.Done) continue
                 currentState = moveResult.state
                 events.addAll(moveResult.events)

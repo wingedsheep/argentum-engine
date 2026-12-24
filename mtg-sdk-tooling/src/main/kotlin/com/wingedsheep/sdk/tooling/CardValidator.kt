@@ -389,6 +389,12 @@ sealed interface CardValidationError {
         override val message: String
     ) : CardValidationError
 
+    /** A face that lists `Keyword.CASCADE` without the "when you cast this spell" trigger that cascades. */
+    data class CascadeWithoutTrigger(
+        override val cardName: String,
+        override val message: String
+    ) : CardValidationError
+
     /**
      * An activated ability that adds mana without `isManaAbility = true`. CR 605.1a makes the
      * classification a consequence of the ability rather than a choice, and the engine keys the

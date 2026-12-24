@@ -1,9 +1,14 @@
 package com.wingedsheep.mtg.sets.definitions.ktk.cards
 
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.effects.CardSource
+import com.wingedsheep.sdk.scripting.effects.DelayedTriggerExpiry
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.references.Player
 
 /**
  * Burn Away
@@ -20,7 +25,15 @@ val BurnAway = card("Burn Away") {
 
     spell {
         val t = target(TargetFilter.Creature)
-        effect = Effects.DealDamage(6, t) then Effects.MarkExileControllerGraveyardOnDeath(t)
+        effect = Effects.DealDamage(6, t) then Effects.CreateDelayedTrigger(
+            effect = Effects.Pipeline {
+                val graveyard = gather(CardSource.FromZone(Zone.GRAVEYARD, Player.ControllerOfTriggeringEntity))
+                exile(graveyard, Player.ControllerOfTriggeringEntity)
+            },
+            trigger = Triggers.self.dies(),
+            watchedTarget = t,
+            expiry = DelayedTriggerExpiry.EndOfTurn,
+        )
     }
 
     metadata {

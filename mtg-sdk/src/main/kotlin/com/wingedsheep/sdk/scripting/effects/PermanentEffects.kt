@@ -127,8 +127,10 @@ data class BecomeCreatureEffect(
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newPower = power.applyTextReplacement(replacer)
         val newToughness = toughness.applyTextReplacement(replacer)
-        return if (newPower !== power || newToughness !== toughness)
-            copy(power = newPower, toughness = newToughness) else this
+        val newDynamicPower = dynamicPower?.applyTextReplacement(replacer)
+        val newDynamicToughness = dynamicToughness?.applyTextReplacement(replacer)
+        return if (newPower === power && newToughness === toughness && newDynamicPower === dynamicPower && newDynamicToughness === dynamicToughness) this
+        else copy(power = newPower, toughness = newToughness, dynamicPower = newDynamicPower, dynamicToughness = newDynamicToughness)
     }
 }
 
@@ -264,7 +266,10 @@ data class MassAnimateEffect(
     }
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        val newPower = power.applyTextReplacement(replacer)
+        val newToughness = toughness.applyTextReplacement(replacer)
+        return if (newFilter === filter && newPower === power && newToughness === toughness) this
+        else copy(filter = newFilter, power = newPower, toughness = newToughness)
     }
 }
 
@@ -378,6 +383,11 @@ data class BecomeMonstrousEffect(
     val x: DynamicAmount? = null
 ) : Effect {
     override val description: String = "${target.description} becomes monstrous"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newX = x?.applyTextReplacement(replacer)
+        return if (newX === x) this else copy(x = newX)
+    }
 }
 
 /**
@@ -568,6 +578,11 @@ data class AttachToChosenHostEffect(
     override val description: String =
         if (from != null) "Attach all those attachments to another $hostDescription"
         else "Attach ${attachment.description} to another $hostDescription"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newHostFilter = hostFilter.applyTextReplacement(replacer)
+        return if (newHostFilter === hostFilter) this else copy(hostFilter = newHostFilter)
+    }
 }
 
 /**
@@ -603,6 +618,11 @@ data class EnchantPutOntoBattlefieldEffect(
     override val description: String =
         "this Aura loses its enchant ability and gains \"enchant ${filter.description.lowercase()} put onto the " +
             "battlefield with this Aura,\" then attach it to that ${filter.description.lowercase()}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -707,6 +727,11 @@ data class PutOntoBattlefieldAttachedToChosenEffect(
 ) : Effect {
     override val description: String =
         "Put ${target.description} onto the battlefield attached to ${hostFilter.description}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newHostFilter = hostFilter.applyTextReplacement(replacer)
+        return if (newHostFilter === hostFilter) this else copy(hostFilter = newHostFilter)
+    }
 }
 
 /**

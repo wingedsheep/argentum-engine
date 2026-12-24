@@ -1,0 +1,221 @@
+package com.wingedsheep.rules.casting
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.rules.support.Target as Aim
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.core.Format
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/**
+ * Every shape a spell comes in, cast from every place a spell can be cast from. Each cast is also checked against the
+ * moves on offer, so a shape that a zone's offers forget fails here.
+ */
+class CastFromAnywhereTest : RulesTest({
+
+    /** A [card] that gains life when it resolves, and how to cast it for [paying] with a creature in play to aim at. */
+    class Shape(val name: String, val card: CardDefinition, val paying: String, val targets: Boolean = false, val face: String? = null, val with: CastSpell.() -> CastSpell = { this })
+
+    val split = card("Left // Right") {
+        layout = CardLayout.SPLIT
+        face("Left") { manaCost = "{1}"; typeLine = "Instant"; spell { effect = gainLife() } }
+        face("Right") {
+            manaCost = "{2}"; typeLine = "Instant"
+            spell { val it = target(TargetFilter.Creature); effect = Effects.Tap(it) then gainLife() }
+        }
+    }
+    val dragon = creature(4, 4, cost = "{4}") {
+        omen("Strike") { manaCost = "{1}"; typeLine = "Instant — Omen"; spell { effect = gainLife() } }
+    }
+    val celebrant = creature(2, 1, cost = "{2}") {
+        modalBack("Silence") { manaCost = "{1}"; typeLine = "Instant"; spell { val it = target(TargetFilter.Creature); effect = Effects.Tap(it) then gainLife() } }
+    }
+    val knight = creature(2, 1, cost = "{2}") {
+        adventure("Quest") { manaCost = "{1}"; typeLine = "Sorcery — Adventure"; spell { val it = target(TargetFilter.Creature); effect = Effects.Tap(it) then gainLife() } }
+    }
+    val shapes = listOf(
+        Shape("a spell without targets", spell(gainLife(), "{1}"), "{1}"),
+        Shape("a spell with a target", targeting(TargetFilter.Creature, "{1}") { Effects.Tap(it) then gainLife() }, "{1}", targets = true),
+        Shape("an Aura", aura("{1}") { triggeredAbility { trigger = Triggers.self.enters(); effect = gainLife() } }, "{1}", targets = true),
+        Shape("an X spell", instant("{X}{1}") { effect = gainLife() }, "{X}{1}") { copy(xValue = 2) },
+        Shape("an X spell with a target", targeting(TargetFilter.Creature, "{X}{1}") { Effects.Tap(it) then gainLife() }, "{X}{1}", targets = true) { copy(xValue = 2) },
+        Shape("a kicked spell", instant("{1}", text = { keywordAbility(KeywordAbility.kicker("{2}")) }) { effect = gainLife() }, "{3}", with = paying(ChoiceSlot.KICKED)),
+        Shape(
+            "a kicked spell with a target",
+            instant("{1}", text = { keywordAbility(KeywordAbility.kicker("{2}")) }) { val it = target(TargetFilter.Creature); effect = Effects.Tap(it) then gainLife() },
+            "{3}", targets = true, with = paying(ChoiceSlot.KICKED),
+        ),
+        Shape("chosen modes", instant("{1}") { modal(chooseCount = 1) { mode("Gain", gainLife()); mode("Draw", Effects.DrawCards(1)) } }, "{1}") { copy(chosenModes = listOf(0)) },
+        Shape("one half of a split card", split, "{1}", face = "Left") { copy(faceIndex = 0) },
+        Shape("the other half, with a target", split, "{2}", targets = true, face = "Right") { copy(faceIndex = 1) },
+        Shape("an Omen", dragon, "{1}", face = "Strike") { copy(faceIndex = 0) },
+        Shape("an Adventure", knight, "{1}", targets = true, face = "Quest") { copy(faceIndex = 0) },
+        Shape("the back of a modal double-faced card", celebrant, "{1}", targets = true, face = "Silence") { copy(faceIndex = 0) },
+    )
+
+    fun both(first: CastSpell.() -> CastSpell, second: CastSpell.() -> CastSpell): CastSpell.() -> CastSpell = { first().second() }
+
+    fun Section.castFrom(place: String, with: CastSpell.() -> CastSpell = { this }, free: Boolean = false, except: (Shape) -> Boolean = { false }, put: Game.(CardDefinition) -> Obj) {
+        for (shape in shapes.filterNot(except)) fact("$place: ${shape.name}") {
+            val aim = opponent.controls(creature(0, 9))
+            val card = put(shape.card)
+            val targets = if (shape.targets) arrayOf<Aim>(aim) else emptyArray()
+            you.resolves(card, *targets, x = if ("{X}" in shape.paying) 2 else null, paying = if (free) "" else shape.paying, with = both(shape.with, with))
+            you.life shouldBe 21
+        }
+    }
+
+    /** Answers whatever the engine asks to cast a [shape] it found, until the spell has resolved. */
+    fun Game.finishCasting(shape: Shape, aim: Obj) {
+        repeat(6) {
+            when (val asked = decision) {
+                null -> { resolve(); if (decision == null) return }
+                is YesNoDecision -> yes()
+                is ChooseTargetsDecision -> chooseTargets(aim)
+                is ChooseNumberDecision -> chooseNumber(asked.minValue)
+                is ChooseModeDecision -> chooseMode(0)
+                is ChooseOptionDecision -> chooseOption(shape.face ?: "Gain")
+                else -> error("Unexpected question: $asked")
+            }
+        }
+    }
+
+    section("By a permission for the zone") {
+        castFrom("the graveyard") { you.controls(static(MayCastFromGraveyard(Filter.Any))); you.hasInGraveyard(it) }
+        castFrom("the top of the library") { you.controls(static(PlayLandsAndCastFilteredFromTopOfLibrary(Filter.Any))); you.hasOnTopOfLibrary(it) }
+        castFrom("exile") { you.controls(static(MayPlayCardsFromExile(Filter.Any))); you.hasInExile(it) }
+    }
+
+    section("By a permission for the card") {
+        castFrom("exile, this turn") { shape ->
+            you.hasInExile(shape).also { card -> you.does(card) { Effects.Pipeline { run(Effects.GrantMayPlayFromExile(gather(CardSource.ChosenTargets))) } } }
+        }
+        castFrom("exiled with a permanent") { shape ->
+            val vault = you.controls(artifact {
+                staticAbility { ability = GrantMayCastFromLinkedExile() }
+                activatedAbility { cost = Costs.Free; val it = target(TargetFilter.CardInGraveyard); effect = Effects.ExileLinkedToSource(it) }
+            })
+            you.hasInGraveyard(shape).also { you.activates(vault, it); resolve() }
+        }
+    }
+
+    section("For free") {
+        val priced = { it: Shape -> "X" in it.name || "kicked" in it.name }
+        val unpaid: CastSpell.() -> CastSpell = { copy(useWithoutPayingManaCost = true) }
+        castFrom("exile", free = true, except = priced) { shape ->
+            you.hasInExile(shape).also { card ->
+                you.does(card) { Effects.Pipeline { val it = gather(CardSource.ChosenTargets); run(Effects.GrantMayPlayFromExile(it)); run(Effects.GrantPlayWithoutPayingCost(it)) } }
+            }
+        }
+        castFrom("the top of the library", free = true, except = priced) {
+            you.controls(static(PlayFromTopWithAlternativeCost(withoutPayingManaCost = true)))
+            you.hasOnTopOfLibrary(it)
+        }
+        castFrom("the hand", with = unpaid, free = true, except = priced) { you.controls(static(MayCastWithoutPayingManaCost(controllerOnly = true))); you.holds(it) }
+    }
+
+    section("By a keyword for the card") {
+        val notInstant = { it: Shape -> it.name in setOf("an Aura", "an Omen", "an Adventure", "the back of a modal double-faced card") }
+        castFrom("flashback", with = via(AlternativeCostType.FLASHBACK), except = notInstant) {
+            you.controls(static(GraveyardCardsHaveCastKeyword(GraveyardCastKeyword.Flashback, Filter.Instant)))
+            you.hasInGraveyard(it)
+        }
+        castFrom("mayhem", with = via(AlternativeCostType.MAYHEM), except = notInstant) {
+            you.controls(static(GraveyardCardsHaveCastKeyword(GraveyardCastKeyword.Mayhem, Filter.Instant)))
+            you.holds(it).also { you.does(Effects.Discard(1)) }
+        }
+    }
+
+    section("By a keyword it has") {
+        /** [shape] with [keyword] at the price it normally has. */
+        fun Section.castWith(name: String, way: AlternativeCostType, from: Seat.(CardDefinition) -> Obj, only: (Shape) -> Boolean, keyword: (String) -> KeywordAbility) {
+            for (shape in shapes.filter { "kicked" !in it.name && it.face == null && only(it) }) fact("$name: ${shape.name}") {
+                val aim = opponent.controls(creature(0, 9))
+                val card = you.from(shape.card.copy(keywordAbilities = shape.card.keywordAbilities + keyword(shape.paying)))
+                val targets = if (shape.targets) arrayOf<Aim>(aim) else emptyArray()
+                you.canCast(card) shouldBe false
+                you.resolves(card, *targets, x = if ("{X}" in shape.paying) 2 else null, paying = shape.paying, with = both(shape.with, via(way)))
+                you.life shouldBe 21
+            }
+        }
+        val instants = { it: Shape -> it.name != "an Aura" }
+        castWith("flashback", AlternativeCostType.FLASHBACK, Seat::hasInGraveyard, instants, KeywordAbility::flashback)
+        castWith("harmonize", AlternativeCostType.HARMONIZE, Seat::hasInGraveyard, instants, KeywordAbility::harmonize)
+        castWith("escape", AlternativeCostType.ESCAPE, Seat::hasInGraveyard, { true }) { KeywordAbility.escape(it) }
+        castWith("warp", AlternativeCostType.WARP, Seat::holds, { !instants(it) }, KeywordAbility::warp)
+        rule("702.146a", "disturb: an Aura on the back") {
+            val aim = opponent.controls(creature(0, 9))
+            val card = you.hasInGraveyard(CardDefinition.doubleFacedPermanent(
+                creature(1, 1, cost = "{5}") { disturb("{1}") },
+                aura("") { triggeredAbility { trigger = Triggers.self.enters(); effect = gainLife() } },
+            ))
+            you.canCast(card) shouldBe false
+            you.resolves(card, aim, paying = "{1}", with = via(AlternativeCostType.DISTURB))
+            you.life shouldBe 21
+        }
+    }
+
+    section("As an effect resolves") {
+        fun Section.castBy(effect: String, except: (Shape) -> Boolean = { false }, cast: Game.() -> Unit) {
+            for (shape in shapes.filterNot { "kicked" in it.name || except(it) }) fact("$effect: ${shape.name}") {
+                val aim = opponent.controls(creature(0, 9))
+                you.hasOnTopOfLibrary(shape.card)
+                cast()
+                finishCasting(shape, aim)
+                you.life shouldBe 21
+            }
+        }
+        castBy("discover") { you.does(Effects.Discover(9)) }
+        castBy("cascade") {
+            you.casts(creature(3, 3, cost = "{9}") { triggeredAbility { trigger = Triggers.self.isCast(); effect = Effects.Cascade } })
+            resolveTop()
+        }
+        rule("702.85a", "cascade can't cast the side that costs as much as its own spell") {
+            val aim = opponent.controls(creature(0, 9))
+            you.hasOnTopOfLibrary(creature(2, 1, cost = "{2}") {
+                adventure("Ordeal") { manaCost = "{3}"; typeLine = "Sorcery — Adventure"; spell { val it = target(TargetFilter.Creature); effect = Effects.Destroy(it) } }
+            })
+            you.casts(creature(3, 3, cost = "{3}") { triggeredAbility { trigger = Triggers.self.isCast(); effect = Effects.Cascade } })
+            resolveTop()
+            yes()
+            decision shouldBe null
+            resolve()
+            (aim.onBattlefield to you.creatures.size) shouldBe (true to 2)
+        }
+        castBy("a card found in a zone") {
+            you.does(Effects.Pipeline { run(Effects.CastFromCollectionWithoutPayingCost(gather(CardSource.TopOfLibrary(Amount.Fixed(1))))) })
+        }
+        castBy("a card found, for its cost") {
+            you.addMana("{9}")
+            you.does(Effects.Pipeline { run(Effects.CastFromCollection(gather(CardSource.TopOfLibrary(Amount.Fixed(1))))) })
+        }
+    }
+
+    section("From the command zone") {
+        for (shape in shapes.filter { it.name in setOf("an Omen", "an Adventure", "the back of a modal double-faced card") }) {
+            val commander = shape.card.copy(typeLine = TypeLine.parse("Legendary Creature — Elf"))
+            rule("903.8", shape.name, format = Format.Commander(), commander = commander) {
+                val aim = opponent.controls(creature(0, 9))
+                val card = obj(state.getZone(you.id, Zone.COMMAND).single())
+                you.resolves(card, *(if (shape.targets) arrayOf<Aim>(aim) else emptyArray()), paying = shape.paying, with = shape.with)
+                you.life shouldBe 41
+            }
+        }
+    }
+})

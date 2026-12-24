@@ -14,7 +14,7 @@ import io.kotest.matchers.shouldBe
  * Whenever you cast a spell during an opponent's turn, surveil 2.
  *
  * The trigger rides on `Conditions.IsOpponentsTurn`, so it must not fire on an ally's turn in a team
- * game — that case is covered at the condition level by `IsOpponentsTurnConditionTest`.
+ * game — that case is covered at the condition level by the rules suite.
  */
 class UnwelcomeSpriteScenarioTest : ScenarioTestBase() {
 

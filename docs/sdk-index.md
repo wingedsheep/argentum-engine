@@ -332,11 +332,9 @@ Families:
 
 ## CastRestriction
 
-- `CastRestriction.All(restrictions: List<CastRestriction>)` — Composite restriction requiring multiple conditions.
 - `CastRestriction.OnlyDuringPhase(phase: Phase)` — Restrict casting to a specific phase.
 - `CastRestriction.OnlyDuringStep(step: Step)` — Restrict casting to a specific step.
 - `CastRestriction.OnlyIfCondition(condition: Condition)` — Restrict casting based on a game condition.
-- `CastRestriction.TimingRequirement(timing: TimingRule)` — Restrict casting based on timing rules (instant speed vs sorcery speed).
 
 ## CharacteristicValue
 
@@ -638,9 +636,7 @@ Families:
 - `Duration.Permanent` — Effect is permanent (static abilities, auras while attached).
 - `Duration.UntilAffectedOwnersNextTurn` — Effect lasts until the beginning of the affected card's **owner's** next turn — "until that player's next turn" where "that player" is the player whose hand the card went to (Firestorm Phoenix).
 - `Duration.UntilAfterAffectedControllersNextUntap(count: Int, beforeUntap: Boolean)` — Effect lasts through the affected entity's controller's next count untap steps, then expires.
-- `Duration.UntilCondition(conditionDescription: String)` — Effect lasts until a condition is met.
 - `Duration.UntilNextEndStep` — Effect lasts until the beginning of the next end step (the *next* one — never the end step it was created in).
-- `Duration.UntilPhase(phase: String)` — Effect lasts until a specific phase.
 - `Duration.UntilSourceCastFromExile` — Effect lasts until the effect's source *card* is cast from exile — "Target land gains '{T}: Add {C}{C}' until this card is cast from exile" (Emrakul, the Exigent Doom), where the card exiled itself…
 - `Duration.UntilTurnedFaceDown` — Effect lasts until the affected permanent is turned face down — "until this creature is turned face down, it becomes a copy of that creature" (Vesuvan Shapeshifter).
 - `Duration.UntilYourNextTurn` — Effect lasts until the beginning of your next turn.
@@ -1003,7 +999,6 @@ Families:
 - `MakePlottedEffect(from: String, ownerControls: Boolean)` — Make every card in a named collection *plotted* (CR 718, Outlaws of Thunder Junction).
 - `MakeSpellUncounterableEffect(target: EffectTarget)` — "Target spell can't be countered." (Vexing Shusher's `{R/G}` ability.) A one-shot effect on a spell already on the stack: from now until that stack object leaves the stack, every attempt to counter…
 - `MarkEnduringReturnEffect` — Stamps the source permanent as having returned via its Enduring ability (Duskmourn Glimmer cycle).
-- `MarkExileControllerGraveyardOnDeathEffect(target: EffectTarget)` — Mark target creature so that when it dies this turn, its controller's graveyard is exiled.
 - `MarkExileOnDeathEffect(target: EffectTarget, duration: Duration)` — Mark target creature so that if it would die, it goes to exile instead of graveyard.
 - `MarkMustAttackEffect(target: EffectTarget, window: MustAttackWindow, defender: EffectTarget?)` — Mark a creature as required to attack if able, for the window named — "target creature attacks this turn if able", "that creature attacks during its controller's next combat phase if able" (Sizzlin…
 - `MarkMustBlockEffect(target: EffectTarget, duration: Duration)` — Mark a creature as required to block if able for duration — "target creature blocks this turn if able" (Culvert Ambusher, Duration.EndOfTurn) or "… blocks this combat if able" (Boros Battleshaper,…
@@ -1178,7 +1173,6 @@ Families:
 - `EffectTarget.EnchantedPermanent` — The permanent this aura/equipment is attached to, regardless of its type.
 - `EffectTarget.EquippedCreature` — The creature this equipment is attached to, read when the effect resolves; see EnchantedCreature.
 - `EffectTarget.ExiledAsCost(index: Int)` — EXILED AS COST: an object exiled to pay this activated ability's cost, by index — "the exiled creature" / "the exiled card".
-- `EffectTarget.FilteredTarget(filter: TargetFilter)` — FILTERED TARGET: Refers to a target matching a composable filter.
 - `EffectTarget.GrantingSource` — The permanent whose static ability granted the currently-resolving ability — the Equipment/Aura/permanent bearing the `GrantActivatedAbility` (or gained-abilities) static, as opposed to Self, which…
 - `EffectTarget.GroupRef(filter: GroupFilter)` — GROUP REFERENCE: Refers to a group of permanents for mass effects.
 - `EffectTarget.IterationEntity` — ITERATION ENTITY: the object a `ForEach` loop over a group or a collection is currently visiting — "each creature you control gets +2/+1" is `ForEachInGroup(creatures you control, ModifyStats(2, 1,…

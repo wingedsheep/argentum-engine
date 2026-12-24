@@ -72,6 +72,8 @@ class TapEventEnforcementTest : FunSpec({
             "com/wingedsheep/engine/handlers/effects/token/CreatePredefinedTokenExecutor.kt",
             "com/wingedsheep/engine/handlers/effects/token/TokenCreationReplacementHelper.kt",
             "com/wingedsheep/engine/handlers/effects/token/TokenFromDefinition.kt",
+            // A token copy whose copied card says it enters tapped (or taps for unpaid life).
+            "com/wingedsheep/engine/handlers/effects/token/MintedEntry.kt",
             // Phasing in tapped restores the pre-phase tapped state (CR 702.26); not a transition.
             "com/wingedsheep/engine/handlers/effects/permanent/phasing/PhaseInLinkedToSourceExecutor.kt",
             // Battlefield entry with `tapped`/`tappedAndAttacking` options — enters tapped.

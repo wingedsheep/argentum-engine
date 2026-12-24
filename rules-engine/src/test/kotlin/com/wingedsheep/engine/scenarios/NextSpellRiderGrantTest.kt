@@ -25,7 +25,7 @@ import io.kotest.matchers.shouldBe
 /**
  * The general one-shot "the next spell you cast this turn gets <rider>" grant
  * ([GrantNextSpellRiderEffect]) with riders other than can't-be-countered (that one is pinned in
- * [MakeNextSpellUncounterableTest]): Savage Summoning's "that creature enters with an additional
+ * the rules suite): Savage Summoning's "that creature enters with an additional
  * +1/+1 counter on it", and a rider that queues a trigger.
  */
 class NextSpellRiderGrantTest : FunSpec({

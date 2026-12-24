@@ -4,6 +4,7 @@ import com.wingedsheep.sdk.scripting.targets.TargetChooser
 import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.TypeLine
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CardScript
@@ -111,6 +112,10 @@ object CardLinter {
         if (Keyword.CONVOKE in card.keywords || card.cardFaces.any { Keyword.CONVOKE in it.keywords }) {
             slots.declared.add("CONVOKED_CREATURES")
         }
+        // Delve (CR 702.66a) records the cards exiled for it the same way.
+        if (Keyword.DELVE in card.keywords || card.cardFaces.any { Keyword.DELVE in it.keywords }) {
+            slots.declared.add("DELVED_CARDS")
+        }
         // A card's own alternative cost (CR 118.9) is a script field, not a node: paying it stamps
         // SELF_ALTERNATIVE_COST_PAID (see PermanentEntry / ConditionEvaluator).
         if (card.script.selfAlternativeCost != null || card.cardFaces.any { it.script.selfAlternativeCost != null }) {
@@ -125,6 +130,7 @@ object CardLinter {
         checkAttachedScope(card, findings)
         checkAttachedTriggerHost(card.name, fullTree, findings)
         checkProwessTrigger(card, findings)
+        checkCascadeTrigger(card, findings)
         checkManaAbilityClassification(card.name, fullTree, findings)
         return findings
     }
@@ -535,6 +541,36 @@ object CardLinter {
             )
         }
         card.backFace?.let { checkProwessTrigger(it, findings) }
+    }
+
+    /**
+     * `Keyword.CASCADE` is display-only too: the cascade itself is a "when you cast this spell"
+     * trigger feeding [Effects.Cascade] (CR 702.85a), written out on the card. Five generated cards
+     * listed the keyword alone and never cascaded.
+     */
+    private fun checkCascadeTrigger(
+        card: CardDefinition,
+        findings: MutableList<CardValidationError>
+    ) {
+        fun missing(keywords: Set<Keyword>, script: CardScript) =
+            Keyword.CASCADE in keywords &&
+                script.triggeredAbilities.none {
+                    it.trigger == Triggers.self.isCast().event && it.effect == Effects.Cascade
+                }
+
+        val offends = missing(card.keywords, card.script) ||
+            card.cardFaces.any { missing(it.keywords, it.script) }
+        if (offends) {
+            findings.add(
+                CardValidationError.CascadeWithoutTrigger(
+                    cardName = card.name,
+                    message = "'${card.name}' has Keyword.CASCADE but no \"when you cast this spell\" " +
+                        "trigger with Effects.Cascade, so its cascade is display-only. Add one per " +
+                        "printed instance of cascade."
+                )
+            )
+        }
+        card.backFace?.let { checkCascadeTrigger(it, findings) }
     }
 
     /**

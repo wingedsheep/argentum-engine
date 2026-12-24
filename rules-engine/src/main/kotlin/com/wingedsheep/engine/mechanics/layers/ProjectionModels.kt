@@ -1217,20 +1217,16 @@ internal fun Modification.isAbilityGrant(): Boolean = this is Modification.Grant
 /**
  * Whether this changes a rule of the game rather than a characteristic: what may, can't or must
  * attack or block, or be turned face up. Such an effect applies once every characteristic is settled
- * (CR 613.11), so a static's is gone with the ability whatever the timestamps. "Can't attack" is one
- * too, but is deferred apart.
+ * (CR 613.11), so a static's is gone with the ability whatever the timestamps.
  */
 internal fun Modification.isRulesEffect(): Boolean = when (this) {
-    is Modification.SetCantBlock, is Modification.SetCantBeBlocked, is Modification.SetLethalDamageByPower,
+    is Modification.SetCantAttack, is Modification.SetCantBlock, is Modification.SetCantBeBlocked, is Modification.SetLethalDamageByPower,
     is Modification.SetAttacksWithoutTapping, is Modification.SetCantBeTurnedFaceUp,
     is Modification.SetMustAttack, is Modification.SetMustAttackPlayer, is Modification.SetMustAttackOtherThan,
     is Modification.SetMustAttackDefender, is Modification.SetMustBlock, is Modification.CanBlockAdditional,
     is Modification.CantBeBlockedExceptBy, is Modification.CanOnlyBlockCreaturesWith -> true
     else -> false
 }
-
-/** Whether this applies once every layer has settled: a rules effect, or "can't attack" (CR 613.11). */
-internal fun Modification.appliesAfterLayers(): Boolean = isRulesEffect() || this is Modification.SetCantAttack
 
 /** Whether this is a "can't have or gain [keyword]" prohibition ([Modification.RemoveKeyword.prohibitsGain]). */
 internal fun Modification.isKeywordProhibition(): Boolean = this is Modification.RemoveKeyword && prohibitsGain

@@ -18,7 +18,7 @@ import io.kotest.matchers.shouldBe
  *        player, that player loses the game."
  *   III — Hall of Sorrow — Draw two cards. Each player loses 2 life.
  *
- * Generic saga machinery is covered by CreatureSagaTest; this pins chapter I's targeted destroy and
+ * Generic saga machinery is covered by the rules suite; this pins chapter I's targeted destroy and
  * chapter III's draw-two / drain-each-player.
  */
 class SummonPrimalOdinScenarioTest : FunSpec({

@@ -27,7 +27,7 @@ sealed interface EffectTarget {
      * A reference that names exactly one entity — the source, a chosen target, the triggering
      * object, a permanent paid as a cost, the object a loop is visiting, and so on — as opposed to
      * a player role ([Controller], [PlayerRef], the `ControllerOf…` family) or a set of objects
-     * ([GroupRef], [FilteredTarget], [EachDamagedBySourceThisGame]).
+     * ([GroupRef], [EachDamagedBySourceThisGame]).
      *
      * Slots that read one object's characteristics take this type, so a group or a player role is
      * unrepresentable there: `CardPredicate.SharesColorWith(entity)`,
@@ -256,17 +256,6 @@ sealed interface EffectTarget {
     @Serializable
     data class GroupRef(val filter: GroupFilter) : EffectTarget {
         override val description: String = filter.description
-    }
-
-    /**
-     * FILTERED TARGET: Refers to a target matching a composable filter.
-     * For cases where ContextTarget isn't appropriate (e.g., dynamic effect targets
-     * not bound at cast time).
-     */
-    @SerialName("FilteredTarget")
-    @Serializable
-    data class FilteredTarget(val filter: TargetFilter) : EffectTarget {
-        override val description: String = "target ${filter.description}"
     }
 
     /**

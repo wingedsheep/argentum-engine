@@ -338,12 +338,12 @@ that are wrong in these corners, so read each card's script against them:
   for type-counting; regeneration for destroy-vs-exile; last-known-info for dies
   triggers; first-strike + trample interaction; etc.). A test that would pass without the
   change doesn't test it.
-- **One card, one test file.** `<CardName>ScenarioTest.kt` per card; flag batched test
-  files (mechanic-level engine tests are the exception).
-- **Module placement.** Card and mechanic behavior → scenario tests (the engine is the
-  source of truth). SDK round-trips → `mtg-sdk`. A `game-server` test is correct only for a
-  genuine game-server concern — state masking, DTO transformation, session/tournament
-  orchestration. **Flag any `game-server` scenario test written to prove engine
+- **New feature → `rules-suite` rule.** A new engine/SDK capability or option, and every engine bug fix, needs a rule
+  in the spec that owns its area, not duplicated elsewhere. Flag a new per-card scenario test for a card composed of
+  existing features: it should have none.
+- **Module placement.** Engine behaviour → `rules-suite` (the engine is the source of truth). SDK round-trips →
+  `mtg-sdk`. A `game-server` test is correct only for a genuine game-server concern — state masking, DTO
+  transformation, session/tournament orchestration. **Flag any `game-server` scenario test written to prove engine
   behavior.** JSON round-trip fixtures are NOT required per card.
 - **`ScenarioTestBase` set scope.** Only registered sets are loaded; cards from other sets
   must be defined inline via `CardDefinition.creature(...)` and registered via

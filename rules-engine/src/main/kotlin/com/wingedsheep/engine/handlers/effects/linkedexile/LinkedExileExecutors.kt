@@ -19,7 +19,6 @@ class LinkedExileExecutors(
         MoveUntilSourceLeavesExecutor(zones),
         ExileWithAurasNotingCountersExecutor(zones),
         MarkExileOnDeathExecutor(),
-        MarkExileControllerGraveyardOnDeathExecutor(),
         ReturnOneFromLinkedExileExecutor(executeEffect),
         ReturnNotedExileTappedWithAurasExecutor(zones),
         RecordChosenLinkedExileExecutor(),

@@ -22,7 +22,7 @@ import io.kotest.matchers.shouldNotBe
 
 /**
  * Teferi, Mage of Zhalfir (TSP #83). The flash grant's rules are covered clause by clause in
- * `OffBattlefieldKeywordGrantTest` and the lock's in `CouldCastSorceryRestrictionTest`; this checks
+ * `OffBattlefieldKeywordGrantTest` and the lock's in the rules suite; this checks
  * the card and its rulings.
  */
 class TeferiMageOfZhalfirScenarioTest : FunSpec({
