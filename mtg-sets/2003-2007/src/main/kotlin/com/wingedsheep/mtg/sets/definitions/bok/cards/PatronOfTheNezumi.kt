@@ -19,7 +19,7 @@ val PatronOfTheNezumi = card("Patron of the Nezumi") {
         "paying the difference in mana costs between this and the sacrificed Rat. Mana cost includes color.)\n" +
         "Whenever a permanent is put into an opponent's graveyard, that player loses 1 life."
 
-    keywordAbility(KeywordAbility.offering("Rat", "{5}{B}{B}"))
+    keywordAbility(KeywordAbility.offering("Rat"))
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Permanent.ownedByOpponent()).dies()

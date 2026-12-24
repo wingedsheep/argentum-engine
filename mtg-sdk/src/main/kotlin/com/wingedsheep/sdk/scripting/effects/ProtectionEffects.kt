@@ -183,7 +183,10 @@ data class GrantProtectionFromColorlessOrChosenColorEffect(
  * [scope] is any [ProtectionScope] — `Everything` (The One Ring), a single color,
  * `EachOpponent`, etc. Multiple grants stack (each appends to the player's scope list).
  *
- * @property target The player to protect (defaults to the controller).
+ * With [fromPlayer] the quality is a player instead of [scope], and [target] may also be a permanent,
+ * which then gains the protection as an ability (Guardian Archon, Eon Frolicker).
+ *
+ * @property target Who or what to protect (defaults to the controller).
  * @property scope The quality protected from.
  * @property duration How long the protection lasts; `UntilYourNextTurn` for The One Ring.
  */
@@ -194,13 +197,9 @@ data class GrantPlayerProtectionEffect(
     val scope: ProtectionScope = ProtectionScope.Everything,
     val duration: Duration = Duration.UntilYourNextTurn,
     val fromPlayer: EffectTarget? = null,
-    val alsoProtect: com.wingedsheep.sdk.scripting.filters.unified.GroupFilter? = null,
-    val alsoProtectTarget: EffectTarget.SingleEntity? = null,
 ) : Effect {
     init {
         require(fromPlayer == null || scope == ProtectionScope.Everything)
-        require(alsoProtect == null || fromPlayer != null)
-        require(alsoProtectTarget == null || (fromPlayer != null && alsoProtect == null))
         // A one-shot grant has no permanent whose entry choice it could read.
         require(scope !is ProtectionScope.ChosenCardType) { "GrantPlayerProtection can't take a chosen card type" }
         require(scope !is ProtectionScope.ChosenSubtype) { "GrantPlayerProtection can't take a chosen subtype" }
@@ -209,9 +208,7 @@ data class GrantPlayerProtectionEffect(
 
     override val description: String = buildString {
         append(target.description)
-        val other = alsoProtect?.description ?: alsoProtectTarget?.description
-        if (other == null) append(" gains") else append(" and $other gain")
-        append(" protection from ")
+        append(" gains protection from ")
         append(fromPlayer?.description ?: scope.protectionDescription())
         if (duration.description.isNotEmpty()) append(" ${duration.description}")
     }

@@ -125,5 +125,33 @@ class EndTheTurnReadingAiTest : ScenarioTestBase() {
             val choice = AIPlayer.create(cardRegistry, game.player1Id, AiProfile.LIVE).chooseAction(game.state)
             withClue("chose $choice") { (choice is CastSpell) shouldBe false }
         }
+
+        test("ending the combat phase reads as a fog, not a counterspell") {
+            val tags = intents.forName("Mandate of Peace")!!.tags
+            tags shouldContain IntentTag.PROTECTION
+            tags shouldNotContain IntentTag.COUNTERSPELL
+        }
+
+        for (theirs in listOf(true, false)) {
+            val (attacker, verb) = if (theirs) 2 to "saves itself from a lethal attack with" else 1 to "keeps its own attack rather than casting"
+            test("$verb Mandate of Peace") {
+                val game = scenario()
+                    .withPlayers()
+                    .withTurnNumber(6)
+                    .withActivePlayer(attacker)
+                    .withLifeTotal(3 - attacker, 5)
+                    .withLandsOnBattlefield(1, "Plains", 2)
+                    .withCardInHand(1, "Mandate of Peace")
+                    .withCardOnBattlefield(attacker, "Craw Wurm")
+                    .build()
+                    .advanceToPriority(attacker, Step.BEGIN_COMBAT)
+                game.passPriority()
+                game.passPriority()
+                game.declareAttackers(mapOf("Craw Wurm" to 3 - attacker)).error shouldBe null
+                if (game.state.priorityPlayerId != game.player1Id) game.passPriority()
+                val choice = game.choice()
+                withClue("chose $choice") { (game.castName(choice) == "Mandate of Peace") shouldBe theirs }
+            }
+        }
     }
 }

@@ -1,11 +1,18 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.core.DecisionSubmittedEvent
+import com.wingedsheep.engine.core.OptionChosenResponse
 import com.wingedsheep.engine.state.components.battlefield.NotedOpponentComponent
+import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
+import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.ScenarioTestBase
+import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.model.Deck
 import io.kotest.matchers.shouldBe
 
 class StalkingLeoninScenarioTest : ScenarioTestBase() {
@@ -37,5 +44,21 @@ class StalkingLeoninScenarioTest : ScenarioTestBase() {
             game.isInExile(2, "Grizzly Bears") shouldBe true
             game.state.getEntity(source)!!.get<NotedOpponentComponent>()!!.revealed shouldBe true
         }
+
+        test("the log everyone sees doesn't name the opponent chosen in secret") {
+            val game = GameTestDriver().apply { registerCards(TestCards.all) }
+            val (you, left, right) = game.initMultiplayer(List(3) { Deck.of("Plains" to 40) }, startingPlayer = 0)
+            game.passPriorityUntil(Step.PRECOMBAT_MAIN)
+            game.giveMana(you, Color.WHITE, 3)
+            game.castSpell(you, game.putCardInHand(you, "Stalking Leonin")).error shouldBe null
+            var guard = 0
+            while (!game.isPaused && guard++ < 20) game.passPriority(game.state.priorityPlayerId!!)
+            game.submitDecision(you, OptionChosenResponse(game.pendingDecision!!.id, 1)).error shouldBe null
+            val names = listOf(left, right).map { game.state.getEntity(it)!!.get<PlayerComponent>()!!.name }
+            val log = game.events.filterIsInstance<DecisionSubmittedEvent>().mapNotNull { it.description }
+            log.none { line -> names.any { it in line } } shouldBe true
+        }
+
+
     }
 }

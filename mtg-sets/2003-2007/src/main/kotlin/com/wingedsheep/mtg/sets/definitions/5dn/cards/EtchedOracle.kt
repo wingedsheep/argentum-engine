@@ -1,13 +1,12 @@
 package com.wingedsheep.mtg.sets.definitions.`5dn`.cards
 
 import com.wingedsheep.sdk.core.CounterType
+import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.dsl.Costs
-import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
-import com.wingedsheep.sdk.scripting.EntersWithDynamicCounters
 
 val EtchedOracle = card("Etched Oracle") {
     manaCost = "{4}"
@@ -18,7 +17,7 @@ val EtchedOracle = card("Etched Oracle") {
     oracleText = "Sunburst (This creature enters with a +1/+1 counter on it for each color of mana spent to cast it.)\n" +
         "{1}, Remove four +1/+1 counters from this creature: Target player draws three cards."
 
-    replacementEffect(EntersWithDynamicCounters(count = DynamicAmounts.colorsOfManaSpent()))
+    keywords(Keyword.SUNBURST)
 
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{1}"), Costs.RemoveCounterFromSelf(CounterType.PLUS_ONE_PLUS_ONE, count = 4))

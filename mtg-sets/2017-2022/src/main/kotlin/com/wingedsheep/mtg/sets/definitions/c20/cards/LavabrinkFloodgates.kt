@@ -34,7 +34,8 @@ val LavabrinkFloodgates = card("Lavabrink Floodgates") {
 
     triggeredAbility {
         trigger = Triggers.anyPlayer.beginningOf(Step.UPKEEP)
-        effect = Effects.May(
+        // That player is the one putting the counter, which matters to Vorinclex and the like.
+        effect = Effects.ForEachPlayer(Player.TriggeringPlayer, Effects.May(
             effect = Effects.If(
                 condition = Conditions.SourceHasCounter(CounterType.DOOM),
                 then = Effects.ChooseAction(
@@ -42,13 +43,11 @@ val LavabrinkFloodgates = card("Lavabrink Floodgates") {
                         EffectChoice("Put a doom counter on it", Effects.AddCounters(CounterType.DOOM, 1, EffectTarget.Self)),
                         EffectChoice("Remove a doom counter", Effects.RemoveCounters(CounterType.DOOM, 1, EffectTarget.Self)),
                     ),
-                    player = EffectTarget.PlayerRef(Player.TriggeringPlayer),
                 ),
                 otherwise = Effects.AddCounters(CounterType.DOOM, 1, EffectTarget.Self),
             ),
-            decisionMaker = EffectTarget.PlayerRef(Player.TriggeringPlayer),
             prompt = "Change the number of doom counters?",
-        ) then Effects.If(
+        )) then Effects.If(
             condition = Conditions.SourceCounterCountAtLeast(CounterType.DOOM, 3),
             then = Effects.ReflexiveTrigger(
                 action = Effects.SacrificeTarget(EffectTarget.Self),

@@ -35,7 +35,6 @@ import com.wingedsheep.engine.legalactions.ConvokeCreatureData
 import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.state.ZoneKey
-import com.wingedsheep.engine.state.components.battlefield.LinkedExileComponent
 import com.wingedsheep.engine.state.components.battlefield.MayCastFromGraveyardUsedThisTurnComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
@@ -51,13 +50,11 @@ import com.wingedsheep.engine.state.components.identity.PlayWithoutPayingCostCom
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.legalactions.utils.TargetEnumerationUtils
 import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GrantMayCastFromLinkedExile
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.scripting.AdditionalCost
-import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.costs.CostAtom
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.KeywordAbility
@@ -194,7 +191,9 @@ class CastFromZoneEnumerator(
             val card = state.getEntity(action.cardId)?.get<CardComponent>() ?: return@map offer
             val cardDef = context.cardRegistry.getCard(card.cardDefinitionId)
             val owed = costs.owedAdditionalCosts(state, action, cardDef)
-            val counterMaxX = SpellCosts.additionalCostMaxX(state, playerId, owed, context.predicateEvaluator, castCardId = action.cardId)
+            val counterMaxX = SpellCosts.additionalCostMaxX(
+                state, playerId, owed, context.predicateEvaluator, castCardId = action.cardId, manaHasX = offer.hasXCost,
+            )
             val hasXCost = offer.hasXCost || counterMaxX != null
             val payableX = listOfNotNull(offer.maxAffordableX.takeIf { offer.hasXCost }, counterMaxX).minOrNull()
             // A flash that hangs on the announced X (Silver Scrutiny) caps it outside sorcery speed,
@@ -1416,27 +1415,6 @@ class CastFromZoneEnumerator(
         genericBeforeReduction = if (reductionPerPick > 0) listedCost?.genericAmount else genericBeforeReduction,
         alsoRequired = alsoRequired.map { it.countingFrom(listedCost) },
     )
-
-    /** Paying [life] as the cast's alternative cost, with the [others] it owes. */
-    private fun payLifeData(life: Int, others: AdditionalCostData?): AdditionalCostData? =
-        withOthers(AdditionalCostData(description = "Pay $life life", costType = "PayLife"), others)
-
-    /**
-     * One payload for what a permission charges and the [others] the spell itself asks for. A life
-     * payment has no picker, and the client and the AI open one for every entry behind a leading one, so
-     * whichever side it is on it is named in the first picker's description instead of taking a place.
-     */
-    private fun withOthers(permission: AdditionalCostData?, others: AdditionalCostData?): AdditionalCostData? = when {
-        permission == null -> others
-        others == null -> permission
-        permission.costType in PICKERLESS_COSTS ->
-            others.copy(description = "${permission.description} and ${others.description.replaceFirstChar { it.lowercase() }}")
-        others.costType in PICKERLESS_COSTS -> permission.copy(
-            description = "${permission.description} and ${others.description.replaceFirstChar { it.lowercase() }}",
-            alsoRequired = permission.alsoRequired + others.alsoRequired,
-        )
-        else -> permission.copy(alsoRequired = permission.alsoRequired + others.copy(alsoRequired = emptyList()) + others.alsoRequired)
-    }
 
     // =========================================================================
     // Intrinsic MayCastSelfFromZones (e.g., Squee, the Immortal)
@@ -3460,7 +3438,7 @@ class CastFromZoneEnumerator(
 
             val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
             val optionalCosts = com.wingedsheep.engine.mechanics.OffspringGrants.effectiveOptionalCosts(
-                state, cardId, cardDef, playerId, context.cardRegistry, context.predicateEvaluator, offspringGrants
+                state, cardId, cardDef, playerId, context.cardRegistry, context.predicateEvaluator, grants = offspringGrants
             )
             if (optionalCosts.isEmpty()) continue
 
@@ -3835,4 +3813,25 @@ private data class GraveyardCastPermission(
 )
 
 /** Additional cost types the client pays without opening a picker. */
+/** Paying [life] as the cast's alternative cost, with the [others] it owes. */
+internal fun payLifeData(life: Int, others: AdditionalCostData?): AdditionalCostData? =
+    withOthers(AdditionalCostData(description = "Pay $life life", costType = "PayLife"), others)
+
+/**
+ * One payload for what a permission charges and the [others] the spell itself asks for. A life
+ * payment has no picker, and the client and the AI open one for every entry behind a leading one, so
+ * whichever side it is on it is named in the first picker's description instead of taking a place.
+ */
+internal fun withOthers(permission: AdditionalCostData?, others: AdditionalCostData?): AdditionalCostData? = when {
+    permission == null -> others
+    others == null -> permission
+    permission.costType in PICKERLESS_COSTS ->
+        others.copy(description = "${permission.description} and ${others.description.replaceFirstChar { it.lowercase() }}")
+    others.costType in PICKERLESS_COSTS -> permission.copy(
+        description = "${permission.description} and ${others.description.replaceFirstChar { it.lowercase() }}",
+        alsoRequired = permission.alsoRequired + others.alsoRequired,
+    )
+    else -> permission.copy(alsoRequired = permission.alsoRequired + others.copy(alsoRequired = emptyList()) + others.alsoRequired)
+}
+
 private val PICKERLESS_COSTS = setOf("PayLife", "Other")

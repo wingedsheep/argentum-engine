@@ -1095,7 +1095,8 @@ class DynamicAmountEvaluator(
     ): Int {
         val playerIds = resolveUnifiedPlayerIds(state, amount.player, context, projectedState)
         return when (amount.tracker) {
-            TurnTracker.CREATURES_DIED -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CreaturesDiedThisTurnComponent>(state) { it.count }
+            TurnTracker.CREATURES_DIED -> everyoneIncludingDeparted(state, amount.player, playerIds)
+                .sumTracked<com.wingedsheep.engine.state.components.player.CreaturesDiedThisTurnComponent>(state) { it.count }
             // Player.Each sums every seat, which is the game-wide "artifacts that were put
             // into graveyards from the battlefield this turn" (Anzrag's Rampage).
             TurnTracker.ARTIFACTS_DIED -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.ArtifactsDiedThisTurnComponent>(state) { it.count }
@@ -1103,12 +1104,6 @@ class DynamicAmountEvaluator(
             TurnTracker.NONTOKEN_CREATURES_DIED -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.NonTokenCreaturesDiedThisTurnComponent>(state) { it.count }
             TurnTracker.CREATURES_LEFT_BATTLEFIELD -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.CreatureLeftBattlefieldThisTurnComponent>(state) { it.count }
             TurnTracker.OPPONENT_CREATURES_EXILED -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.OpponentCreaturesExiledThisTurnComponent>(state) { it.count }
-            TurnTracker.PLAYERS_DEALT_COMBAT_DAMAGE ->
-                opponentsIncludingDeparted(state, amount.player, context, playerIds).count { id ->
-                    val damage = state.getEntity(id)
-                        ?.get<com.wingedsheep.engine.state.components.player.DamageReceivedThisTurnComponent>()
-                    damage != null && damage.amount > damage.noncombatAmount
-                }
             TurnTracker.OPPONENTS_WHO_LOST_LIFE -> {
                 val controllerId = context.controllerId
                 state.turnOrder
@@ -1157,7 +1152,8 @@ class DynamicAmountEvaluator(
                 }
             TurnTracker.OPPONENTS_ATTACKED -> playerIds.sumTracked<com.wingedsheep.engine.state.components.combat.PlayerAttackedPlayersThisTurnComponent>(state) { it.defendingPlayerIds?.size }
             TurnTracker.CREATURES_ATTACKED_THIS_COMBAT -> playerIds.sumTracked<com.wingedsheep.engine.state.components.combat.PlayerAttackersThisCombatComponent>(state) { it.attackerIds?.size }
-            TurnTracker.DEALT_COMBAT_DAMAGE -> playerIds.countTracked<com.wingedsheep.engine.state.components.player.WasDealtCombatDamageThisTurnComponent>(state)
+            TurnTracker.DEALT_COMBAT_DAMAGE -> opponentsIncludingDeparted(state, amount.player, context, playerIds)
+                .countTracked<com.wingedsheep.engine.state.components.player.WasDealtCombatDamageThisTurnComponent>(state)
             TurnTracker.DEALT_NONCOMBAT_DAMAGE -> playerIds.count { it in state.playersDealtNoncombatDamageThisTurn }
             TurnTracker.DEALT_NONCOMBAT_DAMAGE_LAST_TURN -> playerIds.count { it in state.playersDealtNoncombatDamageLastTurn }
             TurnTracker.PERMANENT_DEALT_EXCESS_DAMAGE ->
@@ -1221,7 +1217,7 @@ class DynamicAmountEvaluator(
             // Distinct source objects, so a multi-player scope unions rather than sums —
             // the same object can't be controlled by two players at once, but summing set
             // sizes across players is the same number either way.
-            TurnTracker.GREATEST_DAMAGE_DEALT -> playerIds.maxOfOrNull {
+            TurnTracker.GREATEST_DAMAGE_DEALT -> everyoneIncludingDeparted(state, amount.player, playerIds).maxOfOrNull {
                 state.getEntity(it)?.get<com.wingedsheep.engine.state.components.player.DamageSourcesThisTurnComponent>()?.greatestAmount ?: 0
             } ?: 0
             TurnTracker.DAMAGE_SOURCES -> playerIds.sumTracked<com.wingedsheep.engine.state.components.player.DamageSourcesThisTurnComponent>(state) { it.sources?.size }
@@ -1764,6 +1760,10 @@ class DynamicAmountEvaluator(
             is Player.OwnersOfLinkedExile -> TargetResolutionUtils.linkedExileOwners(state, context)
         }
     }
+
+    /** A game-wide tally still counts what happened under a player who has since left the game. */
+    private fun everyoneIncludingDeparted(state: GameState, player: Player, playerIds: List<EntityId>): List<EntityId> =
+        if (player is Player.Each) state.turnOrder else playerIds
 
     /**
      * [Player.EachOpponent] widened to every opposing seat in turn order, including opponents who

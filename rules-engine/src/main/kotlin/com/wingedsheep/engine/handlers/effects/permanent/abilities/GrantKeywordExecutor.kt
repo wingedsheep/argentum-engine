@@ -74,7 +74,7 @@ class GrantKeywordExecutor : EffectExecutor<GrantKeywordEffect> {
         // A protection grant fixes the players as it resolves. A later change of control
         // does not retroactively change which opponents the ability referred to.
         val granted = if (effect.keyword == com.wingedsheep.sdk.core.Keyword.PROTECTION_FROM_EACH_OPPONENT.name) {
-            state.getOpponents(context.controllerId).map { "PROTECTION_FROM_PLAYER_${it.value}" }
+            state.getOpponents(context.controllerId).map(com.wingedsheep.engine.mechanics.targeting.ControllerProtection::keywordFor)
         } else listOf(effect.keyword)
         val newState = granted.fold(state) { current, keyword -> current.addFloatingEffect(
             layer = Layer.ABILITY,

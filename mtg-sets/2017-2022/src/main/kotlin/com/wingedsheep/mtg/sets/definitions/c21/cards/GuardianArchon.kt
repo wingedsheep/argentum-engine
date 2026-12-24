@@ -32,11 +32,9 @@ val GuardianArchon = card("Guardian Archon") {
     activatedAbility {
         cost = Costs.RevealChosenOpponent
         val t = target(TargetFilter.Permanent.youControl())
-        effect = Effects.GrantPlayerProtection(
-            fromPlayer = EffectTarget.PlayerRef(Player.ChosenOpponent),
-            alsoProtectTarget = t,
-            duration = Duration.EndOfTurn,
-        )
+        val chosen = EffectTarget.PlayerRef(Player.ChosenOpponent)
+        effect = Effects.GrantProtectionFromPlayer(chosen, duration = Duration.EndOfTurn) then
+            Effects.GrantProtectionFromPlayer(chosen, t, Duration.EndOfTurn)
         restrictions = listOf(ActivationRestriction.Once)
     }
 

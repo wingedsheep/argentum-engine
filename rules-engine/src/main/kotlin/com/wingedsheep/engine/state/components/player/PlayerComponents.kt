@@ -1009,7 +1009,6 @@ data class PlayerProtectionComponent(
         val scope: com.wingedsheep.sdk.scripting.ProtectionScope,
         val removeOn: PlayerEffectRemoval = PlayerEffectRemoval.UntilYourNextTurn,
         val fromPlayer: EntityId? = null,
-        val alsoProtected: Set<com.wingedsheep.engine.state.ObjectRef> = emptySet(),
     )
 
     /** Every quality the player is currently protected from. */

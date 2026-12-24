@@ -1762,7 +1762,7 @@ Atomic effect factories. For library/zone manipulation, prefer the pipelines in 
 - Use `TargetPlayer(chooser = TargetChooser.TriggeringPlayer, restriction = …)` when the triggering player
   chooses the target. `Conditions.candidateIsOpponentOf(Player.ActivePlayer)` checks their opponent relation
   while the source controller still determines targeting permissions (Oath of Druids).
-- `Triggers.a(filter).dies(destroyedByOpponent = true)` binds the triggering player to the controller of the
+- `Triggers.a(filter).leaves(destroyedByOpponent = true)` binds the triggering player to the controller of the
   spell or ability that destroyed the permanent. A sacrifice or lethal damage does not qualify.
   `dies(recordedAs = key)` compares the departing battlefield object with a previous
   `Effects.RecordSourceObjects` record. A card that left and returned has a different identity.
@@ -1775,7 +1775,7 @@ Atomic effect factories. For library/zone manipulation, prefer the pipelines in 
   use `selectTarget(TargetPlayer(), nonTargeting = true)` so the mana ability has no target.
 - `ReduceActivatedAbilityCost(cyclingOnly = true, reach = ActivatedAbilityReach.ACTIVATED_BY_YOU, …)`
   applies to cycling and typecycling. Fluctuator reduces only the generic portion of their mana costs.
-- `KeywordAbility.offering("Rat", "{5}{B}{B}")` offers casting at instant speed when sacrificing a Rat.
+- `KeywordAbility.offering("Rat")` (CR 702.48) offers casting at instant speed for the card's own mana cost less the sacrificed Rat's.
   The shared sacrifice cost calculation subtracts the permanent's mana cost including colored symbols.
 - `GrantKeywordToOwnSpells(Keyword.REPLICATE, GameObjectFilter.InstantOrSorcery)` grants replicate at each
   spell's own mana cost. The caster announces how many times to pay during casting.
@@ -13878,7 +13878,7 @@ in the declare-blockers step, even before the turn-based block action has comple
   in, so a printer phasing in with the rest stops nothing. It never stops phasing *out*. Unfiltered on
   purpose — a filter would need to judge indirectly phased-out attachments by their host (CR 702.26g).
   Distinct from `PhaseOut(cantPhaseIn = …)`, a window stamped on the one permanent an effect phases out.
-- `CantAttackUnless(condition, filter = GroupFilter.source(), coversPlaneswalkers = true, excludedDefenderTypes = emptySet())` — use `excludedDefenderTypes = setOf(CardType.BATTLE)` to leave battles unrestricted (Mystic Barrier). The
+- `CantAttackUnless(condition, filter = GroupFilter.source(), coversPlaneswalkers = true, excludedDefenderTypes = emptySet())` — `excludedDefenderTypes = setOf(CardType.BATTLE)` forbids attacking battles even when the condition holds (Mystic Barrier: only that opponent and their planeswalkers). The
   creatures `filter` covers can't attack unless `condition` holds against the defender each one is
   declared against (CR 508.1c); `Player.DefendingPlayer` in the condition is the attacked player, or
   the controller / protector of the attacked planeswalker / battle. The default filter is the
@@ -25009,7 +25009,7 @@ created inside the loop stay local to one pass. See Game of Chaos.
 
 - `Triggers.anyPlayer.attacksAPlayer(attacked = Player.EachOpponent, includePlaneswalkers = true)` triggers separately for each attacked opponent and each attacked planeswalker they control. Each trigger holds only that defender's attackers in `CollectionSlot.TriggerCaptured`.
 - `Effects.ReselectAttackDefender(EffectTarget.Self, AttackAssignment.RESELECT_PLAYER)` limits reselection to legal defending players.
-- `Effects.GrantPlayerProtection(fromPlayer = opponent, alsoProtect = GroupFilter.PlaneswalkersYouControl)` protects the player and the matching permanent objects present at resolution from the specified opponent.
+- `Effects.GrantProtectionFromPlayer(player, target = EffectTarget.Controller, duration)` gives a player or a permanent protection from everything [player] controls. Compose one grant per recipient, with `Effects.ForEachInGroup(…, GrantProtectionFromPlayer(player, EffectTarget.IterationEntity))` for a group (Eon Frolicker, Guardian Archon). On a permanent it is an ability, so "loses all abilities" removes it.
 - `OnEnterRun(effect = Effects.ChooseColorForTarget(), appliesTo = EventPattern.BecomesAttachedEvent())` makes a color choice when an attachment changes hosts. Equipping the current host again does not repeat the choice.
 - `CardSource.FromLinkedExile()` on a permanent includes cards exiled to pay its delve cost. Moving a card out of exile ends that link even if it returns.
 - `chooseOnePerCategory(cards, categories, distinctPicks = true)` removes each selected card from consideration for subsequent categories.
@@ -25019,6 +25019,5 @@ created inside the loop stay local to one pass. See Game of Chaos.
 - `ReplaceTokenCreationWithAttachedCopy(chooseCopy = filter, restrictions = …)` offers a non-targeting battlefield selection in place of copying an attached permanent. Restrict a first creation on your own turn with `Conditions.IsYourTurn` and a zero comparison against `DynamicAmounts.tokensCreatedThisTurn()`. Declining consumes that opportunity.
 - `getsCounters(by = Player.ControllerOfTriggeringEntity)` requires that the placer control the receiving permanent. `Effects.RepeatCounterPlacement(target)` places every kind and quantity in the triggering placement again, ignoring counters already on the recipient. Within `Effects.ForEachPlayer(Player.TriggeringPlayer, …)` the original placer puts the new counters on.
 - `targetsOnly(GameObjectFilter.Permanent, includePlayers = true)` accepts a spell or ability with a single distinct target that is a permanent or player. `Effects.CopyForEachOtherPossibleTarget(..., includePlayers = true)` also considers players when computing legal retargetings, and uses player targets on their copies.
-- `Effects.GrantPlayerProtection(fromPlayer = …, alsoProtectTarget = …)` protects one targeted permanent in addition to the player. It tracks that object's current battlefield visit.
 - `Effects.GrantNextSpellAlternativeCost(cost, spellFilter)` offers a nonmana alternative cost on the next matching cast this turn. Casting at the normal price also consumes the offer. Paying life equal to mana value leaves commander tax and any additional costs payable.
 - For an activated cost like `Costs.Mana("{X}")` plus `Costs.ExileFromGraveyard(1, GameObjectFilter.Artifact.manaValueEqualsX())`, the exile picker and payment check use the announced X.

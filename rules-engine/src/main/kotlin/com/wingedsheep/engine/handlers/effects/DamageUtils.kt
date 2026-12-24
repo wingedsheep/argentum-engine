@@ -825,7 +825,7 @@ object DamageUtils {
         return damageSourceController(state, state.projectedState, source.entityId, sourceSnapshot) ?: shield.redirectToId
     }
 
-    /** The damage object's controller, using its frozen characteristics after departure. */
+    /** Whether the damage passes between the two players chosen for [host], in either direction. */
     internal fun betweenChosenPlayers(
         state: GameState, host: EntityId, sourceId: EntityId?, targetId: EntityId,
         snapshot: EntitySnapshot? = null
@@ -836,6 +836,7 @@ object DamageUtils {
         return from != to && from in pair && to in pair
     }
 
+    /** The damage object's controller, using its frozen characteristics after departure. */
     internal fun damageSourceController(
         state: GameState, projected: ProjectedState, sourceId: EntityId,
         sourceSnapshot: EntitySnapshot? = null

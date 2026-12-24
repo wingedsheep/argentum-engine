@@ -5,7 +5,6 @@ import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.mechanics.cost.PlayerCounterPayment
 import com.wingedsheep.engine.legalactions.AdditionalCostData
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
@@ -223,12 +222,14 @@ object SpellCosts {
         costs: List<AdditionalCost>,
         predicateEvaluator: PredicateEvaluator,
         castCardId: EntityId? = null,
+        /** Whether this cast's mana cost has an `{X}`, which an "exile X cards" cost then shares. */
+        manaHasX: Boolean = false,
     ): Int? = listOfNotNull(
         PlayerCounterPayment.spellMaxX(state, payer, costs),
         RemoveCountersCostKind.maxX(state, payer, costs, predicateEvaluator),
         VariablePermanentsCostKind.maxX(state, payer, costs, predicateEvaluator),
         ReturnToHandCostKind.maxX(state, payer, costs, predicateEvaluator),
-        VariableCardsCostKind.maxX(state, payer, costs, predicateEvaluator, castCardId),
+        VariableCardsCostKind.maxX(state, payer, costs, predicateEvaluator, castCardId, manaHasX),
     ).minOrNull()
 
     /** Expand [AdditionalCost.Composite] wrappers so every cost in the list stands on its own. */

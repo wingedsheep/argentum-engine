@@ -22,7 +22,6 @@ import com.wingedsheep.engine.handlers.effects.BattlefieldFilterUtils
 import com.wingedsheep.engine.handlers.effects.player.AnyPlayerMayPayPrompt
 import com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow
 import com.wingedsheep.engine.mechanics.mana.ManaPool
-import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
@@ -75,7 +74,11 @@ class SacrificeAndPayContinuationResumer(
                 continuation.count, continuation.sourceId,
                 chosen = continuation.chosen + SacrificeChoice(playerId, selectedPermanents),
                 perPlayerCounts = continuation.perPlayerCounts,
-                filterContext = requireNotNull(continuation.filterContext)
+                // A game saved before the frame carried its context resumes with the plain one.
+                filterContext = continuation.filterContext ?: com.wingedsheep.engine.handlers.EffectContext(
+                    sourceId = continuation.sourceId, controllerId = playerId,
+                    objectReferences = continuation.objectReferences,
+                )
             )
             if (result.outcome is Outcome.Paused) {
                 return ExecutionResult.propagatePause(result.state, result.events.toList())

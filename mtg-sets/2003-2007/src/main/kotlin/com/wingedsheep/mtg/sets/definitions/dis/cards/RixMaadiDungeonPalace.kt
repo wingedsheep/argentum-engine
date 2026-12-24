@@ -5,7 +5,6 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.TimingRule
-import com.wingedsheep.sdk.scripting.references.Player
 
 val RixMaadiDungeonPalace = card("Rix Maadi, Dungeon Palace") {
     colorIdentity = "BR"
@@ -22,7 +21,7 @@ val RixMaadiDungeonPalace = card("Rix Maadi, Dungeon Palace") {
 
     activatedAbility {
         cost = Costs.Composite(Costs.Mana("{1}{B}{R}"), Costs.Tap)
-        effect = Effects.ForEachPlayer(Player.Each, Effects.Discard(1))
+        effect = Effects.EachPlayerDiscards(1)
         timing = TimingRule.SorcerySpeed
     }
 

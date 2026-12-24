@@ -4,8 +4,13 @@ import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.KeywordGrantedEvent
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
+import com.wingedsheep.engine.mechanics.layers.Layer
+import com.wingedsheep.engine.mechanics.layers.SerializableModification
+import com.wingedsheep.engine.mechanics.layers.addFloatingEffect
+import com.wingedsheep.engine.mechanics.targeting.ControllerProtection
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.identity.PlayerComponent
 import com.wingedsheep.engine.state.components.player.PlayerEffectRemoval
 import com.wingedsheep.engine.state.components.player.PlayerProtectionComponent
 import com.wingedsheep.sdk.model.EntityId
@@ -25,9 +30,7 @@ import kotlin.reflect.KClass
  * component via [com.wingedsheep.engine.mechanics.targeting.PlayerProtectionRules]. Each grant keeps
  * its own duration.
  */
-class GrantPlayerProtectionExecutor(
-    private val predicateEvaluator: com.wingedsheep.engine.handlers.PredicateEvaluator,
-) : EffectExecutor<GrantPlayerProtectionEffect> {
+class GrantPlayerProtectionExecutor : EffectExecutor<GrantPlayerProtectionEffect> {
 
     override val effectType: KClass<GrantPlayerProtectionEffect> = GrantPlayerProtectionEffect::class
 
@@ -36,23 +39,37 @@ class GrantPlayerProtectionExecutor(
         effect: GrantPlayerProtectionEffect,
         context: EffectContext
     ): EffectResult {
-        val targetId = context.resolveTarget(effect.target)
+        val targetId = context.resolveTarget(effect.target, state)
             ?: return EffectResult.error(state, "No valid target for player protection grant")
-
-        if (!state.turnOrder.contains(targetId)) {
-            return EffectResult.error(state, "GrantPlayerProtection target must be a player")
-        }
         val sourcePlayer = effect.fromPlayer?.let {
             context.resolvePlayerTarget(it, state) ?: return EffectResult.success(state)
         }
-        val protected = effect.alsoProtect?.let {
-            com.wingedsheep.engine.handlers.effects.BattlefieldFilterUtils
-                .resolveGroup(state, it, context, predicateEvaluator)
-                .mapNotNull { id -> state.objectRef(id) }.toSet()
-        } ?: setOfNotNull(effect.alsoProtectTarget?.let { context.resolveTarget(it, state) }?.let(state::objectRef))
-        return grantPlayerProtection(state, targetId, effect.scope, effect.duration, context, sourcePlayer, protected)
+        if (targetId in state.turnOrder) {
+            return grantPlayerProtection(state, targetId, effect.scope, effect.duration, context, sourcePlayer)
+        }
+        // On a permanent, protection from a player is an ability it gains (CR 613.1f), so losing all
+        // abilities takes it away.
+        if (sourcePlayer == null || targetId !in state.getBattlefield()) return EffectResult.success(state)
+        val granted = state.addFloatingEffect(
+            layer = Layer.ABILITY,
+            modification = SerializableModification.GrantKeyword(ControllerProtection.keywordFor(sourcePlayer)),
+            affectedEntities = setOf(targetId),
+            duration = effect.duration,
+            context = context,
+        )
+        return EffectResult.success(granted, listOf(grantedEvent(state, targetId, protectionFromPlayer(state, sourcePlayer), context)))
     }
 }
+
+private fun protectionFromPlayer(state: GameState, player: EntityId) =
+    "Protection from ${state.getEntity(player)?.get<PlayerComponent>()?.name ?: "that player"}"
+
+private fun grantedEvent(state: GameState, recipient: EntityId, keyword: String, context: EffectContext) = KeywordGrantedEvent(
+    targetId = recipient,
+    targetName = state.getEntity(recipient)?.let { it.get<CardComponent>()?.name ?: it.get<PlayerComponent>()?.name } ?: "Player",
+    keyword = keyword,
+    sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name } ?: "Unknown",
+)
 
 /**
  * Give player [playerId] protection from [scope] for [duration] — adds (or merges into) its
@@ -67,7 +84,6 @@ internal fun grantPlayerProtection(
     duration: Duration,
     context: EffectContext,
     fromPlayer: EntityId? = null,
-    alsoProtected: Set<com.wingedsheep.engine.state.ObjectRef> = emptySet(),
 ): EffectResult {
     val removeOn = when (duration) {
         is Duration.Permanent -> PlayerEffectRemoval.Permanent
@@ -77,19 +93,10 @@ internal fun grantPlayerProtection(
 
     val newState = state.updateEntity(playerId) { container ->
         val existing = container.get<PlayerProtectionComponent>()?.grants.orEmpty()
-        val grant = PlayerProtectionComponent.Grant(scope, removeOn, fromPlayer, alsoProtected)
+        val grant = PlayerProtectionComponent.Grant(scope, removeOn, fromPlayer)
         container.with(PlayerProtectionComponent(if (grant in existing) existing else existing + grant))
     }
 
-    val playerName = state.getEntity(playerId)?.get<CardComponent>()?.name ?: "Player"
-    val sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name } ?: "Unknown"
-    val events = (listOf(playerId) + alsoProtected.map { it.entityId }).map { recipient ->
-        KeywordGrantedEvent(
-            targetId = recipient,
-            targetName = state.getEntity(recipient)?.get<CardComponent>()?.name ?: playerName,
-            keyword = "Protection from ${fromPlayer?.let { "player $it" } ?: scope.protectionDescription()}",
-            sourceName = sourceName
-        )
-    }
-    return EffectResult.success(newState, events)
+    val keyword = fromPlayer?.let { protectionFromPlayer(state, it) } ?: "Protection from ${scope.protectionDescription()}"
+    return EffectResult.success(newState, listOf(grantedEvent(state, playerId, keyword, context)))
 }

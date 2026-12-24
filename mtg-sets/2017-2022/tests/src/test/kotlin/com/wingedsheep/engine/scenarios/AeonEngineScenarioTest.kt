@@ -61,5 +61,20 @@ class AeonEngineScenarioTest : ScenarioTestBase() {
                 next.getEntity(last)!!.has<SkipNextTurnComponent>() shouldBe false
             }
         }
+
+        test("seats keep their place on screen while the turn direction flips") {
+            val game = scenario().withPlayers().withCardOnBattlefield(1, "Aeon Engine").build()
+            val third = EntityId.of("third")
+            game.state = game.state.withEntity(third, game.state.getEntity(game.player2Id)!!)
+                .copy(turnOrder = game.state.turnOrder + third)
+            val seats = game.getClientState(1).players.map { it.playerId }
+            game.execute(ActivateAbility(
+                game.player1Id, game.findPermanent("Aeon Engine")!!,
+                cardRegistry.getCard("Aeon Engine")!!.activatedAbilities.single().id,
+            )).error shouldBe null
+            game.resolveStack()
+            game.getClientState(1).players.map { it.playerId } shouldBe seats
+            game.getClientState(1).turnOrderReversed shouldBe true
+        }
     }
 }

@@ -15,6 +15,7 @@ import com.wingedsheep.engine.mechanics.combat.rules.TappedBlockBypass
 import com.wingedsheep.engine.mechanics.layers.ActiveFloatingEffect
 import com.wingedsheep.engine.mechanics.layers.ProjectedState
 import com.wingedsheep.engine.mechanics.layers.SerializableModification
+import com.wingedsheep.engine.mechanics.targeting.ControllerProtection
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.ComponentContainer
 import com.wingedsheep.engine.state.GameState
@@ -374,7 +375,7 @@ internal class CardActiveEffectsProjector(
                     effectId = "temporary_${sourceName.orEmpty().lowercase().replace(" ", "_")}_" +
                         ending.orEmpty().replace(" ", "_"),
                     name = sourceName ?: "Temporary effect",
-                    description = temporaryChanges(group).joinToString(", ").ifEmpty { null },
+                    description = temporaryChanges(state, group).joinToString(", ").ifEmpty { null },
                     icon = "temporary-effect"
                 ).lasting(ending)
             }
@@ -405,16 +406,16 @@ internal class CardActiveEffectsProjector(
      * other change once. A change that only holds under a condition (Restless Spire's first strike
      * "as long as it's your turn") says so, since the card may not show it right now.
      */
-    private fun temporaryChanges(group: List<ActiveFloatingEffect>): List<String> {
+    private fun temporaryChanges(state: GameState, group: List<ActiveFloatingEffect>): List<String> {
         val (conditional, unconditional) = group.partition { it.effect.sourceCondition != null }
         val pumps = unconditional.mapNotNull { it.effect.modification as? SerializableModification.ModifyPowerToughness }
         val summedPump = if (pumps.isEmpty()) emptyList() else listOf(
             "${signed(pumps.sumOf { it.powerMod })}/${signed(pumps.sumOf { it.toughnessMod })}"
         )
         val others = unconditional.filter { it.effect.modification !is SerializableModification.ModifyPowerToughness }
-            .mapNotNull { modificationSummary(it.effect.modification) }
+            .mapNotNull { modificationSummary(state, it.effect.modification) }
         val whileTrue = conditional.mapNotNull { floating ->
-            modificationSummary(floating.effect.modification)?.let { "$it as long as ${floating.effect.sourceCondition!!.description}" }
+            modificationSummary(state, floating.effect.modification)?.let { "$it as long as ${floating.effect.sourceCondition!!.description}" }
         }
         return summedPump + (others + whileTrue).distinct()
     }
@@ -435,13 +436,13 @@ internal class CardActiveEffectsProjector(
             modification is SerializableModification.PreventNextDamageFromSourceShield
 
     /** A short account of a stat or keyword change, or null for one the card's own display covers. */
-    private fun modificationSummary(modification: SerializableModification): String? = when (modification) {
+    private fun modificationSummary(state: GameState, modification: SerializableModification): String? = when (modification) {
         is SerializableModification.ModifyPowerToughness ->
             "${signed(modification.powerMod)}/${signed(modification.toughnessMod)}"
         is SerializableModification.SetPowerToughness -> "base ${modification.power}/${modification.toughness}"
         is SerializableModification.SwitchPowerToughness -> "power and toughness switched"
-        is SerializableModification.GrantKeyword -> keywordName(modification.keyword)
-        is SerializableModification.RemoveKeyword -> "loses ${keywordName(modification.keyword)}"
+        is SerializableModification.GrantKeyword -> keywordName(state, modification.keyword)
+        is SerializableModification.RemoveKeyword -> "loses ${keywordName(state, modification.keyword)}"
         is SerializableModification.SetCantBeBlocked -> "can't be blocked"
         // A prevent-all shield's temporary badge says what it shields against (Indestructible
         // Aura, Fleeting Flight, Silhouette's targeted-cause form).
@@ -458,7 +459,7 @@ internal class CardActiveEffectsProjector(
 
     private fun signed(amount: Int): String = if (amount >= 0) "+$amount" else "$amount"
 
-    private fun keywordName(keyword: String): String =
+    private fun keywordName(state: GameState, keyword: String): String =
         // "Bands with other" keywords carry their quality (and a card name) inside the string, so
         // they are decoded rather than lower-cased: `"bands with other legendary creatures"`.
         // So do card-type protections: "protection from creatures your opponents control"
@@ -469,6 +470,10 @@ internal class CardActiveEffectsProjector(
                 com.wingedsheep.sdk.scripting.util.keywordDisplayText(keyword)
             keyword.startsWith(ProtectionScope.CardType.KEYWORD_PREFIX) ->
                 "protection from ${com.wingedsheep.sdk.scripting.util.pluralNounPhrase(keyword.removePrefix(ProtectionScope.CardType.KEYWORD_PREFIX).lowercase())}"
+            keyword.startsWith(ControllerProtection.PLAYER_KEYWORD_PREFIX) -> {
+                val player = EntityId.of(keyword.removePrefix(ControllerProtection.PLAYER_KEYWORD_PREFIX))
+                "protection from ${state.getEntity(player)?.get<PlayerComponent>()?.name ?: "that player"}"
+            }
             else -> keyword.lowercase().replace('_', ' ')
         }
 

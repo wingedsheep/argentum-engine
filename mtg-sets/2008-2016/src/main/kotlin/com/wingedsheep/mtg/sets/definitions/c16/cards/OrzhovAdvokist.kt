@@ -27,12 +27,15 @@ val OrzhovAdvokist = card("Orzhov Advokist") {
         trigger = Triggers.you.beginningOf(Step.UPKEEP)
         effect = Effects.Pipeline {
             val chosen = collectFrom(Player.EachStartingWithYou) {
-                chooseUpTo(
+                val picked = chooseUpTo(
                     1, gather(GameObjectFilter.Creature.youControl()),
                     prompt = "Choose a creature to receive two +1/+1 counters, or decline",
                 )
+                // Placed here so each player puts their own counters.
+                run(Effects.AddCountersToCollection(picked, CounterType.PLUS_ONE_PLUS_ONE, 2))
+                picked
             }
-            // Pin each accepting player's identity before the counters are placed.
+            // Pin each accepting player's identity.
             run(Effects.ForEachInCollection(chosen, Effects.GrantStaticAbility(
                 ability = CantAttackYou(
                     GroupFilter(GameObjectFilter.Creature.targetPlayerControls(EffectTarget.PlayerRef(Player.ControllerOfIterationEntity))),
@@ -41,7 +44,6 @@ val OrzhovAdvokist = card("Orzhov Advokist") {
                 target = EffectTarget.Controller,
                 duration = Duration.UntilYourNextTurn,
             )))
-            run(Effects.AddCountersToCollection(chosen, CounterType.PLUS_ONE_PLUS_ONE, 2))
         }
     }
 

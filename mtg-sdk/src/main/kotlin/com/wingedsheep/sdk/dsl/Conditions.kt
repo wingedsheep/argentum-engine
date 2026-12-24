@@ -2381,6 +2381,10 @@ object Conditions {
     fun candidateHasMostLife(): ConditionInterface =
         PlayerHasMostLife(Player.Candidate)
 
+    /** Candidate restriction: the player being considered is an opponent of [player]. */
+    fun candidateIsOpponentOf(player: Player): ConditionInterface =
+        com.wingedsheep.sdk.scripting.conditions.PlayerIs(Player.Candidate, player, opponentOf = true)
+
     /**
      * Candidate restriction: the player being considered is [player]. Wrapped in [Not] it backs
      * "another target player" relative to a bound player — The Lord of Pain's
@@ -2388,9 +2392,6 @@ object Conditions {
      * cast the spell. A trigger's targeting binds `Player.TriggeringPlayer` both when targets are
      * chosen and when they're re-checked at resolution.
      */
-    fun candidateIsOpponentOf(player: Player): ConditionInterface =
-        com.wingedsheep.sdk.scripting.conditions.PlayerIs(Player.Candidate, player, opponentOf = true)
-
     fun candidateIs(player: Player): ConditionInterface =
         com.wingedsheep.sdk.scripting.conditions.PlayerIs(Player.Candidate, player)
 

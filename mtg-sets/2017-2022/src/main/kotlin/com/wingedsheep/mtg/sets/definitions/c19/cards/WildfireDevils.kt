@@ -29,7 +29,13 @@ val WildfireDevils = card("Wildfire Devils") {
             val picked = chooseExactly(1, spells, prompt = "Choose an instant or sorcery card to exile")
             moveTracked(picked, CardDestination.ToZone(Zone.EXILE))
         }
-        run(Effects.CastFromCollectionWithoutPayingCost(copyCards(exiled)))
+        ifNotEmpty(exiled) {
+            val copy = copyCards(exiled)
+            run(Effects.May(
+                Effects.CastFromCollectionWithoutPayingCost(copy),
+                descriptionOverride = "You may cast the copy without paying its mana cost.",
+            ))
+        }
     }
     triggeredAbility {
         trigger = Triggers.self.enters()

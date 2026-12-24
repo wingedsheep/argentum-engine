@@ -1,5 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.core.ChooseTargetsDecision
+import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.support.ScenarioTestBase
 import io.kotest.matchers.shouldBe
 
@@ -22,6 +24,33 @@ class KarmicJusticeScenarioTest : ScenarioTestBase() {
             game.resolveStack()
             game.isInGraveyard(1, "Grizzly Bears") shouldBe true
             game.isInGraveyard(2, "Sol Ring") shouldBe true
+        }
+
+        test("an opponent's spell that destroys everything answers for each noncreature permanent") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(2, "Karmic Justice")
+                .withCardOnBattlefield(2, "Sol Ring")
+                .withCardInHand(1, "Planar Cleansing")
+                .withLandsOnBattlefield(1, "Plains", 6)
+                .build()
+            game.castSpell(1, "Planar Cleansing").error shouldBe null
+            game.resolveStack()
+            // One trigger each for Sol Ring and Karmic Justice itself.
+            var triggers = 0
+            while (game.hasPendingDecision() || game.state.stack.isNotEmpty()) {
+                val decision = game.getPendingDecision()
+                when {
+                    decision is ChooseTargetsDecision -> {
+                        triggers++
+                        game.selectTargets(listOf(decision.legalTargets.getValue(0)[triggers - 1])).error shouldBe null
+                    }
+                    decision is YesNoDecision -> game.answerYesNo(true).error shouldBe null
+                    decision != null -> game.keepLibraryOrder()
+                    else -> game.resolveStack()
+                }
+            }
+            triggers shouldBe 2
+            game.findCardsInGraveyard(1, "Plains").size shouldBe 2
         }
     }
 }

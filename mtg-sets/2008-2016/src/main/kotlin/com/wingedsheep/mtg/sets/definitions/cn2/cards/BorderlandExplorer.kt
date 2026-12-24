@@ -1,11 +1,13 @@
 package com.wingedsheep.mtg.sets.definitions.cn2.cards
 
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.dsl.Conditions
 import com.wingedsheep.sdk.dsl.Effects
-import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.references.Player
 
 val BorderlandExplorer = card("Borderland Explorer") {
@@ -19,12 +21,26 @@ val BorderlandExplorer = card("Borderland Explorer") {
 
     triggeredAbility {
         trigger = Triggers.self.enters()
-        effect = Effects.ForEachPlayer(Player.Each, Effects.May(
-            Effects.IfYouDo(
-                action = Patterns.Hand.discardCards(1),
-                then = Effects.May(Patterns.Library.searchLibrary(GameObjectFilter.BasicLand, reveal = true)),
-            )
-        ))
+        // Everyone decides in turn order, then all discard at once; the lands are revealed together too.
+        effect = Effects.Pipeline {
+            val (cards, discarders) = forEachPlayerCollecting(Player.ActivePlayerFirst) {
+                val card = chooseUpTo(1, gather(Zone.HAND), prompt = "Discard a card to search for a basic land card?")
+                listOf(card, storePlayer(onlyIf = Conditions.CollectionContainsMatch(card)))
+            }
+            discard(cards)
+            val searchers = collectFrom(discarders.asPlayers) {
+                runCollecting({ Effects.May(it, prompt = "Search your library for a basic land card?") }) { storePlayer() }
+            }
+            val found = collectFrom(searchers.asPlayers) {
+                chooseUpTo(
+                    1, gather(CardSource.FromZone(Zone.LIBRARY, Player.You), search = true),
+                    filter = GameObjectFilter.BasicLand, prompt = "Search your library for a basic land card",
+                )
+            }
+            reveal(found)
+            toHand(found)
+            run(Effects.ForEachPlayer(searchers.asPlayers, Effects.ShuffleLibrary() then Effects.EmitLibrarySearched()))
+        }
     }
 
     metadata {

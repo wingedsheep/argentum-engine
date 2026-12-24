@@ -114,6 +114,7 @@ object StateDiffCalculator {
             youAreHijacking = current.youAreHijacking,
             youAreHijackedBy = current.youAreHijackedBy,
             hotseat = current.hotseat,
+            turnOrderReversed = current.turnOrderReversed,
             deck = deckDelta,
             activeYields = activeYieldsDelta,
         )

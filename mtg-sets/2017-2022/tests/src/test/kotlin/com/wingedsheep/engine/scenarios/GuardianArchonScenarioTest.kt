@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ActivateAbility
+import com.wingedsheep.engine.mechanics.targeting.ControllerProtection
 import com.wingedsheep.engine.state.components.battlefield.NotedOpponentComponent
 import com.wingedsheep.engine.state.components.player.PlayerProtectionComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
@@ -31,7 +32,9 @@ class GuardianArchonScenarioTest : ScenarioTestBase() {
             game.state.getEntity(source)!!.get<NotedOpponentComponent>()!!.revealed shouldBe true
             val protection = game.state.getEntity(game.player1Id)!!.get<PlayerProtectionComponent>()!!.grants.single()
             protection.fromPlayer shouldBe game.player2Id
-            protection.alsoProtected.single().entityId shouldBe game.findPermanent("Grizzly Bears")
+            val bears = game.findPermanent("Grizzly Bears")!!
+            ControllerProtection.matchedQuality(game.state, game.state.projectedState, bears, game.player2Id) shouldBe "that player"
+            ControllerProtection.matchedQuality(game.state, game.state.projectedState, bears, game.player1Id) shouldBe null
         }
     }
 }

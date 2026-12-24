@@ -1064,6 +1064,7 @@ KeywordAbility.Miracle — KeywordAbility
 KeywordAbility.Morph — KeywordAbility
 KeywordAbility.Ninjutsu — KeywordAbility
 KeywordAbility.Numeric — KeywordAbility
+KeywordAbility.Offering — KeywordAbility — Patron of the Nezumi — KeywordAbility.Emerge, KeywordAbility.OptionalAdditionalCost — emerge is an alternative cost with its own mana cost, discounted by the sacrifice's mana value in generic mana only; an optional additional cost is a fixed price that discounts nothing. Offering keeps the printed mana cost, takes the sacrificed permanent's whole mana cost off it and grants instant timing (CR 702.48)
 KeywordAbility.OptionalAdditionalCost — KeywordAbility
 KeywordAbility.Overload — KeywordAbility
 KeywordAbility.Plot — KeywordAbility

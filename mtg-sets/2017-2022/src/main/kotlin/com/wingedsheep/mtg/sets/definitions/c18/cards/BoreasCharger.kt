@@ -7,7 +7,6 @@ import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
-import com.wingedsheep.sdk.dsl.minus
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.conditions.ComparisonOperator
@@ -16,6 +15,7 @@ import com.wingedsheep.sdk.scripting.effects.CardSource
 import com.wingedsheep.sdk.scripting.effects.ZonePlacement
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.TargetOpponent
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 
 val BoreasCharger = card("Boreas Charger") {
     manaCost = "{2}{W}"
@@ -42,7 +42,9 @@ val BoreasCharger = card("Boreas Charger") {
                 prompt = "Choose an opponent who controls more lands than you",
             )
             ifNotEmpty(opponent) {
-                val count = DynamicAmounts.battlefield(opponent.asPlayers, GameObjectFilter.Land).count() - you
+                val count = DynamicAmount.Subtract(
+                    DynamicAmounts.battlefield(opponent.asPlayers, GameObjectFilter.Land).count(), you,
+                )
                 val library = gather(CardSource.FromZone(Zone.LIBRARY, Player.You), search = true)
                 val found = chooseUpTo(
                     count, from = library, filter = GameObjectFilter.Any.withSubtype("Plains"),
@@ -52,6 +54,11 @@ val BoreasCharger = card("Boreas Charger") {
                 val (land, rest) = chooseExactlySplit(1, found, prompt = "Choose a Plains to put onto the battlefield tapped")
                 move(land, CardDestination.ToZone(Zone.BATTLEFIELD, Player.You, ZonePlacement.Tapped))
                 toHand(rest)
+                run(Effects.ShuffleLibrary())
+                run(Effects.EmitLibrarySearched())
+            } orElse {
+                // With nobody ahead on lands you still search and shuffle, for up to zero cards.
+                gather(CardSource.FromZone(Zone.LIBRARY, Player.You), search = true)
                 run(Effects.ShuffleLibrary())
                 run(Effects.EmitLibrarySearched())
             }

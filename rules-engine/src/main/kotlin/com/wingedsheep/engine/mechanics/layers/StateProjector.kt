@@ -396,7 +396,9 @@ class StateProjector {
                 }
             }
             for ((kind, count) in countersComponent.counters) {
-                if (count > 0 && kind.name.startsWith("HEXPROOF_FROM_") && kind.name !in values.prohibitedKeywords) {
+                if (count > 0 && kind.name.startsWith("HEXPROOF_FROM_") &&
+                    kind.name !in values.prohibitedKeywords && Keyword.HEXPROOF.name !in values.prohibitedKeywords
+                ) {
                     values.keywords.add(kind.name)
                 }
             }

@@ -138,7 +138,7 @@ internal object AbilityPresence {
     ): Boolean {
         // The intrinsic mana ability outlives an ability removal only when an effect set the land
         // type (Blood Moon) or the removal spared mana abilities (Blood Sun).
-        if ((!projected.hasLostManaAbilities(entityId) || values.basicLandTypesSetByEffect) &&
+        if (IntrinsicManaAbilities.retainsIntrinsic(projected, entityId) &&
             IntrinsicManaAbilities.forEntity(state, projected, entityId).isNotEmpty()
         ) return true
         if (values.isFaceDown) return false

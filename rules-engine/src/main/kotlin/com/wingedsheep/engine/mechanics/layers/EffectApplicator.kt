@@ -54,9 +54,14 @@ internal class EffectApplicator(
      * exalted" statics give a creature two instances, and a Maelstrom Djinn turned face up twice
      * has two vanishing countdowns (CR 702.63c).
      */
+    /** "Hexproof from [quality]" is a hexproof ability (CR 702.11d), so "can't have hexproof" covers it. */
+    private fun prohibited(values: MutableProjectedValues, keyword: String): Boolean =
+        keyword in values.prohibitedKeywords ||
+            (keyword.startsWith(HEXPROOF_FROM_PREFIX) && Keyword.HEXPROOF.name in values.prohibitedKeywords)
+
     private fun addKeyword(values: MutableProjectedValues, keyword: String) {
         // "Can't have or gain [keyword]" (Modification.RemoveKeyword.prohibitsGain) beats any grant.
-        if (keyword in values.prohibitedKeywords) return
+        if (prohibited(values, keyword)) return
         values.protectionSpares.remove(keyword)
         val keywords = values.keywords
         val split = keyword.lastIndexOf('_')
@@ -242,6 +247,10 @@ internal class EffectApplicator(
                     values.keywords.remove(mod.keyword)
                     values.protectionSpares.remove(mod.keyword)
                     values.grantedKeywordInstances.remove(mod.keyword)
+                    // CR 702.11e: losing hexproof loses every "hexproof from [quality]" too.
+                    if (mod.keyword == Keyword.HEXPROOF.name) {
+                        values.keywords.removeAll { it.startsWith(HEXPROOF_FROM_PREFIX) }
+                    }
                     // CR 702.22b: losing banding loses every "bands with other" ability too, and
                     // the family name itself means "loses all 'bands with other' abilities".
                     if (mod.keyword == Keyword.BANDING.name ||
@@ -427,11 +436,11 @@ internal class EffectApplicator(
                 }
                 is Modification.GrantHexproofFromOwnColors -> {
                     for (colorName in values.colors) {
-                        values.keywords.add("HEXPROOF_FROM_$colorName")
+                        addKeyword(values, HEXPROOF_FROM_PREFIX + colorName)
                     }
                 }
                 is Modification.GrantHexproofFrom -> {
-                    values.keywords.addAll(mod.keywords)
+                    mod.keywords.forEach { addKeyword(values, it) }
                 }
                 is Modification.GrantProtectionFrom -> {
                     addOrdinaryProtections(values, mod.keywords)
@@ -698,6 +707,7 @@ private val CREW_PREFIX = "${com.wingedsheep.sdk.core.Keyword.CREW.name}_"
 private val RENOWN_PREFIX = "${com.wingedsheep.sdk.core.Keyword.RENOWN.name}_"
 
 /** Prefix of a granted absorb keyword ([com.wingedsheep.sdk.scripting.KeywordAbility.grantedAbsorb]); see `addKeyword`. */
+private const val HEXPROOF_FROM_PREFIX = "HEXPROOF_FROM_"
 private val ABSORB_PREFIX = "${com.wingedsheep.sdk.core.Keyword.ABSORB.name}_"
 private val EXALTED_KEYWORD = com.wingedsheep.sdk.core.Keyword.EXALTED.name
 private val VANISHING_KEYWORD = com.wingedsheep.sdk.core.Keyword.VANISHING.name

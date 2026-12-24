@@ -37,7 +37,7 @@ val ArahboRoarOfTheWorld = card("Arahbo, Roar of the World") {
     triggeredAbility {
         trigger = Triggers.another(GameObjectFilter.Any.youControl().withSubtype(Subtype.CAT)).attacks()
         val cat = EffectTarget.TriggeringEntity
-        val power = DynamicAmounts.powerOf(cat)
+        val power = DynamicAmounts.nonNegative(DynamicAmounts.powerOf(cat))
         effect = Effects.MayPay(
             cost = ManaCost.parse("{1}{G}{W}"),
             then = Effects.GrantKeyword(Keyword.TRAMPLE, cat) then Effects.ModifyStats(power, power, cat),

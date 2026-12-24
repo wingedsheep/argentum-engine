@@ -7,6 +7,7 @@ import com.wingedsheep.sdk.dsl.DynamicAmounts
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
+import com.wingedsheep.sdk.dsl.mentor
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 
@@ -22,7 +23,8 @@ val FelisaFangOfSilverquill = card("Felisa, Fang of Silverquill") {
         "Whenever a nontoken creature you control dies, if it had counters on it, create X tapped 2/1 " +
         "white and black Inkling creature tokens with flying, where X is the number of counters it had on it."
 
-    keywords(Keyword.FLYING, Keyword.MENTOR)
+    keywords(Keyword.FLYING)
+    mentor()
 
     triggeredAbility {
         trigger = Triggers.a(GameObjectFilter.Creature.nontoken().youControl()).dies()

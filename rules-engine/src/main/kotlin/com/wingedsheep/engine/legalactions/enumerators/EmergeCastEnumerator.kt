@@ -15,7 +15,6 @@ import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.scripting.KeywordAbility
 
 /**
  * Enumerates the "cast for its emerge cost" legal action (CR 702.119).
@@ -161,7 +160,7 @@ class EmergeCastEnumerator : ActionEnumerator {
         }
     }
 
-    private fun sacrificeNoun(emerge: KeywordAbility.Emerge): String {
+    private fun sacrificeNoun(emerge: EmergeCasts.SacrificeCast): String {
         val filter = emerge.from ?: return "a creature"
         val noun = filter.description.lowercase()
         return "${filter.indefiniteArticle} $noun"

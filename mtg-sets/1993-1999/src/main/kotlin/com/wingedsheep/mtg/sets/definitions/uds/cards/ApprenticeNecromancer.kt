@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.dsl.Costs
 import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 
 val ApprenticeNecromancer = card("Apprentice Necromancer") {
@@ -21,7 +22,7 @@ val ApprenticeNecromancer = card("Apprentice Necromancer") {
         cost = Costs.Composite(Costs.Mana("{B}"), Costs.Tap, Costs.SacrificeSelf)
         val t = target(TargetFilter.CreatureInYourGraveyard)
         effect = Effects.PutOntoBattlefieldFromGraveyard(t) then
-            Effects.GrantKeyword(Keyword.HASTE, t) then
+            Effects.GrantKeyword(Keyword.HASTE, t, Duration.Permanent) then
             Effects.CreateDelayedTrigger(step = Step.END, effect = Effects.SacrificeTarget(t))
     }
 

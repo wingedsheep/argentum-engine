@@ -84,10 +84,11 @@ class ForEachExecutor(
             return EffectResult(state = state, updatedCollections = empty)
         }
 
-        // A single transfer instruction over a collection makes every choice on the
+        // A single transfer instruction over a collection or group makes every choice on the
         // original board. Another transfer may change a later permanent's controller.
         val transfer = effect.body as? GiveControlToTargetPlayerEffect
-        if (effect.space is IterationSpace.Collection && transfer?.permanent == EffectTarget.IterationEntity) {
+        if ((effect.space is IterationSpace.Collection || effect.space is IterationSpace.Group) &&
+            transfer?.permanent == EffectTarget.IterationEntity) {
             val transfers = items.mapNotNull { item ->
                 val bound = bindIterationContext(state, context, item)
                 val recipient = bound.resolvePlayerTarget(transfer.newController, state) ?: return@mapNotNull null

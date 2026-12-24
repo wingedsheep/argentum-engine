@@ -8,6 +8,11 @@ import com.wingedsheep.sdk.model.EntityId
 
 /** Protection from a player applies to targeting, attachments, blocking and damage alike. */
 object ControllerProtection {
+    const val PLAYER_KEYWORD_PREFIX = "PROTECTION_FROM_PLAYER_"
+
+    /** The projected keyword a permanent has while it has protection from [player]. */
+    fun keywordFor(player: EntityId): String = PLAYER_KEYWORD_PREFIX + player.value
+
     fun matchedQuality(
         state: GameState,
         projected: ProjectedState,
@@ -15,17 +20,7 @@ object ControllerProtection {
         sourceController: EntityId?,
     ): String? {
         if (sourceController == null) return null
-        // The group gains protection at resolution. A later controller change does not
-        // remove it, while leaving and returning creates a different object.
-        for (player in state.turnOrder) {
-            val protection = state.getEntity(player)
-                ?.get<com.wingedsheep.engine.state.components.player.PlayerProtectionComponent>() ?: continue
-            if (protection.grants.any { grant ->
-                    grant.fromPlayer == sourceController && grant.alsoProtected.isNotEmpty() &&
-                        state.objectRef(protectedId) in grant.alsoProtected
-                }) return "that player"
-        }
-        if ("PROTECTION_FROM_PLAYER_${sourceController.value}" in projected.getKeywords(protectedId)) {
+        if (keywordFor(sourceController) in projected.getKeywords(protectedId)) {
             return "that player"
         }
         if (projected.hasKeyword(protectedId, Keyword.PROTECTION_FROM_CHOSEN_PLAYER) &&

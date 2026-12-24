@@ -4,6 +4,7 @@ import com.wingedsheep.engine.event.GrantedKeywordAbility
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.liveStaticAbilities
@@ -66,7 +67,7 @@ object OffspringGrants {
     /**
      * Every optional additional cost [casterId] may declare while casting [cardId]: the card's
      * printed ones, in printed order, then one granted offspring at the first matching grant's cost
-     * (a grant applies when its `spellFilter` matches the spell). [grants] defaults to a fresh scan;
+     * (a grant applies when its `spellFilter` matches the spell). [faceIndex] is the face being cast, if any. [grants] defaults to a fresh scan;
      * an enumerator looping over many cards passes the one it computed up front.
      */
     fun effectiveOptionalCosts(
@@ -76,20 +77,23 @@ object OffspringGrants {
         casterId: EntityId,
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator,
+        faceIndex: Int? = null,
         grants: List<GrantOffspringToOwnSpells> = grants(state, casterId, cardRegistry, predicateEvaluator),
     ): List<KeywordAbility.OptionalAdditionalCost> {
         val printed = cardDef?.keywordAbilities?.filterIsInstance<KeywordAbility.OptionalAdditionalCost>().orEmpty()
         // A granted replicate cost is the spell's mana cost. Feed the same declaration
         // to the cast enumerators, validator and payer as for printed replicate.
-        if (cardDef != null && (cardDef.typeLine.isInstant || cardDef.typeLine.isSorcery) &&
-            com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry)
-                .findGrant(state, casterId, cardDef, Keyword.REPLICATE, cardId) != null
+        // Cast as one of its faces, the spell has only that face's type and mana cost.
+        val spell = faceIndex?.let { cardDef?.cardFaces?.getOrNull(it) }
+            ?.let { cardDef?.copy(typeLine = it.typeLine, manaCost = it.manaCost, cardFaces = emptyList()) } ?: cardDef
+        if (spell != null && (spell.typeLine.isInstant || spell.typeLine.isSorcery) &&
+            GrantedKeywordResolver(cardRegistry).findGrant(state, casterId, spell, Keyword.REPLICATE, cardId) != null
         ) {
-            return printed + (KeywordAbility.replicate(cardDef.manaCost.toString()) as KeywordAbility.OptionalAdditionalCost)
+            return printed + (KeywordAbility.replicate(spell.manaCost.toString()) as KeywordAbility.OptionalAdditionalCost)
         }
         // Offspring only does anything on a permanent spell; granting it to an instant would let
         // the declared slot pick kicker-only effects, which key off any declared slot.
-        if (grants.isEmpty() || cardDef?.typeLine?.isPermanent != true) return printed
+        if (grants.isEmpty() || spell?.typeLine?.isPermanent != true) return printed
         val context = PredicateContext(controllerId = casterId)
         val grant = grants.firstOrNull {
             predicateEvaluator.matches(state, state.projectedState, cardId, it.spellFilter, context)

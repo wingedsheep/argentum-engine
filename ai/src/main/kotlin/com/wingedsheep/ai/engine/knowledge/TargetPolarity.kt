@@ -3001,7 +3001,6 @@ object TargetPolarityAnalyzer {
         if (leaf is CopyForOtherPossibleTargetsEffect) return listOf(leaf.target to TargetPolarity.FLEXIBLE)
         if (leaf is GrantPlayerProtectionEffect) return listOfNotNull(
             leaf.target to TargetPolarity.BENEFICIAL,
-            leaf.alsoProtectTarget?.let { it to TargetPolarity.BENEFICIAL },
             // The chosen player supplies the protection quality. They can also be
             // getting an extra turn, so choosing the threat depends on the position.
             leaf.fromPlayer?.let { it to TargetPolarity.FLEXIBLE },

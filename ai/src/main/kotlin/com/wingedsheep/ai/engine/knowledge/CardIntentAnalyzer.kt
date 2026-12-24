@@ -130,6 +130,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.LoseAllAbilities
 import com.wingedsheep.sdk.scripting.SetBasePowerToughnessStatic
+import com.wingedsheep.sdk.scripting.effects.EndingScope
 import com.wingedsheep.sdk.scripting.predicates.ControllerPredicate
 import com.wingedsheep.sdk.scripting.predicates.StatePredicate
 import com.wingedsheep.sdk.scripting.references.Player
@@ -4368,7 +4369,9 @@ object CardIntentAnalyzer {
         // takes the attackers out of combat with it. What it answers is already on the stack or in
         // the fight, so ending our own main phase for nothing is no play ([HoldPolicy]). Beside
         // another payoff it is a rider and never reaches here ([readingLeaves]).
-        is EndTheTurnEffect -> setOf(IntentTag.COUNTERSPELL)
+        // "End the combat phase" (Mandate of Peace) is a fog that also takes the attackers out of combat.
+        is EndTheTurnEffect ->
+            setOf(if (effect.scope == EndingScope.COMBAT_PHASE) IntentTag.PROTECTION else IntentTag.COUNTERSPELL)
         // Reversing direction changes the turn sequence for the whole table. Nobody gets an extra turn.
         ReverseTurnOrderEffect -> setOf(IntentTag.SYMMETRIC_RULE)
         // "You may choose new targets for target spell" (Insidious Will, Sideswipe) is the all-targets
@@ -4607,9 +4610,9 @@ object CardIntentAnalyzer {
         // other half of a lure — the attacker drags an opposing creature into a block it would not
         // choose, onto a deathtoucher or a bigger attacker. Read for our attack, like the lure.
         is MarkMustBlockEffect -> if (hitsAnotherPermanent(effect.target)) setOf(IntentTag.COMBAT_ENHANCEMENT) else emptySet()
+        is ReselectAttackDefenderEffect -> setOf(IntentTag.COMBAT_ENHANCEMENT)
         // "Target creature defending player controls blocks it this combat if able" (Impetuous
         // Devils, Avalanche Tusker): the same lure, pinned to the attacker that names it.
-        is ReselectAttackDefenderEffect -> setOf(IntentTag.COMBAT_ENHANCEMENT)
         is ForceBlockEffect -> if (hitsAnotherPermanent(effect.target)) setOf(IntentTag.COMBAT_ENHANCEMENT) else emptySet()
         // "This creature can attack this turn as though it didn't have defender" (Hightide Hermit,
         // Roving Keep): the one-turn form of the static [CanAttackDespiteDefender] — a wall turned

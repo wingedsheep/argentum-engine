@@ -6,10 +6,11 @@ import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
+import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.support.ScenarioTestBase
 import com.wingedsheep.sdk.core.Zone
-import io.kotest.matchers.shouldNotBe
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.shouldNotBe
 
 class MarshlandBloodcasterScenarioTest : ScenarioTestBase() {
     init {
@@ -105,6 +106,35 @@ class MarshlandBloodcasterScenarioTest : ScenarioTestBase() {
             game.resolveStack()
             game.getLifeTotal(1) shouldBe 20
             game.state.pendingFreeCastSpells.isEmpty() shouldBe true
+        }
+
+        test("the offer shows the spell's own additional cost beside the life, and the face cast sets the life") {
+            val game = scenario().withPlayers()
+                .withCardOnBattlefield(1, "Marshland Bloodcaster")
+                .withCardInHand(1, "Village Rites")
+                .withCardInHand(1, "Rimrock Knight")
+                .withCardOnBattlefield(1, "Grizzly Bears")
+                .withLandsOnBattlefield(1, "Swamp", 2)
+                .build()
+            game.execute(ActivateAbility(
+                game.player1Id, game.findPermanent("Marshland Bloodcaster")!!,
+                cardRegistry.getCard("Marshland Bloodcaster")!!.activatedAbilities[0].id,
+            )).error shouldBe null
+            game.resolveStack()
+
+            val rites = game.findCardsInHand(1, "Village Rites").single()
+            val offer = game.getLegalActions(1).single {
+                (it.action as? CastSpell)?.let { a -> a.cardId == rites && a.alternativeCostType == AlternativeCostType.GRANTED } == true
+            }
+            offer.additionalCostInfo!!.validSacrificeTargets.contains(game.findPermanent("Grizzly Bears")) shouldBe true
+            offer.additionalCostInfo!!.description.contains("life") shouldBe true
+
+            val knight = game.findCardsInHand(1, "Rimrock Knight").single()
+            game.execute(CastSpell(
+                game.player1Id, knight, listOf(ChosenTarget.Permanent(game.findPermanent("Grizzly Bears")!!)), faceIndex = 0,
+                useAlternativeCost = true, alternativeCostType = AlternativeCostType.GRANTED,
+            )).error shouldBe null
+            game.getLifeTotal(1) shouldBe 19
         }
     }
 }

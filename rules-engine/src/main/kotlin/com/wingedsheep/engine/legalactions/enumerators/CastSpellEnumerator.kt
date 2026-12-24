@@ -39,10 +39,7 @@ import com.wingedsheep.engine.mechanics.CastCharacteristics
 import com.wingedsheep.engine.mechanics.ModalDfcCasts
 import com.wingedsheep.engine.mechanics.SpliceCasts
 import com.wingedsheep.engine.state.GameState
-import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.identity.CardComponent
-import com.wingedsheep.engine.state.components.identity.ControllerComponent
-import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.sdk.core.Keyword
@@ -65,6 +62,7 @@ import com.wingedsheep.engine.mechanics.mana.ManaSource
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.TapForGeneric
 import com.wingedsheep.engine.mechanics.mana.spellPaymentContextFor
+import com.wingedsheep.sdk.model.CardLayout
 
 /**
  * Enumerates legal CastSpell actions for spells in hand.
@@ -654,7 +652,9 @@ class CastSpellEnumerator(
 
             // Calculate X cost info if the spell has X in its cost (printed, or the waterbend {X}
             // folded in above).
-            val counterMaxX = SpellCosts.additionalCostMaxX(state, playerId, additionalCosts, context.predicateEvaluator, castCardId = cardId)
+            val counterMaxX = SpellCosts.additionalCostMaxX(
+                state, playerId, additionalCosts, context.predicateEvaluator, castCardId = cardId, manaHasX = effectiveCost.hasX,
+            )
             val hasXCost = effectiveCost.hasX || counterMaxX != null
             val manaMaxX: Int? = if (effectiveCost.hasX) {
                 maxManaX(
@@ -743,7 +743,7 @@ class CastSpellEnumerator(
             // The grant picked above is the affordable one, so its non-mana half is payable too and
             // rides along as the client's picker payload — the same [SelfAltCostResult] shape the
             // card's own alternative cost uses, so the two paths emit one kind of cast action.
-            val altCostInfo = grantedAltCost?.let { priceGrantedAlternative(context, state, cardDef, cardId, it) }
+            val altCostInfo = grantedAltCost?.let { priceGrantedAlternative(context, state, cardDef, cardId, it, costInfo) }
 
             // What the cast button reads. `manaCostString` stays a *parseable* mana cost — the
             // client substitutes X into it, counts generic pips and drives the mana-source phase off
@@ -752,8 +752,7 @@ class CastSpellEnumerator(
             // ("collect evidence 10") the way the picker does.
             val altCostLabel = grantedAltCost
                 ?.takeIf { grant ->
-                    (altCostInfo?.additionalCostInfo != null ||
-                        grant.additionalCosts.any { it is AdditionalCost.PayLifeEqualToManaValueOfSpell }) &&
+                    grant.additionalCosts.isNotEmpty() && altCostInfo?.additionalCostInfo != null &&
                         grant.manaCost.cmc == 0 && !grant.manaCost.hasX
                 }
                 ?.additionalCosts
@@ -1844,6 +1843,7 @@ class CastSpellEnumerator(
         cardDef: CardDefinition,
         cardId: EntityId,
         grantedAltCost: CostCalculator.AlternativeCastingCostGrant,
+        spellCostInfo: AdditionalCostData?,
     ): SelfAltCostResult {
         val playerId = context.playerId
         val cachedSources = context.availableManaSources
@@ -1858,11 +1858,15 @@ class CastSpellEnumerator(
         val altAddlCostInfo = grantedAltCost.additionalCosts.firstNotNullOfOrNull { cost ->
             additionalCostInfoForAlternative(context, state, playerId, cardId, cost)
         }
+        val lifeInfo = if (AdditionalCost.PayLifeEqualToManaValueOfSpell in grantedAltCost.additionalCosts) {
+            payLifeData(cardDef.manaCost.cmc, null)
+        } else null
         return SelfAltCostResult(
             manaCostString = altEffective.toString(),
             manaCostByTargetCount = altEffectivePricing.byCountStrings(),
             autoTapPreview = altPreview,
-            additionalCostInfo = altAddlCostInfo
+            // The spell's own additional costs are owed on top of an alternative cost (CR 118.9d).
+            additionalCostInfo = withOthers(withOthers(lifeInfo, altAddlCostInfo), spellCostInfo),
         )
     }
 
@@ -2666,6 +2670,21 @@ class CastSpellEnumerator(
         }
     }
 
+    /**
+     * The ways to cast [cardId] that an optional cost can ride: the whole card (null), and each half
+     * of a split card or the instant or sorcery side of an adventurer or Omen, which a permanent can
+     * grant replicate to (Djinn Illuminatus).
+     */
+    private fun castableFaces(context: EnumerationContext, cardId: EntityId): List<Int?> {
+        val def = context.state.getEntity(cardId)?.get<CardComponent>()
+            ?.let { context.cardRegistry.getCard(it.name) } ?: return emptyList()
+        return when (def.layout) {
+            CardLayout.SPLIT -> def.cardFaces.indices.toList<Int?>()
+            CardLayout.ADVENTURE, CardLayout.OMEN -> listOf<Int?>(null) + def.cardFaces.indices
+            else -> listOf(null)
+        }
+    }
+
     private fun enumerateKicker(
         context: EnumerationContext,
         hand: List<EntityId>,
@@ -2675,15 +2694,18 @@ class CastSpellEnumerator(
         val playerId = context.playerId
         val offspringGrants = com.wingedsheep.engine.mechanics.OffspringGrants.grants(state, playerId, context.cardRegistry, context.predicateEvaluator)
 
-        for (cardId in hand) {
-            val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: continue
-            if (cardComponent.typeLine.isLand) continue
+        for ((cardId, faceIndex) in hand.flatMap { id -> castableFaces(context, id).map { id to it } }) {
+            val printed = state.getEntity(cardId)?.get<CardComponent>() ?: continue
             if (context.cantCastSpell(cardId)) continue
-
-            val cardDef = context.cardRegistry.getCard(cardComponent.name) ?: continue
+            val wholeCard = context.cardRegistry.getCard(printed.name) ?: continue
+            val face = faceIndex?.let { wholeCard.cardFaces[it] }
+            val cardComponent = face?.let { printed.copy(name = it.name, typeLine = it.typeLine, manaCost = it.manaCost) } ?: printed
+            if (cardComponent.typeLine.isLand) continue
+            val cardDef = face?.let { context.costCalculator.faceCharacteristics(wholeCard, it) } ?: wholeCard
             val optionalCosts = com.wingedsheep.engine.mechanics.OffspringGrants.effectiveOptionalCosts(
-                state, cardId, cardDef, playerId, context.cardRegistry, context.predicateEvaluator, offspringGrants
+                state, cardId, wholeCard, playerId, context.cardRegistry, context.predicateEvaluator, faceIndex, offspringGrants
             )
+                .let { costs -> if (face == null) costs else costs.filter { it.declaredSlot == ChoiceSlot.REPLICATED } }
             if (optionalCosts.isEmpty()) continue
 
             // Card-level gates, checked before the per-slot loop so an unplayable card is skipped
@@ -2933,7 +2955,7 @@ class CastSpellEnumerator(
                         result.add(LegalAction(
                             actionType = "CastSpellModal",
                             description = "Cast ${cardComponent.name} ($castLabel)",
-                            action = CastSpell(playerId, cardId, declaredCostSlot = declaredSlot, declaredCostTimes = times, declaredSecondCostTimes = second, declaredCostIndices = declaredIndices),
+                            action = CastSpell(playerId, cardId, faceIndex = faceIndex, declaredCostSlot = declaredSlot, declaredCostTimes = times, declaredSecondCostTimes = second, declaredCostIndices = declaredIndices),
                             affordable = canAffordKickedX,
                             manaCostString = kickedCostString,
                             manaCostByTargetCount = kickedCostByTargetCount,
@@ -2984,7 +3006,7 @@ class CastSpellEnumerator(
                                 result.add(LegalAction(
                                     actionType = "CastWithKicker",
                                     description = "Cast ${cardComponent.name} ($castLabel)",
-                                    action = CastSpell(playerId, cardId, targets = listOf(autoSelectedTarget), declaredCostSlot = declaredSlot, declaredCostTimes = times, declaredSecondCostTimes = second, declaredCostIndices = declaredIndices),
+                                    action = CastSpell(playerId, cardId, faceIndex = faceIndex, targets = listOf(autoSelectedTarget), declaredCostSlot = declaredSlot, declaredCostTimes = times, declaredSecondCostTimes = second, declaredCostIndices = declaredIndices),
                                     affordable = canAffordKickedX,
                                     manaCostString = kickedCostString,
                                     manaCostByTargetCount = kickedCostByTargetCount,
@@ -3003,7 +3025,7 @@ class CastSpellEnumerator(
                                 result.add(LegalAction(
                                     actionType = "CastWithKicker",
                                     description = "Cast ${cardComponent.name} ($castLabel)",
-                                    action = CastSpell(playerId, cardId, declaredCostSlot = declaredSlot, declaredCostTimes = times, declaredSecondCostTimes = second, declaredCostIndices = declaredIndices),
+                                    action = CastSpell(playerId, cardId, faceIndex = faceIndex, declaredCostSlot = declaredSlot, declaredCostTimes = times, declaredSecondCostTimes = second, declaredCostIndices = declaredIndices),
                                     validTargets = firstReqInfo.validTargets,
                                     requiresTargets = true,
                                     targetCount = firstReqInfo.maxTargets,
@@ -3030,7 +3052,7 @@ class CastSpellEnumerator(
                         result.add(LegalAction(
                             actionType = "CastWithKicker",
                             description = "Cast ${cardComponent.name} ($castLabel)",
-                            action = CastSpell(playerId, cardId, declaredCostSlot = declaredSlot, declaredCostTimes = times, declaredSecondCostTimes = second, declaredCostIndices = declaredIndices),
+                            action = CastSpell(playerId, cardId, faceIndex = faceIndex, declaredCostSlot = declaredSlot, declaredCostTimes = times, declaredSecondCostTimes = second, declaredCostIndices = declaredIndices),
                             affordable = canAffordKickedX,
                             manaCostString = kickedCostString,
                             manaCostByTargetCount = kickedCostByTargetCount,
@@ -3043,6 +3065,8 @@ class CastSpellEnumerator(
                     }
                 }
             }
+
+            if (face != null) continue // the plain cast of a face is offered with the card's other faces
 
             // If normal cast is not affordable but the optional-cost cast is (unlikely), ensure the
             // normal cast still shows as unaffordable. Priced with no declaration, so a
@@ -3389,7 +3413,8 @@ class CastSpellEnumerator(
                     exileMaxCount = if (com.wingedsheep.engine.mechanics.cost.spell.SpellCosts.flattenComposites(additionalCosts).any {
                             it is AdditionalCost.VariableCards && it.action == CardCostAction.EXILE
                         }
-                    ) offer.exileTargets.size else offer.exileMinCount
+                    ) offer.exileTargets.size else offer.exileMinCount,
+                    countIsX = offer.exileCountIsX,
                 ))
             }
             if (offer.discardTargets.isNotEmpty()) {

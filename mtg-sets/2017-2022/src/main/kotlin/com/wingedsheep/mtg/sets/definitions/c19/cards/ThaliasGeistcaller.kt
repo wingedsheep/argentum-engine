@@ -43,7 +43,7 @@ val ThaliasGeistcaller = card("Thalia's Geistcaller") {
     }
 
     activatedAbility {
-        cost = Costs.Sacrifice(GameObjectFilter.Creature.withSubtype("Spirit"))
+        cost = Costs.Sacrifice(GameObjectFilter.Permanent.withSubtype("Spirit"))
         effect = Effects.GrantKeyword(Keyword.INDESTRUCTIBLE, EffectTarget.Self)
     }
 

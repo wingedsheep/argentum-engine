@@ -1088,7 +1088,7 @@ object DynamicAmounts {
 
     /** Count distinct recipients, including opponents who later left the game. */
     fun playersDealtCombatDamageThisTurn(players: Player = Player.Each): DynamicAmount =
-        DynamicAmount.TurnTracking(players, TurnTracker.PLAYERS_DEALT_COMBAT_DAMAGE)
+        DynamicAmount.TurnTracking(players, TurnTracker.DEALT_COMBAT_DAMAGE)
 
     fun opponentCreaturesExiledThisTurn(): DynamicAmount =
         DynamicAmount.TurnTracking(Player.You, TurnTracker.OPPONENT_CREATURES_EXILED)

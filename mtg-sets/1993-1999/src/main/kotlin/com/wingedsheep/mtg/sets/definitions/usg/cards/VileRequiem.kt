@@ -31,7 +31,7 @@ val VileRequiem = card("Vile Requiem") {
         target = TargetObject(
             optional = true,
             filter = TargetFilter.Creature.notColor(Color.BLACK),
-            dynamicMaxCount = DynamicAmounts.lastKnownSourceCounters(CounterType.VERSE)
+            dynamicMaxCount = DynamicAmounts.countersOnSelf(CounterType.VERSE)
         )
         effect = Effects.ForEachTarget(Effects.Destroy(EffectTarget.ContextTarget(0), noRegenerate = true))
     }

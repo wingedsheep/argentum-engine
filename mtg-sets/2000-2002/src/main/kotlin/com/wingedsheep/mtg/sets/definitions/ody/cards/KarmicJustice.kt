@@ -15,7 +15,7 @@ val KarmicJustice = card("Karmic Justice") {
         "you may destroy target permanent that opponent controls."
 
     triggeredAbility {
-        trigger = Triggers.a(GameObjectFilter.NoncreaturePermanent.youControl()).dies(destroyedByOpponent = true)
+        trigger = Triggers.a(GameObjectFilter.NoncreaturePermanent.youControl()).leaves(destroyedByOpponent = true)
         val t = target(TargetFilter(GameObjectFilter.Permanent.controlledByTriggeringPlayer()))
         effect = Effects.May(Effects.Destroy(t))
     }

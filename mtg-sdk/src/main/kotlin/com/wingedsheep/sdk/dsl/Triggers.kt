@@ -196,6 +196,7 @@ class ObjectTriggerSubject internal constructor(
         excludeSacrifice: Boolean = false,
         asCraftMaterial: Boolean = false,
         asEmergeSacrifice: Boolean = false,
+        destroyedByOpponent: Boolean = false,
     ): TriggerSpec {
         require(to != Zone.GRAVEYARD || excludeTo != null || excludeSacrifice || asCraftMaterial || asEmergeSacrifice) {
             "leaves(to = Zone.GRAVEYARD) is dies()"
@@ -209,6 +210,7 @@ class ObjectTriggerSubject internal constructor(
                 excludeSacrifice = excludeSacrifice,
                 requireCraftMaterial = asCraftMaterial,
                 requireEmergeSacrifice = asEmergeSacrifice,
+                destroyedByOpponent = destroyedByOpponent,
             )
         )
     }
@@ -217,10 +219,10 @@ class ObjectTriggerSubject internal constructor(
      * "dies" — put into a graveyard from the battlefield (CR 700.4). Also the wording for a
      * noncreature permanent "put into a graveyard from the battlefield": same event.
      */
-    fun dies(recordedAs: String? = null, destroyedByOpponent: Boolean = false): TriggerSpec =
+    fun dies(recordedAs: String? = null): TriggerSpec =
         spec(ZoneChangeEvent(
             filter = filterOrAny, from = Zone.BATTLEFIELD, to = Zone.GRAVEYARD,
-            recordedAs = recordedAs, destroyedByOpponent = destroyedByOpponent
+            recordedAs = recordedAs
         ))
 
     /**

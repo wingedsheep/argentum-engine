@@ -44,7 +44,6 @@ enum class TurnTracker {
     OPPONENT_CREATURES_EXILED,
     /** Count of opponents who lost life this turn. */
     OPPONENTS_WHO_LOST_LIFE,
-    PLAYERS_DEALT_COMBAT_DAMAGE,
     /** Total damage received by the player this turn. */
     DAMAGE_RECEIVED,
     /**
@@ -439,7 +438,6 @@ enum class TurnTracker {
         CREATURES_LEFT_BATTLEFIELD -> "the number of creatures that left the battlefield under ${player.possessive} control this turn"
         OPPONENT_CREATURES_EXILED -> "the number of creatures that were exiled under your opponents' control this turn"
         OPPONENTS_WHO_LOST_LIFE -> "the number of opponents who lost life this turn"
-        PLAYERS_DEALT_COMBAT_DAMAGE -> "the number of ${player.description} dealt combat damage this turn"
         DAMAGE_RECEIVED -> "the damage already dealt to that player this turn"
         NONCOMBAT_DAMAGE_RECEIVED -> "the total amount of noncombat damage dealt to ${player.description} this turn"
         DAMAGE_RECEIVED_FROM_ARTIFACTS -> "the damage dealt to ${player.description} so far this turn by artifacts"

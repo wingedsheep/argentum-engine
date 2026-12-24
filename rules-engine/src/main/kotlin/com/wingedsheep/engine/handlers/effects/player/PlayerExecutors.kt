@@ -82,7 +82,7 @@ class PlayerExecutors(
         GrantSpellsCantBeCounteredExecutor(),
         GrantDamageBonusExecutor(),
         GrantEvasionKeywordExecutor(),
-        GrantPlayerProtectionExecutor(zones.predicateEvaluator),
+        GrantPlayerProtectionExecutor(),
         HijackNextTurnExecutor(),
         ControlPlayerDuringResolutionExecutor(),
         WithManaAbilitySourcesExecutor(effectExecutor),

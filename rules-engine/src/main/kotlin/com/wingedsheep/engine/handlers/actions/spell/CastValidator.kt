@@ -620,7 +620,7 @@ internal class CastValidator(
         // alternative cost and must not borrow this one's timing.
         val grantedAltCostFlash = action.useAlternativeCost && cardDef != null &&
             action.alternativeCostType == AlternativeCostType.GRANTED &&
-            costCalculator.findAlternativeCastingCosts(state, action.playerId, cardDef).firstOrNull()?.asThoughFlash == true
+            costCalculator.findAlternativeCastingCosts(state, action.playerId, castDefinition(action, cardDef)).firstOrNull()?.asThoughFlash == true
         // The card's own alternative cost with a flash rider (Qasali Ambusher: "you may cast this
         // creature without paying its mana cost and as though it had flash"). Explicit
         // `SELF_ALTERNATIVE` only, for the same reason as the granted rider above.
@@ -728,8 +728,13 @@ internal class CastValidator(
     /** The spell's printed optional costs plus any offspring a permanent grants it as it's cast. */
     private fun optionalCosts(state: GameState, action: CastSpell, cardDef: CardDefinition?) =
         com.wingedsheep.engine.mechanics.OffspringGrants.effectiveOptionalCosts(
-            state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator
+            state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator, action.faceIndex
         )
+
+    /** The characteristics [action] is cast with: the announced face's, or the whole card's. */
+    private fun castDefinition(action: CastSpell, cardDef: CardDefinition): CardDefinition =
+        action.faceIndex?.let { cardDef.cardFaces.getOrNull(it) }
+            ?.let { costCalculator.faceCharacteristics(cardDef, it) } ?: cardDef
 
     /** A Pay-X-life cost defines X before targets and division are announced, just like {X}. */
     internal fun announcedX(action: CastSpell, cardDef: CardDefinition): Int? =
@@ -744,8 +749,8 @@ internal class CastValidator(
         }
         // CR 107.3b: a granted alternative cost with no X symbol leaves no choice of X.
         if (action.useAlternativeCost && action.alternativeCostType == AlternativeCostType.GRANTED &&
-            (action.xValue ?: 0) > 0 && cardDef.manaCost.hasX && cardDef.script.xDefinedByOpponent == null &&
-            costCalculator.findAlternativeCastingCosts(state, action.playerId, cardDef).firstOrNull()?.manaCost?.hasX == false
+            (action.xValue ?: 0) > 0 && castDefinition(action, cardDef).manaCost.hasX && cardDef.script.xDefinedByOpponent == null &&
+            costCalculator.findAlternativeCastingCosts(state, action.playerId, castDefinition(action, cardDef)).firstOrNull()?.manaCost?.hasX == false
         ) return "X must be 0 when the alternative cost contains no X"
         if (action.xValue != null && action.xValue != announcedX(action, cardDef)) {
             return "X must match the amount of life paid"

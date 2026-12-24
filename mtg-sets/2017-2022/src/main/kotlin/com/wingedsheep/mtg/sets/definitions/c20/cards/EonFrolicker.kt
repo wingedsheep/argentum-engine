@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.Triggers
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
 
 val EonFrolicker = card("Eon Frolicker") {
     manaCost = "{2}{U}{U}"
@@ -27,10 +28,11 @@ val EonFrolicker = card("Eon Frolicker") {
         trigger = Triggers.self.enters()
         interveningIf = Conditions.YouCastIt()
         val t = target(Targets.Opponent)
-        effect = Effects.TakeExtraTurn(t) then Effects.GrantPlayerProtection(
-            fromPlayer = t,
-            alsoProtect = GroupFilter.PlaneswalkersYouControl,
-        )
+        effect = Effects.TakeExtraTurn(t) then Effects.GrantProtectionFromPlayer(t) then
+            Effects.ForEachInGroup(
+                GroupFilter.PlaneswalkersYouControl,
+                Effects.GrantProtectionFromPlayer(t, EffectTarget.IterationEntity),
+            )
     }
 
     metadata {

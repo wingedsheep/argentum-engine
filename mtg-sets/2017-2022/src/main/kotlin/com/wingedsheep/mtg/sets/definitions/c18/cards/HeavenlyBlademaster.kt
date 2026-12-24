@@ -36,7 +36,10 @@ val HeavenlyBlademaster = card("Heavenly Blademaster") {
             )
             run(Effects.ForEachInCollection(
                 chosen,
-                Effects.AttachToChosenHost(EffectTarget.IterationEntity, GameObjectFilter.Permanent.sourceItself()),
+                Effects.AttachTargetEquipmentToCreature(
+                    equipmentTarget = EffectTarget.IterationEntity,
+                    creatureTarget = EffectTarget.Self,
+                ),
             ))
         }
     }

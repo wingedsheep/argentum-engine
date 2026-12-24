@@ -26,16 +26,17 @@ val AgitatorAnt = card("Agitator Ant") {
         effect = Effects.Pipeline {
             val chosen = collectFrom(Player.ActivePlayerFirst) {
                 val creatures = gather(GameObjectFilter.Creature.youControl())
-                chooseUpTo(1, creatures, prompt = "Put two +1/+1 counters on a creature and goad it?")
+                val picked = chooseUpTo(1, creatures, prompt = "Put two +1/+1 counters on a creature and goad it?")
+                // The choosing player puts the counters; the Ant's controller does the goading.
+                runCollecting({ record ->
+                    Effects.IfYouDo(
+                        action = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 2, picked.asTarget),
+                        then = record,
+                        successCriterion = SuccessCriterion.CountersAdded,
+                    )
+                }) { storeEntity(picked.asTarget) }
             }
-            run(Effects.ForEachInCollection(
-                chosen,
-                Effects.IfYouDo(
-                    action = Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 2, EffectTarget.IterationEntity),
-                    then = Effects.Goad(EffectTarget.IterationEntity),
-                    successCriterion = SuccessCriterion.CountersAdded,
-                ),
-            ))
+            run(Effects.ForEachInCollection(chosen, Effects.Goad(EffectTarget.IterationEntity)))
         }
     }
 

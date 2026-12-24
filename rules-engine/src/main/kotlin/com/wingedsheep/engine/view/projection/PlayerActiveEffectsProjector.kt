@@ -663,6 +663,22 @@ internal class PlayerActiveEffectsProjector(
                 )
             )
         }
+        // Protection from a quality (The One Ring) or from a player (Guardian Archon).
+        container.get<PlayerProtectionComponent>()?.grants?.takeIf { it.isNotEmpty() }?.let { grants ->
+            val qualities = grants.map { grant ->
+                grant.fromPlayer?.let { state.getEntity(it)?.get<PlayerComponent>()?.name ?: "that player" }
+                    ?: grant.scope.protectionDescription()
+            }.distinct()
+            effects.add(
+                ClientPlayerEffect(
+                    effectId = "player_protection",
+                    name = "Protection from " + qualities.joinToString(" and from "),
+                    description = "You can't be targeted, dealt damage or enchanted by anything from " +
+                        qualities.joinToString(" or "),
+                    icon = "shield"
+                )
+            )
+        }
         // Hexproof from a quality (Veil of Summer). Full hexproof above already covers every source,
         // so the narrower badge is dropped while it applies.
         container.get<PlayerHexproofFromComponent>()?.grants

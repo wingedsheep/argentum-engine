@@ -4701,13 +4701,18 @@ object Effects {
         scope: ProtectionScope = ProtectionScope.Everything,
         duration: Duration = Duration.UntilYourNextTurn,
         target: EffectTarget = EffectTarget.Controller,
-        fromPlayer: EffectTarget? = null,
-        alsoProtect: GroupFilter? = null,
-        alsoProtectTarget: EffectTarget.SingleEntity? = null,
-    ): Effect = GrantPlayerProtectionEffect(
-        target = target, scope = scope, duration = duration,
-        fromPlayer = fromPlayer, alsoProtect = alsoProtect, alsoProtectTarget = alsoProtectTarget,
-    )
+    ): Effect = GrantPlayerProtectionEffect(target = target, scope = scope, duration = duration)
+
+    /**
+     * [target], a player or a permanent, gains protection from [player] for [duration]: from
+     * everything that player controls (Eon Frolicker, Guardian Archon). Compose one grant per
+     * recipient; wrap it in [ForEachInGroup] for "you and planeswalkers you control".
+     */
+    fun GrantProtectionFromPlayer(
+        player: EffectTarget,
+        target: EffectTarget = EffectTarget.Controller,
+        duration: Duration = Duration.UntilYourNextTurn,
+    ): Effect = GrantPlayerProtectionEffect(target = target, duration = duration, fromPlayer = player)
 
     /**
      * Run [effect] once per color of [source], with that color set as the context's chosen

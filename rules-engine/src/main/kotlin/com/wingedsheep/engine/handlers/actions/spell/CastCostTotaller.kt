@@ -109,18 +109,16 @@ internal class CastCostTotaller(
         var effectiveCost = baseCost(state, action, cardDef, cardComponent, playForFree, castingFromCommandZone, calc)
             ?: return null
 
-        // Add kicker/offspring mana cost if kicked (only for mana-based kicker/offspring; not
-        // applicable with alternative costs).
-        if ((!playForFree && !action.useAlternativeCost) ||
-            action.declaredCostSlot == com.wingedsheep.sdk.scripting.ChoiceSlot.ADDITIONAL_COST_PAID
-        ) {
+        // A declared kicker, offspring or replicate is an additional cost, owed on top of an
+        // alternative cost and by a spell cast without paying its mana cost (CR 118.8, 118.9d).
+        if (action.declaredCostSlot != null) {
             // Summed over every declared cost: "Kicker [A] and/or [B]" kicked with both pays both
             // (CR 702.33b); a single-cost declaration is the one-element case.
             val kickerManaCost = optionalCostsManaPaid(
                 declaredOptionalCosts(
                     action,
                     com.wingedsheep.engine.mechanics.OffspringGrants.effectiveOptionalCosts(
-                        state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator
+                        state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator, action.faceIndex
                     )
                 ),
                 action.declaredCostTimes, action.declaredSecondCostTimes

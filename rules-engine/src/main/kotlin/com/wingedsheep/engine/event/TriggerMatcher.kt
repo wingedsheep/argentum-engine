@@ -1861,7 +1861,14 @@ class TriggerMatcher(
         if (trigger.excludeSacrifice && event.wasSacrificed) return false
         if (trigger.destroyedByOpponent && event.destroyedBy?.let { state.areOpponents(controllerId, it) } != true) return false
         trigger.recordedAs?.let { key ->
-            val source = if (event.entityId == sourceId) event.oldObject else state.objectRef(sourceId)
+            val source = when {
+                event.entityId == sourceId -> event.oldObject
+                sourceId in state.getBattlefield() -> state.objectRef(sourceId)
+                // The source left in the same event and looks back (CR 603.10a): its records are
+                // filed under the permanent it was.
+                else -> state.objectIdentities[sourceId]?.previousGeneration
+                    ?.let { com.wingedsheep.engine.state.ObjectRef(sourceId, it) }
+            }
             val scope = com.wingedsheep.engine.handlers.effects.library.SourceObjectRecords.scopeKey(source ?: return false)
             val recorded = state.sourceObjectRecords[scope]?.slots?.get(key) ?: return false
             if (event.oldObject !in recorded) return false

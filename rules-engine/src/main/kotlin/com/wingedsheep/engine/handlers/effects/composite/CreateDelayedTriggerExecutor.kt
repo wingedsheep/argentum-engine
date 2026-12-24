@@ -57,6 +57,7 @@ import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
+import com.wingedsheep.sdk.scripting.effects.GatherUntilMatchEffect
 import kotlin.reflect.KClass
 
 /**
@@ -757,6 +758,12 @@ class CreateDelayedTriggerExecutor(
             // stays lazy so "at the beginning of your end step, create a token for each …" keeps
             // counting when the card says to count.
             is CreateTokenEffect -> {
+                val count = snapshotPipelineAmount(effect.count, context, state)
+                if (count !== effect.count) effect.copy(count = count) else effect
+            }
+            // "Reveal … until you reveal that many creature cards" (Synthetic Destiny): the exiled
+            // tokens and commanders have left the pile by then, and still count.
+            is GatherUntilMatchEffect -> {
                 val count = snapshotPipelineAmount(effect.count, context, state)
                 if (count !== effect.count) effect.copy(count = count) else effect
             }

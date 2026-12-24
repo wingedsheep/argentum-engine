@@ -1514,9 +1514,9 @@ class PipelineBuilder private constructor(private val shared: Shared) {
     fun collectFrom(group: GroupFilter, block: PipelineBuilder.() -> CollectionSlot): CollectionSlot =
         forEachInGroupCollecting(group) { listOf(block()) }.single()
 
-    /** Snapshot players satisfying [condition] in a fresh collection scope with `Player.You` bound to each. */
+    /** Snapshot players satisfying [condition], which may read earlier slots, with `Player.You` bound to each. */
     fun filter(players: Player, condition: Condition): CollectionSlot =
-        collectFrom(players) { storePlayer(onlyIf = condition) }
+        forEachPlayerAccumulating(players) { storePlayer(onlyIf = condition) }
 
     /**
      * Run [block] once per player matching [players] (the iterated player is `Player.You` inside,

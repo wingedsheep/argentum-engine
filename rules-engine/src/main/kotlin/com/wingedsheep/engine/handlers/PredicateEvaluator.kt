@@ -2765,12 +2765,7 @@ class PredicateEvaluator(
         val defenderId = container.get<AttackingComponent>()?.defenderId
         return you != null && defenderId != null && (
             defenderId == you ||
-                (
-                    state.getEntity(defenderId)
-                        ?.get<com.wingedsheep.engine.state.components.identity.ControllerComponent>()
-                        ?.playerId == you &&
-                        projected.isPlaneswalker(defenderId)
-                    )
+                (projected.getController(defenderId) == you && projected.isPlaneswalker(defenderId))
             )
     }
 
@@ -2779,11 +2774,8 @@ class PredicateEvaluator(
         container: ComponentContainer,
         context: PredicateContext?,
     ): Boolean {
-        val enchanted = context?.sourceId
-            ?.let { state.getEntity(it) }
-            ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
-            ?.targetId
-            ?.takeIf { it in state.turnOrder }
+        // A Curse destroyed in response still names the player it enchanted (CR 608.2h).
+        val enchanted = com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.enchantedPlayer(context?.sourceId, state)
         val defenderId = container.get<AttackingComponent>()?.defenderId
         return enchanted != null && defenderId == enchanted
     }

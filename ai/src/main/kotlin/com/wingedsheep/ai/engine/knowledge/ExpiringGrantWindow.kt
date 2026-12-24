@@ -1189,26 +1189,17 @@ internal object ExpiringGrantWindow {
         !ability.isManaAbility &&
             expiringPayoffs(ability.effect)?.all { it.kind == PayoffKind.CREATURE && !it.animates } == true
 
-    /**
-     * Whether [effect] has an end-of-turn timing reading at all — every shape [holds] and
-     * [castBuysNothing] can judge under some profile flag. With [creatureGrants] false the
-     * creature-grant kind is left out, which is what a *spell* gets: [castBuysNothing] reads a
-     * grant only when the whole spell is one ([readsSpellKeywordGrant], which the audit asks of the
-     * spell); a pump spell's reading is [HoldPolicy]'s combat-trick tag instead. [source] is the
-     * card an activated ability is printed on, which [PayoffKind.RETYPE] reads; [holds] resolves
-     * the same card off the activation's source.
-     *
-     * Read only by the AI card-reading audit (`just ai-reading-audit`); nothing decides on it.
-     */
     private enum class GroupWindow { BLOCK_TAX, TARGETING, PROTECTION, GRAVEYARD }
     private val MAIN_STEPS = setOf(Step.PRECOMBAT_MAIN, Step.POSTCOMBAT_MAIN)
 
     // Read a permission and the accompanying replacement as a unit. The exile
     // rider on Magus of the Will is spent on the same turn as the permission.
     private fun groupActivationWindow(effect: Effect): GroupWindow? {
-        if (effect is GrantPlayerProtectionEffect && effect.duration == Duration.EndOfTurn &&
-            effect.fromPlayer != null && effect.alsoProtectTarget != null
-        ) return GroupWindow.PROTECTION
+        if (EffectWalker.leaves(effect).let { leaves ->
+                leaves.isNotEmpty() && leaves.all {
+                    it is GrantPlayerProtectionEffect && it.duration == Duration.EndOfTurn && it.fromPlayer != null
+                }
+            }) return GroupWindow.PROTECTION
         if (effect is GrantStaticAbilityEffect && effect.duration == Duration.EndOfTurn &&
             effect.ability is BlockTax
         ) return GroupWindow.BLOCK_TAX
@@ -1249,6 +1240,17 @@ internal object ExpiringGrantWindow {
         }
     }
 
+    /**
+     * Whether [effect] has an end-of-turn timing reading at all — every shape [holds] and
+     * [castBuysNothing] can judge under some profile flag. With [creatureGrants] false the
+     * creature-grant kind is left out, which is what a *spell* gets: [castBuysNothing] reads a
+     * grant only when the whole spell is one ([readsSpellKeywordGrant], which the audit asks of the
+     * spell); a pump spell's reading is [HoldPolicy]'s combat-trick tag instead. [source] is the
+     * card an activated ability is printed on, which [PayoffKind.RETYPE] reads; [holds] resolves
+     * the same card off the activation's source.
+     *
+     * Read only by the AI card-reading audit (`just ai-reading-audit`); nothing decides on it.
+     */
     fun hasExpiringReading(effect: Effect, creatureGrants: Boolean, source: CardDefinition? = null): Boolean {
         if (!creatureGrants && effect is CantBlockGroupEffect && effect.duration == Duration.EndOfTurn &&
             isPlainBattlefieldGroup(effect.filter)

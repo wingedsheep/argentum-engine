@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
 import com.wingedsheep.sdk.scripting.references.Player
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -17,11 +18,13 @@ val InciteRebellion = card("Incite Rebellion") {
         "controls equal to the number of creatures they control."
 
     spell {
-        val count = DynamicAmounts.creaturesYouControl()
+        // Two single-damage loops, so all of it is dealt at the same time.
         effect = Effects.ForEachPlayer(
             Player.Each,
-            Effects.DealDamage(count, EffectTarget.Controller, damageSource = EffectTarget.Self) then
-                Patterns.Group.dealDamageToAll(count, GroupFilter.AllCreaturesYouControl),
+            Effects.DealDamage(DynamicAmounts.creaturesYouControl(), EffectTarget.Controller, damageSource = EffectTarget.Self),
+        ) then Patterns.Group.dealDamageToAll(
+            DynamicAmounts.battlefield(Player.ControllerOfIterationEntity, GameObjectFilter.Creature).count(),
+            GroupFilter.AllCreatures,
         )
     }
 
