@@ -72,7 +72,10 @@ class ExileWithAurasNotingCountersExecutor(private val zones: ZoneTransitionServ
         for (id in exiling) {
             if (id !in newState.getBattlefield()) continue
             val transition = zones.moveToZone(
-                newState, id, Zone.EXILE, ZoneEntryOptions(skipZoneChangeRedirect = true, lookBackGrants = lookBack[id])
+                newState, id, Zone.EXILE,
+                ZoneEntryOptions(
+                    skipZoneChangeRedirect = true, lookBackGrants = lookBack[id], exiledBy = context.controllerId
+                )
             )
             newState = transition.state
             events.addAll(transition.events)

@@ -113,7 +113,7 @@ class CascadeExecutor(
         )
 
         for (cardId in exiledCards) {
-            val result = ZoneMovementUtils.moveCardToZone(zones, currentState, cardId, Zone.EXILE)
+            val result = ZoneMovementUtils.moveCardToZone(zones, currentState, cardId, Zone.EXILE, ZoneEntryOptions(exiledBy = context.controllerId))
             if (result.outcome is Outcome.Done) {
                 currentState = result.state
                 allEvents.addAll(result.events)

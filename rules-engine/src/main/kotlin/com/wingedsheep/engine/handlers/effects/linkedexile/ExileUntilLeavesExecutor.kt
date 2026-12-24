@@ -67,7 +67,7 @@ class ExileUntilLeavesExecutor(private val zones: ZoneTransitionService) : Effec
         // Delegate zone movement to ZoneTransitionService
         val transitionResult = zones.moveToZone(
             state, targetId, Zone.EXILE,
-            ZoneEntryOptions(skipZoneChangeRedirect = true)
+            ZoneEntryOptions(skipZoneChangeRedirect = true, exiledBy = context.controllerId)
         )
 
         var newState = transitionResult.state

@@ -4,6 +4,7 @@ import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
+import com.wingedsheep.engine.handlers.effects.ZoneEntryOptions
 import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -34,7 +35,7 @@ class ExileAndGrantOwnerPlayPermissionExecutor(private val zones: ZoneTransition
         val ownerId = state.getEntity(targetId)?.get<CardComponent>()?.ownerId
             ?: return EffectResult.error(state, "Could not resolve owner of exiled target")
 
-        val transition = zones.moveToZone(state, targetId, Zone.EXILE)
+        val transition = zones.moveToZone(state, targetId, Zone.EXILE, ZoneEntryOptions(exiledBy = context.controllerId))
 
         val (permId, stateWithId) = transition.state.newEntity()
         var newState = stateWithId.addMayPlayPermission(
