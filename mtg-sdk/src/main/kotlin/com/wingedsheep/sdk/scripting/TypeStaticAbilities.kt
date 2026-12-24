@@ -39,7 +39,9 @@ data class GrantSubtype(
     override val description: String = "is a $subtype in addition to its other types"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newSubtype = replacer.replaceCreatureType(subtype)
-        return if (newSubtype != subtype) copy(subtype = newSubtype) else this
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newSubtype == subtype && newFilter === filter) this
+        else copy(subtype = newSubtype, filter = newFilter)
     }
 }
 
@@ -130,6 +132,11 @@ data class IsAllCreatureTypes(
             append("; so are your creature spells and creature cards outside the battlefield")
         }
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -219,6 +226,11 @@ data class GrantCardType(
             append("; so are your matching spells and cards outside the battlefield")
         }
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -241,6 +253,11 @@ data class RemoveCardType(
     override val description: String = "isn't ${
         if (cardType.first().lowercaseChar() in "aeiou") "an" else "a"
     } ${cardType.lowercase()}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -263,6 +280,11 @@ data class GrantSupertype(
     val ownedZones: Set<Zone> = emptySet()
 ) : StaticAbility {
     override val description: String = "is ${supertype.lowercase()}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -281,6 +303,11 @@ data class GrantColor(
     val filter: GroupFilter = GroupFilter.attachedCreature()
 ) : StaticAbility {
     override val description: String = "is ${color.name.lowercase()} in addition to its other colors"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -377,6 +404,11 @@ data class GrantChosenColor(
     override val description: String =
         if (offBattlefield == null) "is the chosen color"
         else "${filter.description} are the chosen color in addition to their other colors"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -451,6 +483,11 @@ data class LoseAllAbilities(
         fun cardsInGraveyards(): LoseAllAbilities =
             LoseAllAbilities(filter = CARDS_IN_GRAVEYARDS, affectedZone = Zone.GRAVEYARD)
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -474,6 +511,11 @@ data class SetName(
     val filter: GroupFilter = GroupFilter.attachedCreature()
 ) : StaticAbility {
     override val description: String = if (name == null) "has the chosen name" else "is named $name"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -493,6 +535,11 @@ data class CantBeTurnedFaceUp(
     val filter: GroupFilter = GroupFilter.attachedCreature()
 ) : StaticAbility {
     override val description: String = "can't be turned face up"
+
+    override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**

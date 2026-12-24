@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting.effects
 
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -51,5 +52,10 @@ data class RedirectDamageFromChosenSourceEffect(
             append(window)
             append(" is dealt to $recipient instead")
         }
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newProtectedFilter = protectedFilter?.applyTextReplacement(replacer)
+        return if (newProtectedFilter === protectedFilter) this else copy(protectedFilter = newProtectedFilter)
     }
 }

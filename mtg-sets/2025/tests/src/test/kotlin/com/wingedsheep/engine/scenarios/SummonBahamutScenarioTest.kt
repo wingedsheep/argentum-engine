@@ -26,7 +26,7 @@ import io.kotest.matchers.shouldNotBe
  *           permanents you control to each opponent.
  *
  * The generic saga-creature machinery (lore accrual, chapter triggers, final-chapter sacrifice) is
- * proven by [CreatureSagaTest]; this pins Bahamut's specific chapters: the optional nonland-permanent
+ * proven by the rules suite; this pins Bahamut's specific chapters: the optional nonland-permanent
  * destroy (chapter I/II), the chapter III draw, and the chapter IV mana-value-scaled damage to each
  * opponent (an `AggregateBattlefield(SUM, MANA_VALUE, excludeSelf = true)` dynamic amount).
  */

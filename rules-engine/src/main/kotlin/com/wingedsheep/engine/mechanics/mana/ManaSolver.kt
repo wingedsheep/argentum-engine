@@ -3162,7 +3162,9 @@ class ManaSolver private constructor(
         /** False to ask whether mana alone pays [cost], every Phyrexian pip included. */
         allowPhyrexianLife: Boolean = true,
         /** Internal recursion tally for coloured pips relaxed by [offBattlefieldColorFixers]. */
-        colorFixersCommitted: Int = 0
+        colorFixersCommitted: Int = 0,
+        /** False to ask about [cost] with its monocolored hybrids left to the solver, none committed to generic. */
+        monoHybridsAsGeneric: Boolean = true,
     ): Boolean {
         cost.colorlessHybridChoices()?.let { choices ->
             return choices.any {
@@ -3260,6 +3262,17 @@ class ManaSolver private constructor(
         // Check if we can tap sources for the remaining cost (including remaining X)
         if (solve(state, playerId, remainingCost, xRemainingToPay, excludeSources, spellContext, precomputedSources, xManaRestriction) != null) return true
 
+        // The solver sees only what the floating mana left unpaid, so a {2/W} it left whole can't be
+        // paid with floating mana of other colors. Commit such pips to generic one at a time.
+        if (monoHybridsAsGeneric) {
+            for (relaxed in withMonoHybridAsGeneric(cost)) {
+                if (canPay(
+                        state, playerId, relaxed, xValue, excludeSources, spellContext, precomputedSources,
+                        xManaRestriction, phyrexianLifePipsCommitted, allowPhyrexianLife, colorFixersCommitted
+                    )) return true
+            }
+        }
+
         // A mana ability that functions from the hand or graveyard and turns {N} into N mana of any
         // color (Jack-o'-Lantern) adds no mana, so the bonus tally below skips it — what it adds is
         // fixing: each of its N mana lets one colored pip be paid by any mana. Try relaxing each
@@ -3328,6 +3341,35 @@ class ManaSolver private constructor(
             precomputedSources,
             xManaRestriction
         ) != null
+    }
+
+    /** [cost] with one monocolored hybrid turned into its generic half, for each different one it has. */
+    private fun withMonoHybridAsGeneric(cost: ManaCost): List<ManaCost> =
+        cost.symbols.filterIsInstance<ManaSymbol.MonocolorHybrid>().distinct().map { hybrid ->
+            ManaCost(cost.symbols.toMutableList().also { it[it.indexOf(hybrid)] = ManaSymbol.Generic(hybrid.generic) })
+        }
+
+    /**
+     * [cost] as automatic payment has to pay it: as printed if it can, and otherwise with as few
+     * monocolored hybrids as it takes committed to their generic half, which floating mana of any
+     * color can then pay.
+     */
+    fun settleMonoHybrids(
+        state: GameState,
+        playerId: EntityId,
+        cost: ManaCost,
+        xValue: Int = 0,
+        excludeSources: Set<EntityId> = emptySet(),
+        spellContext: SpellPaymentContext? = null,
+        xManaRestriction: Set<Color> = emptySet(),
+    ): ManaCost {
+        fun payable(cost: ManaCost, committing: Boolean) = canPay(
+            state, playerId, cost, xValue, excludeSources, spellContext, xManaRestriction = xManaRestriction,
+            allowPhyrexianLife = false, monoHybridsAsGeneric = committing,
+        )
+        if (cost.symbols.none { it is ManaSymbol.MonocolorHybrid } || payable(cost, committing = false)) return cost
+        val relaxed = withMonoHybridAsGeneric(cost).firstOrNull { payable(it, committing = true) } ?: return cost
+        return settleMonoHybrids(state, playerId, relaxed, xValue, excludeSources, spellContext, xManaRestriction)
     }
 
     /**

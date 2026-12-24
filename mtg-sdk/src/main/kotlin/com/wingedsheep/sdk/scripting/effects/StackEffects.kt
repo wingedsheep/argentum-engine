@@ -502,6 +502,11 @@ data class CounterAllOnStackEffect(
         if (filter != null) append(" matching ${filter.description}")
         if (opponentsOnly) append(" your opponents control")
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newFilter = filter?.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 // =============================================================================
@@ -1128,7 +1133,9 @@ data class CopyTargetSpellEffect(
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val rewritten = exceptions.applyTextReplacement(replacer)
-        return if (rewritten === exceptions) this else copy(exceptions = rewritten)
+        val newCopies = copies.applyTextReplacement(replacer)
+        return if (rewritten === exceptions && newCopies === copies) this
+        else copy(exceptions = rewritten, copies = newCopies)
     }
 
 }
@@ -1331,6 +1338,11 @@ data class CopyTargetSpellOrAbilityEffect(
     override val description: String =
         if (copies == DynamicAmount.Fixed(1)) "Copy target spell or ability"
         else "Copy target spell or ability ${copies.description} times"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newCopies = copies.applyTextReplacement(replacer)
+        return if (newCopies === copies) this else copy(copies = newCopies)
+    }
 }
 
 /**

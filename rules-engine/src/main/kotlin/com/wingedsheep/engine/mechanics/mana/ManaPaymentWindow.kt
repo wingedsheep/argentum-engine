@@ -141,6 +141,14 @@ object ManaPaymentWindow {
     }
 
     /** Outcome of applying a [ManaSourcesSelectedResponse] to a window opened by [buildDecision]. */
+    /**
+     * Whether [response] names sources by hand. When those come up short it is a mistake to correct,
+     * so the payment is refused and the question stands; only declining, or an automatic payment
+     * that can't be made, counts as not paying.
+     */
+    fun isHandPicked(response: com.wingedsheep.engine.core.ManaSourcesSelectedResponse): Boolean =
+        response.selectedSources.isNotEmpty() && !response.autoPay && !response.declined
+
     data class FloatResult(
         val state: GameState,
         val events: List<GameEvent>,

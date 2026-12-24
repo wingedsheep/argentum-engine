@@ -1380,6 +1380,34 @@
     "keywords": [
         "CASCADE"
     ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Apex Devastator:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            },
+            {
+                "id": "Apex Devastator:2",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            },
+            {
+                "id": "Apex Devastator:3",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            },
+            {
+                "id": "Apex Devastator:4",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            }
+        ]
+    },
     "metadata": {
         "collectorNumber": "217",
         "rarity": "MYTHIC",
@@ -2986,6 +3014,16 @@
         "HASTE",
         "CASCADE"
     ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Boarding Party:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            }
+        ]
+    },
     "metadata": {
         "collectorNumber": "163",
         "artist": "Sidharth Chaturvedi",
@@ -8018,9 +8056,17 @@
         "CASCADE"
     ],
     "script": {
-        "activatedAbilities": [
+        "triggeredAbilities": [
             {
                 "id": "Ingenuity Engine:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Ingenuity Engine:2",
                 "cost": {
                     "type": "CostComposite",
                     "costs": [
@@ -10566,6 +10612,16 @@
     "keywords": [
         "CASCADE"
     ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Maelstrom Colossus:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            }
+        ]
+    },
     "metadata": {
         "collectorNumber": "322",
         "artist": "Svetlin Velinov",

@@ -40,6 +40,8 @@ System.getenv("GRADLE_BUILD_CACHE_DIR")?.let { cacheDir ->
 // Learn more about structuring projects with Gradle - https://docs.gradle.org/8.7/userguide/multi_project_builds.html
 include(":game-server")
 include(":rules-engine")
+// The organised behavioural suite for the engine, next to the engine's own tests (rules-suite/README.md).
+include(":rules-suite")
 include(":mtg-sdk")
 include(":mtg-sdk-tooling")
 include(":mtg-sets")

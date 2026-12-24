@@ -34,9 +34,8 @@ Given several card names:
   fake it with an existing primitive that only works in the common case. A card that could only ship
   with a "known approximation" is such a card.
 
-Three things stay strictly per-card no matter the batch size: its own `{CardName}.kt`, its own
-`{CardName}ScenarioTest.kt` where Step 5 calls for a test (**never** a shared `{Something}BatchScenarioTest`
-— AGENTS.md → Hard rules), and its own Step 9 re-verify against Scryfall. Batching is a PR-shape decision;
+Two things stay strictly per-card no matter the batch size: its own `{CardName}.kt`, and its own Step 9
+re-verify against Scryfall. Batching is a PR-shape decision;
 it never merges two cards' work into one artifact.
 
 Keep a batch to roughly five cards, and prefer cards that share a colour, mechanic, or cycle — a reviewer
@@ -90,7 +89,7 @@ feeds the Scenario Builder's dev sandbox, never the corpus. You still hand-write
 
 **Distrust any reading on the engine's known-sloppy shapes** — additional costs, cast/activation-time
 value choices (X, chosen creature type, chosen color), and inheriting a cast-time choice into later
-effects. Model those by hand and prove them with a scenario test even when Assay reads the card whole.
+effects. Model those by hand and check them against the `rules-suite` even when Assay reads the card whole.
 
 ## Step 1: Scryfall lookup and canonical placement
 
@@ -188,29 +187,17 @@ cards. It becomes its own PR — with tests for the primitive, not just for the 
 
 ## Step 5: Tests
 
-**Most cards get no test.** A card composed of primitives other cards already exercise is covered by the
-snapshot and lint nets; a test that only re-proves "deal 3 damage deals 3 damage" is cost with no signal.
-Write one only when the card earns it:
+**A card composed of existing features gets no test.** The [`rules-suite`](../../../rules-suite/README.md)
+covers every feature, and the snapshot and lint nets cover the card.
 
-- **Step 4 added new vocabulary** — test the primitive through the card.
-- **First use of an existing primitive or keyword** — no card has lowered it yet, so nothing proves the
-  engine acts on it (bushido's first card). A `Keyword.X` existing is not proof.
-- **A rules interaction the snapshot can't see** — last-known information, a replacement or layer
-  ordering, a linked exile, a cost-linked amount, a condition evaluated at an unusual moment, or a
-  composition you had to think hard about.
+Two things do need one, and both go in the `rules-suite`, in the spec that owns the rules area, with a tiny
+inline card rather than this one:
 
-When in doubt: if a reviewer can confirm the card by reading its script against the oracle text, skip the
-test; if being right depends on how the engine executes the script, write one.
-
-**File:** `mtg-sets/<era>/tests/src/test/kotlin/com/wingedsheep/engine/scenarios/{CardName}ScenarioTest.kt`,
-in the era module mirroring the card's own — **`just where {SET}`** prints both. (Tests that exercise the
-engine rather than a specific card stay in `rules-engine/src/test/.../scenarios/`.)
-
-**One card per file** — five tested cards get five test files, never one shared
-`{Something}BatchScenarioTest`. See AGENTS.md → Hard rules.
-
-Set up a minimal board, exercise the new effect in isolation, verify the state changes, and cover the
-edge cases. Templates in [`examples.md`](examples.md); harness details in the **`verify`** skill.
+- **Step 4 added new vocabulary** — a rule per behaviour it adds. The suite fails while a new SDK type or
+  keyword has no test.
+- **The card leans on an interaction no rule pins down** (last-known information, replacement or layer
+  ordering, a linked exile, a condition asked at an unusual moment), or it exposed an engine bug — add that
+  interaction as a rule.
 
 Also run **`/generate-scenario`** for the card — it emits a `DevScenarioController` JSON so the new
 mechanic can be exercised by hand in the real client. Describe the board state you want (the card in

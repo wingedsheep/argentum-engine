@@ -25,7 +25,7 @@ import io.kotest.matchers.shouldNotBe
  *  exile all other Nightmare tokens you control."
  *
  * The "put there this turn" half is `StatePredicate.PutIntoGraveyardThisTurn` — see
- * [PutIntoGraveyardThisTurnTest] for the predicate's own rules coverage.
+ * the rules suite for the predicate's own rules coverage.
  */
 class AbyssalHarvesterScenarioTest : ScenarioTestBase() {
 

@@ -23,7 +23,7 @@ import io.kotest.matchers.shouldBe
  *  - the exhaust amount is each targeted player's own graveyard size, evaluated per player — not
  *    the controller's, and not one shared number applied to everyone.
  *
- * The once-per-object half of Exhaust is covered generically by [ExhaustKeywordScenarioTest].
+ * The once-per-object half of Exhaust is covered generically by the rules suite.
  */
 class RiverchurnMonumentScenarioTest : ScenarioTestBase() {
 

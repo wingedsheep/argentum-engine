@@ -293,12 +293,6 @@ class CombatManager(
     // Queries
     // =========================================================================
 
-    fun getAttackers(state: GameState): List<EntityId> =
-        state.findEntitiesWith<AttackingComponent>().map { it.first }
-
-    fun getBlockers(state: GameState): List<EntityId> =
-        state.findEntitiesWith<BlockingComponent>().map { it.first }
-
     fun hasAttackers(state: GameState): Boolean =
         state.findEntitiesWith<AttackingComponent>().isNotEmpty()
 }

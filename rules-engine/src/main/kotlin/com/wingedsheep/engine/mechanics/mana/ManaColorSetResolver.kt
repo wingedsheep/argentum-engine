@@ -70,14 +70,6 @@ object ManaColorSetResolver {
                 setOfNotNull(chosenColor)
     }
 
-    /**
-     * True when [colorSet] is statically "all five colors" (no game-state lookup needed).
-     * The mana solver / legal-action enumerator uses this to short-circuit color choice
-     * questions for the most common case.
-     */
-    fun isUniversal(colorSet: ManaColorSet): Boolean =
-        colorSet is ManaColorSet.AnyColor
-
     private fun commanderIdentity(
         state: GameState,
         controllerId: EntityId,

@@ -22,7 +22,7 @@ import io.kotest.matchers.shouldBe
  *   III — Exile any number of target players' graveyards.
  *
  * Generic saga machinery (lore accrual, chapter triggers, sacrifice after the final chapter) is
- * covered by CreatureSagaTest; this pins the three chapter effects. Later chapters are reached by
+ * covered by the rules suite; this pins the three chapter effects. Later chapters are reached by
  * advancing turns (the natural lore accrual) via a callback-driven pump that answers the chapter
  * decisions the way each scenario needs.
  */

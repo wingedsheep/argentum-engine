@@ -1,0 +1,257 @@
+package com.wingedsheep.rules.vocabulary
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/** Which object "it", "the sacrificed creature", "enchanted permanent" and so on are. */
+class ObjectReferenceTest : RulesTest({
+
+    /** "Exile [it]", the plainest way to see which object [it] is. */
+    fun exile(it: EffectTarget) = Effects.Exile(it)
+
+    /** You gain life equal to [it]'s mana value. */
+    fun worth(it: EffectTarget.SingleEntity) = Effects.GainLife(DynamicAmounts.manaValueOf(it))
+
+    section("What a cost was paid with") {
+        /** An ability of yours with [cost], gaining life equal to the mana value of [it], a card that costs {3}. */
+        fun Section.paid(words: String, cost: AbilityCost, it: EffectTarget.SingleEntity, from: Zone, payment: (Obj) -> AdditionalCostPayment) =
+            rule("608.2h", words) {
+                val three = creature(1, 1, cost = "{3}")
+                val card = when (from) {
+                    Zone.HAND -> you.holds(three)
+                    Zone.GRAVEYARD -> you.hasInGraveyard(three)
+                    else -> you.controls(three)
+                }
+                you.activates(you.controls(artifact { activatedAbility { this.cost = cost; effect = worth(it) } })) {
+                    copy(costPayment = payment(card))
+                }
+                resolve()
+                you.life shouldBe 23
+            }
+        paid("the sacrificed creature", Costs.Sacrifice(Filter.Creature), EffectTarget.SacrificedAsCost(), Zone.BATTLEFIELD) { costs(sacrificing = listOf(it)) }
+        paid("the discarded card", Costs.Discard(), EffectTarget.DiscardedAsCost(), Zone.HAND) { costs(discarding = listOf(it)) }
+        paid("the exiled card", Costs.ExileFromGraveyard(1), EffectTarget.ExiledAsCost(), Zone.GRAVEYARD) { costs(exiling = listOf(it)) }
+        paid("the tapped creature", Costs.TapPermanents(1), EffectTarget.TappedAsCost(), Zone.BATTLEFIELD) { costs(tapping = listOf(it)) }
+        fact("the revealed card") {
+            val card = you.holds(creature(1, 1, cost = "{3}"))
+            you.resolves(instant(text = { additionalCost(Costs.additional.RevealFromHand(Filter.Creature)) }) { effect = worth(EffectTarget.RevealedAsCost()) }) {
+                copy(additionalCostPayment = costs(revealing = listOf(card)))
+            }
+            you.life shouldBe 23
+        }
+    }
+
+    section("What it is attached to") {
+        fact("the enchanted creature or permanent") {
+            for (host in listOf(EffectTarget.EnchantedCreature, EffectTarget.EnchantedPermanent)) {
+                val bear = you.controls(creature(1, 1))
+                val aura = you.resolves(aura { activatedAbility { cost = Costs.Free; effect = exile(host) } }, bear)
+                you.activates(aura)
+                resolve()
+                bear.zone shouldBe Zone.EXILE
+            }
+        }
+        fact("the permanent an Equipment was just attached to") {
+            val bear = you.controls(creature(1, 1))
+            val blade = you.controls(equipment {
+                triggeredAbility { trigger = Triggers.self.becomesAttached(); effect = Effects.Tap(EffectTarget.AttachedToTriggeringPermanent) }
+            })
+            you.activates(blade, bear)
+            resolve()
+            bear.isTapped shouldBe true
+        }
+        fact("the permanent that granted the ability") {
+            val bear = you.controls(creature(1, 1))
+            val sword = you.controls(equipment {
+                staticAbility {
+                    ability = GrantActivatedAbility(
+                        ActivatedAbility(AbilityId("granted"), Costs.Free, exile(EffectTarget.GrantingSource)), Group.attachedCreature(),
+                    )
+                }
+            })
+            you.activates(sword, bear)
+            resolve()
+            you.activates(bear)
+            resolve()
+            sword.zone shouldBe Zone.EXILE
+        }
+    }
+
+    section("Damage") {
+        /** What happens to your 1/1 and an opponent's 1/9 when the first deals damage to the second. */
+        fun Section.damaged(words: String, trigger: TriggerSpec, effect: Effect, check: Game.(Obj, Obj) -> Unit) = fact(words) {
+            you.controls(enchantment { triggeredAbility { this.trigger = trigger; this.effect = effect } })
+            val (dealer, dealt) = you.controls(creature(1, 1)) to opponent.controls(creature(1, 9))
+            you.does(dealer, dealt) { from, to -> Effects.DealDamage(1, to, damageSource = from) }
+            check(dealer, dealt)
+        }
+        damaged("the creature dealt damage", Triggers.a(Filter.Creature).dealsDamage(Recipient.AnyCreature), exile(EffectTarget.DamageRecipient)) { _, dealt ->
+            dealt.zone shouldBe Zone.EXILE
+        }
+        damaged("its source", Triggers.a(Filter.Creature).dealsDamage(Recipient.AnyCreature), exile(EffectTarget.DamageSource)) { dealer, _ ->
+            dealer.zone shouldBe Zone.EXILE
+        }
+        fact("the controller of its source") {
+            val ogre = you.controls(creature(1, 9) {
+                triggeredAbility {
+                    trigger = Triggers.self.isDealtDamage(by = Filter.Any)
+                    effect = Effects.LoseLife(3, EffectTarget.ControllerOfDamageSource)
+                }
+            })
+            opponent.resolves(damageSpell(1), ogre)
+            opponent.life shouldBe 17
+        }
+        fact("the controller of the last source that damaged you") {
+            opponent.resolves(damageSpell(1), you)
+            you.does(Effects.DealDamage(4, EffectTarget.LastDamageSourceController(Filter.Instant)))
+            opponent.life shouldBe 16
+        }
+        fact("every opponent and planeswalker it has damaged this game", players = 3) {
+            val fallen = you.controls(creature(1, 1) {
+                activatedAbility { cost = Costs.Free; effect = Effects.DealDamage(2, EffectTarget.EachDamagedBySourceThisGame) }
+            })
+            you.does(fallen, thirdPlayer) { from, to -> Effects.DealDamage(1, to, damageSource = from) }
+            you.activates(fallen)
+            resolve()
+            listOf(opponent.life, thirdPlayer.life) shouldBe listOf(20, 17)
+        }
+        rule("508.1b", "the player or planeswalker it is attacking") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.a(Filter.Creature).attacks(); effect = Effects.DealDamage(1, EffectTarget.AttackedBy()) } })
+            val hero = opponent.controls(planeswalker(5))
+            attack(you.controls(creature(1, 1)), defender = hero)
+            resolve()
+            (hero.counters(CounterType.LOYALTY) to opponent.life) shouldBe (4 to 20)
+        }
+    }
+
+    section("On the stack") {
+        fact("the permanent an ability came from") {
+            val relic = opponent.controls(artifact { activatedAbility { cost = Costs.Free; effect = gainLife() } })
+            opponent.activates(relic)
+            you.resolves(instant {
+                target(TargetFilter.ActivatedOrTriggeredAbilityOnStack)
+                effect = Effects.Exile(EffectTarget.SourceOfAbility()) then Effects.CounterAbility()
+            }, obj(state.stack.last()))
+            (relic.zone to opponent.life) shouldBe (Zone.EXILE to 20)
+        }
+        fact("the controller of the target, or of what triggered the ability") {
+            opponent.casts(instant { effect = gainLife() }).let { spell ->
+                you.does(spell) { Effects.DealDamage(2, EffectTarget.TargetController) then Effects.CounterSpell() }
+            }
+            opponent.life shouldBe 18
+            you.controls(enchantment {
+                triggeredAbility { trigger = Triggers.a(Filter.Creature).dies(); effect = Effects.LoseLife(1, EffectTarget.ControllerOfTriggeringEntity) }
+            })
+            you.does(opponent.controls(creature(1, 1))) { Effects.Destroy(it) }
+            opponent.life shouldBe 17
+        }
+    }
+
+    section("Something remembered") {
+        rule("607.2a", "a card exiled with it") {
+            val vault = you.controls(artifact {
+                activatedAbility { cost = Costs.Free; effect = Effects.Pipeline { exile(gather(Zone.GRAVEYARD), linkToSource = true) } }
+                activatedAbility { cost = Costs.Free; effect = worth(EffectTarget.LinkedExiledCard()) }
+            })
+            you.hasInGraveyard(artifact("{4}"))
+            repeat(2) { index -> you.activates(vault, index = index); resolve() }
+            you.life shouldBe 24
+        }
+        rule("607.2d", "the creature chosen as it entered") {
+            val bear = you.controls(creature(1, 1))
+            val guard = you.casts(creature(1, 1) {
+                replacementEffect(EntersWithChoice(ChoiceType.CREATURE_ON_BATTLEFIELD))
+                activatedAbility { cost = Costs.Free; effect = exile(EffectTarget.ChosenCreature) }
+            })
+            resolveTop()
+            if (decision != null) choose(bear)
+            you.activates(guard)
+            resolve()
+            bear.zone shouldBe Zone.EXILE
+        }
+        fact("the controller of a permanent chosen while resolving") {
+            opponent.controls(creature(1, 1))
+            you.does(Effects.Pipeline { run(Effects.LoseLife(1, gather(Filter.Creature).controllerOf())) })
+            opponent.life shouldBe 19
+        }
+        rule("701.47a", "the amassed Army") {
+            you.does(Effects.Amass(3, "Orc") then Effects.GainLife(DynamicAmounts.powerOf(EffectTarget.AmassedArmy)))
+            you.life shouldBe 23
+        }
+        rule("701.54a", "your Ring-bearer") {
+            val bearer = you.controls(creature(4, 4))
+            you.does(Effects.TheRingTemptsYou())
+            if (decision != null) choose(bearer)
+            you.does(exile(EffectTarget.RingBearer(Player.You)))
+            bearer.zone shouldBe Zone.EXILE
+        }
+        fact("the permanent that created a token") {
+            val grime = you.controls(enchantment {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.CreateToken(
+                        1, 1, creatureTypes = setOf("Ooze"), stampCreator = true,
+                        activatedAbilities = listOf(grantedActivatedAbility { cost = Costs.Free; effect = exile(EffectTarget.TokenCreator) }),
+                    )
+                }
+            })
+            you.activates(grime)
+            resolve()
+            you.activates(you.tokens.single())
+            resolve()
+            grime.zone shouldBe Zone.EXILE
+        }
+    }
+
+    section("Read continuously") {
+        rule("611.3a", "each permanent a static ability affects") {
+            val worth = DynamicAmounts.manaValueOf(EffectTarget.AffectedEntity)
+            you.controls(static(GrantDynamicStats(Group(Filter.Creature), worth, worth)))
+            listOf("{1}", "{3}").map { you.controls(creature(1, 1, cost = it)).power } shouldBe listOf(2, 4)
+        }
+        fact("the top card of a library") {
+            you.controls(enchantment {
+                staticAbility {
+                    condition = Conditions.EntityMatches(EffectTarget.LibraryTop(), Filter.Creature)
+                    ability = ModifyStats(1, 1, Group(Filter.Creature))
+                }
+            })
+            val bear = you.controls(creature(1, 1))
+            bear.power shouldBe 1
+            you.hasOnTopOfLibrary(creature(1, 1))
+            bear.power shouldBe 2
+        }
+        fact("a whole group at once") {
+            val pair = List(2) { you.controls(creature(1, 1)).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1) }
+            val thief = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Free
+                    effect = Effects.MoveChosenCountersToTarget(EffectTarget.GroupRef(Group(Filter.Creature.youControl()).other()), EffectTarget.Self)
+                }
+            })
+            you.activates(thief)
+            resolve()
+            repeat(2) { chooseNumber(1) }
+            pair.map { it.power } shouldBe listOf(1, 1)
+            thief.power shouldBe 3
+        }
+    }
+})

@@ -101,7 +101,7 @@ object ChooserResolution {
                 ?: Outcome.Unresolvable("No target player to make the choice")
         }
 
-        Chooser.TriggeringPlayer -> context.triggeringEntityId?.let { Outcome.Resolved(it) }
+        Chooser.TriggeringPlayer -> (context.triggeringPlayerId ?: context.triggeringEntityId)?.let { Outcome.Resolved(it) }
             ?: Outcome.Unresolvable("No triggering player to make the choice")
 
         Chooser.SourceController -> {

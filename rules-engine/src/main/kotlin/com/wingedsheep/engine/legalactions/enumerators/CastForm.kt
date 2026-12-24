@@ -5,6 +5,7 @@ import com.wingedsheep.engine.legalactions.EnumerationContext
 import com.wingedsheep.engine.mechanics.AftermathCasts
 import com.wingedsheep.engine.mechanics.AlternativeFaceCasts
 import com.wingedsheep.engine.mechanics.CastCharacteristics
+import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Color
@@ -44,6 +45,9 @@ internal class CastForm(
     /** The colours mana restrictions judge this spell by. */
     val colors: Set<Color> get() = castAs?.let { context.state.projectedState.spellColors(context.playerId, it.colors, cardId) }
         ?: context.state.projectedState.colorSetOf(cardId)
+
+    /** What conditional mana is judged against when it pays for this spell. */
+    val payment: SpellPaymentContext? by lazy { context.paymentFor(cardId, card, colors) }
 }
 
 /**

@@ -269,6 +269,11 @@ data class ExileFromTopRepeatingEffect(
             append("Deal $damagePerCard damage to you for each card put into your hand this way.")
         }
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newMatchFilter = matchFilter.applyTextReplacement(replacer)
+        return if (newMatchFilter === matchFilter) this else copy(matchFilter = newMatchFilter)
+    }
 }
 
 /**
@@ -337,6 +342,11 @@ data class ExileLibraryUntilManaValueEffect(
         append(" library until ")
         append(if (players == Player.You) "you have" else "they have")
         append(" exiled cards with total mana value ${threshold.description} or greater this way")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newThreshold = threshold.applyTextReplacement(replacer)
+        return if (newThreshold === threshold) this else copy(threshold = newThreshold)
     }
 }
 
@@ -749,4 +759,11 @@ data class DiscoverEffect(
     val thenEffect: Effect? = null,
 ) : Effect {
     override val description: String = "Discover ${amount.description}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAmount = amount.applyTextReplacement(replacer)
+        val newThenEffect = thenEffect?.applyTextReplacement(replacer)
+        return if (newAmount === amount && newThenEffect === thenEffect) this
+        else copy(amount = newAmount, thenEffect = newThenEffect)
+    }
 }

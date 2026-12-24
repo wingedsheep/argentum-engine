@@ -415,7 +415,8 @@ class CastPaymentProcessor(
             ?: ManaPoolComponent()
         val pool = toManaPool(poolComponent).withSpendingColors(state, playerId)
 
-        val partialResult = pool.payPartial(cost, spellContext)
+        val payable = manaSolver.settleMonoHybrids(state, playerId, cost, xValue, excludeSources, spellContext, xManaRestriction)
+        val partialResult = pool.payPartial(payable, spellContext)
         var poolAfterPayment = partialResult.newPool
         val remainingCost = partialResult.remainingCost
         val manaSpentFromPool = partialResult.manaSpent

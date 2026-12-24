@@ -143,7 +143,7 @@ internal object SacrificeCostKind : SpellCostKind<CostAtom.Sacrifice> {
         val projected = state.projectedState
         val sacrificed = check.payment?.sacrificedPermanents ?: emptyList()
         val filterDesc = cost.filter.description
-        if (sacrificed.size != cost.count || sacrificed.distinct().size != cost.count) {
+        if (sacrificed.size != cost.count) {
             return "You must sacrifice exactly ${cost.count} $filterDesc to cast this spell"
         }
         for (permId in sacrificed) {
@@ -250,7 +250,6 @@ internal object DiscardCostKind : SpellCostKind<CostAtom.Discard> {
     override fun validate(check: SpellCostCheck, cost: CostAtom.Discard): String? {
         val state = check.state
         val discarded = check.payment?.discardedCards ?: emptyList()
-        if (discarded.distinct().size != discarded.size) return "Cannot discard the same card more than once"
         if (discarded.size != cost.count) {
             return "You must discard ${cost.count} card(s) to cast this spell"
         }
@@ -365,7 +364,6 @@ internal object ExileFromCostKind : SpellCostKind<CostAtom.ExileFrom> {
         val state = check.state
         val exiled = check.payment?.exiledCards ?: emptyList()
         val zoneDesc = cost.zone.name.lowercase()
-        if (exiled.distinct().size != exiled.size) return "Cannot choose the same card more than once"
         if (exiled.size != cost.count) {
             return "You must choose ${cost.count} ${cost.filter.description}(s) to ${cost.description}"
         }
@@ -744,7 +742,7 @@ internal object ReturnToHandCostKind : SpellCostKind<CostAtom.ReturnToHand> {
         val projected = state.projectedState
         val bounced = check.payment?.bouncedPermanents ?: emptyList()
         val required = cost.countForCast(check.action.xValue)
-        if (bounced.size != required || bounced.distinct().size != required) {
+        if (bounced.size != required) {
             return "You must return exactly $required ${cost.filter.description}(s) you control to cast this spell"
         }
         val context = PredicateContext(controllerId = check.playerId)
@@ -878,9 +876,6 @@ internal object VariablePermanentsCostKind : SpellCostKind<CostAtom.VariablePerm
         val projected = state.projectedState
         val chosen = check.payment?.variableCostPermanents ?: emptyList()
         val verb = VariablePermanentsCost.verb(cost.action)
-        if (chosen.size != chosen.distinct().size) {
-            return "The same permanent can't be chosen twice to $verb for this spell"
-        }
         // "Sacrifice X creatures": exactly the announced X (CR 601.2b), which may be 0. An
         // unannounced X reads as 0, the cast's usual default.
         if (countIsX(cost)) {

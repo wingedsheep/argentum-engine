@@ -20,12 +20,10 @@ import com.wingedsheep.sdk.scripting.CantBeBlockedExceptBy
 import com.wingedsheep.sdk.scripting.CantBeBlockedIfCastSpellType
 import com.wingedsheep.sdk.scripting.CantBeBlockedIfDefenderControls
 import com.wingedsheep.sdk.scripting.CantBeBlockedUnlessDefenderSharesCreatureType
-import com.wingedsheep.sdk.scripting.CantBeBlockedWhilePropertyAtMost
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.filters.unified.Scope
 import com.wingedsheep.sdk.scripting.CantBeBlockedByCreaturesWithLessPower
 import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.scripting.values.EntityNumericProperty
 
 /**
  * Unblockable: Cannot be blocked at all (CANT_BE_BLOCKED flag).
@@ -701,40 +699,6 @@ class CantBeBlockedByCreaturesWithLessPowerRule(
 }
 
 /**
- * CantBeBlockedWhilePropertyAtMost: Attacker can't be blocked while its projected power (or
- * toughness) is at most N — Tetsuko Umezawa, Fugitive granting it across its controller's
- * creatures, Stature, Size Shifter granting it only to herself.
- *
- * Scans the attacking player's battlefield for permanents with the ability; a `Scope.Self` filter
- * narrows that to the attacker being the source itself. `StateProjector` already grants
- * CANT_BE_BLOCKED for the same condition and [UnblockableRule] runs first, so in practice this rule
- * exists to name *why* in the rejection message.
- */
-class CantBeBlockedWhilePropertyAtMostRule : BlockEvasionRule {
-    override fun check(ctx: BlockCheckContext): String? {
-        val attackerController = ctx.projected.getController(ctx.attackerId) ?: return null
-        val attackerPower = ctx.projected.getPower(ctx.attackerId) ?: return null
-        val attackerToughness = ctx.projected.getToughness(ctx.attackerId) ?: return null
-
-        // Scan the attacking player's battlefield for permanents with this ability
-        for (entityId in ctx.projected.getBattlefieldControlledBy(attackerController)) {
-            for (ability in ctx.printedStatics(entityId).filterIsInstance<CantBeBlockedWhilePropertyAtMost>()) {
-                if (ability.filter.scope is Scope.Self && entityId != ctx.attackerId) continue
-                val checks = ability.properties
-                val qualifies =
-                    (EntityNumericProperty.Power in checks && attackerPower <= ability.maxValue) ||
-                        (EntityNumericProperty.Toughness in checks && attackerToughness <= ability.maxValue)
-                if (qualifies) {
-                    val attackerName = ctx.publicName(ctx.attackerId)
-                    return "$attackerName can't be blocked (${ability.propertyDescription} ${ability.maxValue} or less)"
-                }
-            }
-        }
-        return null
-    }
-}
-
-/**
  * CantBeBlockedIfCastSpellType: Can't be blocked if the attacker's controller
  * has cast a spell matching the filter this turn (e.g., Relic Runner + historic).
  */
@@ -801,7 +765,6 @@ fun defaultBlockEvasionRules(
     CantBeBlockedExceptByCollectionRule(predicateEvaluator),
     CantBeBlockedUnlessDefenderSharesCreatureTypeRule(),
     CantBeBlockedIfDefenderControlsRule(predicateEvaluator),
-    CantBeBlockedWhilePropertyAtMostRule(),
     CantBeBlockedIfCastSpellTypeRule(predicateEvaluator),
     ProtectionFromColorRule(),
     ProtectionFromTypeQualityRule(),

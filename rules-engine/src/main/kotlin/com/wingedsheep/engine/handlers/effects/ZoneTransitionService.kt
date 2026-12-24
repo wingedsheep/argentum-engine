@@ -118,6 +118,8 @@ data class ZoneEntryOptions(
      * the printed riot replacement/static abilities that would read a recorded `MODE` choice.
      */
     val grantedRiotModes: List<String> = emptyList(),
+    /** What the entrant devoured, sacrificed before the move ([EffectEntryChoices], CR 702.82a). */
+    val devoured: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot> = emptyList(),
     /**
      * Effect-supplied counters are part of entry, including counter replacements and prevention.
      * Each one's `onlyIf` is read off the entrant's prospective characteristics.
@@ -1809,6 +1811,24 @@ class ZoneTransitionService(
                 )
                 newState = riotState
                 events.addAll(riotEvents)
+            }
+        }
+        if (!options.faceDown && options.devoured.isNotEmpty()) {
+            newState = newState.updateEntity(entityId) {
+                it.with(com.wingedsheep.engine.state.components.battlefield.DevouredComponent(options.devoured))
+            }
+            val entered = newState.getEntity(entityId)?.get<CardComponent>()
+            val devour = entered?.let { cardRegistry.getCard(it.cardDefinitionId) }?.script?.replacementEffects
+                ?.filterIsInstance<com.wingedsheep.sdk.scripting.EntersWithDevour>()?.firstOrNull()
+            val counters = options.devoured.size * (devour?.multiplier ?: 0)
+            if (devour != null && entryCounterTotals != null) {
+                entryCounterTotals[devour.counterType] = (entryCounterTotals[devour.counterType] ?: 0) + counters
+            } else if (devour != null) {
+                val (devourState, devourEvents) = EntersWithReplacements.placeEntryCounters(
+                    newState, entityId, devour.counterType, counters, destControllerId, entered.name,
+                    predicateEvaluator = predicateEvaluator)
+                newState = devourState
+                events.addAll(devourEvents)
             }
         }
         options.auraHostId?.let { host ->

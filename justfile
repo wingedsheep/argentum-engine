@@ -22,6 +22,11 @@ test:
 test-rules:
     scripts/gradle-locked :rules-engine:test :mtg-sets:scenarioTest
 
+# Run the rules suite: every keyword and SDK building block, by rules area. Also fails when one has no test
+[group: 'build']
+test-suite:
+    scripts/gradle-locked :rules-suite:test
+
 # Run only the card scenario suite, or one era of it (e.g. just test-scenarios 2024)
 [group: 'build']
 test-scenarios ERA="":

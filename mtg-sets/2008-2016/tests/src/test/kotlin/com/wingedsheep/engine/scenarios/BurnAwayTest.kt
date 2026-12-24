@@ -65,7 +65,8 @@ class BurnAwayTest : FunSpec({
         driver.giveMana(activePlayer, Color.RED, 5)
         val burnAway = driver.putCardInHand(activePlayer, "Burn Away")
         driver.castSpellWithTargets(activePlayer, burnAway, listOf(ChosenTarget.Permanent(creature)))
-        driver.bothPass()
+        driver.bothPass() // the spell
+        driver.bothPass() // the "when that creature dies" trigger
 
         // Creature should be dead (in exile since graveyard was exiled)
         val graveyardZone = ZoneKey(opponent, Zone.GRAVEYARD)
@@ -78,6 +79,28 @@ class BurnAwayTest : FunSpec({
         driver.state.getZone(exileZone) shouldContain graveyardCard1
         driver.state.getZone(exileZone) shouldContain graveyardCard2
         driver.state.getZone(exileZone) shouldContain creature
+    }
+
+    test("the creature dying to something else later that turn exiles the graveyard too") {
+        val driver = createDriver()
+        driver.initMirrorMatch(deck = Deck.of("Mountain" to 20, "Forest" to 20), startingLife = 20)
+        val activePlayer = driver.activePlayer!!
+        val opponent = driver.getOpponent(activePlayer)
+        driver.passPriorityUntil(Step.PRECOMBAT_MAIN)
+        val creature = driver.putCreatureOnBattlefield(opponent, "Big Beast")
+        val graveyardCard = driver.putCardInGraveyard(opponent, "Giant Growth")
+
+        driver.giveMana(activePlayer, Color.RED, 5)
+        val burnAway = driver.putCardInHand(activePlayer, "Burn Away")
+        driver.castSpellWithTargets(activePlayer, burnAway, listOf(ChosenTarget.Permanent(creature)))
+        driver.bothPass()
+        driver.giveMana(activePlayer, Color.BLACK, 3)
+        val murder = driver.putCardInHand(activePlayer, "Doom Blade")
+        driver.castSpellWithTargets(activePlayer, murder, listOf(ChosenTarget.Permanent(creature)))
+        driver.bothPass()
+        driver.bothPass()
+
+        driver.state.getZone(ZoneKey(opponent, Zone.EXILE)) shouldContain graveyardCard
     }
 
     test("Burn Away deals 6 damage but creature survives - graveyard not exiled") {

@@ -128,6 +128,8 @@ sealed interface KeywordAbility {
             // Monocolored exists for hexproof (CR 105.2a); protection from monocolored has no
             // engine reading, so it fails here rather than printing text nothing enforces.
             require(scope != ProtectionScope.Monocolored) { "Protection from monocolored is not supported" }
+            // Same for the complement of a color, which exists for hexproof and "can't be the target of".
+            require(scope !is ProtectionScope.NonColor) { "Protection from everything but a color is not supported" }
             // A chosen card type is read off the permanent that grants it — a static grant, not a
             // printed keyword (GrantProtectionFromToGroup / GrantProtectionToController).
             require(scope !is ProtectionScope.ChosenCardType) { "Protection from the chosen card type is a granted static" }

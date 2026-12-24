@@ -56,7 +56,7 @@ Cards: <CardA.kt; CardB.kt; …>   (mtg-sets/<era>/src/main/kotlin/.../definitio
 
 For each card:
 1. Read the card file and its `oracleText`.
-2. Read the scenario test if one exists (<era>/tests/.../<CardName>ScenarioTest.kt).
+2. Read the scenario test if one exists (<era>/tests/.../<CardName>ScenarioTest.kt); most cards have none.
 3. Answer: does the script do what the oracle text says — every clause, in the right order,
    with the right timing, targets, durations and controller? Check especially:
    - a clause in the oracle text with nothing in the script that implements it
@@ -68,11 +68,10 @@ For each card:
 4. Check it composes existing vocabulary: `Effects.*` / `Patterns.*` facades, no raw
    constructors (FacadeBoundaryTest's rule), no one-off effect where a composition exists.
    Consult docs/card-sdk-language-reference.md for what already exists.
-5. Note whether the card has a scenario test at all, and whether that test would actually
-   fail if the ability were broken (an assertion on the real effect, not just "it resolved").
+5. For an interaction you had to think hard about, name the `rules-suite` rule that proves it, or say there is none.
 
 Return only, one block per card, nothing else:
-CARD / VERDICT (ok|divergent|no-test|both) / FINDING (one line, or -) /
+CARD / VERDICT (ok|divergent|unproven|both) / FINDING (one line, or -) /
 SEVERITY (gameplay|display|style|-) / SUGGESTED (one line fix, or -)
 ```
 

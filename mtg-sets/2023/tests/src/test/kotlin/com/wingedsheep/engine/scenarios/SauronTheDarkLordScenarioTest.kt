@@ -45,7 +45,7 @@ class SauronTheDarkLordScenarioTest : FunSpec({
         spell { effect = Effects.DealDamage(1, EffectTarget.PlayerRef(Player.EachOpponent)) }
     }
 
-    // A vanilla 2/2 Army to attack with (mirrors AmassScenarioTest's Zombie Army shape).
+    // A vanilla 2/2 Army to attack with.
     val orcArmy = card("Test Orc Army") {
         manaCost = "{0}"
         typeLine = "Creature — Orc Army"

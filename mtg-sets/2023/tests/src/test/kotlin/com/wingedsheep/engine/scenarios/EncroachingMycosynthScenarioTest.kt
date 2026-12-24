@@ -20,7 +20,7 @@ import io.kotest.matchers.shouldBe
  *  for permanent spells you control and nonland permanent cards you own that aren't on the
  *  battlefield."
  *
- * The zone-by-zone matrix lives in the engine's `CrossZoneGrantCardTypeTest`; this pins the card.
+ * The zone-by-zone matrix lives in the rules suite; this pins the card.
  */
 class EncroachingMycosynthScenarioTest : FunSpec({
 

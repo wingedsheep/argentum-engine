@@ -63,7 +63,7 @@ class ForceExileMultiZoneExecutor(
 
         if (allOptions.size <= exileCount) {
             // Auto-exile everything — no choice needed
-            return exileEntities(zones, state, context.effectControllerId ?: context.controllerId, allOptions)
+            return exileEntities(zones, state, allOptions, exiledBy = context.effectControllerId ?: context.controllerId)
         }
 
         // Player must choose which to exile
@@ -73,7 +73,8 @@ class ForceExileMultiZoneExecutor(
             playerId = playerId,
             effectControllerId = context.effectControllerId ?: context.controllerId,
             sourceId = sourceId,
-            sourceName = sourceName
+            sourceName = sourceName,
+            exiledBy = context.controllerId
         )
 
         val decisionResult = decisionHandler.createCardSelectionDecision(
@@ -127,12 +128,12 @@ class ForceExileMultiZoneExecutor(
         fun exileEntities(
             zones: ZoneTransitionService,
             state: GameState,
-            effectControllerId: EntityId?,
-            entityIds: List<EntityId>
+            entityIds: List<EntityId>,
+            exiledBy: EntityId?
         ): EffectResult {
             val transitionResult = zones.moveToZoneBatch(
                 state, entityIds, Zone.EXILE,
-                ZoneEntryOptions(skipZoneChangeRedirect = true, exiledBy = effectControllerId)
+                ZoneEntryOptions(skipZoneChangeRedirect = true, exiledBy = exiledBy)
             )
             return EffectResult.success(transitionResult.state, transitionResult.events)
         }

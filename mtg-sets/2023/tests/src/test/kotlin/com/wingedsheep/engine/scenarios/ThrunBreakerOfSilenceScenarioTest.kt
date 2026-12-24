@@ -20,7 +20,7 @@ import io.kotest.matchers.shouldNotBe
  *  turn, Thrun has indestructible."
  *
  * The full hexproof-from-nongreen matrix (colorless sources, green-white spells, enumeration,
- * resolution re-check) lives in the engine's `HexproofFromNonColorTest`; this pins the card.
+ * resolution re-check) lives in the rules suite; this pins the card.
  */
 class ThrunBreakerOfSilenceScenarioTest : FunSpec({
 

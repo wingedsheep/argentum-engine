@@ -898,6 +898,9 @@ class ManaPaymentContinuationResumer(
 
         val newPool = currentPool.pay(effectiveCost)
         if (newPool == null) {
+            if (com.wingedsheep.engine.mechanics.mana.ManaPaymentWindow.isHandPicked(response)) {
+                return ExecutionResult.error(state, "Selected sources cannot pay the cost")
+            }
             // Payment failed — counter the spell
             if (continuation.deferCounter) return deferUnpaidToBatch(state, continuation.spellEntityId, checkForMore)
             return counterForUnpaidCost(

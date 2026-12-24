@@ -1317,6 +1317,7 @@ class MoveCollectionExecutor(
                 entryCopy = context.entryCopies[cardId],
                 entryChoices = context.entryChoices[cardId]?.values.orEmpty(),
                 grantedRiotModes = context.entryChoices[cardId]?.riotModes.orEmpty(),
+                devoured = context.entryChoices[cardId]?.devoured.orEmpty(),
                 paidToEnter = com.wingedsheep.engine.handlers.effects.EffectEntryPayments.paid(context, cardId),
                 auraHostId = context.entryAuraHosts[cardId],
                 entersWith = entersWith?.takeIf { destZone == Zone.BATTLEFIELD },

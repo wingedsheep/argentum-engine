@@ -226,9 +226,9 @@ class CastFromZoneEnumerator(
             val restrictedCost = offer.manaCostString?.let { com.wingedsheep.sdk.core.ManaCost.parse(it) }
                 ?.takeIf { restrictedView != null && !it.isEmpty() }
             val sourceRestrictedAffordable = restrictedCost == null ||
-                context.manaSolver.canPay(restrictedView!!, playerId, restrictedCost, precomputedSources = context.availableManaSources)
+                context.manaSolver.canPay(restrictedView!!, playerId, restrictedCost, spellContext = context.paymentFor(action.cardId), precomputedSources = context.availableManaSources)
             val restrictedPreview = if (restrictedCost == null || offer.autoTapPreview == null) offer.autoTapPreview
-                else context.manaSolver.solve(restrictedView!!, playerId, restrictedCost, precomputedSources = context.availableManaSources)
+                else context.manaSolver.solve(restrictedView!!, playerId, restrictedCost, spellContext = context.paymentFor(action.cardId), precomputedSources = context.availableManaSources)
                     ?.sources?.map { it.entityId }
             offer.copy(
                 affordable = offer.affordable && sourceRestrictedAffordable &&
@@ -300,7 +300,7 @@ class CastFromZoneEnumerator(
             val costByTargetCount = pricing.byCountStrings()
             val cachedSources = context.availableManaSources
             val canAfford = owed.payable && context.manaSolver.canPay(
-                state, playerId, effectiveCost, precomputedSources = cachedSources, spellContext = spellContext,
+                state, playerId, effectiveCost, spellContext = form.payment, precomputedSources = cachedSources,
             )
 
             val targetReqs = buildList {
@@ -320,7 +320,7 @@ class CastFromZoneEnumerator(
                 )
             } else null
             val autoTapPreview = if (context.skipAutoTapPreview) null else {
-                context.manaSolver.solve(state, playerId, effectiveCost, precomputedSources = cachedSources, spellContext = spellContext)
+                context.manaSolver.solve(state, playerId, effectiveCost, spellContext = form.payment, precomputedSources = cachedSources)
                     ?.sources?.map { it.entityId }
             }
 
@@ -574,7 +574,7 @@ class CastFromZoneEnumerator(
                     // A free cast still owes the cost increases (CR 601.2f).
                     val topFreeCost by lazy { context.freeCastCost(topCardDef, Zone.LIBRARY, topCardId) }
                     val canAfford = (if (freeCastFromTop) context.canPayMana(topFreeCost) else
-                        context.manaSolver.canPay(state, playerId, topPayableCost, precomputedSources = cachedSources)) &&
+                        context.manaSolver.canPay(state, playerId, topPayableCost, spellContext = form.payment, precomputedSources = cachedSources)) &&
                         lifeAffordable && canPayGrantCost
                     // A battlefield `MayCastWithoutPayingManaCost` source whose zones include the
                     // library (One with the Multiverse) frees this cast. Offered as its own variant
@@ -655,7 +655,7 @@ class CastFromZoneEnumerator(
                             )
                         } else null
                         val autoTapPreview = if (context.skipAutoTapPreview) null else {
-                            context.manaSolver.solve(state, playerId, if (freeCastFromTop) topFreeCost else topPayableCost, precomputedSources = cachedSources)
+                            context.manaSolver.solve(state, playerId, if (freeCastFromTop) topFreeCost else topPayableCost, spellContext = form.payment, precomputedSources = cachedSources)
                                 ?.sources?.map { it.entityId }
                         }
                         result.add(castAction(free = false, manaCostString, hasXCost, maxAffordableX, autoTapPreview))
@@ -1286,7 +1286,7 @@ class CastFromZoneEnumerator(
             val costString = effectiveCost?.toString() ?: "0"
             val costByTargetCount = pricing?.byCount?.mapValues { permitted(it.value).toString() }
             val canAfford = effectiveCost == null ||
-                context.manaSolver.canPay(state, playerId, effectiveCost, precomputedSources = context.availableManaSources)
+                context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = form.payment, precomputedSources = context.availableManaSources)
 
             // "Pay life equal to its mana value rather than pay its mana cost" (Valgavoth):
             // the life cost is per-card (the cast card's mana value), so its affordability
@@ -1555,7 +1555,7 @@ class CastFromZoneEnumerator(
                     val effectiveCost = pricing.min
                     val costString = effectiveCost.toString()
                     val costByTargetCount = pricing.byCountStrings()
-                    val canAfford = context.manaSolver.canPay(state, playerId, effectiveCost, precomputedSources = context.availableManaSources)
+                    val canAfford = context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = context.paymentFor(cardId), precomputedSources = context.availableManaSources)
 
                     if (hasCorrectTiming && meetsRestrictions && canAfford && owed.payable) {
                         val targetReqs = buildList {
@@ -1688,7 +1688,7 @@ class CastFromZoneEnumerator(
                 val effectiveCost = pricing.min
                 val costString = effectiveCost.toString()
                 val costByTargetCount = pricing.byCountStrings()
-                val canAfford = owed.payable && context.manaSolver.canPay(state, playerId, effectiveCost, precomputedSources = context.availableManaSources)
+                val canAfford = owed.payable && context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = form.payment, precomputedSources = context.availableManaSources)
 
                 if (hasCorrectTiming && meetsRestrictions && canAfford) {
                     val targetReqs = buildList {
@@ -2079,7 +2079,7 @@ class CastFromZoneEnumerator(
             val effectiveCost = pricing.min
             val costString = effectiveCost.toString()
             val costByTargetCount = pricing.byCountStrings()
-            val canAfford = owed.payable && context.manaSolver.canPay(state, playerId, effectiveCost, precomputedSources = context.availableManaSources)
+            val canAfford = owed.payable && context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = form.payment, precomputedSources = context.availableManaSources)
 
             if (!canAfford) {
                 result.add(
@@ -2102,7 +2102,7 @@ class CastFromZoneEnumerator(
             }
 
             val autoTapPreview = if (context.skipAutoTapPreview) null else {
-                context.manaSolver.solve(state, playerId, effectiveCost, precomputedSources = context.availableManaSources)
+                context.manaSolver.solve(state, playerId, effectiveCost, spellContext = form.payment, precomputedSources = context.availableManaSources)
                     ?.sources?.map { it.entityId }
             }
 
@@ -2207,14 +2207,14 @@ class CastFromZoneEnumerator(
                 val effectiveCost = pricing.min
                 val costString = effectiveCost.toString()
                 val costByTargetCount = pricing.byCountStrings()
-                val canAfford = context.manaSolver.canPay(state, playerId, effectiveCost, precomputedSources = context.availableManaSources)
+                val canAfford = context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = form.payment, precomputedSources = context.availableManaSources)
                 if (!canAfford || !owed.payable) {
                     result.add(offer(affordable = false, costString = costString, costInfo = owed.info, costByTargetCount = costByTargetCount))
                     continue
                 }
 
                 val autoTapPreview = if (context.skipAutoTapPreview) null else {
-                    context.manaSolver.solve(state, playerId, effectiveCost, precomputedSources = context.availableManaSources)
+                    context.manaSolver.solve(state, playerId, effectiveCost, spellContext = form.payment, precomputedSources = context.availableManaSources)
                         ?.sources?.map { it.entityId }
                 }
                 val targetReqs = buildList {
@@ -2620,7 +2620,7 @@ class CastFromZoneEnumerator(
                 )
                 val normalCost = normalPricing.min
                 val canAffordNormal = context.manaSolver.canPay(
-                    state, playerId, normalCost, precomputedSources = context.availableManaSources
+                    state, playerId, normalCost, spellContext = context.paymentFor(cardId), precomputedSources = context.availableManaSources
                 )
                 if (!canAffordNormal) {
                     result.add(
@@ -2646,7 +2646,7 @@ class CastFromZoneEnumerator(
             val effectiveCost = pricing.min
             val costString = effectiveCost.toString()
             val costByTargetCount = pricing.byCountStrings()
-            val canAfford = context.manaSolver.canPay(state, playerId, effectiveCost, precomputedSources = context.availableManaSources)
+            val canAfford = context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = context.paymentFor(cardId), precomputedSources = context.availableManaSources)
 
             if (!canAfford || !owed.payable) {
                 result.add(
@@ -2683,7 +2683,7 @@ class CastFromZoneEnumerator(
             }
 
             val autoTapPreview = if (context.skipAutoTapPreview) null else {
-                context.manaSolver.solve(state, playerId, effectiveCost, precomputedSources = context.availableManaSources)
+                context.manaSolver.solve(state, playerId, effectiveCost, spellContext = context.paymentFor(cardId), precomputedSources = context.availableManaSources)
                     ?.sources?.map { it.entityId }
             }
 
@@ -2902,7 +2902,7 @@ class CastFromZoneEnumerator(
             )
             val normalCost = normalPricing.min
             val canAffordNormal = context.manaSolver.canPay(
-                state, playerId, normalCost, precomputedSources = context.availableManaSources
+                state, playerId, normalCost, spellContext = context.paymentFor(cardId), precomputedSources = context.availableManaSources
             )
             if (!canAffordNormal) {
                 result.add(
@@ -2929,7 +2929,7 @@ class CastFromZoneEnumerator(
         val effectiveCost = pricing.min
         val costString = effectiveCost.toString()
         val costByTargetCount = pricing.byCountStrings()
-        val canAffordMana = context.manaSolver.canPay(state, playerId, effectiveCost, precomputedSources = context.availableManaSources)
+        val canAffordMana = context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = context.paymentFor(cardId), precomputedSources = context.availableManaSources)
 
         if (!canAffordMana || !owed.payable) {
             result.add(
@@ -2966,7 +2966,7 @@ class CastFromZoneEnumerator(
         }
 
         val autoTapPreview = if (context.skipAutoTapPreview) null else {
-            context.manaSolver.solve(state, playerId, effectiveCost, precomputedSources = context.availableManaSources)
+            context.manaSolver.solve(state, playerId, effectiveCost, spellContext = context.paymentFor(cardId), precomputedSources = context.availableManaSources)
                 ?.sources?.map { it.entityId }
         }
 
@@ -3079,7 +3079,7 @@ class CastFromZoneEnumerator(
             val effectiveCost = pricing.min
             val costString = effectiveCost.toString()
             val costByTargetCount = pricing.byCountStrings()
-            val affordable = owed.payable && context.manaSolver.canPay(state, playerId, effectiveCost, precomputedSources = context.availableManaSources)
+            val affordable = owed.payable && context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = context.paymentFor(cardId), precomputedSources = context.availableManaSources)
 
             // Affordable emissions advertise the forage cost so the client lets the player pick
             // which cards/Food to forage with (rather than the engine silently taking the first
@@ -3324,7 +3324,7 @@ class CastFromZoneEnumerator(
                 val effectiveCost = payable(pricing.min)
                 val costString = effectiveCost.toString()
                 val costByTargetCount = pricing.byCount?.mapValues { payable(it.value).toString() }
-                val canAfford = context.manaSolver.canPay(state, playerId, effectiveCost, precomputedSources = context.availableManaSources)
+                val canAfford = context.manaSolver.canPay(state, playerId, effectiveCost, spellContext = form.payment, precomputedSources = context.availableManaSources)
 
                 if (!canAfford) {
                     result.add(
@@ -3349,7 +3349,7 @@ class CastFromZoneEnumerator(
                 }
 
                 val autoTapPreview = if (context.skipAutoTapPreview) null else {
-                    context.manaSolver.solve(state, playerId, effectiveCost, precomputedSources = context.availableManaSources)
+                    context.manaSolver.solve(state, playerId, effectiveCost, spellContext = form.payment, precomputedSources = context.availableManaSources)
                         ?.sources?.map { it.entityId }
                 }
 
@@ -3435,10 +3435,10 @@ class CastFromZoneEnumerator(
         fun splits(offer: LegalAction): Boolean = (offer.action as? CastSpell)
             ?.let { it.cardId == topCardId && !it.castFaceDown && it.faceIndex == null } == true
         if (result.none(::splits)) return
-        val card = state.getEntity(topCardId)?.get<CardComponent>() ?: return
+        val asking = PredicateContext(controllerId = context.playerId)
         val riders = zones.findTopLibraryCastRiders(state, context.playerId, topCardId)
             .map { it.rider }.distinct()
-            .filter { CastZoneResolver.matchesCardFilter(card, it.spellFilter) }
+            .filter { context.predicateEvaluator.matches(state, state.projectedState, topCardId, it.spellFilter, asking) }
         if (riders.size < 2) return
         val offers = result.flatMap { offer ->
             if (!splits(offer)) listOf(offer) else riders.map { rider ->

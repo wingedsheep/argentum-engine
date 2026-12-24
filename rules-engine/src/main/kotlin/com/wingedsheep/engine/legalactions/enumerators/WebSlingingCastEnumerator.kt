@@ -74,7 +74,7 @@ class WebSlingingCastEnumerator : ActionEnumerator {
             )
             val webSlingMana = webSlingPricing.min
             val webSlingManaByTargetCount = webSlingPricing.byCountStrings()
-            if (!context.manaSolver.canPay(state, playerId, webSlingMana, precomputedSources = cachedSources)) {
+            if (!context.manaSolver.canPay(state, playerId, webSlingMana, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)) {
                 continue
             }
 
@@ -97,7 +97,7 @@ class WebSlingingCastEnumerator : ActionEnumerator {
             val firstReqInfo = targetReqInfos.firstOrNull()
 
             val autoTapPreview = if (context.skipAutoTapPreview) null else {
-                context.manaSolver.solve(state, playerId, webSlingMana, precomputedSources = cachedSources)
+                context.manaSolver.solve(state, playerId, webSlingMana, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)
                     ?.sources?.map { it.entityId }
             }
 

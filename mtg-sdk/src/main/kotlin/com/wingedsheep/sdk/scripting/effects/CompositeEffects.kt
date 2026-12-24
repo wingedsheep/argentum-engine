@@ -1579,8 +1579,9 @@ data class RepeatDynamicTimesEffect(
     override val description: String = "Repeat ${body.description} a number of times"
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAmount = amount.applyTextReplacement(replacer)
         val newBody = body.applyTextReplacement(replacer)
-        return if (newBody !== body) copy(body = newBody) else this
+        return if (newAmount === amount && newBody === body) this else copy(amount = newAmount, body = newBody)
     }
 }
 

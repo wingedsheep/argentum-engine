@@ -1900,7 +1900,6 @@ serialized shape; the facade for each is:
 | `LookAtTargetHandEffect` | `Effects.LookAtHand` |
 | `LoseLifeEffect` | `Effects.LoseLife` |
 | `MakeSpellUncounterableEffect` | `Effects.MakeSpellUncounterable(target)` |
-| `MarkExileControllerGraveyardOnDeathEffect` | `Effects.MarkExileControllerGraveyardOnDeath` |
 | `MarkExileOnDeathEffect` | `Effects.MarkExileOnDeath` |
 | `MarkMustAttackEffect` | `Effects.MarkMustAttackThisTurn`, `Effects.MarkMustAttackThisCombat`, `Effects.MarkMustAttackNextCombat`, `Effects.MarkMustAttackNextTurn` |
 | `MustAttackGroupEffect` | `Effects.MustAttackGroup` |
@@ -11873,7 +11872,7 @@ controller's precombat main (CR 714.3c), chapter triggers (CR 714.2b), self-refe
 `EffectTarget.Self` resolution in a chapter effect, and the final-chapter sacrifice SBA (CR 714.4)
 all apply unchanged while the permanent is a live creature. A chapter effect's `Self` resolves to
 the saga permanent (e.g. "This creature deals damage equal to its power …"). Covered by
-`CreatureSagaTest` and `FinSummonSagaScenarioTest`. *(The standalone Summon Sagas all read
+the rules suite and `FinSummonSagaScenarioTest`. *(The standalone Summon Sagas all read
 "Sacrifice after N", so the default CR 714.4 sacrifice is correct; no opt-out flag exists. Eikon /
 Dominant back faces that "stay" instead self-exile on their final chapter, dodging 714.4 via its
 "not the source of a chapter ability on the stack" clause.)*
@@ -17663,7 +17662,7 @@ MacCready, Lamplight Mayor (granted).
   printed the card. Derived like vanishing: the trigger is gated on the **projected** keyword (so
   "loses all abilities" strips it) while N is read from the printed `KeywordAbility.Numeric`, and
   per CR 702.123b each printed instance becomes its own trigger with its own N — two instances are
-  two separate decisions, never one summed fabricate. Pinned by `FabricateScenarioTest`.
+  two separate decisions, never one summed fabricate. Pinned by the rules suite.
 - `Tribute(n)` — "Tribute N (As this creature enters, an opponent of your choice may put N +1/+1 counters on it.)"
   (CR 702.104). Display-only numeric keyword; wire it with the `card { tribute(n) }` builder helper
   (`dsl/mechanics/TributeDsl.kt`), which composes the Riot shape: an `EntersWithChoice(ChoiceType.MODE, chooser =
@@ -17795,7 +17794,7 @@ MacCready, Lamplight Mayor (granted).
   selfOnly = true, condition = SourceChosenModeIs(UNLEASH_MODE_COUNTER))` + `ConditionalStaticAbility(CantBlock(GroupFilter.source()),
   Conditions.SourceHasCounter(PLUS_ONE_PLUS_ONE))`. The blocking half reads the permanent's +1/+1 counters, not the
   choice: a counter from any source stops it blocking, and once they're gone it can block again. **Scope:** printed
-  unleash; a *granted* unleash isn't synthesized (no card grants it). Rakdos Drake. Engine test: `UnleashTest`.
+  unleash; a *granted* unleash isn't synthesized (no card grants it). Rakdos Drake. Engine test: the rules suite.
 - `Riot` — "Riot (This creature enters with your choice of a +1/+1 counter or haste.)" (CR 702.136). Display-only
   keyword; wire it with the `card { riot() }` builder helper, which composes the Khans-Siege
   `EntersWithChoice(ChoiceType.MODE, [counter, haste])` + a mode-gated `EntersWithCounters(count = 1, selfOnly = true,
@@ -17819,7 +17818,7 @@ MacCready, Lamplight Mayor (granted).
   `GrantCantBeCountered` gained an `includesAbilities` flag (default false) so "spells **and abilities** can't be
   countered" (Spider-Punk) also makes matching abilities uncounterable (e.g. Stifle fizzles); `DamageCantBePrevented`
   is a battlefield replacement scoped by its own `appliesTo` pattern — while one is on the battlefield (or the "damage
-  can't be prevented this turn" one-shot is active) `DamageUtils.applyDamagePreventionShields` applies no prevention
+  can't be prevented this turn" one-shot is active) `DamageReplacementChain` applies no prevention
   shields to the damage instances that pattern names (CR 615.12).
 - `Champion an [object]` — "Champion a Goblin (When this enters, sacrifice it unless you exile another
   Goblin you control. When this leaves the battlefield, that card returns to the battlefield.)"
@@ -22528,7 +22527,7 @@ The priority groups are (CR 616.1a–f):
   redirection. If prevention consumes the damage first, healing does not apply. A deathtouch source
   still kills, and wither still allows healing because it changes the form of damage.
   Players, planeswalkers and battles have no marked damage, so it is a no-op on them. The threading
-  that enforces once-per-event and the engine entry points (`DamageUtils.applyHealOtherDamage`,
+  that enforces once-per-event and the engine entry points (`DamageReplacementChain`,
   `DamageUtils.healMarkedDamage`) are documented on the `HealOtherDamage` KDoc and
   `CombatDamageManager.applyCombatDamage`.
 - **DamageEvent filters (gap #7):** `EventPattern.DamageEvent(recipient, source, damageType, amount)`.

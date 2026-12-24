@@ -171,10 +171,6 @@ object SpellCosts {
             validate(check.sharing(share), cost) == null
         }
 
-    /** Why [payment] can't be split among [costs], or null: one object named twice across them. */
-    fun sharedPaymentError(costs: List<AdditionalCost>, payment: AdditionalCostPayment?): String? =
-        if (SharedPayment.repeated(costs.map(::draws), payment)) "Cannot use the same object to pay two costs" else null
-
     fun validate(check: SpellCostCheck, cost: AdditionalCost): String? =
         dispatch(cost) { kind, leaf -> kind.validate(check, leaf) }
 

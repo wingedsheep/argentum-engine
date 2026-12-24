@@ -8,8 +8,8 @@ amount, etc.), see [`card-sdk-language-reference.md`](card-sdk-language-referenc
 architectural reasoning behind the engine, see [`architecture-principles.md`](architecture-principles.md).
 
 > When adding a card from a backlog file (e.g. `backlog/sets/scourge/cards.md`), use the `add-card`
-> skill — it handles Scryfall lookup, oracle errata, reprint detection, set registration, and a
-> scenario test in one pass.
+> skill — it handles Scryfall lookup, oracle errata, reprint detection and set registration
+> in one pass.
 
 ---
 

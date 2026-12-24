@@ -531,7 +531,7 @@ class CostCalculator(
         chosenTargets: List<EntityId> = emptyList(),
         fromZone: Zone? = null,
         manaValue: Int = cardDef.manaCost.cmc,
-        spell: SpellTraits = SpellTraits(cardDef.colors),
+        spell: SpellTraits = printedTraits(cardDef),
         spellId: EntityId? = null,
     ): Boolean {
         return when (target) {
@@ -607,7 +607,7 @@ class CostCalculator(
         sourceId: EntityId,
         state: GameState,
         manaValue: Int = cardDef.manaCost.cmc,
-        spell: SpellTraits = SpellTraits(cardDef.colors),
+        spell: SpellTraits = printedTraits(cardDef),
     ): Boolean {
         val sourceController = modifierController(state, sourceId) ?: return false
         if (!state.areOpponents(sourceController, casterId)) return false
@@ -835,11 +835,11 @@ class CostCalculator(
                 if (controls) source.amount else 0
             }
             is CostReductionSource.CardsInGraveyardMatchingFilter -> {
-                countGraveyardCardsMatchingFilter(state, playerId, source.filter) * source.amountPerCard
+                countCards(state, playerId, Zone.GRAVEYARD, source.filter) * source.amountPerCard
             }
             is CostReductionSource.CardsInGraveyardAndExileMatchingFilter -> {
-                val graveyardCount = countGraveyardCardsMatchingFilter(state, playerId, source.filter)
-                val exileCount = countExileCardsMatchingFilter(state, playerId, source.filter)
+                val graveyardCount = countCards(state, playerId, Zone.GRAVEYARD, source.filter)
+                val exileCount = countCards(state, playerId, Zone.EXILE, source.filter)
                 (graveyardCount + exileCount) * source.amountPerCard
             }
             is CostReductionSource.PermanentsWithCounterYouControl -> {
@@ -1260,29 +1260,32 @@ class CostCalculator(
             targetDiscounts(state, cardDef, casterId, modifiers).isNotEmpty()
     }
 
-    /** Each "costs less if it targets …" reduction that applies to this cast, with the permanent it is on. */
+    /** What each "costs less if it targets …" reduction that applies to this cast asks for, with the permanent it is on. */
     private fun targetDiscounts(
         state: GameState,
         cardDef: CardDefinition,
         casterId: EntityId,
         modifiers: List<Pair<EntityId, ModifySpellCost>>,
         announcedX: Int? = null,
-    ): List<Pair<CostReductionSource.FixedIfAnyTargetMatches, EntityId?>> = buildList {
+    ): List<Pair<GameObjectFilter, EntityId?>> = buildList {
         for (ability in cardDef.script.staticAbilities) {
             if (ability !is ModifySpellCost) continue
             if (ability.target != SpellCostTarget.SelfCast) continue
-            val src = sourceFromModification(ability.modification)
-            if (src is CostReductionSource.FixedIfAnyTargetMatches) add(src to null)
+            targetDiscountFilter(ability.modification)?.let { add(it to null) }
         }
         // A permanent's target-conditional discount (Strong Back: "Aura spells you cast that target
         // enchanted creature cost {3} less") is just as unknowable before targets are chosen.
         for ((sourceId, ability) in modifiers) {
-            val src = sourceFromModification(ability.modification) as? CostReductionSource.FixedIfAnyTargetMatches
-                ?: continue
+            val filter = targetDiscountFilter(ability.modification) ?: continue
             if (!targetMatchesSpell(ability.target, cardDef, casterId, sourceId, state, manaValue = spellManaValue(cardDef, announcedX), spell = spellTraitsFor(state, cardDef, casterId))) continue
-            add(src to sourceId)
+            add(filter to sourceId)
         }
     }
+
+    /** What a spell has to target to earn [modification]'s "costs less if it targets …" discount, generic or colored. */
+    private fun targetDiscountFilter(modification: CostModification): GameObjectFilter? =
+        (modification as? CostModification.ReduceColoredIfAnyTargetMatches)?.filter
+            ?: (sourceFromModification(modification) as? CostReductionSource.FixedIfAnyTargetMatches)?.filter
 
     /**
      * A spell's pre-target price: [min] is [calculateMinPossibleCost]'s cheapest reachable cost,
@@ -1476,7 +1479,7 @@ class CostCalculator(
 
         /** A legal target earning each of [targetDiscounts]. A spell with no targets earns none. */
         val optimisticTargets: List<EntityId> = targetDiscounts
-            .mapNotNull { (src, sourceId) -> findAnyMatch(state, casterId, legalTargets, src.filter, sourceId) }
+            .mapNotNull { (filter, sourceId) -> findAnyMatch(state, casterId, legalTargets, filter, sourceId) }
             .distinct()
 
         /**
@@ -1755,7 +1758,7 @@ class CostCalculator(
         modifiers: List<Pair<EntityId, ModifySpellCost>>,
         fromZone: Zone? = null,
         manaValue: Int = cardDef.manaCost.cmc,
-        spell: SpellTraits = SpellTraits(cardDef.colors),
+        spell: SpellTraits = printedTraits(cardDef),
     ): List<Boolean> = buildList {
         for (ability in cardDef.script.staticAbilities) {
             if (ability !is ModifySpellCost || ability.target != SpellCostTarget.SelfCast) continue
@@ -1871,54 +1874,11 @@ class CostCalculator(
         }
     }
 
-    /**
-     * Count cards in a player's graveyard that match a filter.
-     * Graveyard cards use base state (no continuous effects apply in graveyard).
-     */
-    private fun countGraveyardCardsMatchingFilter(state: GameState, playerId: EntityId, filter: GameObjectFilter): Int {
-        return state.getGraveyard(playerId).count { entityId ->
-            val card = state.getEntity(entityId)?.get<CardComponent>() ?: return@count false
-            val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: return@count false
-            filter.cardPredicates.all { predicate ->
-                matchesGraveyardPredicate(cardDef, predicate)
-            }
-        }
-    }
-
-    /**
-     * Count cards in a player's exile that match a filter.
-     * Exile cards use base state (no continuous effects apply in exile).
-     */
-    private fun countExileCardsMatchingFilter(state: GameState, playerId: EntityId, filter: GameObjectFilter): Int {
-        return state.getExile(playerId).count { entityId ->
-            val card = state.getEntity(entityId)?.get<CardComponent>() ?: return@count false
-            val cardDef = cardRegistry.getCard(card.cardDefinitionId) ?: return@count false
-            filter.cardPredicates.all { predicate ->
-                matchesGraveyardPredicate(cardDef, predicate)
-            }
-        }
-    }
-
-    /**
-     * Match a graveyard card against a card predicate using base state.
-     */
-    private fun matchesGraveyardPredicate(
-        cardDef: CardDefinition,
-        predicate: CardPredicate
-    ): Boolean {
-        return when (predicate) {
-            is CardPredicate.IsCreature -> cardDef.typeLine.isCreature
-            is CardPredicate.IsArtifact -> cardDef.typeLine.isArtifact
-            is CardPredicate.IsEnchantment -> cardDef.typeLine.isEnchantment
-            is CardPredicate.IsLand -> cardDef.typeLine.isLand
-            is CardPredicate.IsInstant -> cardDef.typeLine.isInstant
-            is CardPredicate.IsSorcery -> cardDef.typeLine.isSorcery
-            is CardPredicate.IsPermanent -> cardDef.typeLine.isPermanent
-            is CardPredicate.HasSubtype -> predicate.subtype in cardDef.characteristicTypeLine.subtypes
-            is CardPredicate.Or -> predicate.predicates.any { matchesGraveyardPredicate(cardDef, it) }
-            is CardPredicate.And -> predicate.predicates.all { matchesGraveyardPredicate(cardDef, it) }
-            is CardPredicate.Not -> !matchesGraveyardPredicate(cardDef, predicate.predicate)
-            else -> false
+    /** How many cards of [playerId]'s graveyard or exile match [filter]. */
+    private fun countCards(state: GameState, playerId: EntityId, zone: Zone, filter: GameObjectFilter): Int {
+        val context = PredicateContext(controllerId = playerId)
+        return state.getZone(playerId, zone).count {
+            predicateEvaluator.matches(state, state.projectedState, it, filter, context)
         }
     }
 
@@ -2111,6 +2071,20 @@ class CostCalculator(
         val grantedKeywords: Set<String> = emptySet(),
         /** The spell's subtypes after cross-zone type grants (Conspiracy), or null when none are active. */
         val subtypes: Set<String>? = null,
+        /** Card types an effect gives cards outside the battlefield (Encroaching Mycosynth). */
+        val grantedCardTypes: Set<CardType> = emptySet(),
+        /** The spell's power and toughness, null when it has none (any spell that isn't a creature or Vehicle). */
+        val power: Int? = null,
+        val toughness: Int? = null,
+        /** The card being cast, when the caller has it. */
+        val id: EntityId? = null,
+        val casterId: EntityId? = null,
+    )
+
+    private fun printedTraits(cardDef: CardDefinition) = SpellTraits(
+        cardDef.colors,
+        power = cardDef.creatureStats?.basePower,
+        toughness = cardDef.creatureStats?.baseToughness,
     )
 
     /** [spellId] is the card being cast when the caller has it; without it the caster is taken for its owner. */
@@ -2124,7 +2098,25 @@ class CostCalculator(
         grantedKeywordsFor(state, cardDef, casterId, spellId),
         state.projectedState.takeIf { it.crossZoneSubtypeGrants.isNotEmpty() }
             ?.spellSubtypes(casterId, cardDef.characteristicTypeLine.isCreature, ownSubtypes(cardDef)),
+        spellId?.let(state.projectedState::crossZoneGrantedCardTypes).orEmpty()
+            .mapNotNullTo(mutableSetOf()) { name -> CardType.entries.firstOrNull { it.name == name } },
+        spellStat(state, cardDef.creatureStats?.power, casterId, spellId),
+        spellStat(state, cardDef.creatureStats?.toughness, casterId, spellId),
+        spellId,
+        casterId,
     )
+
+    /** A `*` is worked out for a spell as for a permanent: its defining ability works in every zone (CR 604.3). */
+    private fun spellStat(state: GameState, stat: CharacteristicValue?, casterId: EntityId, spellId: EntityId?): Int? {
+        fun counted(amount: DynamicAmount) =
+            dynamicAmountEvaluator.evaluate(state, amount, EffectContext(sourceId = spellId, controllerId = casterId))
+        return when (stat) {
+            null -> null
+            is CharacteristicValue.Fixed -> stat.value
+            is CharacteristicValue.Dynamic -> counted(stat.source)
+            is CharacteristicValue.DynamicWithOffset -> counted(stat.source) + stat.offset
+        }
+    }
 
     /** Printed subtypes, and every creature type when the card has Changeling (CR 702.73a). */
     private fun ownSubtypes(cardDef: CardDefinition): Set<String> {
@@ -2171,7 +2163,7 @@ class CostCalculator(
         state: GameState? = null,
         projectedState: com.wingedsheep.engine.mechanics.layers.ProjectedState? = null,
         manaValue: Int = cardDef.manaCost.cmc,
-        spell: SpellTraits = SpellTraits(cardDef.colors),
+        spell: SpellTraits = printedTraits(cardDef),
     ): Boolean {
         return filter.matchesFilterTree { node ->
             node.cardPredicates.all {
@@ -2217,9 +2209,11 @@ class CostCalculator(
         state: GameState? = null,
         projectedState: com.wingedsheep.engine.mechanics.layers.ProjectedState? = null,
         manaValue: Int = cardDef.manaCost.cmc,
-        spell: SpellTraits = SpellTraits(cardDef.colors),
+        spell: SpellTraits = printedTraits(cardDef),
     ): Boolean {
-        val typeLine = cardDef.characteristicTypeLine
+        val typeLine = cardDef.characteristicTypeLine.let {
+            if (spell.grantedCardTypes.isEmpty()) it else it.copy(cardTypes = it.cardTypes + spell.grantedCardTypes)
+        }
         return when (predicate) {
             CardPredicate.IsCreature -> typeLine.isCreature
             CardPredicate.IsLand -> typeLine.isLand
@@ -2267,10 +2261,6 @@ class CostCalculator(
             is CardPredicate.HasBasicLandType -> typeLine.hasSubtype(Subtype(predicate.landType))
             is CardPredicate.NameEquals ->
                 com.wingedsheep.engine.mechanics.ObjectNames.share(cardDef.name, predicate.name)
-            // Room-name distinctness is a resolution-time search filter, not a cost concern.
-            CardPredicate.NameNotSharedWithControlledRoom -> false
-            // Same for "no other permanent you control shares this name" — a targeting
-            // restriction, never a cost-reduction condition.
 
             is CardPredicate.OriginallyPrintedInSet ->
                 cardDef.setCode?.equals(predicate.setCode, ignoreCase = true) == true
@@ -2282,8 +2272,6 @@ class CostCalculator(
             is CardPredicate.ManaValueEquals -> manaValue == predicate.value
             is CardPredicate.ManaValueAtMost -> manaValue <= predicate.max
             is CardPredicate.ManaValueAtLeast -> manaValue >= predicate.min
-            // CostCalculator has no entity context; predicate has no static answer here.
-            is CardPredicate.ManaValueAtMostEntity -> false
             is CardPredicate.ManaValueAtMostEntityManaSpent -> false
             is CardPredicate.ManaValueAtMostColorsSpent -> false
             // A dynamic cap/target is resolved against the source permanent's controller at the
@@ -2298,15 +2286,7 @@ class CostCalculator(
         is CardPredicate.ManaValueEqualsDynamic ->
             sourceDynamicValue(state, sourceEntityId, predicate.amount)
                 ?.let { manaValue == it } ?: false
-        is CardPredicate.PowerEqualsDynamic -> false
-        is CardPredicate.PowerAtMostDynamic -> false
-        is CardPredicate.ToughnessEqualsDynamic -> false
-            is CardPredicate.PowerGreaterThanEntity -> false
-            is CardPredicate.PowerAtMostEntity -> false
             is CardPredicate.CouldAttachTo -> false
-            CardPredicate.CouldProduceColorlessMana -> false
-            is CardPredicate.PowerLessThanEntity -> false
-            is CardPredicate.CompareNumericProperty -> false
             // A printed card's power never exceeds its own base power statically (they're equal).
             CardPredicate.PowerGreaterThanBase -> false
             CardPredicate.ManaValueIsEven -> manaValue % 2 == 0
@@ -2317,36 +2297,24 @@ class CostCalculator(
             is CardPredicate.ColoredManaSymbolsAtLeast ->
                 cardDef.manaCost.coloredSymbolCount(predicate.colors.toSet()) >= predicate.min
 
-            is CardPredicate.PowerEquals -> cardDef.creatureStats?.basePower == predicate.value
-            is CardPredicate.BasePowerEquals -> predicate.matches(cardDef.creatureStats?.basePower)
-            is CardPredicate.BaseToughnessEquals -> predicate.matches(cardDef.creatureStats?.baseToughness)
-            is CardPredicate.PowerAtMost -> (cardDef.creatureStats?.basePower ?: 0) <= predicate.max
-            is CardPredicate.PowerAtLeast -> (cardDef.creatureStats?.basePower ?: 0) >= predicate.min
-            is CardPredicate.ToughnessEquals -> cardDef.creatureStats?.baseToughness == predicate.value
-            is CardPredicate.ToughnessAtMost -> (cardDef.creatureStats?.baseToughness ?: 0) <= predicate.max
-            is CardPredicate.ToughnessAtLeast -> (cardDef.creatureStats?.baseToughness ?: 0) >= predicate.min
-            is CardPredicate.PowerOrToughnessAtLeast -> {
-                val power = cardDef.creatureStats?.basePower ?: 0
-                val toughness = cardDef.creatureStats?.baseToughness ?: 0
-                power >= predicate.min || toughness >= predicate.min
-            }
-            is CardPredicate.PowerOrToughnessAtMost -> {
-                val power = cardDef.creatureStats?.basePower ?: 0
-                val toughness = cardDef.creatureStats?.baseToughness ?: 0
-                power <= predicate.max || toughness <= predicate.max
-            }
-            is CardPredicate.TotalPowerAndToughnessAtMost -> {
-                val power = cardDef.creatureStats?.basePower ?: 0
-                val toughness = cardDef.creatureStats?.baseToughness ?: 0
-                (power + toughness) <= predicate.max
-            }
-            CardPredicate.ToughnessGreaterThanPower -> {
-                val power = cardDef.creatureStats?.basePower ?: 0
-                val toughness = cardDef.creatureStats?.baseToughness ?: 0
-                toughness > power
-            }
+            // The spell's own power and toughness; a spell without them matches no such words.
+            is CardPredicate.PowerEquals -> spell.power == predicate.value
+            is CardPredicate.BasePowerEquals -> predicate.matches(spell.power)
+            is CardPredicate.BaseToughnessEquals -> predicate.matches(spell.toughness)
+            is CardPredicate.PowerAtMost -> spell.power?.let { it <= predicate.max } ?: false
+            is CardPredicate.PowerAtLeast -> spell.power?.let { it >= predicate.min } ?: false
+            is CardPredicate.ToughnessEquals -> spell.toughness == predicate.value
+            is CardPredicate.ToughnessAtMost -> spell.toughness?.let { it <= predicate.max } ?: false
+            is CardPredicate.ToughnessAtLeast -> spell.toughness?.let { it >= predicate.min } ?: false
+            is CardPredicate.PowerOrToughnessAtLeast ->
+                listOfNotNull(spell.power, spell.toughness).any { it >= predicate.min }
+            is CardPredicate.PowerOrToughnessAtMost ->
+                listOfNotNull(spell.power, spell.toughness).any { it <= predicate.max }
+            is CardPredicate.TotalPowerAndToughnessAtMost ->
+                spell.power != null && spell.toughness != null && spell.power + spell.toughness <= predicate.max
+            CardPredicate.ToughnessGreaterThanPower ->
+                spell.power != null && spell.toughness != null && spell.toughness > spell.power
 
-            CardPredicate.NotOfSourceChosenType -> true
 
             CardPredicate.SharesCreatureTypeWithSource -> {
                 if (sourceEntityId == null) return true
@@ -2363,7 +2331,6 @@ class CostCalculator(
                 }
             }
 
-            CardPredicate.SharesCreatureTypeWithTriggeringEntity -> true
             // A spell being cast is never a creature that convoked the cost source — fail closed.
             CardPredicate.ConvokedSource -> false
             // A spell being cast is never the permanent the cost source chose as it entered.
@@ -2375,8 +2342,6 @@ class CostCalculator(
                     ?: return false
                 spellHasSubtype(cardDef, Subtype(chosenType), spell)
             }
-            is CardPredicate.SharesCreatureTypeWith -> true
-            is CardPredicate.SharesCardTypeWith -> true
             // "spells that share a card type with the exiled card" (Semblance Anvil). The pile
             // hangs off the cost source, so it can be judged here rather than failing open; no
             // source or state in hand (a rider with no owning permanent) fails closed.
@@ -2387,15 +2352,6 @@ class CostCalculator(
                     typeLine.cardTypes.any { it in exiledTypes }
                 }
             }
-            CardPredicate.SharesNameWithLinkedExile -> true
-            is CardPredicate.SharesColorWith -> true
-            is CardPredicate.SharesManaValueWith -> true
-            is CardPredicate.SharesNameWith -> true
-            is CardPredicate.SharesColorWithPermanentYouControl -> true
-            is CardPredicate.SharesNameWithYourCard -> true
-            is CardPredicate.SharesNameWithAttachment -> true
-            is CardPredicate.DoesNotShareCreatureTypeWithPermanentYouControl -> true
-            is CardPredicate.DoesNotShareLandTypeWithPermanentYouControl -> true
             CardPredicate.SharesColorWithRecipient -> false
             CardPredicate.SharesColorWithTriggeringMana -> false
             CardPredicate.SharesChosenColorWithSource -> {
@@ -2403,11 +2359,6 @@ class CostCalculator(
                 state.getEntity(sourceEntityId)?.chosenColors().orEmpty().any { it in spell.colors }
             }
 
-            is CardPredicate.HasSubtypeFromVariable -> true
-            is CardPredicate.HasSubtypeInStoredList -> true
-            is CardPredicate.HasSubtypeInEachStoredGroup -> true
-            is CardPredicate.NameEqualsChosen -> true
-            is CardPredicate.CardTypeEqualsChosen -> true
             is CardPredicate.NameEqualsChosenComponent -> {
                 if (sourceEntityId == null || state == null) return false
                 val chosenName = (state.getEntity(sourceEntityId)
@@ -2420,12 +2371,46 @@ class CostCalculator(
                 val chosenType = (state.getEntity(sourceEntityId)
                     ?.get<CastChoicesComponent>()?.chosen?.get(predicate.slot)
                     as? ChoiceValue.TextChoice)?.text ?: return false
-                cardDef.typeLine.cardTypes.any { it.displayName.equals(chosenType, ignoreCase = true) }
+                typeLine.cardTypes.any { it.displayName.equals(chosenType, ignoreCase = true) }
             }
 
             is CardPredicate.And -> predicate.predicates.all { matchesCardPredicate(cardDef, it, sourceEntityId, state, projectedState, manaValue, spell) }
             is CardPredicate.Or -> predicate.predicates.any { matchesCardPredicate(cardDef, it, sourceEntityId, state, projectedState, manaValue, spell) }
             is CardPredicate.Not -> !matchesCardPredicate(cardDef, predicate.predicate, sourceEntityId, state, projectedState, manaValue, spell)
+
+                        // Compared with other objects, or with what this resolution chose: read off the spell itself.
+            is CardPredicate.PowerEqualsDynamic,
+            is CardPredicate.PowerAtMostDynamic,
+            is CardPredicate.ToughnessEqualsDynamic,
+            is CardPredicate.PowerGreaterThanEntity,
+            is CardPredicate.PowerAtMostEntity,
+            is CardPredicate.PowerLessThanEntity,
+            is CardPredicate.CompareNumericProperty,
+            is CardPredicate.ManaValueAtMostEntity,
+            CardPredicate.NameNotSharedWithControlledRoom,
+            CardPredicate.CouldProduceColorlessMana,
+            CardPredicate.NotOfSourceChosenType,
+            CardPredicate.SharesCreatureTypeWithTriggeringEntity,
+            is CardPredicate.SharesCreatureTypeWith,
+            is CardPredicate.SharesCardTypeWith,
+            CardPredicate.SharesNameWithLinkedExile,
+            is CardPredicate.SharesColorWith,
+            is CardPredicate.SharesManaValueWith,
+            is CardPredicate.SharesNameWith,
+            is CardPredicate.SharesColorWithPermanentYouControl,
+            is CardPredicate.SharesNameWithYourCard,
+            is CardPredicate.SharesNameWithAttachment,
+            is CardPredicate.DoesNotShareCreatureTypeWithPermanentYouControl,
+            is CardPredicate.DoesNotShareLandTypeWithPermanentYouControl,
+            is CardPredicate.HasSubtypeFromVariable,
+            is CardPredicate.HasSubtypeInStoredList,
+            is CardPredicate.HasSubtypeInEachStoredGroup,
+            is CardPredicate.NameEqualsChosen,
+            is CardPredicate.CardTypeEqualsChosen ->
+                spell.id != null && spell.casterId != null && state != null && predicateEvaluator.matchesCardPredicate(
+                    state, projectedState ?: state.projectedState, spell.id, predicate,
+                    PredicateContext(controllerId = spell.casterId, sourceId = sourceEntityId),
+                )
 
             CardPredicate.IsActivatedOrTriggeredAbility -> false
             CardPredicate.IsTriggeredAbility -> false
@@ -2943,17 +2928,5 @@ class CostCalculator(
         /** The X [minPossibleXCredit] prices at — far above any reduction a board can supply. */
         private const val X_CREDIT_PROBE = 1000
 
-        /**
-         * Check if a card has any cost reduction abilities.
-         */
-        fun hasCostReduction(cardDef: CardDefinition): Boolean {
-            val hasSelfReduction = cardDef.script.staticAbilities.any { ability ->
-                ability is ModifySpellCost && ability.target == SpellCostTarget.SelfCast
-            }
-            val hasAffinity = cardDef.keywordAbilities.any {
-                it is KeywordAbility.Affinity || it is KeywordAbility.AffinityForSubtype
-            }
-            return hasSelfReduction || hasAffinity
-        }
     }
 }

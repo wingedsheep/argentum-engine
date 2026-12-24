@@ -110,11 +110,12 @@ class CastFromCollectionWithoutPayingCostExecutor(
                 as? ChooserResolution.Outcome.Resolved
             )?.playerId ?: context.controllerId
 
-        // A split card is cast as one half (CR 709.3). When no earlier spell selection said which
-        // ("you may cast the copy"), the caster says so now, and the cast runs again with the answer.
+        // A split card is cast as one half (CR 709.3), and an adventurer, Omen or modal double-faced card as
+        // either of its spells. When no earlier spell selection said which ("you may cast the copy"), the
+        // caster says so now, and the cast runs again with the answer.
         val selectedFace = context.pipeline.storedNumbers[PipelineState.spellFaceKey(effect.from)]
         val halves = if (selectedFace != null || effect.castFaceDown || effect.castTransformed) null
-            else castableHalves(state, controllerId, cardId, castSpellHandlerProvider(), cardRegistry, targetFinder)
+            else castableFaces(state, controllerId, cardId, castSpellHandlerProvider(), cardRegistry, targetFinder)
         if (halves != null && halves.isEmpty()) return EffectResult.success(state)
         if (halves != null && halves.size > 1) {
             val sourceName = context.sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name }
@@ -334,28 +335,42 @@ class CastFromCollectionWithoutPayingCostExecutor(
         }
 
         /**
-         * The halves of split card [cardId] that [casterId] could cast right now during a
-         * resolution ([faceCastable]), as face keys — fused too, when it is in their hand and has
-         * fuse (CR 702.102a). Empty when neither can be cast; null when the card isn't split, so
-         * there is no half to choose. Like [faceCastable], this doesn't price a cast that is paid for.
+         * The spells card [cardId] could be cast as right now by [casterId] during a resolution
+         * ([faceCastable]), as face keys: either half of a split card (CR 709.3) — fused too, when it is in
+         * their hand and has fuse (CR 702.102a) — or the card itself, the Adventure or Omen on it, or the back
+         * face of a modal double-faced card (CR 712.8b). Only those with mana value [maxManaValue] or less,
+         * for cascade and discover, which judge the resulting spell (CR 702.85a, 701.57a). Empty when none
+         * can be cast; null when the card is only one spell, so there is nothing to choose. Like
+         * [faceCastable], this doesn't price a cast that is paid for.
          */
-        fun castableHalves(
+        fun castableFaces(
             state: GameState,
             casterId: EntityId,
             cardId: EntityId,
             castSpellHandler: CastSpellHandler,
             cardRegistry: CardRegistry,
             targetFinder: TargetFinder,
+            maxManaValue: Int? = null,
         ): List<Int>? {
             val definition = state.getEntity(cardId)?.get<CardComponent>()
-                ?.let { cardRegistry.getCard(it.cardDefinitionId) }
-                ?.takeIf { it.isSplit } ?: return null
-            val fused = com.wingedsheep.engine.mechanics.SplitSpellCasts.FUSED_FACE.takeIf {
-                com.wingedsheep.engine.mechanics.SplitSpellCasts.hasFuse(definition) && cardId in state.getHand(casterId)
+                ?.let { cardRegistry.getCard(it.cardDefinitionId) } ?: return null
+            val split = com.wingedsheep.engine.mechanics.SplitSpellCasts
+            val faces = buildList {
+                if (!definition.isSplit) add(-1 to definition.manaCost)
+                definition.backFace?.takeIf { definition.layout == com.wingedsheep.sdk.model.CardLayout.MODAL_DFC && !it.typeLine.isLand }
+                    ?.let { add(-2 to it.manaCost) }
+                if (!definition.isPreparation) definition.cardFaces.forEachIndexed { index, face ->
+                    if (!face.typeLine.isLand) add(index to face.manaCost)
+                }
+                if (definition.isSplit && split.hasFuse(definition) && cardId in state.getHand(casterId)) {
+                    add(split.FUSED_FACE to split.fusedDefinition(definition).manaCost)
+                }
             }
-            return (definition.cardFaces.indices.toList() + listOfNotNull(fused)).filter { face ->
-                faceCastable(state, casterId, cardId, face, castSpellHandler, cardRegistry, targetFinder)
-            }
+            if (!definition.isSplit && faces.size == 1) return null
+            return faces.filter { (face, cost) ->
+                (maxManaValue == null || cost.cmc <= maxManaValue) &&
+                    faceCastable(state, casterId, cardId, face, castSpellHandler, cardRegistry, targetFinder)
+            }.map { it.first }
         }
 
         /**
@@ -613,19 +628,5 @@ class CastFromCollectionWithoutPayingCostExecutor(
             return TargetPrep.NeedsTargets(question, continuation)
         }
 
-        /**
-         * Shared `state + targets → ExecutionResult` shim used by both the inline
-         * (no-targets) path and the targets-continuation resumer.
-         */
-        fun castWithTargets(
-            state: GameState,
-            casterId: EntityId,
-            cardId: EntityId,
-            targets: List<com.wingedsheep.engine.state.components.stack.ChosenTarget>,
-            castSpellHandler: CastSpellHandler,
-        ): com.wingedsheep.engine.core.ExecutionResult {
-            val stateForCast = state.copy(priorityPlayerId = casterId)
-            return castSpellHandler.execute(stateForCast, CastSpell(casterId, cardId, targets))
-        }
     }
 }

@@ -33,6 +33,7 @@ internal object SdkSurface {
         /** The class discriminator a card's JSON carries for this leaf. */
         val serialName: String,
         val packageName: String,
+        val type: Class<*>,
     ) {
         val simpleName: String get() = name.substringAfterLast('.')
         val key: String get() = "$name — $family"
@@ -80,6 +81,7 @@ internal object SdkSurface {
                         .map { Field(it.name ?: "_", simpleType(it.type.toString())) },
                     serialName = leafClass.findAnnotation<SerialName>()?.value ?: leafClass.qualifiedName!!,
                     packageName = leafClass.java.`package`.name,
+                    type = leafClass.java,
                 )
             }
         }.distinctBy { it.key }.sortedWith(compareBy({ it.family }, { it.name }))

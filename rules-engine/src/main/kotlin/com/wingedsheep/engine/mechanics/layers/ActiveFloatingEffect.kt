@@ -95,7 +95,15 @@ data class ActiveFloatingEffect(
      */
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
-    val sourceUntapCount: Int? = null
+    val sourceUntapCount: Int? = null,
+    /**
+     * For a shield against a damage source of its controller's choice with certain properties ("a red
+     * source of your choice"): those properties, checked again whenever that source would deal damage
+     * (CR 609.7b). Null when any source could be chosen.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val eligibleSource: GameObjectFilter? = null
 )
 
 /**
@@ -667,12 +675,8 @@ sealed interface SerializableModification {
          */
         val protectedFilter: com.wingedsheep.sdk.scripting.GameObjectFilter? = null,
         /**
-         * "**you may** have that damage dealt to you instead" (Blood of the Martyr). The shield's
-         * controller is asked per damage instance before that damage is dealt; the answers live in
-         * [com.wingedsheep.engine.state.GameState.optionalDamageRedirectChoices] and are consumed by
-         * [com.wingedsheep.engine.handlers.effects.DamageUtils.checkDamageRedirection]. An
-         * unanswered instance is treated as **declined**, so a damage path that hasn't run the
-         * choice pre-pass never redirects on the controller's behalf.
+         * "**you may** have that damage dealt to you instead" (Blood of the Martyr): the shield's
+         * controller is asked for each damage instance before it is dealt.
          */
         val optional: Boolean = false,
         val chosenSource: com.wingedsheep.engine.handlers.effects.combat.ChosenDamageSource? = null,
@@ -778,13 +782,6 @@ sealed interface SerializableModification {
     data class ExileOnDeath(val grantedAbility: Boolean = false) : SerializableModification
 
     /**
-     * Death trigger: when the affected creature dies this turn, exile its controller's graveyard.
-     * Used by Burn Away and similar effects.
-     */
-    @Serializable
-    data object ExileControllerGraveyardOnDeath : SerializableModification
-
-    /**
      * Damage prevention: prevent all combat damage that creatures matching the filter would deal this turn.
      * Used by Frontline Strategist and similar effects.
      * The filter is stored so that creature type is checked at the time damage would be dealt.
@@ -803,8 +800,7 @@ sealed interface SerializableModification {
      *
      * When [controllerGainsLife] is set, the shield's controller gains life equal to the damage it
      * actually prevents, once per damage event (Chant of Vitu-Ghazi). Checked by
-     * `DamageUtils.checkPreventFromGroupShield` on the noncombat path and by the combat damage
-     * pipeline for a whole combat damage step.
+     * `DamageReplacementChain`, for a whole combat damage step at once.
      *
      * [PreventCombatDamageFromGroup] stays the combat-only, no-life-gain lowering.
      */
@@ -988,7 +984,7 @@ sealed interface SerializableModification {
      * Turn-duration damage amplification (CR 616): every damage instance matching [appliesTo] becomes
      * `amount * [multiplier] + [bonus]` this turn (Insult // Injury doubles: multiplier 2, bonus 0). [appliesTo]'s source / recipient filters are "you"-relative to
      * [ActiveFloatingEffect.controllerId]. Read directly during damage resolution by
-     * `DamageUtils.applyStaticDamageAmplification` (not a layer modification). Installed by
+     * `DamageReplacementChain` (not a layer modification). Installed by
      * `AmplifyDamageThisTurnEffect` — Taii Wakeen, Perfect Shot; Rankle and Torbran; Insult // Injury.
      */
     @Serializable
@@ -1004,7 +1000,7 @@ sealed interface SerializableModification {
     /**
      * Duration-bounded damage-doubling scoped to a single player (CR 616): all damage — any source,
      * combat or noncombat — that would be dealt to [playerId] or to any permanent [playerId] controls
-     * is doubled. Read directly during damage resolution by `DamageUtils.applyStaticDamageAmplification`
+     * is doubled. Read directly during damage resolution by `DamageReplacementChain`
      * (not a layer modification). The effect's [ActiveFloatingEffect.controllerId] identifies whose
      * turn ends it (so `Duration.UntilYourNextTurn` expires it after that player's untap step); it is
      * independent of the source that installed it, which may have since left the battlefield.
@@ -1133,8 +1129,6 @@ fun SerializableModification.toModification(): Modification = when (this) {
     // so lose-all-abilities effects can strip it in timestamp order.
     is SerializableModification.ExileOnDeath ->
         if (grantedAbility) Modification.GrantExileOnDeathAbility else Modification.NoOp
-    // ExileControllerGraveyardOnDeath doesn't map to a layer modification - it's checked during SBA creature death
-    is SerializableModification.ExileControllerGraveyardOnDeath -> Modification.NoOp
     // PreventCombatDamageFromGroup doesn't map to a layer modification - it's checked by CombatManager directly
     is SerializableModification.PreventCombatDamageFromGroup -> Modification.NoOp
     // PreventAllDamageFromGroup doesn't map to a layer modification - it's checked during damage resolution directly

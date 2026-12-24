@@ -416,7 +416,7 @@ class ReplacementEffectProcessor(
      * Gather all active replacement effects that match the given event.
      *
      * Scans four sources:
-     * 1. Battlefield permanents with [ReplacementEffectSourceComponent]
+     * 1. Battlefield permanents and emblems with [ReplacementEffectSourceComponent]
      * 2. Floating effects that carry replacement-effect modifications (Words cycle shields and any future floating replacement effects)
      * 3. [state.grantedReplacementEffects] — temporary grants like Malicious Eclipse
      * 4. Entities with [SelfZoneRedirectComponent] — "from anywhere" self-redirects
@@ -431,12 +431,13 @@ class ReplacementEffectProcessor(
     ): List<GatheredReplacement> {
         val results = mutableListOf<GatheredReplacement>()
         val battlefieldSet = state.getBattlefield().toSet()
+        val holders = state.emblemReplacementHolders.let { if (it.isEmpty()) battlefieldSet else battlefieldSet + it }
 
         // Scan once, and only if a battlefield source needs its text read.
         val globalText = state.globalTextChanges
 
-        // 1. Battlefield permanents with ReplacementEffectSourceComponent
-        for (entityId in battlefieldSet) {
+        // 1. Battlefield permanents and emblems with ReplacementEffectSourceComponent
+        for (entityId in holders) {
             val container = state.getEntity(entityId) ?: continue
             val replacementSource = state.activeReplacementSource(entityId) ?: continue
             // Projected, not base: control change is a layer-2 effect (see EffectApplicator's

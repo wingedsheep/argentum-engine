@@ -1039,6 +1039,12 @@ sealed interface DynamicAmount : TextReplaceable<DynamicAmount> {
                 sourceFilter?.let { append(" ").append(it.description) }
             }
         }
+
+        override fun applyTextReplacement(replacer: TextReplacer): DynamicAmount {
+            val newSourceFilter = sourceFilter?.applyTextReplacement(replacer)
+            return if (newSourceFilter === sourceFilter) this
+            else copy(sourceFilter = newSourceFilter)
+        }
     }
 
     /**

@@ -536,11 +536,6 @@ data class ManaPool(
     val total: Int get() = white + blue + black + red + green + colorless
 
     /**
-     * Total mana including restricted mana eligible for a given spell context.
-     */
-    fun totalForSpell(context: SpellPaymentContext): Int = total + getTotalEligibleRestricted(context)
-
-    /**
      * Check if the pool is empty (including restricted mana).
      */
     fun isEmpty(): Boolean = total == 0 && restrictedMana.isEmpty()

@@ -567,8 +567,10 @@ data class CantAttackUnless(
         if (coversPlaneswalkers) "can't attack unless ${condition.description}"
         else "can't attack a player unless ${condition.description}"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newCondition = condition.applyTextReplacement(replacer)
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        return if (newCondition === condition && newFilter === filter) this
+        else copy(condition = newCondition, filter = newFilter)
     }
 }
 
@@ -648,8 +650,10 @@ data class CantBlockUnless(
 ) : StaticAbility {
     override val description: String = "can't block unless ${condition.description}"
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newCondition = condition.applyTextReplacement(replacer)
         val newFilter = filter.applyTextReplacement(replacer)
-        return if (newFilter !== filter) copy(filter = newFilter) else this
+        return if (newCondition === condition && newFilter === filter) this
+        else copy(condition = newCondition, filter = newFilter)
     }
 }
 
@@ -751,8 +755,10 @@ data class AttackTax(
         append(if (coversPlaneswalkers) "of those creatures" else "creature they control that's attacking you")
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
+        val newAmountPerAttacker = amountPerAttacker.applyTextReplacement(replacer)
         val newCondition = condition?.applyTextReplacement(replacer)
-        return if (newCondition !== condition) copy(condition = newCondition) else this
+        return if (newAmountPerAttacker === amountPerAttacker && newCondition === condition) this
+        else copy(amountPerAttacker = newAmountPerAttacker, condition = newCondition)
     }
 }
 
@@ -802,8 +808,10 @@ data class CantAttackOrBlockUnlessPay(
         append(" unless you pay {${amount.description}}")
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
-        val filter = blockedAttackers?.applyTextReplacement(replacer)
-        return if (filter === blockedAttackers) this else copy(blockedAttackers = filter)
+        val newAmount = amount.applyTextReplacement(replacer)
+        val newBlockedAttackers = blockedAttackers?.applyTextReplacement(replacer)
+        return if (newAmount === amount && newBlockedAttackers === blockedAttackers) this
+        else copy(amount = newAmount, blockedAttackers = newBlockedAttackers)
     }
 }
 
@@ -859,9 +867,11 @@ data class BlockTax(
     }
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newCondition = condition?.applyTextReplacement(replacer)
+        val newAmount = amountPerBlocker.applyTextReplacement(replacer)
         val newAttackers = attackers?.applyTextReplacement(replacer)
-        return if (newCondition === condition && newAttackers === attackers) this
-        else copy(condition = newCondition, attackers = newAttackers)
+        return if (newCondition === condition && newAttackers === attackers &&
+            newAmount === amountPerBlocker) this
+        else copy(amountPerBlocker = newAmount, condition = newCondition, attackers = newAttackers)
     }
 }
 

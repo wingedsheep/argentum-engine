@@ -14564,7 +14564,15 @@
                                 }
                             }
                         ],
-                        "controllerPredicate": "ControlledByOpponent"
+                        "controllerPredicate": "ControlledByOpponent",
+                        "anyOf": [
+                            {},
+                            {
+                                "cardPredicates": [
+                                    "IsActivatedOrTriggeredAbility"
+                                ]
+                            }
+                        ]
                     },
                     "zone": "Stack"
                 },

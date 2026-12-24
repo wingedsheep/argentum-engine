@@ -1780,26 +1780,6 @@ class TurnManager(
         return movedState to listOf(event)
     }
 
-    /**
-     * Skip to a specific step (used for testing or special effects).
-     */
-    fun skipToStep(state: GameState, step: Step): ExecutionResult {
-        val activePlayer = state.activePlayerId
-            ?: return ExecutionResult.error(state, "No active player")
-
-        val newState = state.copy(
-            step = step,
-            phase = step.phase,
-            priorityPlayerId = if (step.hasPriority) activePlayer else null,
-            priorityPassedBy = emptySet()
-        )
-
-        return ExecutionResult.success(
-            newState,
-            listOf(PhaseChangedEvent(step.phase), StepChangedEvent(step))
-        )
-    }
-
     // ── Combat queries (thin delegates to CombatManager) ──
 
     fun canPlaySorcerySpeed(state: GameState, playerId: EntityId): Boolean {

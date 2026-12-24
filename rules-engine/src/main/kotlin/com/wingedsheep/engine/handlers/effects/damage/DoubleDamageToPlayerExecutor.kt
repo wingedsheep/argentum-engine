@@ -17,7 +17,7 @@ import kotlin.reflect.KClass
  * Resolves the affected player once from [DoubleDamageToPlayerEffect.target] (a player reference such
  * as `Player.TriggeringPlayer` — the player just dealt combat damage) and installs a
  * [SerializableModification.DoubleDamageToPlayer] floating effect scoped to that player for the
- * effect's [DoubleDamageToPlayerEffect.duration]. `DamageUtils.applyStaticDamageAmplification` reads
+ * effect's [DoubleDamageToPlayerEffect.duration]. `DamageReplacementChain` reads
  * it for every damage instance (combat and noncombat) whose recipient is that player or a permanent
  * that player controls, doubling the amount. The floating effect's controller is the resolver, so an
  * `UntilYourNextTurn` duration expires it after the resolver's next untap step; it is independent of

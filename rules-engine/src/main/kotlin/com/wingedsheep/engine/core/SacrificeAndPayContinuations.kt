@@ -87,7 +87,8 @@ data class ExileMultiZoneContinuation(
     val playerId: EntityId,
     val sourceId: EntityId?,
     val sourceName: String?,
-    val effectControllerId: EntityId? = null,
+    /** Who controls the effect doing the exiling — not always [playerId], who chooses. */
+    val exiledBy: EntityId? = null,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
 ) : AnswerContinuation
 

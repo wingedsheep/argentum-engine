@@ -1,6 +1,11 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.core.DecisionContext
+import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.EffectEntryChoiceContinuation
+import com.wingedsheep.engine.core.EffectEntryDevourContinuation
+import com.wingedsheep.engine.core.SelectCardsDecision
+import com.wingedsheep.sdk.scripting.EntersWithDevour
 import com.wingedsheep.engine.core.EffectResult
 import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.handlers.EffectContext
@@ -40,6 +45,8 @@ data class EntryChoiceAnswers(
      * unable to pay, `null` not asked yet ([EffectEntryPayments]).
      */
     val paidToEnter: Boolean? = null,
+    /** What it devoured (CR 702.82a), already sacrificed; `null` until asked. */
+    val devoured: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot>? = null,
 )
 
 /**
@@ -118,8 +125,16 @@ object EffectEntryChoices {
                 val prompt = PermanentEntryReplacements.entersChoicePrompt(
                     state, id, controller, entering, RiotSynthesis.grantedChoice(state.updateEntity(id) { it.with(ControllerComponent(controller)) }, id, registry, predicateEvaluator, owed), fromZone = null,
                     syntheticRiot = true, syntheticRiotRemaining = owed - 1,
-                ) ?: continue
-                return ask(prompt, effect, context, id, answers)
+                )
+                if (prompt != null) return ask(prompt, effect, context, id, answers)
+            }
+
+            val devour = enteringDef?.script?.replacementEffects?.filterIsInstance<EntersWithDevour>()?.firstOrNull()
+            if (devour != null && answers.devoured == null &&
+                !EntryCharacteristics.wouldLoseAllAbilities(state, id, controller, registry, predicateEvaluator)
+            ) {
+                val options = PermanentEntryReplacements.devourSacrificeCandidates(state, controller, devour, id, predicateEvaluator)
+                if (options.isNotEmpty()) return askDevour(state, effect, context, id, controller, entering.name, answers, devour, options)
             }
         }
         return null
@@ -154,6 +169,44 @@ object EffectEntryChoices {
     ): Int {
         val asEntering = state.updateEntity(id) { it.with(ControllerComponent(controller)) }
         return RiotSynthesis.grantedRiotInstanceCount(asEntering, id, registry, predicateEvaluator)
+    }
+
+    private fun askDevour(
+        state: GameState,
+        effect: Effect,
+        context: EffectContext,
+        id: EntityId,
+        controller: EntityId,
+        name: String,
+        answers: EntryChoiceAnswers,
+        devour: EntersWithDevour,
+        options: List<EntityId>,
+    ): EffectResult = EffectResult.from(state.suspendForDecision(
+        { decisionId ->
+            SelectCardsDecision(
+                id = decisionId,
+                playerId = controller,
+                prompt = "${devour.description.substringBefore(" (")}: sacrifice any number of " +
+                    "${devour.sacrificeFilter.description}s for $name",
+                context = DecisionContext(sourceId = id, sourceName = name, phase = DecisionPhase.RESOLUTION),
+                options = options,
+                minSelections = 0,
+                maxSelections = options.size,
+                useTargetingUI = true,
+            )
+        },
+        EffectEntryDevourContinuation(effect, context.copy(entryChoices = context.entryChoices + (id to answers)), id, controller),
+        emptyList(),
+    ))
+
+    /** [context] with what [entityId] devoured recorded. */
+    fun devoured(
+        context: EffectContext,
+        entityId: EntityId,
+        devoured: List<com.wingedsheep.engine.state.components.stack.EntitySnapshot>,
+    ): EffectContext {
+        val prior = context.entryChoices[entityId] ?: EntryChoiceAnswers()
+        return context.copy(entryChoices = context.entryChoices + (entityId to prior.copy(devoured = devoured)))
     }
 
     /** [context] with one more answer recorded for [entityId]. */

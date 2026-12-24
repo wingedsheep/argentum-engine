@@ -2233,6 +2233,14 @@ data class GrantMayPlayFromExileEffect(
         }
         insteadOfGraveyard?.let { append(it.riderText) }
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newCondition = condition?.applyTextReplacement(replacer)
+        val newEntersTapped = entersTapped?.applyTextReplacement(replacer)
+        val newOnPlayRider = onPlayRider?.applyTextReplacement(replacer)
+        return if (newCondition === condition && newEntersTapped === entersTapped && newOnPlayRider === onPlayRider) this
+        else copy(condition = newCondition, entersTapped = newEntersTapped, onPlayRider = newOnPlayRider)
+    }
 }
 
 /**
@@ -2373,6 +2381,12 @@ data class GrantPlayWithAdditionalCostEffect(
 ) : Effect {
     override val description: String =
         "Until end of turn, casting those cards requires: ${additionalCost.description}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAdditionalCost = additionalCost.applyTextReplacement(replacer)
+        return if (newAdditionalCost === additionalCost) this
+        else copy(additionalCost = newAdditionalCost)
+    }
 }
 
 /**
@@ -2762,6 +2776,11 @@ data class ChooseSpellCastThisTurnEffect(
 ) : Effect {
     override val description: String =
         "Choose one of the ${spellFilter.description} spells ${caster.description} cast this turn"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newSpellFilter = spellFilter.applyTextReplacement(replacer)
+        return if (newSpellFilter === spellFilter) this else copy(spellFilter = newSpellFilter)
+    }
 }
 
 /**

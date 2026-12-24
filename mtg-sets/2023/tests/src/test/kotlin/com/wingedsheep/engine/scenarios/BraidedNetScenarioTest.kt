@@ -256,7 +256,7 @@ class BraidedNetScenarioTest : FunSpec({
     }
 
     // NOTE: over-count material rejection ("exactly one" craft supplied two artifacts) is
-    // covered generically by CraftExactCountScenarioTest with the same artifact filter.
+    // covered generically by the rules suite with the same artifact filter.
 
     test("tap ability: taps the target, removes a net counter, and locks all its activated abilities (mana abilities included) while it remains tapped") {
         val driver = setup()

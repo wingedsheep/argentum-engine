@@ -167,6 +167,9 @@ class CreateTokenCopyOfChosenPermanentExecutor(
                 predicateEvaluator, staticAbilityHandler, cardRegistry,
             )?.let { return it }
 
+            val mintedEntry = cardRegistry?.let { MintedEntry(it, predicateEvaluator) }
+            mintedEntry?.prepare(state, effect, remembered, controllerId, tokenCard, count = 1)?.let { return it }
+
             val (tokenId, stateWithId) = state.newEntity()
 
             var container = ComponentContainer.of(
@@ -191,6 +194,7 @@ class CreateTokenCopyOfChosenPermanentExecutor(
             }
 
             var newState = stateWithId.withEntity(tokenId, container)
+            if (mintedEntry?.refused(newState, tokenId, controllerId, tokenCard, index = 0, remembered) == true) return EffectResult.success(state)
             if (cardRegistry != null) newState = com.wingedsheep.engine.handlers.effects.copy.GrantedEntryCopy.applyBeforeEntry(newState, tokenId, cardRegistry, predicateEvaluator)
             // A battlefield-entry replacement sends it elsewhere instead (Hallowed Moonlight).
             TokenEntryRedirect.divert(newState, tokenId, state, predicateEvaluator, cardRegistry)
@@ -202,17 +206,21 @@ class CreateTokenCopyOfChosenPermanentExecutor(
             // Consuls taps an opponent's token copy of a creature).
             newState = com.wingedsheep.engine.handlers.effects.EnterTappedReplacements
                 .applyCreatedTokenEntryTap(newState, tokenId, controllerId, predicateEvaluator = predicateEvaluator)
+            val (arrived, arrivalEvents) = mintedEntry?.arrive(newState, tokenId, controllerId, index = 0, remembered)
+                ?: (newState to emptyList())
+            newState = arrived
 
             // As-enters "enters with counters" (CR 614.1c): the copied card's own EntersWithCounters
             // (a copy of a creature that "enters with a +1/+1 counter") plus global grants from other
             // permanents (Gev, Scaled Scorch). Fall back to the global-only path when no registry is
             // available (the token's own definition can't be resolved without it).
-            val (stateWithCounters, counterEvents) = if (cardRegistry != null) {
+            val (stateWithCounters, ownCounterEvents) = if (cardRegistry != null) {
                 EntersWithReplacements.applyOnEntry(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = predicateEvaluator)
             } else {
                 EntersWithReplacements.applyGlobal(newState, tokenId, controllerId, cardRegistry, predicateEvaluator = predicateEvaluator)
             }
             newState = stateWithCounters
+            val counterEvents = arrivalEvents + ownCounterEvents
 
             // As-enters "choose X as this enters" (CR 614.12) + granted riot (CR 702.136): pause for
             // the player's decision. Exactly one token is created here, so there is no batch to

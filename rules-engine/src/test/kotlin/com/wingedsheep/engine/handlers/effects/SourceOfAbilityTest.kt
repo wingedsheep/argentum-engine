@@ -34,7 +34,7 @@ class SourceOfAbilityTest : FunSpec({
         manaCost = "{U}"
         typeLine = "Instant"
         spell {
-            target(TargetFilter(GameObjectFilter.Any, zone = Zone.STACK))
+            target(TargetFilter.SpellOrAbilityOnStack)
             effect = Effects.Destroy(EffectTarget.SourceOfAbility()) then Effects.CounterSpellOrAbility()
         }
     }

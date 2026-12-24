@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting.effects
 
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.scripting.Duration
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.targets.EffectTarget
@@ -21,4 +22,11 @@ data class PreventNextDamageLeavingAmountEffect(
         "Prevent all but ${amountToLeave.description} of the next " +
             (if (scope == PreventionScope.CombatOnly) "combat damage" else "damage") +
             " to ${target.description} from a chosen ${eligibleSource.description.lowercase()}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAmountToLeave = amountToLeave.applyTextReplacement(replacer)
+        val newEligibleSource = eligibleSource.applyTextReplacement(replacer)
+        return if (newAmountToLeave === amountToLeave && newEligibleSource === eligibleSource) this
+        else copy(amountToLeave = newAmountToLeave, eligibleSource = newEligibleSource)
+    }
 }

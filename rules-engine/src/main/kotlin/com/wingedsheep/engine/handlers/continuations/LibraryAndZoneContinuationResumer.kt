@@ -974,6 +974,7 @@ class LibraryAndZoneContinuationResumer(
             exiledCards = continuation.exiledCards.filter { it != picked },
             cascadeCardId = continuation.cascadeCardId,
             riders = continuation.remainingRiders,
+            maxManaValue = continuation.maxManaValue,
         )
         if (rest.outcome is Outcome.Paused) return ExecutionResult.propagatePause(rest.state, events + rest.events)
         return checkForMore(rest.state, events + rest.events)
@@ -1018,7 +1019,7 @@ class LibraryAndZoneContinuationResumer(
         }
 
         val half = when (val pick = splitHalfToCast(
-            state, continuation.playerId, continuation.sourceId, continuation.cascadeCardId, continuation.halves, response
+            state, continuation.playerId, continuation.sourceId, continuation.cascadeCardId, continuation.halves, response, continuation.maxManaValue
         ) { continuation.copy(halves = it) }) {
             is SplitHalfPick.Answered -> return pick.result
             is SplitHalfPick.Ready -> pick
@@ -1051,6 +1052,7 @@ class LibraryAndZoneContinuationResumer(
             cardRegistry = services.cardRegistry,
             targetFinder = targetFinder,
             faceIndex = half.faceIndex,
+            castTransformed = half.transformed,
         )
         if (targetPrep is CastFromCollectionWithoutPayingCostExecutor.TargetPrep.NoLegalTargets) {
             var finalState = afterBottom
@@ -1070,6 +1072,7 @@ class LibraryAndZoneContinuationResumer(
             controllerId = continuation.playerId,
             sourceId = continuation.sourceId,
             faceIndex = half.faceIndex,
+            castTransformed = half.transformed,
         )
 
         if (targetPrep is CastFromCollectionWithoutPayingCostExecutor.TargetPrep.NeedsTargets) {
@@ -1154,7 +1157,7 @@ class LibraryAndZoneContinuationResumer(
 
         val discovered = continuation.discoveredCardId
         val half = if (declined) SplitHalfPick.Ready(null) else when (val pick = splitHalfToCast(
-            state, continuation.playerId, continuation.sourceId, discovered, continuation.halves, response
+            state, continuation.playerId, continuation.sourceId, discovered, continuation.halves, response, continuation.maxManaValue
         ) { continuation.copy(halves = it) }) {
             is SplitHalfPick.Answered -> return pick.result
             is SplitHalfPick.Ready -> pick
@@ -1205,6 +1208,7 @@ class LibraryAndZoneContinuationResumer(
             cardRegistry = services.cardRegistry,
             targetFinder = targetFinder,
             faceIndex = half.faceIndex,
+            castTransformed = half.transformed,
         )
         if (targetPrep is CastFromCollectionWithoutPayingCostExecutor.TargetPrep.NoLegalTargets) {
             val moveResult = ZoneMovementUtils.moveCardToZone(services.zones, afterBottom, discovered, Zone.HAND)
@@ -1227,6 +1231,7 @@ class LibraryAndZoneContinuationResumer(
             controllerId = continuation.playerId,
             sourceId = continuation.sourceId,
             faceIndex = half.faceIndex,
+            castTransformed = half.transformed,
         )
 
         // The follow-up [thenEffect] is queued as an EffectProgram so it resolves after the cast
@@ -1304,14 +1309,17 @@ class LibraryAndZoneContinuationResumer(
         /** The question was asked, or its answer was invalid. */
         data class Answered(val result: ExecutionResult) : SplitHalfPick
 
-        /** [faceIndex] is null for a card that isn't split; not [castable] when neither half can be cast. */
-        data class Ready(val faceIndex: Int?, val castable: Boolean = true) : SplitHalfPick
+        /** [face] is a face key, or null for a card that is only one spell; not [castable] when no face can be cast. */
+        data class Ready(private val face: Int?, val castable: Boolean = true) : SplitHalfPick {
+            val faceIndex: Int? get() = face?.takeIf { it >= 0 }
+            val transformed: Boolean get() = face == -2
+        }
     }
 
     /**
-     * Which half of [cardId] cascade or discover casts (CR 709.3): reads the answer when [offered]
-     * halves are pending, otherwise asks for one if several could be cast. [awaiting] builds the
-     * continuation that comes back here with the halves it offered.
+     * Which spell of [cardId] cascade or discover casts — a half of a split card, an Adventure, a modal back
+     * face: reads the answer when [offered] ones are pending, otherwise asks for one if several could be
+     * cast. [awaiting] builds the continuation that comes back here with what it offered.
      */
     private fun splitHalfToCast(
         state: GameState,
@@ -1320,15 +1328,16 @@ class LibraryAndZoneContinuationResumer(
         cardId: EntityId,
         offered: List<Int>?,
         response: DecisionResponse,
+        maxManaValue: Int?,
         awaiting: (List<Int>) -> AnswerContinuation,
     ): SplitHalfPick {
         if (offered != null) {
             val half = (response as? OptionChosenResponse)?.let { offered.getOrNull(it.optionIndex) }
-                ?: return SplitHalfPick.Answered(ExecutionResult.error(state, "Expected a choice of split half"))
+                ?: return SplitHalfPick.Answered(ExecutionResult.error(state, "Expected a choice of which spell to cast"))
             return SplitHalfPick.Ready(half)
         }
-        val halves = CastFromCollectionWithoutPayingCostExecutor.castableHalves(
-            state, playerId, cardId, castSpellHandler, services.cardRegistry, targetFinder
+        val halves = CastFromCollectionWithoutPayingCostExecutor.castableFaces(
+            state, playerId, cardId, castSpellHandler, services.cardRegistry, targetFinder, maxManaValue
         ) ?: return SplitHalfPick.Ready(null)
         if (halves.size <= 1) return SplitHalfPick.Ready(halves.singleOrNull(), castable = halves.isNotEmpty())
         val sourceName = sourceId?.let { state.getEntity(it) }
@@ -1349,7 +1358,7 @@ class LibraryAndZoneContinuationResumer(
         checkForMore: CheckForMore
     ): ExecutionResult {
         val half = (response as? OptionChosenResponse)?.let { continuation.halves.getOrNull(it.optionIndex) }
-            ?: return ExecutionResult.error(state, "Expected a choice of split half")
+            ?: return ExecutionResult.error(state, "Expected a choice of which spell to cast")
         val context = continuation.effectContext
         val faceKey = PipelineState.spellFaceKey(continuation.effect.from)
         val result = effectRunner.runBuilt(

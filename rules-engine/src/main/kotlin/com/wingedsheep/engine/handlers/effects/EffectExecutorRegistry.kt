@@ -220,12 +220,6 @@ class EffectExecutorRegistry(
     }
 
     /**
-     * Returns the number of registered executors.
-     * Useful for testing and diagnostics.
-     */
-    fun executorCount(): Int = executors.size
-
-    /**
      * Returns the effect types that have a registered executor.
      * Used by the executor-coverage hygiene test to verify every concrete [Effect]
      * subtype is either executable or declared as a non-executable marker.

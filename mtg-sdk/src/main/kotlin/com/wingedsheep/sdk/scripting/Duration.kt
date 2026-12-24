@@ -288,26 +288,8 @@ sealed interface Duration {
     }
 
     /**
-     * Effect lasts until a specific phase.
-     * Example: "Until your next end step"
+     * Begins only while the triggering player is monarch and ends on the next succession.
      */
-    @SerialName("UntilPhase")
-    @Serializable
-    data class UntilPhase(val phase: String) : Duration {
-        override val description = "until the $phase"
-    }
-
-    /**
-     * Effect lasts until a condition is met.
-     * Example: "Until that creature leaves the battlefield"
-     */
-    @SerialName("UntilCondition")
-    @Serializable
-    data class UntilCondition(val conditionDescription: String) : Duration {
-        override val description = "until $conditionDescription"
-    }
-
-    /** Begins only while the triggering player is monarch and ends on the next succession. */
     @Serializable
     @SerialName("WhileTriggeringPlayerIsMonarch")
     data object WhileTriggeringPlayerIsMonarch : Duration {
@@ -635,7 +617,4 @@ object Durations {
 
     fun whileAffectedHasCounter(counterType: CounterType) =
         Duration.WhileAffectedHasCounter(counterType)
-
-    fun untilPhase(phase: String) = Duration.UntilPhase(phase)
-    fun until(condition: String) = Duration.UntilCondition(condition)
 }

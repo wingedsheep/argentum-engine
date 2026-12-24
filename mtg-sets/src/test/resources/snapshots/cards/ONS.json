@@ -15782,21 +15782,15 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "Gated",
-                    "gate": {
-                        "type": "Gate.WhenCondition",
-                        "condition": {
-                            "type": "APlayerControlsMostOfSubtype",
-                            "subtype": "Wizard"
-                        }
-                    },
-                    "then": {
-                        "type": "GainControlByRank",
-                        "metric": {
-                            "type": "CreaturesOfSubtype",
-                            "subtype": "Wizard"
-                        }
+                    "type": "GainControlByRank",
+                    "metric": {
+                        "type": "CreaturesOfSubtype",
+                        "subtype": "Wizard"
                     }
+                },
+                "interveningIf": {
+                    "type": "APlayerControlsMostOfSubtype",
+                    "subtype": "Wizard"
                 }
             }
         ]

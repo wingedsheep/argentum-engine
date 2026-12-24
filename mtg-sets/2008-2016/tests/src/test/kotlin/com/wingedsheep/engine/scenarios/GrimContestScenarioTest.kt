@@ -17,7 +17,7 @@ import io.kotest.matchers.shouldBe
  *   creatures deals damage equal to its toughness to the other.
  *
  * Horned Turtle (1/4) deals 4 — its toughness, not its power — to Hill Giant (3/3), which deals 3
- * back. The illegal-target ruling is pinned in `MutualDamageEffectTest`.
+ * back. The illegal-target ruling is pinned in the rules suite.
  */
 class GrimContestScenarioTest : ScenarioTestBase() {
 

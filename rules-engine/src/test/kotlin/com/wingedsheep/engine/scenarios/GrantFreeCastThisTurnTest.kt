@@ -37,7 +37,7 @@ import com.wingedsheep.engine.core.Outcome
  * Hulk chapter I, and the whole-turn "until end of turn, you may cast spells from your hand without
  * paying their mana costs" behind Chandra, Flame's Catalyst's −8 (the tests at the end).
  *
- * Sibling of [MakeNextSpellUncounterableTest]: a pending rider held on the game state, matched
+ * A pending rider held on the game state, matched
  * against the controller's next cast and then consumed. The properties that distinguish it from the
  * battlefield static [MayCastWithoutPayingManaCost] — it outlives its source, it isn't gated on
  * being the turn's first spell, and it's spent by the cast rather than by the discount — are what

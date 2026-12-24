@@ -384,6 +384,8 @@ data class CascadeMayCastContinuation(
     val cascadeCardId: EntityId,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
     val halves: List<Int>? = null,
+    /** The greatest mana value the resulting spell may have (CR 702.85a). */
+    val maxManaValue: Int? = null,
 ) : AnswerContinuation
 
 /**
@@ -416,6 +418,7 @@ data class CascadePutOntoBattlefieldContinuation(
     val rider: CascadeRider,
     val remainingRiders: List<CascadeRider>,
     val objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment = com.wingedsheep.engine.handlers.ObjectReferenceEnvironment(),
+    val maxManaValue: Int? = null,
 ) : AnswerContinuation
 
 /**
@@ -461,6 +464,8 @@ data class DiscoverMayCastContinuation(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val programOrigin: ProgramOrigin? = null,
     val halves: List<Int>? = null,
+    /** The greatest mana value the resulting spell may have (CR 701.57a). */
+    val maxManaValue: Int? = null,
 ) : AnswerContinuation
 
 /**

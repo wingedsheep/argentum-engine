@@ -431,24 +431,6 @@ class BeginningPhaseManager(
     }
 
     /**
-     * Perform the upkeep step.
-     * - Triggers "at the beginning of your upkeep" abilities
-     * - Players receive priority
-     */
-    fun performUpkeepStep(state: GameState): ExecutionResult {
-        val activePlayer = state.activePlayerId
-            ?: return ExecutionResult.error(state, "No active player")
-
-        // Give priority to active player
-        val newState = state.withPriority(activePlayer)
-
-        return ExecutionResult.success(
-            newState,
-            listOf(StepChangedEvent(Step.UPKEEP))
-        )
-    }
-
-    /**
      * Add a lore counter to each Saga the active player controls (Rule 714.3c).
      * This is a turn-based action that happens at the beginning of precombat main phase. In a
      * shared team turn (CR 805.4) the precombat main phase belongs to both heads, so each

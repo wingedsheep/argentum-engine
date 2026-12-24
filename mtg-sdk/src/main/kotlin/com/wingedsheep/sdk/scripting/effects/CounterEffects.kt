@@ -56,6 +56,11 @@ data class AddDynamicCountersEffect(
         val count = if (n == 1) "a ${counterType.printed} counter" else "$n ${counterType.printed} counters"
         return "Put $count on ${target.description}"
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAmount = amount.applyTextReplacement(replacer)
+        return if (newAmount === amount) this else copy(amount = newAmount)
+    }
 }
 
 /**
@@ -109,6 +114,11 @@ data class AddCountersUpToEffect(
 ) : Effect {
     override val description: String =
         "Put up to ${max.description} ${counterType.printed} counter${if (max is DynamicAmount.Fixed && max.amount == 1) "" else "s"} on ${target.description}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newMax = max.applyTextReplacement(replacer)
+        return if (newMax === max) this else copy(max = newMax)
+    }
 }
 
 /**
@@ -304,6 +314,11 @@ data class RemoveCountersEffect(
             "Remove ${count.amount} ${counterType.printed} counter${if (count.amount != 1) "s" else ""} from ${target.description}"
         else -> "Remove ${count.description} ${counterType.printed} counters from ${target.description}"
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newCount = count.applyTextReplacement(replacer)
+        return if (newCount === count) this else copy(count = newCount)
+    }
 }
 
 /**
@@ -373,6 +388,13 @@ data class RemoveAnyNumberOfCountersEffect(
         fun counterWord(amount: DynamicAmount): String =
             if (amount is DynamicAmount.Fixed && amount.amount == 1) "counter" else "counters"
     }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newMaxTotal = maxTotal?.applyTextReplacement(replacer)
+        val newMinTotal = minTotal.applyTextReplacement(replacer)
+        return if (newMaxTotal === maxTotal && newMinTotal === minTotal) this
+        else copy(maxTotal = newMaxTotal, minTotal = newMinTotal)
+    }
 }
 
 /**
@@ -421,6 +443,11 @@ data class PayExactCountersEffect(
 ) : Effect {
     override val description: String =
         "Pay ${amount.description} ${counterType.printed} counters"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAmount = amount.applyTextReplacement(replacer)
+        return if (newAmount === amount) this else copy(amount = newAmount)
+    }
 }
 
 /**
@@ -513,6 +540,11 @@ data class AddCountersToCollectionEffect(
         } else {
             "Put ${if (count == 1) "a" else "$count"} ${counterType.printed} counter${if (count != 1) "s" else ""} on each of those permanents"
         }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAmount = amount?.applyTextReplacement(replacer)
+        return if (newAmount === amount) this else copy(amount = newAmount)
+    }
 }
 
 /**
@@ -639,6 +671,11 @@ data class MoveCountersEffect(
 ) : Effect {
     override val description: String =
         "Move ${amount.description} ${counterType.printed} counters from ${source.description} onto ${destination.description}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newAmount = amount.applyTextReplacement(replacer)
+        return if (newAmount === amount) this else copy(amount = newAmount)
+    }
 }
 
 /**
@@ -773,6 +810,11 @@ data class DistributeCountersAmongTargetsEffect(
     override val description: String =
         "Distribute ${if (upTo) "up to " else ""}${totalCounters.description} ${counterType.printed} counters among targets" +
             (removeAtStep?.let { ". Remove that many at the beginning of the next ${it.name.lowercase()} step" } ?: "")
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newTotalCounters = totalCounters.applyTextReplacement(replacer)
+        return if (newTotalCounters === totalCounters) this else copy(totalCounters = newTotalCounters)
+    }
 }
 
 /**
@@ -804,6 +846,13 @@ data class DistributeCountersAmongFilteredEffect(
     override val description: String =
         "Distribute ${totalCounters.description} ${counterType.printed} " +
             "counter${if (totalCounters != DynamicAmount.Fixed(1)) "s" else ""} among ${filter.description}s"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newTotalCounters = totalCounters.applyTextReplacement(replacer)
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newTotalCounters === totalCounters && newFilter === filter) this
+        else copy(totalCounters = newTotalCounters, filter = newFilter)
+    }
 }
 
 /**
@@ -843,6 +892,11 @@ data class RemoveCountersFromAmongEffect(
     override val description: String =
         "Remove any number of ${counterType.printed} counters from among " +
             com.wingedsheep.sdk.scripting.describeObjectsForEvent(filter)
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newFilter = filter.applyTextReplacement(replacer)
+        return if (newFilter === filter) this else copy(filter = newFilter)
+    }
 }
 
 /**
@@ -914,6 +968,12 @@ data class GrantCounterPlacementModifierEffect(
             Player.EachOpponent -> append("if an opponent would put one or more ${kind}counters on ${recipient.description}, they put that many $sign $extra on it instead")
             else -> append("if one or more ${kind}counters would be put on ${recipient.description}, that many $sign $extra are put on it instead")
         }
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newRecipient = recipient.applyTextReplacement(replacer)
+        return if (newRecipient === recipient) this
+        else copy(recipient = newRecipient)
     }
 }
 

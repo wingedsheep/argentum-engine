@@ -127,7 +127,7 @@ internal class PermanentEntry(
         // Handle "enters with counters" replacement effects (before adding to battlefield)
         val counterEvents = mutableListOf<GameEvent>()
 
-        // CR 603.2f — an Aura entering attached to its enchant target "becomes attached"; emit the
+        // CR 603.2e — an Aura entering attached to its enchant target "becomes attached"; emit the
         // event so attachment triggers (Eriette, the Beguiler) fire.
         if (auraTargetId != null) {
             counterEvents.add(
@@ -188,8 +188,13 @@ internal class PermanentEntry(
                         referencedObjects = floating.referencedObjects.map { if (it == spellRef) permanentRef else it }
                     )
                 }
-                if (change is SerializableModification.PreventNextDamageInstanceFromSource &&
-                    change.damageSourceId == spellId && spellRef in floating.referencedObjects) {
+                val shieldedAgainst = when (change) {
+                    is SerializableModification.PreventNextDamageInstanceFromSource -> change.damageSourceId
+                    is SerializableModification.PreventAllDamageFromSource -> change.damageSourceId
+                    is SerializableModification.PreventNextDamage -> change.onlyFromSource
+                    else -> null
+                }
+                if (shieldedAgainst == spellId && spellRef in floating.referencedObjects) {
                     return@map floating.copy(
                         referencedObjects = floating.referencedObjects.map { if (it == spellRef) permanentRef else it }
                     )

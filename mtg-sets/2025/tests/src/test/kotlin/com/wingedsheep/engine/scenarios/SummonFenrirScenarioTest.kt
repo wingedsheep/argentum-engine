@@ -27,7 +27,7 @@ import io.kotest.matchers.shouldNotBe
  *        tied for the greatest power.
  *
  * Generic saga-creature machinery (lore accrual, chapter triggers, sacrifice after the final
- * chapter) is covered by CreatureSagaTest; this pins Fenrir's three chapter effects in isolation.
+ * chapter) is covered by the rules suite; this pins Fenrir's three chapter effects in isolation.
  */
 class SummonFenrirScenarioTest : FunSpec({
 

@@ -1,9 +1,9 @@
 package com.wingedsheep.engine.scenarios
 
+import com.wingedsheep.engine.support.damageDealt
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.core.CombatResolutionDecision
 import com.wingedsheep.engine.handlers.continuations.entityIdToChosenTarget
-import com.wingedsheep.engine.handlers.effects.DamageUtils
 import com.wingedsheep.engine.state.components.battlefield.DamageComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -159,46 +159,22 @@ class TwinflameTyrantScenarioTest : FunSpec({
         val theirCreature = driver.putCreatureOnBattlefield(opponent, "Centaur Courser")
 
         withClue("your source dealing 3 to an opponent → 6") {
-            DamageUtils.applyStaticDamageAmplification(
-                driver.zones.cardRegistry,
-                driver.state, targetId = opponent, amount = 3, sourceId = myCreature,
-                predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-            ) shouldBe 6
+            driver.damageDealt(opponent, 3, source = myCreature) shouldBe 6
         }
         withClue("your source dealing 3 to a permanent an opponent controls → 6") {
-            DamageUtils.applyStaticDamageAmplification(
-                driver.zones.cardRegistry,
-                driver.state, targetId = theirCreature, amount = 3, sourceId = myCreature,
-                predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-            ) shouldBe 6
+            driver.damageDealt(theirCreature, 3, source = myCreature) shouldBe 6
         }
         withClue("your source dealing 3 to your own creature is NOT doubled") {
-            DamageUtils.applyStaticDamageAmplification(
-                driver.zones.cardRegistry,
-                driver.state, targetId = myOtherCreature, amount = 3, sourceId = myCreature,
-                predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-            ) shouldBe 3
+            driver.damageDealt(myOtherCreature, 3, source = myCreature) shouldBe 3
         }
         withClue("your source dealing 3 to you is NOT doubled") {
-            DamageUtils.applyStaticDamageAmplification(
-                driver.zones.cardRegistry,
-                driver.state, targetId = active, amount = 3, sourceId = myCreature,
-                predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-            ) shouldBe 3
+            driver.damageDealt(active, 3, source = myCreature) shouldBe 3
         }
         withClue("an opponent's source dealing 3 to you is NOT doubled") {
-            DamageUtils.applyStaticDamageAmplification(
-                driver.zones.cardRegistry,
-                driver.state, targetId = active, amount = 3, sourceId = theirCreature,
-                predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-            ) shouldBe 3
+            driver.damageDealt(active, 3, source = theirCreature) shouldBe 3
         }
         withClue("an opponent's source dealing 3 to their own creature is NOT doubled") {
-            DamageUtils.applyStaticDamageAmplification(
-                driver.zones.cardRegistry,
-                driver.state, targetId = theirCreature, amount = 3, sourceId = theirCreature,
-                predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-            ) shouldBe 3
+            driver.damageDealt(theirCreature, 3, source = theirCreature) shouldBe 3
         }
     }
 
@@ -214,25 +190,13 @@ class TwinflameTyrantScenarioTest : FunSpec({
         val myCreature = driver.putCreatureOnBattlefield(active, "Centaur Courser")
 
         withClue("their source dealing 3 to you → 6") {
-            DamageUtils.applyStaticDamageAmplification(
-                driver.zones.cardRegistry,
-                driver.state, targetId = active, amount = 3, sourceId = theirCreature,
-                predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-            ) shouldBe 6
+            driver.damageDealt(active, 3, source = theirCreature) shouldBe 6
         }
         withClue("their source dealing 3 to your creature → 6") {
-            DamageUtils.applyStaticDamageAmplification(
-                driver.zones.cardRegistry,
-                driver.state, targetId = myCreature, amount = 3, sourceId = theirCreature,
-                predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-            ) shouldBe 6
+            driver.damageDealt(myCreature, 3, source = theirCreature) shouldBe 6
         }
         withClue("your source dealing 3 to them is NOT doubled by their Tyrant") {
-            DamageUtils.applyStaticDamageAmplification(
-                driver.zones.cardRegistry,
-                driver.state, targetId = opponent, amount = 3, sourceId = myCreature,
-                predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-            ) shouldBe 3
+            driver.damageDealt(opponent, 3, source = myCreature) shouldBe 3
         }
     }
 

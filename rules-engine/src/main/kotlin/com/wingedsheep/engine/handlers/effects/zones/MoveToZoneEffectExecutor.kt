@@ -271,6 +271,7 @@ class MoveToZoneEffectExecutor(
                 shuffleControllerId = context.effectControllerId ?: context.controllerId,
                 entryChoices = context.entryChoices[targetId]?.values.orEmpty(),
                 grantedRiotModes = context.entryChoices[targetId]?.riotModes.orEmpty(),
+                devoured = context.entryChoices[targetId]?.devoured.orEmpty(),
                 paidToEnter = com.wingedsheep.engine.handlers.effects.EffectEntryPayments.paid(context, targetId),
                 entryCounters = suppliedCounters.takeIf { effect.destination == Zone.BATTLEFIELD }.orEmpty(),
                 entryCounterSourceId = context.sourceId,

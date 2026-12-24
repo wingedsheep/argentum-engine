@@ -308,9 +308,14 @@ data class CreateTokenEffect(
             creatureTypes.mapTo(linkedSetOf(), replacer::replaceCreatureType) else creatureTypes
         val newAbilities = activatedAbilities.applyTextReplacement(replacer)
         val newColors = if (printed && colorsFromChoice == null) colors.replaceColorWords(replacer) else colors
-        return if (newCount === count && newTypes == creatureTypes && newColors == colors &&
+        val newPower = dynamicPower?.applyTextReplacement(replacer)
+        val newToughness = dynamicToughness?.applyTextReplacement(replacer)
+        val newStatics = staticAbilities.applyTextReplacement(replacer)
+        return if (newCount === count && newPower === dynamicPower && newToughness === dynamicToughness &&
+            newStatics === staticAbilities && newTypes == creatureTypes && newColors == colors &&
             newAbilities === activatedAbilities) this
-        else copy(count = newCount, creatureTypes = newTypes, colors = newColors, activatedAbilities = newAbilities)
+        else copy(count = newCount, creatureTypes = newTypes, colors = newColors, activatedAbilities = newAbilities,
+            dynamicPower = newPower, dynamicToughness = newToughness, staticAbilities = newStatics)
     }
 }
 
@@ -384,6 +389,11 @@ data class CreatePredefinedTokenEffect(
         if (tapped) append("tapped ")
         append(nameOverride ?: tokenType)
         append(if (dynamicCount != null || count != 1) " tokens" else " token")
+    }
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newDynamicCount = dynamicCount?.applyTextReplacement(replacer)
+        return if (newDynamicCount === dynamicCount) this else copy(dynamicCount = newDynamicCount)
     }
 }
 
@@ -931,8 +941,11 @@ data class CreateTokenCopyOfTargetEffect(
         val newExceptions = exceptions.applyTextReplacement(replacer)
         val added = addedColors.replaceColorWords(replacer)
         val overrides = overrideColors?.replaceColorWords(replacer)
-        return if (newExceptions === exceptions && added == addedColors && overrides == overrideColors) this
-        else copy(exceptions = newExceptions, addedColors = added, overrideColors = overrides)
+        val newCount = count.applyTextReplacement(replacer)
+        val newStatics = addedStaticAbilities.applyTextReplacement(replacer)
+        return if (newCount === count && newStatics === addedStaticAbilities && newExceptions === exceptions && added == addedColors && overrides == overrideColors) this
+        else copy(exceptions = newExceptions, addedColors = added, overrideColors = overrides,
+            count = newCount, addedStaticAbilities = newStatics)
     }
 
 }
@@ -965,4 +978,9 @@ data class CreateRandomCreatureTokenWithManaValueEffect(
 ) : Effect {
     override val description: String =
         "Create a token that's a copy of a randomly chosen creature card with mana value ${manaValue.description}"
+
+    override fun applyTextReplacement(replacer: TextReplacer): Effect {
+        val newManaValue = manaValue.applyTextReplacement(replacer)
+        return if (newManaValue === manaValue) this else copy(manaValue = newManaValue)
+    }
 }

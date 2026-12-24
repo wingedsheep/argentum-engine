@@ -168,7 +168,6 @@ object TargetResolutionUtils {
             ?.lastOrNull { it.matches(target.filter, context.controllerId, state) }
             ?.sourceControllerId?.takeIf { it in state.activePlayers }
         is EffectTarget.GroupRef,
-        is EffectTarget.FilteredTarget,
         EffectTarget.EachDamagedBySourceThisGame -> null
     }
 

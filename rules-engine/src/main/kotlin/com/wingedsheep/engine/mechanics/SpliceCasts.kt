@@ -176,14 +176,6 @@ object SpliceCasts {
         }
     }
 
-    /** How many of a cast's flat targets belong to the main spell rather than to a spliced card. */
-    fun mainTargetCount(
-        totalTargets: Int,
-        splicedCardNames: List<String>,
-        cardRegistry: CardRegistry,
-        boundRequirements: List<TargetRequirement>? = null,
-    ): Int = (totalTargets - splicedTargetSlotCounts(splicedCardNames, cardRegistry, boundRequirements).sum())
-        .coerceAtLeast(0)
 }
 
 /** A card in hand that could be revealed and spliced onto the spell being cast (CR 702.47a). */

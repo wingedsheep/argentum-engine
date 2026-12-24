@@ -1,0 +1,372 @@
+package com.wingedsheep.rules.costs
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+
+/** Everything an activated ability can cost: what is paid, and that it can't be activated without it. */
+class ActivationCostsTest : RulesTest({
+
+    val creatures = Filter.Creature
+    val plusOne = CounterType.PLUS_ONE_PLUS_ONE
+
+    /** "[cost]: You gain 1 life." */
+    fun CardBuilder.gainsLifeFor(cost: AbilityCost, from: Zone = Zone.BATTLEFIELD) =
+        activatedAbility { this.cost = cost; activateFromZone = from; effect = gainLife() }
+
+    fun engine(cost: AbilityCost) = artifact { gainsLifeFor(cost) }
+
+    fun Game.gained(life: Int = 1) {
+        resolve()
+        you.life shouldBe 20 + life
+    }
+
+    section("Its own state") {
+        rule("107.6", "{Q} untaps it, so it must be tapped") {
+            val knight = you.controls(creature(1, 1) { gainsLifeFor(Costs.Untap) })
+            illegal { you.activates(knight) }
+            you.resolves(targeting(TargetFilter.Creature) { Effects.Tap(it) }, knight)
+            you.activates(knight)
+            knight.isTapped shouldBe false
+            gained()
+        }
+        rule("302.6", "{T} and {Q} costs wait out summoning sickness, other costs don't") {
+            val fresh = you.controls(creature(1, 1) { gainsLifeFor(Costs.Tap); gainsLifeFor(Costs.PayLife(1)) }, summoningSick = true)
+            illegal { you.activates(fresh) }
+            you.activates(fresh, index = 1)
+            resolve()
+        }
+        rule("701.43a", "exert: it doesn't untap during your next untap step") {
+            val glory = you.controls(creature(1, 1) { gainsLifeFor(Costs.Composite(Costs.Tap, Costs.Exert)) })
+            you.activates(glory)
+            gained()
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            glory.isTapped shouldBe true
+        }
+        fact("sacrificing it, returning it, or putting it into your library") {
+            val martyr = you.controls(engine(Costs.SacrificeSelf))
+            you.activates(martyr)
+            martyr.inGraveyard shouldBe true
+            gained(1)
+            val boomerang = you.controls(engine(Costs.ReturnSelfToHand))
+            you.activates(boomerang)
+            boomerang.zone shouldBe Zone.HAND
+            gained(2)
+            val recycled = you.hasInGraveyard(artifact { gainsLifeFor(Costs.PutSelfOnBottomOfLibrary, from = Zone.GRAVEYARD) })
+            you.activates(recycled)
+            you.library.last() shouldBe recycled
+            illegal { you.activates(recycled) }
+            gained(3)
+        }
+        fact("discarding or revealing it from hand") {
+            val dredger = you.holds(artifact { gainsLifeFor(Costs.DiscardSelf, from = Zone.HAND) })
+            you.activates(dredger)
+            dredger.inGraveyard shouldBe true
+            gained(1)
+            val shown = you.holds(artifact { gainsLifeFor(Costs.RevealSelf, from = Zone.HAND) })
+            you.activates(shown)
+            shown.zone shouldBe Zone.HAND
+            gained(2)
+        }
+        fact("its counters") {
+            val battery = you.controls(engine(Costs.RemoveCounterFromSelf(CounterType.CHARGE))).withCounters(CounterType.CHARGE, 2)
+            you.activates(battery)
+            battery.counters(CounterType.CHARGE) shouldBe 1
+            val drained = you.controls(engine(Costs.RemoveAllCountersFromSelf(CounterType.CHARGE))).withCounters(CounterType.CHARGE, 3)
+            you.activates(drained)
+            drained.counters(CounterType.CHARGE) shouldBe 0
+            you.activates(drained) // of none at all, all can be removed
+            val tome = you.controls(engine(Costs.PutCounterOnSelf(CounterType.CHARGE)))
+            you.activates(tome)
+            tome.counters(CounterType.CHARGE) shouldBe 1
+            gained(4)
+        }
+        fact("its own mana value") {
+            val rock = you.controls(artifact("{3}") { gainsLifeFor(AbilityCost.OwnManaValue) })
+            illegal { you.activates(rock, paying = "{2}") }
+            you.activates(rock, paying = "{3}")
+            gained()
+        }
+    }
+
+    section("Life, mana and the library") {
+        rule("119.4", "life can be paid only while you have that much") {
+            val greed = you.controls(engine(Costs.PayLife(19)))
+            you.activates(greed)
+            you.life shouldBe 1
+            illegal { you.activates(greed) }
+        }
+        fact("X life, where X is chosen with the ability") {
+            you.controls(artifact {
+                activatedAbility { cost = Costs.Composite(Costs.Mana("{X}"), Costs.PayXLife); effect = gainLife() }
+            }).let { you.activates(it, x = 2, paying = "{X}") }
+            you.life shouldBe 18
+        }
+        fact("milling, and exiling from the top of the library") {
+            val mill = you.controls(engine(Costs.Mill(2)))
+            you.activates(mill)
+            you.graveyard.size shouldBe 2
+            you.activates(you.controls(engine(Costs.ExileTopOfLibrary(3))))
+            you.exile.size shouldBe 3
+        }
+        fact("its own mana cost") {
+            val copycat = you.controls(artifact("{2}{R}") { gainsLifeFor(AbilityCost.OwnManaCost) })
+            you.activates(copycat, paying = "{2}{R}")
+            gained()
+        }
+        fact("energy") {
+            val reactor = you.controls(engine(Costs.PayPlayerCounters(CounterType.ENERGY, 2)))
+            illegal { you.activates(reactor) }
+            you.resolves(spell(Effects.GetEnergy(3)))
+            you.activates(reactor)
+            you.counters(CounterType.ENERGY) shouldBe 1
+        }
+    }
+
+    section("Cards from hand and graveyard") {
+        fact("discarding a card, or the whole hand") {
+            val cards = List(3) { you.holds(land()) }
+            you.activates(you.controls(engine(Costs.Discard()))) { copy(costPayment = costs(discarding = cards.take(1))) }
+            cards[0].inGraveyard shouldBe true
+            you.activates(you.controls(engine(Costs.DiscardHand)))
+            you.hand shouldBe emptyList()
+            gained(2)
+        }
+        fact("discarding the last card drawn this turn") {
+            you.holds(land())
+            you.resolves(spell(Effects.DrawCards(1)))
+            val drawn = you.hand.last()
+            you.activates(you.controls(engine(Costs.DiscardLastDrawnThisTurn)))
+            drawn.inGraveyard shouldBe true
+        }
+        fact("discarding X cards") {
+            val cards = List(3) { you.holds(land()) }
+            you.activates(you.controls(engine(Costs.DiscardX())), x = 2) { copy(costPayment = costs(discarding = cards.take(2))) }
+            you.hand shouldBe cards.drop(2)
+        }
+        fact("revealing a card, or putting it on top of the library") {
+            val card = you.holds(creature(1, 1))
+            you.activates(you.controls(engine(Costs.RevealFromHand(filter = creatures)))) { copy(costPayment = costs(revealing = listOf(card))) }
+            card.zone shouldBe Zone.HAND
+            you.activates(you.controls(engine(Costs.PutFromHandOnTopOfLibrary()))) { copy(costPayment = costs(puttingOnLibrary = listOf(card))) }
+            you.library.first() shouldBe card
+        }
+        fact("exiling X cards from your graveyard") {
+            val cards = List(3) { you.hasInGraveyard(creature(1, 1)) }
+            you.activates(you.controls(engine(Costs.ExileXFromGraveyard())), x = 2) { copy(costPayment = costs(exiling = cards.take(2))) }
+            you.graveyard shouldBe cards.drop(2)
+        }
+        fact("exiling cards of enough total mana value") {
+            val cards = List(2) { you.hasInGraveyard(creature(1, 1, cost = "{2}")) }
+            val clerk = you.controls(engine(Costs.ExileFromGraveyardForTotal(4, CardMeasure.ManaValue)))
+            illegal { you.activates(clerk) { copy(costPayment = costs(exiling = cards.take(1))) } }
+            you.activates(clerk) { copy(costPayment = costs(exiling = cards)) }
+            you.exile.toSet() shouldBe cards.toSet()
+        }
+        fact("exiling a creature card and paying its mana cost") {
+            val corpse = you.hasInGraveyard(creature(1, 1, cost = "{1}{B}"))
+            you.activates(you.controls(engine(Costs.ExileAndPayItsManaCost(creatures))), paying = "{1}{B}") {
+                copy(costPayment = costs(exiling = listOf(corpse)))
+            }
+            corpse.zone shouldBe Zone.EXILE
+        }
+        rule("701.61a", "foraging: three cards from your graveyard, or a Food") {
+            val squirrel = you.controls(engine(Costs.Forage()))
+            illegal { you.activates(squirrel) }
+            val cards = List(3) { you.hasInGraveyard(land()) }
+            you.activates(squirrel) { copy(costPayment = costs(exiling = cards)) }
+            you.exile.size shouldBe 3
+        }
+        fact("exiling the top card of your graveyard") {
+            val (bottom, top) = List(2) { you.hasInGraveyard(land()) }
+            you.activates(you.controls(engine(Costs.ExileTopOfGraveyard())))
+            gained()
+            (bottom.zone to top.zone) shouldBe (Zone.GRAVEYARD to Zone.EXILE)
+        }
+        fact("exiling cards that together have enough card types, or colored mana symbols") {
+            val (bear, relic, hedron) = listOf(creature(1, 1, cost = "{B}{B}"), artifact(), creature(1, 1, type = "Artifact Creature — Golem")).map { you.hasInGraveyard(it) }
+            fun total(measure: CardMeasure, atLeast: Int) =
+                you.controls(engine(AbilityCost.Atom(CostAtom.ExileFromGraveyardForTotal(minTotal = atLeast, measure = measure))))
+            val symbols = total(CardMeasure.ColoredManaSymbols(listOf(Color.BLACK)), 2)
+            illegal { you.activates(symbols) { copy(costPayment = costs(exiling = listOf(relic, hedron))) } }
+            val types = total(CardMeasure.DistinctCardTypes, 2)
+            illegal { you.activates(types) { copy(costPayment = costs(exiling = listOf(relic))) } }
+            you.activates(types) { copy(costPayment = costs(exiling = listOf(hedron))) }
+            gained()
+            you.activates(symbols) { copy(costPayment = costs(exiling = listOf(bear))) }
+            gained(2)
+        }
+    }
+
+    section("Other permanents") {
+        fact("tapping creatures, even summoning sick ones") {
+            val crew = List(3) { you.controls(creature(1, 1), summoningSick = true) }
+            you.activates(you.controls(engine(Costs.TapPermanents(2)))) { copy(costPayment = costs(tapping = crew.take(2))) }
+            crew.map { it.isTapped } shouldBe listOf(true, true, false)
+        }
+        fact("tapping X creatures") {
+            val crew = List(3) { you.controls(creature(1, 1)) }
+            you.activates(you.controls(engine(Costs.TapXPermanents())), x = 2) { copy(costPayment = costs(tapping = crew.take(2))) }
+            crew.count { it.isTapped } shouldBe 2
+        }
+        fact("counters on your creatures") {
+            val bear = you.controls(creature(3, 3))
+            you.activates(you.controls(engine(Costs.Blight(2)))) { copy(costPayment = costs(blighting = listOf(bear))) }
+            bear.counters(CounterType.MINUS_ONE_MINUS_ONE) shouldBe 2
+        }
+        fact("tapping or unattaching from the equipped or enchanted creature") {
+            val bear = you.controls(creature(1, 1))
+            val leash = you.resolves(aura { gainsLifeFor(Costs.TapAttachedCreature) }, bear)
+            you.activates(leash)
+            bear.isTapped shouldBe true
+            gained(1)
+            val sword = you.controls(equipment { gainsLifeFor(Costs.Unattach) })
+            illegal { you.activates(sword, index = 1) }
+            you.activates(sword, bear)
+            resolve()
+            you.activates(sword, index = 1)
+            matching(com.wingedsheep.sdk.scripting.predicates.StatePredicate.IsEquipped) shouldBe emptySet()
+            gained(2)
+        }
+        fact("the enchanted permanent's mana cost") {
+            val bear = you.controls(creature(1, 1, cost = "{1}{G}"))
+            val net = you.resolves(aura { gainsLifeFor(AbilityCost.AttachedPermanentManaCost) }, bear)
+            you.activates(net, paying = "{1}{G}")
+            gained()
+        }
+        fact("the permanent that granted the ability") {
+            fun Game.granting(cost: AbilityCost): Pair<Obj, Obj> {
+                val bear = you.controls(creature(1, 1))
+                val sword = you.controls(equipment {
+                    staticAbility {
+                        ability = GrantActivatedAbility(
+                            grantedActivatedAbility { this.cost = cost; effect = gainLife() }, GroupFilter.attachedCreature())
+                    }
+                })
+                you.activates(sword, bear)
+                resolve()
+                return bear to sword
+            }
+            granting(Costs.SacrificeGrantingPermanent).let { (bear, sword) -> you.activates(bear); resolve(); sword.inGraveyard shouldBe true }
+            granting(Costs.ExileGrantingPermanent).let { (bear, sword) -> you.activates(bear); resolve(); sword.zone shouldBe Zone.EXILE }
+            granting(Costs.TapGrantingPermanent).let { (bear, sword) -> you.activates(bear); sword.isTapped shouldBe true }
+            gained(3)
+        }
+        rule("607.2d", "sacrificing a creature of the chosen type") {
+            val (elf, orc) = listOf("Elf", "Orc").map { you.controls(creature(1, 1, type = "Creature — $it")) }
+            val cannon = you.casts(artifact {
+                replacementEffect(EntersWithChoice(ChoiceType.CREATURE_TYPE))
+                gainsLifeFor(Costs.SacrificeChosenCreatureType)
+            })
+            resolveTop()
+            chooseOption("Elf")
+            illegal { you.activates(cannon) { copy(costPayment = costs(sacrificing = listOf(orc))) } }
+            you.activates(cannon) { copy(costPayment = costs(sacrificing = listOf(elf))) }
+            gained()
+        }
+        fact("revealing the creature type you noted") {
+            val killer = you.controls(artifact {
+                activatedAbility { cost = Costs.Free; effect = Effects.SecretlyChooseCreatureType(listOf("Elf", "Orc")) }
+                gainsLifeFor(Costs.RevealNotedCreatureType)
+            })
+            illegal { you.activates(killer, index = 1) }
+            you.activates(killer)
+            resolve()
+            chooseOption("Elf")
+            you.activates(killer, index = 1)
+            gained()
+        }
+    }
+
+    section("When, how often and by whom") {
+        fun limited(vararg limits: ActivationRestriction) = artifact {
+            activatedAbility { cost = Costs.Free; restrictions = limits.toList(); effect = gainLife() }
+        }
+        fact("once, or twice, each turn") {
+            val once = you.controls(limited(ActivationRestriction.OncePerTurn))
+            you.activates(once)
+            illegal { you.activates(once) }
+            val twice = you.controls(limited(ActivationRestriction.MaxPerTurn(2)))
+            repeat(2) { you.activates(twice) }
+            illegal { you.activates(twice) }
+            advanceToNextTurn()
+            you.activates(once)
+        }
+        fact("only during your turn, a phase or a step") {
+            val yours = you.controls(limited(ActivationRestriction.OnlyDuringYourTurn))
+            val upkeep = you.controls(limited(ActivationRestriction.All(
+                ActivationRestriction.OnlyDuringYourTurn, ActivationRestriction.DuringStep(Step.UPKEEP))))
+            val combat = you.controls(limited(ActivationRestriction.DuringPhase(Phase.COMBAT)))
+            val early = you.controls(limited(ActivationRestriction.BeforeStep(Step.DECLARE_ATTACKERS)))
+            you.activates(yours)
+            you.activates(early)
+            illegal { you.activates(upkeep) }
+            illegal { you.activates(combat) }
+            attack(you.controls(creature(1, 1)))
+            you.activates(combat)
+            illegal { you.activates(early) }
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            illegal { you.activates(yours) }
+            advanceTo(Step.UPKEEP, you)
+            you.activates(upkeep)
+        }
+        fact("by any player") {
+            opponent.activates(you.controls(limited(ActivationRestriction.AnyPlayerMay)))
+            resolve()
+            opponent.life shouldBe 21
+        }
+        fact("only if you have controlled it since your most recent turn") {
+            val fresh = you.resolves(limited(ActivationRestriction.ControlledSinceYourMostRecentTurn))
+            illegal { you.activates(fresh) }
+            advanceTo(Step.UPKEEP, opponent)
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            you.activates(fresh)
+        }
+        fact("revealing the player you secretly chose") {
+            val leonin = you.controls(artifact {
+                activatedAbility { cost = Costs.Free; effect = Effects.ChooseOpponent(secret = true) }
+                gainsLifeFor(Costs.RevealChosenOpponent)
+            })
+            illegal { you.activates(leonin, index = 1) }
+            you.activates(leonin)
+            resolve()
+            you.activates(leonin, index = 1)
+            gained()
+        }
+    }
+
+    section("Loyalty") {
+        rule("606.3", "one loyalty ability per planeswalker each turn, at sorcery speed") {
+            val jace = you.controls(planeswalker(3) {
+                loyaltyAbility(+1) { effect = gainLife() }
+                loyaltyAbilityX { effect = Effects.GainLife(DynamicAmounts.xValue()) }
+            })
+            you.activates(jace)
+            jace.counters(CounterType.LOYALTY) shouldBe 4
+            resolve()
+            illegal { you.activates(jace, index = 1, x = 1) }
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            illegal { you.activates(jace) }
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            you.activates(jace, index = 1, x = 3)
+            jace.counters(CounterType.LOYALTY) shouldBe 1
+            gained(4)
+        }
+    }
+})

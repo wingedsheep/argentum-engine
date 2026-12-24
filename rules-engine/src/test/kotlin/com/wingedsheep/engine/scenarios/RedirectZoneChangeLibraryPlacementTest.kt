@@ -23,7 +23,7 @@ import io.kotest.matchers.shouldBe
 /**
  * `RedirectZoneChange.placement` — where a redirect into a library puts the card. `Bottom` is
  * "put it on the bottom of its owner's library instead" (Nissa's Chosen); `Shuffled` is the
- * Darksteel Colossus family, covered by [RedirectShuffleIntoLibraryOnResolveScenarioTest].
+ * Darksteel Colossus family, covered by the rules suite.
  *
  * Checked on both read paths a die can go through — an effect's destroy (`ZoneTransitionService`)
  * and a state-based death from lethal damage (`SbaZoneMovementHelper`) — for a card-intrinsic

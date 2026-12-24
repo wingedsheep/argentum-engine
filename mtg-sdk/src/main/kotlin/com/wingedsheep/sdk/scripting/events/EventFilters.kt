@@ -1,5 +1,8 @@
 package com.wingedsheep.sdk.scripting.events
 
+import com.wingedsheep.sdk.scripting.text.TextReplaceable
+import com.wingedsheep.sdk.scripting.text.applyTextReplacement
+import com.wingedsheep.sdk.scripting.text.TextReplacer
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.PlayerDesignation
@@ -34,7 +37,7 @@ import kotlinx.serialization.Serializable
  * `Recipient.AnyPlayer`, `Recipient.CreatureYouControl`, `Recipient.Self`, …
  */
 @Serializable
-sealed interface Recipient {
+sealed interface Recipient : TextReplaceable<Recipient> {
     val description: String
 
     /** A player named by a [com.wingedsheep.sdk.scripting.references.Player] reference. */
@@ -56,6 +59,12 @@ sealed interface Recipient {
     @Serializable
     data class Object(val filter: GameObjectFilter) : Recipient {
         override val description: String get() = filter.description
+
+        override fun applyTextReplacement(replacer: TextReplacer): Recipient {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter === filter) this
+            else copy(filter = newFilter)
+        }
     }
 
     /**
@@ -79,6 +88,12 @@ sealed interface Recipient {
         }
 
         override val description: String get() = options.joinToString(" or ") { it.description }
+
+        override fun applyTextReplacement(replacer: TextReplacer): Recipient {
+            val newOptions = options.applyTextReplacement(replacer)
+            return if (newOptions === options) this
+            else copy(options = newOptions)
+        }
     }
 
     companion object {
@@ -287,7 +302,7 @@ sealed interface DamagePredicate {
  * was-copied, was-overloaded, paid-additional-life, etc.).
  */
 @Serializable
-sealed interface SpellCastPredicate {
+sealed interface SpellCastPredicate : TextReplaceable<SpellCastPredicate> {
     val description: String
 
     /** The spell was cast from this zone (e.g. HAND for "from your hand"). */
@@ -341,6 +356,11 @@ sealed interface SpellCastPredicate {
     @Serializable
     data class PaidWithManaFromSubtype(val subtype: Subtype) : SpellCastPredicate {
         override val description = "using mana from a ${subtype.value}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): SpellCastPredicate {
+            val newSubtype = replacer.replaceCreatureType(subtype.value)
+            return if (newSubtype == subtype.value) this else copy(subtype = Subtype(newSubtype))
+        }
     }
 
     /**
@@ -456,6 +476,12 @@ sealed interface SpellCastPredicate {
     @Serializable
     data class CouldTargetOther(val filter: GameObjectFilter, val differentController: Boolean = false) : SpellCastPredicate {
         override val description = "that could target another ${filter.description}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): SpellCastPredicate {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter === filter) this
+            else copy(filter = newFilter)
+        }
     }
 
     /**
@@ -478,6 +504,12 @@ sealed interface SpellCastPredicate {
     data class TargetsMatching(val filter: GameObjectFilter, val only: Boolean = false) : SpellCastPredicate {
         override val description =
             if (only) "that targets only a single ${filter.description}" else "that targets ${filter.description}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): SpellCastPredicate {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter === filter) this
+            else copy(filter = newFilter)
+        }
     }
 
     /**
@@ -568,6 +600,12 @@ sealed interface SpellCastPredicate {
     @Serializable
     data class SpellMatches(val filter: GameObjectFilter) : SpellCastPredicate {
         override val description = "that is ${filter.description}"
+
+        override fun applyTextReplacement(replacer: TextReplacer): SpellCastPredicate {
+            val newFilter = filter.applyTextReplacement(replacer)
+            return if (newFilter === filter) this
+            else copy(filter = newFilter)
+        }
     }
 
     /**
@@ -588,6 +626,12 @@ sealed interface SpellCastPredicate {
         }
 
         override val description = options.joinToString(" or ") { it.description }
+
+        override fun applyTextReplacement(replacer: TextReplacer): SpellCastPredicate {
+            val newOptions = options.applyTextReplacement(replacer)
+            return if (newOptions === options) this
+            else copy(options = newOptions)
+        }
     }
 }
 
