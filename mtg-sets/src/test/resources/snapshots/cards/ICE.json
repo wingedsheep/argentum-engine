@@ -20812,7 +20812,8 @@
                 },
                 "color": "BLUE",
                 "optional": true,
-                "restriction": "CumulativeUpkeepOnly"
+                "restriction": "CumulativeUpkeepOnly",
+                "recipient": "PERMANENT_CONTROLLER"
             },
             {
                 "type": "AdditionalManaOnSourceTap",
@@ -20832,7 +20833,8 @@
                     "amount": 2
                 },
                 "optional": true,
-                "restriction": "CumulativeUpkeepOnly"
+                "restriction": "CumulativeUpkeepOnly",
+                "recipient": "PERMANENT_CONTROLLER"
             }
         ]
     },

@@ -1020,6 +1020,115 @@
     ]
 }
 
+// Hull Breach
+{
+    "name": "Hull Breach",
+    "manaCost": "{R}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Choose one —\n• Destroy target artifact.\n• Destroy target enchantment.\n• Destroy target artifact and target enchantment.",
+    "script": {
+        "spellEffect": {
+            "type": "Modal",
+            "modes": [
+                {
+                    "effect": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Graveyard",
+                        "byDestruction": true
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "artifact"
+                            },
+                            "id": "t0"
+                        }
+                    ],
+                    "description": "Destroy target artifact"
+                },
+                {
+                    "effect": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t1"
+                        },
+                        "destination": "Graveyard",
+                        "byDestruction": true
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "enchantment"
+                            },
+                            "id": "t1"
+                        }
+                    ],
+                    "description": "Destroy target enchantment"
+                },
+                {
+                    "effect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t2"
+                                },
+                                "destination": "Graveyard",
+                                "byDestruction": true
+                            },
+                            {
+                                "type": "MoveToZone",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t3"
+                                },
+                                "destination": "Graveyard",
+                                "byDestruction": true
+                            }
+                        ]
+                    },
+                    "targetRequirements": [
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "artifact"
+                            },
+                            "id": "t2"
+                        },
+                        {
+                            "type": "TargetObject",
+                            "filter": {
+                                "baseFilter": "enchantment"
+                            },
+                            "id": "t3"
+                        }
+                    ],
+                    "description": "Destroy target artifact and target enchantment"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "111",
+        "artist": "Brian Snõddy",
+        "flavorText": "\"Crovax knows we're coming now,\" said a grinning Sisay. \"I just sent the *Predator* crashing into his stronghold.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/9/6907fa19-29ed-4319-8835-68f424c92831.jpg?1783945605"
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN"
+    ]
+}
+
 // Hunting Drake
 {
     "name": "Hunting Drake",
@@ -1606,6 +1715,155 @@
     ]
 }
 
+// Primal Growth
+{
+    "name": "Primal Growth",
+    "manaCost": "{2}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Kicker—Sacrifice a creature. (You may sacrifice a creature in addition to any other costs as you cast this spell.)\nSearch your library for a basic land card, put that card onto the battlefield, then shuffle. If this spell was kicked, instead search your library for up to two basic land cards, put them onto the battlefield, then shuffle.",
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "additionalCost": {
+                "type": "AdditionalAtom",
+                "atom": {
+                    "type": "AtomSacrifice",
+                    "filter": "creature"
+                }
+            }
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Gated",
+            "gate": {
+                "type": "Gate.WhenCondition",
+                "condition": "WasKicked"
+            },
+            "then": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "GatherCards",
+                        "source": {
+                            "type": "FromZone",
+                            "zone": "Library",
+                            "filter": "basicland"
+                        },
+                        "storeAs": "searchable",
+                        "search": true
+                    },
+                    {
+                        "type": "SelectFromCollection",
+                        "from": "searchable",
+                        "selection": {
+                            "type": "ChooseUpTo",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        },
+                        "storeSelected": "found",
+                        "prompt": "Search your library for up to two basic land cards to put onto the battlefield",
+                        "selectedLabel": "Put onto the battlefield"
+                    },
+                    {
+                        "type": "MoveCollection",
+                        "from": "found",
+                        "destination": {
+                            "type": "ToZone",
+                            "zone": "Battlefield"
+                        }
+                    },
+                    "ShuffleLibrary",
+                    "EmitLibrarySearchedEvent"
+                ]
+            },
+            "otherwise": {
+                "type": "Composite",
+                "effects": [
+                    {
+                        "type": "GatherCards",
+                        "source": {
+                            "type": "FromZone",
+                            "zone": "Library",
+                            "filter": "basicland"
+                        },
+                        "storeAs": "searchable",
+                        "search": true
+                    },
+                    {
+                        "type": "SelectFromCollection",
+                        "from": "searchable",
+                        "selection": {
+                            "type": "ChooseUpTo",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        "storeSelected": "found",
+                        "prompt": "Search your library for a basic land card to put onto the battlefield",
+                        "selectedLabel": "Put onto the battlefield"
+                    },
+                    {
+                        "type": "MoveCollection",
+                        "from": "found",
+                        "destination": {
+                            "type": "ToZone",
+                            "zone": "Battlefield"
+                        }
+                    },
+                    "ShuffleLibrary",
+                    "EmitLibrarySearchedEvent"
+                ]
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "87",
+        "artist": "rk post",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/d/1d4a3c83-faaa-4dd9-9349-abcaf09cc7a8.jpg?1783945611",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "You may choose not to find any basic lands when you search."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "Because the \"search\" requires you to find a card with certain characteristics, you don't have to find the card if you don't want to."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If you copy a kicked spell on the stack, the copy is also kicked. If the copied spell is a permanent spell, the token the copy of that spell becomes when it enters is also kicked."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "To determine a spell's total cost, start with the mana cost (or an alternative cost if another card's effect allows you to pay one instead), add any cost increases (such as kicker), then apply any cost reductions. The spell's mana value remains unchanged, no matter what the total cost to cast it was."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "The kicker ability doesn't let you pay a kicker cost more than once."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If a spell's kicker cost was paid, the spell is \"kicked.\""
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If a card or token enters as a copy of a permanent, the new permanent isn't kicked, even if the original was."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If you put a permanent with a kicker ability onto the battlefield without casting it, you can't kick it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Pygmy Kavu
 {
     "name": "Pygmy Kavu",
@@ -1712,6 +1970,50 @@
             {
                 "date": "2020-06-23",
                 "text": "If you cast a spell that's more than one color, Quirion Dryad's ability triggers just once."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Quirion Explorer
+{
+    "name": "Quirion Explorer",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Elf Druid Scout",
+    "oracleText": "{T}: Add one mana of any color that a land an opponent controls could produce.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Quirion Explorer:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddManaOfChoice",
+                    "colorSet": {
+                        "type": "ManaColorSet.LandsCouldProduce",
+                        "scope": "OPPONENTS"
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "90",
+        "artist": "Ron Spears",
+        "flavorText": "Fight with a friend at your back, steel in your hands, and magic in your veins.\n—Quirion creed",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/4/141a031d-f899-497b-adf7-4af142078085.jpg?1783945610",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "If the opponent only has lands that produce colorless or no mana, this card’s ability can still be activated; it just won’t produce any mana."
             }
         ]
     },
@@ -1991,6 +2293,203 @@
     ]
 }
 
+// Stormscape Battlemage
+{
+    "name": "Stormscape Battlemage",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Metathran Wizard",
+    "oracleText": "Kicker {W} and/or {2}{B} (You may pay an additional {W} and/or {2}{B} as you cast this spell.)\nWhen this creature enters, if it was kicked with its {W} kicker, you gain 3 life.\nWhen this creature enters, if it was kicked with its {2}{B} kicker, destroy target nonblack creature. That creature can't be regenerated.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{W}"
+        },
+        {
+            "type": "Kicker",
+            "manaCost": "{2}{B}"
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Stormscape Battlemage:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 3
+                    }
+                },
+                "interveningIf": {
+                    "type": "CastChoiceMade",
+                    "slot": "FIRST_KICKER"
+                }
+            },
+            {
+                "id": "Stormscape Battlemage:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "CantBeRegenerated",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "destination": "Graveyard",
+                            "byDestruction": true
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature",
+                                {
+                                    "type": "NotColor",
+                                    "color": "BLACK"
+                                }
+                            ]
+                        }
+                    },
+                    "id": "t0"
+                },
+                "interveningIf": {
+                    "type": "CastChoiceMade",
+                    "slot": "SECOND_KICKER"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "35",
+        "rarity": "UNCOMMON",
+        "artist": "Christopher Moeller",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/d/7d46a39d-c6f4-4281-b31f-f0a0c9fba887.jpg?1783945624",
+        "rulings": [
+            {
+                "date": "2024-11-08",
+                "text": "To determine a spell's total cost, start with the mana cost (or an alternative cost if another card's effect allows you to pay one instead), add any cost increases (such as kicker), then apply any cost reductions. The spell's mana value remains unchanged, no matter what the total cost to cast it was."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If you put a permanent with a kicker ability onto the battlefield without casting it, you can't kick it."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If a spell's kicker cost was paid, the spell is \"kicked.\""
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If a card or token enters as a copy of a permanent, the new permanent isn't kicked, even if the original was."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If you copy a kicked spell on the stack, the copy is also kicked. If the copied spell is a permanent spell, the token the copy of that spell becomes when it enters is also kicked."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "The kicker ability doesn't let you pay a kicker cost more than once."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "BLACK"
+    ]
+}
+
+// Stormscape Familiar
+{
+    "name": "Stormscape Familiar",
+    "manaCost": "{1}{U}",
+    "typeLine": "Creature — Bird",
+    "oracleText": "Flying\nWhite spells and black spells you cast cost {1} less to cast.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": {
+                    "type": "YouCast",
+                    "filter": "white|black"
+                },
+                "modification": {
+                    "type": "ReduceGeneric",
+                    "amount": 1
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "36",
+        "artist": "Heather Hudson",
+        "flavorText": "Each Stormscape apprentice must hand-raise and train an owl before attaining the rank of master.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/c/4c831c42-77a0-4f4f-9628-ad630541cf66.jpg?1783945623",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "If a spell is both white and black, you pay {1} less, not {2} less."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "The generic X cost is still considered generic even if there is a requirement that a specific color be used for it. For example, \"only black mana can be spent this way\". This distinction is important for effects which reduce the generic portion of a spell's cost."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "This can lower the cost to zero, but not below zero."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "The effect is cumulative."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "The lower cost is not optional like with some other cost reducers."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "Can never affect the colored part of the cost."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "If this card is sacrificed to pay part of a spell's cost, the cost reduction still applies."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Strafe
 {
     "name": "Strafe",
@@ -2247,6 +2746,138 @@
     "colorIdentityOverride": [
         "BLACK",
         "RED"
+    ]
+}
+
+// Thornscape Battlemage
+{
+    "name": "Thornscape Battlemage",
+    "manaCost": "{2}{G}",
+    "typeLine": "Creature — Elf Wizard",
+    "oracleText": "Kicker {R} and/or {W} (You may pay an additional {R} and/or {W} as you cast this spell.)\nWhen this creature enters, if it was kicked with its {R} kicker, it deals 2 damage to any target.\nWhen this creature enters, if it was kicked with its {W} kicker, destroy target artifact.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{R}"
+        },
+        {
+            "type": "Kicker",
+            "manaCost": "{W}"
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Thornscape Battlemage:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "DealDamage",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "AnyTarget",
+                    "id": "t0"
+                },
+                "interveningIf": {
+                    "type": "CastChoiceMade",
+                    "slot": "FIRST_KICKER"
+                }
+            },
+            {
+                "id": "Thornscape Battlemage:2",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t1"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "artifact"
+                    },
+                    "id": "t1"
+                },
+                "interveningIf": {
+                    "type": "CastChoiceMade",
+                    "slot": "SECOND_KICKER"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "94",
+        "rarity": "UNCOMMON",
+        "artist": "Matt Cavotta",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/3/13f24f89-3996-4740-a6c9-d26b8869554b.jpg?1783945610",
+        "rulings": [
+            {
+                "date": "2024-11-08",
+                "text": "If a spell's kicker cost was paid, the spell is \"kicked.\""
+            },
+            {
+                "date": "2024-11-08",
+                "text": "The kicker ability doesn't let you pay a kicker cost more than once."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If you put a permanent with a kicker ability onto the battlefield without casting it, you can't kick it."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If you copy a kicked spell on the stack, the copy is also kicked. If the copied spell is a permanent spell, the token the copy of that spell becomes when it enters is also kicked."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "If a card or token enters as a copy of a permanent, the new permanent isn't kicked, even if the original was."
+            },
+            {
+                "date": "2024-11-08",
+                "text": "To determine a spell's total cost, start with the mana cost (or an alternative cost if another card's effect allows you to pay one instead), add any cost increases (such as kicker), then apply any cost reductions. The spell's mana value remains unchanged, no matter what the total cost to cast it was."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "Kicker costs don't change a spell's mana cost or mana value."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "You choose whether to kick a spell as you cast it, and you pay that much along with the spell's mana cost at the same time. Kicking a spell is always optional."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "You can pay any particular kicker cost only once. You can't pay it multiple times to get multiples of either triggered ability."
+            },
+            {
+                "date": "2017-03-14",
+                "text": "If Thornscape Battlemage is put onto the battlefield as the result of a spell or ability, there's no opportunity to kick it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "RED",
+        "GREEN"
     ]
 }
 

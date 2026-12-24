@@ -203,7 +203,8 @@ class DrawReplacementDispatcher(
                             return executeReplacement(
                                 processorResult.state, playerId,
                                 outcome.newEffect, ctx,
-                                totalCount - 1, isDrawStep,
+                                // This replacement consumed the entire draw instruction.
+                                0, isDrawStep,
                                 processorResult.identity, state.activeReplacementChain, cycledCardId
                             )
                         }

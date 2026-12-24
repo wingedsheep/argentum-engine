@@ -49,14 +49,19 @@ internal class EffectApplicator(
      * renown 1 twice is two triggers, CR 702.112c, not one renown 2; each absorb applies
      * separately, CR 702.64c), so distinct Ns sit side by side. Renown and absorb grants are also tallied in [MutableProjectedValues.grantedKeywordInstances],
      * because the set alone can't tell one "has renown 1" grant from two — and unlike crew, the
-     * number of those instances matters. Bare exalted and bare vanishing are tallied the same way:
+     * number of those instances matters. Exalted, flanking and vanishing are tallied the same way:
      * each grant of one is its own triggered ability, so two "other creatures you control have
      * exalted" statics give a creature two instances, and a Maelstrom Djinn turned face up twice
      * has two vanishing countdowns (CR 702.63c).
      */
+    /** "Hexproof from [quality]" is a hexproof ability (CR 702.11d), so "can't have hexproof" covers it. */
+    private fun prohibited(values: MutableProjectedValues, keyword: String): Boolean =
+        keyword in values.prohibitedKeywords ||
+            (keyword.startsWith(HEXPROOF_FROM_PREFIX) && Keyword.HEXPROOF.name in values.prohibitedKeywords)
+
     private fun addKeyword(values: MutableProjectedValues, keyword: String) {
         // "Can't have or gain [keyword]" (Modification.RemoveKeyword.prohibitsGain) beats any grant.
-        if (keyword in values.prohibitedKeywords) return
+        if (prohibited(values, keyword)) return
         values.protectionSpares.remove(keyword)
         val keywords = values.keywords
         val split = keyword.lastIndexOf('_')
@@ -64,7 +69,7 @@ internal class EffectApplicator(
         val tallied = keyword.startsWith(RENOWN_PREFIX) || keyword.startsWith(ABSORB_PREFIX)
         if (n == null || tallied || keyword.startsWith(CREW_PREFIX)) {
             keywords.add(keyword)
-            if (tallied || keyword == EXALTED_KEYWORD || keyword == VANISHING_KEYWORD) {
+            if (tallied || keyword == EXALTED_KEYWORD || keyword == VANISHING_KEYWORD || keyword == FLANKING_KEYWORD) {
                 values.grantedKeywordInstances.merge(keyword, 1, Int::plus)
             }
             return
@@ -242,6 +247,10 @@ internal class EffectApplicator(
                     values.keywords.remove(mod.keyword)
                     values.protectionSpares.remove(mod.keyword)
                     values.grantedKeywordInstances.remove(mod.keyword)
+                    // CR 702.11e: losing hexproof loses every "hexproof from [quality]" too.
+                    if (mod.keyword == Keyword.HEXPROOF.name) {
+                        values.keywords.removeAll { it.startsWith(HEXPROOF_FROM_PREFIX) }
+                    }
                     // CR 702.22b: losing banding loses every "bands with other" ability too, and
                     // the family name itself means "loses all 'bands with other' abilities".
                     if (mod.keyword == Keyword.BANDING.name ||
@@ -294,7 +303,13 @@ internal class EffectApplicator(
                     // creature type (Adaptive Automaton) or a basic land type (Thran Portal, whose
                     // new land type then carries its intrinsic mana ability, CR 305.6).
                     val source = state.getEntity(effect.sourceId)
-                    val chosenType = source?.chosenCreatureType() ?: source?.chosenLandType()
+                    val creatureType = source?.chosenCreatureType()
+                    val chosenType = creatureType ?: source?.chosenLandType()
+                    if (creatureType != null && mod.replacesCreatureTypes) {
+                        val creatureTypes = com.wingedsheep.sdk.core.Subtype.ALL_CREATURE_TYPES.toSet()
+                        values.subtypes.removeAll { it in creatureTypes }
+                        values.types.removeAll { it in creatureTypes }
+                    }
                     if (chosenType != null) {
                         values.types.add(chosenType)
                         values.subtypes.add(chosenType)
@@ -427,11 +442,11 @@ internal class EffectApplicator(
                 }
                 is Modification.GrantHexproofFromOwnColors -> {
                     for (colorName in values.colors) {
-                        values.keywords.add("HEXPROOF_FROM_$colorName")
+                        addKeyword(values, HEXPROOF_FROM_PREFIX + colorName)
                     }
                 }
                 is Modification.GrantHexproofFrom -> {
-                    values.keywords.addAll(mod.keywords)
+                    mod.keywords.forEach { addKeyword(values, it) }
                 }
                 is Modification.GrantProtectionFrom -> {
                     addOrdinaryProtections(values, mod.keywords)
@@ -487,6 +502,13 @@ internal class EffectApplicator(
                                 state.getEntity(it)?.get<CardComponent>()?.typeLine?.isCreature == true
                             }
                         }
+                        KeywordCardPool.CREATURE_CARDS_IN_EXILE -> state.turnOrder.flatMap { playerId ->
+                            state.getExile(playerId).filter { id ->
+                                val card = state.getEntity(id) ?: return@filter false
+                                !card.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>() &&
+                                    card.get<CardComponent>()?.typeLine?.isCreature == true
+                            }
+                        }
                         KeywordCardPool.CARDS_EXILED_WITH_SOURCE ->
                             LinkedExileLookup.exiledCards(state, effect.sourceId)
                         // Soulflayer: the payment record, wherever those cards are now ("was
@@ -502,6 +524,8 @@ internal class EffectApplicator(
                     val hexproof = KeywordFamily.HEXPROOF in mod.families
                     for (cardId in pool) {
                         val container = state.getEntity(cardId) ?: continue
+                        val required = mod.requiredCounter
+                        if (required != null && (container.get<CountersComponent>()?.getCount(required) ?: 0) == 0) continue
                         val card = container.get<CardComponent>() ?: continue
                         for (keyword in card.baseKeywords) {
                             if (keyword.name in mod.keywords ||
@@ -634,6 +658,10 @@ internal class EffectApplicator(
                     if (!mod.exceptManaAbilities) values.hasUnprojectedManaAbility = false
                     values.hasUnprojectedAbility = values.hasUnprojectedManaAbility
                 }
+                is Modification.GrantKeywordOffBattlefield -> {
+                    // The effect marks its own source; it changes nothing about a permanent.
+                    values.offBattlefieldKeywordGrants += mod
+                }
                 is Modification.RemoveGraveyardAbilities -> {
                     // Marked by StateProjector before Layer 6; it changes nothing about a permanent.
                 }
@@ -689,6 +717,8 @@ private val CREW_PREFIX = "${com.wingedsheep.sdk.core.Keyword.CREW.name}_"
 private val RENOWN_PREFIX = "${com.wingedsheep.sdk.core.Keyword.RENOWN.name}_"
 
 /** Prefix of a granted absorb keyword ([com.wingedsheep.sdk.scripting.KeywordAbility.grantedAbsorb]); see `addKeyword`. */
+private const val HEXPROOF_FROM_PREFIX = "HEXPROOF_FROM_"
 private val ABSORB_PREFIX = "${com.wingedsheep.sdk.core.Keyword.ABSORB.name}_"
 private val EXALTED_KEYWORD = com.wingedsheep.sdk.core.Keyword.EXALTED.name
 private val VANISHING_KEYWORD = com.wingedsheep.sdk.core.Keyword.VANISHING.name
+private val FLANKING_KEYWORD = com.wingedsheep.sdk.core.Keyword.FLANKING.name

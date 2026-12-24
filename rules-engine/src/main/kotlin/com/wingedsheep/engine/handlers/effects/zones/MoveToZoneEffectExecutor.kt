@@ -128,7 +128,7 @@ class MoveToZoneEffectExecutor(
             return destroyPermanent(
                 zones, state, targetId,
                 lookBackGrants = context.lookBackGrants[targetId],
-                destroyedBy = context.controllerId
+                destroyedBy = context.effectControllerId ?: context.controllerId
             )
         }
 
@@ -256,6 +256,7 @@ class MoveToZoneEffectExecutor(
         // Build ZoneEntryOptions based on placement and effect properties
         val entryOptions = buildEntryOptions(effect, libraryDepth, cardComponent, controllerId, context.controllerId)
             .copy(lookBackGrants = context.lookBackGrants[targetId], entryCopy = context.entryCopies[targetId], auraHostId = context.entryAuraHosts[targetId],
+                shuffleControllerId = context.effectControllerId ?: context.controllerId,
                 entryChoices = context.entryChoices[targetId]?.values.orEmpty(),
                 grantedRiotModes = context.entryChoices[targetId]?.riotModes.orEmpty(),
                 paidToEnter = com.wingedsheep.engine.handlers.effects.EffectEntryPayments.paid(context, targetId),

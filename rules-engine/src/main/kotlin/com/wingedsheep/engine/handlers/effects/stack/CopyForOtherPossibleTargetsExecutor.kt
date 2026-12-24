@@ -113,7 +113,7 @@ class CopyForOtherPossibleTargetsExecutor(
         val among = effect.collection?.let { context.pipeline.storedCollections[it].orEmpty().toSet() }
         val candidates = otherPossibleTargets(
             state, targetFinder, predicateEvaluator, originalId, effect.candidates, copierId,
-            filterSourceId = context.sourceId
+            filterSourceId = context.sourceId, includePlayers = effect.includePlayers
         ).let { all -> if (among == null) all else all.filter { it in among } }
         if (candidates.isEmpty()) return EffectResult.success(state)
 
@@ -193,6 +193,9 @@ class CopyForOtherPossibleTargetsExecutor(
         return EffectResult.success(currentState, allEvents)
     }
 
+    private fun copyTarget(state: GameState, id: EntityId): ChosenTarget =
+        if (id in state.turnOrder) ChosenTarget.Player(id) else ChosenTarget.Permanent(id)
+
     private fun pushSpellCopy(
         state: GameState,
         container: ComponentContainer,
@@ -207,12 +210,12 @@ class CopyForOtherPossibleTargetsExecutor(
         // different mode cannot be chosen"), but its targets live per-mode as well as flat. Retarget
         // both, or the copy's mode would still point at the original target.
         val copyModeTargets = container.get<SpellOnStackComponent>()?.modeTargetsOrdered
-            ?.map { perMode -> perMode.map { ChosenTarget.Permanent(candidateId) } }
+            ?.map { perMode -> perMode.map { copyTarget(state, candidateId) } }
             ?.takeIf { it.isNotEmpty() }
         return StackPlacement.putSpellCopy(
             state = state,
             sourceSpellId = spellId,
-            targets = requirements.map { ChosenTarget.Permanent(candidateId) },
+            targets = requirements.map { copyTarget(state, candidateId) },
             modeTargetsOrdered = copyModeTargets,
             copyIndex = index + 1,
             copyTotal = total,
@@ -228,14 +231,14 @@ class CopyForOtherPossibleTargetsExecutor(
         candidateId: EntityId,
         requirements: List<TargetRequirement>
     ): ExecutionResult {
-        val targets = requirements.map { ChosenTarget.Permanent(candidateId) }
+        val targets = requirements.map { copyTarget(state, candidateId) }
         // A modal triggered ability carries per-mode targets too (700.2g) — retarget them with the
         // flat list, as for a spell.
         container.get<TriggeredAbilityOnStackComponent>()?.let { triggered ->
             val clone = CopyTargetTriggeredAbilityExecutor.cloneAbility(triggered, copierId)
             val copy = clone.copy(
                 modeTargetsOrdered = clone.modeTargetsOrdered.map { perMode ->
-                    perMode.map { ChosenTarget.Permanent(candidateId) }
+                    perMode.map { copyTarget(state, candidateId) }
                 }
             )
             return StackPlacement.putTriggeredAbility(state, copy, targets, requirements)
@@ -268,7 +271,8 @@ class CopyForOtherPossibleTargetsExecutor(
             originalId: EntityId,
             candidates: GameObjectFilter,
             copierId: EntityId,
-            filterSourceId: EntityId?
+            filterSourceId: EntityId?,
+            includePlayers: Boolean = false,
         ): List<EntityId> {
             val container = stackObjectOrLastKnown(state, originalId) ?: return emptyList()
             val triggered = container.get<TriggeredAbilityOnStackComponent>()
@@ -307,8 +311,13 @@ class CopyForOtherPossibleTargetsExecutor(
 
             // "each other …" — drop what the original already targets.
             val alreadyTargeted = targetsComponent?.targets.orEmpty()
-                .filterIsInstance<ChosenTarget.Permanent>()
-                .map { it.entityId }
+                .mapNotNull {
+                    when (it) {
+                        is ChosenTarget.Permanent -> it.entityId
+                        is ChosenTarget.Player -> it.playerId
+                        else -> null
+                    }
+                }
                 .toSet()
 
             // `candidates` is card text on the *ability's* source, so "this creature" in it is that
@@ -317,7 +326,8 @@ class CopyForOtherPossibleTargetsExecutor(
             val predicateContext = PredicateContext(controllerId = copierId, sourceId = filterSourceId ?: targetingSourceId)
             val projected = state.projectedState
             return couldTarget.filter { candidateId ->
-                candidateId !in alreadyTargeted &&
+                candidateId !in alreadyTargeted && if (candidateId in state.turnOrder) includePlayers
+                else candidateId in state.getBattlefield() &&
                     predicateEvaluator.matches(state, projected, candidateId, candidates, predicateContext)
             }
         }

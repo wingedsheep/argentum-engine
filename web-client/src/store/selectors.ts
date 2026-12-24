@@ -400,7 +400,7 @@ export function useIsSharedLifeTeamGame(): boolean {
 
 /**
  * Multiplayer: how far off the viewer's next turn is, counted in living seats around the turn
- * order (`players` is the server's turn order) — "You're next" / "You in 2". Undefined on the
+ * order (`players` is the seat order, walked backwards while turns are `reversed`) — "You're next" / "You in 2". Undefined on the
  * viewer's own turn and when either seat is unknown or the viewer is out. The active seat may be
  * out (CR 800.4j). Callers skip it for shared-turn team
  * games (CR 805.4), where a per-seat count would mislead.
@@ -409,6 +409,7 @@ export function turnQueueHintFor(
   players: readonly ClientPlayer[],
   activePlayerId: EntityId | null | undefined,
   viewerId: EntityId | null | undefined,
+  reversed = false,
 ): string | undefined {
   if (!activePlayerId || !viewerId) return undefined
   const seat = players.findIndex((p) => p.playerId === activePlayerId)
@@ -419,7 +420,7 @@ export function turnQueueHintFor(
   // walk still counts from it, so the seat after them reads "You're next".
   let distance = 0
   for (let i = 1; i <= players.length; i++) {
-    const p = players[(seat + i) % players.length]!
+    const p = players[(seat + (reversed ? players.length - i : i)) % players.length]!
     if (p.hasLost) continue
     distance++
     if (p.playerId === viewerId) break

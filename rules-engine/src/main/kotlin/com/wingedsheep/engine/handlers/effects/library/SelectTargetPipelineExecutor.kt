@@ -3,6 +3,10 @@ package com.wingedsheep.engine.handlers.effects.library
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.TargetFinder
+import com.wingedsheep.engine.handlers.effects.combat.chooseDamageSource
+import com.wingedsheep.engine.handlers.effects.combat.damageSourceChoices
+import com.wingedsheep.engine.handlers.effects.combat.matches
+import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -38,6 +42,25 @@ class SelectTargetPipelineExecutor(
     ): EffectResult {
         val controllerId = context.controllerId
         val sourceId = context.sourceId
+
+        if (effect.damageSource) {
+            val filter = (effect.requirement as TargetObject).filter.baseFilter
+            val choices = damageSourceChoices(state, context).filter {
+                it.matches(state, filter, context, targetFinder.predicateEvaluator)
+            }
+            if (choices.isEmpty()) {
+                return EffectResult.success(state).copy(updatedCollections = mapOf(effect.storeAs to emptyList()))
+            }
+            return chooseDamageSource(state, context, choices, SelectTargetPipelineContinuation(
+                playerId = controllerId,
+                sourceId = sourceId,
+                sourceName = sourceId?.let { state.getEntity(it)?.get<CardComponent>()?.name },
+                objectReferences = context.objectReferences,
+                storeAs = effect.storeAs,
+                storedCollections = context.pipeline.storedCollections,
+                damageSources = choices
+            ))
+        }
 
         // Earlier picks of the same resolution that this one must differ from ("choose a second
         // player", Gluntch) — read from the pipeline, so they survive any pause in between.

@@ -203,7 +203,11 @@ sealed interface CardSource {
     @Serializable
     data class ControlledPermanents(
         val player: Player = Player.You,
-        val filter: GameObjectFilter = GameObjectFilter.Companion.Any
+        val filter: GameObjectFilter = GameObjectFilter.Companion.Any,
+        /** Omit permanents that can't be sacrificed before asking for a mandatory selection. */
+        @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+        val forSacrifice: Boolean = false
     ) : CardSource {
         override val description: String = "permanents ${player.possessive} control"
     }
@@ -1150,7 +1154,9 @@ data class GatherCardsEffect(
 data class CaptureControllersEffect(
     val from: String,
     val storeAs: String,
-    val asLastBlockedBy: EffectTarget? = null
+    val asLastBlockedBy: EffectTarget? = null,
+    /** Freeze each permanent's projected power alongside its controller to sum after movement. */
+    val capturePower: Boolean = false,
 ) : Effect {
     override val description: String =
         if (asLastBlockedBy == null) "Capture the controllers of those cards"
@@ -1197,10 +1203,11 @@ data class ForEachCapturedControllerEffect(
     val originalCollection: String,
     val controllerSnapshot: String,
     val countVariable: String = "iterationCount",
-    val effects: List<Effect>
+    val effects: List<Effect>,
+    val includeEmpty: Boolean = false,
 ) : Effect {
     override val description: String = buildString {
-        append("For each player who controlled at least one of those cards, ")
+        append(if (includeEmpty) "For each player, " else "For each player who controlled at least one of those cards, ")
         append(effects.joinToString(". ") { it.description.replaceFirstChar { c -> c.lowercase() } })
     }
 
@@ -1898,9 +1905,15 @@ data class SelectTargetEffect(
      * empty collection when there is no candidate. Only a single, mandatory pick can be random, so
      * the requirement must ask for exactly one target. Usually paired with [nonTargeting].
      */
-    val atRandom: Boolean = false
+    val atRandom: Boolean = false,
+    /** Choose from damage sources, including spells and departed objects mentioned on the stack. */
+    val damageSource: Boolean = false
 ) : Effect {
     init {
+        require(!damageSource || (nonTargeting && !atRandom && excluding.isEmpty() &&
+            requirement is com.wingedsheep.sdk.scripting.targets.TargetObject && requirement.requiresExactlyOneTarget)) {
+            "A damage source choice is one non-targeted object"
+        }
         require(!atRandom || requirement.requiresExactlyOneTarget) {
             "atRandom picks exactly one candidate: ${requirement.description} must ask for exactly one, not optional"
         }
@@ -2123,12 +2136,17 @@ data class GrantMayPlayFromExileEffect(
      * spends nothing. Honoured by the cast path and the land-play path alike. With [ownerControls]
      * the cap applies to each owner's grant separately.
      */
-    val maxPlays: Int? = null
+    val maxPlays: Int? = null,
+    /** Each spell consumes a distinct nonland card type within this permission. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val onePerCardType: Boolean = false,
 ) : Effect {
     init {
         require(!(withAnyManaColor && spendAsAnyColor != null)) {
             "withAnyManaColor already lets all mana stand in for a color; spendAsAnyColor narrows it — set one"
         }
+        require(!onePerCardType || nonLandOnly) { "A per-type spell limit requires a cast-only permission" }
         require(maxPlays == null || maxPlays >= 1) { "maxPlays must be at least 1, or null for unlimited" }
         require(castSpellTypes == null || castSpellTypes.isNotEmpty()) { "castSpellTypes must name a type, or be null for any spell" }
     }
@@ -2144,6 +2162,7 @@ data class GrantMayPlayFromExileEffect(
             castColorRestriction != null && maxPlays == 1 -> "a ${castColorRestriction.name.lowercase()} spell from among them"
             castColorRestriction != null -> "${castColorRestriction.name.lowercase()} spells among them"
             castColorCount != null -> "spells with exactly $castColorCount colors from among them"
+            onePerCardType -> "a spell of each nonland card type from among those cards"
             maxPlays == 1 && nonLandOnly -> "a spell from among those cards"
             maxPlays == 1 -> "one of those cards"
             maxPlays != null && nonLandOnly -> "up to ${numberToWord(maxPlays)} spells from among those cards"
@@ -2473,6 +2492,19 @@ sealed interface CollectionFilter {
     @SerialName("LastAdded")
     @Serializable
     data object LastAdded : CollectionFilter
+
+    /**
+     * Keep only the entry added to the collection first; an empty collection keeps nothing. The
+     * other end of [LastAdded]: over a gathered graveyard this is its bottom card (Phyrexian Furnace).
+     */
+    @SerialName("FirstAdded")
+    @Serializable
+    data object FirstAdded : CollectionFilter
+
+    /** Keep lands that can make any mana type the referenced land could produce. */
+    @SerialName("SharesManaTypeWith")
+    @Serializable
+    data class SharesManaTypeWith(val land: EffectTarget.SingleEntity) : CollectionFilter
 }
 
 /**

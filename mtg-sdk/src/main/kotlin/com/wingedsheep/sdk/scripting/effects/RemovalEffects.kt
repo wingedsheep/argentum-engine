@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.scripting.effects
 
+import com.wingedsheep.sdk.scripting.ReplacementRiderTiming
 import com.wingedsheep.sdk.core.CardType
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.CounterType
@@ -32,11 +33,16 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class RegenerateEffect(
     val target: EffectTarget,
-    /** "When it regenerates this way" — only the shield actually consumed creates this trigger. */
-    val whenRegenerated: Effect? = null
+    /** Only the shield actually consumed applies this effect. */
+    val whenRegenerated: Effect? = null,
+    /** "When" triggers use the stack. "If it regenerates this way" is part of the replacement. */
+    val riderTiming: ReplacementRiderTiming = ReplacementRiderTiming.WHEN_YOU_DO
 ) : Effect {
     override val description: String = "Regenerate ${target.description}" +
-        (whenRegenerated?.let { ". When it regenerates this way, ${it.description}" } ?: "")
+        (whenRegenerated?.let {
+            val timing = if (riderTiming == ReplacementRiderTiming.WITH_REPLACEMENT) "If" else "When"
+            ". $timing it regenerates this way, ${it.description}"
+        } ?: "")
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val updated = whenRegenerated?.applyTextReplacement(replacer)
@@ -454,6 +460,8 @@ data class EntersWithCharacteristics(
      * filter reads the player it enters under. The same gate as [EntryCounter.onlyIf].
      */
     val onlyIf: GameObjectFilter? = null,
+    /** Complete set of card types of a face-down object if it differs from the usual creature. */
+    val faceDownCardTypes: Set<CardType>? = null,
 ) {
     init {
         require((power == null) == (toughness == null)) { "power and toughness are set together" }

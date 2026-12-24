@@ -258,7 +258,7 @@ object ResolutionFilterBaker {
         EffectTarget.TargetController -> true
         is EffectTarget.PlayerRef -> when (target.player) {
             Player.TargetPlayer, Player.TargetOpponent, Player.Any, Player.TriggeringPlayer,
-            Player.DefendingPlayer, Player.ChosenOpponent, Player.ChosenPlayer,
+            Player.DefendingPlayer, Player.ChosenOpponent, Player.ChosenPlayer, Player.ControllerOfIterationEntity,
             is Player.ContextPlayer, is Player.BoundVariable -> true
             else -> false
         }

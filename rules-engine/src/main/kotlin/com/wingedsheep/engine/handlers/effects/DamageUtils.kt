@@ -2,6 +2,8 @@ package com.wingedsheep.engine.handlers.effects
 
 import com.wingedsheep.engine.core.GameLimits
 import com.wingedsheep.engine.state.components.battlefield.GrantsDamageAsThoughSourceHadComponent
+import com.wingedsheep.engine.state.components.battlefield.entitiesChoice
+import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.AsThoughDamageRecipients
 import com.wingedsheep.engine.mechanics.ControllerGrants
 import com.wingedsheep.engine.mechanics.targeting.TypeQualityProtection
@@ -453,7 +455,7 @@ object DamageUtils {
         // above this is not battlefield-only: a resolving burn spell is a source that dealt damage
         // just as much as a creature is (Case of the Burning Masks).
         if (sourceId != null && effectiveAmount > 0) {
-            newState = trackDamageSourceForController(newState, sourceId, sourceSnapshot)
+            newState = trackDamageSourceForController(newState, sourceId, sourceSnapshot, effectiveAmount)
         }
 
         val sourceName = if (sourceSnapshot != null) sourceSnapshot.name.takeUnless { sourceSnapshot.wasFaceDown }
@@ -821,6 +823,17 @@ object DamageUtils {
         if (!shield.redirectToSourceController) return shield.redirectToId
         val source = shield.chosenSource?.reference ?: return shield.redirectToId
         return damageSourceController(state, state.projectedState, source.entityId, sourceSnapshot) ?: shield.redirectToId
+    }
+
+    /** Whether the damage passes between the two players chosen for [host], in either direction. */
+    internal fun betweenChosenPlayers(
+        state: GameState, host: EntityId, sourceId: EntityId?, targetId: EntityId,
+        snapshot: EntitySnapshot? = null
+    ): Boolean {
+        val pair = state.getEntity(host)?.entitiesChoice(ChoiceSlot.PLAYER)?.entityIds ?: return false
+        val from = damageSourceController(state, state.projectedState, sourceId ?: return false, snapshot)
+        val to = if (targetId in state.turnOrder) targetId else state.projectedState.getController(targetId)
+        return from != to && from in pair && to in pair
     }
 
     /** The damage object's controller, using its frozen characteristics after departure. */
@@ -1309,7 +1322,7 @@ object DamageUtils {
      * new object it is (CR 400.7). A source that isn't a permanent — a spell resolving off the
      * stack — carries no timestamp and is identified by its entity alone.
      */
-    fun trackDamageSourceForController(state: GameState, sourceId: EntityId, sourceSnapshot: EntitySnapshot? = null): GameState {
+    fun trackDamageSourceForController(state: GameState, sourceId: EntityId, sourceSnapshot: EntitySnapshot? = null, amount: Int = 0): GameState {
         val container = state.getEntity(sourceId).takeIf { sourceSnapshot == null }
         val controllerId = damageSourceController(state, state.projectedState, sourceId, sourceSnapshot)
             ?: container?.get<ControllerComponent>()?.playerId
@@ -1324,11 +1337,11 @@ object DamageUtils {
                 ?: 0L
         )
         val existing = state.getEntity(controllerId)?.get<DamageSourcesThisTurnComponent>()
-        if (existing != null && identity in existing.sources) return state
+        if (existing != null && identity in existing.sources && existing.greatestAmount >= amount) return state
         return state.updateEntity(controllerId) { playerContainer ->
             val current = playerContainer.get<DamageSourcesThisTurnComponent>()
                 ?: DamageSourcesThisTurnComponent()
-            playerContainer.with(current.adding(identity))
+            playerContainer.with(current.adding(identity, amount))
         }
     }
 
@@ -2138,6 +2151,7 @@ object DamageUtils {
             recipientId = targetId,
             amount = damageAmount,
             linkId = mod.linkId,
+            prevented = mod.preventDamage,
             sourceName = sourceName,
             sourceControllerId = sourceControllerId
         )
@@ -2413,7 +2427,7 @@ object DamageUtils {
             val hostControllerId = replacementHostController(state, entityId) ?: continue
 
             for (effect in replacementComponent.replacementEffects) {
-                if (effect !is DoubleDamage) continue
+                if (effect !is DoubleDamage || effect.betweenChosenPlayers) continue
                 val damageEvent = effect.appliesTo
                 if (damageEvent !is EventPattern.DamageEvent) continue
                 if (isAttachmentScopedSource(damageEvent.source)) continue
@@ -2479,7 +2493,7 @@ object DamageUtils {
             if (container.get<AttachedToComponent>()?.targetId != sourceId) continue
 
             for (effect in replacementComponent.replacementEffects) {
-                if (effect !is DoubleDamage) continue
+                if (effect !is DoubleDamage || effect.betweenChosenPlayers) continue
                 val damageEvent = effect.appliesTo
                 if (damageEvent !is EventPattern.DamageEvent) continue
                 if (!isAttachmentScopedSource(damageEvent.source)) continue
@@ -2677,6 +2691,7 @@ object DamageUtils {
 
             for (effect in replacementComponent.replacementEffects) {
                 if (effect !is DoubleDamage) continue
+                if (effect.betweenChosenPlayers && !betweenChosenPlayers(state, entityId, sourceId, targetId)) continue
 
                 val damageEvent = effect.appliesTo
                 if (damageEvent !is com.wingedsheep.sdk.scripting.EventPattern.DamageEvent) continue
@@ -2904,6 +2919,7 @@ object DamageUtils {
         for (floating in state.floatingEffects) {
             val mod = floating.effect.modification
             if (mod !is com.wingedsheep.engine.mechanics.layers.SerializableModification.AmplifyDamage) continue
+            if (mod.nextInstanceOf != null && mod.nextInstanceOf != sourceId?.let(state::objectRef)) continue
             val damageEvent = mod.appliesTo
             val damageTypeMatches = when (damageEvent.damageType) {
                 is DamageType.Any -> true

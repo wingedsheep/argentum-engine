@@ -663,6 +663,22 @@ internal class PlayerActiveEffectsProjector(
                 )
             )
         }
+        // Protection from a quality (The One Ring) or from a player (Guardian Archon).
+        container.get<PlayerProtectionComponent>()?.grants?.takeIf { it.isNotEmpty() }?.let { grants ->
+            val qualities = grants.map { grant ->
+                grant.fromPlayer?.let { state.getEntity(it)?.get<PlayerComponent>()?.name ?: "that player" }
+                    ?: grant.scope.protectionDescription()
+            }.distinct()
+            effects.add(
+                ClientPlayerEffect(
+                    effectId = "player_protection",
+                    name = "Protection from " + qualities.joinToString(" and from "),
+                    description = "You can't be targeted, dealt damage or enchanted by anything from " +
+                        qualities.joinToString(" or "),
+                    icon = "shield"
+                )
+            )
+        }
         // Hexproof from a quality (Veil of Summer). Full hexproof above already covers every source,
         // so the narrower badge is dropped while it applies.
         container.get<PlayerHexproofFromComponent>()?.grants
@@ -1004,7 +1020,18 @@ internal class PlayerActiveEffectsProjector(
 
         // Check for pending "next spell can be cast without paying its mana cost" riders
         // (e.g. World War Hulk I) — the player needs to see the free cast is still available.
-        val pendingFreeCasts = state.pendingFreeCastSpells.filter { it.controllerId == playerId && it.nextSpellOnly }
+        val nextSpells = state.pendingFreeCastSpells.filter { it.controllerId == playerId && it.nextSpellOnly }
+        for (grant in nextSpells) {
+            val cost = grant.alternativeCost ?: continue
+            val filter = if (grant.spellFilter == GameObjectFilter.Any) "" else "${grant.spellFilter.description} "
+            effects.add(ClientPlayerEffect(
+                effectId = "pending_alternative_cast_${grant.sourceId.value}",
+                name = grant.sourceName,
+                description = "For your next ${filter}spell, you may ${cost.description} instead of paying its mana cost",
+                icon = "free-cast",
+            ))
+        }
+        val pendingFreeCasts = nextSpells.filter { it.alternativeCost == null }
         if (pendingFreeCasts.isNotEmpty()) {
             val sourceName = pendingFreeCasts.map { it.sourceName }.distinct().joinToString(", ")
             // With several riders the broadest one sets the wording: an unfiltered rider frees the

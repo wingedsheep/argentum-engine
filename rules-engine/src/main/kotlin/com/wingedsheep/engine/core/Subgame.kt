@@ -212,7 +212,7 @@ class Subgames(
             val library = ZoneKey(owner, Zone.LIBRARY)
             val (order, shuffled) = main.nextRandom { shuffle(main.getZone(library)) }
             main = shuffled.reorderZone(library, order)
-            events += LibraryShuffledEvent(owner, ShuffleCause.SPELL_OR_ABILITY)
+            events += LibraryShuffledEvent(owner, causeControllerId = request.followUp?.context?.controllerId)
         }
 
         // First, the spell that created the subgame finishes resolving (CR 729.5).

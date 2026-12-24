@@ -73,6 +73,7 @@ import com.wingedsheep.engine.state.components.player.PlayerDescendedThisTurnCom
 import com.wingedsheep.sdk.core.CounterType
 import com.wingedsheep.sdk.core.Phase
 import com.wingedsheep.sdk.core.TypeLine
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.EntersTapped
@@ -180,6 +181,8 @@ data class ZoneEntryOptions(
      * Left `null` by callers with no player behind the move, which yields no knowledge for anyone.
      */
     val moverId: EntityId? = null,
+    /** Original spell/ability controller, even when a player loop rebinds the mover. */
+    val shuffleControllerId: EntityId? = null,
     /**
      * True when a move into a library is revealed to every player on the way in, which makes the
      * placement public knowledge rather than the mover's alone. Independent of the source zone —
@@ -380,6 +383,13 @@ class ZoneTransitionService(
             ZoneChangeRedirectResult(destinationZone)
         }
         val actualDestZone = redirectResult.destinationZone
+        // The redirect's own entry counters join the mover's, so counter replacements see one event.
+        @Suppress("NAME_SHADOWING")
+        val options = if (redirectResult.counters.isEmpty()) options else options.copy(
+            entryCounters = options.entryCounters + redirectResult.counters.map { (type, count) ->
+                SuppliedEntryCounter(type, count = count)
+            }
+        )
 
         // An entry prohibition ("permanent cards in graveyards can't enter the battlefield") beats
         // whatever directed the move (CR 101.2): the card stays where it is, as an instant would
@@ -739,6 +749,21 @@ class ZoneTransitionService(
             }
         }
 
+        // Consult the old object before a copy reverts or the destination changes its abilities.
+        // Restore the same counters after normal cleanup. These are not new placements and
+        // therefore neither create events nor interact with counter doublers on entry.
+        val counters = container.get<CountersComponent>()
+        if (counters != null && actualDestZone != Zone.HAND && actualDestZone != Zone.LIBRARY) {
+            val retain = if (leavingBattlefield) {
+                state.projectedState.hasKeyword(entityId, AbilityFlag.RETAIN_COUNTERS_EXCEPT_HAND_AND_LIBRARY)
+            } else {
+                AbilityFlag.RETAIN_COUNTERS_EXCEPT_HAND_AND_LIBRARY in cardComponent.baseFlags &&
+                    !container.has<FaceDownComponent>() &&
+                    !state.projectedState.hasLostAbilitiesInGraveyard(entityId)
+            }
+            if (retain) newState = newState.updateEntity(entityId) { it.with(counters) }
+        }
+
         // 7. ENTRY SETUP based on destination
         when (actualDestZone) {
             Zone.BATTLEFIELD -> {
@@ -754,7 +779,9 @@ class ZoneTransitionService(
                 }
                 newState = placeInLibrary(newState, entityId, destZoneKey, effectiveLibraryPlacement)
                 if (effectiveLibraryPlacement is LibraryPlacement.Shuffled) {
-                    events.add(com.wingedsheep.engine.core.LibraryShuffledEvent(ownerId))
+                    events.add(com.wingedsheep.engine.core.LibraryShuffledEvent(
+                        ownerId, causeControllerId = redirectResult.effectControllerId ?: options.shuffleControllerId
+                    ))
                 }
                 // Every library entry in the engine passes through here, which makes this the one
                 // place that decides who is allowed to keep seeing the card. It *replaces* the
@@ -893,6 +920,7 @@ class ZoneTransitionService(
                     newState.getEntity(entityId)?.get<BattlefieldEntryTimestampComponent>()?.timestamp else null,
                 xValue = lastKnownCastX,
                 wasSacrificed = wasSacrificed,
+                destroyedBy = options.destroyedBy.takeIf { leavingBattlefield },
                 // Only a battlefield exit can be a craft-material exile; the flag is carried on the
                 // ZoneEntryOptions by the Craft cost payment for each chosen material.
                 craftMaterial = leavingBattlefield && options.craftMaterial,
@@ -1306,6 +1334,10 @@ class ZoneTransitionService(
             lostAllAbilities = lastKnownLostAllAbilities,
             lostAllAbilitiesTimestamp = state.projectedState.abilitiesStrippedAt(entityId),
             typeLine = lastKnownTypeLine,
+            landManaTypes = if (projected.hasType(entityId, "LAND"))
+                com.wingedsheep.engine.mechanics.mana.LandManaColorInspector.typesLandCouldProduce(
+                    state, projected, entityId, cardRegistry, predicateEvaluator
+                ) else null,
             cardDefinitionId = cardComponent.cardDefinitionId,
             numberChoices = com.wingedsheep.engine.state.components.stack.numberChoicesOf(state, entityId),
             textChoices = com.wingedsheep.engine.state.components.stack.textChoicesOf(state, entityId),
@@ -1372,7 +1404,9 @@ class ZoneTransitionService(
             if (effectiveLibraryPlacement is LibraryPlacement.Shuffled) {
                 retained = com.wingedsheep.engine.handlers.effects.library.LibraryRevealUtils
                     .clearLibraryReveals(retained, ownerId)
-                retainedEvents.add(com.wingedsheep.engine.core.LibraryShuffledEvent(ownerId))
+                retainedEvents.add(com.wingedsheep.engine.core.LibraryShuffledEvent(
+                        ownerId, causeControllerId = redirectResult.effectControllerId ?: options.shuffleControllerId
+                    ))
             } else {
                 retainedEvents.add(com.wingedsheep.engine.core.LibraryReorderedEvent(ownerId, 1))
             }
@@ -1766,6 +1800,13 @@ class ZoneTransitionService(
             }
         }
         val entryCopy = entryCopyChoice?.takeIf { it.copiedCard != null && !options.faceDown }
+        entryCopy?.replacement?.whenCopied?.let { effect ->
+            entryCopy.copiedEntity?.let { copied ->
+                events += com.wingedsheep.engine.handlers.effects.copy.copyChosenEvent(
+                    newState, entityId, entryCopy.copiedCard?.name ?: cardComponent.name, destControllerId, copied, effect
+                )
+            }
+        }
         for (rider in entryCopy?.replacement?.entersWithCounters.orEmpty()) {
             val kinds = EntersWithReplacements.copyEntryCounters(
                 newState, rider, entityId, entryCopy?.copiedEntity, destControllerId, xValue = null,
@@ -1894,7 +1935,7 @@ class ZoneTransitionService(
                 val libraryZone = ZoneKey(ownerId, Zone.LIBRARY)
                 val (library, shuffledState) = currentState.nextRandom { shuffle(currentState.getZone(libraryZone)) }
                 currentState = shuffledState.reorderZone(libraryZone, library)
-                allEvents.add(com.wingedsheep.engine.core.LibraryShuffledEvent(ownerId))
+                allEvents.add(com.wingedsheep.engine.core.LibraryShuffledEvent(ownerId, causeControllerId = options.shuffleControllerId))
             }
         }
 

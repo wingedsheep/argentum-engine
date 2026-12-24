@@ -781,6 +781,109 @@
     ]
 }
 
+// Cranial Plating
+{
+    "name": "Cranial Plating",
+    "manaCost": "{2}",
+    "typeLine": "Artifact — Equipment",
+    "oracleText": "Equipped creature gets +1/+0 for each artifact you control.\n{B}{B}: Attach this Equipment to target creature you control.\nEquip {1}",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Cranial Plating:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{B}{B}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            },
+            {
+                "id": "Cranial Plating:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantDynamicStats",
+                "filter": {
+                    "baseFilter": "permanent",
+                    "scope": "AttachedTo"
+                },
+                "powerBonus": {
+                    "type": "AggregateBattlefield",
+                    "player": "You",
+                    "filter": "artifact"
+                },
+                "toughnessBonus": {
+                    "type": "Fixed",
+                    "amount": 0
+                }
+            }
+        ]
+    },
+    "equipCost": "{1}",
+    "metadata": {
+        "collectorNumber": "113",
+        "artist": "Adam Rex",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/0/90ea95d0-9f95-462b-a080-22a5da7b2e97.jpg?1783944384",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "Cranial Plating is counted by its own ability, so it gives at least +1/+0."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Cranial Plating's first activated ability is similar to an equip ability, but it's not an equip ability. Most importantly, it can be activated any time you could cast an instant, even during another player's turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Crucible of Worlds
 {
     "name": "Crucible of Worlds",
@@ -810,6 +913,51 @@
         ]
     },
     "colorIdentityOverride": []
+}
+
+// Dawn's Reflection
+{
+    "name": "Dawn's Reflection",
+    "manaCost": "{3}{G}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant land\nWhenever enchanted land is tapped for mana, its controller adds an additional two mana in any combination of colors.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "AdditionalManaOnTap",
+                "amount": {
+                    "type": "Fixed",
+                    "amount": 2
+                },
+                "anyColor": true
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "land"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "85",
+        "artist": "John Avon",
+        "flavorText": "Only Sylvok magic could truly capture the perfection of a Mirrodin sunrise.",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/3/131a124f-f11e-4ea1-a7b2-b94eea988d4e.jpg?1783944390",
+        "rulings": [
+            {
+                "date": "2004-12-01",
+                "text": "The controller of the land gets the additional mana, not the controller of the enchantment."
+            },
+            {
+                "date": "2004-12-01",
+                "text": "The two mana can be of two different colors. The controller of the land chooses the colors."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
 }
 
 // Desecration Elemental
@@ -1206,6 +1354,76 @@
     "colorIdentityOverride": []
 }
 
+// Etched Oracle
+{
+    "name": "Etched Oracle",
+    "manaCost": "{4}",
+    "typeLine": "Artifact Creature — Wizard",
+    "oracleText": "Sunburst (This creature enters with a +1/+1 counter on it for each color of mana spent to cast it.)\n{1}, Remove four +1/+1 counters from this creature: Target player draws three cards.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 0
+    },
+    "keywords": [
+        "SUNBURST"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Etched Oracle:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRemoveCounters",
+                                "counterType": "PLUS_ONE_PLUS_ONE",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 4
+                                },
+                                "self": true
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "121",
+        "rarity": "UNCOMMON",
+        "artist": "Matt Cavotta",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/7/b7fcd005-9b54-42c1-8ce1-a20665d0fd8b.jpg?1783944381"
+    },
+    "colorIdentityOverride": []
+}
+
 // Eternal Witness
 {
     "name": "Eternal Witness",
@@ -1461,6 +1679,54 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Fist of Suns
+{
+    "name": "Fist of Suns",
+    "manaCost": "{3}",
+    "typeLine": "Artifact",
+    "oracleText": "You may pay {W}{U}{B}{R}{G} rather than pay the mana cost for spells you cast.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantAlternativeCastingCost",
+                "cost": "{W}{U}{B}{R}{G}"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "123",
+        "rarity": "RARE",
+        "artist": "Arnie Swekel",
+        "flavorText": "\"It is all in my grasp. Every petty dream, every grand scheme, every soul, every fear. It all flows through me and from me.\"\n—Memnarch",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/9/9997c580-596b-43d5-b4a0-9acc8fc2ef26.jpg?1783944381",
+        "rulings": [
+            {
+                "date": "2004-12-01",
+                "text": "If you apply Fist of Suns's alternative cost to a spell with {X} in its mana cost, X is 0."
+            },
+            {
+                "date": "2004-12-01",
+                "text": "Fist of Suns's ability is an alternative cost to cast a spell. You can't combine this with other alternative costs, such as flashback. You can pay additional costs, such as kicker, in addition to this alternative cost."
+            },
+            {
+                "date": "2004-12-01",
+                "text": "If you cast a spell for which mana of any color can be spent to cast it, you may cast it for Fist of Suns's alternative cost and still spend any color of mana to cover that cost."
+            },
+            {
+                "date": "2014-02-01",
+                "text": "If you pay {W}{U}{B}{R}{G} rather than pay the mana cost of a spell with {X} in its mana cost, the only legal choice for X is 0."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "BLACK",
+        "RED",
+        "GREEN"
     ]
 }
 
@@ -2219,6 +2485,80 @@
     ]
 }
 
+// Raksha Golden Cub
+{
+    "name": "Raksha Golden Cub",
+    "manaCost": "{5}{W}{W}",
+    "typeLine": "Legendary Creature — Cat Soldier",
+    "oracleText": "Vigilance\nAs long as Raksha Golden Cub is equipped, Cat creatures you control get +2/+2 and have double strike.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "keywords": [
+        "VIGILANCE"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "ModifyStats",
+                    "powerBonus": 2,
+                    "toughnessBonus": 2,
+                    "filter": {
+                        "baseFilter": "creature Cat ctrl:you"
+                    }
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": {
+                        "statePredicates": [
+                            "IsEquipped"
+                        ]
+                    }
+                }
+            },
+            {
+                "type": "ConditionalStaticAbility",
+                "ability": {
+                    "type": "GrantKeyword",
+                    "keyword": "DOUBLE_STRIKE",
+                    "filter": {
+                        "baseFilter": "creature Cat ctrl:you"
+                    }
+                },
+                "condition": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": {
+                        "statePredicates": [
+                            "IsEquipped"
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "12",
+        "rarity": "RARE",
+        "artist": "Pete Venters",
+        "flavorText": "Some believe that Raksha, youngest of the kha, is the reincarnation of Dakan, the first and mightiest of leonin leaders.",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/5/45501767-2ba8-443f-af9b-c86ead0aa30d.jpg?1783944409",
+        "rulings": [
+            {
+                "date": "2004-12-01",
+                "text": "Raksha Golden Cub is a Cat, so it also gets +2/+2 and double strike if it’s equipped."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
 // Razormane Masticore
 {
     "name": "Razormane Masticore",
@@ -2433,6 +2773,38 @@
     "colorIdentityOverride": [
         "BLUE"
     ]
+}
+
+// Silent Arbiter
+{
+    "name": "Silent Arbiter",
+    "manaCost": "{4}",
+    "typeLine": "Artifact Creature — Construct",
+    "oracleText": "No more than one creature can attack each combat.\nNo more than one creature can block each combat.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 5
+    },
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "AttackerCountLimit",
+                "maxAttackers": 1
+            },
+            {
+                "type": "BlockerCountLimit",
+                "maxBlockers": 1
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "150",
+        "rarity": "RARE",
+        "artist": "Mark Zug",
+        "flavorText": "Scholars say that arbiters exist on every world, created by an unknown hand to enforce justice.",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/5/65229ebf-da43-476b-9e9d-8cc0102a24c3.jpg?1783944374"
+    },
+    "colorIdentityOverride": []
 }
 
 // Skyhunter Prowler
@@ -2721,6 +3093,44 @@
     ]
 }
 
+// Sylvok Explorer
+{
+    "name": "Sylvok Explorer",
+    "manaCost": "{1}{G}",
+    "typeLine": "Creature — Human Druid",
+    "oracleText": "{T}: Add one mana of any color that a land an opponent controls could produce.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 1
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Sylvok Explorer:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddManaOfChoice",
+                    "colorSet": {
+                        "type": "ManaColorSet.LandsCouldProduce",
+                        "scope": "OPPONENTS"
+                    }
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "93",
+        "artist": "Wayne England",
+        "flavorText": "Any creature on a druid's shoulder is his family, any land under his feet his home.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/e/3ed328af-bc0d-4a9d-a9ee-bc0196a2afaf.jpg?1783944388"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Tel-Jilad Justice
 {
     "name": "Tel-Jilad Justice",
@@ -2878,6 +3288,72 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Tornado Elemental
+{
+    "name": "Tornado Elemental",
+    "manaCost": "{5}{G}{G}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "When this creature enters, it deals 6 damage to each creature with flying.\nYou may have this creature assign its combat damage as though it weren't blocked.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Tornado Elemental:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature kw:flying"
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 6
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            "AssignCombatDamageAsUnblocked"
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "97",
+        "rarity": "RARE",
+        "artist": "Alex Horley-Orlandelli",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/0/a09751cf-6aa9-4d64-a1db-4f1826774f00.jpg?1783944388",
+        "rulings": [
+            {
+                "date": "2018-04-27",
+                "text": "If blocked by a creature with banding, the defending player decides whether or not the damage is assigned “as though it weren’t blocked”."
+            },
+            {
+                "date": "2018-04-27",
+                "text": "You can decide to assign damage to the defending player or planeswalker even if the blocking creature has protection from green or damage preventing effects on it."
+            },
+            {
+                "date": "2018-04-27",
+                "text": "When assigning combat damage, you choose whether you want to assign all damage to blocking creatures, or if you want to assign all of it to the player or planeswalker this creature is attacking. You can’t split the damage assignment between them."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
     ]
 }
 

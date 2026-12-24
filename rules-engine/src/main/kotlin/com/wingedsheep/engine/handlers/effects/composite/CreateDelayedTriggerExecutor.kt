@@ -38,6 +38,7 @@ import com.wingedsheep.sdk.scripting.effects.Gate
 import com.wingedsheep.sdk.scripting.effects.GatedEffect
 import com.wingedsheep.sdk.scripting.effects.GainControlEffect
 import com.wingedsheep.sdk.scripting.effects.GrantKeywordEffect
+import com.wingedsheep.sdk.scripting.effects.PhaseOutEffect
 import com.wingedsheep.sdk.scripting.effects.TapUntapEffect
 import com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect
 import com.wingedsheep.sdk.scripting.effects.WarpExileEffect
@@ -56,6 +57,7 @@ import com.wingedsheep.sdk.scripting.predicates.CardPredicate
 import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent
 import com.wingedsheep.engine.state.components.stack.EntitySnapshot
+import com.wingedsheep.sdk.scripting.effects.GatherUntilMatchEffect
 import kotlin.reflect.KClass
 
 /**
@@ -456,6 +458,7 @@ class CreateDelayedTriggerExecutor(
         DynamicAmount.CraftedMaterialsTotalManaValue,
         DynamicAmount.CraftedMaterialsTotalPower,
         DynamicAmount.CreaturesThatCrewedOrSaddledThisTurn,
+        is DynamicAmount.CommanderCastCount,
         is DynamicAmount.CommanderColorIdentityCount,
         is DynamicAmount.DevotionTo,
         is DynamicAmount.DistinctColorsManaSpent,
@@ -662,6 +665,11 @@ class CreateDelayedTriggerExecutor(
                 val resolvedId = boundObjectId(effect.target, context, state, bound, lateBoundTriggering)
                 if (resolvedId != null) effect.copy(target = EffectTarget.SpecificEntity(resolvedId)) else effect
             }
+            // Teferi's Veil refers to the attacking creature even after the attack trigger resolves.
+            is PhaseOutEffect -> {
+                val resolvedId = boundObjectId(effect.target, context, state, bound, lateBoundTriggering)
+                if (resolvedId != null) effect.copy(target = EffectTarget.SpecificEntity(resolvedId)) else effect
+            }
             is TapUntapEffect -> {
                 val resolvedId = boundObjectId(effect.target, context, state, bound, lateBoundTriggering)
                 if (resolvedId != null) effect.copy(target = EffectTarget.SpecificEntity(resolvedId)) else effect
@@ -753,6 +761,12 @@ class CreateDelayedTriggerExecutor(
                 val count = snapshotPipelineAmount(effect.count, context, state)
                 if (count !== effect.count) effect.copy(count = count) else effect
             }
+            // "Reveal … until you reveal that many creature cards" (Synthetic Destiny): the exiled
+            // tokens and commanders have left the pile by then, and still count.
+            is GatherUntilMatchEffect -> {
+                val count = snapshotPipelineAmount(effect.count, context, state)
+                if (count !== effect.count) effect.copy(count = count) else effect
+            }
             is DealDamagePerEntityInZoneEffect -> {
                 // Resolve collection name to concrete entity IDs from the pipeline
                 val resolvedIds = effect.collectionName?.let { name ->
@@ -776,11 +790,12 @@ class CreateDelayedTriggerExecutor(
             is DealDamageEffect -> {
                 val chosen = !ownTargets && (effect.target is EffectTarget.ContextTarget ||
                     effect.target is EffectTarget.BoundVariable || effect.target is EffectTarget.PipelineTarget)
-                val resolvedId = if (chosen) bakedId(effect.target, context) else null
-                if (resolvedId != null) {
-                    bind(resolvedId, state, bound)
-                    effect.copy(target = EffectTarget.SpecificEntity(resolvedId))
-                } else effect
+                // A step trigger can also name the creature from the creating event (Sawtooth
+                // Ogre). An event-based delayed trigger still resolves its own triggering entity.
+                val resolvedId = if (chosen || effect.target == EffectTarget.TriggeringEntity) {
+                    boundObjectId(effect.target, context, state, bound, lateBoundTriggering)
+                } else null
+                if (resolvedId != null) effect.copy(target = EffectTarget.SpecificEntity(resolvedId)) else effect
             }
             is DrawCardsEffect -> {
                 val target = bakedPlayer(effect.target, context, state)

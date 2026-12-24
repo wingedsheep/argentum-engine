@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.stack
 
+import com.wingedsheep.engine.mechanics.targeting.ControllerProtection
 import com.wingedsheep.engine.mechanics.targeting.TypeQualityProtection
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.toEntityId
 
@@ -77,6 +78,7 @@ internal class ResolutionTargetValidator(
         resolution: EffectContext? = null,
         /** [TargetsComponent.targetingAttachmentHost] — the source's host when these targets were chosen. */
         targetingAttachmentHost: EntityId? = null,
+        requiredControllers: Map<EntityId, EntityId> = emptyMap(),
     ): List<ChosenTarget> {
         // Always project state for shroud/hexproof checks (Rule 702.18, 702.11)
         val projected = state.projectedState
@@ -104,6 +106,12 @@ internal class ResolutionTargetValidator(
         val restricted = UntargetableByRules.targetingProhibited(state, targetingSourceType, sourceId)
         val individuallyLegal = targets.indices.filter { index ->
             val target = targets[index]
+            if (target is ChosenTarget.Permanent && target.entityId in requiredControllers) {
+                val req = getRequirementForTargetIndex(index, targetRequirements) as? TargetObject
+                if (req?.differentControllers == true && req.dynamicMaxCount != null &&
+                    projected.getController(target.entityId) != requiredControllers[target.entityId]
+                ) return@filter false
+            }
             if (restricted && (target is ChosenTarget.Player || target is ChosenTarget.Permanent)) return@filter false
             anyTargetStillMatches(state, projected, index, target, targetRequirements, predicateContext) &&
                 when (target) {
@@ -241,7 +249,7 @@ internal class ResolutionTargetValidator(
      *
      * The per-opponent distribution shape ("for each opponent, up to one target creature that player
      * controls" — `dynamicMaxCount` set) is excluded: there each target is tied to its own player, so a
-     * control change makes only the moved creature illegal, and which one moved isn't recorded here.
+     * control change makes only the moved creature illegal, as checked by [validateTargets].
      * A target that already left the battlefield contributes no controller.
      */
     private fun targetsSharingAController(
@@ -369,7 +377,7 @@ internal class ResolutionTargetValidator(
             state, projected, target, entityController, controllerId, sourceId, sourceColors, targetingSourceType,
             getRequirementForTargetIndex(index, targetRequirements), sourceSubtypes
         ) &&
-            passesProtection(state, projected, target, entityController, controllerId, sourceId, sourceColors, sourceSubtypes) &&
+            passesProtection(state, projected, target, controllerId, sourceId, sourceColors, sourceSubtypes) &&
             stillMatchesRequirementFilter(
                 state, projected, index, target.entityId, Zone.BATTLEFIELD, targetRequirements, predicateContext
             )
@@ -461,7 +469,6 @@ internal class ResolutionTargetValidator(
         state: GameState,
         projected: ProjectedState,
         target: ChosenTarget.Permanent,
-        entityController: EntityId?,
         controllerId: EntityId,
         sourceId: EntityId?,
         sourceColors: Set<Color>,
@@ -509,12 +516,7 @@ internal class ResolutionTargetValidator(
             ) != null
         ) return false
 
-        // Check protection from each opponent (Rule 702.16e)
-        if (projected.hasKeyword(target.entityId, "PROTECTION_FROM_EACH_OPPONENT") &&
-            entityController != null && state.isOpponentOf(controllerId, entityController)) {
-            return false
-        }
-        return true
+        return ControllerProtection.matchedQuality(state, projected, target.entityId, controllerId) == null
     }
 
     /**

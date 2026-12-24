@@ -4,6 +4,14 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
+/** Seating around the table. Left is turn order. The numeric note leaves zero for no choice. */
+@Serializable
+enum class SeatDirection(val label: String, val note: Int) {
+    LEFT("Left", 1), RIGHT("Right", 2);
+
+    val opposite: SeatDirection get() = if (this == LEFT) RIGHT else LEFT
+}
+
 /**
  * Unified player reference type.
  *
@@ -19,6 +27,24 @@ sealed interface Player {
     // =============================================================================
     // Static Player References
     // =============================================================================
+
+    /**
+     * The next active player on one side of [from], optionally passing over teammates.
+     * [EachStartingWithYou] enumerates the whole table and [AnOpponent] knows neither
+     * a seat nor a direction. This names just one player relative to any single seat.
+     */
+    @SerialName("Neighbor")
+    @Serializable
+    data class Neighbor(
+        val direction: SeatDirection,
+        val from: Player = You,
+        val opponentsOnly: Boolean = false,
+    ) : Player {
+        init { require(!from.isPlural) }
+        override val description: String =
+            "the nearest " + (if (opponentsOnly) "opponent" else "player") +
+                " to ${from.possessive} ${direction.label.lowercase()}"
+    }
 
     /** The controller of the ability/effect */
     @SerialName("You")
@@ -598,7 +624,7 @@ sealed interface Player {
             EachTeammate -> "each of your teammates'"
             Any -> "a player's"
             is ContextPlayer -> "that player's"
-            is BoundVariable -> "$description's"
+            is BoundVariable, is Neighbor -> "$description's"
             Candidate -> "that player's"
             TriggeringPlayer -> "that player's"
             ChosenOpponent -> "the chosen player's"

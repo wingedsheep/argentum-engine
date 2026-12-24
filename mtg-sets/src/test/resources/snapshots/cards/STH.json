@@ -1090,6 +1090,125 @@
     ]
 }
 
+// Reins of Power
+{
+    "name": "Reins of Power",
+    "manaCost": "{2}{U}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Untap all creatures you control and all creatures target opponent controls. You and that opponent each gain control of all creatures the other controls until end of turn. Those creatures gain haste until end of turn.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "ControlledPermanents",
+                        "filter": "creature"
+                    },
+                    "storeAs": "gathered0"
+                },
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "ControlledPermanents",
+                        "player": "TargetOpponent",
+                        "filter": "creature"
+                    },
+                    "storeAs": "gathered1"
+                },
+                {
+                    "type": "TapUntapCollection",
+                    "collectionName": "gathered0",
+                    "tap": false
+                },
+                {
+                    "type": "TapUntapCollection",
+                    "collectionName": "gathered1",
+                    "tap": false
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Collection",
+                        "collection": "gathered0"
+                    },
+                    "body": {
+                        "type": "GiveControlToTargetPlayer",
+                        "permanent": "IterationEntity",
+                        "newController": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "duration": "EndOfTurn"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Collection",
+                        "collection": "gathered1"
+                    },
+                    "body": {
+                        "type": "GainControl",
+                        "target": "IterationEntity",
+                        "duration": "EndOfTurn"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Collection",
+                        "collection": "gathered0"
+                    },
+                    "body": {
+                        "type": "GrantKeyword",
+                        "keyword": "HASTE",
+                        "target": "IterationEntity"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Collection",
+                        "collection": "gathered1"
+                    },
+                    "body": {
+                        "type": "GrantKeyword",
+                        "keyword": "HASTE",
+                        "target": "IterationEntity"
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetOpponent",
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "41",
+        "rarity": "RARE",
+        "artist": "Colin MacNeil",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/1/21a9242f-0516-4dae-8cbc-1f7f78931782.jpg?1783946566",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "It is perfectly legal for either or both players to have zero creatures. They give control of all their zero creatures as instructed."
+            },
+            {
+                "date": "2007-05-01",
+                "text": "You only untap creatures controlled by you and the targeted opponent, not all creatures."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Revenant
 {
     "name": "Revenant",
@@ -1128,6 +1247,58 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Ruination
+{
+    "name": "Ruination",
+    "manaCost": "{3}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Destroy all nonbasic lands.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsLand",
+                                    {
+                                        "type": "Not",
+                                        "predicate": "IsBasicLand"
+                                    }
+                                ]
+                            }
+                        }
+                    },
+                    "storeAs": "destroyAll_gathered"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "destroyAll_gathered",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Destroy"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "95",
+        "rarity": "RARE",
+        "artist": "Dermot Power",
+        "flavorText": "\"We have built a wall upon sand. The wall will vanish. The sand will remain.\"\n—Oracle *en*-Vec",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/4/d45eea06-806b-4163-ac86-de6ed6d1a91e.jpg?1783946553"
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -1280,6 +1451,160 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Spike Feeder
+{
+    "name": "Spike Feeder",
+    "manaCost": "{1}{G}{G}",
+    "typeLine": "Creature — Spike",
+    "oracleText": "This creature enters with two +1/+1 counters on it.\n{2}, Remove a +1/+1 counter from this creature: Put a +1/+1 counter on target creature.\nRemove a +1/+1 counter from this creature: You gain 2 life.",
+    "creatureStats": {
+        "power": 0,
+        "toughness": 0
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Spike Feeder:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{2}"
+                            }
+                        },
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomRemoveCounters",
+                                "counterType": "PLUS_ONE_PLUS_ONE",
+                                "self": true
+                            }
+                        }
+                    ]
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            },
+            {
+                "id": "Spike Feeder:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomRemoveCounters",
+                        "counterType": "PLUS_ONE_PLUS_ONE",
+                        "self": true
+                    }
+                },
+                "effect": {
+                    "type": "GainLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithCounters",
+                "count": 2,
+                "selfOnly": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "118",
+        "rarity": "UNCOMMON",
+        "artist": "Heather Hudson",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/7/3751b2ae-a234-4691-984b-2f9f6b1cd1df.jpg?1783946547"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Spined Sliver
+{
+    "name": "Spined Sliver",
+    "manaCost": "{R}{G}",
+    "typeLine": "Creature — Sliver",
+    "oracleText": "Whenever a Sliver becomes blocked, that Sliver gets +1/+1 until end of turn for each creature blocking it.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Spined Sliver:1",
+                "trigger": {
+                    "type": "BecomesBlockedEvent",
+                    "filter": "permanent Sliver"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "EntityProperty",
+                        "entity": "TriggeringEntity",
+                        "numericProperty": "BlockerCount"
+                    },
+                    "toughnessModifier": {
+                        "type": "EntityProperty",
+                        "entity": "TriggeringEntity",
+                        "numericProperty": "BlockerCount"
+                    },
+                    "target": "TriggeringEntity"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "130",
+        "rarity": "UNCOMMON",
+        "artist": "Ron Spencer",
+        "flavorText": "\"Slivers are evil and slivers are sly; And if you get eaten, then no one will cry.\"\n—Mogg children's rhyme",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/a/9a8a9442-7b08-4cc8-94ec-bddb8feab1a8.jpg?1783946542",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "Abilities that Slivers grant, as well as power/toughness boosts, are cumulative. However, for some abilities, like flying, having more than one instance of the ability doesn't provide any additional benefit."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "If the creature type of a Sliver changes so it's no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "If two Spined Slivers are on the battlefield then each blocked sliver gets +2/+2 for each creature blocking it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN"
     ]
 }
 

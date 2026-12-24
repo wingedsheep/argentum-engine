@@ -1467,6 +1467,72 @@
     ]
 }
 
+// Dregs of Sorrow
+{
+    "name": "Dregs of Sorrow",
+    "manaCost": "{X}{4}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Destroy X target nonblack creatures. Draw X cards.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": "IterationSpace.Targets",
+                    "body": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "ContextTarget",
+                            "index": 0
+                        },
+                        "destination": "Graveyard",
+                        "byDestruction": true
+                    }
+                },
+                {
+                    "type": "DrawCards",
+                    "count": "XValue"
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "NotColor",
+                                "color": "BLACK"
+                            }
+                        ]
+                    }
+                },
+                "dynamicMaxCount": "XValue",
+                "dynamicMinCount": "XValue"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "131",
+        "rarity": "RARE",
+        "artist": "Thomas Gianni",
+        "flavorText": "Crovax gazed upon the dead, and for one dark moment he saw a banquet.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/0/80e4203a-ff11-4075-a03a-11448779b413.jpg?1783946640",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "X can be zero."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Earthcraft
 {
     "name": "Earthcraft",
@@ -1784,6 +1850,70 @@
         "imageUri": "https://cards.scryfall.io/normal/front/9/1/914f204c-7f3d-41f2-a771-0b6227d539eb.jpg"
     },
     "colorIdentityOverride": []
+}
+
+// Evincar's Justice
+{
+    "name": "Evincar's Justice",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Sorcery",
+    "oracleText": "Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)\nEvincar's Justice deals 2 damage to each creature and each player.",
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{3}",
+            "displayPrefix": "Buyback",
+            "branchesEffect": false,
+            "declaredSlot": "BOUGHT_BACK"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature"
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "target": "IterationEntity"
+                    }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "Each"
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 2
+                        },
+                        "target": "Controller"
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "134",
+        "artist": "Hannibal King",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/d/5d53f46f-b069-4b34-af4b-98143328c078.jpg?1783946639"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
 }
 
 // Fevered Convulsions
@@ -6892,6 +7022,51 @@
     ]
 }
 
+// Tooth and Claw
+{
+    "name": "Tooth and Claw",
+    "manaCost": "{3}{R}",
+    "typeLine": "Enchantment",
+    "oracleText": "Sacrifice two creatures: Create a 3/1 red Beast creature token named Carnivore.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Tooth and Claw:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomSacrifice",
+                        "filter": "creature",
+                        "count": 2
+                    }
+                },
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 3,
+                    "toughness": 1,
+                    "colors": [
+                        "RED"
+                    ],
+                    "creatureTypes": [
+                        "Beast"
+                    ],
+                    "name": "Carnivore"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "210",
+        "rarity": "RARE",
+        "artist": "Val Mayerik",
+        "flavorText": "\"You deify nature as female—kind and gentle—yet you cringe at what is natural.\"\n—Mirri of the *Weatherlight*",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/1/71696093-0867-4889-8fb4-56fa143f9b27.jpg?1783946622"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Tradewind Rider
 {
     "name": "Tradewind Rider",
@@ -7138,6 +7313,88 @@
     ]
 }
 
+// Vhati il-Dal
+{
+    "name": "Vhati il-Dal",
+    "manaCost": "{2}{B}{G}",
+    "typeLine": "Legendary Creature — Human Warrior",
+    "oracleText": "{T}: Until end of turn, target creature has base power 1 or base toughness 1.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Vhati il-Dal:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "ChooseAction",
+                    "choices": [
+                        {
+                            "label": "Base power 1",
+                            "effect": {
+                                "type": "SetBaseStats",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "power": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "duration": "EndOfTurn"
+                            }
+                        },
+                        {
+                            "label": "Base toughness 1",
+                            "effect": {
+                                "type": "SetBaseStats",
+                                "target": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                },
+                                "toughness": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                },
+                                "duration": "EndOfTurn"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "descriptionOverride": "{T}: Until end of turn, target creature has base power 1 or base toughness 1."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "274",
+        "rarity": "RARE",
+        "artist": "Ron Spencer",
+        "flavorText": "\"Sir, I just thought . . . ,\" explained Vhati. \"Don't think,\" interrupted Greven. \"It doesn't suit you.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/e/be535a4a-c00d-4c58-a663-a3419a54da51.jpg?1783946608",
+        "rulings": [
+            {
+                "date": "2006-09-25",
+                "text": "You don't choose whether to affect the targeted creature's power or its toughness until the ability resolves."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "GREEN"
+    ]
+}
+
 // Warmth
 {
     "name": "Warmth",
@@ -7250,6 +7507,42 @@
         "imageUri": "https://cards.scryfall.io/normal/front/9/9/99ff731b-8399-40c8-b539-ba6ba5783771.jpg"
     },
     "colorIdentityOverride": []
+}
+
+// Whispers of the Muse
+{
+    "name": "Whispers of the Muse",
+    "manaCost": "{U}",
+    "typeLine": "Instant",
+    "oracleText": "Buyback {5} (You may pay an additional {5} as you cast this spell. If you do, put this card into your hand as it resolves.)\nDraw a card.",
+    "keywordAbilities": [
+        {
+            "type": "Kicker",
+            "manaCost": "{5}",
+            "displayPrefix": "Buyback",
+            "branchesEffect": false,
+            "declaredSlot": "BOUGHT_BACK"
+        }
+    ],
+    "script": {
+        "spellEffect": {
+            "type": "DrawCards",
+            "count": {
+                "type": "Fixed",
+                "amount": 1
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "103",
+        "rarity": "UNCOMMON",
+        "artist": "Quinton Hoover",
+        "flavorText": "\"I followed her song only to find it was a dirge.\"\n—Crovax",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/5/75c5cfd1-3f7c-4250-a84d-8db83c6d7eb7.jpg?1783946647"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
 }
 
 // Wind Dancer

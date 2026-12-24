@@ -178,6 +178,8 @@ data class TriggerContext(
      * Null when the trigger's source never left the battlefield (or had no counters).
      */
     val lastKnownCounters: Map<CounterType, Int>? = null,
+    /** Only the counters placed in the triggering event, before any subsequent changes. */
+    val placedCounters: Map<CounterType, Int> = emptyMap(),
     /**
      * Per-player damage dealt to the triggering source this turn, captured at LTB time.
      * Read by LTB effects like Grothama's "each player draws X cards where X is the damage
@@ -247,6 +249,12 @@ data class TriggerContext(
      * scale by "the top X cards of your library."
      */
     val xValueOfTriggeringSpell: Int? = null,
+    /**
+     * The name the triggering spell was cast with, blank if it had none (face down). "The same name
+     * as that spell" still means this once the spell has left the stack and its card shows another
+     * face (CR 608.2h).
+     */
+    val triggeringSpellName: String? = null,
     /**
      * Power of the creature the trigger's source (an Aura/Equipment) was attached to, captured
      * when the trigger fired. Carried as last-known information (CR 608.2h) so that an
@@ -465,6 +473,8 @@ data class TriggerContext(
                 )
                 is com.wingedsheep.engine.core.CountersAddedEvent -> TriggerContext(
                     triggeringEntityId = event.entityId,
+                    triggeringPlayerId = event.placedBy,
+                    placedCounters = mapOf(event.counterType to event.amount),
                     counterCount = event.amount
                 )
                 // The permanent the counters left, and how many left it — the mirror of the
@@ -619,12 +629,16 @@ data class TriggerContext(
                 )
                 is BlockersDeclaredEvent, is com.wingedsheep.engine.core.BlocksCreatedEvent -> TriggerContext()
                 is com.wingedsheep.engine.core.RemovedFromCombatEvent -> TriggerContext(triggeringEntityId = event.entityId)
+                is com.wingedsheep.engine.core.AttackDefenderChangedEvent -> TriggerContext(triggeringEntityId = event.attackerId)
                 is TappedEvent -> TriggerContext(triggeringEntityId = event.entityId)
                 is UntappedEvent -> TriggerContext(triggeringEntityId = event.entityId)
                 is com.wingedsheep.engine.core.PermanentTappedForManaEvent -> TriggerContext(
                     triggeringEntityId = event.permanentId,
                     triggeringPlayerId = event.tapperId,
-                    producedManaColors = event.producedColors
+                    producedManaColors = event.producedColors,
+                    // The permanent tapped, not the card it has since become (CR 400.7).
+                    triggeringObject = event.lastKnown?.objectRef,
+                    triggeringLastKnownSnapshot = event.lastKnown,
                 )
                 is com.wingedsheep.engine.core.ManaAbilityResolvedEvent -> TriggerContext(
                     triggeringEntityId = event.sourceId,
@@ -684,7 +698,8 @@ data class TriggerContext(
                 )
                 is com.wingedsheep.engine.core.LibraryShuffledEvent -> TriggerContext(
                     // "…deals 2 damage to that player" — the shuffler is the triggering player.
-                    triggeringPlayerId = event.playerId
+                    triggeringPlayerId = event.playerId,
+                    causeControllerId = event.causeControllerId
                 )
                 is com.wingedsheep.engine.core.TargetsChosenEvent -> TriggerContext(
                     triggeringEntityId = event.stackObjectId,
@@ -828,7 +843,8 @@ data class TriggerContext(
                 colorsSpentOnTriggeringSpell = event.distinctColorsSpent.takeIf { it > 0 },
                 timesTriggeringSpellWasKicked = event.timesKicked.takeIf { it > 0 },
                 manaValueOfTriggeringSpell = event.manaValue.takeIf { it > 0 },
-                xValueOfTriggeringSpell = event.xValue
+                xValueOfTriggeringSpell = event.xValue,
+                triggeringSpellName = event.spellName
             )
         }
 
@@ -856,10 +872,9 @@ data class TriggerContext(
         ): TriggerContext {
             return TriggerContext(
                 triggeringEntityId = event.targetEntityId,
-                // A targeted *player* is the triggering player as well, so "that player" is
-                // reachable from a player-target trigger (Loki, God of Mischief). Left null for
-                // object targets, exactly as before.
-                triggeringPlayerId = event.targetEntityId.takeIf { event.targetIsPlayer },
+                // A player target is the triggering player. For an object target, “that player”
+                // refers to the controller of the targeting spell or ability at the event.
+                triggeringPlayerId = if (event.targetIsPlayer) event.targetEntityId else event.controllerId,
                 targetingSourceEntityId = event.sourceEntityId
             )
         }

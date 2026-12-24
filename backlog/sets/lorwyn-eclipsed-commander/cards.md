@@ -2,17 +2,17 @@
 
 **Set Size:** 153 cards
 **Release Date:** January 23, 2026
-**Implemented:** 9 / 153
+**Implemented:** 18 / 153
 | Color      | Total | Done |
 |------------|-------|------|
 | White      | 4     | 0    |
 | Blue       | 5     | 0    |
-| Black      | 29    | 0    |
+| Black      | 29    | 5    |
 | Red        | 12    | 0    |
-| Green      | 29    | 0    |
-| Multicolor | 24    | 0    |
+| Green      | 29    | 2    |
+| Multicolor | 24    | 1    |
 | Colorless  | 10    | 0    |
-| Land       | 40    | 0    |
+| Land       | 40    | 10   |
 
 ---
 
@@ -65,7 +65,7 @@
 - [ ] Fertile Ground
 - [ ] Festering Thicket
 - [ ] Fire Covenant
-- [ ] Flamekin Village
+- [x] Flamekin Village
 - [ ] Flourishing Defenses
 - [ ] Foundation Breaker
 - [ ] Frontier Bivouac
@@ -94,7 +94,7 @@
 - [ ] Jegantha, the Wellspring
 - [ ] Jubilation
 - [ ] Jungle Shrine
-- [ ] Kindred Summons
+- [x] Kindred Summons
 - [ ] Kodama's Reach
 - [x] Kulrath Knight
 - [ ] Lamentation
@@ -111,7 +111,7 @@
 - [ ] Oft-Nabbed Goat
 - [ ] Omnath, Locus of Rage
 - [ ] Omnath, Locus of the Roil
-- [ ] Opal Palace
+- [x] Opal Palace
 - [ ] Opulent Palace
 - [ ] Painful Truths
 - [x] Path of Ancestry

@@ -731,6 +731,22 @@ class LibraryAndZoneContinuationResumer(
         response: DecisionResponse,
         checkForMore: CheckForMore
     ): ExecutionResult {
+        if (continuation.damageSources.isNotEmpty()) {
+            val source = when (response) {
+                is CardsSelectedResponse -> continuation.damageSources.singleOrNull {
+                    it.reference.entityId == response.selectedCards.singleOrNull()
+                }
+                is OptionChosenResponse -> continuation.damageSources.getOrNull(response.optionIndex)
+                else -> null
+            } ?: return ExecutionResult.error(state, "Expected a legal damage source choice")
+            val slot = continuation.storeAs
+            val generation = com.wingedsheep.engine.handlers.effects.combat.damageSourceGenerationKey(slot)
+            val next = exposeCollectionsToNextFrame(
+                state, continuation.storedCollections + (slot to listOf(source.reference.entityId)),
+                chosenValues = mapOf(generation to source.reference.generation.toString())
+            )
+            return checkForMore(next, emptyList())
+        }
         if (response !is TargetsResponse) {
             return ExecutionResult.error(state, "Expected targets response for SelectTargetPipeline")
         }

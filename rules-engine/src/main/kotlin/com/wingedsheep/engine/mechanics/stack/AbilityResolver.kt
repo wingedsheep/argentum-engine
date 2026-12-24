@@ -88,6 +88,7 @@ internal class AbilityResolver(
                 xValue = abilityComponent.xValue,
                 triggeringEntityId = abilityComponent.triggerContext?.triggeringEntityId,
                 triggeringPlayerId = abilityComponent.triggerContext?.triggeringPlayerId,
+                requiredControllers = targetsComponent.requiredControllers,
                 targetEntryStamps = targetsComponent.targetEntryStamps,
                 storedCollections = com.wingedsheep.engine.event.triggerStoredCollections(abilityComponent.triggerContext, abilityComponent.carriedPipeline),
                 resolution = context,
@@ -160,6 +161,7 @@ internal class AbilityResolver(
                 sourceId = abilityComponent.sourceId,
                 xValue = abilityComponent.xValue,
                 targetingSourceType = TargetingSourceType.ACTIVATED_ABILITY,
+                requiredControllers = targetsComponent.requiredControllers,
                 targetEntryStamps = targetsComponent.targetEntryStamps,
                 sourceBattlefieldTimestamp = abilityComponent.sourceBattlefieldTimestamp,
                 objectReferences = abilityComponent.objectReferences,
@@ -240,6 +242,9 @@ internal class AbilityResolver(
             pipeline = PipelineState(
                 declaredTargetNames = activatedReqs.mapNotNull { it.id }.toSet(),
                 namedTargets = EffectContext.buildNamedTargets(activatedReqs, alignedActivatedTargets),
+                storedCollections = abilityComponent.revealedOpponent?.let {
+                    mapOf(com.wingedsheep.engine.handlers.RESOLUTION_CHOSEN_OPPONENT to listOf(it))
+                }.orEmpty(),
                 // A "Reveal the creature type you chose" cost hands its type to the effect under the
                 // same key a mid-pipeline ChooseOption write uses, so CardPredicate
                 // .HasSubtypeFromVariable reads it without knowing where it came from.

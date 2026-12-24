@@ -327,7 +327,7 @@ data class OverrideEnchantedLandManaColor(
 
 /**
  * Whenever a permanent matching [sourceFilter] is tapped for mana, the tapping
- * player adds [amount] additional mana to their pool.
+ * player (or its controller, see [recipient]) adds [amount] additional mana to their pool.
  *
  * Unifies the "Mana Flare on a filter" and "Badgermole Cub on creature taps" shapes:
  *
@@ -382,7 +382,9 @@ data class AdditionalManaOnSourceTap(
     /** "That player **may** add …": they add all of [amount] or none. Needs a fixed [color]. */
     val optional: Boolean = false,
     /** What the added mana may be spent on (Snowfall: only cumulative upkeep costs). Needs [optional]. */
-    val restriction: com.wingedsheep.sdk.scripting.effects.ManaRestriction? = null
+    val restriction: com.wingedsheep.sdk.scripting.effects.ManaRestriction? = null,
+    /** Who adds the bonus: "that player" / "you" (the tapper) or "its controller". */
+    val recipient: BonusManaRecipient = BonusManaRecipient.TAPPING_PLAYER
 ) : StaticAbility {
     init {
         require(!optional || color != null) { "An optional mana bonus needs a fixed color" }
@@ -404,9 +406,19 @@ data class AdditionalManaOnSourceTap(
         append(", ")
         when {
             optional && color != null -> {
-                append("that player may add an additional ${amount.description} {${color.symbol}}.")
+                append(if (recipient == BonusManaRecipient.PERMANENT_CONTROLLER) "its controller" else "that player")
+                append(" may add an additional ${amount.description} {${color.symbol}}.")
                 restriction?.let { append(" ${it.description}.") }
             }
+            recipient == BonusManaRecipient.PERMANENT_CONTROLLER -> append(
+                when {
+                    color != null -> "its controller adds an additional {${color.symbol}}."
+                    whenProducing == TappedForManaType.COLORLESS -> "its controller adds an additional {C}."
+                    whenProducing == TappedForManaType.CHOSEN_COLOR ->
+                        "its controller adds an additional one mana of that color."
+                    else -> "its controller adds one mana of any type that source produced."
+                }
+            )
             color == null && whenProducing == TappedForManaType.COLORLESS ->
                 append("add an additional {C}.")
             color == null && whenProducing == TappedForManaType.CHOSEN_COLOR ->
@@ -429,6 +441,19 @@ data class AdditionalManaOnSourceTap(
             copy(sourceFilter = newFilter, amount = newAmount, rider = newRider)
         } else this
     }
+}
+
+/**
+ * Who adds an [AdditionalManaOnSourceTap] bonus. The two differ only when a player taps a permanent
+ * someone else controls (Piracy).
+ */
+@Serializable
+enum class BonusManaRecipient {
+    /** "Whenever a player taps … for mana, **that player** adds …", or "whenever **you** tap …". */
+    TAPPING_PLAYER,
+
+    /** "Whenever … is tapped for mana, **its controller** adds …" (Gauntlet of Might). */
+    PERMANENT_CONTROLLER,
 }
 
 /**
@@ -770,6 +795,10 @@ data class CastSpellTypesFromTopOfLibrary(
     val maxCastsPerTurn: Int? = null,
     val additionalCost: AdditionalCost? = null,
     val castThisWayRider: ManaSpellRider? = null,
+    /** Flash timing applies only to casts from the top via this permission. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val asThoughFlash: Boolean = false,
 ) : StaticAbility {
     init {
         // The engine grants the rider whenever this permission covers the cast and no other route
@@ -785,6 +814,7 @@ data class CastSpellTypesFromTopOfLibrary(
         } else {
             append("You may cast ${filter.description} spells from the top of your library")
         }
+        if (asThoughFlash) append(" as though they had flash")
         if (additionalCost != null) {
             append(" by ${additionalCost.description.replaceFirstChar { it.lowercase() }} in addition to paying their other costs")
         }

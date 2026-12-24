@@ -322,8 +322,7 @@ internal object ExileFromCostKind : SpellCostKind<CostAtom.ExileFrom> {
 
     override fun enumerate(env: SpellCostEnumeration, cost: CostAtom.ExileFrom, offer: SpellCostOffer): Boolean {
         val validExileTargets = env.costUtils.findExileTargets(
-            env.state, env.playerId, cost.filter, cost.zone,
-            cost.anyPlayersZone, cost.singleZone, cost.count,
+            env.state, env.playerId, cost,
             excludeSelfId = env.castCardId,
         )
         offer.exileTargets = validExileTargets
@@ -378,6 +377,13 @@ internal object ExileFromCostKind : SpellCostKind<CostAtom.ExileFrom> {
             return "All ${cost.count} cards must come from a single $zoneDesc"
         }
         val context = PredicateContext(controllerId = check.playerId)
+        if (cost.topOnly) {
+            // Each graveyard is oldest first. Filter first, then take the top matching cards.
+            val required = zonesByOwner.single().asReversed().asSequence()
+                .filter { it != check.action.cardId && check.predicateEvaluator.matches(state, state.projectedState, it, cost.filter, context) }
+                .take(cost.count).toSet()
+            if (exiled.toSet() != required) return "You must ${cost.description}"
+        }
         for (cardId in exiled) {
             if (cardId == check.action.cardId) {
                 return "A spell can't exile itself to pay its own cost"

@@ -823,7 +823,7 @@ object CardLinter {
      * a `chooser` field. Keep in step with the SDK: a requirement that gains a `chooser` and is
      * missing here is silently exempt from [checkOpponentChoosers].
      */
-    private val CHOOSER_BEARING_TARGET_TYPES = setOf("AnyTarget", "TargetObject")
+    private val CHOOSER_BEARING_TARGET_TYPES = setOf("AnyTarget", "TargetObject", "TargetOpponent")
 
     /** Target requirements that carry a dynamic count (`dynamicMaxCount`) in their serialized form. */
     private val DYNAMIC_COUNT_TARGET_TYPES = setOf("AnyTarget", "TargetObject")
@@ -860,6 +860,8 @@ object CardLinter {
         put("EmitScriedEvent" to "bottomCollection", read(Space.COLLECTION))
         // --- Writers -------------------------------------------------------------------------
         put("SecretEntityChoice" to "storeMostChosen", write(Space.COLLECTION))
+        put("AddCountersOfChosenKind" to "storePlacementsAs", write(Space.COLLECTION))
+        put("IterationSpace.CounterKindsAmong" to "keywordCards", read(Space.COLLECTION))
         put("GatherCards" to "storeAs", write(Space.COLLECTION))
         put("CaptureControllers" to "storeAs", write(Space.COLLECTION))
         put("StorePlayer" to "storeAs", write(Space.COLLECTION))
@@ -1620,6 +1622,7 @@ object CardLinter {
      * rejects it at card load. Extending the evaluator to a new role must extend this set.
      */
     private val supportedEntityMatchesRoles = setOf(
+        "AttackedBy",
         "Self",
         "EnchantedPermanent",
         "EnchantedCreature",

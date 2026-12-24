@@ -118,6 +118,9 @@ data class ClientGameState(
      */
     val hotseat: Boolean = false,
 
+    /** True while turns pass the other way around the table; [players] keeps its seat order. */
+    val turnOrderReversed: Boolean = false,
+
     /**
      * The viewing player's active persistent yields (MTGO right-click yields — backlog §C). Masked
      * per-player: only the viewer's own yields are ever included. Drives the "Active yields" panel

@@ -1,6 +1,9 @@
 package com.wingedsheep.engine.handlers.effects
 
+import com.wingedsheep.engine.core.playerChoice
+import com.wingedsheep.engine.core.playerPairs
 import com.wingedsheep.engine.mechanics.stack.colorChoicePrompt
+import com.wingedsheep.engine.core.CopyExilePair
 import com.wingedsheep.engine.core.suspendForDecision
 import com.wingedsheep.engine.core.AnswerContinuation
 import com.wingedsheep.engine.core.ChooseColorDecision
@@ -19,6 +22,7 @@ import com.wingedsheep.engine.core.DecisionContext
 import com.wingedsheep.engine.core.DecisionPhase
 import com.wingedsheep.engine.core.CloneEntersOnBattlefieldContinuation
 import com.wingedsheep.engine.core.EffectResult
+import com.wingedsheep.engine.core.EntryModeChoices
 import com.wingedsheep.engine.core.EntersWithChoiceOnBattlefieldContinuation
 import com.wingedsheep.engine.core.ExecutionResult
 import com.wingedsheep.engine.core.GameEvent
@@ -283,7 +287,7 @@ object PermanentEntryReplacements {
     fun onEnterRunEffectFor(cardDef: CardDefinition?): OnEnterRun? =
         cardDef?.script?.replacementEffects
             ?.filterIsInstance<OnEnterRun>()
-            ?.firstOrNull()
+            ?.firstOrNull { it.appliesTo is com.wingedsheep.sdk.scripting.EventPattern.ZoneChangeEvent }
 
     /**
      * Run a permanent's own [OnEnterRun] — the generic "as ~ enters, run [effect]"
@@ -463,14 +467,15 @@ object PermanentEntryReplacements {
         val effect = withConditionalExceptions(state, entityId, controllerId, effect, predicateEvaluator)
         val copyFromGraveyard = effect.copyFromZone == Zone.GRAVEYARD
         val candidates = entersAsCopyCandidates(state, entityId, controllerId, effect, predicateEvaluator = predicateEvaluator)
-        if (candidates.isEmpty()) return null
+        if (candidates.size < (if (effect.additionalExileCounters != null) 2 else 1)) return null
 
         val filterDesc = effect.copyFilter.description
         val whereDesc = if (copyFromGraveyard) "$filterDesc card in a graveyard" else filterDesc
         val question = { decisionId: String -> SelectCardsDecision(
             id = decisionId,
             playerId = controllerId,
-            prompt = if (effect.optional) "You may choose a $whereDesc to copy" else "Choose a $whereDesc to copy",
+            prompt = if (effect.additionalExileCounters != null) CopyExilePair.prompt(effect)
+                else if (effect.optional) "You may choose a $whereDesc to copy" else "Choose a $whereDesc to copy",
             context = DecisionContext(
                 sourceId = entityId,
                 sourceName = cardComponent.name,
@@ -495,13 +500,16 @@ object PermanentEntryReplacements {
             powerOverride = effect.powerOverride,
             toughnessOverride = effect.toughnessOverride,
             exileCopiedCard = effect.exileCopiedCard,
+            whenCopied = effect.whenCopied,
             tappedIfCopied = effect.tappedIfCopied,
             entersWithCounters = effect.entersWithCounters,
             duration = effect.duration,
             entryOldObject = entryOldObject,
             entryNewObject = entryNewObject,
         )
-        return state.suspendForDecision(question, continuation, carryEvents)
+        return state.suspendForDecision(question, {
+            continuation.copy(exilePair = CopyExilePair.start(effect, it))
+        }, carryEvents)
     }
 
     /**
@@ -574,13 +582,16 @@ object PermanentEntryReplacements {
             ChoiceType.CREATURE_ON_BATTLEFIELD -> (response as? CardsSelectedResponse)?.selectedCards?.firstOrNull()
                 ?.let { ChoiceSlot.CREATURE to ChoiceValue.EntityChoice(it, state.objectRef(it)?.generation) }
             ChoiceType.MODE -> option(question.modeOptionIds)
-                ?.let { ChoiceSlot.MODE to ChoiceValue.TextChoice(it) }
+                ?.let { ChoiceSlot.MODE to (question.playerModes?.finish(it) ?: ChoiceValue.TextChoice(it)) }
             ChoiceType.BASIC_LAND_TYPE, ChoiceType.LAND_TYPE -> option(question.landTypes)
                 ?.let { ChoiceSlot.LAND_TYPE to ChoiceValue.TextChoice(it) }
             ChoiceType.OPPONENT -> option(question.playerIds)
                 ?.let { ChoiceSlot.OPPONENT to ChoiceValue.EntityChoice(it) }
-            ChoiceType.PLAYER -> option(question.playerIds)
-                ?.let { ChoiceSlot.PLAYER to ChoiceValue.EntityChoice(it) }
+            ChoiceType.PLAYER -> if (question.playerPairs.isEmpty()) {
+                option(question.playerIds)?.let { ChoiceSlot.PLAYER to ChoiceValue.EntityChoice(it) }
+            } else {
+                option(question.playerPairs)?.let { ChoiceSlot.PLAYER to it.playerChoice() }
+            }
             ChoiceType.CARD_NAME, ChoiceType.SECOND_CARD_NAME -> option(question.cardNames)
                 ?.let { question.choiceType.cardNameSlot to ChoiceValue.TextChoice(it) }
             ChoiceType.NUMBER -> (response as? NumberChosenResponse)
@@ -848,8 +859,9 @@ object PermanentEntryReplacements {
 
             ChoiceType.MODE -> {
                 if (choice.modeOptions.isEmpty()) return null
+                val playerModes = EntryModeChoices.start(state, choice, context())
                 pause(
-                    { id -> ChooseOptionDecision(
+                    { id -> playerModes?.question(state, id) ?: ChooseOptionDecision(
                         id = id,
                         playerId = chooserId,
                         prompt = "Choose for $name",
@@ -863,6 +875,7 @@ object PermanentEntryReplacements {
                         entityId = entityId,
                         controllerId = controllerId,
                         choiceType = ChoiceType.MODE,
+                        playerModes = playerModes,
                         modeOptionIds = choice.modeOptions.map { it.id },
                         fromZone = fromZone,
                         syntheticRiot = syntheticRiot,
@@ -917,18 +930,21 @@ object PermanentEntryReplacements {
 
             ChoiceType.PLAYER -> {
                 val playerIds = state.activePlayers
+                val pairs = if (choice.playerPair) playerPairs(playerIds) else emptyList()
                 pause(
                     { id -> ChooseOptionDecision(
                         id = id,
                         playerId = chooserId,
-                        prompt = "Choose a player",
+                        prompt = if (choice.playerPair) "Choose two players" else "Choose a player",
                         context = context(),
-                        options = playerNames(state, playerIds)
+                        options = if (pairs.isEmpty()) playerNames(state, playerIds)
+                            else pairs.map { playerNames(state, it).joinToString(" and ") }
                     ) },
                     EntersWithChoiceOnBattlefieldContinuation(
                         entityId = entityId,
                         controllerId = controllerId,
                         choiceType = ChoiceType.PLAYER,
+                        playerPairs = pairs,
                         playerIds = playerIds,
                         fromZone = fromZone
                     )

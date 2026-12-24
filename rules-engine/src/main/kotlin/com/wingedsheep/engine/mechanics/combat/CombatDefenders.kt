@@ -95,9 +95,11 @@ object CombatDefenders {
         when (state.attackMode) {
             com.wingedsheep.sdk.core.AttackMode.MULTIPLE -> state.getOpponents(attackingPlayer).toSet()
             com.wingedsheep.sdk.core.AttackMode.LEFT ->
-                adjacentOpponent(state, attackingPlayer, state.getNextPlayer(attackingPlayer))
+                adjacentOpponent(state, attackingPlayer,
+                    if (state.turnOrderReversed) state.getPreviousPlayer(attackingPlayer) else state.getNextPlayer(attackingPlayer))
             com.wingedsheep.sdk.core.AttackMode.RIGHT ->
-                adjacentOpponent(state, attackingPlayer, state.getPreviousPlayer(attackingPlayer))
+                adjacentOpponent(state, attackingPlayer,
+                    if (state.turnOrderReversed) state.getNextPlayer(attackingPlayer) else state.getPreviousPlayer(attackingPlayer))
         }
 
     private fun adjacentOpponent(state: GameState, attackingPlayer: EntityId, neighbour: EntityId): Set<EntityId> =

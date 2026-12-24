@@ -13,7 +13,6 @@ object Commander2021Set : MtgSet {
     override val displayName = "Commander 2021"
     override val releaseDate = "2021-04-23"
     override val sealedSupported = false
-    override val incomplete = true
 
     // The Inkling Inkshield mints is a Strixhaven token; `tc21` never printed it. Only that row is
     // borrowed: declaring any art registers C21 as an art-carrying set, so the rest of Strixhaven's

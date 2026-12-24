@@ -408,11 +408,14 @@ sealed interface Modification {
      * by [EffectApplicator]; they are read by [StateProjector] to register entries in
      * [ProjectedState.crossZoneSubtypeGrants], which the non-battlefield subtype read-sites
      * consult. See [com.wingedsheep.sdk.scripting.GrantChosenSubtype].
+     *
+     * [replacesCreatureTypes] removes the other creature types first (Conspiracy).
      */
     @Serializable
     data class AddChosenSubtype(
         val includeControlledSpells: Boolean = false,
-        val includeOwnedCardsOutsideBattlefield: Boolean = false
+        val includeOwnedCardsOutsideBattlefield: Boolean = false,
+        val replacesCreatureTypes: Boolean = false
     ) : Modification {
         override val layer get() = Layer.TYPE
     }
@@ -555,6 +558,19 @@ sealed interface Modification {
     data class GrantKeyword(val keyword: String) : Modification {
         override val layer get() = Layer.ABILITY
     }
+
+    /**
+     * Cards the source's controller owns off the battlefield that match [eligibility] have
+     * [keyword] ("Creature cards you own that aren't on the battlefield have flash"). Projection
+     * only covers permanents, so [EffectApplicator] marks the source
+     * ([ProjectedValues.offBattlefieldKeywordGrants]) and
+     * [ProjectedState.offBattlefieldGrantedKeywords] answers for the cards.
+     */
+    @Serializable
+    data class GrantKeywordOffBattlefield(val keyword: String, val eligibility: GameObjectFilter) : Modification {
+        override val layer get() = Layer.ABILITY
+    }
+
     /**
      * Carries point-of-use static abilities through ability gains and losses, preserving instances.
      *
@@ -787,7 +803,8 @@ sealed interface Modification {
     data class GrantKeywordsOfCards(
         val keywords: Set<String>,
         val families: Set<KeywordFamily>,
-        val cards: KeywordCardPool
+        val cards: KeywordCardPool,
+        val requiredCounter: com.wingedsheep.sdk.core.CounterType? = null,
     ) : Modification {
         override val layer get() = Layer.ABILITY
     }
@@ -1047,6 +1064,8 @@ internal data class MutableProjectedValues(
     var lostManaAbilitiesTimestamp: Long? = null,
     /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.removesGraveyardAbilitiesAt]. */
     var removesGraveyardAbilitiesAt: Long? = null,
+    /** See [com.wingedsheep.engine.mechanics.layers.ProjectedValues.offBattlefieldKeywordGrants]. */
+    var offBattlefieldKeywordGrants: List<Modification.GrantKeywordOffBattlefield> = emptyList(),
     var hasExileOnDeathAbility: Boolean = false,
     /** See [Modification.GrantUnprojectedAbility]. */
     var hasUnprojectedAbility: Boolean = false,
@@ -1181,6 +1200,7 @@ internal data class MutableProjectedValues(
         lostAllAbilitiesTimestamp = lostAllAbilitiesTimestamp,
         lostManaAbilitiesTimestamp = lostManaAbilitiesTimestamp,
         removesGraveyardAbilitiesAt = removesGraveyardAbilitiesAt,
+        offBattlefieldKeywordGrants = offBattlefieldKeywordGrants,
         keepsManaAbilities = keepsManaAbilities,
         hasExileOnDeathAbility = hasExileOnDeathAbility,
         hasUnprojectedAbility = hasUnprojectedAbility,
@@ -1190,6 +1210,7 @@ internal data class MutableProjectedValues(
 
 /** Whether this gives the affected object an ability in Layer 6, so it is gone once its source or the object loses them. */
 internal fun Modification.isAbilityGrant(): Boolean = this is Modification.GrantKeyword ||
+    this is Modification.GrantKeywordOffBattlefield ||
     this is Modification.GrantStaticAbility || this is Modification.GrantUnprojectedAbility ||
     this is Modification.GrantReplacementEffect
 

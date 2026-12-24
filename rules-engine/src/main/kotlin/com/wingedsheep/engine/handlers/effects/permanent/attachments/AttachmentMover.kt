@@ -199,6 +199,22 @@ object AttachmentMover {
             newState = stopBeingACreatureWhileAttached(newState, attachmentId, hostId, fallbackControllerId)
         }
 
+        // An as-attached choice belongs to the move, before state-based checks and
+        // trigger processing. Reaffirming the current host already returned above.
+        val riders = state.activeReplacementSource(attachmentId)?.replacementEffects.orEmpty()
+            .filterIsInstance<com.wingedsheep.sdk.scripting.OnEnterRun>()
+            .filter { it.appliesTo is com.wingedsheep.sdk.scripting.EventPattern.BecomesAttachedEvent }
+            .map {
+                com.wingedsheep.engine.replacement.PendingReplacementRider(
+                    effect = it.effect,
+                    hostId = attachmentId,
+                    controllerId = state.projectedState.getController(attachmentId) ?: fallbackControllerId,
+                    subjectId = hostId,
+                )
+            }
+        if (riders.isNotEmpty()) {
+            newState = newState.copy(pendingReplacementRiders = newState.pendingReplacementRiders + riders)
+        }
         val container = newState.getEntity(attachmentId)
         events += PermanentAttachedEvent(
             attachmentId = attachmentId,

@@ -274,6 +274,25 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Rampage', inPlay: 'A creature with rampage gets a bonus for each blocker beyond the first.' },
     ],
   },
+  WTH: {
+    tagline: 'The top card of your graveyard can change your next play.',
+    setting: 'Gerrard rejoins the crew of the Weatherlight to search for Captain Sisay, who has been taken to Rath.',
+    gameplay: 'Use cheap, oversized creatures to get ahead. Decide which ones are worth feeding as upkeep costs rise and the graveyard fills.',
+    tips: [
+      'Use Phyrexian Furnace to exile the bottom card of a graveyard. Save its second ability for a specific threat.',
+      'Save a basic land for Harvest Wurm. Rogue Elephant can put a Forest in the graveyard on turn one.',
+      'Let a blocker phase out before combat to clear a path. It comes back before its controller untaps.',
+    ],
+    tryIf: 'graveyard order, upkeep decisions and evasive attackers',
+    power: 3, speed: 3, complexity: 5,
+    themes: ['bigThings', 'flyers', 'aggro'],
+    mechanics: [
+      { name: 'Graveyard order', inPlay: 'Barrow Ghoul needs the top creature card each upkeep. Other cards can use the top card regardless of type.' },
+      { name: 'Flanking', inPlay: 'When an attacker with flanking is blocked, each blocker without flanking gets -1/-1 for the turn.' },
+      { name: 'Cumulative upkeep', inPlay: 'Add an age counter each upkeep. Pay once for every age counter or sacrifice the permanent.' },
+      { name: 'Phasing', inPlay: 'A phased-out permanent is treated as absent. It keeps its counters and attached Auras.' },
+    ],
+  },
   VIS: {
     tagline: 'Flanking punishes small blockers. Phasing opens a gap in the air every other turn.',
     setting: 'As the war against Kaervek spreads across Jamuraa, a vision from Teferi brings old rivals together.',
@@ -560,6 +579,27 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Echo', inPlay: 'Pay the cost again on your next upkeep or sacrifice the creature, so it either costs twice as much or is a one-turn body.' },
       { name: 'Colour-shifted cards', inPlay: 'Old cards reprinted in a new colour, giving each colour tools it normally lacks, such as white\'s Sunlance and black\'s Damnation.' },
       { name: 'Slivers', inPlay: 'Each Sliver gives its ability to every Sliver on the battlefield, yours and your opponent\'s, so a few of them grow quickly.' },
+    ],
+  },
+  TSP: {
+    tagline: 'Magic\'s past comes back all at once: suspend, split second and storm meet flanking, shadow, madness and Slivers, with one old-frame Timeshifted card in every pack.',
+    setting: 'A ruined Dominaria, where time rifts pull heroes, knights and monsters out of the plane\'s own history.',
+    gameplay: 'Time Spiral is a deep, tempo-minded format with a lot going on in every colour. Suspend cards like Errant Ephemeron and Durkwood Baloth are paid for early and arrive turns later, and flash creatures and combat tricks make open mana worth respecting. White and red attack with flanking Knights, black and red turn discards into cheap madness spells, green and black build a Saproling army from Thallids, and Slivers in all five colours share their abilities. Removal is good and mostly common, from Rift Bolt and Lightning Axe to Temporal Isolation and Strangling Soot. The Timeshifted slot adds a card from Magic\'s first decade to each pack, and some of those are the strongest cards you can open.',
+    tips: [
+      'Suspend a card when you have spare mana early, and check when its last counter comes off so it lands on a turn that suits you.',
+      'Split second stops anyone from responding with spells or most abilities, so don\'t count on a trick or counterspell once Sudden Shock is on the stack.',
+      'Pick up a discard outlet or two before you rely on madness; without one, those cards cost full price.',
+    ],
+    tryIf: 'old mechanics, combat tricks and planning a few turns ahead',
+    power: 3, speed: 3, complexity: 5,
+    themes: ['tribal', 'spells', 'tokens'],
+    mechanics: [
+      { name: 'Suspend', inPlay: 'Exile the card with time counters for a small cost; it ticks down each upkeep and is cast for free when the last counter comes off.' },
+      { name: 'Split second', inPlay: 'While the spell is on the stack, nobody can cast spells or activate abilities other than mana abilities, so it almost always resolves.' },
+      { name: 'Flanking', inPlay: 'A creature without flanking that blocks gets -1/-1 until end of turn, so small blockers simply die.' },
+      { name: 'Madness', inPlay: 'When you discard the card you may cast it for its madness cost, often far below its mana cost.' },
+      { name: 'Slivers', inPlay: 'Each Sliver gives its ability to every Sliver on the battlefield, yours and your opponent\'s, so a few of them grow quickly.' },
+      { name: 'Timeshifted cards', inPlay: 'One card in each pack is a reprint from Magic\'s early years in its original frame, at any power level from Squire to Akroma, Angel of Wrath.' },
     ],
   },
   FUT: {

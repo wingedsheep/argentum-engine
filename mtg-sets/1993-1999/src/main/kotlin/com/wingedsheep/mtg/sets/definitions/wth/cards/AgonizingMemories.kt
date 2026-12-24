@@ -46,6 +46,7 @@ val AgonizingMemories = card("Agonizing Memories") {
         rarity = Rarity.UNCOMMON
         collectorNumber = "60"
         artist = "Mike Dringenberg"
+        flavorText = "\"An innocent man died because of my anger. That knowledge will haunt me for all eternity.\"\n—Karn, silver golem"
         imageUri = "https://cards.scryfall.io/normal/front/b/e/be277367-a58e-429e-af1b-58163becf861.jpg?1783946737"
     }
 }

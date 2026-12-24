@@ -59,10 +59,15 @@ object IntrinsicManaAbilities {
         }
     }
 
-    /** Ability removal strips the intrinsic tap too, unless it accompanies a basic type change. */
-    internal fun retainsIntrinsic(projected: ProjectedState, entityId: EntityId): Boolean =
-        !projected.hasLostManaAbilities(entityId) ||
-            (!projected.isFaceDown(entityId) && projected.hasBasicLandTypesSetByEffect(entityId))
+    /**
+     * Ability removal strips the intrinsic tap too, unless it accompanies a basic type change.
+     * Face-down status hides printed abilities but a basic land subtype on the public face
+     * still grants its own intrinsic ability (CR 305.6, Yedora).
+     */
+    internal fun retainsIntrinsic(projected: ProjectedState, entityId: EntityId): Boolean {
+        val values = projected.getProjectedValues(entityId) ?: return false
+        return !values.lostAllAbilities || values.keepsManaAbilities || projected.hasBasicLandTypesSetByEffect(entityId)
+    }
 
     /**
      * Derives the intrinsic mana abilities a battlefield entity has from its

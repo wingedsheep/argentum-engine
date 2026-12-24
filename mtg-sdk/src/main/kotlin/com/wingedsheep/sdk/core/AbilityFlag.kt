@@ -62,6 +62,9 @@ enum class AbilityFlag(val displayName: String) {
     // ── Counter restriction flags ───────────────────────────────
     CANT_RECEIVE_COUNTERS("Can't have counters put on it"),
 
+    /** Read in the departing zone. Retained counters are never placed again on the new object. */
+    RETAIN_COUNTERS_EXCEPT_HAND_AND_LIBRARY("Counters remain on it as it moves to any zone other than a hand or library"),
+
     // ── Sacrifice restriction flags ─────────────────────────────
     CANT_BE_SACRIFICED("Can't be sacrificed"),
 
@@ -100,6 +103,9 @@ enum class AbilityFlag(val displayName: String) {
      * in TargetValidator. Granted by effects like Guardian Beast.
      */
     CANT_BE_ENCHANTED("Can't be enchanted"),
+
+    /** A hand-zone permission to discard the card as a special action, even under activation locks. */
+    MAY_DISCARD_SELF("You may discard this card any time you could cast an instant."),
 
     /** Prevents both direct and indirect phasing out (Spatial Binding). */
     CANT_PHASE_OUT("Can't phase out"),

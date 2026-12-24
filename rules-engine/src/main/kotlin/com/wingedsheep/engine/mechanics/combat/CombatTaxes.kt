@@ -79,9 +79,18 @@ object CombatTaxes {
             // Gate on the source's state (e.g. Archangel of Tithes — only while untapped).
             val condition = ability.condition
             if (condition != null && !predicateEvaluator.conditions.evaluate(state, condition, ctx)) return ManaCost.ZERO
-            val taxPerAttacker =
-                maxOf(0, predicateEvaluator.amounts.evaluate(state, ability.amountPerAttacker, ctx, projected))
-            return genericCost(taxPerAttacker * attackerCount) + ability.manaPerAttacker * attackerCount
+            // A variable price can read the particular attacker (e.g. its counters).
+            val amount = ability.amountPerAttacker
+            val generic = if (amount is com.wingedsheep.sdk.scripting.values.DynamicAmount.Fixed) {
+                maxOf(0, predicateEvaluator.amounts.evaluate(state, amount, ctx, projected)) * attackerCount
+            } else attackers.entries.sumOf { (attacker, defender) ->
+                if (defender != you && !(ability.coversPlaneswalkers && projected.isPlaneswalker(defender) &&
+                        projected.getController(defender) == you)) return@sumOf 0
+                val binding = com.wingedsheep.engine.handlers.CapturedObjectBinding(attacker, state.objectRef(attacker))
+                val bound = ctx.copy(objectReferences = ctx.objectReferences.copy(iteration = binding))
+                maxOf(0, predicateEvaluator.amounts.evaluate(state, amount, bound, projected))
+            }
+            return genericCost(generic) + ability.manaPerAttacker * attackerCount
         }
 
         var totalTax = ManaCost.ZERO
@@ -174,6 +183,15 @@ object CombatTaxes {
         projected: ProjectedState,
         predicateEvaluator: PredicateEvaluator
     ): BlockTaxes = BlockTaxes(state, projected, predicateEvaluator, buildList {
+        // A resolving ability can impose a turn-wide tax even if its source is gone.
+        for (grant in state.grantedStaticAbilities) {
+            val tax = grant.ability as? BlockTax ?: continue
+            if (grant.entityId !in state.turnOrder) continue
+            val context = EffectContext(sourceId = grant.sourceId, controllerId = grant.entityId)
+            if (tax.condition?.let { !predicateEvaluator.conditions.evaluate(state, it, context) } == true) continue
+            add(BlockTaxes.Active(tax, context,
+                predicateEvaluator.amounts.evaluate(state, tax.amountPerBlocker, context, projected).coerceAtLeast(0)))
+        }
         for (entityId in projected.staticAbilityHolders(state, cardRegistry)) {
             val cardDef = state.getEntity(entityId)?.faceUpCardDefinition(cardRegistry) ?: continue
             for (ability in cardDef.staticAbilities) {

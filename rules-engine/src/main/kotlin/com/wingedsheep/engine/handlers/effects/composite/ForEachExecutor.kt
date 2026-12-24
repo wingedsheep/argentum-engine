@@ -29,6 +29,8 @@ import com.wingedsheep.sdk.scripting.effects.Effect
 import com.wingedsheep.sdk.scripting.effects.ForEachEffect
 import com.wingedsheep.sdk.scripting.effects.IterationSpace
 import com.wingedsheep.sdk.scripting.references.Player
+import com.wingedsheep.sdk.scripting.references.SeatDirection
+import com.wingedsheep.sdk.scripting.effects.GiveControlToTargetPlayerEffect
 import kotlin.reflect.KClass
 import com.wingedsheep.engine.core.Outcome
 
@@ -80,6 +82,26 @@ class ForEachExecutor(
         if (items.isEmpty()) {
             val empty = effect.collectCollections.values.associateWith { emptyList<EntityId>() }
             return EffectResult(state = state, updatedCollections = empty)
+        }
+
+        // A single transfer instruction over a collection or group makes every choice on the
+        // original board. Another transfer may change a later permanent's controller.
+        val transfer = effect.body as? GiveControlToTargetPlayerEffect
+        if ((effect.space is IterationSpace.Collection || effect.space is IterationSpace.Group) &&
+            transfer?.permanent == EffectTarget.IterationEntity) {
+            val transfers = items.mapNotNull { item ->
+                val bound = bindIterationContext(state, context, item)
+                val recipient = bound.resolvePlayerTarget(transfer.newController, state) ?: return@mapNotNull null
+                bound to transfer.copy(newController = EffectTarget.SpecificEntity(recipient))
+            }
+            var changed = state
+            val events = mutableListOf<GameEvent>()
+            for ((bound, instruction) in transfers) {
+                val result = effectExecutor(changed, instruction, bound)
+                changed = result.state
+                events += result.events
+            }
+            return EffectResult.success(changed, events)
         }
 
         // Group with noRegenerate: mark every matched entity before any iteration
@@ -282,7 +304,11 @@ class ForEachExecutor(
 
         is IterationSpace.Players ->
             space.readsCollections.toSet().let { kept ->
-                resolvePlayers(space.players, state, context).map { ForEachItem.OfPlayer(it, keptCollections = kept) }
+                val seats = resolvePlayers(space.players, state, context)
+                val ordered = if (space.direction == null ||
+                    (space.direction == SeatDirection.LEFT) != state.turnOrderReversed) seats
+                    else seats.take(1) + seats.drop(1).asReversed()
+                ordered.map { ForEachItem.OfPlayer(it, keptCollections = kept) }
             }
 
         is IterationSpace.Collection ->
@@ -309,8 +335,27 @@ class ForEachExecutor(
                 ?.let { sourceChosenColors(state, it, context.lastKnownSourceSnapshot) }.orEmpty()
                 .map { ForEachItem.OfColor(it) }
 
-        is IterationSpace.CounterKindsAmong ->
-            BattlefieldFilterUtils.resolveGroup(state, space.filter, context, predicateEvaluator)
+        is IterationSpace.CounterKindsAmong -> if (space.keywordCards != null) {
+            val cards = context.pipeline.storedCollections[space.keywordCards].orEmpty()
+            val printed = mutableSetOf<String>()
+            for (id in cards) {
+                val entity = state.getEntity(id) ?: continue
+                if (state.projectedState.hasLostAbilitiesInGraveyard(id)) continue
+                val card = entity.get<com.wingedsheep.engine.state.components.identity.CardComponent>() ?: continue
+                val projected = state.projectedState.getProjectedValues(id)
+                if (projected != null) {
+                    printed.addAll(projected.keywords)
+                } else {
+                    card.baseKeywords.mapTo(printed) { it.name }
+                    com.wingedsheep.engine.mechanics.layers.PrintedKeywordQualities.hexproofFroms(entity, printed)
+                }
+            }
+            space.keywords.distinct().flatMap { keyword ->
+                printed.filter { it == keyword.name || (keyword.name == "HEXPROOF" && it.startsWith("HEXPROOF_FROM_")) }
+                    .sorted().map { ForEachItem.OfCounterKind(com.wingedsheep.sdk.core.CounterType(it)) }
+            }
+        } else
+            BattlefieldFilterUtils.resolveGroup(state, requireNotNull(space.filter), context, predicateEvaluator)
                 .flatMap { id ->
                     state.getEntity(id)?.get<CountersComponent>()?.counters
                         ?.filterValues { it > 0 }?.keys.orEmpty()
@@ -350,6 +395,7 @@ class ForEachExecutor(
         // pile), not the original caster.
         is ForEachItem.OfPlayer -> outerContext.copy(
             controllerId = item.playerId,
+            xValue = item.paidX ?: outerContext.xValue,
             // Capture the activating player once (the outer controller before any rebinding) and
             // carry it through nested player loops, so sub-effects that need the original effect
             // controller (e.g. an activating-player-relative duration) can read it.

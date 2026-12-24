@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.stack
 
+import com.wingedsheep.engine.core.playerPairs
 import com.wingedsheep.engine.core.*
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -61,7 +62,7 @@ internal class EntersWithChoicePrompt(
             ChoiceType.OPPONENT ->
                 promptOpponent(state, spellId, controllerId, ownerId, cardComponent, chooserId)
             ChoiceType.PLAYER ->
-                promptPlayer(state, spellId, controllerId, ownerId, cardComponent, chooserId)
+                promptPlayer(state, spellId, controllerId, ownerId, cardComponent, chooserId, choice.playerPair)
             ChoiceType.CARD_NAME, ChoiceType.SECOND_CARD_NAME ->
                 promptCardName(state, spellId, controllerId, ownerId, cardComponent, choice, chooserId)
             ChoiceType.NUMBER ->
@@ -262,26 +263,25 @@ internal class EntersWithChoicePrompt(
         if (choice.modeOptions.isEmpty()) {
             return null
         }
+        val context = DecisionContext(sourceId = spellId, sourceName = cardComponent.name, phase = DecisionPhase.RESOLUTION)
+        val playerModes = EntryModeChoices.start(state, choice, context)
         val continuation = EntersWithChoiceSpellContinuation(
             spellId = spellId,
             controllerId = controllerId,
             ownerId = ownerId,
             choiceType = ChoiceType.MODE,
+            playerModes = playerModes,
             modeOptionIds = choice.modeOptions.map { it.id },
             syntheticRiot = syntheticRiot,
             syntheticRiotRemaining = syntheticRiotRemaining
         )
         return state.suspendForDecision(
             question = { decisionId ->
-                ChooseOptionDecision(
+                playerModes?.question(state, decisionId) ?: ChooseOptionDecision(
                     id = decisionId,
                     playerId = chooserId,
                     prompt = "Choose for ${cardComponent.name}",
-                    context = DecisionContext(
-                        sourceId = spellId,
-                        sourceName = cardComponent.name,
-                        phase = DecisionPhase.RESOLUTION
-                    ),
+                    context = context,
                     options = choice.modeOptions.map { it.label },
                     optionMetadata = choice.modeOptions.map {
                         OptionMetadata(id = it.id, description = it.description, iconKey = it.iconKey)
@@ -337,9 +337,11 @@ internal class EntersWithChoicePrompt(
         controllerId: EntityId,
         ownerId: EntityId,
         cardComponent: CardComponent,
-        chooserId: EntityId
+        chooserId: EntityId,
+        pair: Boolean
     ): ExecutionResult {
         val playerIds = state.activePlayers
+        val pairs = if (pair) playerPairs(playerIds) else emptyList()
         val playerNames = playerIds.map { pid ->
             state.getEntity(pid)
                 ?.get<com.wingedsheep.engine.state.components.identity.PlayerComponent>()?.name
@@ -350,6 +352,7 @@ internal class EntersWithChoicePrompt(
             controllerId = controllerId,
             ownerId = ownerId,
             choiceType = ChoiceType.PLAYER,
+            playerPairs = pairs,
             playerIds = playerIds
         )
         return state.suspendForDecision(
@@ -357,13 +360,15 @@ internal class EntersWithChoicePrompt(
                 ChooseOptionDecision(
                     id = decisionId,
                     playerId = chooserId,
-                    prompt = "Choose a player",
+                    prompt = if (pair) "Choose two players" else "Choose a player",
                     context = DecisionContext(
                         sourceId = spellId,
                         sourceName = cardComponent.name,
                         phase = DecisionPhase.RESOLUTION
                     ),
-                    options = playerNames
+                    options = if (!pair) playerNames else pairs.map { ids ->
+                        ids.joinToString(" and ") { playerNames[playerIds.indexOf(it)] }
+                    }
                 )
             },
             answer = continuation

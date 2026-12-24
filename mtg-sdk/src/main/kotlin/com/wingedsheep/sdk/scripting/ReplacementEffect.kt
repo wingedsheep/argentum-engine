@@ -704,6 +704,10 @@ data class CapCounterPlacementThisTurn(
  * `NotCycled` exempts the cycling-cost discard: Abandoned Sarcophagus's "if a card that has cycling
  * would be put into your graveyard from anywhere and it wasn't cycled, exile it instead".
  *
+ * [counters] are the counters the redirected card enters the battlefield with, for a card's own
+ * ([selfOnly]) replacement onto the battlefield — Dodecapod: "put it onto the battlefield with two
+ * +1/+1 counters on it instead of putting it into your graveyard".
+ *
  * ## "You may … instead"
  *
  * [optional] makes the redirect a choice: "If this permanent would be put into a graveyard, you may
@@ -724,9 +728,13 @@ data class RedirectZoneChange(
     val placement: ZonePlacement = ZonePlacement.Default,
     val reveal: Boolean = false,
     val requiredCause: ZoneChangeCause = ZoneChangeCause.Any,
-    override val optional: Boolean = false
+    override val optional: Boolean = false,
+    val counters: Map<CounterType, Int> = emptyMap()
 ) : ReplacementEffect {
     init {
+        require(counters.isEmpty() || (selfOnly && !optional && newDestination == Zone.BATTLEFIELD)) {
+            "RedirectZoneChange.counters needs a mandatory selfOnly redirect to Zone.BATTLEFIELD"
+        }
         require(!optional || (selfOnly && !linkToSource &&
             (appliesTo as? EventPattern.ZoneChangeEvent)?.from == Zone.BATTLEFIELD)) {
             "An optional RedirectZoneChange must be selfOnly, apply to a departure from the battlefield " +
@@ -754,7 +762,13 @@ data class RedirectZoneChange(
         } else if (placement == ZonePlacement.Bottom) {
             append("put it on the bottom of its owner's library instead")
         } else {
-            append("put it into ${newDestination.displayName} instead")
+            append("put it into ${newDestination.displayName} ")
+            if (counters.isNotEmpty()) {
+                append(counters.entries.joinToString(" and ", "with ", " on it ") { (type, count) ->
+                    "$count ${type.name.lowercase().replace('_', ' ')} counter${if (count == 1) "" else "s"}"
+                })
+            }
+            append("instead")
         }
     }
 
@@ -804,7 +818,9 @@ data class OnEnterRun(
         to = Zone.BATTLEFIELD
     )
 ) : ReplacementEffect {
-    override val description: String = "As this permanent enters, ${effect.description.lowercase()}"
+    override val description: String = if (appliesTo is EventPattern.BecomesAttachedEvent)
+        "As this permanent becomes attached, ${effect.description.lowercase()}"
+    else "As this permanent enters, ${effect.description.lowercase()}"
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newEffect = effect.applyTextReplacement(replacer)
@@ -1231,6 +1247,27 @@ data class EntersWithDynamicCounters(
 }
 
 /**
+ * As this enters, remove all counters from permanents matching [filter]. It enters with one
+ * [counterType] counter per counter actually removed. This is part of the entry replacement,
+ * before any simultaneous entrant is on the battlefield, including the source itself.
+ */
+@Serializable
+@SerialName("EntersRemovingCounters")
+data class EntersRemovingCounters(
+    val filter: GameObjectFilter,
+    val counterType: CounterType,
+    override val appliesTo: EventPattern = EventPattern.ZoneChangeEvent(
+        filter = GameObjectFilter.Any, to = Zone.BATTLEFIELD
+    ),
+) : ReplacementEffect {
+    override val description: String = "As this enters, remove all counters from all ${filter.description}. " +
+        "It enters with a ${counterType.printed} counter for each counter removed this way."
+
+    override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect =
+        copy(filter = filter.applyTextReplacement(replacer), appliesTo = appliesTo.applyTextReplacement(replacer))
+}
+
+/**
  * Permanent enters the battlefield with [keywords] (CR 614.1c) — the keyword counterpart of
  * [EntersWithCounters]. Example: Kavu Titan "If this creature was kicked, it enters with three
  * +1/+1 counters on it and with trample" — an [EntersWithCounters] plus an [EntersWithKeywords],
@@ -1589,6 +1626,8 @@ data class DoubleDamage(
     override val restrictions: List<Condition> = emptyList(),
     override val appliesTo: EventPattern,
     val multiplier: Int = 2,
+    /** Only damage between the two players chosen on entry, including their permanents. */
+    val betweenChosenPlayers: Boolean = false,
 ) : ReplacementEffect {
     init {
         require(multiplier >= 2) { "DoubleDamage.multiplier must be at least 2, was $multiplier" }
@@ -2717,6 +2756,9 @@ data class ReplaceLifePaymentWithLibraryExile(
  *                   ("except his name is Superior Spider-Man").
  * @param powerOverride When non-null, the copy's base power is set to this value ("he's a 4/4 ...").
  * @param toughnessOverride When non-null, the copy's base toughness is set to this value.
+ * @param additionalExileCounters Exile two matching graveyard cards together instead of just the
+ *                   copied card. Evaluate the counter count with the other exiled card as source,
+ *                   then apply the counters in addition to the copied card's own entry effects.
  * @param exileCopiedCard When true, the copied card is exiled after the copy is applied
  *                   ("When you do, exile that card"). Only meaningful with [copyFromZone] = graveyard.
  * @param tappedIfCopied When true, the permanent enters **tapped** if (and only if) it enters as a
@@ -2813,12 +2855,21 @@ data class EntersAsCopy(
     val condition: Condition? = null,
     val conditionalExceptions: List<ConditionalCopyExceptions> = emptyList(),
     val alsoAsTurnedFaceUp: Boolean = false,
+    val additionalExileCounters: CopyEntryCounters? = null,
+    /** Reflexive ability when this permanent copies another object. TriggeringEntity is that object. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val whenCopied: Effect? = null,
     override val appliesTo: EventPattern = EventPattern.ZoneChangeEvent(
         filter = GameObjectFilter.Any,
         to = Zone.BATTLEFIELD
     )
 ) : ReplacementEffect {
     init {
+        require(additionalExileCounters == null ||
+            (copyFromZone == Zone.GRAVEYARD && exileCopiedCard && additionalExileCounters.counterType != null)) {
+            "An additional card for counters requires exiling the copied graveyard card and a counter type"
+        }
         require(!alsoAsTurnedFaceUp || (copyOf == null && condition == null && conditionalExceptions.isEmpty() &&
             entersWithCounters.isEmpty() && !tappedIfCopied && !exileCopiedCard && !filterByTotalManaSpent &&
             copyFromZone == Zone.BATTLEFIELD)) {
@@ -2852,7 +2903,12 @@ data class EntersAsCopy(
         val subject = if (copyFilter == GameObjectFilter.Land) "this land" else "this creature"
         val tappedWord = if (tappedIfCopied) "tapped " else ""
         val entrants = (appliesTo as? EventPattern.ZoneChangeEvent)?.filter?.description
-        val lead = if (copyOf != null) {
+        val lead = if (additionalExileCounters != null) {
+            val verb = if (optional) "you may exile" else "exile"
+            "As $subject enters, $verb two $filterDesc cards from graveyards. If you do, it enters " +
+                "${tappedWord}as a copy of one of those cards with additional " +
+                "${additionalExileCounters.counterType?.printed} counters determined by the other card"
+        } else if (copyOf != null) {
             val copied = if (copyOf is EffectTarget.SpecificEntity) "the chosen object" else copyOf.description
             "each ${entrants ?: "permanent"} entering enters ${tappedWord}as a copy of $copied"
         } else if (alsoAsTurnedFaceUp || duration == Duration.UntilTurnedFaceDown) {
@@ -2892,7 +2948,7 @@ data class EntersAsCopy(
             val allExceptions = exceptions + this@EntersAsCopy.exceptions.clauses()
             if (allExceptions.isNotEmpty()) append(", except ${allExceptions.joinToString(" and ")}")
             conditionalExceptions.forEach { append(if (allExceptions.isEmpty()) ", except " else ", and ").append(it.description) }
-            if (exileCopiedCard) append(". When you do, exile that card")
+            if (exileCopiedCard && additionalExileCounters == null) append(". When you do, exile that card")
         }
     }
 
@@ -3308,6 +3364,8 @@ data class EntersWithChoice(
      * the chosen colors …"). Ignored for every other choice type.
      */
     val colorCount: Int = 1,
+    /** Choose an unordered pair of distinct players in a single decision. */
+    val playerPair: Boolean = false,
     /**
      * When [choiceType] is [ChoiceType.CREATURE_ON_BATTLEFIELD], which permanents on the battlefield
      * may be chosen, matched from the entering permanent's controller's point of view (so
@@ -3384,12 +3442,16 @@ data class EntersWithChoice(
         require(!chosenOpponentControls || (choiceType == ChoiceType.OPPONENT && chooser == Player.You)) {
             "chosenOpponentControls applies only to ChoiceType.OPPONENT chosen by you"
         }
+        require(chooser != Player.Each || (choiceType == ChoiceType.MODE && modeOptions.none { it.becomes != null })) {
+            "Each player can choose a mode, but cannot set the entrant's characteristics"
+        }
         require(!alsoAsTurnedFaceUp || (choiceType == ChoiceType.MODE && chooser == Player.You)) {
             "alsoAsTurnedFaceUp applies only to ChoiceType.MODE chosen by you"
         }
         require(cardNameSource == CardNameSource.ANY_CARD || (choiceType == ChoiceType.CARD_NAME && !lookAtOpponentHand)) {
             "cardNameSource applies only to ChoiceType.CARD_NAME, and never with lookAtOpponentHand"
         }
+        require(!playerPair || choiceType == ChoiceType.PLAYER)
         require(colorCount == 1 || (choiceType == ChoiceType.COLOR && colorCount in 2..(5 - excludedColors.size))) {
             "colorCount applies only to ChoiceType.COLOR, between 1 and the number of choosable colors"
         }
@@ -3431,7 +3493,9 @@ data class EntersWithChoice(
         }
         ChoiceType.MODE -> {
             val labels = modeOptions.joinToString(" or ") { it.label }
-            if (chooser == Player.AnOpponent) {
+            if (chooser == Player.Each) {
+                "As this permanent enters, each player chooses $labels"
+            } else if (chooser == Player.AnOpponent) {
                 "As this permanent enters, an opponent chooses $labels"
             } else if (alsoAsTurnedFaceUp) {
                 "As this permanent enters or is turned face up, choose $labels"
@@ -3452,7 +3516,9 @@ data class EntersWithChoice(
         } else {
             "As this permanent enters, choose an opponent"
         }
-        ChoiceType.PLAYER -> if (chooser == Player.AnOpponent) {
+        ChoiceType.PLAYER -> if (playerPair) {
+            "As this permanent enters, choose two players"
+        } else if (chooser == Player.AnOpponent) {
             "As this permanent enters, an opponent chooses a player"
         } else {
             "As this permanent enters, choose a player"
@@ -4018,7 +4084,10 @@ data class ReplaceTokenCreationWithAttachedCopy(
     override val optional: Boolean = true,
     val oncePerTurn: Boolean = true,
     val attachmentVerb: String = "attached",
-    override val appliesTo: EventPattern = EventPattern.TokenCreationEvent()
+    override val appliesTo: EventPattern = EventPattern.TokenCreationEvent(),
+    /** With a filter, choose the permanent to copy as the event is replaced, without targeting. */
+    val chooseCopy: GameObjectFilter? = null,
+    override val restrictions: List<Condition> = emptyList(),
 ) : ReplacementEffect {
     override val description: String = buildString {
         if (oncePerTurn) append("The first time ")
@@ -4029,13 +4098,16 @@ data class ReplaceTokenCreationWithAttachedCopy(
         if (optional) append("you may instead ")
         else append("instead ")
         append("create that many tokens that are copies of ")
-        append(attachmentVerb)
-        append(" permanent")
+        if (chooseCopy != null) append("a chosen ${chooseCopy.description}")
+        else append("$attachmentVerb permanent")
     }
 
     override fun applyTextReplacement(replacer: TextReplacer): ReplacementEffect {
         val newAppliesTo = appliesTo.applyTextReplacement(replacer)
-        return if (newAppliesTo !== appliesTo) copy(appliesTo = newAppliesTo) else this
+        val newFilter = chooseCopy?.applyTextReplacement(replacer)
+        val newRestrictions = restrictions.map { it.applyTextReplacement(replacer) }
+        return if (newAppliesTo !== appliesTo || newFilter != chooseCopy || newRestrictions != restrictions)
+            copy(appliesTo = newAppliesTo, chooseCopy = newFilter, restrictions = newRestrictions) else this
     }
 }
 

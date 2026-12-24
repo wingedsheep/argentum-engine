@@ -425,6 +425,196 @@
     ]
 }
 
+// Defiant Vanguard
+{
+    "name": "Defiant Vanguard",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Human Rebel",
+    "oracleText": "When this creature blocks, at end of combat, destroy it and all creatures it blocked this turn.\n{5}, {T}: Search your library for a Rebel permanent card with mana value 4 or less, put it onto the battlefield, then shuffle.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Defiant Vanguard:1",
+                "trigger": "BlockEvent",
+                "effect": {
+                    "type": "CreateDelayedTrigger",
+                    "step": "END_COMBAT",
+                    "effect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "BattlefieldMatching",
+                                    "group": {
+                                        "baseFilter": {
+                                            "anyOf": [
+                                                {
+                                                    "cardPredicates": [
+                                                        "IsCreature"
+                                                    ],
+                                                    "statePredicates": [
+                                                        {
+                                                            "type": "BlockPairedWithEntity",
+                                                            "reference": "Self",
+                                                            "direction": "BLOCKED_BY"
+                                                        }
+                                                    ]
+                                                },
+                                                {
+                                                    "cardPredicates": [
+                                                        "IsPermanent"
+                                                    ],
+                                                    "statePredicates": [
+                                                        "IsSource"
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    }
+                                },
+                                "storeAs": "destroyAll_gathered"
+                            },
+                            {
+                                "type": "MoveCollection",
+                                "from": "destroyAll_gathered",
+                                "destination": {
+                                    "type": "ToZone",
+                                    "zone": "Graveyard"
+                                },
+                                "moveType": "Destroy"
+                            }
+                        ]
+                    }
+                },
+                "descriptionOverride": "When this creature blocks, at end of combat, destroy it and all creatures it blocked this turn."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Defiant Vanguard:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{5}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Library",
+                                "filter": "permanent Rebel mv<=4"
+                            },
+                            "storeAs": "searchable",
+                            "search": true
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "searchable",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "found",
+                            "prompt": "Search your library for a Rebel permanent card with mana value 4 or less to put onto the battlefield",
+                            "selectedLabel": "Put onto the battlefield"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "found",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            }
+                        },
+                        "ShuffleLibrary",
+                        "EmitLibrarySearchedEvent"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "7",
+        "rarity": "UNCOMMON",
+        "artist": "Pete Venters",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/c/4c0bd267-59ec-41df-b0b7-37f6e6d6b073.jpg?1783945844",
+        "rulings": [
+            {
+                "date": "2004-10-04",
+                "text": "You do not have to find a Rebel card if you do not want to."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Dominate
+{
+    "name": "Dominate",
+    "manaCost": "{X}{1}{U}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Gain control of target creature with mana value X or less.",
+    "script": {
+        "spellEffect": {
+            "type": "GainControl",
+            "target": {
+                "type": "BoundVariable",
+                "name": "t0"
+            }
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "CompareNumericProperty",
+                                "property": "MANA_VALUE",
+                                "operator": "LTE",
+                                "amount": "XValue"
+                            }
+                        ]
+                    }
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "31",
+        "rarity": "UNCOMMON",
+        "artist": "Scott Hampton",
+        "flavorText": "\"I've come to reclaim what is mine. And you, Greven, are mine.\"\n—Volrath",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/3/63b2dcb1-8c3e-434c-865a-196d4d799706.jpg?1783945837"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Flowstone Armor
 {
     "name": "Flowstone Armor",

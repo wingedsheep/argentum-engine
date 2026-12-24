@@ -197,7 +197,7 @@ class PayOrSufferExecutor(
                 // they control". The payer picks which of their permanents takes it.
                 is CostAtom.PutCountersOnPermanent ->
                     handlePutCountersCost(state, effect, context, atom, sourceId, sourceCard.name, payingPlayerId)
-                is CostAtom.RevealNotedCreatureType ->
+                is CostAtom.RevealChosenOpponent, is CostAtom.RevealNotedCreatureType ->
                     EffectResult.error(state, "RevealNotedCreatureType is an activated-ability cost, not a PayOrSuffer cost")
                 // No printed "unless you sacrifice all …" exists; fails closed (canPay reports it unpayable).
                 is CostAtom.SacrificeAll ->
@@ -868,6 +868,7 @@ class PayOrSufferExecutor(
         }
         val validCards = findValidCardsInZone(state, controllerId, cost.filter, cost.zone, context)
             .takeIf { it.size >= cost.count }.orEmpty()
+            .let { if (cost.topOnly) it.takeLast(cost.count) else it }
 
         val prompt = buildExilePrompt(cost, sourceName, effect)
 
@@ -1213,7 +1214,7 @@ class PayOrSufferExecutor(
                 // clause's teeth: a player with no creatures takes the damage.
                 is CostAtom.PutCountersOnPermanent ->
                     findValidPermanentsOnBattlefield(state, playerId, atom.filter, null, context).isNotEmpty()
-                is CostAtom.RevealNotedCreatureType -> false
+                is CostAtom.RevealChosenOpponent, is CostAtom.RevealNotedCreatureType -> false
                 is CostAtom.Unattach -> false
                 is CostAtom.SacrificeAll -> false
                 is CostAtom.VariablePermanents -> false

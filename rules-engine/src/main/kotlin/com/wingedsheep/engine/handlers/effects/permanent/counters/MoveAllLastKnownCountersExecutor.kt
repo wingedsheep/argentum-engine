@@ -42,8 +42,9 @@ class MoveAllLastKnownCountersExecutor(
         // activated ability whose source was sacrificed/exiled as a cost (Zack Fair) carries the
         // same map on lastKnownSourceCounters (captured before the cost wiped them, CR 113.7a). Read
         // the trigger map first, falling back to the cost-sacrifice map so both shapes work.
-        val lastKnown = context.triggerContext?.lastKnownCounters?.takeIf { it.isNotEmpty() }
-            ?: context.lastKnownSourceCounters
+        val lastKnown = if (effect.fromPlacement) context.triggerContext?.placedCounters.orEmpty()
+            else context.triggerContext?.lastKnownCounters?.takeIf { it.isNotEmpty() }
+                ?: context.lastKnownSourceCounters
         if (lastKnown.isEmpty()) {
             return EffectResult.success(state, emptyList())
         }

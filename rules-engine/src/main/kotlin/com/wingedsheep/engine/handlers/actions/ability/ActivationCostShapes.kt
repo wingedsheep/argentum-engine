@@ -120,6 +120,12 @@ internal fun AbilityCost.revealsNotedCreatureType(): Boolean = when (this) {
     else -> false
 }
 
+internal fun AbilityCost.revealsChosenOpponent(): Boolean = when (this) {
+    is AbilityCost.Atom -> atom is CostAtom.RevealChosenOpponent
+    is AbilityCost.Composite -> costs.any { it.revealsChosenOpponent() }
+    else -> false
+}
+
 /**
  * Extract the ManaCost from an ability cost, if present.
  */

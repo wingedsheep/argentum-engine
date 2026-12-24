@@ -59,7 +59,10 @@ class CaptureControllersExecutor : EffectExecutor<CaptureControllersEffect> {
         }
 
         return EffectResult.success(state).copy(
-            updatedCollections = mapOf(effect.storeAs to controllers)
+            updatedCollections = mapOf(effect.storeAs to controllers),
+            updatedStoredNumbers = if (effect.capturePower) cards.indices.associate { i ->
+                "${effect.storeAs}_power_$i" to (state.projectedState.getPower(cards[i]) ?: 0)
+            } else emptyMap(),
         )
     }
 }

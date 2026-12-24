@@ -56,7 +56,11 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
         // one to. The holder then only supplies the "you" of any controller predicate in the
         // static's own filters; it is not the thing the static acts on.
         if (state.turnOrder.contains(targetId)) {
-            val held = if (ability is SuppressTargetingKeywordForGroup) {
+            val held = if (ability is com.wingedsheep.sdk.scripting.BlockTax &&
+                ability.amountPerBlocker == com.wingedsheep.sdk.scripting.values.DynamicAmount.XValue
+            ) {
+                ability.copy(amountPerBlocker = com.wingedsheep.sdk.scripting.values.DynamicAmount.Fixed(context.xValue ?: 0))
+            } else if (ability is SuppressTargetingKeywordForGroup) {
                 // Autumn Willow: "this creature" is the ability's source, but read off the grant
                 // later it would name the player holding it. Gone already, there is nothing to free.
                 val pinned = ResolutionFilterBaker.pinSource(ability.filter.baseFilter, context, state)
@@ -148,6 +152,8 @@ class GrantStaticAbilityExecutor : EffectExecutor<GrantStaticAbilityEffect> {
                 ability.copy(produces = com.wingedsheep.sdk.core.ManaSymbol.Colored(chosen))
             } else ability
         }
+        is com.wingedsheep.sdk.scripting.CantAttackYou ->
+            ability.copy(filter = ResolutionFilterBaker.bake(ability.filter, context, state))
         is CantBeBlockedBy -> {
             val baked = ResolutionFilterBaker.bake(ability.blockerFilter, context, state)
             if (baked == ability.blockerFilter) ability else ability.copy(blockerFilter = baked)

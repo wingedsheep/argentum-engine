@@ -32,6 +32,12 @@ import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.Duration
+import com.wingedsheep.engine.core.CountersRemovedEvent
+import com.wingedsheep.engine.core.GameLimits
+import com.wingedsheep.engine.handlers.effects.permanent.counters.RemoveAllCountersExecutor
+import com.wingedsheep.sdk.scripting.effects.RemoveAllCountersEffect
+import com.wingedsheep.sdk.scripting.targets.EffectTarget
+import com.wingedsheep.sdk.scripting.EntersRemovingCounters
 import com.wingedsheep.sdk.scripting.EntersWithChoice
 import com.wingedsheep.sdk.scripting.EntersWithCounters
 import com.wingedsheep.sdk.scripting.references.Player
@@ -283,6 +289,36 @@ object EntersWithReplacements {
                     events.addAll(counterEvents)
                     if (counterEvents.isEmpty() && isPrintedRiotCounter(cardDef, effect)) {
                         newState = fallBackToRiotHaste(newState, entityId)
+                    }
+                }
+                is EntersRemovingCounters -> {
+                    // Match once, before removing any counters. The prospective view already
+                    // omits simultaneous entrants, but can include the entering object.
+                    val prior = preEntryView(newState, entityId, preEntryZone)
+                    val context = EffectContext(sourceId = entityId, controllerId = controllerId)
+                    val predicate = PredicateContext.fromEffectContext(context)
+                    val remove = RemoveAllCountersExecutor()
+                    var count = 0
+                    for (id in prior.getBattlefield()) {
+                        if (id == entityId || prior.getEntity(id)?.get<CountersComponent>() == null) continue
+                        if (!predicateEvaluator.matches(prior, prior.projectedState, id, effect.filter, predicate)) continue
+                        val result = remove.execute(newState, RemoveAllCountersEffect(EffectTarget.SpecificEntity(id)), context)
+                        newState = result.state
+                        events += result.events
+                        for (event in result.events) {
+                            if (event is CountersRemovedEvent) count = GameLimits.addClamped(count, event.amount)
+                        }
+                    }
+                    if (count == 0) continue
+                    val kind = effect.counterType
+                    if (counterTotals != null) {
+                        counterTotals[kind] = GameLimits.addClamped(counterTotals[kind] ?: 0, count)
+                    } else {
+                        val (placed, added) = placeEntryCounters(
+                            newState, entityId, kind, count, controllerId, entityName, predicateEvaluator
+                        )
+                        newState = placed
+                        events += added
                     }
                 }
                 is EntersWithDynamicCounters -> {

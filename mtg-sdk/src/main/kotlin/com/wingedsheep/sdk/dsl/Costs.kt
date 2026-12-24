@@ -331,6 +331,9 @@ object Costs {
      */
     val RevealNotedCreatureType: AbilityCost = AbilityCost.Atom(CostAtom.RevealNotedCreatureType)
 
+    /** Reveal the opponent this player secretly chose for this object. */
+    val RevealChosenOpponent: AbilityCost = AbilityCost.Atom(CostAtom.RevealChosenOpponent)
+
     /**
      * "Unattach this Equipment" (Sunforger) — detach the source from the permanent it is attached
      * to, without moving zones (CR 701.3d). Only payable while it *is* attached, which is the whole
@@ -354,6 +357,10 @@ object Costs {
      */
     fun ExileFromGraveyard(count: Int, filter: GameObjectFilter = GameObjectFilter.Any): AbilityCost =
         AbilityCost.Atom(CostAtom.ExileFrom(Zone.GRAVEYARD, filter, count))
+
+    /** Read graveyard order after filtering, e.g. the top creature card for Necratog. */
+    fun ExileTopOfGraveyard(filter: GameObjectFilter = GameObjectFilter.Any): AbilityCost =
+        AbilityCost.Atom(CostAtom.ExileFrom(Zone.GRAVEYARD, filter, topOnly = true))
 
     /**
      * "Exile a creature card from your graveyard and pay its mana cost" (Back from the Brink): the
@@ -948,8 +955,9 @@ object Costs {
         fun ExileCards(
             count: Int = 1,
             filter: GameObjectFilter = GameObjectFilter.Any,
-            fromZone: CostZone = CostZone.GRAVEYARD
-        ): AdditionalCost = AdditionalCost.Atom(CostAtom.ExileFrom(fromZone.toZone(), filter, count))
+            fromZone: CostZone = CostZone.GRAVEYARD,
+            topOnly: Boolean = false
+        ): AdditionalCost = AdditionalCost.Atom(CostAtom.ExileFrom(fromZone.toZone(), filter, count, topOnly = topOnly))
 
         /**
          * "As an additional cost to cast this spell, put a card an opponent owns from exile into

@@ -188,6 +188,7 @@ class TurnManager(
             untargetableThroughTurn = state.untargetableThroughTurn.filterValues { it >= newTurnNumber },
             untapStepSkippedThisTurn = false,
             isExtraTurn = false,
+            lastRegularTurnPlayerId = null,
             // Kang the Conqueror's "during that turn, power-up abilities can't be activated" is
             // stamped against a future turn number, so it is *not* cleared at the boundary — only
             // stamps for turns that have already passed are dropped.
@@ -1418,7 +1419,10 @@ class TurnManager(
         if (turnResult.outcome !is Outcome.Done) return turnResult
         // A member spending a pending extra turn makes this turn an extra turn (CR 500.7) —
         // set after the turn boundary has cleared last turn's flag, so it holds for this turn only.
-        val begun = if (riders.isEmpty()) turnResult.state else turnResult.state.copy(isExtraTurn = true)
+        val begun = if (riders.isEmpty()) turnResult.state else turnResult.state.copy(
+            isExtraTurn = true,
+            lastRegularTurnPlayerId = state.lastRegularTurnPlayerId ?: state.activePlayerId,
+        )
         val result = finishTurnStart(applyExtraTurnRiders(begun, riders), nextPlayer, followUps)
         return result.copy(events = turnResult.events + result.events)
     }
@@ -1700,8 +1704,9 @@ class TurnManager(
             val result = if (onStack.has<SpellOnStackComponent>()) {
                 spellCounterer.exileSpell(newState, entityId, makePlotted = false)
             } else {
-                // Triggered / activated abilities on the stack simply cease to exist.
-                spellCounterer.counterAbility(newState, entityId)
+                // Exiled abilities cease to exist even under "abilities can't be countered".
+                // No ability was countered, so this emits no AbilityCounteredEvent.
+                ExecutionResult.success(newState.removeEntity(entityId))
             }
             if (result.outcome is Outcome.Done) {
                 newState = result.newState
@@ -1715,6 +1720,16 @@ class TurnManager(
             val (movedState, moveEvents) = moveSourceToExile(newState, sourceId)
             newState = movedState
             events.addAll(moveEvents)
+        }
+
+        // End combat by leaving its last step without *beginning* that step. The normal phase
+        // transition expires combat-scoped effects and honors any scheduled additional combat.
+        if (request?.scope == com.wingedsheep.sdk.scripting.effects.EndingScope.COMBAT_PHASE) {
+            if (newState.phase != Phase.COMBAT) return ExecutionResult.success(newState, events)
+            val onward = advanceStepFromEndedStep(newState.copy(
+                step = Step.END_COMBAT, priorityPlayerId = null, priorityPassedBy = emptySet(),
+            ))
+            return onward.copy(events = events + onward.events)
         }
 
         // CR 724.1d: remove all creatures from combat.

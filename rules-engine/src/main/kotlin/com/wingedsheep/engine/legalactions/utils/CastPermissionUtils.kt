@@ -703,9 +703,11 @@ class CastPermissionUtils(
      * opts out of the {0} and pays the printed cost. Shared by the enumerator and both cycling
      * handlers so the offered and paid costs agree; typecycling is cycling (CR 702.29e).
      */
-    fun cyclingBaseCost(printed: ManaCost, xValue: Int?, state: GameState, playerId: EntityId): ManaCost {
+    fun cyclingBaseCost(
+        printed: ManaCost, xValue: Int?, state: GameState, playerId: EntityId, payPrintedCost: Boolean = false
+    ): ManaCost {
         val x = xValue ?: 0
-        if ((!printed.hasX || x == 0) && hasFreeCycling(state, playerId)) return ManaCost.ZERO
+        if (!payPrintedCost && (!printed.hasX || x == 0) && hasFreeCycling(state, playerId)) return ManaCost.ZERO
         return printed.withXAs(x)
     }
 
@@ -714,9 +716,11 @@ class CastPermissionUtils(
      * [FreeCyclingCosts] grant replaces the whole cycling cost with {0} — the same waiver
      * [cyclingBaseCost] makes for the mana half.
      */
-    fun cyclingNonManaCost(printed: CostAtom?, state: GameState, playerId: EntityId, mana: ManaCost): CostAtom? {
+    fun cyclingNonManaCost(
+        printed: CostAtom?, state: GameState, playerId: EntityId, mana: ManaCost, payPrintedCost: Boolean = false
+    ): CostAtom? {
         // An additional symbol cost is not part of the printed payment waived by New Perspectives.
-        return ManaSymbolCosts.cycling(state, mana) ?: printed?.takeUnless { hasFreeCycling(state, playerId) }
+        return ManaSymbolCosts.cycling(state, mana) ?: printed?.takeUnless { !payPrintedCost && hasFreeCycling(state, playerId) }
     }
 
     /** True when [playerId] controls a [FreeCyclingCosts] grant whose condition (if any) holds. */
@@ -1044,6 +1048,7 @@ class CastPermissionUtils(
         chosenTargetIds: List<EntityId>? = emptyList(),
         abilityKeyword: com.wingedsheep.sdk.core.Keyword? = null,
         isLoyaltyAbility: Boolean = false,
+        isCycling: Boolean = false,
     ): AbilityCost {
         if (sourceId == null) return cost
         val taxed = ManaSymbolCosts.activation(state, cost)
@@ -1052,7 +1057,7 @@ class CastPermissionUtils(
         val (net, manaFloor) =
             sumActivatedAbilityCostModifications(
                 state, sourceId, activatorId, onceOnlyKind, isManaAbility, chosenTargetIds,
-                abilityKeyword, isLoyaltyAbility
+                abilityKeyword, isLoyaltyAbility, isCycling
             )
         if (net == 0) return reduced
         // net > 0 reduces (floored), net < 0 taxes. A reduction can only shrink mana that is
@@ -1085,10 +1090,11 @@ class CastPermissionUtils(
         cost: ManaCost,
         state: GameState,
         sourceId: EntityId,
-        activatorId: EntityId
+        activatorId: EntityId,
+        isCycling: Boolean = false
     ): ManaCost {
         val reduced = applyActivatedAbilityCostReduction(
-            AbilityCost.Atom(CostAtom.Mana(cost)), state, sourceId, activatorId
+            AbilityCost.Atom(CostAtom.Mana(cost)), state, sourceId, activatorId, isCycling = isCycling
         )
         return reduced.manaCostOrNull ?: cost
     }
@@ -1177,6 +1183,7 @@ class CastPermissionUtils(
         chosenTargetIds: List<EntityId>?,
         abilityKeyword: com.wingedsheep.sdk.core.Keyword?,
         isLoyaltyAbility: Boolean,
+        isCycling: Boolean,
     ): Pair<Int, Int> {
         var net = 0
         var floor = 0
@@ -1196,6 +1203,7 @@ class CastPermissionUtils(
                 when (ability) {
                     is com.wingedsheep.sdk.scripting.ReduceActivatedAbilityCost -> {
                         if (ability.onceOnlyKind != null && ability.onceOnlyKind != onceOnlyKind) continue
+                        if (ability.cyclingOnly && !isCycling) continue
                         if (ability.keyword != null && ability.keyword != abilityKeyword) continue
                         if (ability.excludeManaAbilities && isManaAbility) continue
                         val owner = controllerId ?: continue
@@ -1410,7 +1418,7 @@ class CastPermissionUtils(
     fun taxesManaAbilities(state: GameState, sourceId: EntityId, activatorId: EntityId): Boolean =
         sumActivatedAbilityCostModifications(
             state, sourceId, activatorId, onceOnlyKind = null, isManaAbility = true,
-            chosenTargetIds = emptyList(), abilityKeyword = null, isLoyaltyAbility = false,
+            chosenTargetIds = emptyList(), abilityKeyword = null, isLoyaltyAbility = false, isCycling = false,
         ).first < 0
 
     /**
@@ -1626,8 +1634,12 @@ class CastPermissionUtils(
         block: (LoyaltyActivationPermission) -> Unit,
     ) {
         val projected = state.projectedState
-        fun consider(sourceId: EntityId, raw: com.wingedsheep.sdk.scripting.StaticAbility) {
-            val controller = projected.getController(sourceId) ?: return
+        fun consider(
+            sourceId: EntityId,
+            raw: com.wingedsheep.sdk.scripting.StaticAbility,
+            controllerId: EntityId? = projected.getController(sourceId),
+        ) {
+            val controller = controllerId ?: return
             val ability = when (raw) {
                 is com.wingedsheep.sdk.scripting.ConditionalStaticAbility -> {
                     if (raw.ability !is LoyaltyActivationPermission) return
@@ -1655,6 +1667,13 @@ class CastPermissionUtils(
         for (grant in projected.liveStaticGrants) {
             if (grant.entityId !in state.getBattlefield()) continue
             consider(grant.entityId, grant.ability)
+        }
+        // Emblem abilities apply from the command zone. Their controller is outside projection.
+        for (emblemId in state.emblemStaticHolders) {
+            val container = state.getEntity(emblemId) ?: continue
+            val controller = container.get<ControllerComponent>()?.playerId ?: continue
+            val statics = container.get<EmblemStaticAbilityComponent>() ?: continue
+            for (ability in statics.abilities) consider(emblemId, ability, controller)
         }
     }
 

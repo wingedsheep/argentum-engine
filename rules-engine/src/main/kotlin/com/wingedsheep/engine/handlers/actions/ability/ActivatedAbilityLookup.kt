@@ -198,7 +198,7 @@ internal class ActivatedAbilityResolver(
             Color.GREEN -> "Forest"
         }
         val subtypes = state.projectedState.getSubtypes(sourceId)
-        if (expectedSubtype !in subtypes) return null
+        if (!state.projectedState.hasType(sourceId, "LAND") || expectedSubtype !in subtypes) return null
         return ability
     }
 

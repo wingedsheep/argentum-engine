@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.handlers.predicates
 
+import com.wingedsheep.engine.mechanics.targeting.ControllerProtection
 import com.wingedsheep.engine.mechanics.targeting.TypeQualityProtection
 import com.wingedsheep.engine.mechanics.targeting.ColorProtection
 import com.wingedsheep.engine.mechanics.targeting.PlayerProtectionRules
@@ -207,12 +208,7 @@ object EnchantRestriction {
                 state, projected, hostId, types, attachmentControllerNow
             ) != null
         ) return true
-        if (projected.hasKeyword(hostId, "PROTECTION_FROM_EACH_OPPONENT")) {
-            val hostController = projected.getController(hostId)
-            val attachmentController = projected.getController(attachmentId)
-                ?: state.getEntity(attachmentId)?.get<com.wingedsheep.engine.state.components.identity.ControllerComponent>()?.playerId
-            if (hostController != null && attachmentController in state.getOpponents(hostController)) return true
-        }
+        if (ControllerProtection.matchedQuality(state, projected, hostId, attachmentControllerNow) != null) return true
         val colors: Set<String> = projected.colorsOf(attachmentId)
         // A colorless attachment meets protection from colorless (CR 105.2c, 702.16c/d).
         if (colors.isEmpty()) return projected.hasKeyword(hostId, ColorProtection.PROTECTION_FROM_COLORLESS)

@@ -116,6 +116,7 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityId
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
+import com.wingedsheep.sdk.scripting.CardCostAction
 import com.wingedsheep.sdk.scripting.CastRestriction
 import com.wingedsheep.sdk.scripting.CastSpellTypesFromTopOfLibrary
 import com.wingedsheep.sdk.scripting.ChoiceSlot
@@ -530,6 +531,9 @@ internal class CastValidator(
                 ?: permissions.firstNotNullOfOrNull { it.castColorCount }?.let { "spells with exactly $it colors" }
                 ?: permissions.firstNotNullOfOrNull { it.castSpellTypes }
                     ?.joinToString(" or ") { it.displayName.lowercase() }?.let { "$it spells" }
+            if (required == null && permissions.any { it.castTypeHistory != null }) {
+                return "Each spell cast with this permission must use a different nonland card type"
+            }
             return "You may only cast $required from there"
         }
         return null
@@ -616,14 +620,16 @@ internal class CastValidator(
         // alternative cost and must not borrow this one's timing.
         val grantedAltCostFlash = action.useAlternativeCost && cardDef != null &&
             action.alternativeCostType == AlternativeCostType.GRANTED &&
-            costCalculator.findAlternativeCastingCosts(state, action.playerId, cardDef).firstOrNull()?.asThoughFlash == true
+            costCalculator.findAlternativeCastingCosts(state, action.playerId, castDefinition(action, cardDef)).firstOrNull()?.asThoughFlash == true
         // The card's own alternative cost with a flash rider (Qasali Ambusher: "you may cast this
         // creature without paying its mana cost and as though it had flash"). Explicit
         // `SELF_ALTERNATIVE` only, for the same reason as the granted rider above.
         val selfAltCostFlash = action.useAlternativeCost && cardDef != null &&
             action.alternativeCostType == AlternativeCostType.SELF_ALTERNATIVE &&
             cardDef.script.selfAlternativeCost?.asThoughFlash == true
-        if (!grantedFlash && !mayPlayFlash && !flashTimingKicker && !grantedAltCostFlash && !selfAltCostFlash &&
+        val offering = action.useAlternativeCost && action.alternativeCostType == AlternativeCostType.EMERGE &&
+            EmergeCasts.printedEmerge(cardDef)?.offeringType != null
+        if (!offering && !grantedFlash && !mayPlayFlash && !flashTimingKicker && !grantedAltCostFlash && !selfAltCostFlash &&
             !isCastingForSneak(state, action, cardDef) &&
             !turnManager.canPlaySorcerySpeed(state, action.playerId)
         ) {
@@ -722,8 +728,13 @@ internal class CastValidator(
     /** The spell's printed optional costs plus any offspring a permanent grants it as it's cast. */
     private fun optionalCosts(state: GameState, action: CastSpell, cardDef: CardDefinition?) =
         com.wingedsheep.engine.mechanics.OffspringGrants.effectiveOptionalCosts(
-            state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator
+            state, action.cardId, cardDef, action.playerId, cardRegistry, predicateEvaluator, action.faceIndex
         )
+
+    /** The characteristics [action] is cast with: the announced face's, or the whole card's. */
+    private fun castDefinition(action: CastSpell, cardDef: CardDefinition): CardDefinition =
+        action.faceIndex?.let { cardDef.cardFaces.getOrNull(it) }
+            ?.let { costCalculator.faceCharacteristics(cardDef, it) } ?: cardDef
 
     /** A Pay-X-life cost defines X before targets and division are announced, just like {X}. */
     internal fun announcedX(action: CastSpell, cardDef: CardDefinition): Int? =
@@ -736,6 +747,11 @@ internal class CastValidator(
         if (cardDef.script.castRestrictions.isNotEmpty()) {
             legality.castRestrictionsFailure(state, action.playerId, cardDef.script.castRestrictions)?.let { return it }
         }
+        // CR 107.3b: a granted alternative cost with no X symbol leaves no choice of X.
+        if (action.useAlternativeCost && action.alternativeCostType == AlternativeCostType.GRANTED &&
+            (action.xValue ?: 0) > 0 && castDefinition(action, cardDef).manaCost.hasX && cardDef.script.xDefinedByOpponent == null &&
+            costCalculator.findAlternativeCastingCosts(state, action.playerId, castDefinition(action, cardDef)).firstOrNull()?.manaCost?.hasX == false
+        ) return "X must be 0 when the alternative cost contains no X"
         if (action.xValue != null && action.xValue != announcedX(action, cardDef)) {
             return "X must match the amount of life paid"
         }
@@ -1046,6 +1062,11 @@ internal class CastValidator(
             addAll(SpliceCasts.targetRequirementsFor(state, action.splicedCardIds, cardRegistry))
         }.applyTextReplacement(castText)
         if (targetRequirements.isEmpty()) return null
+        // A prefilled "discard X cards" payment can announce X without sending xValue.
+        // Validate its target count against the same X that the cost will record on the spell.
+        val targetX = announcedX(action, cardDef) ?: if (effectiveScript.additionalCosts.any {
+                it is AdditionalCost.VariableCards && it.action == CardCostAction.DISCARD
+            }) action.additionalCostPayment?.discardedCards?.size ?: 0 else null
         // An off-battlefield SetColors (Mycosynth Lattice) recolors the spell being cast.
         val sourceColors = state.projectedState.offBattlefieldColors(action.cardId)
             ?.mapNotNullTo(linkedSetOf()) { name -> com.wingedsheep.sdk.core.Color.entries.firstOrNull { it.name == name } }
@@ -1069,14 +1090,14 @@ internal class CastValidator(
                 val size = modalEffect!!.modes.getOrNull(mode)?.targetRequirements?.size ?: 0
                 targetValidator.bindTargetGroups(
                     state, modeTargets, targetRequirements.subList(cursor, cursor + size), action.playerId,
-                    sourceColors, sourceSubtypes, action.cardId, announcedX(action, cardDef), TargetingSourceType.SPELL,
+                    sourceColors, sourceSubtypes, action.cardId, targetX, TargetingSourceType.SPELL,
                     declaredCostSlot = action.declaredCostSlot, declaredCostTimes = action.declaredCostTimes,
                 ).also { cursor += size }
             }
             val tailTargets = action.targets.drop(union.size)
             val tail = targetValidator.bindTargetGroups(
                 state, tailTargets, targetRequirements.subList(cursor, targetRequirements.size), action.playerId,
-                sourceColors, sourceSubtypes, action.cardId, announcedX(action, cardDef), TargetingSourceType.SPELL,
+                sourceColors, sourceSubtypes, action.cardId, targetX, TargetingSourceType.SPELL,
                 declaredCostSlot = action.declaredCostSlot, declaredCostTimes = action.declaredCostTimes,
             )
             (perMode + tail).firstNotNullOfOrNull { it.error }?.let {
@@ -1097,7 +1118,7 @@ internal class CastValidator(
             sourceColors = sourceColors,
             sourceSubtypes = sourceSubtypes,
             sourceId = action.cardId,
-            xValue = announcedX(action, cardDef),
+            xValue = targetX,
             targetingSourceType = TargetingSourceType.SPELL,
             explicitCounts = action.targetGroupCounts ?: modeCounts,
             declaredCostSlot = action.declaredCostSlot,

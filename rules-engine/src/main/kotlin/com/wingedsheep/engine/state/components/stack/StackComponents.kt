@@ -11,7 +11,9 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityId
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.effects.Effect
+import com.wingedsheep.sdk.scripting.targets.TargetObject
 import com.wingedsheep.sdk.scripting.targets.TargetRequirement
+import com.wingedsheep.sdk.scripting.values.DynamicAmount
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import com.wingedsheep.sdk.dsl.sneak
@@ -543,6 +545,7 @@ data class ActivatedAbilityOnStackComponent(
      * Null for every ability without that cost. Mirrors [lastKnownSourceCounters].
      */
     val revealedNotedCreatureType: String? = null,
+    val revealedOpponent: EntityId? = null,
     /** Optional human-readable description from `ActivatedAbility.descriptionOverride`,
      *  used when displaying the ability on the stack instead of the auto-generated effect text. */
     val descriptionOverride: String? = null,
@@ -646,6 +649,10 @@ data class TargetsComponent(
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val targetingAttachmentHost: EntityId? = null,
+    /** "For each opponent, ... that player controls" binds a target to the specified player. */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val requiredControllers: Map<EntityId, EntityId> = emptyMap(),
 ) : Component {
 
     /**
@@ -663,6 +670,7 @@ data class TargetsComponent(
         val fresh = capture(state, newTargets, targetRequirements)
         return fresh.copy(
             targetingAttachmentHost = targetingAttachmentHost,
+            requiredControllers = fresh.requiredControllers - keptIds + requiredControllers.filterKeys { it in keptIds },
             targetEntryStamps = fresh.targetEntryStamps - keptIds + targetEntryStamps.filterKeys { it in keptIds },
             targetObjectRefs = fresh.targetObjectRefs - keptIds + targetObjectRefs.filterKeys { it in keptIds },
         )
@@ -700,6 +708,13 @@ data class TargetsComponent(
         ): TargetsComponent = TargetsComponent(
             targets = targets,
             targetRequirements = targetRequirements,
+            requiredControllers = if (targetRequirements.any {
+                it is TargetObject && it.differentControllers && it.dynamicMaxCount is DynamicAmount.PlayerCount
+            }) {
+                targets.filterIsInstance<ChosenTarget.Permanent>().mapNotNull { target ->
+                    state.projectedState.getController(target.entityId)?.let { target.entityId to it }
+                }.toMap()
+            } else emptyMap(),
             targetingAttachmentHost = sourceId?.let {
                 state.getEntity(it)
                     ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()?.targetId

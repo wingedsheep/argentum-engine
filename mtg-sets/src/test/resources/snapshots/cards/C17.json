@@ -1,3 +1,255 @@
+// Alms Collector
+{
+    "name": "Alms Collector",
+    "manaCost": "{3}{W}",
+    "typeLine": "Creature — Cat Cleric",
+    "oracleText": "Flash\nIf an opponent would draw two or more cards, instead you and that player each draw a card.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLASH"
+    ],
+    "script": {
+        "replacementEffects": [
+            {
+                "type": "ReplaceDrawWith",
+                "replacementEffect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "ActivePlayerFirst"
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.WhenCondition",
+                            "condition": {
+                                "type": "Any",
+                                "conditions": [
+                                    {
+                                        "type": "PlayerIs",
+                                        "subject": "You",
+                                        "player": "TriggeringPlayer"
+                                    },
+                                    {
+                                        "type": "PlayerIs",
+                                        "subject": "You",
+                                        "player": "ControllerOfSource"
+                                    }
+                                ]
+                            }
+                        },
+                        "then": {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        }
+                    }
+                },
+                "appliesTo": {
+                    "type": "DrawCardsEvent",
+                    "player": "EachOpponent",
+                    "amount": 2
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "1",
+        "rarity": "RARE",
+        "artist": "Bram Sels",
+        "flavorText": "\"There is no justice when some profit and others go without.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/f/9fe88f96-fd3a-44e5-aa05-3bc63581e33d.jpg?1783935952",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "If two players each control an Alms Collector and an effect instructs them to each draw two or more cards, the replacement effect of each Alms Collector is applied and both players end up drawing two cards."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "To determine whether a player is instructed to draw multiple once or instructed multiple times to draw one card, count how many times the word “draw” is used. Alms Collector’s replacement effect watches for one “draw” that instructs a player to draw multiple cards (including instructions to “draw a card for each. . .”)."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If an effect puts cards into a player’s hand without using the word “draw” at all, Alms Collector’s replacement effect doesn’t apply."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If two players each control an Alms Collector and a third player would draw two or more cards, the third player chooses which Alms Collector’s replacement effect will apply, and therefore which of the first two players draws a card."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Alms Collector’s replacement effect applies to an instruction to draw more than one card before any replacement effects apply to individual cards drawn. For example, if you have a card with dredge in your graveyard, you can’t dredge it before the effect of Divination is modified by Alms Collector’s replacement effect."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Once a replacement effect has been applied to an event, it can’t be applied again to the resulting events. For example, once Alms Collector’s replacement effect has modified the effect of a player’s Divination, Thought Reflection can double that player’s resulting card draw without Alms Collector’s replacement effect applying again."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Arahbo, Roar of the World
+{
+    "name": "Arahbo, Roar of the World",
+    "manaCost": "{3}{G}{W}",
+    "typeLine": "Legendary Creature — Cat Avatar",
+    "oracleText": "Eminence — At the beginning of combat on your turn, if Arahbo is in the command zone or on the battlefield, another target Cat you control gets +3/+3 until end of turn.\nWhenever another Cat you control attacks, you may pay {1}{G}{W}. If you do, it gains trample and gets +X/+X until end of turn, where X is its power.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 5
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Arahbo, Roar of the World:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "BEGIN_COMBAT"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "toughnessModifier": {
+                        "type": "Fixed",
+                        "amount": 3
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "permanent Cat ctrl:you",
+                        "excludeSelf": true
+                    },
+                    "id": "t0"
+                },
+                "activeZones": [
+                    "Battlefield",
+                    "Command"
+                ],
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield",
+                        "Command"
+                    ]
+                }
+            },
+            {
+                "id": "Arahbo, Roar of the World:2",
+                "trigger": {
+                    "type": "AttackEvent",
+                    "filter": "Cat ctrl:you"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{1}{G}{W}"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GrantKeyword",
+                                "keyword": "TRAMPLE",
+                                "target": "TriggeringEntity"
+                            },
+                            {
+                                "type": "ModifyStats",
+                                "powerModifier": {
+                                    "type": "Max",
+                                    "left": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    },
+                                    "right": {
+                                        "type": "EntityProperty",
+                                        "entity": "TriggeringEntity",
+                                        "numericProperty": "Power"
+                                    }
+                                },
+                                "toughnessModifier": {
+                                    "type": "Max",
+                                    "left": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    },
+                                    "right": {
+                                        "type": "EntityProperty",
+                                        "entity": "TriggeringEntity",
+                                        "numericProperty": "Power"
+                                    }
+                                },
+                                "target": "TriggeringEntity"
+                            }
+                        ]
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "35",
+        "rarity": "MYTHIC",
+        "artist": "Jesper Ejsing",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/1/81dc3d00-97cd-4549-b5a4-15a1e08767f5.jpg?1783935939",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "Once either of Arahbo's triggered abilities has resolved, the affected Cat keeps its bonus even if Arahbo changes zones later in the turn."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "This commander's eminence ability is a triggered ability. The commander must be on the battlefield or in the command zone as the trigger event occurs and also as the triggered ability resolves. If the commander is in an appropriate zone as the trigger event occurs but leaves that zone, the ability won't do anything as it resolves."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Notably, if your commander is on the battlefield and its eminence ability triggers, but it's put into the command zone before that ability resolves, that ability won't do anything as it resolves. This is because an object that changes zones is considered a new object."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If multiple Cats attack, Arahbo's last ability triggers that many times. You may pay {1}{G}{W} each time one resolves."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "The value of X is determined only as Arahbo's last ability resolves. If the attacking Cat's power is negative at that time, X is 0."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "While resolving Arahbo's last ability, you can't pay {1}{G}{W} multiple times to multiply the effect for one Cat."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If a Cat you control enters the battlefield attacking, it won't cause Arahbo's last ability to trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "GREEN"
+    ]
+}
+
 // Balan, Wandering Knight
 {
     "name": "Balan, Wandering Knight",
@@ -173,6 +425,496 @@
     "colorIdentityOverride": []
 }
 
+// Bloodline Necromancer
+{
+    "name": "Bloodline Necromancer",
+    "manaCost": "{4}{B}",
+    "typeLine": "Creature — Vampire Wizard",
+    "oracleText": "Lifelink\nWhen this creature enters, you may return target Vampire or Wizard creature card from your graveyard to the battlefield.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "keywords": [
+        "LIFELINK"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Bloodline Necromancer:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Battlefield",
+                        "fromZone": "Graveyard"
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature Vampire|Wizard own:you",
+                        "zone": "Graveyard"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "14",
+        "rarity": "UNCOMMON",
+        "artist": "Joe Slucher",
+        "flavorText": "\"The veil of death hides little from our kind.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/2/42bffd03-3821-4b0f-9535-2eb455154587.jpg?1783935946"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Bloodsworn Steward
+{
+    "name": "Bloodsworn Steward",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Creature — Vampire Knight",
+    "oracleText": "Flying\nCommander creatures you control get +2/+2 and have haste.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 2,
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            "IsCommander"
+                        ],
+                        "controllerPredicate": "ControlledByYou"
+                    }
+                }
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "HASTE",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            "IsCommander"
+                        ],
+                        "controllerPredicate": "ControlledByYou"
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "22",
+        "rarity": "RARE",
+        "artist": "Daarken",
+        "flavorText": "\"My liege will lead and I will follow—to the battlefield, to the grave, and beyond.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/1/e185f493-57c3-47dd-8dac-de8690ce8fbc.jpg?1783935943"
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Boneyard Scourge
+{
+    "name": "Boneyard Scourge",
+    "manaCost": "{2}{B}{B}",
+    "typeLine": "Creature — Zombie Dragon",
+    "oracleText": "Flying\nWhenever a Dragon you control dies while this card is in your graveyard, you may pay {1}{B}. If you do, return this card from your graveyard to the battlefield.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Boneyard Scourge:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "Dragon ctrl:you",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{1}{B}"
+                        }
+                    },
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": "Self",
+                        "destination": "Battlefield",
+                        "fromZone": "Graveyard"
+                    }
+                },
+                "activeZones": [
+                    "Graveyard"
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "15",
+        "rarity": "RARE",
+        "artist": "Grzegorz Rutkowski",
+        "flavorText": "Death arrives on tattered wings and stolen bones.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/5/55a3a094-48c5-4da5-8626-e30a0e8d8f3a.jpg?1783935947",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "If Boneyard Scourge leaves your graveyard before its triggered ability resolves, it won't be returned to the battlefield."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If Boneyard Scourge dies at the same time as another Dragon you control, its ability won't trigger."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Crimson Honor Guard
+{
+    "name": "Crimson Honor Guard",
+    "manaCost": "{3}{R}{R}",
+    "typeLine": "Creature — Vampire Knight",
+    "oracleText": "Trample\nAt the beginning of each player's end step, this creature deals 4 damage to that player unless they control a commander.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 5
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Crimson Honor Guard:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "Compare",
+                            "left": {
+                                "type": "AggregateBattlefield",
+                                "player": "ActivePlayer",
+                                "filter": {
+                                    "cardPredicates": [
+                                        "IsPermanent"
+                                    ],
+                                    "statePredicates": [
+                                        "IsCommander"
+                                    ]
+                                }
+                            },
+                            "operator": "EQ",
+                            "right": {
+                                "type": "Fixed",
+                                "amount": 0
+                            }
+                        }
+                    },
+                    "then": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 4
+                        },
+                        "target": {
+                            "type": "PlayerRef",
+                            "player": "ActivePlayer"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "23",
+        "rarity": "RARE",
+        "artist": "Kieran Yanner",
+        "flavorText": "The finest soldiers aren't worth a whit without a set of hands to lead them and a set of eyes to guide them.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/5/9597255c-2657-40e4-855f-c8701a70aa39.jpg?1783935943",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "Crimson Honor Guard's last ability triggers at the beginning of each player's end step whether that player controls a commander or not. Whether that player controls a commander is checked only as the ability resolves."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "The player could control any player's commander to satisfy Crimson Honor Guard's ability. If a player gains control of another player's commander “until end of turn,” the player who gained control of it will still control that commander during the end step."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Crimson Honor Guard will deal 4 damage to you, too, if you don't control a commander."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Curse of Bounty
+{
+    "name": "Curse of Bounty",
+    "manaCost": "{1}{G}",
+    "typeLine": "Enchantment — Aura Curse",
+    "oracleText": "Enchant player\nWhenever enchanted player is attacked, untap all nonland permanents you control. Each opponent attacking that player untaps all nonland permanents they control.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Curse of Bounty:1",
+                "trigger": {
+                    "type": "CreaturesAttackYouEvent",
+                    "attackedPlayer": "EnchantedPlayer"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Group",
+                                "filter": {
+                                    "baseFilter": "nonland permanent ctrl:you"
+                                }
+                            },
+                            "body": {
+                                "type": "TapUntap",
+                                "target": "IterationEntity",
+                                "tap": false
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent"
+                            },
+                            "body": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.WhenCondition",
+                                    "condition": {
+                                        "type": "Exists",
+                                        "player": "You",
+                                        "zone": "Battlefield",
+                                        "filter": {
+                                            "cardPredicates": [
+                                                "IsCreature"
+                                            ],
+                                            "statePredicates": [
+                                                "IsAttackingEnchantedPlayer"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "then": {
+                                    "type": "ForEach",
+                                    "space": {
+                                        "type": "IterationSpace.Group",
+                                        "filter": {
+                                            "baseFilter": "nonland permanent ctrl:you"
+                                        }
+                                    },
+                                    "body": {
+                                        "type": "TapUntap",
+                                        "target": "IterationEntity",
+                                        "tap": false
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "auraTarget": "TargetPlayer"
+    },
+    "metadata": {
+        "collectorNumber": "30",
+        "rarity": "UNCOMMON",
+        "artist": "Kieran Yanner",
+        "flavorText": "Flavorful aromas beckon many a salivating maw.",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/f/2f497641-b73a-4399-bc89-5274c42e17cc.jpg?1783935941",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "Each Curse’s ability triggers only once, no matter how many creatures are attacking the enchanted player."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "A player is attacking another player if they control a creature that’s attacking that player. If no creatures are attacking the enchanted player as a Curse’s ability resolves (most likely because they’ve left the battlefield), only the Curse’s controller performs its actions."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "The triggered ability of these Curses won’t trigger if only a planeswalker controlled by the enchanted player is attacked."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If you enchant yourself with one of these Curses, you’ll get its effects whenever another player attacks you."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Untapping an attacking creature doesn’t remove it from combat."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Curse of Disturbance
+{
+    "name": "Curse of Disturbance",
+    "manaCost": "{2}{B}",
+    "typeLine": "Enchantment — Aura Curse",
+    "oracleText": "Enchant player\nWhenever enchanted player is attacked, create a 2/2 black Zombie creature token. Each opponent attacking that player does the same.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Curse of Disturbance:1",
+                "trigger": {
+                    "type": "CreaturesAttackYouEvent",
+                    "attackedPlayer": "EnchantedPlayer"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "CreateToken",
+                            "power": 2,
+                            "toughness": 2,
+                            "colors": [
+                                "BLACK"
+                            ],
+                            "creatureTypes": [
+                                "Zombie"
+                            ],
+                            "imageUri": "https://cards.scryfall.io/normal/front/d/2/d2bd70ba-91a6-4944-92a1-89d561355c25.jpg?1783935827"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent"
+                            },
+                            "body": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.WhenCondition",
+                                    "condition": {
+                                        "type": "Exists",
+                                        "player": "You",
+                                        "zone": "Battlefield",
+                                        "filter": {
+                                            "cardPredicates": [
+                                                "IsCreature"
+                                            ],
+                                            "statePredicates": [
+                                                "IsAttackingEnchantedPlayer"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "then": {
+                                    "type": "CreateToken",
+                                    "power": 2,
+                                    "toughness": 2,
+                                    "colors": [
+                                        "BLACK"
+                                    ],
+                                    "creatureTypes": [
+                                        "Zombie"
+                                    ],
+                                    "imageUri": "https://cards.scryfall.io/normal/front/d/2/d2bd70ba-91a6-4944-92a1-89d561355c25.jpg?1783935827"
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "auraTarget": "TargetPlayer"
+    },
+    "metadata": {
+        "collectorNumber": "16",
+        "rarity": "UNCOMMON",
+        "artist": "Kieran Yanner",
+        "flavorText": "Sounds of life beckon many a restless soul.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/0/d022b7d7-e9f5-4f58-8010-331baaa4e3c4.jpg?1783935946",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "The triggered ability of these Curses won’t trigger if only a planeswalker controlled by the enchanted player is attacked."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If you enchant yourself with one of these Curses, you’ll get its effects whenever another player attacks you."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Each Curse’s ability triggers only once, no matter how many creatures are attacking the enchanted player."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "A player is attacking another player if they control a creature that’s attacking that player. If no creatures are attacking the enchanted player as a Curse’s ability resolves (most likely because they’ve left the battlefield), only the Curse’s controller performs its actions."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Curse of Opulence
 {
     "name": "Curse of Opulence",
@@ -257,6 +999,261 @@
             {
                 "date": "2017-08-25",
                 "text": "If you enchant yourself with one of these Curses, you'll get its effects whenever another player attacks you."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Curse of Verbosity
+{
+    "name": "Curse of Verbosity",
+    "manaCost": "{2}{U}",
+    "typeLine": "Enchantment — Aura Curse",
+    "oracleText": "Enchant player\nWhenever enchanted player is attacked, you draw a card. Each opponent attacking that player does the same.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Curse of Verbosity:1",
+                "trigger": {
+                    "type": "CreaturesAttackYouEvent",
+                    "attackedPlayer": "EnchantedPlayer"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "DrawCards",
+                            "count": {
+                                "type": "Fixed",
+                                "amount": 1
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent"
+                            },
+                            "body": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.WhenCondition",
+                                    "condition": {
+                                        "type": "Exists",
+                                        "player": "You",
+                                        "zone": "Battlefield",
+                                        "filter": {
+                                            "cardPredicates": [
+                                                "IsCreature"
+                                            ],
+                                            "statePredicates": [
+                                                "IsAttackingEnchantedPlayer"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "then": {
+                                    "type": "DrawCards",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "auraTarget": "TargetPlayer"
+    },
+    "metadata": {
+        "collectorNumber": "9",
+        "rarity": "UNCOMMON",
+        "artist": "Kieran Yanner",
+        "flavorText": "Idle chatter beckons many an attentive ear.",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/9/7999e631-efd0-4901-a43d-9a10d2379684.jpg?1783935951",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "The triggered ability of these Curses won't trigger if only a planeswalker controlled by the enchanted player is attacked."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If you enchant yourself with one of these Curses, you'll get its effects whenever another player attacks you."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "A player is attacking another player if they control a creature that's attacking that player. If no creatures are attacking the enchanted player as a Curse's ability resolves (most likely because they've left the battlefield), only the Curse's controller performs its actions."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Each Curse's ability triggers only once, no matter how many creatures are attacking the enchanted player."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Curse of Vitality
+{
+    "name": "Curse of Vitality",
+    "manaCost": "{2}{W}",
+    "typeLine": "Enchantment — Aura Curse",
+    "oracleText": "Enchant player\nWhenever enchanted player is attacked, you gain 2 life. Each opponent attacking that player does the same.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Curse of Vitality:1",
+                "trigger": {
+                    "type": "CreaturesAttackYouEvent",
+                    "attackedPlayer": "EnchantedPlayer"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GainLife",
+                            "amount": {
+                                "type": "Fixed",
+                                "amount": 2
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent"
+                            },
+                            "body": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.WhenCondition",
+                                    "condition": {
+                                        "type": "Exists",
+                                        "player": "You",
+                                        "zone": "Battlefield",
+                                        "filter": {
+                                            "cardPredicates": [
+                                                "IsCreature"
+                                            ],
+                                            "statePredicates": [
+                                                "IsAttackingEnchantedPlayer"
+                                            ]
+                                        }
+                                    }
+                                },
+                                "then": {
+                                    "type": "GainLife",
+                                    "amount": {
+                                        "type": "Fixed",
+                                        "amount": 2
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "auraTarget": "TargetPlayer"
+    },
+    "metadata": {
+        "collectorNumber": "3",
+        "rarity": "UNCOMMON",
+        "artist": "Kieran Yanner",
+        "flavorText": "Good health beckons many a vigorous follower.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/1/c1a80504-d991-4eef-8407-2acf444401f0.jpg?1783935951",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "Each Curse’s ability triggers only once, no matter how many creatures are attacking the enchanted player."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "A player is attacking another player if they control a creature that’s attacking that player. If no creatures are attacking the enchanted player as a Curse’s ability resolves (most likely because they’ve left the battlefield), only the Curse’s controller performs its actions."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If you enchant yourself with one of these Curses, you’ll get its effects whenever another player attacks you."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "The triggered ability of these Curses won’t trigger if only a planeswalker controlled by the enchanted player is attacked."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Disrupt Decorum
+{
+    "name": "Disrupt Decorum",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Goad all creatures you don't control. (Until your next turn, those creatures attack each combat if able and attack a player other than you if able.)",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Group",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "controllerPredicate": {
+                            "type": "ControllerNot",
+                            "predicate": "ControlledByYou"
+                        }
+                    }
+                }
+            },
+            "body": {
+                "type": "Goad",
+                "target": "IterationEntity"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "25",
+        "rarity": "RARE",
+        "artist": "Sidharth Chaturvedi",
+        "flavorText": "Dinner and politics don't mix.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/9/397de47f-02e8-4ccd-8de0-a37971cab3b0.jpg?1783935942",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "Creatures that enter the battlefield after Disrupt Decorum resolves won't be goaded."
+            },
+            {
+                "date": "2023-06-30",
+                "text": "Attacking with a goaded creature doesn't cause it to stop being goaded. If there is an additional combat phase that turn, or if another player gains control of it before it stops being goaded, it must attack again if able."
+            },
+            {
+                "date": "2023-06-30",
+                "text": "If the creature doesn't meet any of the above exceptions and can attack, it must attack a player other than the controller of the spell or ability that goaded it if able. If the creature can't attack any of those players but could otherwise attack, it must attack a planeswalker an opponent controls, a battle an opponent controls, or a player who goaded it."
+            },
+            {
+                "date": "2023-06-30",
+                "text": "If, during a player's declare attackers step, a creature that player controls that's been goaded is tapped, is affected by a spell or ability that says it can't attack, or hasn't been under that player's control continuously since the turn began (and doesn't have haste), then it doesn't attack. If there's a cost associated with having a creature attack a player, its controller isn't forced to pay that cost, so it doesn't have to attack that player."
+            },
+            {
+                "date": "2023-06-30",
+                "text": "If a creature you control has been goaded by multiple opponents, it must attack one of your opponents that hasn't goaded it, as that fulfills the maximum number of goad requirements. If a creature you control has been goaded by each of your opponents, the creature must attack an opponent (rather than a planeswalker or battle), but you choose which opponent it attacks."
+            },
+            {
+                "date": "2023-06-30",
+                "text": "Being goaded isn't an ability the creature has. Once it's been goaded, it must attack as detailed above even if it loses all abilities."
             }
         ]
     },
@@ -362,6 +1359,428 @@
         "WHITE",
         "BLACK"
     ]
+}
+
+// Fortunate Few
+{
+    "name": "Fortunate Few",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Sorcery",
+    "oracleText": "Choose a nonland permanent you don't control, then each other player chooses a nonland permanent they don't control that hasn't been chosen this way. Destroy all other nonland permanents.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "EachStartingWithYou",
+                        "readsCollections": [
+                            "collected1"
+                        ]
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "GatherCards",
+                                "source": {
+                                    "type": "BattlefieldMatching",
+                                    "group": {
+                                        "baseFilter": {
+                                            "cardPredicates": [
+                                                "IsNonland",
+                                                "IsPermanent"
+                                            ],
+                                            "controllerPredicate": {
+                                                "type": "ControllerNot",
+                                                "predicate": "ControlledByYou"
+                                            }
+                                        }
+                                    }
+                                },
+                                "storeAs": "gathered2"
+                            },
+                            {
+                                "type": "FilterCollection",
+                                "from": "gathered2",
+                                "collectionFilter": {
+                                    "type": "ExcludeOtherCollection",
+                                    "otherCollectionName": "collected1"
+                                },
+                                "storeMatching": "matching3"
+                            },
+                            {
+                                "type": "SelectFromCollection",
+                                "from": "matching3",
+                                "selection": {
+                                    "type": "ChooseExactly",
+                                    "count": {
+                                        "type": "Fixed",
+                                        "amount": 1
+                                    }
+                                },
+                                "storeSelected": "selected4",
+                                "prompt": "Choose a nonland permanent you don't control to keep",
+                                "useTargetingUI": true
+                            }
+                        ]
+                    },
+                    "collectCollections": {
+                        "selected4": "collected1"
+                    }
+                },
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "group": {
+                            "baseFilter": "nonland permanent"
+                        }
+                    },
+                    "storeAs": "gathered5"
+                },
+                {
+                    "type": "FilterCollection",
+                    "from": "gathered5",
+                    "collectionFilter": {
+                        "type": "ExcludeOtherCollection",
+                        "otherCollectionName": "collected1"
+                    },
+                    "storeMatching": "matching6"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "matching6",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Graveyard"
+                    },
+                    "moveType": "Destroy"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "4",
+        "rarity": "RARE",
+        "artist": "Jesper Ejsing",
+        "flavorText": "\"... Is it over?\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/8/d84361bb-abc3-4b2d-9475-700fd262703b.jpg?1783935951",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "After you choose a nonland permanent, each other player does so in turn order starting from the player whose turn it is. Each player will know the choice made by previous players."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "A permanent with indestructible can be chosen this way even though it wouldn’t be destroyed otherwise."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Once Fortunate Few begins resolving, no player may take any actions other than those specified by Fortunate Few until it’s done resolving. Notably, players must act to protect their permanents (such as by activating Kindred Boon) before knowing which permanents will be chosen."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Lands can’t be chosen and won’t be destroyed, even if they have other types (such as an artifact land)."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Fractured Identity
+{
+    "name": "Fractured Identity",
+    "manaCost": "{3}{W}{U}",
+    "typeLine": "Sorcery",
+    "oracleText": "Exile target nonland permanent. Each player other than its controller creates a token that's a copy of it.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "Each",
+                        "readsCollections": [
+                            "collected1"
+                        ]
+                    },
+                    "body": {
+                        "type": "Gated",
+                        "gate": {
+                            "type": "Gate.WhenCondition",
+                            "condition": {
+                                "type": "Not",
+                                "condition": {
+                                    "type": "PlayerIs",
+                                    "subject": "You",
+                                    "player": {
+                                        "type": "ControllerOf",
+                                        "targetDescription": "that permanent",
+                                        "entity": {
+                                            "type": "BoundVariable",
+                                            "name": "t0"
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "then": {
+                            "type": "StorePlayer",
+                            "storeAs": "players2"
+                        }
+                    },
+                    "collectCollections": {
+                        "players2": "collected1"
+                    }
+                },
+                {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Exile"
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": {
+                            "type": "InCollection",
+                            "collection": "collected1"
+                        }
+                    },
+                    "body": {
+                        "type": "CreateTokenCopyOfTarget",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                }
+            ]
+        },
+        "targetRequirements": [
+            {
+                "type": "TargetObject",
+                "filter": {
+                    "baseFilter": "nonland permanent"
+                },
+                "id": "t0"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "37",
+        "rarity": "RARE",
+        "artist": "Yongjae Choi",
+        "flavorText": "Self-reflection is not without its perils.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/2/b2f73f5d-1aad-48c2-9e74-5f7bdd87900f.jpg?1783935938",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "If the exiled permanent was a commander, the tokens won't be commanders."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If the copied permanent was copying something else, the tokens enter the battlefield as whatever that permanent was copying."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "The tokens copy exactly what was printed on the permanent and nothing else (unless that permanent was copying something else or was a token; see below). They don't copy whether that permanent was tapped or untapped, whether it had any counters on it or Auras and/or Equipment attached to it, or any non-copy effects that changed its power, toughness, types, color, and so on."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Any enters-the-battlefield abilities of the copied permanent will trigger when the tokens enter the battlefield. Any \"As [this permanent] enters the battlefield\" or \"[This permanent] enters the battlefield with\" abilities of the copied permanent will also work."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If the copied permanent is a token, the tokens created by Fractured Identity copy the original characteristics of that token as stated by the effect that put it onto the battlefield."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If the copied permanent had {X} in its mana cost, X is 0."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
+// Galecaster Colossus
+{
+    "name": "Galecaster Colossus",
+    "manaCost": "{5}{U}{U}",
+    "typeLine": "Creature — Giant Wizard",
+    "oracleText": "Tap an untapped Wizard you control: Return target nonland permanent you don't control to its owner's hand.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 6
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Galecaster Colossus:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomTapPermanents",
+                        "filter": "permanent Wizard"
+                    }
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Hand"
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsNonland",
+                                    "IsPermanent"
+                                ],
+                                "controllerPredicate": {
+                                    "type": "ControllerNot",
+                                    "predicate": "ControlledByYou"
+                                }
+                            }
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "10",
+        "rarity": "RARE",
+        "artist": "Darek Zabrocki",
+        "flavorText": "Ground bones, broken glass, and splintered shipwrecks make up the sands of his shores.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/e/9e57f6be-44d0-4823-a130-b79dbd025994.jpg?1783935950",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "To activate Galecaster Colossus’s ability, you may tap any untapped Wizard you control, including one you haven’t controlled continuously since the beginning of your most recent turn, such as itself. (Note that tapping the creature doesn’t use {T} [the tap symbol].)"
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Hammer of Nazahn
+{
+    "name": "Hammer of Nazahn",
+    "manaCost": "{4}",
+    "typeLine": "Legendary Artifact — Equipment",
+    "oracleText": "Whenever Hammer of Nazahn or another Equipment you control enters, you may attach that Equipment to target creature you control.\nEquipped creature gets +2/+0 and has indestructible.\nEquip {4}",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Hammer of Nazahn:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "permanent Equipment ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "AttachTargetEquipmentToCreature",
+                        "equipmentTarget": "TriggeringEntity",
+                        "creatureTarget": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:you"
+                    },
+                    "id": "t0"
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Hammer of Nazahn:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{4}"
+                    }
+                },
+                "effect": {
+                    "type": "AttachEquipment",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "creature you control"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you"
+                        },
+                        "id": "creature you control"
+                    }
+                ],
+                "timing": "SorcerySpeed",
+                "isEquipAbility": true
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 2,
+                "toughnessBonus": 0
+            },
+            {
+                "type": "GrantKeyword",
+                "keyword": "INDESTRUCTIBLE"
+            }
+        ]
+    },
+    "equipCost": "{4}",
+    "metadata": {
+        "collectorNumber": "51",
+        "rarity": "RARE",
+        "artist": "Victor Adame Minguez",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/a/fa055f1f-be94-4682-8e4f-f022c95e6d58.jpg?1783935932",
+        "rulings": [
+            {
+                "date": "2020-08-07",
+                "text": "If Hammer of Nazahn enters the battlefield at the same time as other Equipment you control, its ability will trigger for each of those Equipment."
+            },
+            {
+                "date": "2020-08-07",
+                "text": "Because damage remains marked on a creature until the damage is removed as the turn ends, nonlethal damage dealt to the equipped creature may become lethal if you attach Hammer of Nazahn to a different creature during that turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
 }
 
 // Heirloom Blade
@@ -730,6 +2149,648 @@
     ]
 }
 
+// Inalla, Archmage Ritualist
+{
+    "name": "Inalla, Archmage Ritualist",
+    "manaCost": "{2}{U}{B}{R}",
+    "typeLine": "Legendary Creature — Human Wizard",
+    "oracleText": "Eminence — Whenever another nontoken Wizard you control enters, if Inalla is in the command zone or on the battlefield, you may pay {1}. If you do, create a token that's a copy of that Wizard. The token gains haste. Exile it at the beginning of the next end step.\nTap five untapped Wizards you control: Target player loses 7 life.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 5
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Inalla, Archmage Ritualist:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "permanent nontoken Wizard ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.MayPay",
+                        "cost": {
+                            "type": "PayManaCost",
+                            "cost": "{1}"
+                        }
+                    },
+                    "then": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "CreateTokenCopyOfTarget",
+                                "target": "TriggeringEntity",
+                                "exileAtStep": "END"
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Collection",
+                                    "collection": "createdTokens"
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "HASTE",
+                                    "target": "IterationEntity",
+                                    "duration": "Permanent"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "activeZones": [
+                    "Battlefield",
+                    "Command"
+                ],
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield",
+                        "Command"
+                    ]
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Inalla, Archmage Ritualist:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomTapPermanents",
+                        "count": 5,
+                        "filter": "permanent Wizard"
+                    }
+                },
+                "effect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 7
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetPlayer",
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "38",
+        "rarity": "MYTHIC",
+        "artist": "Yongjae Choi",
+        "imageUri": "https://cards.scryfall.io/normal/front/7/c/7c6e803a-451c-4aa6-97a2-400077f32c47.jpg?1783935937",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "You can pay {1} only once each time Inalla's first ability resolves. You can't pay more to get more than one token."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Any enters-the-battlefield abilities of the copied creature will trigger when the token enters the battlefield. Any \"As [this creature] enters the battlefield\" or \"[This creature] enters the battlefield with\" abilities of the copied creature will also work."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If Inalla enters the battlefield at the same time as other Wizards you control, its ability will trigger for each of those other Wizards."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If the copied creature was copying something else, the token enters the battlefield as whatever that permanent was copying."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If the copied creature had {X} in its mana cost, X is 0."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If the creature that caused Inalla's ability to trigger has already left the battlefield by the time the ability resolves, you can still pay {1}. If you do, you'll create a token with the copiable values of the characteristics of that creature as it last existed on the battlefield."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "The token copies exactly what was printed on the creature and nothing else (unless that creature was copying something else; see below). It doesn't copy whether that creature was tapped or untapped, whether it had any counters on it or Auras and/or Equipment attached to it, or any non-copy effects that changed its power, toughness, types, color, and so on."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "To activate Inalla's last ability, you may tap any untapped Wizards you control, including ones you haven't controlled continuously since the beginning of your most recent turn, such as Inalla itself. (Note that tapping the creature doesn't use {T} [the tap symbol].)"
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If a copied creature is legendary, any triggered abilities it has will trigger if appropriate before the \"legend rule\" causes one of those legendary creatures to be put into its owner's graveyard. Those abilities will be put on the stack after the \"legend rule\" is applied."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "This commander's eminence ability is a triggered ability. The commander must be on the battlefield or in the command zone as the trigger event occurs and also as the triggered ability resolves. If the commander is in an appropriate zone as the trigger event occurs but leaves that zone, the ability won't do anything as it resolves."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Notably, if your commander is on the battlefield and its eminence ability triggers, but it's put into the command zone before that ability resolves, that ability won't do anything as it resolves. This is because an object that changes zones is considered a new object."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Izzet Chemister
+{
+    "name": "Izzet Chemister",
+    "manaCost": "{2}{R}",
+    "typeLine": "Creature — Goblin Wizard",
+    "oracleText": "Haste\n{R}, {T}: Exile target instant or sorcery card from your graveyard.\n{1}{R}, {T}, Sacrifice this creature: Cast any number of cards exiled with this creature without paying their mana costs.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "keywords": [
+        "HASTE"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Izzet Chemister:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{R}"
+                            }
+                        },
+                        "CostTap"
+                    ]
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Exile",
+                    "linkToSource": true
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "instant|sorcery own:you",
+                            "zone": "Graveyard"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            },
+            {
+                "id": "Izzet Chemister:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{1}{R}"
+                            }
+                        },
+                        "CostTap",
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": "FromLinkedExile",
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "CastAnyNumberFromCollectionWithoutPayingCost",
+                            "from": "gathered0"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "26",
+        "rarity": "RARE",
+        "artist": "Svetlin Velinov",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/d/dd672cb3-40c1-407f-889a-6cd5453067f3.jpg?1783935941",
+        "rulings": [
+            {
+                "date": "2018-03-16",
+                "text": "You must cast any of the exiled cards you wish to cast while Izzet Chemister's last ability is resolving. You can't cast them later in the turn. A sorcery cast this way will be cast at a time you normally wouldn't be able to."
+            },
+            {
+                "date": "2018-03-16",
+                "text": "If you cast a card \"without paying its mana cost,\" you can't pay any alternative costs. You can, however, pay additional costs. If the card has any mandatory additional costs, such as that of Tormenting Voice, those must be paid to cast the card."
+            },
+            {
+                "date": "2018-03-16",
+                "text": "Any of the cards you don't cast will remain exiled."
+            },
+            {
+                "date": "2018-03-16",
+                "text": "If the card has {X} in its mana cost, you must choose 0 as the value of X when casting it without paying its mana cost."
+            },
+            {
+                "date": "2018-03-16",
+                "text": "The last ability of Izzet Chemister only lets you cast cards exiled by that card. If Izzet Chemister leaves the battlefield before you activate that ability, the exiled cards are lost forever."
+            },
+            {
+                "date": "2018-03-16",
+                "text": "You cast the exiled cards one at a time in any order. Later spells can target ones you cast earlier. None of the spells resolve until after you're done casting them all."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Kess, Dissident Mage
+{
+    "name": "Kess, Dissident Mage",
+    "manaCost": "{1}{U}{B}{R}",
+    "typeLine": "Legendary Creature — Human Wizard",
+    "oracleText": "Flying\nOnce during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "MayCastFromGraveyard",
+                "filter": "instant|sorcery",
+                "duringYourTurnOnly": true,
+                "oncePerTurn": true,
+                "exileCastThisWay": "INSTEAD_OF_GRAVEYARD"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "39",
+        "rarity": "MYTHIC",
+        "artist": "Izzy",
+        "flavorText": "\"Loss has no meaning here. You cannot take from those who have nothing.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/1/01711ff6-475c-48c4-91f4-438433f88a95.jpg?1783935936",
+        "rulings": [
+            {
+                "date": "2019-06-14",
+                "text": "If a spell cast this way is put into another zone after it resolves (perhaps because it had buyback), it's considered a new object. If that card later moves to your graveyard, it won't be exiled."
+            },
+            {
+                "date": "2019-06-14",
+                "text": "If a sorcery card is put into your graveyard during your main phase and the stack is empty, you have a chance to cast it before any player may attempt to remove that card from your graveyard."
+            },
+            {
+                "date": "2019-06-14",
+                "text": "If you cast one instant or sorcery card from your graveyard and then have a new Kess come under your control in the same turn, you may cast another instant or sorcery card from your graveyard that turn."
+            },
+            {
+                "date": "2019-06-14",
+                "text": "You must pay the costs to cast that card. If it has an alternative cost, you may cast it for that cost instead."
+            },
+            {
+                "date": "2019-06-14",
+                "text": "Once you begin to cast the card, losing control of Kess won't affect the spell. You can finish casting it as normal and it will be exiled if it would be put into your graveyard."
+            },
+            {
+                "date": "2019-06-14",
+                "text": "You must follow the normal timing permissions and restrictions of the card you cast from your graveyard."
+            },
+            {
+                "date": "2019-06-14",
+                "text": "If you cast a card from your graveyard using another permission (such as that of flashback), Kess's effect doesn't apply. You can cast another instant or sorcery card from your graveyard."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Kheru Mind-Eater
+{
+    "name": "Kheru Mind-Eater",
+    "manaCost": "{2}{B}",
+    "typeLine": "Creature — Vampire",
+    "oracleText": "Menace\nWhenever this creature deals combat damage to a player, that player exiles a card from their hand face down.\nYou may look at cards exiled with this creature, and you may play lands and cast spells from among those cards.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "keywords": [
+        "MENACE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Kheru Mind-Eater:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Hand",
+                                "player": "TriggeringPlayer"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "chooser": "TriggeringPlayer",
+                            "storeSelected": "selected1"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "selected1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile",
+                                "player": "TriggeringPlayer"
+                            },
+                            "linkToSource": true,
+                            "faceDown": "HIDDEN",
+                            "lookableInExile": true
+                        }
+                    ]
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantMayCastFromLinkedExile",
+                "filter": {}
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "17",
+        "rarity": "RARE",
+        "artist": "Igor Kieryluk",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/6/e6246cf3-76bd-476b-9cd9-789b6ad48887.jpg?1783935948",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "Once you begin to cast an exiled card, losing control of Kheru Mind-Eater won’t affect the spell."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "The last ability of Kheru Mind-Eater only lets you cast cards exiled by that card. If Kheru Mind-Eater leaves the battlefield, the exiled cards are lost forever."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If another player gains control of Kheru Mind-Eater, that player can see all of the exiled cards and may play them. Once a player looks at a face-down exiled card, that player may look at that card any time later in the game."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "You must pay the costs to cast the exiled cards. If one has an alternative cost, you may cast it for that cost instead."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "You may play land cards exiled with Kheru Mind-Eater only if you have an available land play this turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Kindred Boon
+{
+    "name": "Kindred Boon",
+    "manaCost": "{2}{W}{W}",
+    "typeLine": "Enchantment",
+    "oracleText": "As this enchantment enters, choose a creature type.\n{1}{W}: Put a divinity counter on target creature you control of the chosen type.\nEach creature you control with a divinity counter on it has indestructible.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Kindred Boon:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}{W}"
+                    }
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "DIVINITY",
+                    "count": 1,
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    "HasChosenSubtype"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            }
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "INDESTRUCTIBLE",
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            {
+                                "type": "HasCounter",
+                                "counterType": "DIVINITY"
+                            }
+                        ],
+                        "controllerPredicate": "ControlledByYou"
+                    }
+                }
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "CREATURE_TYPE"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "5",
+        "rarity": "RARE",
+        "artist": "McLean Kendree",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/b/3b09c3dc-94ed-4d9d-8c5f-51169200de45.jpg?1783935951",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "You can't choose multiple creature types, such as \"Cat Warrior.\" A Cat Warrior is both a Cat and a Warrior. It's affected by anything that affects either type and unaffected by things that affect non-Cat or non-Warrior creatures."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If you somehow control a Kindred Boon with no chosen creature type, its activated ability can't be activated."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If a creature that isn't of the chosen type somehow gets a divinity counter on it, that creature will have indestructible."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If a creature has been dealt damage, that damage remains marked on it until the cleanup step. If a creature with a divinity counter on it has been dealt lethal damage, and later in the turn Kindred Boon leaves the battlefield or the counter is removed from that creature, that creature will be destroyed."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "You must choose an existing creature type, such as Vampire or Cat. Card types such as \"artifact\" can't be chosen."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Kindred Charge
+{
+    "name": "Kindred Charge",
+    "manaCost": "{4}{R}{R}",
+    "typeLine": "Sorcery",
+    "oracleText": "Choose a creature type. For each creature you control of the chosen type, create a token that's a copy of that creature. Those tokens gain haste. Exile them at the beginning of the next end step.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ChooseOption",
+                    "optionType": "CREATURE_TYPE",
+                    "storeAs": "chosen0"
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature ctrl:you",
+                            "chosenSubtypeKey": "chosen0"
+                        }
+                    },
+                    "body": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "CreateTokenCopyOfTarget",
+                                "target": "IterationEntity",
+                                "exileAtStep": "END"
+                            },
+                            {
+                                "type": "ForEach",
+                                "space": {
+                                    "type": "IterationSpace.Collection",
+                                    "collection": "createdTokens"
+                                },
+                                "body": {
+                                    "type": "GrantKeyword",
+                                    "keyword": "HASTE",
+                                    "target": "IterationEntity",
+                                    "duration": "Permanent"
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "27",
+        "rarity": "RARE",
+        "artist": "Dan Murayama Scott",
+        "flavorText": "For goblins, quantity is quality.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/e/3e7dc7f0-ba05-4a13-b8e0-7f536fbf0f34.jpg?1783935941",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "You can't choose multiple creature types, such as \"Cat Warrior.\" A Cat Warrior is both a Cat and a Warrior. It's affected by anything that affects either type and unaffected by things that affect non-Cat or non-Warrior creatures."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "You must choose an existing creature type, such as Vampire or Cat. Card types such as \"artifact\" can't be chosen."
+            },
+            {
+                "date": "2024-07-26",
+                "text": "Each token copies exactly what was printed on the original creature and nothing else (unless that creature is copying something else; see below). It doesn’t copy whether that creature is tapped or untapped, whether it has any counters on it or Auras and Equipment attached to it, or any non-copy effects that have changed its types, color, or so on."
+            },
+            {
+                "date": "2024-07-26",
+                "text": "You must choose an existing creature type, such as Bird or Wizard. Card types such as artifact can’t be chosen."
+            },
+            {
+                "date": "2024-07-26",
+                "text": "Any “enters” abilities of the copied creature will trigger when the token enters. Any “as [this creature] enters” or “[this creature] enters with” abilities of the copied creature will also work."
+            },
+            {
+                "date": "2024-07-26",
+                "text": "If the original creature is copying something else, the token enters as whatever that creature copied."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Kindred Discovery
 {
     "name": "Kindred Discovery",
@@ -881,6 +2942,563 @@
     ]
 }
 
+// Kindred Summons
+{
+    "name": "Kindred Summons",
+    "manaCost": "{5}{G}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Choose a creature type. Reveal cards from the top of your library until you reveal X creature cards of the chosen type, where X is the number of creatures you control of that type. Put those cards onto the battlefield, then shuffle the rest of the revealed cards into your library.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ChooseOption",
+                    "optionType": "CREATURE_TYPE",
+                    "storeAs": "chosen0"
+                },
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "BattlefieldMatching",
+                        "group": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    {
+                                        "type": "HasSubtypeFromVariable",
+                                        "variableName": "chosen0"
+                                    }
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            }
+                        }
+                    },
+                    "storeAs": "gathered1"
+                },
+                {
+                    "type": "GatherUntilMatch",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            {
+                                "type": "HasSubtypeFromVariable",
+                                "variableName": "chosen0"
+                            }
+                        ]
+                    },
+                    "storeMatch": "matched2",
+                    "storeRevealed": "revealed2",
+                    "count": {
+                        "type": "DistinctEntitiesInCollections",
+                        "collections": [
+                            "gathered1"
+                        ]
+                    }
+                },
+                {
+                    "type": "RevealCollection",
+                    "from": "revealed2"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "matched2",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield"
+                    }
+                },
+                "ShuffleLibrary"
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "32",
+        "rarity": "RARE",
+        "artist": "Ryan Pancoast",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/1/2138a618-8ee7-4965-b597-d3e6339a3a6f.jpg?1783935940",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "If you reveal your entire library and reveal fewer than X creature cards of the chosen type, you'll put the cards of the chosen type that you did reveal onto the battlefield and shuffle your library."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Licia, Sanguine Tribune
+{
+    "name": "Licia, Sanguine Tribune",
+    "manaCost": "{5}{R}{W}{B}",
+    "typeLine": "Legendary Creature — Vampire Soldier",
+    "oracleText": "This spell costs {1} less to cast for each 1 life you gained this turn.\nFirst strike, lifelink\nPay 5 life: Put three +1/+1 counters on Licia. Activate only during your turn and only once each turn.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FIRST_STRIKE",
+        "LIFELINK"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Licia, Sanguine Tribune:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomPayLife",
+                        "amount": {
+                            "type": "Fixed",
+                            "amount": 5
+                        }
+                    }
+                },
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 3,
+                    "target": "Self"
+                },
+                "restrictions": [
+                    "OnlyDuringYourTurn",
+                    "OncePerTurn"
+                ]
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "ModifySpellCost",
+                "target": "SelfCast",
+                "modification": {
+                    "type": "ReduceGenericBy",
+                    "source": {
+                        "type": "Dynamic",
+                        "amount": {
+                            "type": "TurnTracking",
+                            "player": "You",
+                            "tracker": "LIFE_GAINED"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "40",
+        "rarity": "MYTHIC",
+        "artist": "Magali Villeneuve",
+        "flavorText": "\"I give my blood, my life, all I have in exchange for victory.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/4/64eab2ba-ed5e-4757-b42d-c0fc71a96c4c.jpg?1783935937",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "Licia's first ability checks how much life you've gained during the turn, not what your life total is compared to what it was when the turn began. For example, if you start the turn at 30 life, gain 6 life during the turn, then lose 10 life later that turn, Licia still costs {6} less to cast."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Licia's first ability reduces only generic mana in its cost. It can't reduce the cost below {R}{W}{B}."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If Licia's last ability doesn't resolve once activated, it can't be activated again in the same turn."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "To determine the total cost of a spell, start with the mana cost or alternative cost you're paying, add any cost increases (such as the \"commander tax\"), then apply any cost reductions. The mana value of the spell remains unchanged, no matter what the total cost to cast it was."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Magus of the Mind
+{
+    "name": "Magus of the Mind",
+    "manaCost": "{4}{U}{U}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "{U}, {T}, Sacrifice this creature: Shuffle your library, then exile the top X cards, where X is one plus the number of spells cast this turn. Until end of turn, you may play lands and cast spells from among cards exiled this way without paying their mana costs.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 5
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Magus of the Mind:1",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{U}"
+                            }
+                        },
+                        "CostTap",
+                        "CostSacrificeSelf"
+                    ]
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        "ShuffleLibrary",
+                        {
+                            "type": "Composite",
+                            "effects": [
+                                {
+                                    "type": "GatherCards",
+                                    "source": {
+                                        "type": "TopOfLibrary",
+                                        "count": {
+                                            "type": "Add",
+                                            "left": {
+                                                "type": "SpellsCastThisTurn",
+                                                "player": "Each"
+                                            },
+                                            "right": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        }
+                                    },
+                                    "storeAs": "gathered0"
+                                },
+                                {
+                                    "type": "MoveCollection",
+                                    "from": "gathered0",
+                                    "destination": {
+                                        "type": "ToZone",
+                                        "zone": "Exile"
+                                    },
+                                    "storeMovedAs": "moved1"
+                                },
+                                {
+                                    "type": "ForEach",
+                                    "space": {
+                                        "type": "IterationSpace.Collection",
+                                        "collection": "moved1"
+                                    },
+                                    "body": {
+                                        "type": "GrantFreeCastTargetFromExile",
+                                        "target": "IterationEntity"
+                                    }
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "12",
+        "rarity": "RARE",
+        "artist": "John Stanko",
+        "flavorText": "\"I'll show you what you truly desire.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/4/34a0d8a1-8564-4d4a-9390-06a06312e668.jpg?1783935947",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "If you cast a card “without paying its mana cost,” you can’t pay any alternative costs. You can, however, pay additional costs. If the card has any mandatory additional costs, such as that of Tormenting Voice, those must be paid to cast the card."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Any of the cards you don’t play will remain in exile."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If the card has {X} in its mana cost, you must choose 0 as the value of X when casting it without paying its mana cost."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "You must follow the normal timing permissions and restrictions for cards you cast this way."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If no spells have been cast in the turn you activate Magus of the Mind’s ability, X is one."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "You may play a land exiled this way only if you have an available land play this turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
+// Mairsil, the Pretender
+{
+    "name": "Mairsil, the Pretender",
+    "manaCost": "{1}{U}{B}{R}",
+    "typeLine": "Legendary Creature — Human Wizard",
+    "oracleText": "When Mairsil enters, you may exile an artifact or creature card from your hand or graveyard and put a cage counter on it.\nMairsil has all activated abilities of all cards you own in exile with cage counters on them. You may activate each of those abilities only once each turn.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Mairsil, the Pretender:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromMultipleZones",
+                                "zones": [
+                                    "Hand",
+                                    "Graveyard"
+                                ],
+                                "filter": "creature|artifact"
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Exile an artifact or creature card with a cage counter"
+                        },
+                        {
+                            "type": "MoveToZone",
+                            "target": {
+                                "type": "PipelineTarget",
+                                "collectionName": "selected1"
+                            },
+                            "destination": "Exile",
+                            "entryCounters": [
+                                {
+                                    "counterType": "CAGE"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "HasAllActivatedAbilitiesOfCards",
+                "donors": "AllExile",
+                "cardFilter": {
+                    "statePredicates": [
+                        {
+                            "type": "HasCounter",
+                            "counterType": "CAGE"
+                        }
+                    ],
+                    "controllerPredicate": "OwnedByYou"
+                },
+                "oncePerTurnEach": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "41",
+        "rarity": "MYTHIC",
+        "artist": "Izzy",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/7/87b71b08-668c-4b32-8243-8def1a9acf26.jpg?1783935936",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "The exiled cards remain exiled with cage counters when Mairsil leaves the battlefield. If Mairsil returns to the battlefield, it will see all of those exiled cards with cage counters on them."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Activated abilities contain a colon. They're generally written \"[Cost]: [Effect].\" Some keyword abilities (such as equip) are activated abilities and will have colons in their reminder text. Mairsil won't gain triggered abilities (which start with \"when,\" \"whenever,\" or \"at\")."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If an activated ability of a card in exile with a cage counter on it references the card it's printed on by name, treat Mairsil's instance of that ability as though it referenced Mairsil by name instead. For instance, if Mairsil exiles Magus of the Mind, the cost to activate the ability includes sacrificing Mairsil, not sacrificing Magus of the Mind."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If Mairsil has an equip ability, activating it won't cause anything to happen. Mairsil doesn't become attached to a creature. They may remain friends."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If you have a creature enter the battlefield as a copy of Mairsil, its first ability triggers. You won't be able to activate any abilities before the \"legend rule\" applies, but the triggered ability will still let you exile another card with a cage counter regardless of which Mairsil you keep."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If Mairsil gains an activated ability that's normally linked to another activated ability of the card it came from, those two abilities Mairsil gains are linked for as long as Mairsil remains on the battlefield. For example, if Mairsil exiles Izzet Chemister, cards exiled with the first ability Mairsil gained from Izzet Chemister can be cast if you activate the second ability it gained that way. Izzet Chemister itself can't be cast this way, and if Mairsil leaves the battlefield before activating that second ability, the cards exiled with that first ability are lost forever."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If multiple cards exiled with cage counters on them have the same ability, Mairsil will have multiple instances of that ability. Each may be activated once each turn."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If another player gains control of Mairsil, it will have the abilities of only cards that player owns in exile with cage counters on them."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If Mairsil gains an activated ability that's normally linked to a non-activated ability of the card it came from, the ability Mairsil has isn't linked to any ability. For example, if Mairsil exiles Prototype Portal, the activated ability creates no tokens at all; it doesn't create Prototype Portal tokens."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If one of Mairsil's abilities doesn't resolve, most likely because its target became illegal before it resolved, it can't be activated again in the same turn."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If Mairsil has a crew ability, creatures can crew Mairsil. It'll become an artifact creature, but its power and toughness remain unchanged."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK",
+        "RED"
+    ]
+}
+
+// Mathas, Fiend Seeker
+{
+    "name": "Mathas, Fiend Seeker",
+    "manaCost": "{R}{W}{B}",
+    "typeLine": "Legendary Creature — Vampire",
+    "oracleText": "Menace\nAt the beginning of your end step, put a bounty counter on target creature an opponent controls. For as long as that creature has a bounty counter on it, it has \"When this creature dies, each opponent draws a card and gains 2 life.\"",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "keywords": [
+        "MENACE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Mathas, Fiend Seeker:2",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "BOUNTY",
+                            "count": 1,
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "GrantTriggeredAbility",
+                            "ability": {
+                                "id": "Mathas, Fiend Seeker:1",
+                                "trigger": {
+                                    "type": "ZoneChangeEvent",
+                                    "from": "Battlefield",
+                                    "to": "Graveyard"
+                                },
+                                "effect": {
+                                    "type": "ForEach",
+                                    "space": {
+                                        "type": "IterationSpace.Players",
+                                        "players": "EachOpponent"
+                                    },
+                                    "body": {
+                                        "type": "Composite",
+                                        "effects": [
+                                            {
+                                                "type": "DrawCards",
+                                                "count": {
+                                                    "type": "Fixed",
+                                                    "amount": 1
+                                                }
+                                            },
+                                            {
+                                                "type": "GainLife",
+                                                "amount": {
+                                                    "type": "Fixed",
+                                                    "amount": 2
+                                                }
+                                            }
+                                        ]
+                                    }
+                                }
+                            },
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "duration": {
+                                "type": "WhileAffectedHasCounter",
+                                "counterType": "BOUNTY"
+                            }
+                        }
+                    ]
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature ctrl:opponent"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "42",
+        "rarity": "MYTHIC",
+        "artist": "Joe Slucher",
+        "flavorText": "\"All will know of your crimes.\"",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/5/a5fc5dfc-ee07-4fd6-8d5d-55099752254a.jpg?1783935935",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "The opponents who each draw a card and gain 2 life are the opponents of the player who controlled the creature as it died. This may not be the player who controlled the creature when it received a bounty counter."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "The target creature that gets a bounty counter still has the triggered ability it gains even if Mathas leaves the battlefield."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If Mathas's ability resolves two separate times targeting the same creature, that creature will have two instances of the triggered ability. Each triggers separately when that creature dies."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Creatures that receive a bounty counter other than from Mathas's ability resolving won't gain the triggered ability. Creatures that receive more than one bounty counter as Mathas's ability resolves (most likely due to Doubling Season) won't have the ability multiple times."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLACK",
+        "RED"
+    ]
+}
+
 // Mirri, Weatherlight Duelist
 {
     "name": "Mirri, Weatherlight Duelist",
@@ -947,6 +3565,270 @@
     ]
 }
 
+// Mirror of the Forebears
+{
+    "name": "Mirror of the Forebears",
+    "manaCost": "{2}",
+    "typeLine": "Artifact",
+    "oracleText": "As this artifact enters, choose a creature type.\n{1}: Until end of turn, this artifact becomes a copy of target creature you control of the chosen type, except it's an artifact in addition to its other types.",
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Mirror of the Forebears:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{1}"
+                    }
+                },
+                "effect": {
+                    "type": "EachPermanentBecomesCopyOfTarget",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "duration": "EndOfTurn",
+                    "affected": "Self",
+                    "exceptions": {
+                        "addedCardTypes": [
+                            "ARTIFACT"
+                        ]
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature",
+                                    "HasChosenSubtype"
+                                ],
+                                "controllerPredicate": "ControlledByYou"
+                            }
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "CREATURE_TYPE"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "54",
+        "rarity": "UNCOMMON",
+        "artist": "Kieran Yanner",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/2/82e96f29-ce98-4e2d-8035-da3994ab66db.jpg?1783935931",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "If you somehow control a Mirror of the Forebears with no chosen creature type, its activated ability can’t be activated."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If an effect begins to apply to Mirror of the Forebears before it becomes a copy of another permanent, that effect will continue to apply. For example, if Mirror of the Forebears is activated twice in response to itself targeting first Spirit of the Hearth then Temur Sabertooth, the ability it has while it’s a copy of Temur Sabertooth can be activated and its effect will continue to apply while Mirror of the Forebears is a copy of Spirit of the Hearth."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If Mirror of the Forebears becomes a copy of a legendary creature you control, you’ll put one of them into your graveyard."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If Mirror of the Forebears copies a creature that’s copying something else, it will become whatever the target is copying."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Once the second ability of Mirror of the Forebears resolves, it no longer has that ability."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "You must choose an existing creature type, such as Vampire or Cat. Card types such as “artifact” can’t be chosen."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If you activate the second ability of Mirror of the Forebears multiple times in a turn in response to itself, then each time one of those abilities resolves, it will overwrite whatever Mirror of the Forebears is copying. Mirror of the Forebears will wind up as a copy of the permanent targeted by the last ability to resolve. When the turn ends, all instances of the ability will wear off at the same time."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "You can’t choose multiple creature types, such as “Cat Warrior.” A Cat Warrior is both a Cat and a Warrior. It’s affected by anything that affects either type and unaffected by things that affect non-Cat or non-Warrior creatures."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Mirror of the Forebears copies the printed values of the target creature, plus any copy effects that have been applied to it. It won’t copy counters on that creature or effects that have changed its power, toughness, types, color, or so on. Notably, it won’t copy effects that made the target creature become a creature."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Mirror of the Forebears becomes an artifact in addition to its other types. This is a copiable value that other effects may copy."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If Mirror of the Forebears becomes a copy of a creature that itself has an ability that asks you to choose a creature type as it enters the battlefield and another ability that references “the chosen creature type,” that ability won’t have a choice made for it. You won’t use the type chosen for Mirror of the Forebears."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If Mirror of the Forebears becomes a creature the same turn it enters the battlefield, you can’t attack with it or use any of its {T} abilities (if it gains any) unless it has haste."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
+// Nazahn, Revered Bladesmith
+{
+    "name": "Nazahn, Revered Bladesmith",
+    "manaCost": "{4}{G}{W}",
+    "typeLine": "Legendary Creature — Cat Artificer",
+    "oracleText": "When Nazahn enters, search your library for an Equipment card and reveal it. If you reveal a card named Hammer of Nazahn this way, put it onto the battlefield. Otherwise, put that card into your hand. Then shuffle.\nWhenever an equipped creature you control attacks, you may tap target creature defending player controls.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Nazahn, Revered Bladesmith:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "FromZone",
+                                "zone": "Library",
+                                "filter": "Equipment"
+                            },
+                            "storeAs": "gathered0",
+                            "search": true
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "gathered0",
+                            "selection": {
+                                "type": "ChooseUpTo",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected1",
+                            "prompt": "Search your library for an Equipment card"
+                        },
+                        {
+                            "type": "RevealCollection",
+                            "from": "selected1"
+                        },
+                        {
+                            "type": "FilterCollection",
+                            "from": "selected1",
+                            "filter": {
+                                "cardPredicates": [
+                                    {
+                                        "type": "NameEquals",
+                                        "name": "Hammer of Nazahn"
+                                    }
+                                ]
+                            },
+                            "storeMatching": "matching3",
+                            "storeNonMatching": "rest3"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "matching3",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Battlefield"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "rest3",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        },
+                        "ShuffleLibrary",
+                        "EmitLibrarySearchedEvent"
+                    ]
+                }
+            },
+            {
+                "id": "Nazahn, Revered Bladesmith:2",
+                "trigger": {
+                    "type": "AttackEvent",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            "IsEquipped"
+                        ],
+                        "controllerPredicate": "ControlledByYou"
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "TapUntap",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature"
+                            ],
+                            "controllerPredicate": "ControlledByDefendingPlayer"
+                        }
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "44",
+        "rarity": "MYTHIC",
+        "artist": "Victor Adame Minguez",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/f/8f21a5b4-1cfa-466b-8a16-a8b11f20b818.jpg?1783935935",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "If more than one equipped creature you control attacks, Nazahn's last ability triggers once for each of those creatures. It doesn't trigger additional times for additional Equipment attached to an attacking creature."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If a creature is attacking a planeswalker, its controller is that creature's defending player."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Nazahn's last ability can target a creature controlled only by the defending player who is being attacked by the attacking creature that caused the ability to trigger. For example, if an unequipped Nazahn is attacking player A and an equipped creature is attacking player B, Nazahn's ability can target only a creature player B controls."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "GREEN"
+    ]
+}
+
 // New Blood
 {
     "name": "New Blood",
@@ -1002,6 +3884,85 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// O-Kagachi, Vengeful Kami
+{
+    "name": "O-Kagachi, Vengeful Kami",
+    "manaCost": "{1}{W}{U}{B}{R}{G}",
+    "typeLine": "Legendary Creature — Dragon Spirit",
+    "oracleText": "Flying, trample\nWhenever O-Kagachi deals combat damage to a player, if that player attacked you during their last turn, exile target nonland permanent that player controls.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "FLYING",
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "O-Kagachi, Vengeful Kami:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Exile"
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "nonland permanent ctrl:triggering-player"
+                    },
+                    "id": "t0"
+                },
+                "interveningIf": {
+                    "type": "PlayerAttackedPlayerThisTurn",
+                    "attacker": "TriggeringPlayer",
+                    "lastOwnTurn": true
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "45",
+        "rarity": "MYTHIC",
+        "artist": "Daarken",
+        "flavorText": "At his behest the Kami War began to regain That Which Was Taken.",
+        "imageUri": "https://cards.scryfall.io/normal/front/8/d/8d8a5329-2512-407b-aa35-e83dd56dc26a.jpg?1783935934",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "If O-Kagachi deals lethal damage to a blocking creature and also deals damage to its controller, that blocking creature is destroyed before a target is selected for O-Kagachi's last ability. It can't be exiled."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "A player attacked you if that player declared a creature as an attacking creature and that creature is attacking you. If that player attacked only planeswalkers you control, that player didn't attack you. If that player's creatures were attacking you only because they were put onto the battlefield attacking or only because you were reselected as the player they were attacking, that player didn't attack you."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "O-Kagachi's last ability exiles only one nonland permanent, no matter how many creatures attacked you or how many times that player attacked you during their last turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE",
+        "BLACK",
+        "RED",
+        "GREEN"
     ]
 }
 
@@ -1105,6 +4066,88 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Portal Mage
+{
+    "name": "Portal Mage",
+    "manaCost": "{2}{U}",
+    "typeLine": "Creature — Human Wizard",
+    "oracleText": "Flash\nWhen this creature enters during the declare attackers step, you may reselect which player or permanent target attacking creature is attacking. (It can't attack its controller or their permanents.)",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "keywords": [
+        "FLASH"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Portal Mage:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "ReselectAttackDefender",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        }
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "creature attacking"
+                    },
+                    "id": "t0"
+                },
+                "triggerRestriction": {
+                    "type": "IsInStep",
+                    "steps": [
+                        "DECLARE_ATTACKERS"
+                    ],
+                    "yoursOnly": false
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "13",
+        "rarity": "RARE",
+        "artist": "Yongjae Choi",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/6/56f9677e-739d-499a-a9f3-4152b4b02d8a.jpg?1783935948",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "If an ability targets something controlled by the “defending player” of an attacking creature and the defending player for that creature changes before that ability resolves, the ability won’t resolve because its target has become illegal."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "You may cast Portal Mage outside of a declare attackers step. If Portal Mage enters the battlefield outside of a declare attackers step, its ability simply doesn’t trigger."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Reselecting which player or planeswalker a creature is attacking ignores all requirements, restrictions, and costs associated with attacking."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Reselecting which player or planeswalker a creature is attacking doesn’t cause “whenever this creature attacks” abilities to trigger. Notably, the Curses in this set (such as Curse of Vitality) won’t trigger while Portal Mage’s ability is resolving."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If you reselect which player or planeswalker an attacking creature is attacking, that creature is still considered to have attacked the player or planeswalker as declared, but it is now attacking the new player or planeswalker."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 
@@ -1302,6 +4345,553 @@
     ]
 }
 
+// Scalelord Reckoner
+{
+    "name": "Scalelord Reckoner",
+    "manaCost": "{3}{W}{W}",
+    "typeLine": "Creature — Dragon",
+    "oracleText": "Flying\nWhenever a Dragon you control becomes the target of a spell or ability an opponent controls, destroy target nonland permanent that player controls.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Scalelord Reckoner:1",
+                "trigger": {
+                    "type": "BecomesTargetEvent",
+                    "targetFilter": "Dragon ctrl:you",
+                    "byOpponent": true
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": "nonland permanent ctrl:triggering-player"
+                    },
+                    "id": "t0"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "6",
+        "rarity": "RARE",
+        "artist": "Even Amundsen",
+        "flavorText": "The justice of dragons demands more than just an eye for an eye.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/9/c91c3606-d037-4b97-a7b6-ab1ed09bc976.jpg?1783935950",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "If the only nonland permanents on the battlefield are Scalelord Reckoners and Dragons controlled by players who control Scalelord Reckoners, any spell or ability that targets one of those Dragons will cause an infinite loop of triggered abilities and the game will immediately end in a draw."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Scalelord Reckoner's triggered ability resolves before the spell or ability that caused it to trigger. The ability will resolve even if that spell or ability is countered."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Shifting Shadow
+{
+    "name": "Shifting Shadow",
+    "manaCost": "{2}{R}",
+    "typeLine": "Enchantment — Aura",
+    "oracleText": "Enchant creature\nEnchanted creature has haste and \"At the beginning of your upkeep, destroy this creature. Reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield and attach Shifting Shadow to it, then put all other cards revealed this way on the bottom of your library in a random order.\"",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "HASTE"
+            },
+            {
+                "type": "GrantTriggeredAbility",
+                "ability": {
+                    "id": "Shifting Shadow:1",
+                    "trigger": {
+                        "type": "StepEvent",
+                        "step": "UPKEEP"
+                    },
+                    "binding": "ANY",
+                    "effect": {
+                        "type": "Composite",
+                        "effects": [
+                            {
+                                "type": "MoveToZone",
+                                "target": "Self",
+                                "destination": "Graveyard",
+                                "byDestruction": true
+                            },
+                            {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherUntilMatch",
+                                        "filter": "creature",
+                                        "storeMatch": "matched0",
+                                        "storeRevealed": "revealed0"
+                                    },
+                                    {
+                                        "type": "RevealCollection",
+                                        "from": "revealed0"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "matched0",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Battlefield"
+                                        },
+                                        "storeMovedAs": "moved2"
+                                    },
+                                    {
+                                        "type": "ConditionalOnCollection",
+                                        "collection": "moved2",
+                                        "ifNotEmpty": {
+                                            "type": "AttachTargetEquipmentToCreature",
+                                            "equipmentTarget": "GrantingSource",
+                                            "creatureTarget": {
+                                                "type": "PipelineTarget",
+                                                "collectionName": "moved2"
+                                            }
+                                        }
+                                    },
+                                    {
+                                        "type": "FilterCollection",
+                                        "from": "revealed0",
+                                        "collectionFilter": {
+                                            "type": "ExcludeOtherCollection",
+                                            "otherCollectionName": "matched0"
+                                        },
+                                        "storeMatching": "matching5"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "matching5",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Library",
+                                            "placement": "Bottom"
+                                        },
+                                        "order": "Random"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                }
+            }
+        ],
+        "auraTarget": {
+            "type": "TargetObject",
+            "filter": {
+                "baseFilter": "creature"
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "28",
+        "rarity": "RARE",
+        "artist": "Christopher Burdett",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/2/925b26d3-ed73-4264-a5a9-b54d05760044.jpg?1783935942",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "If Shifting Shadow can't become attached to the creature you put onto the battlefield, most likely because that creature has protection from red, it becomes attached to nothing. It will be put into its owner's graveyard as a state-based action."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If you don't reveal a creature card this way, you'll just reveal and randomize your library and Shifting Shadow becomes attached to nothing. It will be put into its owner's graveyard as a state-based action."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If the enchanted creature can't be destroyed, most likely because that creature has indestructible, you'll still get a new creature and attach Shifting Shadow to the new creature."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If the Shifting Shadow leaves the battlefield after the triggered ability it grants has triggered but before it resolves, you'll destroy the creature it enchanted before it left the battlefield, then reveal cards and put a creature card onto the battlefield. Shifting Shadow won't become attached to it. The same is true if the enchanted creature leaves the battlefield rather than just Shifting Shadow, except that you won't destroy the creature it enchanted in that case."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
+// Stalking Leonin
+{
+    "name": "Stalking Leonin",
+    "manaCost": "{2}{W}",
+    "typeLine": "Creature — Cat Archer",
+    "oracleText": "When this creature enters, secretly choose an opponent.\nReveal the player you chose: Exile target creature that's attacking you if it's controlled by the chosen player. Activate only once.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Stalking Leonin:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "to": "Battlefield"
+                },
+                "effect": {
+                    "type": "ChooseOpponentForSource",
+                    "prompt": "Secretly choose an opponent",
+                    "secret": true
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Stalking Leonin:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": "AtomRevealChosenOpponent"
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": {
+                        "type": "Gate.WhenCondition",
+                        "condition": {
+                            "type": "PlayerIs",
+                            "subject": {
+                                "type": "ControllerOf",
+                                "targetDescription": "that creature",
+                                "entity": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
+                            },
+                            "player": "ChosenOpponent"
+                        }
+                    },
+                    "then": {
+                        "type": "MoveToZone",
+                        "target": {
+                            "type": "BoundVariable",
+                            "name": "t0"
+                        },
+                        "destination": "Exile"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    "IsCreature"
+                                ],
+                                "statePredicates": [
+                                    {
+                                        "type": "IsAttackingPlayer",
+                                        "player": "Controller"
+                                    }
+                                ]
+                            }
+                        },
+                        "id": "t0"
+                    }
+                ],
+                "restrictions": [
+                    "Once"
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "7",
+        "rarity": "RARE",
+        "artist": "Zoltan Boros",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/b/fb103c2d-d766-473e-a2d2-3eb75a3ad052.jpg?1783935949",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "If you didn't choose an opponent when Stalking Leonin entered the battlefield, you can't pay the cost to activate its last ability. This will usually happen because you gained control of another player's Stalking Leonin or because a creature already on the battlefield became a copy of Stalking Leonin."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If you have multiple Stalking Leonins, you may choose a different opponent for each one. Be careful to keep track of which opponent is chosen for each Stalking Leonin."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "There are several ways to secretly choose an opponent, including writing that player's name on a piece of paper that's kept with Stalking Leonin."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If Stalking Leonin leaves the battlefield and returns, it's considered a new object. You may choose a new opponent and you may activate its last ability again."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If a creature is attacking a planeswalker you control, it's not attacking you. Stalking Leonin's last ability can't target it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Taigam, Ojutai Master
+{
+    "name": "Taigam, Ojutai Master",
+    "manaCost": "{2}{W}{U}",
+    "typeLine": "Legendary Creature — Human Monk",
+    "oracleText": "Instant, sorcery, and Dragon spells you control can't be countered.\nWhenever you cast an instant or sorcery spell from your hand, if Taigam attacked this turn, that spell gains rebound. (Exile the spell as it resolves. At the beginning of your next upkeep, you may cast that card from exile without paying its mana cost.)",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Taigam, Ojutai Master:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            {
+                                "type": "Or",
+                                "predicates": [
+                                    "IsInstant",
+                                    "IsSorcery"
+                                ]
+                            }
+                        ]
+                    },
+                    "requires": [
+                        {
+                            "type": "SpellCastFromZone",
+                            "zone": "Hand"
+                        }
+                    ]
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "GrantKeywordToSpell",
+                    "keyword": "REBOUND"
+                },
+                "interveningIf": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": {
+                        "statePredicates": [
+                            "AttackedThisTurn"
+                        ]
+                    }
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "GrantCantBeCountered",
+                "filter": "instant|sorcery|Dragon ctrl:you"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "46",
+        "rarity": "RARE",
+        "artist": "Simon Dominic",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/4/b47e2781-544f-442c-98d0-43b9d91bab03.jpg?1783935935",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "At the beginning of your upkeep, all delayed triggered abilities created by rebound effects trigger. You may handle them in any order. A spell you cast this way resolves before you can cast the next one, so one rebounded spell can't target another. Timing permissions based on the card's type (if it's a sorcery) are ignored. Other restrictions, such as \"Cast [this spell] only during combat,\" must be followed."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Casting the card again due to rebound's delayed triggered ability is optional. If you choose not to cast the card, or if you can't (perhaps because there are no legal targets available), the card will stay exiled. You won't get another chance to cast it on a future turn."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If a spell with rebound that you cast from your hand doesn't resolve for any reason (either because another spell or ability counters it or because all its targets are illegal as it tries to resolve), none of its effects will happen, including rebound. The spell will be put into its owner's graveyard and you won't get to cast it again on your next turn."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If a spell moves itself into another zone as part of its resolution (as Teferi's Protection, All Suns' Dawn, and Beacon of Unrest do), rebound won't get a chance to apply."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If a replacement effect (such as the one created by Rest in Peace) would cause a spell with rebound that you cast from your hand to be put somewhere other than into your graveyard as it resolves, you can choose whether to apply the rebound effect or the other effect as the spell resolves."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If you cast a card from exile, it will go to its owner's graveyard when it resolves, fails to resolve, or is countered. It won't go back to exile."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If Taigam leaves the battlefield after it attacks, its last ability won't trigger whenever you cast an instant or sorcery spell from your hand this turn. If it leaves the battlefield after the spell has gained rebound, that spell will still have rebound. Once the card is exiled, rebound's delayed triggered ability will trigger at the beginning of your next upkeep even if you no longer control Taigam."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If Taigam is killed in response to you casting a spell, the ability will still trigger and your spell will gain rebound if Taigam attacked."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "BLUE"
+    ]
+}
+
+// Taigam, Sidisi's Hand
+{
+    "name": "Taigam, Sidisi's Hand",
+    "manaCost": "{3}{U}{B}",
+    "typeLine": "Legendary Creature — Human Wizard",
+    "oracleText": "Skip your draw step.\nAt the beginning of your upkeep, look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard.\n{B}, {T}, Exile X cards from your graveyard: Target creature gets -X/-X until end of turn.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Taigam, Sidisi's Hand:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "TopOfLibrary",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 3
+                                }
+                            },
+                            "storeAs": "looked"
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "looked",
+                            "selection": {
+                                "type": "ChooseExactly",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "kept",
+                            "storeRemainder": "rest",
+                            "selectedLabel": "Put in hand",
+                            "remainderLabel": "Put in graveyard"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "kept",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "rest",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Taigam, Sidisi's Hand:2",
+                "cost": {
+                    "type": "CostComposite",
+                    "costs": [
+                        {
+                            "type": "CostAtomWrapper",
+                            "atom": {
+                                "type": "AtomMana",
+                                "cost": "{B}"
+                            }
+                        },
+                        "CostTap",
+                        "CostExileXFromGraveyard"
+                    ]
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "Multiply",
+                        "amount": "XValue",
+                        "multiplier": -1
+                    },
+                    "toughnessModifier": {
+                        "type": "Multiply",
+                        "amount": "XValue",
+                        "multiplier": -1
+                    },
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature"
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "SkipStepOrPhase",
+                "part": "DRAW_STEP"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "47",
+        "rarity": "RARE",
+        "artist": "Simon Dominic",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/b/5bb846f1-9857-418d-abc9-03dfd3c10d32.jpg?1783935934",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "The “legend rule” cares about legendary permanents with the exact same English name. You can control Taigam, Sidisi’s Hand and Taigam, Ojutai Master at the same time."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK"
+    ]
+}
+
 // Teferi's Protection
 {
     "name": "Teferi's Protection",
@@ -1370,6 +4960,129 @@
     },
     "colorIdentityOverride": [
         "WHITE"
+    ]
+}
+
+// Territorial Hellkite
+{
+    "name": "Territorial Hellkite",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Creature — Dragon",
+    "oracleText": "Flying, haste\nAt the beginning of combat on your turn, choose an opponent at random that this creature didn't attack during your last combat. This creature attacks that player this combat if able. If you can't choose an opponent this way, tap this creature.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING",
+        "HASTE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Territorial Hellkite:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "BEGIN_COMBAT"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "EachOpponent",
+                                "readsCollections": [
+                                    "collected1"
+                                ]
+                            },
+                            "body": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.WhenCondition",
+                                    "condition": {
+                                        "type": "Not",
+                                        "condition": {
+                                            "type": "SourceAttackedPlayerThisTurn",
+                                            "player": "You",
+                                            "lastCombatOf": "ControllerOfSource"
+                                        }
+                                    }
+                                },
+                                "then": {
+                                    "type": "StorePlayer",
+                                    "storeAs": "players2"
+                                }
+                            },
+                            "collectCollections": {
+                                "players2": "collected1"
+                            }
+                        },
+                        {
+                            "type": "SelectFromCollection",
+                            "from": "collected1",
+                            "selection": {
+                                "type": "Random",
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 1
+                                }
+                            },
+                            "storeSelected": "selected3"
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "selected3",
+                            "ifNotEmpty": {
+                                "type": "MarkMustAttack",
+                                "window": "ThisCombat",
+                                "defender": {
+                                    "type": "PipelineTarget",
+                                    "collectionName": "selected3"
+                                }
+                            },
+                            "ifEmpty": {
+                                "type": "TapUntap",
+                                "target": "Self"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "29",
+        "rarity": "RARE",
+        "artist": "Jonas De Ro",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/c/3c44e5c2-fddb-47cb-825f-c57b49f181ba.jpg?1783935942",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "If Territorial Hellkite can't attack the chosen player, it's free to attack any other player or planeswalker or to not attack. If there's a cost associated with attacking the chosen player, it's free to attack any other player or planeswalker or to not attack. But if there's a cost associated with Territorial Hellkite attacking at all, Territorial Hellkite has to attack the chosen player or not attack."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If Territorial Hellkite didn't attack during your last combat, most likely because it was tapped or you didn't control it at that time, then any opponent can be chosen at random."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Players may cast spells and activate abilities after a player is chosen at random for Territorial Hellkite but before it attacks that player."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "If a player can't be attacked, that player can still be chosen at random."
+            },
+            {
+                "date": "2017-08-25",
+                "text": "Territorial Hellkite must attack the chosen player if able, not a planeswalker that player controls."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
     ]
 }
 
@@ -1518,6 +5231,69 @@
     ]
 }
 
+// Traverse the Outlands
+{
+    "name": "Traverse the Outlands",
+    "manaCost": "{4}{G}",
+    "typeLine": "Sorcery",
+    "oracleText": "Search your library for up to X basic land cards, where X is the greatest power among creatures you control. Put those cards onto the battlefield tapped, then shuffle.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "GatherCards",
+                    "source": {
+                        "type": "FromZone",
+                        "zone": "Library",
+                        "filter": "basicland"
+                    },
+                    "storeAs": "searchable",
+                    "search": true
+                },
+                {
+                    "type": "SelectFromCollection",
+                    "from": "searchable",
+                    "selection": {
+                        "type": "ChooseUpTo",
+                        "count": {
+                            "type": "AggregateBattlefield",
+                            "player": "You",
+                            "filter": "creature",
+                            "aggregation": "MAX",
+                            "property": "POWER"
+                        }
+                    },
+                    "storeSelected": "found",
+                    "prompt": "Search your library for basic land cards (up to the greatest power among creatures you control) to put onto the battlefield tapped",
+                    "selectedLabel": "Put onto the battlefield tapped"
+                },
+                {
+                    "type": "MoveCollection",
+                    "from": "found",
+                    "destination": {
+                        "type": "ToZone",
+                        "zone": "Battlefield",
+                        "placement": "Tapped"
+                    }
+                },
+                "ShuffleLibrary",
+                "EmitLibrarySearchedEvent"
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "34",
+        "rarity": "RARE",
+        "artist": "Daarken",
+        "flavorText": "With such great footsteps, everything is within walking distance.",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/0/507590c4-fe55-404a-926b-24de387a2098.jpg?1783935938"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Vindictive Lich
 {
     "name": "Vindictive Lich",
@@ -1657,5 +5433,99 @@
     },
     "colorIdentityOverride": [
         "BLACK"
+    ]
+}
+
+// Wasitora, Nekoru Queen
+{
+    "name": "Wasitora, Nekoru Queen",
+    "manaCost": "{2}{B}{R}{G}",
+    "typeLine": "Legendary Creature — Cat Dragon",
+    "oracleText": "Flying, trample\nWhenever Wasitora deals combat damage to a player, that player sacrifices a creature of their choice. If the player can't, you create a 3/3 black, red, and green Cat Dragon creature token with flying.",
+    "creatureStats": {
+        "power": 5,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLYING",
+        "TRAMPLE"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Wasitora, Nekoru Queen:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GatherCards",
+                            "source": {
+                                "type": "ControlledPermanents",
+                                "player": "TriggeringPlayer",
+                                "filter": "creature",
+                                "forSacrifice": true
+                            },
+                            "storeAs": "gathered0"
+                        },
+                        {
+                            "type": "ConditionalOnCollection",
+                            "collection": "gathered0",
+                            "ifNotEmpty": {
+                                "type": "ForceSacrifice",
+                                "filter": "creature",
+                                "target": {
+                                    "type": "PlayerRef",
+                                    "player": "TriggeringPlayer"
+                                }
+                            },
+                            "ifEmpty": {
+                                "type": "CreateToken",
+                                "power": 3,
+                                "toughness": 3,
+                                "colors": [
+                                    "BLACK",
+                                    "RED",
+                                    "GREEN"
+                                ],
+                                "creatureTypes": [
+                                    "Cat",
+                                    "Dragon"
+                                ],
+                                "keywords": [
+                                    "FLYING"
+                                ],
+                                "imageUri": "https://cards.scryfall.io/normal/front/7/4/748d267d-9c81-4dc0-92b7-eafb7691c6cc.jpg?1783935826"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "49",
+        "rarity": "RARE",
+        "artist": "Cynthia Sheppard",
+        "flavorText": "Once a fierce foe, she would become one of Madara's greatest protectors.",
+        "imageUri": "https://cards.scryfall.io/normal/front/f/b/fb17f2bf-bd38-40da-a226-65f4c905d9e1.jpg?1783935935",
+        "rulings": [
+            {
+                "date": "2017-08-25",
+                "text": "If a creature is dealt lethal combat damage at the same time that Wasitora deals combat damage to that creature's controller, that creature will be destroyed before that player chooses a creature to sacrifice."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED",
+        "GREEN"
     ]
 }

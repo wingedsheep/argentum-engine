@@ -1,5 +1,6 @@
 package com.wingedsheep.engine.mechanics.combat.rules
 
+import com.wingedsheep.engine.mechanics.targeting.ControllerProtection
 import com.wingedsheep.engine.mechanics.combat.matchesCombatGroup
 import com.wingedsheep.engine.mechanics.targeting.TypeQualityProtection
 import com.wingedsheep.engine.mechanics.targeting.OpponentCardTypeProtection
@@ -279,12 +280,17 @@ class CantBeBlockedByRule(
         // Effects.GrantStaticAbility, which the printed-only read above misses.
         val granted = ctx.projected.liveStaticGrantsOn(ctx.attackerId)
             .filterIsInstance<CantBeBlockedBy>()
-        val restrictions = printed + granted + hostScopedRestrictions(ctx)
-        if (restrictions.isEmpty()) return null
+        // "Your opponents" in a restriction means the opponents of whoever controls the permanent
+        // that states it, not the attacker's (Sidar Kondo while an opponent attacks).
+        val own = PredicateContext(controllerId = attackerController, sourceId = ctx.attackerId)
+        val restrictions = (printed + granted).map { own to it } +
+            hostScopedStatics<CantBeBlockedBy>(ctx, predicateEvaluator) { it.filter }.map { (hostId, restriction) ->
+                PredicateContext(
+                    controllerId = ctx.projected.getController(hostId) ?: attackerController, sourceId = hostId,
+                ) to restriction
+            }
 
-        val predicateContext = PredicateContext(controllerId = attackerController, sourceId = ctx.attackerId)
-
-        for (restriction in restrictions) {
+        for ((predicateContext, restriction) in restrictions) {
             if (predicateEvaluator.matches(
                     ctx.state, ctx.projected, ctx.blockerId, restriction.blockerFilter, predicateContext
                 )
@@ -295,9 +301,6 @@ class CantBeBlockedByRule(
         }
         return null
     }
-
-    private fun hostScopedRestrictions(ctx: BlockCheckContext): List<CantBeBlockedBy> =
-        hostScopedStatics<CantBeBlockedBy>(ctx, predicateEvaluator) { it.filter }.map { it.second }
 }
 
 /**
@@ -535,21 +538,13 @@ class ProtectionFromColorRule : BlockEvasionRule {
     }
 }
 
-/**
- * Protection from each opponent: Attacker can't be blocked by creatures controlled by
- * any of its controller's opponents (Rule 702.16e).
- */
-class ProtectionFromEachOpponentRule : BlockEvasionRule {
+/** A creature controlled by the protected-against player cannot block the attacker. */
+class ProtectionFromPlayerRule : BlockEvasionRule {
     override fun check(ctx: BlockCheckContext): String? {
-        if (!ctx.projected.hasKeyword(ctx.attackerId, "PROTECTION_FROM_EACH_OPPONENT")) return null
-
-        val attackerController = ctx.projected.getController(ctx.attackerId) ?: return null
-        val blockerController = ctx.projected.getController(ctx.blockerId) ?: return null
-        if (blockerController == attackerController) return null
-
-        val attackerName = ctx.publicName(ctx.attackerId)
-        val blockerName = ctx.publicName(ctx.blockerId)
-        return "$attackerName has protection from each of its controller's opponents and can't be blocked by $blockerName"
+        val quality = ControllerProtection.matchedQuality(
+            ctx.state, ctx.projected, ctx.attackerId, ctx.projected.getController(ctx.blockerId),
+        ) ?: return null
+        return "${ctx.publicName(ctx.attackerId)} has protection from $quality and can't be blocked by ${ctx.publicName(ctx.blockerId)}"
     }
 }
 
@@ -811,7 +806,7 @@ fun defaultBlockEvasionRules(
     ProtectionFromColorRule(),
     ProtectionFromTypeQualityRule(),
     ProtectionFromCardTypeRule(),
-    ProtectionFromEachOpponentRule(),
+    ProtectionFromPlayerRule(),
     ProtectionFromOpponentsCardTypeRule(),
     ProtectionFromSourceKindRule(),
     CanOnlyBlockCreaturesWithRule(predicateEvaluator),

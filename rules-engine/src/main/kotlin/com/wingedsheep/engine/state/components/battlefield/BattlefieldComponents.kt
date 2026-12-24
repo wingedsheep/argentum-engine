@@ -522,6 +522,12 @@ data class CountersComponent(
 ) : Component {
     fun getCount(type: CounterType): Int = counters[type] ?: 0
 
+    /** A stat counter modifies a creature card in other zones as well as on the battlefield. */
+    fun statDelta(isPower: Boolean): Int = counters.entries.sumOf { (type, count) ->
+        val delta = type.ptDelta
+        if (delta == null) 0 else count * (if (isPower) delta.first else delta.second)
+    }
+
     fun withAdded(type: CounterType, amount: Int): CountersComponent {
         val current = getCount(type)
         // Saturating add: doubling a near-billion-counter permanent must clamp, never wrap to a

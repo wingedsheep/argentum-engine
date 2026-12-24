@@ -18,6 +18,74 @@
     ]
 }
 
+// Fumiko the Lowblood
+{
+    "name": "Fumiko the Lowblood",
+    "manaCost": "{2}{R}{R}",
+    "typeLine": "Legendary Creature — Human Samurai",
+    "oracleText": "Fumiko has bushido X, where X is the number of attacking creatures. (Whenever this creature blocks or becomes blocked, it gets +X/+X until end of turn.)\nCreatures your opponents control attack each combat if able.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Fumiko the Lowblood:1",
+                "trigger": {
+                    "type": "BlocksOrBecomesBlockedByEvent",
+                    "oncePerCombat": true
+                },
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "AggregateBattlefield",
+                        "player": "Each",
+                        "filter": "creature attacking"
+                    },
+                    "toughnessModifier": {
+                        "type": "AggregateBattlefield",
+                        "player": "Each",
+                        "filter": "creature attacking"
+                    },
+                    "target": "Self"
+                }
+            }
+        ],
+        "staticAbilities": [
+            {
+                "type": "MustAttack",
+                "filter": {
+                    "baseFilter": "creature ctrl:opponent"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "104",
+        "rarity": "RARE",
+        "artist": "Michael Sutfin",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/8/482678b8-bce6-4847-9f43-1761d61645d8.jpg?1783944191",
+        "rulings": [
+            {
+                "date": "2005-02-01",
+                "text": "Fumiko's ability doesn't force tapped creatures or creatures with summoning sickness to attack."
+            },
+            {
+                "date": "2005-02-01",
+                "text": "Fumiko's ability doesn't force an opponent to pay for effects in order to be able to attack with their creatures (such as Ghostly Prison, for example)."
+            },
+            {
+                "date": "2005-02-01",
+                "text": "X is variable. The bushido bonus is calculated each time Fumiko's bushido trigger resolves, based on the number of attackers at that time."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED"
+    ]
+}
+
 // Gnarled Mass
 {
     "name": "Gnarled Mass",
@@ -708,6 +776,71 @@
         "collectorNumber": "76",
         "artist": "Mark Zug",
         "imageUri": "https://cards.scryfall.io/normal/front/5/c/5cd9297e-301e-4e70-af9b-3218eacacf8d.jpg?1783944197"
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Patron of the Nezumi
+{
+    "name": "Patron of the Nezumi",
+    "manaCost": "{5}{B}{B}",
+    "typeLine": "Legendary Creature — Spirit",
+    "oracleText": "Rat offering (You may cast this spell any time you could cast an instant by sacrificing a Rat and paying the difference in mana costs between this and the sacrificed Rat. Mana cost includes color.)\nWhenever a permanent is put into an opponent's graveyard, that player loses 1 life.",
+    "creatureStats": {
+        "power": 6,
+        "toughness": 6
+    },
+    "keywords": [
+        "OFFERING"
+    ],
+    "keywordAbilities": [
+        {
+            "type": "Offering",
+            "quality": "Rat"
+        }
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Patron of the Nezumi:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "permanent own:opponent",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "LoseLife",
+                    "amount": {
+                        "type": "Fixed",
+                        "amount": 1
+                    },
+                    "target": {
+                        "type": "PlayerRef",
+                        "player": {
+                            "type": "OwnerOf",
+                            "targetDescription": "that creature",
+                            "entity": "TriggeringEntity"
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "77",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/2/622e5d64-11ec-4eb5-8160-b2fb8a333812.jpg?1783944198",
+        "rulings": [
+            {
+                "date": "2005-02-01",
+                "text": "Patron of the Nezumi’s ability triggers even if an event puts this and multiple other permanents into the graveyard at the same time (Wrath of God, gang blocks, etc.)"
+            }
+        ]
     },
     "colorIdentityOverride": [
         "BLACK"

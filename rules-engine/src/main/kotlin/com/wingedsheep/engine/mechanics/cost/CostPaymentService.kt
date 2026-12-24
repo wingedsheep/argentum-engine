@@ -229,7 +229,7 @@ class CostPaymentService(private val services: EngineServices) {
                 }
                 // Reading a secret note off the source permanent is activated-ability-only; as a
                 // PayCost there is no such source, so it fails closed like the two below.
-                is CostAtom.RevealNotedCreatureType -> PaymentResult.Unaffordable(state)
+                is CostAtom.RevealChosenOpponent, is CostAtom.RevealNotedCreatureType -> PaymentResult.Unaffordable(state)
                 // Unattaching reads the source's own attachment; a PayCost has no such source, so
                 // it fails closed like its neighbours.
                 is CostAtom.Unattach -> PaymentResult.Unaffordable(state)
@@ -434,7 +434,7 @@ class CostPaymentService(private val services: EngineServices) {
             }
             is CostAtom.RemoveCounters -> performRemoveCounters(state, payerId, atom, sourceId, selected)
             // Likewise activated-ability-only — see the prompt branch above.
-            is CostAtom.RevealNotedCreatureType -> CostPaymentExecution(state, emptyList(), success = false)
+            is CostAtom.RevealChosenOpponent, is CostAtom.RevealNotedCreatureType -> CostPaymentExecution(state, emptyList(), success = false)
             // Likewise activated-ability-only — see the prompt branch above.
             is CostAtom.Unattach -> CostPaymentExecution(state, emptyList(), success = false)
             // VariablePermanents is an activated-ability-only cost, never a PayCost.
@@ -904,7 +904,7 @@ class CostPaymentService(private val services: EngineServices) {
                     // the punisher clause it backs.
                     is CostAtom.PutCountersOnPermanent -> domain(state, payerId, c, sourceId, predicateEvaluator = predicateEvaluator).isNotEmpty()
                     // Activated-ability cost only (it reads a note on the source permanent).
-                    is CostAtom.RevealNotedCreatureType -> false
+                    is CostAtom.RevealChosenOpponent, is CostAtom.RevealNotedCreatureType -> false
                     // Activated-ability cost only (it reads the source's own attachment).
                     is CostAtom.Unattach -> false
                     is CostAtom.PayPlayerCounters ->
@@ -967,6 +967,7 @@ class CostPaymentService(private val services: EngineServices) {
                 is CostAtom.PutFromHandOnTopOfLibrary -> cardsInHand(state, payerId, atom.filter, sourceId, predicateEvaluator = predicateEvaluator)
                 is CostAtom.ExileFrom ->
                     cardsInZone(state, payerId, atom.filter, atom.zone, if (atom.excludeSelf) sourceId else null, sourceId, predicateEvaluator = predicateEvaluator)
+                        .let { if (atom.topOnly) it.takeLast(atom.count) else it }
                 // Collect evidence N (CR 701.59a) — the whole graveyard is selectable; the gate is
                 // the summed mana value, checked in [canAfford].
                 is CostAtom.CollectEvidence ->
@@ -1000,7 +1001,7 @@ class CostPaymentService(private val services: EngineServices) {
                 is CostAtom.PayPlayerCounters, is CostAtom.Mana, is CostAtom.PayLife, is CostAtom.Mill,
                 is CostAtom.ExileTopOfLibrary,
                 is CostAtom.PutCountersOnSelf, is CostAtom.VariablePermanents, is CostAtom.SacrificeAll,
-                is CostAtom.RevealNotedCreatureType, is CostAtom.Unattach,
+                is CostAtom.RevealChosenOpponent, is CostAtom.RevealNotedCreatureType, is CostAtom.Unattach,
                 is CostAtom.ExileFromGraveyardForTotal -> null
             }
         }

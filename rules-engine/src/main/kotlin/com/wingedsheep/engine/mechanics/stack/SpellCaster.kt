@@ -30,7 +30,9 @@ import com.wingedsheep.engine.state.permissions.spendCappedMayPlayFor
 import com.wingedsheep.engine.state.permissions.removeMayPlayPermissionsForCard
 import com.wingedsheep.engine.view.EventPresentationFactory
 import com.wingedsheep.sdk.core.Color
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.ChoiceSlot
 import com.wingedsheep.sdk.scripting.Duration
@@ -149,7 +151,16 @@ internal class SpellCaster(
         // cast trigger gave it an ability) must not follow it back onto the stack. Nor may the
         // creatures an earlier stack life of this card damaged this turn.
         var newState = removeFromCurrentZone(state, cardId, casterId).withoutObjectGrants(cardId).withoutObjectKeywordGrants(cardId)
-            .updateEntity(cardId) { it.without<DamageDealtToCreaturesThisTurnComponent>() }
+            .updateEntity(cardId) { c ->
+                val spell = c.without<DamageDealtToCreaturesThisTurnComponent>()
+                // Casting bypasses the zone transition service. Check the ability in the
+                // previous zone, including graveyard ability loss and reverted copies.
+                if (!spell.has<CountersComponent>() ||
+                    (AbilityFlag.RETAIN_COUNTERS_EXCEPT_HAND_AND_LIBRARY in cardComponent.baseFlags &&
+                        !state.projectedState.hasLostAbilitiesInGraveyard(cardId) &&
+                        state.getEntity(cardId)?.has<com.wingedsheep.engine.state.components.identity.FaceDownComponent>() != true)
+                ) spell else spell.without<CountersComponent>()
+            }
         if (castFaceDown) {
             newState = clearRevealedMorphsInHand(newState, casterId)
         }
@@ -359,6 +370,7 @@ internal class SpellCaster(
                 spellEntityId = cardId,
                 cardName = eventName,
                 casterId = casterId,
+                spellName = com.wingedsheep.engine.mechanics.ObjectNames.of(newState.getEntity(cardId)!!).orEmpty(),
                 targetNames = targetNames,
                 xValue = boundXValue,
                 cardPresentation = eventPresentationFactory.castSpellIdentity(
@@ -519,7 +531,15 @@ internal class SpellCaster(
         // "Cast a spell from among those cards" (Chandra, Hope's Beacon): a single-use grant is
         // spent for its whole group by this cast — permanent or not, and before the per-card
         // pruning below, which would otherwise leave the rest of the group castable.
-        var newState = state.spendCappedMayPlayFor(cardId, casterId)
+        val castTypes = if (state.mayPlayPermissions.any { it.castTypeHistory != null && cardId in it.cardIds }) {
+            val spell = state.getEntity(cardId)
+            val card = spell?.get<CardComponent>()
+            val face = spell?.get<SpellOnStackComponent>()?.faceIndex
+            val faceTypes = if (face == null || card == null) null
+                else cardRegistry.getCard(card.cardDefinitionId)?.cardFaces?.getOrNull(face)?.typeLine
+            (faceTypes ?: card?.typeLine)?.cardTypes.orEmpty()
+        } else emptySet()
+        var newState = state.spendCappedMayPlayFor(cardId, casterId, castTypes)
         // Consume one-shot free-cast permissions used to play this spell. If the
         // spell is later countered or fizzles and AfterResolveDestinationComponent sends
         // it back to exile, the permission must already be gone — otherwise the
@@ -797,13 +817,12 @@ internal class SpellCaster(
                 // The "which zone was this exiled from" stamp is only meaningful while the object
                 // is in exile; this path reuses the entity id, so leaving it on would put an
                 // ExiledFromZoneComponent on the resulting permanent. Likewise counters placed on it
-                // in exile (silver, study, a last time counter) aren't retained by the spell.
+                // in exile are checked by the common casting path.
                 val removed = state.removeFromZone(exileZone, cardId)
                     .updateEntity(cardId) {
                         it.without<com.wingedsheep.engine.state.components.battlefield.SuspendedComponent>()
                             .without<com.wingedsheep.engine.state.components.identity.ExiledFromZoneComponent>()
                             .without<com.wingedsheep.engine.state.components.identity.MayLookAtInExileComponent>()
-                            .without<com.wingedsheep.engine.state.components.battlefield.CountersComponent>()
                             // Foretold-ness was read at cast (ChoiceSlot.FORETOLD); the card is a
                             // new object once it leaves exile (CR 400.7).
                             .without<com.wingedsheep.engine.state.components.identity.ForetoldComponent>()

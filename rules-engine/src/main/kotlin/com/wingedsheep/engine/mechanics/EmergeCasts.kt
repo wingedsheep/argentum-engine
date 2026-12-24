@@ -11,6 +11,8 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GrantEmergeToOwnSpells
 import com.wingedsheep.sdk.scripting.KeywordAbility
 import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
+import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.scripting.GameObjectFilter
 
 /**
  * Single source of truth for "can this card be emerge-cast, which creatures can pay for it, and
@@ -41,9 +43,27 @@ import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
  */
 object EmergeCasts {
 
-    /** The printed emerge keyword on [cardDef], or null when it has none. */
-    fun printedEmerge(cardDef: CardDefinition?): KeywordAbility.Emerge? =
-        cardDef?.keywordAbilities?.filterIsInstance<KeywordAbility.Emerge>()?.firstOrNull()
+    /**
+     * A cast paid for with one sacrificed permanent that also discounts it: emerge, or offering
+     * (CR 702.48), which starts from the card's own mana cost and names an [offeringType].
+     */
+    data class SacrificeCast(
+        val cost: ManaCost,
+        val keyword: Keyword,
+        val sacrificeFilter: GameObjectFilter,
+        val from: GameObjectFilter? = null,
+        val offeringType: String? = null,
+    )
+
+    /** The printed emerge or offering on [cardDef], or null when it has neither. */
+    fun printedEmerge(cardDef: CardDefinition?): SacrificeCast? = cardDef?.keywordAbilities?.firstNotNullOfOrNull {
+        when (it) {
+            is KeywordAbility.Emerge -> SacrificeCast(it.cost, it.keyword, it.sacrificeFilter, from = it.from)
+            is KeywordAbility.Offering ->
+                SacrificeCast(cardDef.manaCost, it.keyword, it.sacrificeFilter, offeringType = it.quality)
+            else -> null
+        }
+    }
 
     /**
      * The emerge [cardId] has when [playerId] casts it, or null when it has none. A printed emerge
@@ -61,7 +81,7 @@ object EmergeCasts {
         playerId: EntityId,
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator
-    ): KeywordAbility.Emerge? {
+    ): SacrificeCast? {
         printedEmerge(cardDef)?.let { return it }
         if (cardDef == null) return null
         val projected = state.projectedState
@@ -73,7 +93,7 @@ object EmergeCasts {
             for (ability in sourceDef.script.staticAbilities) {
                 if (ability !is GrantEmergeToOwnSpells) continue
                 if (predicateEvaluator.matches(state, projected, cardId, ability.spellFilter, context)) {
-                    return KeywordAbility.Emerge(cardDef.manaCost)
+                    return SacrificeCast(cardDef.manaCost, Keyword.EMERGE, GameObjectFilter.Creature)
                 }
             }
         }
@@ -89,7 +109,7 @@ object EmergeCasts {
     fun sacrificeCandidates(
         state: GameState,
         playerId: EntityId,
-        emerge: KeywordAbility.Emerge,
+        emerge: SacrificeCast,
         predicateEvaluator: PredicateEvaluator
     ): List<EntityId> {
         val projected = state.projectedState
@@ -111,7 +131,11 @@ object EmergeCasts {
      * [cost] with the sacrificed creature's mana value taken off its **generic** portion
      * (CR 702.119a). Passing a null creature (no selection made yet) leaves the cost untouched.
      */
-    fun reduceForSacrifice(cost: ManaCost, state: GameState, sacrificedId: EntityId?): ManaCost {
+    fun reduceForSacrifice(cost: ManaCost, state: GameState, sacrificedId: EntityId?, offering: Boolean = false): ManaCost {
+        if (offering && sacrificedId != null) {
+            val reduction = state.getEntity(sacrificedId)?.get<CardComponent>()?.manaCost ?: return cost
+            return cost.subtract(reduction)
+        }
         val manaValue = sacrificedId?.let { manaValueOf(state, it) } ?: 0
         return if (manaValue > 0) cost.reduceGeneric(manaValue) else cost
     }

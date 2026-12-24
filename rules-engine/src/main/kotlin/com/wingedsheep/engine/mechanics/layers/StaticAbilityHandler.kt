@@ -191,6 +191,7 @@ import com.wingedsheep.sdk.scripting.conditions.Exists
 import com.wingedsheep.sdk.scripting.conditions.IsYourTurn
 import com.wingedsheep.sdk.scripting.conditions.NotCondition
 import com.wingedsheep.sdk.scripting.GrantKeyword
+import com.wingedsheep.sdk.scripting.KeywordGrantReach
 import com.wingedsheep.sdk.scripting.GrantLandwalkOfChosenType
 import com.wingedsheep.sdk.scripting.RemoveKeywordStatic
 import com.wingedsheep.sdk.scripting.CantBeBlockedWhilePropertyAtMost
@@ -925,10 +926,18 @@ class StaticAbilityHandler(
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
             }
-            is GrantKeyword -> {
-                ContinuousEffectData(
+            is GrantKeyword -> when (ability.reach) {
+                KeywordGrantReach.PERMANENTS -> ContinuousEffectData(
                     modification = Modification.GrantKeyword(ability.keyword),
                     affectsFilter = convertGroupFilter(ability.filter)
+                )
+                // No affectsFilter: the effect marks its own source, and the readers of a card off
+                // the battlefield ask [ProjectedState.offBattlefieldGrantedKeywords].
+                KeywordGrantReach.OWNED_CARDS_OFF_BATTLEFIELD -> ContinuousEffectData(
+                    modification = Modification.GrantKeywordOffBattlefield(
+                        ability.keyword,
+                        com.wingedsheep.sdk.scripting.GameObjectFilter(cardPredicates = ability.filter.baseFilter.cardPredicates)
+                    )
                 )
             }
             is GrantWard -> {
@@ -984,7 +993,8 @@ class StaticAbilityHandler(
                     modification = Modification.GrantKeywordsOfCards(
                         keywords = ability.keywords.mapTo(linkedSetOf()) { it.name },
                         families = ability.families,
-                        cards = ability.cards
+                        cards = ability.cards,
+                        requiredCounter = ability.requiredCounter,
                     ),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
@@ -1138,7 +1148,8 @@ class StaticAbilityHandler(
                 ContinuousEffectData(
                     modification = Modification.AddChosenSubtype(
                         includeControlledSpells = ability.includeControlledSpells,
-                        includeOwnedCardsOutsideBattlefield = ability.includeOwnedCardsOutsideBattlefield
+                        includeOwnedCardsOutsideBattlefield = ability.includeOwnedCardsOutsideBattlefield,
+                        replacesCreatureTypes = ability.replacesCreatureTypes
                     ),
                     affectsFilter = convertGroupFilter(ability.filter)
                 )
@@ -1627,6 +1638,8 @@ class StaticAbilityHandler(
      */
     private fun isRuntimeReplacementEffect(it: com.wingedsheep.sdk.scripting.ReplacementEffect): Boolean =
         when (it) {
+            is com.wingedsheep.sdk.scripting.OnEnterRun ->
+                it.appliesTo is com.wingedsheep.sdk.scripting.EventPattern.BecomesAttachedEvent
             // Damage replacement/modification:
             is PreventDamage,
             is com.wingedsheep.sdk.scripting.PreventDamageByRemovingCounter,
@@ -1670,6 +1683,7 @@ class StaticAbilityHandler(
             is com.wingedsheep.sdk.scripting.ScaleCounterPlacement,
             is com.wingedsheep.sdk.scripting.CapCounterPlacementThisTurn,
             is com.wingedsheep.sdk.scripting.EntersWithCounters,
+            is com.wingedsheep.sdk.scripting.EntersRemovingCounters,
             is com.wingedsheep.sdk.scripting.EntersWithDynamicCounters,
             is com.wingedsheep.sdk.scripting.EntersWithKeywords,
             is com.wingedsheep.sdk.scripting.EntersAs,

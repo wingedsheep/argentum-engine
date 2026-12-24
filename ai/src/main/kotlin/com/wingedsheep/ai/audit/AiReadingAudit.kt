@@ -632,7 +632,8 @@ object AiReadingAudit {
             if (ability.timing == TimingRule.InstantSpeed) {
                 // A pure can't-attack / can't-block activation is judged whole by the restriction
                 // window (ExpiringGrantWindow.restrictionHasNoWindow), not leaf by leaf.
-                val restriction = ExpiringGrantWindow.readsRestriction(ability.effect)
+                val restriction = ExpiringGrantWindow.readsRestriction(ability.effect) ||
+                    ExpiringGrantWindow.readsGroupActivationWindow(ability.effect)
                 timing(ability.effect, sink) {
                     restriction || ExpiringGrantWindow.hasExpiringReading(it, creatureGrants = true, source = card) ||
                         // An entry-exile shield needs no hold (Mistcaller) — see exilesEntriesThisTurn.
@@ -670,6 +671,10 @@ object AiReadingAudit {
                 (!movesToHand(trigger.effect) || script.additionalCosts.any(::exilesAsCost) || opponentsPile)
             ) {
                 sink += Finding(Check.INTENT, read = true, reason = "needs no intent: it only hands back what this permanent exiled, when it leaves")
+            } else if ((trigger.trigger as? EventPattern.ZoneChangeEvent)?.recordedAs == null &&
+                TargetlessEntry.dependsOnReanimation(trigger, script.triggeredAbilities)
+            ) {
+                sink += Finding(Check.INTENT, read = true, reason = "Leaving ends the entry's reanimation by exiling only the creature it returned.")
             } else {
                 // Read as the slots readers see it: a captured collection spelled as what it holds.
                 intent(
@@ -887,6 +892,17 @@ object AiReadingAudit {
         // labelled by that effect — the step it schedules, not the scheduling. Its price ("sacrifice
         // it at end step") needs no intent, like a gate's cost: EffectWalker.firedLeaves drops it.
         val leaves = fired(EffectWalker.payoffLeaves(root))
+        // Untapping the defending creatures on attack has no target or choice.
+        // The combat simulation sees those blockers before it assigns blocks.
+        val defenders = (leaves.firstOrNull() as? GatherCardsEffect)
+        val group = defenders?.source as? CardSource.BattlefieldMatching
+        val untap = (leaves.lastOrNull() as? TapUntapCollectionEffect)
+        if (leaves.size == 2 && group?.player == Player.DefendingPlayer && untap != null &&
+            !untap.tap && untap.collectionName == defenders?.storeAs
+        ) {
+            sink += Finding(Check.INTENT, read = true, reason = "untaps the defending player's permanents before blocks")
+            return
+        }
         val blight = ownBlightStages(leaves)
         val quiet = quietLoopStages(leaves) + ownPhasingStages(leaves)
         // "Attach all Auras enchanting target permanent to …" (Glamer Spinners): the gather of what
@@ -1048,7 +1064,13 @@ object AiReadingAudit {
             // "Until end of turn, you may cast creature spells from your graveyard by foraging"
             // (Osteomancer Adept) is the same: the forage casts it makes legal are offered at once and
             // weighed like any other cast (ForageGraveyardCastAiTest).
-            val forageCastSpentWithCast = expiring is GrantCastCreaturesFromGraveyardWithForageEffect
+            val forageCastSpentWithCast = expiring is GrantCastCreaturesFromGraveyardWithForageEffect ||
+                (expiring is GrantStaticAbilityEffect && expiring.target == EffectTarget.Controller &&
+                    expiring.ability is com.wingedsheep.sdk.scripting.MayCastFromGraveyard)
+            // Abeyance locks abilities for the same player and window as its casting restriction.
+            val ridesOnCastLock = expiring is GrantStaticAbilityEffect &&
+                expiring.ability is com.wingedsheep.sdk.scripting.PlayersCantActivateAbilities &&
+                leaves.any { it is CantCastSpellsEffect && it.target == expiring.target && isRead(it) }
             // "Target creature becomes red until end of turn" (Crimson Wisps, Cerulean Wisps): a
             // colour fights nothing of its own. What it changes — a protection from a colour it
             // slips, a colour-matters payoff that now counts it — is on the board the moment it
@@ -1098,7 +1120,7 @@ object AiReadingAudit {
             // animates and leaves with it at cleanup, so it is timed as the animation is.
             val ridesOnAnimation = expiring is GrantActivatedAbilityEffect &&
                 leaves.any { it is BecomeCreatureEffect && it.duration == Duration.EndOfTurn && it.target == expiring.target && isRead(it) }
-            if (isRead(leaf) || ridesOnRemoval || ridesOnCopy || spentWithCast || flashSpentWithCast || forageCastSpentWithCast || colourOnly || ridesOnGrant || ridesOnSelfGrant || ridesOnAnimation || ridesOnCounter || ridesOnDamage || ridesOnDividedDamage) {
+            if (isRead(leaf) || ridesOnRemoval || ridesOnCopy || spentWithCast || flashSpentWithCast || forageCastSpentWithCast || colourOnly || ridesOnGrant || ridesOnSelfGrant || ridesOnAnimation || ridesOnCounter || ridesOnDamage || ridesOnDividedDamage || ridesOnCastLock) {
                 sink += Finding(
                     Check.TIMING, read = true, reason = "knows when to spend this until-end-of-turn effect",
                     effectType = label, step = step(leaves, leaf)?.index?.plus(1), stepText = stepText(leaf),
@@ -1718,10 +1740,11 @@ object AiReadingAudit {
             EffectTarget.EquippedCreature -> source.isEquipment
             EffectTarget.EnchantedCreature, EffectTarget.EnchantedPermanent ->
                 source.script.auraTarget != null &&
+                    (com.wingedsheep.sdk.scripting.ControlEnchantedPermanent in source.script.staticAbilities ||
                     // FLEXIBLE too: beside a "tap enchanted creature" ability (Second Wind), the untap
                     // is activated only on a host we want untapped.
                     TargetPolarityAnalyzer.forSpell(source).singleOrNull() in
-                    setOf(TargetPolarity.BENEFICIAL, TargetPolarity.FLEXIBLE)
+                    setOf(TargetPolarity.BENEFICIAL, TargetPolarity.FLEXIBLE))
             else -> false
         }
     }

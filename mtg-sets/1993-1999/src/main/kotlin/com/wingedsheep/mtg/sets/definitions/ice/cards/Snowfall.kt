@@ -8,6 +8,7 @@ import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.cumulativeUpkeep
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.AdditionalManaOnSourceTap
+import com.wingedsheep.sdk.scripting.BonusManaRecipient
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.effects.ManaRestriction
 
@@ -31,7 +32,8 @@ val Snowfall = card("Snowfall") {
                 color = Color.BLUE,
                 amount = DynamicAmounts.fixed(maximum),
                 optional = true,
-                restriction = ManaRestriction.CumulativeUpkeepOnly
+                restriction = ManaRestriction.CumulativeUpkeepOnly,
+                recipient = BonusManaRecipient.PERMANENT_CONTROLLER,
             )
         }
     }

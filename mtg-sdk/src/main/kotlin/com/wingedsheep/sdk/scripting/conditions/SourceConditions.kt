@@ -59,9 +59,13 @@ data class SourceDealtDamageToPlayer(
 @SerialName("SourceAttackedPlayerThisTurn")
 @Serializable
 data class SourceAttackedPlayerThisTurn(
-    val player: Player
+    val player: Player,
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val lastCombatOf: Player? = null,
 ) : Condition {
-    override val description: String = "if this attacked ${player.description} this turn"
+    override val description: String = "if this attacked ${player.description} " +
+        if (lastCombatOf == null) "this turn" else "during ${lastCombatOf.possessive} last combat"
 }
 
 /**
@@ -532,8 +536,13 @@ data object SourceReturnedAsEnchantment : Condition {
  */
 @SerialName("SourceChosenModeIs")
 @Serializable
-data class SourceChosenModeIs(val modeId: String) : Condition {
-    override val description: String = "if the chosen mode is \"$modeId\""
+data class SourceChosenModeIs(
+    val modeId: String,
+    /** For a mode each player chose separately, whose answer to read. */
+    val player: Player? = null,
+) : Condition {
+    override val description: String = if (player == null) "if the chosen mode is \"$modeId\""
+        else "if ${player.description} chose \"$modeId\""
 }
 
 /**

@@ -167,7 +167,7 @@ class MoveCollectionExecutor(
                     val cleared = LibraryRevealUtils.clearLibraryReveals(state, destPlayerId)
                     val (shuffledLibrary, shuffledState) = cleared.nextRandom { shuffle(cleared.getZone(destZoneKey)) }
                     val newState = shuffledState.reorderZone(destZoneKey, shuffledLibrary)
-                    return effect.nothingMoved(newState, listOf(LibraryShuffledEvent(destPlayerId)))
+                    return effect.nothingMoved(newState, listOf(LibraryShuffledEvent(destPlayerId, causeControllerId = context.effectControllerId ?: context.controllerId)))
                 }
             }
             return effect.nothingMoved(state)
@@ -1306,7 +1306,7 @@ class MoveCollectionExecutor(
             val entryOptions = com.wingedsheep.engine.handlers.effects.ZoneEntryOptions(
                 controllerId = actualDestPlayerId,
                 exiledBy = context.controllerId,
-                destroyedBy = context.controllerId.takeIf { moveType == MoveType.Destroy },
+                destroyedBy = (context.effectControllerId ?: context.controllerId).takeIf { moveType == MoveType.Destroy },
                 simultaneousEntryGroup = entryGroup,
                 entryCounters = listOfNotNull(entryCounterType?.takeIf { destZone == Zone.BATTLEFIELD }
                     ?.let { com.wingedsheep.engine.handlers.effects.SuppliedEntryCounter(it) }),
@@ -1357,7 +1357,9 @@ class MoveCollectionExecutor(
                 events.addAll(counterEvents)
             }
 
-            movedIds.add(cardId)
+            // A card barred from entering (Grafdigger's Cage) or sent elsewhere instead never reached
+            // the battlefield, so "if you do" and "that creature" must not see it.
+            if (destZone != Zone.BATTLEFIELD || transitionResult.actualDestination == Zone.BATTLEFIELD) movedIds.add(cardId)
             movedIds.addAll(transitionResult.events.filterIsInstance<ZoneChangeEvent>()
                 .filter { it.meldedPermanent?.entityId == cardId }.map { it.entityId })
             if (destZone == Zone.LIBRARY) {
@@ -1376,7 +1378,7 @@ class MoveCollectionExecutor(
                 newState = LibraryRevealUtils.clearLibraryReveals(newState, libraryOwnerId)
                 val (shuffledLibrary, shuffledState) = newState.nextRandom { shuffle(newState.getZone(destZoneKey)) }
                 newState = shuffledState.reorderZone(destZoneKey, shuffledLibrary)
-                events.add(LibraryShuffledEvent(libraryOwnerId))
+                events.add(LibraryShuffledEvent(libraryOwnerId, causeControllerId = context.effectControllerId ?: context.controllerId))
             }
         }
 

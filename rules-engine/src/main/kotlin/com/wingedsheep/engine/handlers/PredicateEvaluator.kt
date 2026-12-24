@@ -270,13 +270,38 @@ class PredicateEvaluator(
         filter: GameObjectFilter,
         context: PredicateContext,
         zone: Zone? = null,
-    ): Boolean {
-        return filter.matchesFilterTree { node ->
-            val controller = node.controllerPredicate
-            (controller == null || matchesSnapshotController(state, snapshot, controller, context)) &&
-                node.statePredicates.all { matchesSnapshotState(state, snapshot, it, context, zone) == true } &&
-                node.cardPredicates.all { matchesSnapshotPredicate(state, snapshot, it, context) == true }
-        }
+    ): Boolean = matchesSnapshot(state, snapshot, filter, context, zone, unknownAs = false)
+
+    /**
+     * [matchesSnapshot], but null when the answer turns on something the snapshot doesn't carry, for
+     * a caller with another place to look.
+     */
+    fun matchesSnapshotOrNull(
+        state: GameState,
+        snapshot: EntitySnapshot,
+        filter: GameObjectFilter,
+        context: PredicateContext,
+        zone: Zone? = null,
+    ): Boolean? {
+        // The filter tree is monotone in its predicates, so an unknown one decides the answer
+        // exactly when reading it as true and as false disagree.
+        val atLeast = matchesSnapshot(state, snapshot, filter, context, zone, unknownAs = false)
+        val atMost = matchesSnapshot(state, snapshot, filter, context, zone, unknownAs = true)
+        return atLeast.takeIf { it == atMost }
+    }
+
+    private fun matchesSnapshot(
+        state: GameState,
+        snapshot: EntitySnapshot,
+        filter: GameObjectFilter,
+        context: PredicateContext,
+        zone: Zone?,
+        unknownAs: Boolean,
+    ): Boolean = filter.matchesFilterTree { node ->
+        val controller = node.controllerPredicate
+        (controller == null || matchesSnapshotController(state, snapshot, controller, context)) &&
+            node.statePredicates.all { matchesSnapshotState(state, snapshot, it, context, zone) ?: unknownAs } &&
+            node.cardPredicates.all { matchesSnapshotPredicate(state, snapshot, it, context) ?: unknownAs }
     }
 
     /**
@@ -902,8 +927,8 @@ class PredicateEvaluator(
         // A graveyard card under "Cards in graveyards lose all abilities" (Yixlid Jailer) has none.
         fun lostInGraveyard() = projectedValues == null && projected.hasLostAbilitiesInGraveyard(entityId)
         fun keywords(): Set<String> = projectedValues?.keywords
-            ?: if (lostInGraveyard()) emptySet()
-            else (card.baseKeywords.map { it.name } + card.baseFlags.map { it.name }).toSet()
+            ?: ((if (lostInGraveyard()) emptyList() else card.baseKeywords.map { it.name } + card.baseFlags.map { it.name }) +
+                projected.offBattlefieldGrantedKeywords(state, entityId)).toSet()
 
         return when (predicate) {
             // Type predicates - use projected types
@@ -1241,6 +1266,12 @@ class PredicateEvaluator(
             CardPredicate.SharesNameWithLinkedExile -> matchesSharesNameWithLinkedExile(state, container, card, projectedValues, context)
 
             is CardPredicate.SharesNameWith -> {
+                // "The same name as that spell": the name it was cast with, wherever its card is now.
+                if (predicate.entity == EffectTarget.TriggeringEntity) {
+                    context?.resolution?.triggerContext?.triggeringSpellName?.let {
+                        return ObjectNames.share(nameOf(container, projectedValues), it)
+                    }
+                }
                 val referenceId = resolveEntity(state, predicate.entity, context, projected) ?: return false
                 // The triggering permanent may have left before this trigger resolved. A token
                 // can even have ceased to exist (Eye of Singularity). A face-down snapshot keeps
@@ -1378,8 +1409,10 @@ class PredicateEvaluator(
                 } ?: return@any false
                 is ChosenTarget.Card -> chosen.cardId
                 is ChosenTarget.Spell -> chosen.spellEntityId
-                is ChosenTarget.Player -> return@any false
+                is ChosenTarget.Player -> return@any predicate.includePlayers
             }
+            if (predicate.includePlayers && predicate.subfilter == GameObjectFilter.Permanent &&
+                chosen !is ChosenTarget.Permanent) return@any false
             matchesChosenTarget(state, projected, targetEntityId, predicate.subfilter, subContext)
         }
     }
@@ -2258,8 +2291,11 @@ class PredicateEvaluator(
             // Goblin). Live like IsBlockingSource; a reference resolving to nothing matches nothing.
             is StatePredicate.IsBlockingEntity -> {
                 val referenced = resolveEntity(state, predicate.reference, context, projected)
-                referenced != null &&
-                    container.get<BlockingComponent>()?.blockedAttackerIds?.contains(referenced) == true
+                referenced != null && (
+                    container.get<BlockingComponent>()?.blockedAttackerIds?.contains(referenced) == true ||
+                        (predicate.eitherDirection &&
+                            state.getEntity(referenced)?.get<BlockingComponent>()?.blockedAttackerIds?.contains(entityId) == true)
+                )
             }
 
             // Identity with a named reference — negated, "another … other than its target"
@@ -2767,12 +2803,7 @@ class PredicateEvaluator(
         val defenderId = container.get<AttackingComponent>()?.defenderId
         return you != null && defenderId != null && (
             defenderId == you ||
-                (
-                    state.getEntity(defenderId)
-                        ?.get<com.wingedsheep.engine.state.components.identity.ControllerComponent>()
-                        ?.playerId == you &&
-                        projected.isPlaneswalker(defenderId)
-                    )
+                (projected.getController(defenderId) == you && projected.isPlaneswalker(defenderId))
             )
     }
 
@@ -2781,11 +2812,8 @@ class PredicateEvaluator(
         container: ComponentContainer,
         context: PredicateContext?,
     ): Boolean {
-        val enchanted = context?.sourceId
-            ?.let { state.getEntity(it) }
-            ?.get<com.wingedsheep.engine.state.components.battlefield.AttachedToComponent>()
-            ?.targetId
-            ?.takeIf { it in state.turnOrder }
+        // A Curse destroyed in response still names the player it enchanted (CR 608.2h).
+        val enchanted = com.wingedsheep.engine.handlers.effects.TargetResolutionUtils.enchantedPlayer(context?.sourceId, state)
         val defenderId = container.get<AttackingComponent>()?.defenderId
         return enchanted != null && defenderId == enchanted
     }
@@ -3283,12 +3311,21 @@ class PredicateEvaluator(
         context: PredicateContext? = null,
         state: GameState? = null
     ): Boolean {
-        if (filter.cardPredicates.isEmpty() && filter.anyOf.isEmpty()) return true
+        if (filter == GameObjectFilter.Any) return true
         val judged = if (record.isFaceDown) com.wingedsheep.engine.mechanics.FaceDownSpell.characteristics(record) else record
 
-        // A cast record can answer only the card predicates in each branch.
+        // Test the zone and face at announcement, even when the card has since changed zones.
         return filter.matchesFilterTree { node ->
-            node.cardPredicates.all { matchesRecordPredicate(judged, it, context, state) }
+            node.cardPredicates.all { matchesRecordPredicate(judged, it, context, state) } &&
+                node.statePredicates.all { predicate ->
+                    when (predicate) {
+                        StatePredicate.IsFaceDown -> record.isFaceDown
+                        StatePredicate.IsFaceUp -> !record.isFaceDown
+                        is StatePredicate.WasCast -> predicate.fromZone == null || predicate.fromZone == record.castFromZone
+                        else -> true
+                    }
+                } && (node.controllerPredicate != ControllerPredicate.OwnedByYou ||
+                    context == null || record.sourceEntityId?.let { state?.getEntity(it)?.get<CardComponent>()?.ownerId } == context.controllerId)
         }
     }
 

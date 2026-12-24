@@ -63,6 +63,7 @@ class CreateAuraTokenExecutor(
                 name = effect.tokenName,
                 manaCost = ManaCost.ZERO,
                 typeLine = cardDef.typeLine,
+                baseKeywords = cardDef.keywords,
                 colors = cardDef.colorIdentityOverride ?: cardDef.colors,
                 ownerId = context.controllerId,
             ),
@@ -77,6 +78,7 @@ class CreateAuraTokenExecutor(
             manaCost = ManaCost.ZERO,
             typeLine = cardDef.typeLine,
             oracleText = cardDef.oracleText,
+            baseKeywords = cardDef.keywords,
             colors = cardDef.colorIdentityOverride ?: cardDef.colors,
             ownerId = tokenControllerId,
             imageUri = cardDef.metadata.imageUri

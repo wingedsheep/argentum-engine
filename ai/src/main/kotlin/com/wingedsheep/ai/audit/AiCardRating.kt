@@ -392,6 +392,7 @@ object AiCardRating {
         IntentTag.NO_HAND_SIZE_LIMIT to "Lifts its controller's maximum hand size",
         IntentTag.BORROWED_ABILITIES to "Borrows activated abilities from other cards",
         IntentTag.RECOLOR to "Rewrites colors or card types across the board",
+        IntentTag.CONTROL_TRANSFER to "Transfers control of permanents",
         IntentTag.SYMMETRIC_RULE to "Changes a rule for every player alike",
         IntentTag.UPKEEP_TAX to "Adds a recurring cost to keep a permanent",
         IntentTag.SPELL_TAX to "Taxes opponents' spells",

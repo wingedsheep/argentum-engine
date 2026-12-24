@@ -34,6 +34,7 @@ import com.wingedsheep.engine.legality.LegalityKernel
 import com.wingedsheep.engine.legalactions.utils.TargetEnumerationUtils
 import com.wingedsheep.engine.state.ZoneKey
 import com.wingedsheep.engine.state.components.battlefield.*
+import com.wingedsheep.engine.handlers.actions.ability.revealsChosenOpponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.EmblemOwnedActivatedAbilityComponent
 import com.wingedsheep.engine.state.components.identity.emblemsWithOwnedActivatedAbilities
@@ -275,6 +276,9 @@ class ActivatedAbilityEnumerator(
                 // — no amount of mana or board state makes it payable for anyone else — so the
                 // ability is dropped outright rather than offered greyed out. Checked here, once,
                 // because the cost reaches the `when` below as either a bare atom or a composite.
+                if (effectiveCost.revealsChosenOpponent() &&
+                    container.get<NotedOpponentComponent>()?.canReveal(playerId) != true
+                ) continue
                 if (costRevealsNotedCreatureType(effectiveCost) &&
                     container.get<NotedCreatureTypesComponent>()
                         ?.let { it.secretTo == playerId && it.types.isNotEmpty() } != true
@@ -926,8 +930,7 @@ class ActivatedAbilityEnumerator(
                 }
                 is CostAtom.ExileFrom -> {
                     val targets = context.costUtils.findExileTargets(
-                        state, playerId, atom.filter, atom.zone,
-                        atom.anyPlayersZone, atom.singleZone, atom.count,
+                        state, playerId, atom,
                         excludeSelfId = if (atom.excludeSelf) entityId else null
                     )
                     if (targets.size < atom.count) return null
@@ -992,7 +995,7 @@ class ActivatedAbilityEnumerator(
                 }
                 // Gated above, before this `when` — only the chooser is offered the
                 // ability at all — and it takes no enumeration-time selection.
-                is CostAtom.RevealNotedCreatureType -> {}
+                is CostAtom.RevealChosenOpponent, is CostAtom.RevealNotedCreatureType -> {}
                 // "Unattach this Equipment" (Sunforger). No selection — the source detaches
                 // from whatever it is on — but a *real* affordability gate: the ability is
                 // not offered while the Equipment is unattached (its own 2020-08-07 ruling).
@@ -1219,8 +1222,7 @@ class ActivatedAbilityEnumerator(
                                 // activating player's graveyard — an opponent's cards were
                                 // legal payment the UI never offered.
                                 val targets = context.costUtils.findExileTargets(
-                                    state, playerId, atom.filter, atom.zone,
-                                    atom.anyPlayersZone, atom.singleZone, atom.count,
+                                    state, playerId, atom,
                                     excludeSelfId = if (atom.excludeSelf) entityId else null
                                 )
                                 if (targets.size < atom.count || (atom.distinctNames &&
@@ -1287,7 +1289,7 @@ class ActivatedAbilityEnumerator(
                                 }
                             }
                             // See the top-level branch: gated before the `when`.
-                            is CostAtom.RevealNotedCreatureType -> {}
+                            is CostAtom.RevealChosenOpponent, is CostAtom.RevealNotedCreatureType -> {}
                             // See the top-level branch: unpayable while unattached.
                             is CostAtom.Unattach -> {
                                 if (!unattachSubjectIsAttached(state, atom, entityId, granterId)) {

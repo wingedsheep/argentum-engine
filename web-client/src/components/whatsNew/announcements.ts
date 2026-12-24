@@ -30,6 +30,136 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-tsp',
+    date: '2026-12-24',
+    kind: 'set',
+    setCode: 'TSP',
+    title: 'Time Spiral is complete',
+    body:
+      "Dominaria's past comes back in one draftable set: suspend a spell now and cast it for free later, turn discards into cheap madness spells, attack with flanking Knights or build a hive of Slivers. As in 2006, every pack holds one Timeshifted card from Magic's early years.",
+    tryIf: 'old mechanics, combat tricks and planning a few turns ahead',
+  },
+  {
+    id: 'set-v11',
+    date: '2026-12-24',
+    kind: 'set',
+    setCode: 'V11',
+    title: 'From the Vault: Legends is complete',
+    body:
+      "All fifteen legendary creatures from this collector's box are ready for your decks. Copy your best creature with Kiki-Jiki, bring artifacts back with Sharuum, or cast creatures on anyone's turn with Teferi.",
+    tryIf: 'building a deck around one legendary creature',
+  },
+  {
+    id: 'set-c21',
+    date: '2026-12-24',
+    kind: 'set',
+    setCode: 'C21',
+    title: 'Commander 2021 is complete',
+    body:
+      "Five Strixhaven colleges, five decks. Chain instants with Prismari until one turn wins the game, or let Lorehold dig ancient artifacts back out of the graveyard.",
+    tryIf: 'casting a string of spells for a big payoff',
+  },
+  {
+    id: 'set-c20',
+    date: '2026-12-24',
+    kind: 'set',
+    setCode: 'C20',
+    title: 'Commander 2020 is complete',
+    body:
+      "Follow Ikoria's bonders. Cycle through your library for value, mutate one creature into a stack of threats, or send two partners out side by side.",
+    tryIf: 'combining abilities on a single creature',
+  },
+  {
+    id: 'set-c19',
+    date: '2026-12-24',
+    kind: 'set',
+    setCode: 'C19',
+    title: 'Commander 2019 is complete',
+    body:
+      "Four decks, each around one mechanic. Bluff with morphs, cast your best spells a second time from the graveyard, or discard cards to play them for their madness cost.",
+    tryIf: 'hidden information and timing tricks',
+  },
+  {
+    id: 'set-c18',
+    date: '2026-12-24',
+    kind: 'set',
+    setCode: 'C18',
+    title: 'Commander 2018 is complete',
+    body:
+      "Lead with a planeswalker instead of a creature. Estrid stacks Auras, Lord Windgrace throws lands away and brings them back, and Aminatou always knows what's on top.",
+    tryIf: 'turning an unusual resource into a winning board',
+  },
+  {
+    id: 'set-c17',
+    date: '2026-12-24',
+    kind: 'set',
+    setCode: 'C17',
+    title: 'Commander 2017 is complete',
+    body:
+      "Cats, Dragons, Vampires and Wizards each get a deck, and eminence lets their commanders help from the command zone before they are ever cast.",
+    tryIf: 'building around a favorite creature type',
+  },
+  {
+    id: 'set-c16',
+    date: '2026-12-24',
+    kind: 'set',
+    setCode: 'C16',
+    title: 'Commander 2016 is complete',
+    body:
+      "Pick two commanders with partner and combine their colors, or lead one of the first four-color legends. Undaunted spells get cheaper with every opponent at the table.",
+    tryIf: 'finding unexpected commander pairings',
+  },
+  {
+    id: 'set-c15',
+    date: '2026-12-24',
+    kind: 'set',
+    setCode: 'C15',
+    title: 'Commander 2015 is complete',
+    body:
+      "Earn experience counters that stay with you after your commander dies. Mizzix turns them into cheaper spells, while Meren digs bigger creatures out of the graveyard.",
+    tryIf: 'growing stronger across repeated commander casts',
+  },
+  {
+    id: 'set-c14',
+    date: '2026-12-24',
+    kind: 'set',
+    setCode: 'C14',
+    title: 'Commander 2014 is complete',
+    body:
+      "The first planeswalker commanders. Arm a growing army with Nahiri, trade scrap for better artifacts with Daretti, or cast lieutenants that shine beside your commander.",
+    tryIf: 'mono-colored decks and planeswalker engines',
+  },
+  {
+    id: 'set-c13',
+    date: '2026-12-24',
+    kind: 'set',
+    setCode: 'C13',
+    title: 'Commander 2013 is complete',
+    body:
+      "Make the table offers it can't refuse: every opponent who takes a tempting offer makes yours bigger. Commanders like Prossh hit harder each time you recast them.",
+    tryIf: 'negotiating over a tempting offer',
+  },
+  {
+    id: 'set-cmd',
+    date: '2026-12-24',
+    kind: 'set',
+    setCode: 'CMD',
+    title: 'Commander 2011 is complete',
+    body:
+      "The set that started it all. Join forces so the whole table pays into one spell, then live with what everyone gets, led by three-color legends like Kaalia and The Mimeoplasm.",
+    tryIf: 'shared payoffs and shifting alliances',
+  },
+  {
+    id: 'set-wth',
+    date: '2026-12-23',
+    kind: 'set',
+    setCode: 'WTH',
+    title: 'Weatherlight is complete',
+    body:
+      "Finish the Mirage block with all 167 Weatherlight cards. Draft Rogue Elephant and Harvest Wurm together, or feed Barrow Ghoul with Buried Alive.",
+    tryIf: 'graveyard tricks, phasing and risky early creatures',
+  },
+  {
     id: 'set-ice',
     date: '2026-12-23',
     kind: 'set',

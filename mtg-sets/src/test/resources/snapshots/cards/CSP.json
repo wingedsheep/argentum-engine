@@ -1,3 +1,136 @@
+// Adarkar Valkyrie
+{
+    "name": "Adarkar Valkyrie",
+    "manaCost": "{4}{W}{W}",
+    "typeLine": "Snow Creature — Angel",
+    "oracleText": "Flying, vigilance\n{T}: When target creature other than this creature dies this turn, return that card to the battlefield under your control.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 5
+    },
+    "keywords": [
+        "FLYING",
+        "VIGILANCE"
+    ],
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Adarkar Valkyrie:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "CreateDelayedTrigger",
+                    "effect": {
+                        "type": "MoveToZone",
+                        "target": "TriggeringEntity",
+                        "destination": "Battlefield",
+                        "controllerOverride": "Controller",
+                        "fromZone": "Graveyard"
+                    },
+                    "trigger": {
+                        "event": {
+                            "type": "ZoneChangeEvent",
+                            "from": "Battlefield",
+                            "to": "Graveyard"
+                        }
+                    },
+                    "watchedTarget": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    }
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": "creature",
+                            "excludeSelf": true
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "1",
+        "rarity": "RARE",
+        "artist": "Jeremy Jarvis",
+        "flavorText": "She doesn't escort the dead to the afterlife, but instead raises them to fight and die again.",
+        "imageUri": "https://cards.scryfall.io/normal/front/e/e/ee4336a9-c904-44a3-8cbd-a1fd5fdbcd74.jpg?1783943373",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "Adarkar Valkyrie's ability can target a token creature, but since token creatures cease to exist when they leave the battlefield, it won't be returned to the battlefield."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
+    ]
+}
+
+// Brooding Saurian
+{
+    "name": "Brooding Saurian",
+    "manaCost": "{2}{G}{G}",
+    "typeLine": "Creature — Lizard",
+    "oracleText": "At the beginning of each end step, each player gains control of all nontoken permanents they own.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Brooding Saurian:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "END",
+                    "player": "Each"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "permanent nontoken"
+                        }
+                    },
+                    "body": {
+                        "type": "GiveControlToTargetPlayer",
+                        "permanent": "IterationEntity",
+                        "newController": {
+                            "type": "PlayerRef",
+                            "player": {
+                                "type": "OwnerOf",
+                                "targetDescription": "it",
+                                "entity": "IterationEntity"
+                            }
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "106",
+        "rarity": "RARE",
+        "artist": "rk post",
+        "flavorText": "\"I have been trapped in the lizard's lair for days. It seems to regard me as its child and will not let me leave.\"\n—Aevar Borg, northern guide, journal entry",
+        "imageUri": "https://cards.scryfall.io/normal/front/2/5/252ef807-f861-4dcf-8e52-9260301c729a.jpg?1783943332",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "If a permanent is enchanted with an Aura such as Confiscate when Brooding Saurian’s ability resolves, the enchanted permanent’s owner will regain control of it. The Aura will not be removed. The Aura will still be controlled by its owner, but its effect will be overridden."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Coldsteel Heart
 {
     "name": "Coldsteel Heart",
@@ -319,6 +452,83 @@
     ]
 }
 
+// Deepfire Elemental
+{
+    "name": "Deepfire Elemental",
+    "manaCost": "{4}{B}{R}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "{X}{X}{1}: Destroy target artifact or creature with mana value X.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "activatedAbilities": [
+            {
+                "id": "Deepfire Elemental:1",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{X}{X}{1}"
+                    }
+                },
+                "effect": {
+                    "type": "MoveToZone",
+                    "target": {
+                        "type": "BoundVariable",
+                        "name": "t0"
+                    },
+                    "destination": "Graveyard",
+                    "byDestruction": true
+                },
+                "targetRequirements": [
+                    {
+                        "type": "TargetObject",
+                        "filter": {
+                            "baseFilter": {
+                                "cardPredicates": [
+                                    {
+                                        "type": "Or",
+                                        "predicates": [
+                                            "IsCreature",
+                                            "IsArtifact"
+                                        ]
+                                    },
+                                    {
+                                        "type": "CompareNumericProperty",
+                                        "property": "MANA_VALUE",
+                                        "operator": "EQ",
+                                        "amount": "XValue"
+                                    }
+                                ]
+                            }
+                        },
+                        "id": "t0"
+                    }
+                ]
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "127",
+        "rarity": "UNCOMMON",
+        "artist": "Joel Thomas",
+        "flavorText": "\"There are deep, deep places in this world that have long burned hot with little regard for the whitening of the earth's thin skin.\"\n—Sek'Kuar, Deathkeeper",
+        "imageUri": "https://cards.scryfall.io/normal/front/a/2/a26cf431-b79b-4619-9d19-bc4557f2f9bf.jpg?1783943324",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "For example, for Deepfire Elemental to destroy a creature with mana value 4 would cost {4}+{4}+{1} = {9}."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED"
+    ]
+}
+
 // Field Marshal
 {
     "name": "Field Marshal",
@@ -390,6 +600,263 @@
     },
     "colorIdentityOverride": [
         "BLUE"
+    ]
+}
+
+// Juniper Order Ranger
+{
+    "name": "Juniper Order Ranger",
+    "manaCost": "{3}{G}{W}",
+    "typeLine": "Creature — Human Knight Ranger",
+    "oracleText": "Whenever another creature you control enters, put a +1/+1 counter on that creature and a +1/+1 counter on this creature.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Juniper Order Ranger:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature ctrl:you",
+                    "to": "Battlefield"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "count": 1,
+                            "target": "TriggeringEntity"
+                        },
+                        {
+                            "type": "AddCounters",
+                            "counterType": "PLUS_ONE_PLUS_ONE",
+                            "count": 1,
+                            "target": "Self"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "130",
+        "rarity": "UNCOMMON",
+        "artist": "Greg Hildebrandt",
+        "flavorText": "To protect the alliance between Kjeldor and Yavimaya, they trained in the ways of both.",
+        "imageUri": "https://cards.scryfall.io/normal/front/c/e/ce582ff6-6a21-418d-b72c-4402a43be7dc.jpg?1783943323",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "The creature doesn't enter with a +1/+1 counter on it. It enters, then the ability triggers. If either that creature or Juniper Order Ranger leaves the battlefield before the ability resolves, the remaining creature will still get a +1/+1 counter."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE",
+        "GREEN"
+    ]
+}
+
+// Jötun Grunt
+{
+    "name": "Jötun Grunt",
+    "manaCost": "{1}{W}",
+    "typeLine": "Creature — Giant Soldier",
+    "oracleText": "Cumulative upkeep—Put two cards from a single graveyard on the bottom of their owner's library. (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "keywords": [
+        "CUMULATIVE_UPKEEP"
+    ],
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Jötun Grunt:1",
+                "trigger": {
+                    "type": "StepEvent",
+                    "step": "UPKEEP"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "AddCounters",
+                            "counterType": "AGE",
+                            "count": 1,
+                            "target": "Self"
+                        },
+                        {
+                            "type": "Gated",
+                            "gate": {
+                                "type": "Gate.WhenCondition",
+                                "condition": {
+                                    "type": "Compare",
+                                    "left": {
+                                        "type": "Divide",
+                                        "numerator": {
+                                            "type": "Subtract",
+                                            "left": {
+                                                "type": "AggregateZone",
+                                                "player": "Each",
+                                                "zone": "Graveyard"
+                                            },
+                                            "right": {
+                                                "type": "CountPlayersWith",
+                                                "scope": "Each",
+                                                "condition": {
+                                                    "type": "NumberMatches",
+                                                    "amount": {
+                                                        "type": "AggregateZone",
+                                                        "player": "You",
+                                                        "zone": "Graveyard"
+                                                    },
+                                                    "property": "Odd"
+                                                }
+                                            }
+                                        },
+                                        "denominator": {
+                                            "type": "Fixed",
+                                            "amount": 2
+                                        },
+                                        "roundUp": false
+                                    },
+                                    "operator": "GTE",
+                                    "right": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    }
+                                }
+                            },
+                            "then": {
+                                "type": "Gated",
+                                "gate": {
+                                    "type": "Gate.MayDecide",
+                                    "prompt": "Pay cumulative upkeep (Put two cards from a single graveyard on the bottom of their owner's library for each age counter), or sacrifice this permanent?"
+                                },
+                                "then": {
+                                    "type": "RepeatDynamicTimes",
+                                    "amount": {
+                                        "type": "EntityProperty",
+                                        "entity": "Self",
+                                        "numericProperty": {
+                                            "type": "CounterCount",
+                                            "counterType": "AGE"
+                                        }
+                                    },
+                                    "body": {
+                                        "type": "Composite",
+                                        "effects": [
+                                            {
+                                                "type": "SelectTarget",
+                                                "requirement": {
+                                                    "type": "TargetPlayer",
+                                                    "restriction": {
+                                                        "type": "Compare",
+                                                        "left": {
+                                                            "type": "AggregateZone",
+                                                            "player": "Candidate",
+                                                            "zone": "Graveyard"
+                                                        },
+                                                        "operator": "GTE",
+                                                        "right": {
+                                                            "type": "Fixed",
+                                                            "amount": 2
+                                                        }
+                                                    }
+                                                },
+                                                "storeAs": "target0",
+                                                "nonTargeting": true,
+                                                "prompt": "Choose a graveyard with at least two cards"
+                                            },
+                                            {
+                                                "type": "GatherCards",
+                                                "source": {
+                                                    "type": "FromZone",
+                                                    "zone": "Graveyard",
+                                                    "player": {
+                                                        "type": "InCollection",
+                                                        "collection": "target0"
+                                                    }
+                                                },
+                                                "storeAs": "gathered1"
+                                            },
+                                            {
+                                                "type": "SelectFromCollection",
+                                                "from": "gathered1",
+                                                "selection": {
+                                                    "type": "ChooseExactly",
+                                                    "count": {
+                                                        "type": "Fixed",
+                                                        "amount": 2
+                                                    }
+                                                },
+                                                "storeSelected": "selected2"
+                                            },
+                                            {
+                                                "type": "MoveCollection",
+                                                "from": "selected2",
+                                                "destination": {
+                                                    "type": "ToZone",
+                                                    "zone": "Library",
+                                                    "player": {
+                                                        "type": "InCollection",
+                                                        "collection": "target0"
+                                                    },
+                                                    "placement": "Bottom"
+                                                },
+                                                "order": "ControllerChooses"
+                                            }
+                                        ]
+                                    }
+                                },
+                                "otherwise": {
+                                    "type": "SacrificeTarget",
+                                    "target": "Self"
+                                }
+                            },
+                            "otherwise": {
+                                "type": "SacrificeTarget",
+                                "target": "Self"
+                            }
+                        }
+                    ]
+                },
+                "interveningIf": {
+                    "type": "SourceInZone",
+                    "zones": [
+                        "Battlefield"
+                    ]
+                },
+                "descriptionOverride": "Cumulative upkeep—Put two cards from a single graveyard on the bottom of their owner's library."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "8",
+        "rarity": "UNCOMMON",
+        "artist": "Franz Vohwinkel",
+        "imageUri": "https://cards.scryfall.io/normal/front/5/5/5526c510-bd33-4fac-8941-f19bd0997557.jpg?1783943370",
+        "rulings": [
+            {
+                "date": "2006-07-15",
+                "text": "When paying Jötun Grunt’s cumulative upkeep, you may choose a different graveyard for each age counter. For example, if it has three age counters on it, you may put four cards from your graveyard on the bottom of your library and two cards from your opponent’s graveyard on the bottom of their library. However, you can’t put five cards from your graveyard on the bottom of your library and one card from your opponent’s graveyard on the bottom of their library."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "WHITE"
     ]
 }
 
@@ -602,6 +1069,111 @@
     "colorIdentityOverride": []
 }
 
+// Ohran Viper
+{
+    "name": "Ohran Viper",
+    "manaCost": "{1}{G}{G}",
+    "typeLine": "Snow Creature — Snake",
+    "oracleText": "Whenever this creature deals combat damage to a creature, destroy that creature at end of combat.\nWhenever this creature deals combat damage to a player, you may draw a card.",
+    "creatureStats": {
+        "power": 1,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Ohran Viper:1",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientObject",
+                        "filter": "creature"
+                    }
+                },
+                "effect": {
+                    "type": "CreateDelayedTrigger",
+                    "step": "END_COMBAT",
+                    "effect": {
+                        "type": "MoveToZone",
+                        "target": "TriggeringEntity",
+                        "destination": "Graveyard",
+                        "byDestruction": true
+                    }
+                }
+            },
+            {
+                "id": "Ohran Viper:2",
+                "trigger": {
+                    "type": "DealsDamageEvent",
+                    "damageType": "DamageCombat",
+                    "recipient": {
+                        "type": "RecipientPlayer",
+                        "player": "Any"
+                    }
+                },
+                "effect": {
+                    "type": "Gated",
+                    "gate": "Gate.MayDecide",
+                    "then": {
+                        "type": "DrawCards",
+                        "count": {
+                            "type": "Fixed",
+                            "amount": 1
+                        }
+                    }
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "115",
+        "rarity": "RARE",
+        "artist": "Kev Walker",
+        "flavorText": "The ohran viper is not cold-blooded. Its veins course with the same antigelid venom used to kill its prey.",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/d/bd5fd0ee-2350-4eb0-8417-700459879f74.jpg?1783943328"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Perilous Research
+{
+    "name": "Perilous Research",
+    "manaCost": "{1}{U}",
+    "typeLine": "Instant",
+    "oracleText": "Draw two cards, then sacrifice a permanent.",
+    "script": {
+        "spellEffect": {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "DrawCards",
+                    "count": {
+                        "type": "Fixed",
+                        "amount": 2
+                    }
+                },
+                {
+                    "type": "Sacrifice",
+                    "filter": "permanent"
+                }
+            ]
+        }
+    },
+    "metadata": {
+        "collectorNumber": "41",
+        "rarity": "UNCOMMON",
+        "artist": "Dany Orizio",
+        "flavorText": "When the School of the Unseen fell, so many magical treasures lay abandoned that no amount of death could deter the stream of thieves and desperate scholars.",
+        "imageUri": "https://cards.scryfall.io/normal/front/0/6/0669285c-5560-4f49-8d0a-44b8c33e23d0.jpg?1783943357"
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Phyrexian Ironfoot
 {
     "name": "Phyrexian Ironfoot",
@@ -736,6 +1308,60 @@
     ]
 }
 
+// Sek'Kuar, Deathkeeper
+{
+    "name": "Sek'Kuar, Deathkeeper",
+    "manaCost": "{2}{B}{R}{G}",
+    "typeLine": "Legendary Creature — Orc Shaman",
+    "oracleText": "Whenever another nontoken creature you control dies, create a 3/1 black and red Graveborn creature token with haste.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 3
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Sek'Kuar, Deathkeeper:1",
+                "trigger": {
+                    "type": "ZoneChangeEvent",
+                    "filter": "creature nontoken ctrl:you",
+                    "from": "Battlefield",
+                    "to": "Graveyard"
+                },
+                "binding": "OTHER",
+                "effect": {
+                    "type": "CreateToken",
+                    "power": 3,
+                    "toughness": 1,
+                    "colors": [
+                        "BLACK",
+                        "RED"
+                    ],
+                    "creatureTypes": [
+                        "Graveborn"
+                    ],
+                    "keywords": [
+                        "HASTE"
+                    ],
+                    "imageUri": "https://cards.scryfall.io/normal/front/0/7/07ab0fbc-293e-4917-9792-fdc9b512713d.jpg?1783915244"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "131",
+        "rarity": "RARE",
+        "artist": "Jeff Miracola",
+        "flavorText": "Karplusan legend told of an orc so cruel that he burned his own followers in rage—yet so revered that they rose from their pyres to serve him.",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/2/9257bb20-de32-460c-96cf-375acb6a0b1d.jpg?1783943322"
+    },
+    "colorIdentityOverride": [
+        "BLACK",
+        "RED",
+        "GREEN"
+    ]
+}
+
 // Simian Brawler
 {
     "name": "Simian Brawler",
@@ -779,6 +1405,47 @@
         "imageUri": "https://cards.scryfall.io/normal/front/d/f/df2ed9f3-50b1-493b-9c14-0f8ddb4d8c57.jpg?1783943326"
     },
     "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
+// Wilderness Elemental
+{
+    "name": "Wilderness Elemental",
+    "manaCost": "{1}{R}{G}",
+    "typeLine": "Creature — Elemental",
+    "oracleText": "Trample\nWilderness Elemental's power is equal to the number of nonbasic lands your opponents control.",
+    "creatureStats": {
+        "power": {
+            "type": "Dynamic",
+            "source": {
+                "type": "AggregateBattlefield",
+                "player": "EachOpponent",
+                "filter": {
+                    "cardPredicates": [
+                        "IsLand",
+                        {
+                            "type": "Not",
+                            "predicate": "IsBasicLand"
+                        }
+                    ]
+                }
+            }
+        },
+        "toughness": 3
+    },
+    "keywords": [
+        "TRAMPLE"
+    ],
+    "metadata": {
+        "collectorNumber": "134",
+        "rarity": "UNCOMMON",
+        "artist": "Anthony S. Waters",
+        "flavorText": "\"Don't be so quick to reclaim the thawing lands. They might have acquired a taste for freedom.\"\n—Taaveti of Kelsinko, elvish hunter",
+        "imageUri": "https://cards.scryfall.io/normal/front/b/6/b63632a0-1493-4a72-917c-aae1600c6230.jpg?1783943320"
+    },
+    "colorIdentityOverride": [
+        "RED",
         "GREEN"
     ]
 }

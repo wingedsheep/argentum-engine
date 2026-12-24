@@ -26,10 +26,11 @@ class TempestEfreetScenarioTest : ScenarioTestBase() {
         opponentLife: Int = 20,
         opponentHand: List<String> = listOf("Shivan Dragon"),
         leylineOfTheVoid: Boolean = false,
+        efreetIsToken: Boolean = false,
     ) = scenario()
         .withPlayers("Player1", "Player2")
         .playingForAnte()
-        .withCardOnBattlefield(1, "Tempest Efreet")
+        .withCardOnBattlefield(1, "Tempest Efreet", isToken = efreetIsToken)
         .apply { if (leylineOfTheVoid) withCardOnBattlefield(2, "Leyline of the Void") }
         .apply { opponentHand.forEach { withCardInHand(2, it) } }
         .withLifeTotal(2, opponentLife)
@@ -104,6 +105,16 @@ class TempestEfreetScenarioTest : ScenarioTestBase() {
             game.isInGraveyard(2, "Tempest Efreet") shouldBe true
             game.state.getZone(game.player1Id, Zone.EXILE) shouldBe emptyList()
             game.state.getZone(game.player2Id, Zone.EXILE) shouldBe emptyList()
+        }
+
+        test("a token copy no longer exists, so there is no ownership to exchange (CR 701.12a)") {
+            val game = setUp(efreetIsToken = true)
+            game.activate()
+            if (game.hasPendingDecision()) game.answerYesNo(false)
+
+            game.isInHand(2, "Shivan Dragon") shouldBe true
+            game.ownerOf(2, Zone.HAND, "Shivan Dragon") shouldBe game.player2Id
+            AnteSettlement.settle(game.state) shouldBe emptyList()
         }
 
         test("an empty hand reveals nothing, so the exchange can't happen and nothing changes (CR 701.12a)") {

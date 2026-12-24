@@ -758,6 +758,8 @@ data class MayCastFromGraveyard(
     val oncePerTurn: Boolean = false,
     val exileCastThisWay: CastThisWayExile = CastThisWayExile.NONE,
     val fromAnyGraveyard: Boolean = false,
+    /** Only the newest card, even if it does not match the spell filter. */
+    val topOnly: Boolean = false,
     val additionalCost: AdditionalCost? = null,
     val playsLands: Boolean = false,
     val grantedAbilityOnEntry: TriggeredAbility? = null
@@ -775,6 +777,7 @@ data class MayCastFromGraveyard(
         }
         if (playsLands) append("ou may play a land or cast a ${filter.description} spell from ")
         else append("ou may cast ${filter.description} spells from ")
+        if (topOnly) append("the top of ")
         append(if (fromAnyGraveyard) "any graveyard" else "your graveyard")
         if (lifeCost > 0) append(" by paying $lifeCost life in addition to their other costs")
         if (additionalCost != null) {

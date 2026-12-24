@@ -139,6 +139,8 @@ data class AmplifyDamageThisTurnEffect(
     val bonus: DynamicAmount,
     val appliesTo: EventPattern.DamageEvent,
     val multiplier: Int = 1,
+    /** When set, consume this replacement on that object's next matching damage event. */
+    val nextInstanceOf: EffectTarget? = null,
 ) : Effect {
     init {
         require(multiplier >= 1) { "AmplifyDamageThisTurnEffect.multiplier must be at least 1" }
@@ -160,6 +162,7 @@ data class AmplifyDamageThisTurnEffect(
             else -> "$multiplier times that damage"
         }
         val plus = if (multiplier > 1) "" else " plus $amount"
+        if (nextInstanceOf != null) return "The next time that source would deal damage this turn, it deals $scaled$plus instead"
         return "Until end of turn, if ${appliesTo.description}, it's $scaled$plus instead"
     }
 
@@ -332,9 +335,15 @@ data class FightEffect(
      * ordinary fight card leaves it unset. Built for The Last Agni Kai: "If the creature the
      * opponent controls is dealt excess damage this way, add that much {R}."
      */
-    val excessDamageVariable: String? = null
+    val excessDamageVariable: String? = null,
+    /** Pair corresponding members of two stored collections. Unpaired members do not fight. */
+    val pairCollections: Boolean = false,
 ) : Effect {
-    override val description: String = "${target1.description} fights ${target2.description}"
+    init {
+        require(!pairCollections || (target1 is EffectTarget.PipelineTarget && target2 is EffectTarget.PipelineTarget))
+    }
+    override val description: String = if (pairCollections) "Each creature fights a different one of those creatures"
+        else "${target1.description} fights ${target2.description}"
 }
 
 /**

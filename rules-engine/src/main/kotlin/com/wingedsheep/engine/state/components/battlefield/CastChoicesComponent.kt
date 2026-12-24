@@ -39,6 +39,11 @@ sealed interface ChoiceValue {
     @Serializable
     data class TextChoice(val text: String) : ChoiceValue
 
+    /** Public mode choices made by each player as the permanent entered. */
+    @SerialName("ChoiceValue.ModesByPlayer")
+    @Serializable
+    data class ModesByPlayer(val answers: Map<EntityId, String>) : ChoiceValue
+
     /**
      * A chosen entity (e.g. Dauntless Bodyguard's chosen creature). [generation] is the chosen
      * object's [com.wingedsheep.engine.state.ObjectRef.generation] when it was chosen, so a reader
@@ -168,6 +173,10 @@ fun ComponentContainer.chosenSubtype(): String? = chosenCreatureType() ?: chosen
 fun ComponentContainer.chosenLandType(): String? =
     (get<CastChoicesComponent>()?.chosen?.get(ChoiceSlot.LAND_TYPE) as? ChoiceValue.TextChoice)?.text
 
+/** Each player’s answer if everyone chose a mode on entry. */
+fun ComponentContainer.playerModes(): Map<EntityId, String> =
+    (get<CastChoicesComponent>()?.chosen?.get(ChoiceSlot.MODE) as? ChoiceValue.ModesByPlayer)?.answers.orEmpty()
+
 /** The named mode id chosen as this object entered, or null. */
 fun ComponentContainer.chosenModeId(): String? =
     (get<CastChoicesComponent>()?.chosen?.get(ChoiceSlot.MODE) as? ChoiceValue.TextChoice)?.text
@@ -240,4 +249,14 @@ fun ComponentContainer.entitiesChoice(slot: ChoiceSlot): ChoiceValue.EntitiesCho
 fun ComponentContainer.withCastChoice(slot: ChoiceSlot, value: ChoiceValue): ComponentContainer {
     val bag = get<CastChoicesComponent>() ?: CastChoicesComponent()
     return with(bag.withChoice(slot, value))
+}
+
+/** A private opponent choice belongs to the player who made it, even after a control change. */
+@Serializable
+data class NotedOpponentComponent(
+    val opponentId: EntityId,
+    val chooserId: EntityId,
+    val revealed: Boolean = false,
+) : Component {
+    fun canReveal(playerId: EntityId) = !revealed && chooserId == playerId
 }

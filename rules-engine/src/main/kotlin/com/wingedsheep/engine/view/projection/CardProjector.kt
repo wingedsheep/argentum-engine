@@ -131,6 +131,7 @@ internal class CardProjector(
         val container = state.getEntity(entityId) ?: return false
         // A noted creature type can be a secret of the player who chose it.
         return !container.has<FaceDownComponent>() && !container.has<NotedCreatureTypesComponent>() &&
+            !container.has<NotedOpponentComponent>() &&
             !container.has<SpellOnStackComponent>()
     }
 
@@ -329,15 +330,18 @@ internal class CardProjector(
         // CR 208.3: a noncreature permanent has no power or toughness — even one with a printed P/T
         // (a Vehicle), and even a creature turned into an artifact/land by a type-changing effect
         // (Kitesail Larcenist's Treasure, Song of the Dryads' Forest). On the battlefield we
-        // therefore only surface P/T for permanents that are creatures in projected state (face-down
-        // permanents are always 2/2 creatures), so a transformed permanent stops showing a stat box.
+        // therefore only surface P/T for permanents that are creatures in projected state, including
+        // face-down creatures but excluding face-down lands.
         // Non-battlefield zones keep base P/T (a creature card in hand still shows its printed P/T).
         val onBattlefield = frame.zoneType == Zone.BATTLEFIELD
-        val showsPowerToughness = !onBattlefield || frame.isFaceDown || frame.projectedState.isCreature(frame.entityId)
+        val showsPowerToughness = !onBattlefield || frame.projectedState.isCreature(frame.entityId)
+        val carried = if (onBattlefield) null else container.get<CountersComponent>()
         val power = if (!showsPowerToughness) null
-            else projectedValues?.power ?: if (frame.isFaceDown) 2 else cardComponent.baseStats?.basePower
+            else projectedValues?.power ?: if (frame.isFaceDown) 2
+            else cardComponent.baseStats?.basePower?.plus(carried?.statDelta(isPower = true) ?: 0)
         val toughness = if (!showsPowerToughness) null
-            else projectedValues?.toughness ?: if (frame.isFaceDown) 2 else cardComponent.baseStats?.baseToughness
+            else projectedValues?.toughness ?: if (frame.isFaceDown) 2
+            else cardComponent.baseStats?.baseToughness?.plus(carried?.statDelta(isPower = false) ?: 0)
         // Yixlid Jailer: a graveyard card shows none of its printed keywords once it has lost them.
         val lostInGraveyard = projectedValues == null &&
             frame.projectedState.hasLostAbilitiesInGraveyard(frame.entityId)
@@ -354,7 +358,9 @@ internal class CardProjector(
                 it.startsWith("ABSORB_") -> Keyword.ABSORB
                 else -> KEYWORDS_BY_NAME[it]
             }
-        }?.toSet() ?: if (lostInGraveyard) emptySet() else cardComponent.baseKeywords
+        }?.toSet() ?: ((if (lostInGraveyard) emptySet() else cardComponent.baseKeywords) +
+            // Off the battlefield a card can still have been given one (Teferi, Mage of Zhalfir).
+            frame.projectedState.offBattlefieldGrantedKeywords(frame.state, frame.entityId).mapNotNull { KEYWORDS_BY_NAME[it] })
         val abilityFlags = projectedValues?.keywords?.let(::abilityFlagsOf)
             ?: if (lostInGraveyard) emptySet() else cardComponent.baseFlags.toSet()
 
@@ -500,8 +506,8 @@ internal class CardProjector(
             oracleText = "",
             power = characteristics.power,
             toughness = characteristics.toughness,
-            basePower = faceDownCard?.baseStats?.basePower ?: 2,
-            baseToughness = faceDownCard?.baseStats?.baseToughness ?: 2,
+            basePower = if (faceDownTypeLine.isCreature) faceDownCard?.baseStats?.basePower ?: 2 else null,
+            baseToughness = if (faceDownTypeLine.isCreature) faceDownCard?.baseStats?.baseToughness ?: 2 else null,
             damage = container.get<DamageComponent>()?.amount,
             keywords = faceDownKeywordsWithProtection,
             abilityFlags = keywords?.let(::abilityFlagsOf) ?: emptySet(),
@@ -595,7 +601,8 @@ internal class CardProjector(
 
         // Build active effects from floating effects
         val cardEffects = activeEffects.project(state, entityId, frame.projectedState) +
-            activeEffects.notedCreatureTypeBadges(container, frame.viewingPlayerId, frame.isSpectator)
+            activeEffects.notedCreatureTypeBadges(container, frame.viewingPlayerId, frame.isSpectator) +
+            activeEffects.opponentChoiceBadges(state, container, frame.viewingPlayerId, frame.isSpectator)
 
         return ClientCard(
             id = entityId,
@@ -967,17 +974,21 @@ internal class CardProjector(
      * Riot's counter/haste mode is a one-time enters-with choice, not an ongoing mode — its
      * effect is already visible as a +1/+1 counter or the haste keyword — so it gets no badge.
      */
-    private fun chosenModeLabel(frame: CardFrame): String? = frame.container
-        .chosenModeId()
-        ?.takeUnless { it == RIOT_MODE_COUNTER || it == RIOT_MODE_HASTE }
-        ?.let { modeId ->
-            val modeOptions = frame.cardDef?.script?.replacementEffects
-                ?.filterIsInstance<EntersWithChoice>()
-                ?.firstOrNull { it.choiceType == ChoiceType.MODE }
-                ?.modeOptions
-                .orEmpty()
-            modeOptions.firstOrNull { it.id == modeId }?.label ?: modeId
+    private fun chosenModeLabel(frame: CardFrame): String? {
+        val mode = frame.container.chosenModeId()?.takeUnless { it == RIOT_MODE_COUNTER || it == RIOT_MODE_HASTE }
+        val answers = frame.container.playerModes()
+        if (mode == null && answers.isEmpty()) return null
+        val options = frame.cardDef?.script?.replacementEffects
+            ?.filterIsInstance<EntersWithChoice>()
+            ?.firstOrNull { it.choiceType == ChoiceType.MODE }
+            ?.modeOptions.orEmpty()
+        fun label(id: String) = options.firstOrNull { it.id == id }?.label ?: id
+        if (mode != null) return label(mode)
+        return answers.entries.joinToString(", ") { (player, id) ->
+            val name = frame.state.getEntity(player)?.get<PlayerComponent>()?.name ?: "Player"
+            "$name — ${label(id)}"
         }
+    }
 
     // ---- zone-specific status ---------------------------------------------------------------
 

@@ -24,7 +24,7 @@ val FogElemental = card("Fog Elemental") {
     typeLine = "Creature — Elemental"
     power = 4
     toughness = 4
-    oracleText = "Flying\n" +
+    oracleText = "Flying (This creature can't be blocked except by creatures with flying or reach.)\n" +
         "When this creature attacks or blocks, sacrifice it at end of combat."
 
     keywords(Keyword.FLYING)
