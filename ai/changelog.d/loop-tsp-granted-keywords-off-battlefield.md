@@ -1,1 +1,2 @@
 - #5379 Reads "creature cards you own that aren't on the battlefield have flash" (Teferi, Mage of Zhalfir) as a plan to play on opponents' turns, like other flash grants.
+- #5379 Drafts Time Spiral from its own pick ratings and archetypes. Reads "all lands target player controls become 3/3 creatures" (Jolrael, Empress of Beasts) as a gift, so it names itself, and values a keyword granted from the graveyard (Valor, Anger, Wonder) like the same grant on the battlefield.

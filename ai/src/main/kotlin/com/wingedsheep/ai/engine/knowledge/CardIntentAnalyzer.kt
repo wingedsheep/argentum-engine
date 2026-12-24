@@ -6047,6 +6047,9 @@ object CardIntentAnalyzer {
             setOf(IntentTag.SPELL_TAX, IntentTag.SYMMETRIC_RULE)
         is ReplaceLandManaColor -> setOf(IntentTag.MANA_DENIAL, IntentTag.SYMMETRIC_RULE)
         is ConditionalStaticAbility -> tagsOf(static.ability)
+        // "As long as this card is in your graveyard and you control a Plains, creatures you control
+        // have first strike" (Valor, Anger, Brawn): the same plan, run from another zone.
+        is com.wingedsheep.sdk.scripting.ZoneScopedStaticAbility -> tagsOf(static.ability)
         // "You can't lose the game and your opponents can't win the game" (Platinum Angel, Gideon of
         // the Trials' emblem): a shield over its controller rather than any permanent — the game
         // can't be taken from them while it holds. Pointed the other way — Abyssal Persecutor's "you
