@@ -194,6 +194,20 @@
         "CASCADE"
     ],
     "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Maelstrom Wanderer:1",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            },
+            {
+                "id": "Maelstrom Wanderer:2",
+                "trigger": "CastThisSpellEvent",
+                "effect": "Cascade",
+                "descriptionOverride": "Cascade"
+            }
+        ],
         "staticAbilities": [
             {
                 "type": "GrantKeyword",
