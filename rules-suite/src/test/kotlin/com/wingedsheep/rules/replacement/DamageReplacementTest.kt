@@ -111,5 +111,21 @@ class DamageReplacementTest : RulesTest({
             opponent.resolves(damageSpell(9), walker)
             walker.counters(CounterType.LOYALTY) shouldBe 1
         }
+        rule("615.1", "is prevented if its controller wants to") {
+            you.controls(replacing(PreventDamage(Amount.Fixed(2), appliesTo = EventPattern.DamageEvent(recipient = Recipient.AnyPlayer), optional = true)))
+            for (prevent in listOf(true, false)) {
+                opponent.casts(damageSpell(3), you)
+                resolveTop()
+                if (prevent) yes() else no()
+            }
+            you.life shouldBe 16
+        }
+        rule("615.1", "is prevented as long as counters last") {
+            val conjurant = you.controls(creature(0, 1) {
+                replacementEffect(PreventDamageByRemovingCounter(removalAmount = CounterRemovalAmount.EqualToDamage, requiresCounter = true))
+            }).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 3)
+            opponent.resolves(damageSpell(2), conjurant)
+            (conjurant.counters() to conjurant.damage) shouldBe (1 to 0)
+        }
     }
 })

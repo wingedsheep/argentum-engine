@@ -131,9 +131,101 @@ class DamageTest : RulesTest({
             listOf(safe, doomed).forEach { you.resolves(damageSpell(2), it) }
             listOf(safe.damage, doomed.damage) shouldBe listOf(0, 2)
         }
+        rule("615.1", "to and from one attacker") {
+            val maze = you.controls(creature(0, 5))
+            val attacker = opponent.controls(creature(3, 3))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            attack(attacker)
+            you.does(attacker) { Effects.PreventCombatDamageToAndBy(it) }
+            block(maze to attacker)
+            combatDamage()
+            maze.damage shouldBe 0
+        }
+        rule("615.7", "divided as you choose") {
+            val (one, two) = wall() to wall()
+            you.casts(instant { target = TargetObject(count = 2, filter = TargetFilter.Creature); effect = Effects.PreventDamage(amount = Amount.Fixed(5), dividedAmongTargets = true) }, one, two) {
+                copy(damageDistribution = mapOf(one.id to 1, two.id to 4))
+            }
+            resolve()
+            for (wall in listOf(one, two)) you.resolves(damageSpell(4), wall)
+            (one.damage to two.damage) shouldBe (3 to 0)
+        }
+        fact("to you and what you control, or gaining that much life") {
+            val wall = wall()
+            you.does(Effects.PreventDamage(toGroup = Filter.Permanent.youControl(), alsoToYou = true))
+            for (it in listOf(you, wall)) opponent.resolves(damageSpell(2), it)
+            (you.life to wall.damage) shouldBe (20 to 0)
+            val attacker = opponent.controls(creature(3, 3))
+            opponent.does(Effects.PreventDamage(direction = PreventionDirection.FromTarget, sources = PreventionSourceFilter.Matching(Filter.Creature), gainLifeFromPrevented = true))
+            opponent.does(attacker, opponent) { a, p -> Effects.DealDamage(3, p, damageSource = a) }
+            opponent.life shouldBe 23
+        }
+        rule("615.1", "half of it, rounded down, or none though something happens") {
+            for ((half, lost, gained) in listOf(Triple(true, 3, 0), Triple(false, 5, 5))) {
+                val before = you.life
+                val shooter = opponent.controls(creature(1, 1))
+                you.does(
+                    if (half) Effects.PreventDamage(sources = PreventionSourceFilter.Chosen(), nextInstanceOnly = true, halve = true)
+                    else Effects.PreventDamage(sources = PreventionSourceFilter.Chosen(), stillDealt = true, onPrevented = Effects.DealDamage(DynamicAmounts.preventedDamage(), EffectTarget.ControllerOfTriggeringEntity)),
+                )
+                choose(shooter)
+                val theirs = opponent.life
+                opponent.does(shooter, you) { a, p -> Effects.DealDamage(5, p, damageSource = a) }
+                resolve()
+                (before - you.life to theirs - opponent.life) shouldBe (lost to gained)
+            }
+        }
+        fact("only what it would deal to players") {
+            val (attacker, blocker) = you.controls(creature(3, 3)) to opponent.controls(creature(0, 9))
+            you.does(attacker) { Effects.PreventDamage(it, PreventionDirection.FromTarget, combatOnly = true, toPlayersOnly = true) }
+            attack(attacker)
+            block(blocker to attacker)
+            combatDamage()
+            blocker.damage shouldBe 3
+        }
+        rule("615.12", "not at all, for this damage") {
+            val wall = wall()
+            you.does(wall) { Effects.PreventNextDamage(9, it) }
+            you.does(wall) { Effects.DealDamage(4, it, cantBePrevented = true) }
+            wall.damage shouldBe 4
+            you.does(wall) { Effects.DealDamage(Amount.Fixed(4), it, creatureDamageCantBePreventedOrRedirected = true) }
+            wall.damage shouldBe 8
+        }
     }
 
     section("Moving it elsewhere") {
+        rule("120.4a", "the excess to its controller") {
+            val bear = opponent.controls(creature(2, 2))
+            you.does(bear) { Effects.DealDamageExcessToController(Amount.Fixed(5), it) }
+            (bear.zone to opponent.life) shouldBe (Zone.GRAVEYARD to 17)
+        }
+        fact("everything a spell would deal this turn, to its controller") {
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            val spell = opponent.casts(sorcery { val t = target(Targets.Any); effect = Effects.DealDamage(Amount.Fixed(2), t) then Effects.DealDamage(Amount.Fixed(3), t) }, you)
+            you.resolves(targeting(TargetFilter.SorcerySpellOnStack) { Effects.RedirectNextDamage(emptyList(), EffectTarget.TargetController, scope = RedirectScope.CONTINUOUS, fromSource = it) }, spell)
+            (you.life to opponent.life) shouldBe (20 to 15)
+        }
+        fact("damage to creatures, if you want it") {
+            val wall = wall()
+            you.does(Effects.RedirectNextDamage(emptyList(), EffectTarget.Controller, scope = RedirectScope.CONTINUOUS, protectedFilter = Filter.Creature, optional = true))
+            for (take in listOf(true, false)) {
+                opponent.casts(damageSpell(2), wall)
+                resolveTop()
+                if (take) yes() else no()
+            }
+            (you.life to wall.damage) shouldBe (18 to 2)
+        }
+        fact("all of it a source deals next, to its own controller") {
+            val attacker = opponent.controls(creature(3, 3, Keyword.TRAMPLE))
+            val blocker = you.controls(creature(0, 1))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            you.does(Effects.RedirectDamageFromChosenSource(null, null, scope = RedirectScope.NEXT_BATCH))
+            choose(attacker)
+            attack(attacker)
+            block(blocker to attacker)
+            combatDamage()
+            listOf(you.life, blocker.damage, opponent.life) shouldBe listOf(20, 0, 17)
+        }
         rule("614.9", "the next damage to you is dealt to a creature instead") {
             val wall = wall()
             you.does(wall) { Effects.RedirectNextDamage(listOf(EffectTarget.Controller), redirectTo = it) }

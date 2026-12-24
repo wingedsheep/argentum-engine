@@ -223,6 +223,67 @@ class PlayPermissionTest : RulesTest({
         }
     }
 
+    section("Under which conditions") {
+        /** Exiles [cards] from their owners' graveyards, then has [grant] say who may play them, and how. */
+        fun Game.exiling(vararg cards: Obj, grant: PipelineBuilder.(CollectionSlot) -> Unit) {
+            you.does(Effects.Pipeline {
+                val found = gather(CardSource.FromMultipleZones(listOf(Zone.GRAVEYARD), Player.Each, Filter.Any))
+                exile(found)
+                grant(found)
+            })
+            cards.all { it.zone == Zone.EXILE } shouldBe true
+        }
+        fact("spells but not lands") {
+            val (rock, soil) = you.hasInGraveyard(artifact()) to you.hasInGraveyard(land())
+            exiling(rock, soil) { run(Effects.GrantMayPlayFromExile(it, nonLandOnly = true)) }
+            you.casts(rock)
+            resolve()
+            illegal { you.plays(soil) }
+        }
+        fact("one of each card type") {
+            val (one, two) = List(2) { you.hasInGraveyard(artifact()) }
+            val aura = you.hasInGraveyard(enchantment())
+            exiling(one, two, aura) { run(Effects.GrantMayPlayFromExile(it, nonLandOnly = true, onePerCardType = true)) }
+            you.resolves(one)
+            you.canCast(two) shouldBe false
+            you.resolves(aura)
+        }
+        fact("by their owners, free") {
+            val theirs = opponent.hasInGraveyard(instant("{4}") { effect = gainLife() })
+            exiling(theirs) {
+                run(Effects.GrantMayPlayFromExile(it, ownerControls = true))
+                run(Effects.GrantPlayWithoutPayingCost(it, ownerControls = true))
+            }
+            you.canCast(theirs) shouldBe false
+            opponent.resolves(theirs, paying = "")
+            opponent.life shouldBe 21
+        }
+        fact("as though they had flash") {
+            val bear = you.hasInGraveyard(creature(1, 1))
+            exiling(bear) { run(Effects.GrantMayPlayFromExile(it, asThoughFlash = true)) }
+            advanceTo(Step.BEGIN_COMBAT)
+            you.casts(bear)
+        }
+        /** A spell costing [cost] is castable with [works] but not with [fails]. */
+        fun Section.payable(words: String, cost: String, works: String, fails: String, grant: (CollectionSlot) -> Effect) = rule("609.4b", words) {
+            val card = opponent.hasInGraveyard(instant(cost) { effect = gainLife() })
+            exiling(card) { run(grant(it)) }
+            illegal { you.casts(card, paying = fails) }
+            you.casts(card, paying = works)
+        }
+        payable("mana of any color, but only colored", "{G}", "{R}", "") { Effects.GrantMayPlayFromExile(it, withAnyManaColor = true) }
+        payable("mana of any type", "{G}", "{C}", "") { Effects.GrantMayPlayFromExile(it, withAnyManaType = true) }
+        payable("colorless mana as any color", "{G}", "{C}", "{R}") { Effects.GrantMayPlayFromExile(it, spendAsAnyColor = ManaSpentAsAnyColor.COLORLESS) }
+        rule("609.4b", "snow mana as any color") {
+            you.controls(static(MayPlayCardsFromExile(Filter.Nonland, spendAsAnyColor = ManaSpentAsAnyColor.SNOW)))
+            val card = you.hasInExile(instant("{G}") { effect = gainLife() })
+            you.controls(land("Basic Snow Land — Mountain"))
+            you.controls(land("Basic Land — Island"))
+            illegal { you.casts(card, paying = "{R}") }
+            you.casts(card, paying = "") { copy(paymentStrategy = PaymentStrategy.AutoPay) }
+        }
+    }
+
     section("Where the spell goes afterwards") {
         fun marking(rider: ExiledSpellRider) = enchantment {
             triggeredAbility {
