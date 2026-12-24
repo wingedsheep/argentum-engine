@@ -73,6 +73,7 @@ on offer with that target.
 
 Every payment that is accepted is then tampered with: one thing named twice, the card being cast, something an
 opponent has. The engine must refuse each of those, or ignore it and take a legal payment instead.
+What pays a cost must have been on offer for it, and anything else on offer must do as well.
 
 Each `matching(filter)` question is asked of every other reader the engine has for filters too: a static ability's
 group, "spells that ... cost less", last-known information, and "whenever a ... enters or leaves". They must all give

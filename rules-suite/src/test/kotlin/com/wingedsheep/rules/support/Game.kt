@@ -104,6 +104,7 @@ class Game(
         val refused = automatic?.let { refusal(it) }
         val refusedFromLands = automatic?.let { tapping(it) }
         val cheat = cheating(action)
+        val unpayable = offeredInVain(action, offers.orEmpty())
         val result = driver.submit(action)
         result.error?.let {
             if (automatic == null || refused != null) checkNotOffered(action, offers.orEmpty(), it)
@@ -112,6 +113,7 @@ class Game(
         if (offers != null) checkOffered(action, offers)
         if (refused != null) throw AssertionError("Automatic payment fails where paying by hand works: $refused for $action")
         if (refusedFromLands != null) throw AssertionError("Tapping lands fails where paying by hand works: $refusedFromLands for $action")
+        if (unpayable != null) throw AssertionError("The engine offers a payment it refuses: $unpayable instead for $action")
         if (cheat != null) throw AssertionError("The engine lets a player pay with $cheat for $action")
     }
 
@@ -126,16 +128,7 @@ class Game(
      * somebody else's, or the card being cast.
      */
     private fun cheating(action: GameAction): String? {
-        val paid = when (action) {
-            is CastSpell -> action.additionalCostPayment
-            is ActivateAbility -> action.costPayment
-            else -> null
-        } ?: return null
-        fun with(payment: AdditionalCostPayment) = when (action) {
-            is CastSpell -> action.copy(additionalCostPayment = payment)
-            is ActivateAbility -> action.copy(costPayment = payment)
-            else -> action
-        }
+        val paid = payment(action) ?: return null
         if (refusal(action) != null) return null
         val before = state
         return payments.firstNotNullOfOrNull { paying ->
@@ -143,12 +136,12 @@ class Game(
             val twice = used + used.first()
             val once = List(used.size) { used.first() }.takeIf { used.size > 1 }
             val itself = (action as? CastSpell)?.let { used.drop(1) + it.cardId }?.takeIf { it != used }
-            fun accepts(ids: List<EntityId>) = refusal(with(paying.replace(paid, ids))) == null
+            fun accepts(ids: List<EntityId>) = refusal(with(action, paying.replace(paid, ids))) == null
             when {
                 accepts(twice) -> "the same thing once too often"
                 once != null && accepts(once) -> "the same thing every time"
                 itself != null && accepts(itself) -> "the very card it is cast from"
-                else -> "what an opponent has".takeIf { opponentsCopyOf(used.first(), action.playerId)?.let { pays(it, with(paying.replace(paid, used.drop(1) + it))) } == true }
+                else -> "what an opponent has".takeIf { opponentsCopyOf(used.first(), action.playerId)?.let { pays(it, with(action, paying.replace(paid, used.drop(1) + it))) } == true }
             }.also { driver.replaceState(before) }
         }
     }
@@ -200,11 +193,50 @@ class Game(
             is ActivateAbility -> action.targets
             else -> emptyList()
         }
+        checkPaymentOffered(action, offers)
         val offered = offers.flatMap { offer -> offer.validTargets.orEmpty() + offer.targetRequirements.orEmpty().flatMap { it.validTargets } }
         if (offered.isEmpty()) return // its targets are chosen later, with its modes
         targets.map { it.toEntityId() }.filter { it !in offered }.let {
             if (it.isNotEmpty()) throw AssertionError("The engine accepted a target it doesn't offer: $it for $action")
         }
+    }
+
+    /** What a cost was paid with has to be what the offer lets a player pick for it. */
+    private fun checkPaymentOffered(action: GameAction, offers: List<LegalAction>) {
+        val paid = payment(action) ?: return
+        val pickable = offers.mapNotNull { it.additionalCostInfo }.flatMap { listOf(it) + it.alsoRequired }
+            .flatMap { it.validSacrificeTargets + it.validTapTargets + it.validDiscardTargets + it.validBounceTargets + it.validExileTargets }
+        if (pickable.isEmpty()) return // asked for later
+        payments.flatMap { it.list(paid).orEmpty() }.filter { it !in pickable }.let {
+            if (it.isNotEmpty()) throw AssertionError("The engine accepted a payment it doesn't offer: $it for $action")
+        }
+    }
+
+    /** What is offered to pay a cost with, but refused in place of what [action] pays. The price in mana may differ. */
+    private fun offeredInVain(action: GameAction, offers: List<LegalAction>): String? {
+        val paid = payment(action) ?: return null
+        if (offers.size != 1 || refusal(action) != null) return null
+        val lists = offers.mapNotNull { it.additionalCostInfo }.flatMap { listOf(it) + it.alsoRequired }
+            .filter { it.exileMinTotalWeight == 0 } // several cards add up to that; one alone needn't
+            .flatMap { listOf(it.validSacrificeTargets, it.validTapTargets, it.validDiscardTargets, it.validBounceTargets, it.validExileTargets) }
+        return payments.firstNotNullOfOrNull { paying ->
+            val used = paying.list(paid)?.singleOrNull() ?: return@firstNotNullOfOrNull null
+            lists.filter { used in it }.flatten().distinct().minus(used).firstNotNullOfOrNull { other ->
+                refusal(with(action, paying.replace(paid, listOf(other))))?.takeUnless { "mana" in it }?.let { "$other ($it)" }
+            }
+        }
+    }
+
+    private fun with(action: GameAction, payment: AdditionalCostPayment) = when (action) {
+        is CastSpell -> action.copy(additionalCostPayment = payment)
+        is ActivateAbility -> action.copy(costPayment = payment)
+        else -> action
+    }
+
+    private fun payment(action: GameAction): AdditionalCostPayment? = when (action) {
+        is CastSpell -> action.additionalCostPayment
+        is ActivateAbility -> action.costPayment
+        else -> null
     }
 
     /**
