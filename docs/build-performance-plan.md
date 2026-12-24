@@ -138,6 +138,10 @@ whole-corpus gate (snapshots, lint, facade boundary) and has to stay runnable wi
   `GRADLE_REAP=0` turns that off.
 - Idle reaping refuses to act while another `gradle-locked` slot is held. Sick and orphan reaping
   do not, since a sick daemon is what the in-flight build is stuck on. Neither touches `kotlin-lsp`.
+- Every kill is recorded in `~/.cache/argentum/reaped-daemons.log` with the time, the reason and the
+  worktree that did it. Look there first when a build reports a lost connection to the Kotlin daemon.
+- `kotlin.daemon.useFallbackStrategy=false` makes such a build fail at once. The default fallback
+  recompiles inside the 2 GB Gradle daemon, which runs out of heap on the larger source sets.
 - A user-level `~/.gradle/gradle.properties` overrides the project's `kotlin.daemon.jvmargs`. A
   stale `-Xmx4g` there starved the shared daemon for weeks, so keep it in step with this repo or
   leave the key out.
