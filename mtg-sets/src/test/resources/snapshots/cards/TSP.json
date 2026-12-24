@@ -16121,6 +16121,73 @@
     ]
 }
 
+// Teferi, Mage of Zhalfir
+{
+    "name": "Teferi, Mage of Zhalfir",
+    "manaCost": "{2}{U}{U}{U}",
+    "typeLine": "Legendary Creature — Human Wizard",
+    "oracleText": "Flash\nCreature cards you own that aren't on the battlefield have flash.\nEach opponent can cast spells only any time they could cast a sorcery.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLASH"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "FLASH",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "reach": "OWNED_CARDS_OFF_BATTLEFIELD"
+            },
+            {
+                "type": "PlayersCantCastSpells",
+                "condition": {
+                    "type": "Not",
+                    "condition": "CouldCastSorcery"
+                },
+                "conditionFromCaster": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "83",
+        "rarity": "RARE",
+        "artist": "D. Alexander Gregory & Jeremy Jarvis",
+        "flavorText": "To save this plane, he must forsake all others.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/c/3c0145f6-4e27-49e7-9ef6-bac6fa3de26d.jpg?1783943239",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "While you control Teferi, you may exile creature cards in your hand with suspend any time you could cast an instant."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If a spell on the stack has split second while you control Teferi, you can't suspend creature cards since split second stops you from casting them, even though suspending them is a special action."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Teferi's last ability means that in order for an opponent to cast a spell, it must be that opponent's turn, during a main phase, and the stack must be empty. This is true even if a rule or effect allows a sorcery to be cast at another time."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If a spell or ability lets an opponent cast a spell as part of its effect (such as suspend and rebound do), that opponent can't cast that spell since the resolving ability is still on the stack. This is true even if the spell is an instant."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If an effect allows an opponent to cast spells any time they could cast an instant (for example, if your opponent also controls Teferi), the restriction of Teferi's last ability takes precedence over that permission."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
+    ]
+}
+
 // Telekinetic Sliver
 {
     "name": "Telekinetic Sliver",

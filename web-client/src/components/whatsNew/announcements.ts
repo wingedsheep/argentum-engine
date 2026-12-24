@@ -30,6 +30,16 @@ export interface Announcement {
 
 export const ANNOUNCEMENTS: readonly Announcement[] = [
   {
+    id: 'set-v11',
+    date: '2026-12-24',
+    kind: 'set',
+    setCode: 'V11',
+    title: 'From the Vault: Legends is complete',
+    body:
+      "All fifteen legendary creatures from this collector's box are ready for your decks. Copy your best creature with Kiki-Jiki, bring artifacts back with Sharuum, or cast creatures on anyone's turn with Teferi.",
+    tryIf: 'building a deck around one legendary creature',
+  },
+  {
     id: 'set-wth',
     date: '2026-12-23',
     kind: 'set',

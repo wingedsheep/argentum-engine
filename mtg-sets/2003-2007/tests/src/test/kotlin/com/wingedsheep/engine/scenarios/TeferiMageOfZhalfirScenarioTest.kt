@@ -3,6 +3,7 @@ package com.wingedsheep.engine.scenarios
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.core.SuspendCardFromHand
+import com.wingedsheep.engine.core.YesNoDecision
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
@@ -66,7 +67,7 @@ class TeferiMageOfZhalfirScenarioTest : FunSpec({
         d.timeCounters(baloth) shouldBe 5
     }
 
-    test("an opponent can't cast an instant on your turn, nor respond on their own") {
+    test("an opponent can't cast an instant on your turn") {
         val d = driver()
         d.putPermanentOnBattlefield(d.player1, "Teferi, Mage of Zhalfir")
         val bolt = d.putCardInHand(d.player2, "Lightning Bolt")
@@ -76,18 +77,33 @@ class TeferiMageOfZhalfirScenarioTest : FunSpec({
         d.castSpell(d.player2, bolt, listOf(d.player1)).outcome shouldNotBe Outcome.Done
     }
 
-    test("an opponent's suspended card can't be cast as its last time counter comes off, and stays exiled") {
+    /** Player 2's Baloth loses its last time counter in their upkeep and they say yes to casting it. */
+    fun resolveLastCounter(withTeferi: Boolean): Pair<GameTestDriver, EntityId> {
         val d = driver(startingPlayer = 1)
         val baloth = d.putCardInHand(d.player2, "Durkwood Baloth")
         d.giveMana(d.player2, Color.GREEN, 1)
         d.submitSuccess(SuspendCardFromHand(d.player2, baloth))
-        d.putPermanentOnBattlefield(d.player1, "Teferi, Mage of Zhalfir")
+        if (withTeferi) d.putPermanentOnBattlefield(d.player1, "Teferi, Mage of Zhalfir")
         d.addComponent(baloth, CountersComponent().withAdded(CounterType.TIME, 1))
 
         d.passPriorityUntil(Step.PRECOMBAT_MAIN, d.player1)
-        d.passPriorityUntil(Step.PRECOMBAT_MAIN, d.player2)
+        d.passPriorityUntil(Step.UPKEEP, d.player2)
+        repeat(6) {
+            if (d.state.pendingDecision is YesNoDecision) d.submitYesNo(d.player2, true)
+            else if (d.state.step == Step.UPKEEP && d.state.stack.isNotEmpty()) d.bothPass()
+        }
         d.timeCounters(baloth) shouldBe 0
-        d.getExile(d.player2) shouldBe listOf(baloth)
-        d.findPermanent(d.player2, "Durkwood Baloth") shouldBe null
+        return d to baloth
+    }
+
+    test("an opponent's suspended card can't be cast as its last time counter comes off, and stays exiled") {
+        val (locked, baloth) = resolveLastCounter(withTeferi = true)
+        locked.getExile(locked.player2) shouldBe listOf(baloth)
+        locked.findPermanent(locked.player2, "Durkwood Baloth") shouldBe null
+
+        withClue("without Teferi the same answer casts it") {
+            val (free, _) = resolveLastCounter(withTeferi = false)
+            free.findPermanent(free.player2, "Durkwood Baloth") shouldNotBe null
+        }
     }
 })

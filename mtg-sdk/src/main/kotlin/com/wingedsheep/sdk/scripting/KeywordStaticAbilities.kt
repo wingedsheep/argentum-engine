@@ -37,6 +37,13 @@ data class GrantKeyword(
         reach: KeywordGrantReach = KeywordGrantReach.PERMANENTS
     ) : this(keyword.name, filter, reach)
 
+    init {
+        require(
+            reach == KeywordGrantReach.PERMANENTS ||
+                filter == GroupFilter(GameObjectFilter(cardPredicates = filter.baseFilter.cardPredicates))
+        ) { "GrantKeyword off the battlefield reads only card predicates, was $filter" }
+    }
+
     /**
      * Grant a "bands with other [quality]" ability (CR 702.22b) — "White legendary creatures you
      * control have 'bands with other legendary creatures'" (Cathedral of Serra), or a token's own
@@ -57,7 +64,11 @@ data class GrantKeyword(
     }
 }
 
-/** Where the objects a [GrantKeyword] reaches are. */
+/**
+ * Where the objects a [GrantKeyword] reaches are. Not `SetColors.offBattlefield`, which *extends* a
+ * battlefield effect to the spells a player controls: this *replaces* the battlefield, and follows
+ * the owner of a spell rather than its controller.
+ */
 @Serializable
 enum class KeywordGrantReach {
     /** Permanents the filter matches. */

@@ -3,6 +3,7 @@ package com.wingedsheep.engine.mechanics.layers
 import com.wingedsheep.engine.core.CastSpell
 import com.wingedsheep.engine.core.Outcome
 import com.wingedsheep.engine.core.PaymentStrategy
+import com.wingedsheep.engine.core.PlayLand
 import com.wingedsheep.engine.handlers.PredicateContext
 import com.wingedsheep.engine.handlers.PredicateEvaluator
 import com.wingedsheep.engine.state.components.identity.CopyOfComponent
@@ -26,6 +27,7 @@ import com.wingedsheep.sdk.scripting.LoseAllAbilities
 import com.wingedsheep.sdk.scripting.ModifySpellCost
 import com.wingedsheep.sdk.scripting.SpellCostTarget
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
 
@@ -108,6 +110,11 @@ class OffBattlefieldKeywordGrantTest : FunSpec({
         toughness = 4
         keywordAbility(KeywordAbility.morph("{1}"))
     }
+    val dryad = card("Test Dryad Land") {
+        typeLine = "Land Creature — Forest Dryad"
+        power = 1
+        toughness = 1
+    }
     val sorcery = card("Test Slow Sorcery") {
         manaCost = "{1}"
         typeLine = "Sorcery"
@@ -120,7 +127,7 @@ class OffBattlefieldKeywordGrantTest : FunSpec({
     fun newDriver(step: Step = Step.PRECOMBAT_MAIN): GameTestDriver = GameTestDriver().also {
         it.registerCards(
             TestCards.all + listOf(
-                mage, flashWatcher, flashDiscount, flashLibrary, mute, jailer, bear, adventurer, morph, sorcery
+                mage, flashWatcher, flashDiscount, flashLibrary, mute, jailer, bear, adventurer, morph, sorcery, dryad
             )
         )
         it.initMirrorMatch(deck = Deck.of("Forest" to 40), startingPlayer = 0)
@@ -186,6 +193,39 @@ class OffBattlefieldKeywordGrantTest : FunSpec({
         d.castable(CastSpell(d.player1, elf)) shouldBe true
         d.castable(CastSpell(d.player1, elf, faceIndex = 0)) shouldBe false
         d.castable(CastSpell(d.player1, beast, castFaceDown = true)) shouldBe true
+    }
+
+    test("a land creature card is played outside your main phase, but only on your turn; a plain land isn't") {
+        val d = newDriver(Step.END)
+        val dryad = d.putCardInHand(d.player1, "Test Dryad Land")
+        val plain = d.putCardInHand(d.player1, "Forest")
+        val theirs = d.putCardInHand(d.player2, "Test Dryad Land")
+        fun playable(playerId: EntityId, cardId: EntityId): Boolean {
+            val offered = d.legalActions(playerId).any { (it.action as? PlayLand)?.cardId == cardId }
+            val before = d.state
+            (d.submit(PlayLand(playerId, cardId)).outcome == Outcome.Done) shouldBe offered
+            d.replaceState(before)
+            return offered
+        }
+        playable(d.player1, dryad) shouldBe false
+
+        d.putPermanentOnBattlefield(d.player1, "Test Flash Mage")
+        d.putPermanentOnBattlefield(d.player2, "Test Flash Mage")
+        playable(d.player1, dryad) shouldBe true
+        playable(d.player1, plain) shouldBe false
+        d.passPriority(d.player1)
+        playable(d.player2, theirs) shouldBe false
+    }
+
+    test("the reach refuses a filter it would only partly read") {
+        shouldThrow<IllegalArgumentException> {
+            GrantKeyword(Keyword.FLASH, reach = KeywordGrantReach.OWNED_CARDS_OFF_BATTLEFIELD)
+        }
+        shouldThrow<IllegalArgumentException> {
+            GrantKeyword(
+                Keyword.FLASH, GroupFilter(GameObjectFilter.Creature.youControl()), KeywordGrantReach.OWNED_CARDS_OFF_BATTLEFIELD
+            )
+        }
     }
 
     test("a creature spell you own is a spell with flash; a sorcery isn't") {

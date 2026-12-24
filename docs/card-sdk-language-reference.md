@@ -15592,10 +15592,12 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   GroupFilter(GameObjectFilter.Creature), reach = …)`. Only `filter`'s card predicates count, read on the
   face being cast. Unlike `GrantFlashToSpellType` it is not an "as though" permission: `HasKeyword(FLASH)`
   sees it on cards and spells (Slitherwisp, Cunning Nightbonder), and it follows the card's owner, not its
-  caster. Backed by `ProjectedState.offBattlefieldGrantedKeywords`, which every off-battlefield keyword
-  filter reads. Of the keywords' own rules only flash timing is wired off the battlefield; a keyword whose *rules* are read elsewhere off the battlefield (cascade, convoke, …) needs
-  that reader taught first. The default
-  reach is `PERMANENTS`; wrap in a `ConditionalStaticAbility` as usual.
+  caster. Any other part of `filter` (controller, state, scope, `or`) is rejected. Read from
+  `ProjectedState.offBattlefieldGrantedKeywords` by `PredicateEvaluator` filters, spell-cost filters,
+  top-of-library and linked-exile permissions, flash timing (casts, land plays, suspend) and the card
+  view. Not read by `ManaRestriction.SpellsWithKeywordOnly` or a zone-change trigger's keyword filter, nor
+  by the rules of any keyword but flash (cascade, convoke, …): teach that reader before granting one. The
+  default reach is `PERMANENTS`; wrap in a `ConditionalStaticAbility` as usual.
 - `GrantFlashToSpellType(filter, controllerOnly = false, nthOfTypePerTurn = null)` — a battlefield
   static letting matching spells be cast as though they had flash (CR 702.8). `controllerOnly = true`
   is the "**You** may cast …" wording (Raff Capashen, Valley Floodcaller); the default covers "**Any
