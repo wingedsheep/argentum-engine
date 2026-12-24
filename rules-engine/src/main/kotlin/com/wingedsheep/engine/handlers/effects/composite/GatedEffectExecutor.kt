@@ -109,7 +109,9 @@ class GatedEffectExecutor(
             val definition = cardRegistry.getCard(card.cardDefinitionId)
             // Ordinary creature tokens lack a definition, but still have no mana cost.
             // Check before reductions: a printed {0} has a symbol, an absent cost does not.
-            if (card.manaCost.isEmpty() || definition?.hasNoManaCost == true || definition?.typeLine?.isLand == true) {
+            // Nor does a face-down permanent (CR 708.2a), whatever the card under it costs.
+            val faceDown = state.projectedState.getProjectedValues(id)?.isFaceDown == true
+            if (faceDown || card.manaCost.isEmpty() || definition?.hasNoManaCost == true || definition?.typeLine?.isLand == true) {
                 return effect.otherwise?.let { effectExecutor(state, it, context) } ?: EffectResult.success(state)
             }
             val cost = card.manaCost.withXAs(0).reduceGeneric(payment.genericReduction)

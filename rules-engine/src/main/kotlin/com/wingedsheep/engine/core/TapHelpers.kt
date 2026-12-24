@@ -9,6 +9,7 @@ import com.wingedsheep.engine.state.components.battlefield.AbilityActivatedThisT
 import com.wingedsheep.engine.state.components.battlefield.HasBecomeTappedComponent
 import com.wingedsheep.engine.state.components.battlefield.CountersComponent
 import com.wingedsheep.engine.state.components.battlefield.EntryTapStateComponent
+import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.battlefield.UntapCountComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -204,9 +205,11 @@ fun permanentTappedForManaEvent(
     tapperId: EntityId,
     producedColors: Set<Color> = emptySet(),
 ): PermanentTappedForManaEvent? {
-    val name = state.getEntity(sourceId)?.get<CardComponent>()?.name ?: return null
+    val source = state.getEntity(sourceId) ?: return null
+    val name = source.get<CardComponent>()?.name ?: return null
     return PermanentTappedForManaEvent(
         tapperId = tapperId, permanentId = sourceId, permanentName = name, producedColors = producedColors,
+        lastKnown = if (sourceId in state.getBattlefield()) null else source.get<LastKnownPermanentComponent>()?.snapshot,
     )
 }
 

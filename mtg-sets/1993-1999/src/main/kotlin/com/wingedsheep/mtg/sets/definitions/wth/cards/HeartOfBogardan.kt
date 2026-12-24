@@ -2,6 +2,7 @@ package com.wingedsheep.mtg.sets.definitions.wth.cards
 
 import com.wingedsheep.sdk.core.ManaCost
 import com.wingedsheep.sdk.dsl.Effects
+import com.wingedsheep.sdk.dsl.Patterns
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.dsl.cumulativeUpkeep
@@ -28,7 +29,8 @@ val HeartOfBogardan = card("Heart of Bogardan") {
         val creatures = GameObjectFilter.Creature.targetPlayerControls(recipient) or
             GameObjectFilter.Creature.targetPlayerControls(EffectTarget.TargetController)
         effect = Effects.DealDamage(damage, recipient) then
-            Effects.ForEachInGroup(GroupFilter(creatures), Effects.DealDamage(damage, EffectTarget.IterationEntity))
+            // A targeted planeswalker that is also a creature is dealt the damage once.
+            Patterns.Group.dealDamageToAll(damage, GroupFilter(creatures, excludeTarget = true))
     }
 
     metadata {

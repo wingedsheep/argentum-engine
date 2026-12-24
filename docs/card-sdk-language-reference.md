@@ -4770,7 +4770,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   `CollectionFilter.GreatestPower`, `LeastToughness`, `GreatestManaValue` (ties all kept),
   `ExcludeOtherCollection(name)` (set difference), `ExcludeEntity(ref)` ("another"),
   `SharesSubtypeWithSacrificed`, and `LastAdded` (the entry recorded last, empty for an empty
-  collection: "the last chosen card" over a loop's running union — Shrouded Lore). Anything one card can answer about itself belongs in `filter`,
+  collection: "the last chosen card" over a loop's running union — Shrouded Lore) with its mirror
+  `FirstAdded` (the bottom card of a gathered graveyard — Phyrexian Furnace). Anything one card can answer about itself belongs in `filter`,
   including `currentlyIn(zone)` and `withoutSubtypeInStoredList(key)` (Harsh Mercy's "aren't of a type
   chosen this way"). Both `filter` and `filterSplit` can combine the two in one step.
   For example, `val (largest, rest) = filterSplit(pool, CollectionFilter.GreatestManaValue, matching = GameObjectFilter.Creature)`
@@ -9862,13 +9863,15 @@ special action whenever its owner has priority (Circling Vultures).
 `storePlayer()` and iterate the resulting players after all searches to shuffle in turn order
 (Veteran Explorer). `Effects.EachPlayerMayPayX(then, prompt)` asks each player for a payment,
 starting with the active player. It waits until everyone has decided before running `then`
-for each payer with that player's X (Liege of the Hollows).
+for each payer with that player's X (Liege of the Hollows). `Gate.MayPayX(eachPlayer = true)` takes no
+fixed `additionalManaCost` and its `GatedEffect` no `otherwise`.
 
 **Source and target restrictions.** `chooseDamageSource(filter)` inside a pipeline returns a
 collection slot for the chosen source. Pass `source.asTarget` to `Effects.DoubleNextDamageFrom`
 for a single damage event this turn (Desperate Gambit). `UntargetableBy.Spells` bars spell
 targets while leaving ability targets legal (Dense Foliage). `CollectionFilter.SharesManaTypeWith`
-compares lands by mana types they could produce, including colorless (Mana Web).
+compares lands by mana types they could produce, including colorless. A referenced land that has
+left the battlefield uses what it could produce as it left (Mana Web).
 
 **Graveyard order.** Pair `triggerZone = Zone.GRAVEYARD` with
 `interveningIf = Conditions.SourceInGraveyardWithAbove(GameObjectFilter.Creature)`
@@ -16537,8 +16540,8 @@ copy of it (CR 707.10e). The activated-ability analogue of the spell-level `cant
 > `TriggerAbilityResolver.getFlankingTriggeredAbilities`, the same derive-don't-author pattern used
 > by ward and suspend. The trigger's `BecomesBlockedEvent(filter = Creature.withoutKeyword(FLANKING))`
 > fires once per non-flanking blocker with that blocker as the triggering entity, so each blocker
-> independently takes -1/-1. A blocker with flanking is excluded (CR 702.25c).
-> Every instance triggers independently. Granting flanking with Jabari's Banner to a creature
+> independently takes -1/-1. A blocker with flanking is excluded (CR 702.25a).
+> Every instance triggers separately (CR 702.25b). Granting flanking with Jabari's Banner to a creature
 > that already has it gives each non-flanking blocker two separate -1/-1 effects.
 > There is deliberately **no `KeywordAbility.Flanking` variant**: one existed, overrode no `keyword`,
 > and so never reached `CardDefinition.keywords` — a card authored with it would have printed

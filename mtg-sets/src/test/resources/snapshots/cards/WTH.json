@@ -1776,9 +1776,26 @@
                                             "fromZone": "Graveyard"
                                         },
                                         {
-                                            "type": "GrantKeyword",
-                                            "keyword": "ASSIGNS_NO_COMBAT_DAMAGE",
-                                            "target": "Self"
+                                            "type": "FilterCollection",
+                                            "from": "matching1",
+                                            "filter": {
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "InZone",
+                                                        "zone": "Battlefield"
+                                                    }
+                                                ]
+                                            },
+                                            "storeMatching": "matching4"
+                                        },
+                                        {
+                                            "type": "ConditionalOnCollection",
+                                            "collection": "matching4",
+                                            "ifNotEmpty": {
+                                                "type": "GrantKeyword",
+                                                "keyword": "ASSIGNS_NO_COMBAT_DAMAGE",
+                                                "target": "Self"
+                                            }
                                         }
                                     ]
                                 }
@@ -5010,7 +5027,8 @@
                                                                         }
                                                                     }
                                                                 ]
-                                                            }
+                                                            },
+                                                            "excludeTarget": true
                                                         }
                                                     },
                                                     "body": {
@@ -7721,16 +7739,17 @@
                             "storeAs": "gathered0"
                         },
                         {
-                            "type": "ConditionalOnCollection",
-                            "collection": "gathered0",
-                            "ifNotEmpty": {
-                                "type": "MoveToZone",
-                                "target": {
-                                    "type": "PipelineTarget",
-                                    "collectionName": "gathered0"
-                                },
-                                "destination": "Exile",
-                                "fromZone": "Graveyard"
+                            "type": "FilterCollection",
+                            "from": "gathered0",
+                            "collectionFilter": "FirstAdded",
+                            "storeMatching": "matching1"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "matching1",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Exile"
                             }
                         }
                     ]

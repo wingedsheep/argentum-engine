@@ -1,6 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.SelectManaSourcesDecision
+import com.wingedsheep.engine.state.components.identity.FaceDownComponent
 import com.wingedsheep.engine.support.ScenarioTestBase
 import io.kotest.matchers.shouldBe
 
@@ -78,6 +79,21 @@ class TariffScenarioTest : ScenarioTestBase() {
             game.resolveStack()
             game.isInGraveyard(2, "Grizzly Bears") shouldBe true
             game.isOnBattlefield("Runeclaw Bear") shouldBe true
+        }
+
+        test("a face-down creature has no mana cost to pay") {
+            val game = scenario().withPlayers()
+                .withCardInHand(1, "Tariff")
+                .withLandsOnBattlefield(1, "Plains", 2)
+                .withCardOnBattlefield(2, "Grizzly Bears")
+                .withLandsOnBattlefield(2, "Forest", 2)
+                .build()
+            val bears = game.findPermanent("Grizzly Bears")!!
+            game.state = game.state.updateEntity(bears) { it.with(FaceDownComponent) }
+            game.castSpell(1, "Tariff").error shouldBe null
+            game.resolveStack()
+            game.hasPendingDecision() shouldBe false
+            (bears in game.state.getBattlefield()) shouldBe false
         }
     }
 }

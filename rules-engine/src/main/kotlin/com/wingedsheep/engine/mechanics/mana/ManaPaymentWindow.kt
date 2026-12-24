@@ -322,6 +322,10 @@ object ManaPaymentWindow {
         val transition = services.zones.moveToZone(preState, sourceId, com.wingedsheep.sdk.core.Zone.GRAVEYARD)
         events.add(com.wingedsheep.engine.core.PermanentsSacrificedEvent(controller, listOf(sourceId)))
         events.addAll(transition.events)
+        com.wingedsheep.engine.core.permanentTappedForManaEvent(
+            transition.state, sourceId, fallbackControllerId,
+            setOfNotNull(source.producesColors.firstOrNull())
+        )?.let(events::add)
         return transition.state to events
     }
 

@@ -125,6 +125,12 @@ data class GatedEffect(
     val hint: String? = null,
     val subject: EffectTarget.SingleEntity? = null
 ) : Effect, SelfReferentialDescription {
+    init {
+        require((gate as? Gate.MayPayX)?.eachPlayer != true || otherwise == null) {
+            "An each-player X payment runs its payoff for the payers only"
+        }
+    }
+
     // Built twice from one renderer: once over each sub-effect's self-noun *template* (so the
     // type-aware render layer can say "tap this land" / name the card), once over the plain
     // descriptions. The two agree once the placeholder is default-resolved.
@@ -342,6 +348,12 @@ sealed interface Gate {
         /** Gather each player's optional X payment before running any of the outcomes. */
         val eachPlayer: Boolean = false
     ) : Gate {
+        init {
+            require(!eachPlayer || additionalManaCost.isEmpty()) {
+                "An each-player X payment has no fixed part"
+            }
+        }
+
         override fun applyTextReplacement(replacer: TextReplacer): Gate = this
     }
 

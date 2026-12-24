@@ -45,7 +45,7 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
             intentOf("Tariff").tags shouldContain IntentTag.REMOVAL
         }
 
-        test("an indexed graveyard exile harms the player whose card it takes") {
+        test("exiling the bottom card of a graveyard harms the player whose card it takes") {
             val furnace = cardRegistry.requireCard("Phyrexian Furnace")
             TargetPolarityAnalyzer.forAbility(furnace, furnace.activatedAbilities.first()) shouldBe
                 listOf(TargetPolarity.HARMFUL)

@@ -15,6 +15,7 @@ import com.wingedsheep.engine.handlers.effects.EffectExecutorRegistry
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.components.battlefield.AttachedToComponent
+import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent
 import com.wingedsheep.engine.state.components.battlefield.TappedComponent
 import com.wingedsheep.engine.state.components.battlefield.chosenColor
 import com.wingedsheep.engine.state.components.identity.CardComponent
@@ -136,8 +137,12 @@ class ManaAbilityResolutionPipeline(
         // "Whenever you tap a land for mana" triggers (Forbidden Orchard) watch this event; the
         // auto-pay paths emit the same one through `tapForMana`. Only a mana ability with {T} in
         // its cost taps the land for mana — a tapped source is how that shows here, since the
-        // color-choice resume path no longer holds the activation's TappedEvent.
-        if (onSourceTap.state.getEntity(sourceId)?.has<TappedComponent>() == true) {
+        // color-choice resume path no longer holds the activation's TappedEvent. One that its own
+        // ability sacrificed (Gemstone Mine's last counter) left the battlefield tapped.
+        val source = onSourceTap.state.getEntity(sourceId)
+        if (source?.has<TappedComponent>() == true ||
+            source?.get<LastKnownPermanentComponent>()?.snapshot?.wasTapped == true
+        ) {
             permanentTappedForManaEvent(onSourceTap.state, sourceId, tapperId, producedColors)
                 ?.let { allManaEvents = allManaEvents + it }
         }

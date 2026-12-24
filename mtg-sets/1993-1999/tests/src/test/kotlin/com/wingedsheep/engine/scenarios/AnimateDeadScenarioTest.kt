@@ -84,5 +84,9 @@ class AnimateDeadScenarioTest : ScenarioTestBase() {
             game.isOnBattlefield("Hill Giant") shouldBe false
             game.isInGraveyard(1, "Animate Dead") shouldBe true
         }
+
+        test("gathering the one enchanted card does not make a game track graveyard order") {
+            cardRegistry.getCard("Animate Dead")!!.readsGraveyardOrder shouldBe false
+        }
     }
 }

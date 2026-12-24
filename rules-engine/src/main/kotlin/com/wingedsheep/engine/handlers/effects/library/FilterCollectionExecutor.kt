@@ -10,6 +10,7 @@ import com.wingedsheep.engine.handlers.effects.EffectDiscardDestinations
 import com.wingedsheep.engine.handlers.effects.EffectExecutor
 import com.wingedsheep.engine.handlers.effects.TargetResolutionUtils
 import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.GameObjectFilter
@@ -121,21 +122,21 @@ class FilterCollectionExecutor(
             }
 
             is CollectionFilter.LastAdded -> cards.takeLast(1)
+            is CollectionFilter.FirstAdded -> cards.take(1)
             is CollectionFilter.SharesManaTypeWith -> {
                 val registry = checkNotNull(cardRegistry)
                 val land = TargetResolutionUtils.resolveEntity(filter.land, context, state) ?: return emptyList()
-                // Compare every ability, not just the mana actually made. Colorless is a type too.
-                fun colors(id: EntityId) = LandManaColorInspector.colorsLandCouldProduce(
+                fun types(id: EntityId) = LandManaColorInspector.typesLandCouldProduce(
                     state, projected, id, registry, predicateEvaluator
                 )
-                fun colorless(id: EntityId) = LandManaColorInspector.landCouldProduceColorless(
-                    state, projected, id, registry, predicateEvaluator
-                )
-                val types = colors(land)
-                val producesColorless = colorless(land)
-                cards.filter { id ->
-                    (producesColorless && colorless(id)) || (types.isNotEmpty() && colors(id).any { it in types })
+                // Compare every ability, not just the mana actually made. A land that has left is
+                // read as it last existed (CR 608.2h): Gemstone Mine spending its last counter.
+                val produced = if (land in state.getBattlefield()) types(land) else {
+                    val snapshot = context.triggerContext?.triggeringLastKnownSnapshot?.takeIf { it.entityId == land }
+                        ?: state.getEntity(land)?.get<LastKnownPermanentComponent>()?.snapshot
+                    snapshot?.landManaTypes ?: return emptyList()
                 }
+                cards.filter { types(it).sharesAnyWith(produced) }
             }
         }
     }

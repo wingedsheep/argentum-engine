@@ -28,8 +28,13 @@ val BoneDancer = card("Bone Dancer") {
             val top = filter(creatures, CollectionFilter.LastAdded)
             ifNotEmpty(top) {
                 run(Effects.May(
-                    Effects.PutOntoBattlefieldFromGraveyard(top.asTarget, underYourControl = true) then
-                        Effects.GrantKeyword(AbilityFlag.ASSIGNS_NO_COMBAT_DAMAGE, EffectTarget.Self),
+                    Effects.Pipeline {
+                        run(Effects.PutOntoBattlefieldFromGraveyard(top.asTarget, underYourControl = true))
+                        val taken = filter(top, GameObjectFilter.Any.currentlyIn(Zone.BATTLEFIELD))
+                        ifNotEmpty(taken) {
+                            run(Effects.GrantKeyword(AbilityFlag.ASSIGNS_NO_COMBAT_DAMAGE, EffectTarget.Self))
+                        }
+                    },
                     prompt = "Take the top creature card of defending player's graveyard instead of assigning combat damage?"
                 ))
             }

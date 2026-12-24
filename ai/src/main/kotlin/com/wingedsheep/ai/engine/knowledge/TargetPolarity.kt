@@ -2019,11 +2019,6 @@ object TargetPolarityAnalyzer {
             // "For each land target player controls in excess of the number you control, choose a land
             // that player controls, then the chosen permanents phase out" (Equipoise).
             if (leaf is PhaseOutEffect) return@mapNotNullTo slotOfHand[leaf.collectionName]
-            // An indexed card in the player's graveyard (Phyrexian Furnace) is a single-card loss.
-            if (leaf is MoveToZoneEffect && leaf.destination == Zone.EXILE && leaf.fromZone == Zone.GRAVEYARD) {
-                val collection = (leaf.target as? EffectTarget.PipelineTarget)?.collectionName
-                if (collection != null && collection in graveyards) return@mapNotNullTo slotOfHand[collection]
-            }
             // "Target opponent blights 2" (Champion of the Weird): a -1/-1 counter on a creature
             // that player controls is theirs to lose, as a sacrifice from among them would be.
             if (leaf is AddCountersToCollectionEffect) {

@@ -348,6 +348,7 @@ Families:
 
 - `CollectionFilter.ExcludeEntity(entity: EffectTarget.SingleEntity)` — Exclude the entity referenced by entity from the collection.
 - `CollectionFilter.ExcludeOtherCollection(otherCollectionName: String)` — Exclude all entities present in another stored collection — i.e., set difference.
+- `CollectionFilter.FirstAdded` — Keep only the entry added to the collection first; an empty collection keeps nothing.
 - `CollectionFilter.GreatestManaValue` — Keep only the cards with the greatest mana value in the collection.
 - `CollectionFilter.GreatestPower` — Keep only creatures with the greatest power in the collection.
 - `CollectionFilter.LastAdded` — Keep only the entry added to the collection last; an empty collection keeps nothing.

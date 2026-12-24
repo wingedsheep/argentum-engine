@@ -2480,6 +2480,14 @@ sealed interface CollectionFilter {
     @Serializable
     data object LastAdded : CollectionFilter
 
+    /**
+     * Keep only the entry added to the collection first; an empty collection keeps nothing. The
+     * other end of [LastAdded]: over a gathered graveyard this is its bottom card (Phyrexian Furnace).
+     */
+    @SerialName("FirstAdded")
+    @Serializable
+    data object FirstAdded : CollectionFilter
+
     /** Keep lands that can make any mana type the referenced land could produce. */
     @SerialName("SharesManaTypeWith")
     @Serializable

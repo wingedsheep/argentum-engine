@@ -1629,6 +1629,8 @@ class ManaPaymentContinuationResumer(
                 currentState = transition.state
                 events.add(PermanentsSacrificedEvent(sourceController, listOf(sourceId)))
                 events.addAll(transition.events)
+                permanentTappedForManaEvent(currentState, sourceId, fallbackControllerId, setOfNotNull(source.producesColors.firstOrNull()))
+                    ?.let(events::add)
             } else {
                 val (tappedState, tapEvents) = services.manaAbilitySideEffectExecutor.tapForManaPayingLife(currentState, sourceId, fallbackControllerId, ManaAbilityLifeCost.creditedProduction(source.producesColors, source.manaAmount))
                 currentState = tappedState

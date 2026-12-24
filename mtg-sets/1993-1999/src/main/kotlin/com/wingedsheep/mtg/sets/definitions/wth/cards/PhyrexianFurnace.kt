@@ -6,6 +6,7 @@ import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
+import com.wingedsheep.sdk.scripting.effects.CollectionFilter
 import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
 import com.wingedsheep.sdk.scripting.references.Player
 
@@ -20,10 +21,7 @@ val PhyrexianFurnace = card("Phyrexian Furnace") {
         cost = Costs.Tap
         target(Targets.Player)
         effect = Effects.Pipeline {
-            val cards = gather(Zone.GRAVEYARD, Player.TargetPlayer)
-            ifNotEmpty(cards) {
-                run(Effects.Exile(cards.asTarget(0), fromZone = Zone.GRAVEYARD))
-            }
+            exile(filter(gather(Zone.GRAVEYARD, Player.TargetPlayer), CollectionFilter.FirstAdded))
         }
     }
 

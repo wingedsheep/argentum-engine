@@ -624,7 +624,10 @@ data class TriggerContext(
                 is com.wingedsheep.engine.core.PermanentTappedForManaEvent -> TriggerContext(
                     triggeringEntityId = event.permanentId,
                     triggeringPlayerId = event.tapperId,
-                    producedManaColors = event.producedColors
+                    producedManaColors = event.producedColors,
+                    // The permanent tapped, not the card it has since become (CR 400.7).
+                    triggeringObject = event.lastKnown?.objectRef,
+                    triggeringLastKnownSnapshot = event.lastKnown,
                 )
                 is com.wingedsheep.engine.core.ManaAbilityResolvedEvent -> TriggerContext(
                     triggeringEntityId = event.sourceId,

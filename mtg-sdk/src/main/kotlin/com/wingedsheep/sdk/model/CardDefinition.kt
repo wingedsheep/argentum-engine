@@ -555,14 +555,14 @@ data class CardDefinition(
         com.wingedsheep.sdk.serialization.ScriptTreeWalker.forEachNode(this) { node ->
             if (node is com.wingedsheep.sdk.scripting.values.ReadsGraveyardOrder) found = true
             if (node is com.wingedsheep.sdk.scripting.MayCastFromGraveyard && node.topOnly) found = true
-            if (node is com.wingedsheep.sdk.scripting.targets.EffectTarget.PipelineTarget) positionalReads += node.collectionName
             if (node is com.wingedsheep.sdk.scripting.costs.CostAtom.ExileFrom && node.topOnly) found = true
             if (node is com.wingedsheep.sdk.scripting.conditions.SourceInZone && node.directlyAbove != null) found = true
             if (node is com.wingedsheep.sdk.scripting.effects.GatherCardsEffect &&
                 (node.source as? com.wingedsheep.sdk.scripting.effects.CardSource.FromZone)?.zone == com.wingedsheep.sdk.core.Zone.GRAVEYARD
             ) graveyards += node.storeAs
             if (node is com.wingedsheep.sdk.scripting.effects.FilterCollectionEffect &&
-                node.collectionFilter == com.wingedsheep.sdk.scripting.effects.CollectionFilter.LastAdded
+                (node.collectionFilter == com.wingedsheep.sdk.scripting.effects.CollectionFilter.LastAdded ||
+                    node.collectionFilter == com.wingedsheep.sdk.scripting.effects.CollectionFilter.FirstAdded)
             ) positionalReads += node.from
         }
         found || graveyards.any { it in positionalReads }
