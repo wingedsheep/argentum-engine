@@ -1,5 +1,6 @@
 package com.wingedsheep.sdk.dsl
 
+import com.wingedsheep.sdk.scripting.ReplacementRiderTiming
 import com.wingedsheep.sdk.scripting.effects.LifeLossOrigin
 import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.scripting.effects.CopyRecipient
@@ -408,6 +409,12 @@ object Effects {
      */
     fun AmplifyDamageThisTurn(bonus: DynamicAmount, appliesTo: EventPattern.DamageEvent): Effect =
         com.wingedsheep.sdk.scripting.effects.AmplifyDamageThisTurnEffect(bonus, appliesTo)
+
+    /** Double the complete next damage event from [source] this turn. */
+    fun DoubleNextDamageFrom(source: EffectTarget): Effect =
+        com.wingedsheep.sdk.scripting.effects.AmplifyDamageThisTurnEffect(
+            DynamicAmount.Fixed(0), EventPattern.DamageEvent(), multiplier = 2, nextInstanceOf = source
+        )
 
     /**
      * Install a turn-duration replacement that doubles every damage instance matching [appliesTo]
@@ -2297,8 +2304,11 @@ object Effects {
         CantBeRegeneratedEffect(target)
 
     /** Create a regeneration shield for the target permanent. */
-    fun Regenerate(target: EffectTarget, whenRegenerated: Effect? = null): Effect =
-        com.wingedsheep.sdk.scripting.effects.RegenerateEffect(target, whenRegenerated)
+    fun Regenerate(
+        target: EffectTarget,
+        whenRegenerated: Effect? = null,
+        riderTiming: ReplacementRiderTiming = ReplacementRiderTiming.WHEN_YOU_DO
+    ): Effect = com.wingedsheep.sdk.scripting.effects.RegenerateEffect(target, whenRegenerated, riderTiming)
 
     /**
      * "If it would die this turn, exile it instead." Marks a creature so its death is replaced by
@@ -5027,6 +5037,10 @@ object Effects {
         decisionMaker = decisionMaker,
         descriptionOverride = descriptionOverride
     )
+
+    /** Collect payments in turn order, then bind each player's X for the payoff. */
+    fun EachPlayerMayPayX(then: Effect, prompt: String): GatedEffect =
+        GatedEffect(gate = Gate.MayPayX(eachPlayer = true), then = then, descriptionOverride = prompt)
 
     /**
      * "You may pay any amount of life. If you do, [then]." — prompts for X (0 to the most life the

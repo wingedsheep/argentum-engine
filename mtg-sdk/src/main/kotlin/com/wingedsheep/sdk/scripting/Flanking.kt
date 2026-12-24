@@ -18,7 +18,7 @@ import com.wingedsheep.sdk.scripting.targets.EffectTarget
  * blocker with that blocker as the triggering entity (see TriggerDetector's filtered
  * BecomesBlocked SELF path), so [EffectTarget.TriggeringEntity] resolves to the blocker and each
  * non-flanking blocker independently gets -1/-1. A blocker that also has flanking is excluded by
- * the filter and is left unweakened (CR 702.25c). Multiple blockers each take their own -1/-1.
+ * the filter and is left unweakened (CR 702.25a). Multiple blockers each take their own -1/-1.
  */
 object Flanking {
 

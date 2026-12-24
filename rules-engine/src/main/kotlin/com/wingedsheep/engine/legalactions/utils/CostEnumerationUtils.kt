@@ -246,7 +246,7 @@ class CostEnumerationUtils(
     ): List<EntityId> = findExileTargets(
         state, playerId, atom.filter, atom.zone, atom.anyPlayersZone, atom.singleZone, atom.count,
         excludeSelfId = excludeSelfId,
-    )
+    ).let { if (atom.topOnly) it.takeLast(atom.count) else it }
 
     /**
      * The cards an exile cost may be paid with.

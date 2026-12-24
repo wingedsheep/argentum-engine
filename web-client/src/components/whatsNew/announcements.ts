@@ -120,6 +120,16 @@ export const ANNOUNCEMENTS: readonly Announcement[] = [
     tryIf: 'shared payoffs and shifting alliances',
   },
   {
+    id: 'set-wth',
+    date: '2026-12-23',
+    kind: 'set',
+    setCode: 'WTH',
+    title: 'Weatherlight is complete',
+    body:
+      "Finish the Mirage block with all 167 Weatherlight cards. Draft Rogue Elephant and Harvest Wurm together, or feed Barrow Ghoul with Buried Alive.",
+    tryIf: 'graveyard tricks, phasing and risky early creatures',
+  },
+  {
     id: 'set-ice',
     date: '2026-12-23',
     kind: 'set',

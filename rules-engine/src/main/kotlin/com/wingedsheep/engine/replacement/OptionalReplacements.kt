@@ -68,6 +68,8 @@ data class OptionalReplacementQuestion(
     val instead: String,
     val declinedDestination: Zone = originalDestination,
     val event: Long = 0,
+    /** The other replacement when both options keep the object on the battlefield. */
+    val alternative: String? = null,
 )
 
 /**
@@ -241,6 +243,12 @@ object OptionalReplacements {
         return if (order.indexOf(met.chooserId) in 0 until order.indexOf(current.chooserId)) met else current
     }
 
+    /** The action will replay after the affected player chooses between these replacements. */
+    internal fun ask(state: GameState, question: OptionalReplacementQuestion): GameState =
+        state.copy(replacementChoices = state.replacementChoices.copy(
+            unasked = firstToAsk(state, state.replacementChoices.unasked, question)
+        ))
+
     private fun ownerOf(state: GameState, entityId: EntityId): EntityId? =
         state.getEntity(entityId)?.get<CardComponent>()?.ownerId
 
@@ -260,7 +268,7 @@ object OptionalReplacements {
                     sourceName = sourceName, phase = DecisionPhase.RESOLUTION,
                     subjectEntityId = q.objectRef.entityId),
                 yesText = q.instead.replaceFirstChar { it.uppercase() },
-                noText = when (q.declinedDestination) {
+                noText = q.alternative ?: when (q.declinedDestination) {
                     Zone.GRAVEYARD -> "Put it into the graveyard"
                     Zone.EXILE -> "Exile it"
                     else -> "Decline"

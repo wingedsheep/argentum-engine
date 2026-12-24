@@ -1,0 +1,1 @@
+- #5374 The AI drafts Weatherlight using five allied color strategies and card ratings. It recognizes flanking as a combat bonus, aims Phyrexian Furnace-style graveyard exile at opponents and treats unpaid sacrifices as removal.

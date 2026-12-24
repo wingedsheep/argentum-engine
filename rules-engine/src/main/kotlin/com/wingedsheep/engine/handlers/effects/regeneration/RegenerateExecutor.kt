@@ -42,6 +42,7 @@ class RegenerateExecutor : EffectExecutor<RegenerateEffect> {
                     context.resolveTarget(com.wingedsheep.sdk.scripting.targets.EffectTarget.ContextTarget(0), state)
                         ?.takeIf { it in state.turnOrder }
                 } else null,
+                riderTiming = effect.riderTiming,
             ),
             affectedEntities = setOf(targetId),
             duration = Duration.EndOfTurn,

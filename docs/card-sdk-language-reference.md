@@ -2404,7 +2404,7 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
 - `Destroy(target, noRegenerate?)` — destroy target (respects indestructible). `noRegenerate = true`
   marks the target so it "can't be regenerated" (composes `CantBeRegeneratedEffect` before the move) —
   the single-target analogue of `DestroyAll(noRegenerate = …)`, for Terror / Smother / Tunnel.
-- `Effects.Regenerate(target, whenRegenerated = null)` (`RegenerateEffect`) — drop a regeneration shield on `target`, lasting until end
+- `Effects.Regenerate(target, whenRegenerated = null, riderTiming = ReplacementRiderTiming.WHEN_YOU_DO)` (`RegenerateEffect`) — drop a regeneration shield on `target`, lasting until end
   of turn. The next time `target` would be destroyed this turn, instead tap it, remove all damage marked on
   it, and remove it from combat. Consumed by the first destruction it intercepts. The tap is a **real tap
   transition** (CR 701.19a, "its controller taps it"): it goes through the `tap()` atom, so it fires
@@ -2414,6 +2414,8 @@ uses `Patterns.Exile.impulse()`; playing the card follows ordinary costs and tim
   For “when it regenerates this way” (Matopi Golem), supply an effect as `whenRegenerated`.
   Only consuming that shield produces the trigger. It goes on the stack with the shield's controller
   and `EffectTarget.TriggeringEntity` referring to the regenerated permanent.
+  Use `riderTiming = ReplacementRiderTiming.WITH_REPLACEMENT` for “if it regenerates this way”.
+  Debt of Loyalty changes control as the shield is used, without putting another ability on the stack.
 - `Effects.RemoveDamageShield(target)` (`RemoveDamageShieldEffect`) — Pyramids' second mode. Same shape as regeneration:
   a one-shot destruction shield lasting until end of turn that replaces "destroyed" with "remove all damage
   marked on it". Differs from regeneration in *not* tapping the target and *not* removing it from combat —
@@ -4806,7 +4808,8 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   `CollectionFilter.GreatestPower`, `LeastToughness`, `GreatestManaValue` (ties all kept),
   `ExcludeOtherCollection(name)` (set difference), `ExcludeEntity(ref)` ("another"),
   `SharesSubtypeWithSacrificed`, and `LastAdded` (the entry recorded last, empty for an empty
-  collection: "the last chosen card" over a loop's running union — Shrouded Lore). Anything one card can answer about itself belongs in `filter`,
+  collection: "the last chosen card" over a loop's running union — Shrouded Lore) with its mirror
+  `FirstAdded` (the bottom card of a gathered graveyard — Phyrexian Furnace). Anything one card can answer about itself belongs in `filter`,
   including `currentlyIn(zone)` and `withoutSubtypeInStoredList(key)` (Harsh Mercy's "aren't of a type
   chosen this way"). Both `filter` and `filterSplit` can combine the two in one step.
   For example, `val (largest, rest) = filterSplit(pool, CollectionFilter.GreatestManaValue, matching = GameObjectFilter.Creature)`
@@ -9894,6 +9897,29 @@ it's exiled, …" is `trigger = Triggers.self.losesCounters(CounterType.TIME, la
 it triggers beside suspend's own cast trigger and the owner orders the two. A card exiled face down has no
 printed abilities (CR 406.3a), so only abilities it was granted function there. Madness is synthesized from
 its discard event, never from an exile-active ability.
+
+**Graveyard costs and permissions.** `Costs.ExileTopOfGraveyard()` exiles the top card as an
+activation cost (Nature's Kiss). With a filter, take the topmost matching card, skipping cards
+of other types. For a spell cost use `Costs.additional.ExileCards` with `topOnly = true`
+(Spinning Darkness). `MayCastFromGraveyard(topOnly = true, …)` instead checks the very top card
+against the permission each time a player wants to cast it (Bösium Strip). These cards make
+graveyard order matter. `AbilityFlag.MAY_DISCARD_SELF` offers discarding the card from hand as a
+special action whenever its owner has priority (Circling Vultures).
+
+**Ordered choices.** Inside `collectFrom`, use `runCollecting({ action -> Effects.May(action) }) {
+… }` to return a collection only from players who took the action. End the inner pipeline with
+`storePlayer()` and iterate the resulting players after all searches to shuffle in turn order
+(Veteran Explorer). `Effects.EachPlayerMayPayX(then, prompt)` asks each player for a payment,
+starting with the active player. It waits until everyone has decided before running `then`
+for each payer with that player's X (Liege of the Hollows). `Gate.MayPayX(eachPlayer = true)` takes no
+fixed `additionalManaCost` and its `GatedEffect` no `otherwise`.
+
+**Source and target restrictions.** `chooseDamageSource(filter)` inside a pipeline returns a
+collection slot for the chosen source. Pass `source.asTarget` to `Effects.DoubleNextDamageFrom`
+for a single damage event this turn (Desperate Gambit). `UntargetableBy.Spells` bars spell
+targets while leaving ability targets legal (Dense Foliage). `CollectionFilter.SharesManaTypeWith`
+compares lands by mana types they could produce, including colorless. A referenced land that has
+left the battlefield uses what it could produce as it left (Mana Web).
 
 **Graveyard order.** Pair `triggerZone = Zone.GRAVEYARD` with
 `interveningIf = Conditions.SourceInGraveyardWithAbove(GameObjectFilter.Creature)`
@@ -16570,7 +16596,9 @@ copy of it (CR 707.10e). The activated-ability analogue of the spell-level `cant
 > `TriggerAbilityResolver.getFlankingTriggeredAbilities`, the same derive-don't-author pattern used
 > by ward and suspend. The trigger's `BecomesBlockedEvent(filter = Creature.withoutKeyword(FLANKING))`
 > fires once per non-flanking blocker with that blocker as the triggering entity, so each blocker
-> independently takes -1/-1; a blocker that also has flanking is excluded (CR 702.25c).
+> independently takes -1/-1. A blocker with flanking is excluded (CR 702.25a).
+> Every instance triggers separately (CR 702.25b). Granting flanking with Jabari's Banner to a creature
+> that already has it gives each non-flanking blocker two separate -1/-1 effects.
 > There is deliberately **no `KeywordAbility.Flanking` variant**: one existed, overrode no `keyword`,
 > and so never reached `CardDefinition.keywords` — a card authored with it would have printed
 > "Flanking" and done nothing. Spell it `Simple(Keyword.FLANKING)`, which is what `keywords(...)`
@@ -17502,6 +17530,10 @@ MacCready, Lamplight Mayor (granted).
   Firestorm Hellkite with two age counters requires two blue and two red mana in one payment.
   For a token, pair `Keyword.CUMULATIVE_UPKEEP` with
   `triggeredAbilities = listOf(cumulativeUpkeepAbility(ManaCost.parse("{G}")))` (Splintering Wind).
+  For a separate targeted trigger when the mana cost goes unpaid, supply
+  `cumulativeUpkeep(ManaCost.parse("{2}")) { age -> … }`. The engine stores the age count before
+  the sacrifice and asks for targets for the new trigger (Heart of Bogardan).
+  For nonmana payments, use `cumulativeUpkeep(cost: Effect, costText, whenUnpaid, canPay)`.
   For a life payment per age counter use `cumulativeUpkeepLife(life = 2)` (Glacial Chasm).
   Supply `mana` too when the same payment includes mana.
   For other nonmana payments, use `cumulativeUpkeep(cost: Effect, costText, whenUnpaid, canPay)`.
@@ -23480,6 +23512,9 @@ are their printed spellings (`CounterType.printed`). Text converts back only thr
   its own pile and acts on the total. Fasting adds one each upkeep
   (`AddCounters(CounterType.HUNGER, 1, Self)`) and destroys itself at five, reading the count back
   through `Conditions.SourceCounterCountAtLeast(CounterType.HUNGER, 5)`.
+- `mining` — Gemstone Mine enters with three. Activating its mana ability spends one and
+  sacrifices the land if none remain. Removing the last counter another way leaves the land in play.
+- `shell` — Roc Hatchling loses one each upkeep and gains +3/+2 and flying while it has none.
 - `age` — cumulative upkeep's tally (CR 702.24). The `cumulativeUpkeep(cost)` trigger adds one each upkeep
   and charges `cost` once per age counter on the permanent; the counter has no rule of its own and isn't tied
   to any one instance of the ability (CR 702.24b), so a second instance counts the first's counters too.

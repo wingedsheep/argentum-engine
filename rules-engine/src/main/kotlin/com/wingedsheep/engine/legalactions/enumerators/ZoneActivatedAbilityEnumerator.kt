@@ -15,6 +15,7 @@ import com.wingedsheep.engine.legalactions.utils.AbilityCostReduction
 import com.wingedsheep.engine.legalactions.utils.TargetEnumerationUtils
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.stack.ChosenTarget
+import com.wingedsheep.sdk.core.AbilityFlag
 import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityCost
@@ -71,6 +72,19 @@ class ZoneActivatedAbilityEnumerator(
             val container = state.getEntity(entityId) ?: continue
             val cardComponent = container.get<CardComponent>() ?: continue
 
+            val definition = context.cardRegistry.getCard(cardComponent.name)
+            // A static discard permission (Circling Vultures) is independent of activation locks.
+            if (zone == Zone.HAND && !manaOnly && AbilityFlag.MAY_DISCARD_SELF in definition?.flags.orEmpty() &&
+                state.hasPriority(playerId) && !state.isPaused()
+            ) {
+                result += LegalAction(
+                    actionType = "ActivateAbility",
+                    description = "Discard ${cardComponent.name}",
+                    action = ActivateAbility(playerId, entityId, ActivateAbility.DISCARD_FROM_HAND),
+                    sourceZone = zone.name
+                )
+            }
+
             // Granted abilities count alongside printed ones: a card can be *given* a
             // graveyard-activated ability at runtime (Cursecloth Wrappings granting embalm), and
             // that grant is keyed to the card entity, not to its definition — so a card whose
@@ -83,7 +97,7 @@ class ZoneActivatedAbilityEnumerator(
             // exile-zone ability (Torrent Elemental's "put this card from exile onto the
             // battlefield") isn't there to activate. Abilities an effect grants it still are.
             val printedZoneAbilities = if (hasNoPrintedAbilities(state, entityId)) emptyList()
-            else context.cardRegistry.getCard(cardComponent.name)
+            else definition
                 ?.script?.activatedAbilities
                 ?.filter { it.activateFromZone == zone }
                 .orEmpty()
@@ -390,8 +404,7 @@ class ZoneActivatedAbilityEnumerator(
         sourceId: EntityId,
         atom: CostAtom.ExileFrom,
     ): Boolean = context.costUtils.findExileTargets(
-        context.state, playerId, atom.filter, atom.zone,
-        atom.anyPlayersZone, atom.singleZone, atom.count,
+        context.state, playerId, atom,
         excludeSelfId = if (atom.excludeSelf) sourceId else null,
     ).size >= atom.count
 }

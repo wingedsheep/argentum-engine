@@ -116,6 +116,7 @@ import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityId
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.AdditionalCostPayment
+import com.wingedsheep.sdk.scripting.CardCostAction
 import com.wingedsheep.sdk.scripting.CastRestriction
 import com.wingedsheep.sdk.scripting.CastSpellTypesFromTopOfLibrary
 import com.wingedsheep.sdk.scripting.ChoiceSlot
@@ -1056,6 +1057,11 @@ internal class CastValidator(
             addAll(SpliceCasts.targetRequirementsFor(state, action.splicedCardIds, cardRegistry))
         }.applyTextReplacement(castText)
         if (targetRequirements.isEmpty()) return null
+        // A prefilled "discard X cards" payment can announce X without sending xValue.
+        // Validate its target count against the same X that the cost will record on the spell.
+        val targetX = announcedX(action, cardDef) ?: if (effectiveScript.additionalCosts.any {
+                it is AdditionalCost.VariableCards && it.action == CardCostAction.DISCARD
+            }) action.additionalCostPayment?.discardedCards?.size ?: 0 else null
         // An off-battlefield SetColors (Mycosynth Lattice) recolors the spell being cast.
         val sourceColors = state.projectedState.offBattlefieldColors(action.cardId)
             ?.mapNotNullTo(linkedSetOf()) { name -> com.wingedsheep.sdk.core.Color.entries.firstOrNull { it.name == name } }
@@ -1079,14 +1085,14 @@ internal class CastValidator(
                 val size = modalEffect!!.modes.getOrNull(mode)?.targetRequirements?.size ?: 0
                 targetValidator.bindTargetGroups(
                     state, modeTargets, targetRequirements.subList(cursor, cursor + size), action.playerId,
-                    sourceColors, sourceSubtypes, action.cardId, announcedX(action, cardDef), TargetingSourceType.SPELL,
+                    sourceColors, sourceSubtypes, action.cardId, targetX, TargetingSourceType.SPELL,
                     declaredCostSlot = action.declaredCostSlot, declaredCostTimes = action.declaredCostTimes,
                 ).also { cursor += size }
             }
             val tailTargets = action.targets.drop(union.size)
             val tail = targetValidator.bindTargetGroups(
                 state, tailTargets, targetRequirements.subList(cursor, targetRequirements.size), action.playerId,
-                sourceColors, sourceSubtypes, action.cardId, announcedX(action, cardDef), TargetingSourceType.SPELL,
+                sourceColors, sourceSubtypes, action.cardId, targetX, TargetingSourceType.SPELL,
                 declaredCostSlot = action.declaredCostSlot, declaredCostTimes = action.declaredCostTimes,
             )
             (perMode + tail).firstNotNullOfOrNull { it.error }?.let {
@@ -1107,7 +1113,7 @@ internal class CastValidator(
             sourceColors = sourceColors,
             sourceSubtypes = sourceSubtypes,
             sourceId = action.cardId,
-            xValue = announcedX(action, cardDef),
+            xValue = targetX,
             targetingSourceType = TargetingSourceType.SPELL,
             explicitCounts = action.targetGroupCounts ?: modeCounts,
             declaredCostSlot = action.declaredCostSlot,

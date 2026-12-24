@@ -104,6 +104,9 @@ enum class AbilityFlag(val displayName: String) {
      */
     CANT_BE_ENCHANTED("Can't be enchanted"),
 
+    /** A hand-zone permission to discard the card as a special action, even under activation locks. */
+    MAY_DISCARD_SELF("You may discard this card any time you could cast an instant."),
+
     /** Prevents both direct and indirect phasing out (Spatial Binding). */
     CANT_PHASE_OUT("Can't phase out"),
 

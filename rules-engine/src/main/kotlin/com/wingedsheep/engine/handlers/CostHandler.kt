@@ -2172,8 +2172,11 @@ class CostHandler(
             )
         }
         return owners.associateWith { owner ->
-            findMatchingCardsUnified(state, state.getZone(ZoneKey(owner, atom.zone)), atom.filter, controllerId, sourceId, xValue)
+            val matching = findMatchingCardsUnified(state, state.getZone(ZoneKey(owner, atom.zone)), atom.filter, controllerId, sourceId, xValue)
                 .filter { it != excluded }
+            // Graveyards store the most recent object last. Apply the same rule to
+            // automatic payment and validation of client-supplied exile choices.
+            if (atom.topOnly) matching.takeLast(atom.count) else matching
         }
     }
 

@@ -867,6 +867,9 @@ object TargetPolarityAnalyzer {
                     // the copy. Which of ours is worth turning into it — a weak body made big, not
                     // a big one made small — is the board's question, as the copy reading below
                     // makes it for a declared `affected` slot: either way.
+                    if (everyTarget && inner is BecomeBlockedEffect && inner.attacker == EffectTarget.IterationEntity) {
+                        for (slot in permanentSlots(requirements)) perSlot[slot] += TargetPolarity.HARMFUL
+                    }
                     if (everyTarget && inner is EachPermanentBecomesCopyOfTargetEffect && inner.affected == EffectTarget.IterationEntity) {
                         for (slot in permanentSlots(requirements)) perSlot[slot] += TargetPolarity.FLEXIBLE
                     }
@@ -5529,7 +5532,7 @@ object TargetPolarityAnalyzer {
     }
 
     private val BENEFICIAL_KEYWORDS = setOf(
-        Keyword.BANDING,
+        Keyword.BANDING, Keyword.FLANKING,
         Keyword.FLYING, Keyword.MENACE, Keyword.INTIMIDATE, Keyword.FEAR, Keyword.SHADOW,
         Keyword.HORSEMANSHIP, Keyword.SKULK, Keyword.SWAMPWALK, Keyword.FORESTWALK, Keyword.ISLANDWALK,
         Keyword.MOUNTAINWALK, Keyword.PLAINSWALK, Keyword.FIRST_STRIKE, Keyword.DOUBLE_STRIKE,

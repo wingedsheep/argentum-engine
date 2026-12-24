@@ -2918,6 +2918,7 @@ object DamageUtils {
         for (floating in state.floatingEffects) {
             val mod = floating.effect.modification
             if (mod !is com.wingedsheep.engine.mechanics.layers.SerializableModification.AmplifyDamage) continue
+            if (mod.nextInstanceOf != null && mod.nextInstanceOf != sourceId?.let(state::objectRef)) continue
             val damageEvent = mod.appliesTo
             val damageTypeMatches = when (damageEvent.damageType) {
                 is DamageType.Any -> true

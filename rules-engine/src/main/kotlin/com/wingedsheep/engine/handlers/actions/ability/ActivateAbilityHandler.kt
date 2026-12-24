@@ -15,6 +15,7 @@ import com.wingedsheep.engine.handlers.CostHandler
 import com.wingedsheep.engine.handlers.CostPaymentChoices
 import com.wingedsheep.engine.handlers.ObjectReferenceEnvironment
 import com.wingedsheep.engine.handlers.actions.ActionHandler
+import com.wingedsheep.engine.handlers.effects.ZoneTransitionService
 import com.wingedsheep.engine.handlers.effects.EffectExecutorRegistry
 import com.wingedsheep.engine.legalactions.utils.CastPermissionUtils
 import com.wingedsheep.engine.legality.LegalityKernel
@@ -42,6 +43,8 @@ import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.captureEntitySnapshots
 import com.wingedsheep.engine.state.nameVisibleToAll
+import com.wingedsheep.sdk.core.AbilityFlag
+import com.wingedsheep.sdk.core.Zone
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AbilityCost
 import com.wingedsheep.sdk.scripting.ActivatedAbility
@@ -89,6 +92,7 @@ class ActivateAbilityHandler(
     private val castPermissionUtils: CastPermissionUtils,
     private val legality: LegalityKernel,
     private val manaAbilitySideEffectExecutor: ManaAbilitySideEffectExecutor,
+    private val zones: ZoneTransitionService,
     private val targetFinder: TargetFinder
 ) : ActionHandler<ActivateAbility> {
     override val actionType: KClass<ActivateAbility> = ActivateAbility::class
@@ -118,10 +122,25 @@ class ActivateAbilityHandler(
     private val manaAbilityResolver =
         ActivatedManaAbilityResolver(cardRegistry, conditionEvaluator, effectExecutorRegistry, predicateEvaluator = conditionEvaluator.predicates)
 
-    override fun validate(state: GameState, action: ActivateAbility): String? =
-        validator.validate(state, action)
+    override fun validate(state: GameState, action: ActivateAbility): String? {
+        if (action.abilityId != ActivateAbility.DISCARD_FROM_HAND) return validator.validate(state, action)
+        if (!state.hasPriority(action.playerId) || state.isPaused()) return "You need priority to discard"
+        if (action != ActivateAbility(action.playerId, action.sourceId, ActivateAbility.DISCARD_FROM_HAND)) {
+            return "Discarding a card takes no further choices"
+        }
+        if (action.sourceId !in state.getZone(action.playerId, Zone.HAND)) return "Card is not in your hand"
+        val card = state.getEntity(action.sourceId)?.get<CardComponent>() ?: return "Card not found"
+        if (AbilityFlag.MAY_DISCARD_SELF !in cardRegistry.getCard(card.name)?.flags.orEmpty()) {
+            return "This card cannot be discarded at will"
+        }
+        return null
+    }
 
     override fun execute(state: GameState, action: ActivateAbility): ExecutionResult {
+        if (action.abilityId == ActivateAbility.DISCARD_FROM_HAND) {
+            val discarded = zones.discardCard(state, action.playerId, action.sourceId)
+            return ExecutionResult.success(discarded.state.withPriority(action.playerId), discarded.events)
+        }
         val window = ManaPaymentWindow.openFor(state, action.playerId)
             ?: return executeActivation(state, action)
         return executeInManaPaymentWindow(state, action, window)
@@ -808,6 +827,7 @@ class ActivateAbilityHandler(
                 services.castPermissionUtils,
                 services.legalityKernel,
                 services.manaAbilitySideEffectExecutor,
+                services.zones,
                 services.targetFinder
             )
         }

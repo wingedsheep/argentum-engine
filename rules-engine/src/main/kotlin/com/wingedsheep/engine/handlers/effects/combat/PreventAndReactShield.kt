@@ -30,7 +30,8 @@ internal fun GameState.installPreventAndReactShield(
     objectReferences: com.wingedsheep.engine.handlers.ObjectReferenceEnvironment,
     combatOnly: Boolean = false,
     playersOnly: Boolean = false,
-    duration: Duration = Duration.EndOfTurn
+    duration: Duration = Duration.EndOfTurn,
+    chosenSourceRef: com.wingedsheep.engine.state.ObjectRef? = null
 ): GameState {
     val (stateWithSource, reactionSourceId) = if (effectSourceId != null) {
         this to effectSourceId
@@ -68,7 +69,8 @@ internal fun GameState.installPreventAndReactShield(
             preventDamage = preventDamage,
             combatOnly = combatOnly,
             playersOnly = playersOnly,
-            hasReaction = onPrevented != null
+            hasReaction = onPrevented != null,
+            chosenSourceRef = chosenSourceRef
         ),
         affectedEntities = protectedEntityId?.let(::setOf) ?: emptySet(),
         duration = duration,

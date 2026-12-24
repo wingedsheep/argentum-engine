@@ -2591,6 +2591,8 @@ const passiveCounterPalette: Record<string, CounterBadgePalette> = {
   PARALYZATION: { bg: 'rgba(10, 30, 60, 0.95)', border: 'rgba(90, 170, 250, 0.78)', color: '#b0d8ff', glow: 'rgba(90, 170, 250, 0.55)' },
   SLEIGHT: { bg: 'rgba(44, 40, 34, 0.95)', border: 'rgba(190, 172, 140, 0.7)', color: '#ddd0b8', glow: 'rgba(190, 172, 140, 0.5)' },
   MUSIC: { bg: 'rgba(46, 20, 24, 0.95)', border: 'rgba(220, 110, 110, 0.7)', color: '#eea0a0', glow: 'rgba(220, 110, 110, 0.55)' },
+  SHELL: { bg: 'rgba(56, 46, 18, 0.95)', border: 'rgba(225, 190, 90, 0.72)', color: '#f2dc9c', glow: 'rgba(225, 190, 90, 0.45)' },
+  MINING: { bg: 'rgba(10, 30, 60, 0.95)', border: 'rgba(90, 170, 250, 0.78)', color: '#b0d8ff', glow: 'rgba(90, 170, 250, 0.55)' },
   INFECTION: { bg: 'rgba(40, 52, 30, 0.95)', border: 'rgba(190, 215, 140, 0.72)', color: '#e2efc6', glow: 'rgba(190, 215, 140, 0.45)' },
   WAGE: { bg: 'rgba(63, 47, 17, 0.95)', border: 'rgba(232, 188, 85, 0.78)', color: '#f5e7c3', glow: 'rgba(232, 188, 85, 0.45)' },
   CURRENCY: { bg: 'rgba(56, 46, 18, 0.95)', border: 'rgba(225, 190, 90, 0.72)', color: '#f2dc9c', glow: 'rgba(225, 190, 90, 0.45)' },

@@ -1129,6 +1129,21 @@ class PipelineBuilder private constructor(private val shared: Shared) {
         return slot
     }
 
+    /** Select a source before another instruction determines how to change its damage. */
+    fun chooseDamageSource(filter: GameObjectFilter = GameObjectFilter.Any): CollectionSlot {
+        val slot = CollectionSlot(slotKey("damageSource", nextIndex(), null))
+        steps += SelectTargetEffect(
+            requirement = com.wingedsheep.sdk.scripting.targets.TargetObject(
+                filter = com.wingedsheep.sdk.scripting.filters.unified.TargetFilter(filter)
+            ),
+            storeAs = slot.key,
+            nonTargeting = true,
+            damageSource = true,
+            prompt = "Choose a source of damage"
+        )
+        return slot
+    }
+
     /**
      * Create a copy of the card [source] refers to (CR 707.12) and store the copy
      * ([CopyCardIntoCollectionEffect]) — pair with a cast-from-collection effect.

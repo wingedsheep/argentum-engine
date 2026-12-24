@@ -967,6 +967,7 @@ class CostPaymentService(private val services: EngineServices) {
                 is CostAtom.PutFromHandOnTopOfLibrary -> cardsInHand(state, payerId, atom.filter, sourceId, predicateEvaluator = predicateEvaluator)
                 is CostAtom.ExileFrom ->
                     cardsInZone(state, payerId, atom.filter, atom.zone, if (atom.excludeSelf) sourceId else null, sourceId, predicateEvaluator = predicateEvaluator)
+                        .let { if (atom.topOnly) it.takeLast(atom.count) else it }
                 // Collect evidence N (CR 701.59a) — the whole graveyard is selectable; the gate is
                 // the summed mana value, checked in [canAfford].
                 is CostAtom.CollectEvidence ->

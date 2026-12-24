@@ -4,6 +4,37 @@
 # that merges it goes straight on to build the next unit — no session is spent on review alone or
 # on merging alone.
 
+# The prompt block of the card loops (set-loop, card-loop, commander-loop): what goes into one unit.
+LOOP_BUNDLE_PROTOCOL="BUNDLES — a unit is a bundle: up to five gaps plus the cards they unlock, topped up with other '## Ready' cards
+to at most about 50 cards. A gate, a review and a CI run cost nearly the same for two cards as for fifty, so never
+ship a lone gap or a handful of cards while more is buildable. Cards that need only a \`Printing\` row or a basic-land
+val don't count toward the 50.
+- PICK: the first buildable gap in list order, then up to four more buildable ones (deps \`[x]\`, or earlier in this
+  bundle), preferring gaps in the same subsystem or on the same cards. A gap that reworks a core engine system
+  (layers, turn structure, priority, the stack) takes no other gaps with it, only cards. With no buildable gap the
+  bundle is cards only. Prefer top-up cards that share a mechanic, colour or theme with the rest.
+- RECORD it in the ledger before building: \`BUNDLE <slug> [gaps|cards|shipping] — branch — gaps — cards\`, and mark its
+  gaps \`[~]\`. A \`[~]\` gap no bundle names was started before bundles: make it the first gap of a new one, on the
+  branch that already holds its work. One bundle at a time: an unshipped one is always resumed before any new unit is picked. Its branch's
+  \`git log\` and \`git status\` say what is done; never redo a committed part.
+- GAPS PHASE: build the gaps one after another, never in parallel (they edit the same engine files), each by its own
+  fresh subagent following the add-feature skill: the capability, its SDK reference entry, engine tests, and one or
+  two of the cards it unlocks as proof. It runs only its own new or touched test classes (\`just test-class\`), never
+  the gate, and leaves the unit-wide UI and AI checks to you. Commit each gap separately as a checkpoint. When the
+  last one is committed, set the ledger line to [cards] and STOP: a fresh session writes the cards.
+- CARDS PHASE: write every card of the bundle with the add-card skill, through subagents that write files only (no
+  git, no Gradle, no tests; \`just assay\`, \`just where\` and \`just check-card-printing\` are fine). A fresh subagent per
+  card, or per group of up to four simple ones: an agent that writes card after card re-reads all earlier ones on
+  every call. Keep TWO running, never more (the machine is shared), and start the next as one returns. Run
+  \`just assay parse \"<first card>\"\` yourself first so they don't both rebuild Assay. Cards that edit the same
+  existing file or need the same unscaffolded set never run at the same time. Commit as they return.
+- TESTS: a scenario test only when add-card Step 5 says the card earns one, in the card's own file, never a shared one.
+- DROPS: a card that turns out to need new vocabulary, or could only ship as a \"known approximation\" (an engine path,
+  mana type or event that doesn't match the printed text exactly), leaves the bundle and becomes a new \`[ ]\` gap. A gap
+  that fails twice is reverted from the branch and marked \`[!]\`; ship the rest. Never hold a bundle for one card.
+- SHIP once: when the cards are in, set the ledger line to [shipping], rebase on origin/main if it moved, then do the
+  unit-wide checks, the gate and the review one time for the whole bundle."
+
 # The prompt block every launcher appends: how a PR moves from build to merge.
 LOOP_PR_PROTOCOL="PR LIFECYCLE — every PR is reviewed BEFORE it is opened, so it needs exactly one CI run.
 The order for a unit is: finish the code (including SET COMPLETION, any MANUAL UI CHECK and the AI CHECK) -> commit
@@ -11,8 +42,8 @@ The order for a unit is: finish the code (including SET COMPLETION, any MANUAL U
 - Gate with \`just loop-gate\` from the worktree, plus whatever unit-specific gates the step names (printing checks,
   assay gates). A unit that adds or changes cards gates with \`just loop-gate --rebless\`: the snapshot goldens are
   re-blessed in the same build, and you check from the printed diff that only your cards moved — never a separate
-  \`just rebless-cards\` run. Use \`just test-class\` only to debug a failure, never to pre-check what the gate runs
-  anyway. Never run \`just build\` or \`just test\`: loop-gate runs the tests your diff can
+  \`just rebless-cards\` run. Use \`just test-class\` only to debug a failure or while building a bundle's gap, never
+  to pre-check what the gate runs anyway. Never run \`just build\` or \`just test\`: loop-gate runs the tests your diff can
   break and CI runs the full suite on the PR — running the full suite twice is the waste this rule exists to stop.
 - A failed gate runs to the end and lists every failing test and task, so read them all and fix them all before
   re-running it; never re-run the whole gate to find the next failure. When the only failure is a test your diff
@@ -56,10 +87,11 @@ The order for a unit is: finish the code (including SET COMPLETION, any MANUAL U
   code you push; edits only to docs, backlog or a test's comments don't need a re-run.
 - Review the branch (\`origin/main...HEAD\`) with the review-changes skill in SPLIT MODE: you wrote the code, so
   you only dispatch — one TRIAGE subagent, then (unless it reviewed a single-area diff itself in a single pass) one
-  subagent per area it names (at most three) and one WEIGH subagent — each a fresh context,
+  subagent per area it names (at most three besides cards) and one WEIGH subagent — each a fresh context,
   with the review dir \`<worktree>/.claude/loop-runs/review-<branch>/\`. A diff of only card definitions, their tests, backlog
-  and goldens (no SDK, engine, server or client change) is reviewed in a single pass by TRIAGE whatever its
-  size — never split cards into several area reviewers. Tell each that you are
+  and goldens (no SDK, engine, server or client change) with up to 25 cards is reviewed in a single pass by TRIAGE.
+  Past 25 cards, TRIAGE splits the cards into one reviewer per 25 or so, grouped by mechanic so each reads the engine
+  code its cards use. Run at most three reviewers at a time. Tell each that you are
   running \`just loop-gate\` on this head yourself (CI runs the full suite), so nobody runs tests and re-blessed goldens
   may still be uncommitted. WEIGH returns the verdict and writes the
   findings to the review dir instead of posting them. Fix the findings it calls blocking or important; you may decline

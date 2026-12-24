@@ -96,7 +96,7 @@ class LibraryExecutors(
         ChoosePileExecutor(),
         SelectTargetPipelineExecutor(targetFinder = targetFinder),
         MoveCollectionExecutor(zones, cardRegistry = cardRegistry, targetFinder = targetFinder),
-        FilterCollectionExecutor(predicateEvaluator = zones.predicateEvaluator),
+        FilterCollectionExecutor(predicateEvaluator = zones.predicateEvaluator, cardRegistry = cardRegistry),
         ChooseOnePerCategoryExecutor(predicateEvaluator = zones.predicateEvaluator),
         PutOnTopOrBottomOfLibraryExecutor(),
         StoreNumberExecutor(amountEvaluator = zones.predicateEvaluator.amounts),

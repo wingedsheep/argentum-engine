@@ -763,8 +763,20 @@ internal class CardActiveEffectsProjector(
      */
     private fun sourceShieldBadges(state: GameState, entityId: EntityId): List<ClientCardEffect> =
         state.floatingEffects.mapNotNull { floating ->
-            val mod = floating.effect.modification as? SerializableModification.PreventNextDamageFromSourceShield
+            val change = floating.effect.modification
+            if (change is SerializableModification.AmplifyDamage && change.nextInstanceOf != null &&
+                change.nextInstanceOf == state.objectRef(entityId) && change.multiplier == 2
+            ) {
+                return@mapNotNull ClientCardEffect(
+                    effectId = "double_next_${floating.id}",
+                    name = "Double next damage",
+                    description = "The next time this would deal damage, it deals double that damage",
+                    icon = "double-damage"
+                ).lasting(durationPhrase(state, floating))
+            }
+            val mod = change as? SerializableModification.PreventNextDamageFromSourceShield
                 ?: return@mapNotNull null
+            if (mod.chosenSourceRef != null && mod.chosenSourceRef != state.objectRef(entityId)) return@mapNotNull null
             if (mod.damageSourceId != entityId) return@mapNotNull null
             val kind = if (mod.combatOnly) "combat damage" else "damage"
             val protectedName = floating.effect.affectedEntities.firstNotNullOfOrNull { protectedId ->

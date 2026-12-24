@@ -662,6 +662,13 @@ sealed interface UntargetableBy {
     val description: String
     fun applyTextReplacement(replacer: TextReplacer): UntargetableBy = this
 
+    /** All spells, regardless of subtype. Activated and triggered abilities still work. */
+    @SerialName("UntargetableBy.Spells")
+    @Serializable
+    data object Spells : UntargetableBy {
+        override val description: String = "spells"
+    }
+
     /**
      * Spells with [subtype] — "can't be the target of Aura spells" (Tetsuo Umezawa, Bartel
      * Runeaxe). Only spells: an ability of an Aura may still target it, and an Aura put onto the

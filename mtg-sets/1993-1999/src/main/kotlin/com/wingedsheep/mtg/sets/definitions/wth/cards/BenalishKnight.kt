@@ -29,7 +29,7 @@ val BenalishKnight = card("Benalish Knight") {
         rarity = Rarity.COMMON
         collectorNumber = "9"
         artist = "Zina Saunders"
-        flavorText = "\"We called them 'armored lightning.'\"\n—Gerrard of the Weatherlight"
+        flavorText = "\"We called them 'armored lightning.'\"\n—Gerrard of the *Weatherlight*"
         imageUri = "https://cards.scryfall.io/normal/front/c/2/c2c184bb-6c7d-4118-a111-ef27171cfee6.jpg"
     }
 }

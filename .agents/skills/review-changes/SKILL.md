@@ -125,13 +125,14 @@ to you, the review still happens per area:
   dispatches the area reviewers itself. Everything goes through a scratch directory the
   caller names (`<review-dir>`, gitignored — e.g. `<worktree>/.claude/loop-runs/review-pr-<N>/`):
   - **Keep the fan-out small.** Every phase is a fresh context that re-reads the diff, so
-    each extra agent costs a full read. Split mode spawns at most **three** area reviewers:
+    each extra agent costs a full read. Split mode spawns at most **three** area reviewers
+    (cards don't count: past 25 cards, one Cards & tests reviewer per 25 or so, grouped by mechanic):
     fold an area with under ~100 changed lines into its nearest neighbour (or into
     WEIGH's own cross-area check), and split an area into sub-areas only past ~3000
     changed lines, not the ~1500 of §2.
   - **Single pass** — when TRIAGE finds one area (typically Cards & tests only: card
-    definitions, their tests, backlog and goldens, no new SDK vocabulary) under ~1500
-    changed lines, it does the review itself instead of writing briefs: that area's §3
+    definitions, their tests, backlog and goldens, no new SDK vocabulary; up to 25 cards) or
+    under ~1500 changed lines, it does the review itself instead of writing briefs: that area's §3
     brief, then §4, with the findings written to `<review-dir>/review.md` (posted as a PR
     comment if the caller asked for one). It returns `AREAS: none (single pass)` plus the
     WEIGH return fields, and the caller skips AREA and WEIGH. The "Reviewed by" line says
@@ -315,6 +316,17 @@ for corner cases (Changeling, copyable values, layer interactions, "as ~ enters"
 protection / hexproof / ward). **Blocking:** any card whose KDoc, comments or PR body admits
 an approximation ("known approximation", "slightly wider than the printed text", "close
 enough") — the fix is to implement it faithfully or drop the card, never to keep the note.
+
+**What a green gate misses.** Snapshots, lint, the AI audit and typical-case tests all pass on cards
+that are wrong in these corners, so read each card's script against them:
+
+- the source left, changed controller or was turned face down before the ability resolved;
+- control changes, including through an Aura, for "you control" and "when you lose control";
+- mana abilities and their extra effects when auto-pay taps the land, not the player;
+- X, divisions and additional costs when the spell is cast for free or from another zone;
+- several players or permanents choosing, paying or dying: turn order, then all at once;
+- two copies of the card, or its effect applied twice; tokens and phased-out permanents;
+- who is affected: `Effects.LoseLife` targets an opponent by default, "you lose life" doesn't.
 
 **Tests — every cited rule must be exercised.**
 

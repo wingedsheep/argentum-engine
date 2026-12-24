@@ -274,6 +274,25 @@ export const SET_PROFILES: Readonly<Record<string, SetProfile>> = {
       { name: 'Rampage', inPlay: 'A creature with rampage gets a bonus for each blocker beyond the first.' },
     ],
   },
+  WTH: {
+    tagline: 'The top card of your graveyard can change your next play.',
+    setting: 'Gerrard rejoins the crew of the Weatherlight to search for Captain Sisay, who has been taken to Rath.',
+    gameplay: 'Use cheap, oversized creatures to get ahead. Decide which ones are worth feeding as upkeep costs rise and the graveyard fills.',
+    tips: [
+      'Use Phyrexian Furnace to exile the bottom card of a graveyard. Save its second ability for a specific threat.',
+      'Save a basic land for Harvest Wurm. Rogue Elephant can put a Forest in the graveyard on turn one.',
+      'Let a blocker phase out before combat to clear a path. It comes back before its controller untaps.',
+    ],
+    tryIf: 'graveyard order, upkeep decisions and evasive attackers',
+    power: 3, speed: 3, complexity: 5,
+    themes: ['bigThings', 'flyers', 'aggro'],
+    mechanics: [
+      { name: 'Graveyard order', inPlay: 'Barrow Ghoul needs the top creature card each upkeep. Other cards can use the top card regardless of type.' },
+      { name: 'Flanking', inPlay: 'When an attacker with flanking is blocked, each blocker without flanking gets -1/-1 for the turn.' },
+      { name: 'Cumulative upkeep', inPlay: 'Add an age counter each upkeep. Pay once for every age counter or sacrifice the permanent.' },
+      { name: 'Phasing', inPlay: 'A phased-out permanent is treated as absent. It keeps its counters and attached Auras.' },
+    ],
+  },
   VIS: {
     tagline: 'Flanking punishes small blockers. Phasing opens a gap in the air every other turn.',
     setting: 'As the war against Kaervek spreads across Jamuraa, a vision from Teferi brings old rivals together.',
