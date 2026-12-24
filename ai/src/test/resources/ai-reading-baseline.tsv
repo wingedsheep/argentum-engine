@@ -19852,7 +19852,7 @@ Sengir Connoisseur
 Sengir Nosferatu
 Sengir Vampire
 Sensation Gorger
-Sensei Golden-Tail	intent: AddCountersEffect; intent: AddCreatureTypeEffect; intent: GrantKeywordEffect; polarity: AddCountersEffect; polarity: AddCreatureTypeEffect; polarity: GrantKeywordEffect
+Sensei Golden-Tail	polarity: AddCountersEffect; polarity: AddCreatureTypeEffect; polarity: GrantKeywordEffect
 Sensei's Divining Top
 Senseless Rage
 Sensor Splicer
