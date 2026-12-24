@@ -176,7 +176,9 @@ classes at ~100 ms each, i.e. setup rather than testing.
   serial collector. Loading the corpus costs a test JVM ~35-40 s of CPU, half of it C2 compiling code
   that a single test class never runs again; this brings it to ~18-25 s.
 - **`-PkotlinBackendThreads=N`** generates bytecode on N threads; code generation is about half of
-  compile time and single-threaded by default. CI passes its core count, local builds leave it off.
+  compile time. Off everywhere, CI included: it intermittently crashes the compiler
+  (`ArrayIndexOutOfBoundsException` in `JvmIrCodegenFactory.invokeCodegen`), and the retry outside the
+  daemon runs out of its 2 GB heap on the larger source sets. Retest after a Kotlin upgrade.
 - **`-PaiTests=fast|simulation`** splits `:ai:test` over two CI runners. The list of heavy classes is in
   `ai/build.gradle.kts`.
 - *Tried and dropped:* making the card DSL builders `inline`. It removes 42 % of the loaded classes but
