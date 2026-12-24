@@ -30,6 +30,7 @@ import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.mechanics.mana.ManaSourceRestrictedPayment
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.spellPaymentContextFor
+import com.wingedsheep.engine.mechanics.mana.spellSubtypesOf
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.activeManaSpendingScope
 import com.wingedsheep.engine.state.GameState
@@ -468,7 +469,9 @@ internal class CastCostPayer(
         if (action.castFaceDown) {
             SpellPaymentContext.faceDownCast(isFromHand = isCastFrom(state, action.cardId, Zone.HAND))
         } else if (cardComponent != null) {
-            spellPaymentContextFor(cardComponent, colors = state.projectedState.colorSetOf(action.cardId),
+            spellPaymentContextFor(
+                cardComponent, subtypes = spellSubtypesOf(state, action.playerId, cardComponent),
+                colors = state.projectedState.colorSetOf(action.cardId),
                 isKicked = action.declaredCostSlot == ChoiceSlot.KICKED,
                 spellCard = state.objectRef(action.cardId),
                 isFromExile = isCastFrom(state, action.cardId, Zone.EXILE),

@@ -2,15 +2,22 @@ package com.wingedsheep.engine.scenarios
 
 import com.wingedsheep.engine.core.ChooseOptionDecision
 import com.wingedsheep.engine.core.OptionChosenResponse
+import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
+import com.wingedsheep.mtg.sets.definitions.m21.cards.ConspicuousSnoop
 import com.wingedsheep.mtg.sets.definitions.mmq.cards.Conspiracy
+import com.wingedsheep.mtg.sets.definitions.scg.cards.GoblinWarchief
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.Step
+import com.wingedsheep.sdk.dsl.Costs
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.TimingRule
+import com.wingedsheep.sdk.scripting.effects.ManaRestriction
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -40,9 +47,28 @@ class ConspiracyScenarioTest : FunSpec({
         toughness = 1
     }
 
+    val goblinDen = card("Test Goblin Den") {
+        typeLine = "Land"
+        activatedAbility {
+            cost = Costs.Tap
+            effect = Effects.AddMana(Color.RED, 1, restriction = ManaRestriction.SubtypeSpellsOnly(setOf("Goblin")))
+            manaAbility = true
+            timing = TimingRule.ManaAbility
+        }
+    }
+
+    fun redCreature(type: String) = card("Test Red $type") {
+        manaCost = "{1}{R}"
+        typeLine = "Creature — $type"
+        power = 2
+        toughness = 2
+    }
+
     fun driver(): GameTestDriver {
         val d = GameTestDriver()
-        d.registerCards(TestCards.all + listOf(Conspiracy, changeling, vehicle))
+        d.registerCards(TestCards.all + listOf(
+            Conspiracy, GoblinWarchief, ConspicuousSnoop, changeling, vehicle, goblinDen, redCreature("Bear"), redCreature("Goblin")
+        ))
         d.initMirrorMatch(Deck.of("Swamp" to 40), startingPlayer = 0)
         d.passPriorityUntil(Step.PRECOMBAT_MAIN)
         return d
@@ -83,6 +109,41 @@ class ConspiracyScenarioTest : FunSpec({
 
         d.moveToGraveyard(conspiracy)
         affected.forEach { (where, id) -> withClue(where) { d.subtypes(id) shouldBe before.getValue(where) } }
+    }
+
+    test("cost reducers, cast permissions and restricted mana read the chosen type, not the printed one") {
+        fun canCast(chosen: String, card: String, mana: Int, setUp: GameTestDriver.() -> EntityId): Boolean {
+            val d = driver()
+            d.castConspiracy(chosen)
+            val id = d.setUp()
+            if (mana > 0) d.giveMana(d.player1, Color.RED, mana)
+            withClue("$chosen: $card") { d.state.getEntity(id)?.get<CardComponent>()?.name shouldBe card }
+            return d.castSpell(d.player1, id).error == null
+        }
+        // Goblin Warchief: "Goblin spells you cast cost {1} less to cast."
+        fun GameTestDriver.behindWarchief(card: String): EntityId {
+            putCreatureOnBattlefield(player1, "Goblin Warchief")
+            return putCardInHand(player1, card)
+        }
+        canCast("Goblin", "Test Red Bear", mana = 1) { behindWarchief("Test Red Bear") } shouldBe true
+        canCast("Elf", "Test Red Goblin", mana = 1) { behindWarchief("Test Red Goblin") } shouldBe false
+        canCast("Elf", "Test Red Goblin", mana = 2) { behindWarchief("Test Red Goblin") } shouldBe true
+
+        // Conspicuous Snoop: "You may cast Goblin spells from the top of your library."
+        fun GameTestDriver.underSnoop(card: String): EntityId {
+            putCreatureOnBattlefield(player1, "Conspicuous Snoop")
+            return putCardOnTopOfLibrary(player1, card)
+        }
+        canCast("Goblin", "Test Red Bear", mana = 2) { underSnoop("Test Red Bear") } shouldBe true
+        canCast("Elf", "Test Red Goblin", mana = 2) { underSnoop("Test Red Goblin") } shouldBe false
+
+        // "Spend this mana only to cast Goblin spells."
+        fun GameTestDriver.withGoblinMana(card: String): EntityId {
+            repeat(2) { putLandOnBattlefield(player1, "Test Goblin Den") }
+            return putCardInHand(player1, card)
+        }
+        canCast("Goblin", "Test Red Bear", mana = 0) { withGoblinMana("Test Red Bear") } shouldBe true
+        canCast("Elf", "Test Red Goblin", mana = 0) { withGoblinMana("Test Red Goblin") } shouldBe false
     }
 
     test("an opponent's creatures and your noncreature cards are unaffected, and other subtypes stay") {

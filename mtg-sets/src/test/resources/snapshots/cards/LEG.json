@@ -14810,7 +14810,7 @@
                                         "condition": {
                                             "type": "EntityMatches",
                                             "entity": "Self",
-                                            "filter": {}
+                                            "filter": "nontoken"
                                         }
                                     },
                                     "then": {

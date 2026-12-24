@@ -408,7 +408,21 @@ class ProjectedState(
      * (targeting "a Zombie spell" / "a Zombie card in your graveyard", search filters, …).
      */
     fun withCrossZoneSubtypes(state: GameState, entityId: EntityId, subtypes: Set<String>): Set<String> =
-        crossZoneGrantsOn(state, entityId).fold(subtypes) { current, grant ->
+        applySubtypeGrants(crossZoneGrantsOn(state, entityId), subtypes)
+
+    /**
+     * [subtypes] — the ones the face being cast has of itself — after the cross-zone grants over
+     * [casterId]'s creature spells. For what looks at a spell while it is being cast (cost modifiers,
+     * restricted mana), when the card may still sit in the zone it is cast from (CR 601.2a, 601.2f).
+     */
+    fun spellSubtypes(casterId: EntityId, isCreature: Boolean, subtypes: Set<String>): Set<String> =
+        if (crossZoneSubtypeGrants.isEmpty() || !isCreature) subtypes
+        else applySubtypeGrants(
+            crossZoneSubtypeGrants.filter { it.includeControlledSpells && it.controllerId == casterId }, subtypes
+        )
+
+    private fun applySubtypeGrants(grants: List<CrossZoneSubtypeGrant>, subtypes: Set<String>): Set<String> =
+        grants.fold(subtypes) { current, grant ->
             (if (grant.replacesCreatureTypes) current - allCreatureTypes else current) + grant.subtypes
         }
 

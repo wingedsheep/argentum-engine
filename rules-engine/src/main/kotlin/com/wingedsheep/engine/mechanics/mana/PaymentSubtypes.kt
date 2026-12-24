@@ -14,6 +14,14 @@ import com.wingedsheep.engine.state.components.identity.CardComponent
 internal fun paymentSubtypesOf(cardComponent: CardComponent): Set<String> =
     cardComponent.printedNames.subtypesWithChangeling
 
+/** [paymentSubtypesOf] for [cardComponent] as a spell [casterId] casts, after cross-zone type grants. */
+internal fun spellSubtypesOf(
+    state: com.wingedsheep.engine.state.GameState,
+    casterId: com.wingedsheep.sdk.model.EntityId,
+    cardComponent: CardComponent,
+): Set<String> =
+    state.projectedState.spellSubtypes(casterId, cardComponent.typeLine.isCreature, paymentSubtypesOf(cardComponent))
+
 /**
  * The mana-spending context for casting the spell described by [cardComponent] — the shape every
  * cast path (enumeration, validation, payment) needs so conditional mana ("spend this mana only
@@ -40,6 +48,9 @@ internal fun spellPaymentContextFor(
     // The spell's actual colors — `ProjectedState.colorSetOf`, so an off-battlefield SetColors
     // (Mycosynth Lattice) decides "colorless spells only" mana, not the printed card.
     colors: Set<com.wingedsheep.sdk.core.Color>,
+    // The spell's actual subtypes — [spellSubtypesOf], so a cross-zone type grant (Conspiracy, Leyline
+    // of Transformation) decides "creature spells of the chosen type only" mana, not the printed card.
+    subtypes: Set<String>,
 ): SpellPaymentContext = SpellPaymentContext(
     isInstantOrSorcery = cardComponent.typeLine.isInstant || cardComponent.typeLine.isSorcery,
     isKicked = isKicked,
@@ -51,7 +62,7 @@ internal fun spellPaymentContextFor(
     isColorless = colors.isEmpty(),
     colorCount = colors.size,
     colors = colors,
-    subtypes = paymentSubtypesOf(cardComponent),
+    subtypes = subtypes,
     isFromExile = isFromExile,
     spellCard = spellCard,
     isFromHand = isFromHand,

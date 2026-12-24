@@ -2078,7 +2078,12 @@ class CostCalculator(
     }
 
     /** What a spell has beyond its printed definition, for the cost filters that only hold the definition. */
-    private data class SpellTraits(val colors: Set<Color>, val grantedKeywords: Set<String> = emptySet())
+    private data class SpellTraits(
+        val colors: Set<Color>,
+        val grantedKeywords: Set<String> = emptySet(),
+        /** The spell's subtypes after cross-zone type grants (Conspiracy), or null when none are active. */
+        val subtypes: Set<String>? = null,
+    )
 
     /** [spellId] is the card being cast when the caller has it; without it the caster is taken for its owner. */
     private fun spellTraitsFor(
@@ -2089,7 +2094,15 @@ class CostCalculator(
     ): SpellTraits = SpellTraits(
         spellColorsFor(state, cardDef, casterId),
         grantedKeywordsFor(state, cardDef, casterId, spellId),
+        state.projectedState.takeIf { it.crossZoneSubtypeGrants.isNotEmpty() }
+            ?.spellSubtypes(casterId, cardDef.characteristicTypeLine.isCreature, ownSubtypes(cardDef)),
     )
+
+    /** Printed subtypes, and every creature type when the card has Changeling (CR 702.73a). */
+    private fun ownSubtypes(cardDef: CardDefinition): Set<String> {
+        val printed = cardDef.characteristicTypeLine.subtypes.mapTo(linkedSetOf()) { it.value }
+        return if (Keyword.CHANGELING in cardDef.keywords) printed + Subtype.ALL_CREATURE_TYPES else printed
+    }
 
     /**
      * The keywords an off-battlefield `GrantKeyword` gives the card cast as [cardDef] (Teferi, Mage
@@ -2160,6 +2173,10 @@ class CostCalculator(
         )
     }
 
+    /** Whether the spell has [subtype]: its own, or what a cross-zone type grant leaves it with. */
+    private fun spellHasSubtype(cardDef: CardDefinition, subtype: Subtype, spell: SpellTraits): Boolean =
+        spell.subtypes?.any { it.equals(subtype.value, ignoreCase = true) } ?: hasSubtypeOrChangeling(cardDef, subtype)
+
     /** Printed subtype, or any creature type when the card has Changeling (CR 702.73a). */
     private fun hasSubtypeOrChangeling(cardDef: CardDefinition, subtype: Subtype): Boolean =
         cardDef.characteristicTypeLine.hasSubtype(subtype) ||
@@ -2216,9 +2233,9 @@ class CostCalculator(
 
             // A Changeling spell is every creature type in every zone (CR 702.73a), so a Changeling
             // spell counts for "Eldrazi spells cost {2} less" (Eye of Ugin) and is never "non-Goblin".
-            is CardPredicate.HasSubtype -> hasSubtypeOrChangeling(cardDef, predicate.subtype)
-            is CardPredicate.NotSubtype -> !hasSubtypeOrChangeling(cardDef, predicate.subtype)
-            is CardPredicate.HasAnyOfSubtypes -> predicate.subtypes.any { hasSubtypeOrChangeling(cardDef, it) }
+            is CardPredicate.HasSubtype -> spellHasSubtype(cardDef, predicate.subtype, spell)
+            is CardPredicate.NotSubtype -> !spellHasSubtype(cardDef, predicate.subtype, spell)
+            is CardPredicate.HasAnyOfSubtypes -> predicate.subtypes.any { spellHasSubtype(cardDef, it, spell) }
             is CardPredicate.HasBasicLandType -> typeLine.hasSubtype(Subtype(predicate.landType))
             is CardPredicate.NameEquals ->
                 com.wingedsheep.engine.mechanics.ObjectNames.share(cardDef.name, predicate.name)
@@ -2305,7 +2322,7 @@ class CostCalculator(
 
             CardPredicate.SharesCreatureTypeWithSource -> {
                 if (sourceEntityId == null) return true
-                val spellSubtypes = cardDef.characteristicTypeLine.subtypes
+                val spellSubtypes = spell.subtypes ?: ownSubtypes(cardDef)
                 if (spellSubtypes.isEmpty()) return false
                 val sourceSubtypes = if (projectedState != null) {
                     projectedState.getSubtypes(sourceEntityId)
@@ -2314,7 +2331,7 @@ class CostCalculator(
                     card?.typeLine?.subtypes?.map { it.value }?.toSet() ?: emptySet()
                 }
                 spellSubtypes.any { spellSubtype ->
-                    sourceSubtypes.any { it.equals(spellSubtype.value, ignoreCase = true) }
+                    sourceSubtypes.any { it.equals(spellSubtype, ignoreCase = true) }
                 }
             }
 
@@ -2328,10 +2345,7 @@ class CostCalculator(
                 val chosenType = state.getEntity(sourceEntityId)
                     ?.chosenSubtype()
                     ?: return false
-                val spellSubtypes = cardDef.characteristicTypeLine.subtypes.map { it.value }
-                spellSubtypes.any { it.equals(chosenType, ignoreCase = true) } ||
-                    (com.wingedsheep.sdk.core.Keyword.CHANGELING in cardDef.keywords &&
-                        chosenType in Subtype.ALL_CREATURE_TYPES)
+                spellHasSubtype(cardDef, Subtype(chosenType), spell)
             }
             is CardPredicate.SharesCreatureTypeWith -> true
             is CardPredicate.SharesCardTypeWith -> true

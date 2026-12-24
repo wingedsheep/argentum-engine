@@ -1327,11 +1327,12 @@ class CastZoneResolver(
          * Shared by the handler-side resolver and `CastFromZoneEnumerator` so the two stay in step.
          */
         /**
-         * [cardId]'s subtypes for a cast-from-zone filter: printed, after cross-zone "is the chosen
+         * [cardId]'s subtypes for a cast-from-zone filter: its own (a changeling's every creature type
+         * included), after cross-zone "is the chosen
          * type" grants — the same set `PredicateEvaluator` reads for a card off the battlefield.
          */
         fun effectiveSubtypes(state: GameState, cardId: EntityId, card: CardComponent): Set<String> =
-            state.projectedState.withCrossZoneSubtypes(state, cardId, card.typeLine.subtypes.mapTo(mutableSetOf()) { it.value })
+            state.projectedState.withCrossZoneSubtypes(state, cardId, card.printedNames.subtypesWithChangeling)
 
         private fun Set<String>.hasIgnoringCase(subtype: String): Boolean =
             any { it.equals(subtype, ignoreCase = true) }
@@ -1358,7 +1359,7 @@ class CastZoneResolver(
             state: GameState? = null,
             grantingSourceId: EntityId? = null,
             colors: Set<Color> = card.colors,
-            subtypes: Set<String> = card.typeLine.subtypes.mapTo(mutableSetOf()) { it.value },
+            subtypes: Set<String> = card.printedNames.subtypesWithChangeling,
             grantedKeywords: Set<String> = emptySet(),
         ): Boolean {
             for (predicate in filter.cardPredicates) {
@@ -1413,13 +1414,10 @@ class CastZoneResolver(
                 is CardPredicate.IsMonocolored -> colors.size == 1
                 is CardPredicate.HasExactlyColors -> colors.size == predicate.count
                 // --- Subtypes ---
-                is CardPredicate.HasSubtype -> card.typeLine.hasSubtype(predicate.subtype) ||
-                    subtypes.hasIgnoringCase(predicate.subtype.value)
-                is CardPredicate.HasAnyOfSubtypes -> predicate.subtypes.any {
-                    card.typeLine.hasSubtype(it) || subtypes.hasIgnoringCase(it.value)
-                }
-                is CardPredicate.NotSubtype -> !card.typeLine.hasSubtype(predicate.subtype) &&
-                    !subtypes.hasIgnoringCase(predicate.subtype.value)
+                // [subtypes] alone: a grant can take the printed types away (Conspiracy).
+                is CardPredicate.HasSubtype -> subtypes.hasIgnoringCase(predicate.subtype.value)
+                is CardPredicate.HasAnyOfSubtypes -> predicate.subtypes.any { subtypes.hasIgnoringCase(it.value) }
+                is CardPredicate.NotSubtype -> !subtypes.hasIgnoringCase(predicate.subtype.value)
                 is CardPredicate.HasBasicLandType ->
                     card.typeLine.hasSubtype(com.wingedsheep.sdk.core.Subtype(predicate.landType))
                 // --- Name / origin ---
@@ -1507,10 +1505,7 @@ class CastZoneResolver(
                 // creature type in every zone, so it matches any chosen creature type.
                 CardPredicate.HasChosenSubtype -> {
                     val chosenType = grantingSourceId?.let { state?.getEntity(it)?.chosenSubtype() }
-                    if (chosenType == null) false else {
-                        subtypes.hasIgnoringCase(chosenType) ||
-                            (Keyword.CHANGELING in card.baseKeywords && chosenType in Subtype.ALL_CREATURE_TYPES)
-                    }
+                    chosenType != null && subtypes.hasIgnoringCase(chosenType)
                 }
                 // Predicates that can't be judged from a card's static characteristics alone —
                 // they need runtime/interaction context (a chosen value, another entity, X, a

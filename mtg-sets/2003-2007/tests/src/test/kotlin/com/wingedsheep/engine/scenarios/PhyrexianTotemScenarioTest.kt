@@ -15,6 +15,7 @@ import com.wingedsheep.sdk.dsl.Targets
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Deck
 import com.wingedsheep.sdk.model.EntityId import com.wingedsheep.sdk.scripting.filters.unified.TargetFilter
+import com.wingedsheep.sdk.scripting.Duration
 import io.kotest.assertions.withClue
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.matchers.shouldBe
@@ -111,7 +112,32 @@ class PhyrexianTotemScenarioTest : FunSpec({
         d.getPermanents(d.player1) shouldBe swamps.drop(5)
     }
 
-    test("a Totem that is no longer a creature when the trigger resolves costs nothing") {
+    test("a Totem that stops being a creature before the trigger resolves costs nothing") {
+        val d = driver()
+        d.registerCard(card("Test Deanimate") {
+            manaCost = "{R}"
+            typeLine = "Instant"
+            spell {
+                val artifact = target(TargetFilter.Artifact)
+                effect = Effects.BecomeArtifact(artifact, colors = null, loseAllAbilities = false, duration = Duration.EndOfTurn)
+            }
+        })
+        val totem = d.animatedTotem()
+        repeat(4) { d.putLandOnBattlefield(d.player1, "Swamp") }
+
+        d.shoot("Lightning Bolt", totem)
+        withClue("it was a creature as the damage was dealt") { d.stackSize shouldBe 1 }
+        d.shoot("Test Deanimate", totem)
+        d.state.projectedState.isCreature(totem) shouldBe false
+        d.stackSize shouldBe 1
+        d.bothPass()
+
+        d.stackSize shouldBe 0
+        d.state.pendingDecision shouldBe null
+        d.getPermanents(d.player1).size shouldBe 5
+    }
+
+    test("damage to a Totem that isn't a creature doesn't trigger it") {
         val d = driver()
         val totem = d.putPermanentOnBattlefield(d.player1, "Phyrexian Totem")
         d.putLandOnBattlefield(d.player1, "Swamp")
