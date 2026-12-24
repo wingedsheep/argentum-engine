@@ -47,6 +47,7 @@ class ManaRestrictionTest : RulesTest({
     val instant = casting("an instant spell", spell(idle, "{1}"))
     val artifact = casting("an artifact spell", artifact("{1}"))
     val xSpell = casting("a spell with {X}", spell(idle, "{X}{R}"), with = { copy(xValue = 0) })
+    val xCreature = casting("a creature spell with {X}", creature(1, 1, cost = "{X}{R}"), with = { copy(xValue = 0) })
     val kicked = casting("a kicked spell", instant("{0}", text = { keywordAbility(KeywordAbility.kicker("{1}")) }) { effect = idle },
         with = paying(ChoiceSlot.KICKED))
     val flashback = casting("a spell from your graveyard", instant("{5}", text = { keywordAbility(KeywordAbility.flashback("{1}")) }) { effect = idle },
@@ -68,6 +69,12 @@ class ManaRestrictionTest : RulesTest({
     val creatureAbility = activating("a creature's ability", creature(1, 1, text = ability()))
     val artifactAbility = activating("an artifact's ability", artifact(text = ability()))
     val redAbility = activating("a red Elf's ability", creature(1, 1, cost = "{R}", type = "Creature — Elf", text = ability()))
+    val buriedAbility = activating("a creature card's ability in the graveyard",
+        creature(1, 1) { activatedAbility { cost = Costs.Mana("{1}"); activateFromZone = Zone.GRAVEYARD; effect = gainLife() } }, from = Seat::hasInGraveyard)
+    val stolenFlashback = Use("a spell from another player's graveyard") {
+        you.controls(static(MayCastFromGraveyard(Filter.Any, fromAnyGraveyard = true)))
+        opponent.hasInGraveyard(spell(idle, "{1}")).let { card -> { player -> CastSpell(player, card.id, paymentStrategy = PaymentStrategy.FromPool) } }
+    }
     val foretelling = Use("foretelling") {
         you.addMana("{1}")
         you.holds(instant("{5}", text = { keywordAbility(KeywordAbility.foretell("{1}")) }) { effect = idle }).let { card ->
@@ -100,8 +107,8 @@ class ManaRestrictionTest : RulesTest({
         { player -> ActivateAbility(player, sword.id, sword.printed.activatedAbilities.first().id, listOf(chosenTarget(bear)), paymentStrategy = PaymentStrategy.FromPool) }
     }
 
-    val everything = listOf(creature, redElf, legend, flyer, instant, artifact, xSpell, kicked, flashback, disturbed,
-        fromExile, creatureAbility, artifactAbility, redAbility, levelling, foretelling, unmorphing, faceDown, unlocking, equipping)
+    val everything = listOf(creature, redElf, legend, flyer, instant, artifact, xSpell, xCreature, kicked, flashback, disturbed,
+        fromExile, stolenFlashback, creatureAbility, artifactAbility, redAbility, buriedAbility, levelling, foretelling, unmorphing, faceDown, unlocking, equipping)
 
     fun Section.only(restriction: Only, vararg pays: Use) = fact(restriction.description.ifEmpty { "Any mana" }) {
         fun Game.accepts(use: Use): Boolean {
@@ -120,24 +127,28 @@ class ManaRestrictionTest : RulesTest({
         everything.filter { use -> Game().accepts(use) } shouldBe everything.filter { it in pays }
     }
 
-    val spells = arrayOf(creature, redElf, legend, flyer, instant, artifact, xSpell, kicked, flashback, disturbed, fromExile, faceDown)
-    val abilities = arrayOf(creatureAbility, artifactAbility, redAbility, levelling, equipping)
+    val spells = arrayOf(creature, redElf, legend, flyer, instant, artifact, xSpell, xCreature, kicked, flashback, disturbed, fromExile, stolenFlashback, faceDown)
+    val abilities = arrayOf(creatureAbility, artifactAbility, redAbility, buriedAbility, levelling, equipping)
 
     section("Spells") {
         only(Only.AnySpend, *everything.toTypedArray())
         only(Only.SpellsOnly, *spells)
-        only(Only.CreatureSpellsOnly, creature, redElf, legend, flyer, disturbed, faceDown)
-        only(Only.InstantOrSorceryOnly, instant, xSpell, kicked, flashback, fromExile)
+        only(Only.CreatureSpellsOnly, creature, redElf, legend, flyer, xCreature, disturbed, faceDown)
+        only(Only.InstantOrSorceryOnly, instant, xSpell, kicked, flashback, fromExile, stolenFlashback)
         only(Only.KickedSpellsOnly, kicked)
         only(Only.LegendarySpellsOnly(), legend)
+        only(Only.LegendarySpellsOnly(creatureOnly = true), legend)
         only(Only.SpellsWithKeywordOnly(Keyword.FLYING), flyer)
         only(Only.SpellsWithManaValueAtLeast(5), flashback, disturbed, fromExile)
+        only(Only.SpellsWithManaValueAtLeast(5, orXInCost = true, creatureOnly = true), xCreature, disturbed)
         only(Only.SubtypeSpellsOnly(setOf("Elf")), redElf)
-        only(Only.ColoredSpellsOnly(), redElf, xSpell)
-        only(Only.SpellsWithExactColorCount(1), redElf, xSpell)
+        only(Only.ColoredSpellsOnly(), redElf, xSpell, xCreature)
+        only(Only.ColoredSpellsOnly(withoutXInCost = true), redElf)
+        only(Only.SpellsWithExactColorCount(1), redElf, xSpell, xCreature)
         only(Only.FaceDownSpellsOnly, faceDown)
         only(Only.CastFromGraveyardOnly(), flashback, disturbed)
-        only(Only.CastFromNonHandOnly, flashback, disturbed, fromExile)
+        only(Only.CastFromGraveyardOnly(anyGraveyard = true), flashback, disturbed, stolenFlashback)
+        only(Only.CastFromNonHandOnly, flashback, disturbed, fromExile, stolenFlashback)
         only(Only.CastFromExileOnly, fromExile)
         only(Only.DisturbCostOnly, disturbed)
     }
@@ -153,14 +164,22 @@ class ManaRestrictionTest : RulesTest({
     }
 
     section("Spells and abilities of a kind") {
-        only(Only.CardTypeSpellsOrAbilitiesOnly(CardType.CREATURE, allowAbilities = true),
-            creature, redElf, legend, flyer, disturbed, faceDown, creatureAbility, redAbility)
-        only(Only.ColorlessSpellsOrAbilitiesOnly(allowAbilities = true),
-            creature, legend, flyer, instant, artifact, kicked, flashback, disturbed, fromExile, faceDown, creatureAbility, artifactAbility, levelling, equipping)
+        val creatureSpells = arrayOf(creature, redElf, legend, flyer, xCreature, disturbed, faceDown)
+        val creatureAbilities = arrayOf(creatureAbility, redAbility, buriedAbility)
+        only(Only.CardTypeSpellsOrAbilitiesOnly(CardType.CREATURE, allowAbilities = true), *creatureSpells, *creatureAbilities)
+        only(Only.CardTypeSpellsOrAbilitiesOnly(CardType.CREATURE, allowAbilities = false), *creatureSpells)
+        only(Only.CardTypeSpellsOrAbilitiesOnly(CardType.CREATURE, allowSpells = false, allowAbilities = true), *creatureAbilities)
+        only(Only.CardTypeSpellsOrAbilitiesOnly(CardType.CREATURE, allowAbilities = true, permanentSourcesOnly = true), *creatureSpells, creatureAbility, redAbility)
+        only(Only.CardTypeSpellsOrAbilitiesOnly(CardType.CREATURE, allowAbilities = false, negated = true), *(spells.toSet() - creatureSpells).toTypedArray())
+        val colorlessSpells = arrayOf(creature, legend, flyer, instant, artifact, kicked, flashback, disturbed, fromExile, stolenFlashback, faceDown)
+        only(Only.ColorlessSpellsOrAbilitiesOnly(allowAbilities = true), *colorlessSpells, *(abilities.toSet() - redAbility).toTypedArray())
+        only(Only.ColorlessSpellsOrAbilitiesOnly(allowAbilities = false), *colorlessSpells)
+        only(Only.ColorlessSpellsOrAbilitiesOnly(allowAbilities = true, permanentSourcesOnly = true), *colorlessSpells, *(abilities.toSet() - redAbility - buriedAbility).toTypedArray())
         only(Only.SubtypeSpellsOrAbilitiesOnly("Elf"), redElf, redAbility)
-        only(Only.CostsContainingSymbolOnly(ManaSymbol.X), xSpell)
+        only(Only.SubtypeSpellsOrAbilitiesOnly("Elf", creatureOnly = true), redElf)
+        only(Only.CostsContainingSymbolOnly(ManaSymbol.X), xSpell, xCreature)
         only(Only.AnyOf(listOf(Only.LegendarySpellsOnly(), Only.UnlockDoorOnly)), legend, unlocking)
-        only(Only.AllOf(listOf(Only.CreatureSpellsOnly, Only.ColoredSpellsOnly())), redElf)
+        only(Only.AllOf(listOf(Only.CreatureSpellsOnly, Only.ColoredSpellsOnly())), redElf, xCreature)
         fact("the kind chosen for its source") {
             fun Game.rock(choice: ChoiceType, restriction: Only) = you.casts(artifact {
                 replacementEffect(EntersWithChoice(choice))
@@ -178,6 +197,12 @@ class ManaRestrictionTest : RulesTest({
             pays(elves, creature(1, 1, cost = "{1}", type = "Creature — Orc"), allowed = false)
             advanceToNextTurn()
             advanceToNextTurn()
+            val tribal = rock(ChoiceType.CREATURE_TYPE, Only.OfChosenType(creatureOnly = false))
+            chooseOption("Elf")
+            pays(tribal, permanent("Kindred Artifact — Elf", "{1}"), allowed = true)
+            pays(elves, permanent("Kindred Artifact — Elf", "{1}"), allowed = false)
+            advanceToNextTurn()
+            advanceToNextTurn()
             val reds = rock(ChoiceType.COLOR, Only.SpellsOfChosenColor(exactColorCount = 1))
             chooseColor(Color.RED)
             pays(reds, creature(1, 1, cost = "{R}"), allowed = true)
@@ -186,8 +211,8 @@ class ManaRestrictionTest : RulesTest({
     }
 
     section("Mana that can't be spent on something") {
-        only(Only.CannotCastSpellsFromHand, *(everything - setOf(creature, redElf, legend, flyer, instant, artifact, xSpell, kicked, faceDown)).toTypedArray())
+        only(Only.CannotCastSpellsFromHand, *(everything - setOf(creature, redElf, legend, flyer, instant, artifact, xSpell, xCreature, kicked, faceDown)).toTypedArray())
         only(Only.CannotCastSpellsOtherThan(setOf(CardType.ARTIFACT)), artifact, *abilities, foretelling, unmorphing, unlocking)
-        only(Only.CannotPayGenericCosts, redElf, xSpell)
+        only(Only.CannotPayGenericCosts, redElf, xSpell, xCreature)
     }
 })

@@ -333,8 +333,9 @@ class Game(
         answer(ManaSourcesSelectedResponse(pending.id, autoPay = true))
     }
 
-    /** Answers a "pay this?" prompt with mana the payer already has. */
-    fun pay() = answer(ManaSourcesSelectedResponse(pending<SelectManaSourcesDecision>().id, autoPay = true))
+    /** Answers a "pay this?" prompt with mana the payer already has, [tapping] permanents to waterbend. */
+    fun pay(tapping: List<Obj> = emptyList()) =
+        answer(ManaSourcesSelectedResponse(pending<SelectManaSourcesDecision>().id, autoPay = tapping.isEmpty(), waterbendPermanents = tapping.map { it.id }.toSet()))
 
     fun declineToPay() = answer(ManaSourcesSelectedResponse(pending<SelectManaSourcesDecision>().id, declined = true))
 

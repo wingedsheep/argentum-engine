@@ -62,7 +62,7 @@ class SneakCastEnumerator : ActionEnumerator {
             )
             val sneakMana = sneakPricing.min
             val sneakManaByTargetCount = sneakPricing.byCountStrings()
-            if (!context.manaSolver.canPay(state, playerId, sneakMana, precomputedSources = cachedSources)) {
+            if (!context.manaSolver.canPay(state, playerId, sneakMana, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)) {
                 continue
             }
 
@@ -85,7 +85,7 @@ class SneakCastEnumerator : ActionEnumerator {
             val firstReqInfo = targetReqInfos.firstOrNull()
 
             val autoTapPreview = if (context.skipAutoTapPreview) null else {
-                context.manaSolver.solve(state, playerId, sneakMana, precomputedSources = cachedSources)
+                context.manaSolver.solve(state, playerId, sneakMana, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)
                     ?.sources?.map { it.entityId }
             }
 
@@ -145,7 +145,7 @@ class SneakCastEnumerator : ActionEnumerator {
                 )
                 val sneakMana = sneakPricing.min
                 val sneakManaByTargetCount = sneakPricing.byCountStrings()
-                if (!context.manaSolver.canPay(state, playerId, sneakMana, precomputedSources = cachedSources)) continue
+                if (!context.manaSolver.canPay(state, playerId, sneakMana, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)) continue
 
                 val targetReqs = buildList {
                     addAll(cardDef.script.targetRequirements)
@@ -161,7 +161,7 @@ class SneakCastEnumerator : ActionEnumerator {
                 val firstReq = targetReqs.firstOrNull()
                 val firstReqInfo = targetReqInfos.firstOrNull()
                 val autoTapPreview = if (context.skipAutoTapPreview) null else {
-                    context.manaSolver.solve(state, playerId, sneakMana, precomputedSources = cachedSources)
+                    context.manaSolver.solve(state, playerId, sneakMana, spellContext = context.paymentFor(cardId), precomputedSources = cachedSources)
                         ?.sources?.map { it.entityId }
                 }
                 val bounceCostInfo = AdditionalCostData(

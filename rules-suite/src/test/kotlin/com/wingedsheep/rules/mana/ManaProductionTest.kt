@@ -201,5 +201,166 @@ class ManaProductionTest : RulesTest({
             you.activates(amulet, index = 1)
             you.pool.red shouldBe 1
         }
+        fact("one of the mana noted, or all of it for the card it was noted for") {
+            val amulet = you.controls(artifact {
+                activatedAbility { cost = Costs.Mana("{2}"); effect = Effects.NoteManaSpent() }
+                activatedAbility { cost = Costs.Free; manaAbility = true; effect = Effects.AddNotedMana(justOne = true) }
+            })
+            you.activates(amulet, paying = "{R}{R}")
+            resolve()
+            you.activates(amulet, index = 1)
+            you.pool.red shouldBe 1
+            val cauldron = you.controls(artifact {
+                activatedAbility {
+                    cost = Costs.Mana("{1}")
+                    effect = Effects.Pipeline {
+                        val kept = chooseExactly(1, from = gather(Zone.HAND))
+                        exile(kept, linkToSource = true)
+                        run(Effects.GrantMayPlayFromExile(kept, expiry = MayPlayExpiry.Permanent))
+                        run(Effects.NoteManaSpent(kept))
+                    }
+                }
+                activatedAbility { cost = Costs.Free; manaAbility = true; effect = Effects.AddNotedMana(onlyToCastLinkedCard = true) }
+            })
+            advanceTo(Step.BEGIN_COMBAT)
+            val spell = you.holds(spell(gainLife(), "{G}"))
+            you.activates(cauldron, paying = "{G}")
+            resolve()
+            you.activates(cauldron, index = 1)
+            val other = you.holds(spell(gainLife(), "{G}"))
+            illegal { you.casts(other, paying = "") }
+            you.casts(spell, paying = "")
+        }
+        fact("any combination of colors") {
+            you.does(Effects.AddManaInAnyCombination(2))
+            while (decision is ChooseColorDecision) chooseColor(Color.RED)
+            if (decision != null) error("Unexpected $decision")
+            you.pool.red shouldBe 2
+        }
+        fact("a color another player chooses, for themselves") {
+            val light = you.controls(artifact { activatedAbility { cost = Costs.Free; manaAbility = true; effect = Effects.ChoosePlayerThenTheyAddManaOfAnyColor() } })
+            you.activates(light)
+            if (decision is ChooseOptionDecision) chooseOption("Player 2") else choose(opponent)
+            decision!!.playerId shouldBe opponent.id
+            chooseColor(Color.BLUE)
+            (opponent.pool.blue to you.floatingMana) shouldBe (1 to 0)
+        }
+    }
+
+    section("Extra mana, and mana that lasts") {
+        fun Game.taps(type: String): Obj = you.controls(land(type)).also { you.activates(it) }
+        fact("of any color, or of the chosen color only") {
+            val forest = you.controls(land("Basic Land — Forest"))
+            you.resolves(aura(enchants = TargetFilter.Land) { staticAbility { ability = AdditionalManaOnTap(amount = DynamicAmounts.fixed(1), anyColor = true) } }, forest)
+            you.activates(forest)
+            if (decision != null) chooseColor(Color.BLUE)
+            (you.pool.green to you.pool.blue) shouldBe (1 to 1)
+            you.casts(artifact {
+                replacementEffect(EntersWithChoice(ChoiceType.COLOR))
+                staticAbility { ability = AdditionalManaOnSourceTap(Filter.BasicLand, whenProducing = TappedForManaType.CHOSEN_COLOR, recipient = BonusManaRecipient.PERMANENT_CONTROLLER) }
+            })
+            resolveTop()
+            chooseColor(Color.RED)
+            taps("Basic Land — Mountain")
+            taps("Basic Land — Island")
+            (you.pool.red to you.pool.blue) shouldBe (2 to 2)
+        }
+        fact("more colorless from what makes colorless") {
+            you.controls(static(AdditionalManaOnSourceTap(Filter.Permanent.youControl(), whenProducing = TappedForManaType.COLORLESS)))
+            you.activates(you.controls(land { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddColorlessMana(1) } }))
+            taps("Basic Land — Forest")
+            (you.pool.colorless to you.pool.green) shouldBe (2 to 1)
+        }
+        fact("any part of it, if you like") {
+            you.controls(static(AdditionalManaOnSourceTap(Filter.Land, Color.BLUE, DynamicAmounts.fixed(2), optional = true, recipient = BonusManaRecipient.PERMANENT_CONTROLLER)))
+            taps("Basic Land — Forest")
+            yes()
+            you.pool.blue shouldBe 2
+        }
+        fact("until end of turn") {
+            you.does(Effects.AddMana(Color.RED, 1, expiry = ManaExpiry.KEPT_UNTIL_END_OF_TURN))
+            you.addMana("{G}")
+            advanceTo(Step.POSTCOMBAT_MAIN)
+            (you.floatingMana to you.pool.green) shouldBe (1 to 0)
+            you.casts(spell(idle, "{R}"), paying = "")
+            advanceToNextTurn()
+            you.floatingMana shouldBe 0
+        }
+        fact("another color instead, but colorless mana stays colorless") {
+            you.controls(static(ReplaceLandManaColor(Filter.Land, ManaSymbol.R, coloredOnly = true)))
+            taps("Basic Land — Forest")
+            you.activates(you.controls(land { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddColorlessMana(1) } }))
+            (you.pool.red to you.pool.colorless) shouldBe (1 to 1)
+        }
+        fact("any type your other lands, or the land given up, could make") {
+            val waste = land { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddColorlessMana(1) } }
+            opponent.controls(land("Basic Land — Forest"))
+            you.controls(land("Basic Land — Island"))
+            you.activates(you.controls(artifact { activatedAbility { cost = Costs.Free; manaAbility = true; effect = Effects.AddManaOfColorLandsCouldProduce(LandControllerScope.YOU) } }))
+            if (decision != null) chooseColor(Color.BLUE)
+            you.pool.blue shouldBe 1
+            val (mine, theirs) = you.controls(waste) to opponent.controls(waste, tapped = true)
+            you.activates(you.controls(artifact { activatedAbility { cost = Costs.Sacrifice(Filter.Land); manaAbility = true; effect = Effects.AddManaOfChoice(ManaColorSet.SacrificedLand(includeColorless = true)) } })) {
+                copy(costPayment = costs(sacrificing = listOf(mine)))
+            }
+            you.activates(you.controls(artifact { activatedAbility { cost = Costs.UntapPermanents(1, Filter.Land.opponentControls()); manaAbility = true; effect = Effects.AddManaOfChoice(ManaColorSet.UntappedLand(includeColorless = true)) } })) {
+                copy(costPayment = costs(tapping = listOf(theirs)))
+            }
+            you.pool.colorless shouldBe 2
+        }
+    }
+
+    section("Spent as though it were something else") {
+        rule("609.4b", "mana as any color, but {C} still needs colorless") {
+            you.controls(static(SpendAnyManaTypeForSpells(Filter.Creature, asThoughAnyColor = true)))
+            you.casts(creature(1, 1, cost = "{G}"), paying = "{R}")
+            illegal { you.casts(creature(1, 1, cost = "{C}"), paying = "{R}") }
+            val rock = you.controls(artifact { activatedAbility { cost = Costs.Mana("{B}"); effect = gainLife() }; activatedAbility { cost = Costs.Mana("{C}"); effect = gainLife() } })
+            you.controls(static(SpendAnyManaTypeForActivatedAbilities(GroupFilter(Filter.Artifact), asThoughAnyColor = true)))
+            you.activates(rock, paying = "{W}")
+            illegal { you.activates(rock, index = 1, paying = "{W}") }
+        }
+        rule("609.4b", "white as any color, and the rest only as colorless") {
+            you.controls(static(SpendManaAsColor(Color.WHITE, null, otherManaOnlyAsColorless = true)))
+            you.casts(spell(idle, "{G}"), paying = "{W}")
+            illegal { you.casts(spell(idle, "{G}"), paying = "{G}") }
+            you.casts(spell(idle, "{1}"), paying = "{G}")
+        }
+        rule("107.4f", "a spell with a Phyrexian symbol") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.you.casts(anything.hasPhyrexianManaSymbol()); effect = gainLife() } })
+            you.casts(spell(Effects.DrawCards(1), "{R/P}"), paying = "{R}")
+            you.casts(spell(Effects.DrawCards(1), "{R}"))
+            resolve()
+            you.life shouldBe 21
+        }
+        fact("counted by the ability it paid for") {
+            val fixer = you.controls(creature(1, 1) {
+                activatedAbility { cost = Costs.Mana("{1}"); effect = Effects.GainLife(DynamicAmounts.manaSpentFromSubtype(Subtype.TREASURE, ManaPayment.ACTIVATION)) }
+            })
+            you.does(Effects.CreateTreasure(1))
+            you.activates(you.tokens.single()) 
+            if (decision != null) chooseColor(Color.RED)
+            you.activates(fixer)
+            resolve()
+            you.life shouldBe 21
+        }
+    }
+
+    section("Asked for as something resolves") {
+        fact("so much for each of something") {
+            opponent.controls(artifact())
+            val shard = you.controls(creature(1, 1))
+            opponent.does(shard) { Effects.MayPay(Effects.PayDynamicMana(DynamicAmounts.battlefield(Player.You, Filter.Artifact).count()), then = Effects.Destroy(it)) }
+            decision shouldBe null
+            shard.onBattlefield shouldBe true
+        }
+        rule("701.67a", "waterbend, by tapping what you have") {
+            val helpers = List(2) { you.controls(artifact()) }
+            repeat(2) { you.holds(land()) }
+            you.does(Effects.UnlessYouWaterbend(amount = 2, otherwise = Effects.Discard(1)))
+            pay(tapping = helpers)
+            helpers.map { it.isTapped } shouldBe listOf(true, true)
+            you.hand.size shouldBe 2
+        }
     }
 })
