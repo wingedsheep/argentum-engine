@@ -1,1 +1,1 @@
-- #PRNUM The AI counts bushido as a combat edge when drafting and playing, and sees "creatures your opponents control attack each combat" (Fumiko the Lowblood) as a forced attack.
+- #5380 The AI counts bushido as a combat edge when drafting and playing, and sees "creatures your opponents control attack each combat" (Fumiko the Lowblood) as a forced attack.
