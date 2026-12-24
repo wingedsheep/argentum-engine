@@ -10408,7 +10408,7 @@
                     "baseFilter": "permanent",
                     "scope": "AttachedTo"
                 },
-                "replaceCreatureTypes": true
+                "replacesCreatureTypes": true
             }
         ],
         "replacementEffects": [

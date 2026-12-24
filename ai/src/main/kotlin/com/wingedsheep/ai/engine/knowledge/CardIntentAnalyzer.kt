@@ -2732,8 +2732,8 @@ object CardIntentAnalyzer {
     /**
      * "Put a creature card from your hand onto the battlefield" (Kinscaer Sentry, Goblin Lackey,
      * Kaalia), "you may put a land card from your hand onto the battlefield" (Arboreal Grazer,
-     * Burgeoning) — a gather from **our own hand** whose cards, or the ones picked from among them,
-     * move onto our battlefield. Neither leaf says it: the gather is how a discard starts too.
+     * Burgeoning) — cards from our hand or the defending player's hand (Zara) move onto our
+     * battlefield, either directly or after a selection. A gather alone can also start a discard.
      *
      * A land-only gather is an extra land drop, [IntentTag.RAMP]. Anything else is a permanent that
      * skipped its mana cost — the payoff [IntentTag.FREE_SPELL] names for a spell cast for free.
@@ -2757,7 +2757,7 @@ object CardIntentAnalyzer {
     }
 
     /**
-     * The collections [handToBattlefieldTags] follows — gathered from our own hand or another player's
+     * The collections [handToBattlefieldTags] follows — gathered from a hand or another player's
      * library, and every one picked from them — each with whether it holds only lands.
      *
      * A loop over permanents that hands its finds out ([ForEachEffect.collectCollections]) hands these
@@ -2774,9 +2774,10 @@ object CardIntentAnalyzer {
                 for ((each, all) in leaf.collectCollections) inner[each]?.let { cards[all] = it }
             }
             val source = (leaf as? GatherCardsEffect)?.source as? CardSource.FromZone ?: continue
-            val ownHand = source.zone == Zone.HAND && source.player == Player.You
+            val hand = source.zone == Zone.HAND &&
+                (source.player == Player.You || source.player == Player.DefendingPlayer)
             val theirLibrary = source.zone == Zone.LIBRARY && source.player != Player.You
-            if (ownHand || theirLibrary) cards[leaf.storeAs] = isLandOnly(source.filter)
+            if (hand || theirLibrary) cards[leaf.storeAs] = isLandOnly(source.filter)
         }
         if (cards.isEmpty()) return cards
         do {
@@ -2833,7 +2834,9 @@ object CardIntentAnalyzer {
         if (seed.isEmpty()) return emptySet()
         val manifests = leaves.any { leaf ->
             leaf is MoveCollectionEffect && leaf.from in seed && leaf.faceDown != null &&
-                !leaf.underOwnersControl && leaf.entersWith?.faceDownCardTypes == null &&
+                !leaf.underOwnersControl &&
+                // A face-down type override can still produce a creature (Cybership) or only a land.
+                leaf.entersWith?.faceDownCardTypes?.contains(CardType.CREATURE) != false &&
                 (leaf.destination as? CardDestination.ToZone)?.let { it.zone == Zone.BATTLEFIELD && it.player == Player.You } == true
         }
         return if (manifests) setOf(IntentTag.TOKEN_MAKER) else emptySet()

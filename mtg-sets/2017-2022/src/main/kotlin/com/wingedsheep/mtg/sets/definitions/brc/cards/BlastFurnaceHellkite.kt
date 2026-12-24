@@ -20,7 +20,7 @@ val BlastFurnaceHellkite = card("Blast-Furnace Hellkite") {
         "Flying, double strike\n" +
         "Creatures attacking your opponents have double strike."
 
-    keywordAbility(KeywordAbility.offering("Artifact", "{7}{R}{R}", GameObjectFilter.Artifact))
+    keywordAbility(KeywordAbility.offering("Artifact"))
 
     keywords(Keyword.FLYING, Keyword.DOUBLE_STRIKE)
 

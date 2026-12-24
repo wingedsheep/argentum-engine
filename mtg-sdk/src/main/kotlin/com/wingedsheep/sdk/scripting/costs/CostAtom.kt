@@ -462,6 +462,8 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
          * "unless you pay" rails report a non-exile destination unpayable.
          */
         val destination: Zone = Zone.EXILE,
+        /** Exile the uppermost [count] matching cards of your graveyard, without choosing among matches. */
+        val topOnly: Boolean = false,
         @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
         @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
         val linkToSource: Boolean = false,

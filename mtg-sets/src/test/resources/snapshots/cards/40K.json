@@ -4620,7 +4620,10 @@
                                     "type": "ForEach",
                                     "space": {
                                         "type": "IterationSpace.Players",
-                                        "players": "EachOpponent"
+                                        "players": "EachOpponent",
+                                        "readsCollections": [
+                                            "collected1"
+                                        ]
                                     },
                                     "body": {
                                         "type": "Gated",
@@ -4641,18 +4644,18 @@
                                         },
                                         "then": {
                                             "type": "StorePlayer",
-                                            "storeAs": "players1"
+                                            "storeAs": "players2"
                                         }
                                     },
                                     "collectCollections": {
-                                        "players1": "collected2"
+                                        "players2": "collected1"
                                     }
                                 },
                                 {
                                     "type": "CreateToken",
                                     "count": {
                                         "type": "VariableReference",
-                                        "variableName": "collected2_count"
+                                        "variableName": "collected1_count"
                                     },
                                     "power": 1,
                                     "toughness": 3,

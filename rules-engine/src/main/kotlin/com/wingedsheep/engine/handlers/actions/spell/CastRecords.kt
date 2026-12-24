@@ -165,8 +165,7 @@ internal class CastRecords(
                     ) != null),
             wasEvoked = hasKeyword(AlternativeCostType.EVOKE) { it is KeywordAbility.Evoke } ||
                 (paidWith(AlternativeCostType.GRANTED) &&
-                    costCalculator.findAlternativeCastingCosts(state, action.playerId, cardDef!!, action.cardId)
-                        .firstOrNull()?.asEvokeFromHand == true),
+                    costCalculator.chosenAlternativeCastingCost(state, action, cardDef!!)?.asEvokeFromHand == true),
             wasImpending = hasKeyword(AlternativeCostType.IMPENDING) { it is KeywordAbility.Impending },
             // Cleave (CR 702.148): the spell resolves with its brackets-removed effect/target
             // variant instead of its printed one.
@@ -384,7 +383,7 @@ internal class CastRecords(
 
         val castFromZone = castCostTotaller.castSourceZone(originState, action.cardId)
         if (action.useAlternativeCost && action.altAllows(AlternativeCostType.GRANTED) && cardDef != null) {
-            val grant = costCalculator.findAlternativeCastingCosts(originState, action.playerId, cardDef, action.cardId).firstOrNull()
+            val grant = costCalculator.chosenAlternativeCastingCost(originState, action, cardDef)
             grant?.takeIf { it.oncePerTurn }?.sourceId?.let { source ->
                 newState = newState.updateEntity(source) { it.with(MayCastWithoutPayingCostUsedThisTurnComponent) }
             }

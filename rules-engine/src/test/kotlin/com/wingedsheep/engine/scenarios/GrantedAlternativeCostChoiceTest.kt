@@ -76,6 +76,23 @@ class GrantedAlternativeCostChoiceTest : ScenarioTestBase() {
             board("Red Granter", "Red Granter Twin", mountains = 1).offers().size shouldBe 1
         }
 
+        test("evoke and an ordinary grant at the same price stay distinct") {
+            cardRegistry.register(card("Evoke Granter") {
+                manaCost = "{3}"
+                typeLine = "Artifact"
+                staticAbility { ability = GrantAlternativeCastingCost(cost = "{R}", asEvokeFromHand = true) }
+            })
+            val game = board("Red Granter", "Evoke Granter", mountains = 1)
+            val offers = game.offers()
+            offers.map { (it.action as CastSpell).alternativeCostSource } shouldContainExactlyInAnyOrder
+                listOf(game.findPermanent("Red Granter"), game.findPermanent("Evoke Granter"))
+            val evoke = offers.single { "evoke" in it.description }.action as CastSpell
+            evoke.alternativeCostSource shouldBe game.findPermanent("Evoke Granter")
+            game.execute(evoke).error shouldBe null
+            game.resolveStack()
+            game.isInGraveyard(1, "Hill Giant") shouldBe true
+        }
+
         test("naming a permanent that grants nothing is refused") {
             val game = board("Red Granter", mountains = 1)
             val cast = game.offers().single().action as CastSpell

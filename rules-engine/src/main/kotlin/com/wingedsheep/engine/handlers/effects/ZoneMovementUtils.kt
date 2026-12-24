@@ -1042,6 +1042,27 @@ object ZoneMovementUtils {
         entryCopy: com.wingedsheep.engine.handlers.effects.copy.EntryCopyChoice? = null,
         entryController: EntityId? = null,
         faceDownEntry: Boolean = false,
+    ): ZoneChangeRedirectResult = com.wingedsheep.engine.replacement.CommanderReplacement.apply(
+        state, entityId, fromZone,
+        otherZoneChangeRedirect(
+            state, entityId, fromZone, toZone, battlefieldSourceState, predicateEvaluator, entersAsCreature, frozenOwnGrants,
+            entryCopy, entryController, faceDownEntry
+        )
+    )
+
+    /** [checkZoneChangeRedirect] before the commander's own replacement (CR 903.9b), which comes last. */
+    private fun otherZoneChangeRedirect(
+        state: GameState,
+        entityId: EntityId,
+        fromZone: Zone?,
+        toZone: Zone,
+        battlefieldSourceState: GameState,
+        predicateEvaluator: PredicateEvaluator,
+        entersAsCreature: (() -> Boolean)?,
+        frozenOwnGrants: List<com.wingedsheep.sdk.scripting.ReplacementEffect>?,
+        entryCopy: com.wingedsheep.engine.handlers.effects.copy.EntryCopyChoice?,
+        entryController: EntityId?,
+        faceDownEntry: Boolean,
     ): ZoneChangeRedirectResult {
         val container = state.getEntity(entityId) ?: return ZoneChangeRedirectResult(toZone)
         val enteringIsCreature = entersAsCreature?.takeIf { toZone == Zone.BATTLEFIELD }?.let { lazy(it) }

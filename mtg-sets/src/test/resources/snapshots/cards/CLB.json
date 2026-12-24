@@ -19888,7 +19888,7 @@
                     "count": {
                         "type": "TurnTracking",
                         "player": "EachOpponent",
-                        "tracker": "PLAYERS_DEALT_COMBAT_DAMAGE"
+                        "tracker": "DEALT_COMBAT_DAMAGE"
                     }
                 }
             }

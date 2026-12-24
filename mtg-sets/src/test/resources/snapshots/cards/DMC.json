@@ -2329,7 +2329,7 @@
                 "binding": "ANY",
                 "effect": "WinGame",
                 "interveningIf": {
-                    "type": "PlayerAttackedPlayerThisTurn",
+                    "type": "PlayerAttackedPlayer",
                     "attacker": "You",
                     "defender": "TriggeringPlayer",
                     "attackerFilter": {

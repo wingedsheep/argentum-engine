@@ -619,6 +619,7 @@ class StateProjector {
             crossZoneGrants,
             collectCrossZoneCardTypes(state, sortedEffects, projectedValues, finalValues),
             collectOffBattlefieldColors(state, sortedEffects, projectedValues, finalValues),
+            collectOffBattlefieldKeywords(state, sortedEffects, projectedValues, finalValues),
             // Reuse the layer 7 ability-loss checks even when no battlefield creature qualifies.
             outsideStats = resolvedLayer7Effects.mapNotNull { effect ->
                 val modifier = effect.modification as? Modification.ModifyPowerToughness ?: return@mapNotNull null

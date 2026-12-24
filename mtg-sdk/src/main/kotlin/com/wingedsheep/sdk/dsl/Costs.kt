@@ -962,9 +962,10 @@ object Costs {
             count: Int = 1,
             filter: GameObjectFilter = GameObjectFilter.Any,
             fromZone: CostZone = CostZone.GRAVEYARD,
+            topOnly: Boolean = false,
             linkToSource: Boolean = false,
         ): AdditionalCost = AdditionalCost.Atom(
-            CostAtom.ExileFrom(fromZone.toZone(), filter, count, linkToSource = linkToSource)
+            CostAtom.ExileFrom(fromZone.toZone(), filter, count, topOnly = topOnly, linkToSource = linkToSource)
         )
 
         /**

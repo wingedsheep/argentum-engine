@@ -84,14 +84,8 @@
     ],
     "keywordAbilities": [
         {
-            "type": "Emerge",
-            "cost": "{7}{R}{R}",
-            "from": {
-                "cardPredicates": [
-                    "IsArtifact"
-                ]
-            },
-            "offeringType": "Artifact"
+            "type": "Offering",
+            "quality": "Artifact"
         }
     ],
     "script": {

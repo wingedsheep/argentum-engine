@@ -280,6 +280,7 @@ class CastFromZoneEnumerator(
             if (taxLife > 0 && !state.canPayLife(playerId, taxLife, LifePaymentPurpose.CAST_SPELL)) continue
             val spellContext = spellPaymentContextFor(
                 cardComponent, caster = playerId, colors = state.projectedState.colorSetOf(cardId),
+                subtypes = spellSubtypesOf(state, playerId, cardComponent),
                 isFromHand = false, isOwnCommander = true,
                 hasGrantedAbility = { context.grantedKeywordResolver.findGrant(state, playerId, cardDef, null, cardId) != null },
             )
@@ -390,7 +391,9 @@ class CastFromZoneEnumerator(
     ) {
         if (cast.useAlternativeCost || cast.useWithoutPayingManaCost || spell.script.xMinimum > 0) return
         val grant = context.alternativeCastingCosts.firstOrNull {
-            !it.asEvokeFromHand && context.costCalculator.alternativeCastingCostCovers(context.state, it, spell)
+            !it.asEvokeFromHand && it.additionalCosts.singleOrNull() is AdditionalCost.PayLifeEqualToManaValueOfSpell &&
+                it.manaCost == ManaCost.ZERO &&
+                context.costCalculator.alternativeCastingCostCovers(context.state, it, spell)
         } ?: return
         if (!context.canPayLife(spell.manaCost.cmc + cast.graveyardLifeCost)
         ) return
@@ -910,8 +913,9 @@ class CastFromZoneEnumerator(
                         val fixedAltWaterbend = runtimeFixedAltCost?.takeIf { !playForFree && it.waterbend }
                         val castComponent = if (prepareFace != null && castDef != null) cardComponent.asFace(castDef) else cardComponent
                         val spellContext = spellPaymentContextFor(
-                            if (prepareFace != null && castDef != null) cardComponent.asFace(castDef) else cardComponent,
-                            caster = playerId, colors = if (prepareFace != null) castColors else state.projectedState.colorSetOf(cardId),
+                            castComponent,
+                            caster = playerId, subtypes = spellSubtypesOf(state, playerId, castComponent),
+                                colors = if (prepareFace != null) castColors else state.projectedState.colorSetOf(cardId),
                             hasGrantedAbility = {
                                 val definition = castDef ?: context.cardRegistry.getCard(cardComponent.cardDefinitionId)
                                 definition != null && context.grantedKeywordResolver.findGrant(state, playerId, definition, null, cardId) != null
@@ -1845,7 +1849,8 @@ class CastFromZoneEnumerator(
             val costByTargetCount = pricing.byCountStrings()
             // Flashback casts from the caster's own graveyard, so conditional mana is judged with
             // that origin (Rootcoil Creeper's "cast spells from your graveyard").
-            val spellContext = spellPaymentContextFor(cardComponent, caster = playerId, colors = form.colors,
+            val spellContext = spellPaymentContextFor(cardComponent, caster = playerId, subtypes = spellSubtypesOf(state, playerId, cardComponent),
+                colors = form.colors,
                 isFromHand = false, isFromGraveyard = true, isFlashbackCast = true)
             val canAfford = context.manaSolver.canPay(
                 state, playerId, effectiveCost, precomputedSources = context.availableManaSources, spellContext = spellContext
@@ -1959,7 +1964,8 @@ class CastFromZoneEnumerator(
                 val owed = owedCosts(context, cardId, definition, listedPricing.min, emptyList(), oneOfGoesElsewhere = beam.creatures)
                 val pricing = listedPricing.reducedBy(owed.maxReduction)
                 val mana = pricing.min
-                val spellContext = spellPaymentContextFor(card, caster = playerId, colors = form.colors,
+                val spellContext = spellPaymentContextFor(card, caster = playerId, subtypes = spellSubtypesOf(state, playerId, card),
+                    colors = form.colors,
                     isFromHand = false, isFromGraveyard = true)
                 val bounce = AdditionalCostData(
                     description = "a creature you control to return to its owner's hand",
@@ -2315,7 +2321,8 @@ class CastFromZoneEnumerator(
             // Cast from the caster's own graveyard for its disturb cost — the facts "spend this
             // mana only to pay a disturb cost" / "cast spells from your graveyard" are judged by.
             // Built from the card's own component exactly as the payment path builds it.
-            val spellContext = spellPaymentContextFor(cardComponent, caster = playerId, colors = state.projectedState.colorSetOf(cardId), isFromHand = false, isFromGraveyard = true, isDisturbCast = true
+            val spellContext = spellPaymentContextFor(cardComponent, caster = playerId, subtypes = spellSubtypesOf(state, playerId, cardComponent),
+                colors = state.projectedState.colorSetOf(cardId), isFromHand = false, isFromGraveyard = true, isDisturbCast = true
             )
             val canAfford = context.manaSolver.canPay(
                 state, playerId, effectiveCost, precomputedSources = context.availableManaSources, spellContext = spellContext
@@ -2444,7 +2451,8 @@ class CastFromZoneEnumerator(
             val harmonizeCreatures = context.costUtils.findHarmonizeCreatures(state, playerId)
             // Harmonize casts from the graveyard, so eligible conditional mana is judged with
             // isFromHand = false (a "cast from a non-hand zone only" restriction applies here).
-            val harmonizeSpellContext = spellPaymentContextFor(cardComponent, caster = playerId, colors = form.colors, isFromHand = false, isFromGraveyard = true)
+            val harmonizeSpellContext = spellPaymentContextFor(cardComponent, caster = playerId, subtypes = spellSubtypesOf(state, playerId, cardComponent),
+                colors = form.colors, isFromHand = false, isFromGraveyard = true)
             val canAfford = owed.payable && context.costUtils.canAffordWithHarmonize(
                 state, playerId, effectiveCost, harmonizeCreatures,
                 precomputedSources = context.availableManaSources, spellContext = harmonizeSpellContext
@@ -3522,7 +3530,8 @@ class CastFromZoneEnumerator(
                     // This enumerator only enumerates non-hand-zone casts (command, library, exile,
                     // graveyard, …) — `sourceZone` is never "HAND" here. Mark accordingly so
                     // [ManaRestriction.CastFromNonHandOnly] mana is eligible for the kicked variant.
-                    val kickedSpellContext = spellPaymentContextFor(cardComponent, caster = playerId, colors = state.projectedState.colorSetOf(cardId),
+                    val kickedSpellContext = spellPaymentContextFor(cardComponent, caster = playerId, subtypes = spellSubtypesOf(state, playerId, cardComponent),
+                        colors = state.projectedState.colorSetOf(cardId),
                         isKicked = declaredSlot == ChoiceSlot.KICKED,
                         spellCard = state.objectRef(cardId),
                         isFromExile = sourceZone == "EXILE",

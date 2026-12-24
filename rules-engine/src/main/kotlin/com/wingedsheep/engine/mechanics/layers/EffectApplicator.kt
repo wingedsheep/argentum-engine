@@ -366,11 +366,6 @@ internal class EffectApplicator(
                         values.types.removeAll { it in creatureTypes }
                     }
                     if (chosenType != null) {
-                        if (mod.replaceCreatureTypes) {
-                            val creatures = com.wingedsheep.sdk.core.Subtype.ALL_CREATURE_TYPES
-                            values.types.removeAll { it in creatures }
-                            values.subtypes.removeAll { it in creatures }
-                        }
                         values.types.add(chosenType)
                         values.subtypes.add(chosenType)
                     }

@@ -39,7 +39,7 @@ val NobleHeritage = card("Noble Heritage") {
                     }
                     run(Effects.ForEachInCollection(
                         exclude(accepted, controller),
-                        Effects.GrantPlayerProtection(fromPlayer = EffectTarget.IterationEntity)
+                        Effects.GrantProtectionFromPlayer(EffectTarget.IterationEntity)
                     ))
                 }
             ),

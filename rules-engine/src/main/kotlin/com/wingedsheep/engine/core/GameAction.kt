@@ -594,7 +594,13 @@ data class ActivateAbility(
     val modeTargetsOrdered: List<List<ChosenTarget>> = emptyList(),
     /** Decline the optional {0} alternative and pay the ordinary power-up cost, including reductions. */
     val payPrintedCost: Boolean = false
-) : GameAction
+) : GameAction {
+    companion object {
+        // The hand menu uses an ability id as its wire handle. This is a permission on the
+        // card, never an activated ability that could be copied, countered or prohibited.
+        internal val DISCARD_FROM_HAND = AbilityId("special_discard_from_hand")
+    }
+}
 
 // =============================================================================
 // Cycling Actions

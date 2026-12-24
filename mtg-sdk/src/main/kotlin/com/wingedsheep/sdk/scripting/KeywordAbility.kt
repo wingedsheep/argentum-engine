@@ -1408,8 +1408,25 @@ sealed interface KeywordAbility {
             if (from == null) "Emerge $cost" else "Emerge from ${from.description.lowercase()} $cost"
 
         /** What may be sacrificed to pay this emerge cost (CR 702.119a/b). */
+        val sacrificeFilter: GameObjectFilter get() = from ?: GameObjectFilter.Creature
+    }
+
+    /**
+     * [quality] offering (CR 702.48, Patron of the Nezumi's "Rat offering"): you may sacrifice a
+     * [quality] permanent as you cast this spell. If you do, its total cost is reduced by the
+     * sacrificed permanent's mana cost, colored pips included, and you may cast it any time you
+     * could cast an instant.
+     */
+    @SerialName("Offering")
+    @Serializable
+    data class Offering(val quality: String) : KeywordAbility {
+        override val keyword: Keyword = Keyword.OFFERING
+        override val description: String = "$quality offering"
+
+        /** What may be sacrificed. */
         val sacrificeFilter: GameObjectFilter get() =
-            from ?: offeringType?.let { GameObjectFilter.Permanent.withSubtype(it) } ?: GameObjectFilter.Creature
+            if (quality.equals(CardType.ARTIFACT.displayName, ignoreCase = true)) GameObjectFilter.Artifact
+            else GameObjectFilter.Permanent.withSubtype(quality)
     }
 
     // =========================================================================
@@ -2140,13 +2157,6 @@ sealed interface KeywordAbility {
          * Create Emerge with mana cost from string (CR 702.119). Prefer the `emerge(cost)` DSL
          * helper on [com.wingedsheep.sdk.dsl.CardBuilder].
          */
-        fun offering(subtype: String, cost: String): KeywordAbility =
-            Emerge(ManaCost.parse(cost), offeringType = subtype)
-
-        /** Offering may name a card type instead of a subtype (CR 702.48). */
-        fun offering(type: String, cost: String, filter: GameObjectFilter): KeywordAbility =
-            Emerge(ManaCost.parse(cost), from = filter, offeringType = type)
-
         fun emerge(cost: String, from: GameObjectFilter? = null): KeywordAbility =
             Emerge(ManaCost.parse(cost), from)
 

@@ -930,11 +930,12 @@ class PredicateEvaluator(
         }
         // A graveyard card under "Cards in graveyards lose all abilities" (Yixlid Jailer) has none.
         fun lostInGraveyard() = projectedValues == null && projected.hasLostAbilitiesInGraveyard(entityId)
+        fun keywords(): Set<String> = projectedValues?.keywords
+            ?: ((if (lostInGraveyard()) emptyList() else card.baseKeywords.map { it.name } + card.baseFlags.map { it.name }) +
+                projected.offBattlefieldGrantedKeywords(state, entityId)).toSet()
         fun hasKeyword(keyword: Keyword): Boolean {
-            if (projectedValues != null) return projectedValues.keywords.matchesKeywordPredicate(keyword)
-            if (lostInGraveyard()) return false
-            val printed = (card.baseKeywords.map { it.name } + card.baseFlags.map { it.name }).toSet()
-            if (printed.matchesKeywordPredicate(keyword)) return true
+            if (keywords().matchesKeywordPredicate(keyword)) return true
+            if (projectedValues != null || lostInGraveyard()) return false
             val spell = container.get<SpellOnStackComponent>() ?: return false
             if (keyword in spell.castKeywordGrants) return true
             val granted = container.get<com.wingedsheep.engine.state.components.stack.SpellGrantedKeywordsComponent>()

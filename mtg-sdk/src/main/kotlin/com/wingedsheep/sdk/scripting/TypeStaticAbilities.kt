@@ -86,11 +86,11 @@ data class GrantChosenSubtype(
     val filter: GroupFilter = GroupFilter.source(),
     val includeControlledSpells: Boolean = false,
     val includeOwnedCardsOutsideBattlefield: Boolean = false,
-    val replaceCreatureTypes: Boolean = false
+    val replacesCreatureTypes: Boolean = false
 ) : StaticAbility {
     override val description: String = buildString {
         append("${filter.description} are the chosen type")
-        if (!replaceCreatureTypes) append(" in addition to their other types")
+        if (!replacesCreatureTypes) append(" in addition to their other types")
         if (includeControlledSpells || includeOwnedCardsOutsideBattlefield) {
             append("; so are your creature spells and creature cards outside the battlefield")
         }

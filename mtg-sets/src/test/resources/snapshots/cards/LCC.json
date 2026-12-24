@@ -1849,7 +1849,7 @@
                     "id": "Apex Observatory:1",
                     "cost": "CostTap",
                     "effect": {
-                        "type": "GrantFreeCastThisTurn",
+                        "type": "GrantAlternativeCastThisTurn",
                         "spellFilter": {
                             "cardPredicates": [
                                 "CardTypeEqualsChosenComponent"

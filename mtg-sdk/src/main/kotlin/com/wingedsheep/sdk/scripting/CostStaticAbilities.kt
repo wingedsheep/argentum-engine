@@ -1331,7 +1331,6 @@ data class ReduceActivatedAbilityCost(
     val reach: ActivatedAbilityReach = ActivatedAbilityReach.MATCHING_PERMANENTS,
     val keyword: com.wingedsheep.sdk.core.Keyword? = null,
     val firstEachTurn: Boolean = false,
-    val cyclingOnly: Boolean = false,
     /** Replace the first power-up mana payment on each of your turns with zero. */
     val freeFirstPowerUp: Boolean = false
 ) : StaticAbility {

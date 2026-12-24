@@ -30,6 +30,25 @@ import com.wingedsheep.engine.mechanics.EscalateCosts
 import com.wingedsheep.engine.mechanics.ModalChooseCounts
 import com.wingedsheep.engine.mechanics.ModalDfcCasts
 import com.wingedsheep.engine.mechanics.SpliceCasts
+import com.wingedsheep.engine.state.GameState
+import com.wingedsheep.engine.state.components.identity.CardComponent
+import com.wingedsheep.engine.state.components.stack.ChosenTarget
+import com.wingedsheep.sdk.core.Keyword
+import com.wingedsheep.sdk.core.ManaCost
+import com.wingedsheep.sdk.core.Zone
+import com.wingedsheep.sdk.model.CardDefinition
+import com.wingedsheep.sdk.model.EntityId
+import com.wingedsheep.sdk.scripting.AdditionalCost
+import com.wingedsheep.sdk.scripting.CardCostAction
+import com.wingedsheep.sdk.scripting.AdditionalCostPayment
+import com.wingedsheep.sdk.scripting.costs.CostAtom
+import com.wingedsheep.sdk.scripting.ChoiceSlot
+import com.wingedsheep.sdk.scripting.KeywordAbility
+import com.wingedsheep.sdk.scripting.GameObjectFilter
+import com.wingedsheep.sdk.dsl.giftKeyword
+import com.wingedsheep.sdk.scripting.effects.DividedDamageEffect
+import com.wingedsheep.sdk.scripting.effects.Mode
+import com.wingedsheep.sdk.scripting.effects.ModalEffect
 import com.wingedsheep.engine.mechanics.cost.ManaSymbolCosts
 import com.wingedsheep.engine.mechanics.cost.VariablePermanentsCost
 import com.wingedsheep.engine.mechanics.cost.spell.AnyNumberForCostReductionCostKind
@@ -43,28 +62,10 @@ import com.wingedsheep.engine.mechanics.mana.CostCalculator
 import com.wingedsheep.engine.mechanics.mana.ManaSource
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.TapForGeneric
-import com.wingedsheep.engine.state.GameState
 import com.wingedsheep.engine.state.ZoneKey
-import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.engine.state.components.identity.CommanderComponent
 import com.wingedsheep.engine.state.components.identity.ControllerComponent
 import com.wingedsheep.engine.state.components.identity.LifeTotalComponent
-import com.wingedsheep.engine.state.components.stack.ChosenTarget
-import com.wingedsheep.sdk.core.Keyword
-import com.wingedsheep.sdk.core.ManaCost
-import com.wingedsheep.sdk.core.Zone
-import com.wingedsheep.sdk.dsl.giftKeyword
-import com.wingedsheep.sdk.model.CardDefinition
-import com.wingedsheep.sdk.model.EntityId
-import com.wingedsheep.sdk.scripting.AdditionalCost
-import com.wingedsheep.sdk.scripting.AdditionalCostPayment
-import com.wingedsheep.sdk.scripting.CardCostAction
-import com.wingedsheep.sdk.scripting.ChoiceSlot
-import com.wingedsheep.sdk.scripting.KeywordAbility
-import com.wingedsheep.sdk.scripting.costs.CostAtom
-import com.wingedsheep.sdk.scripting.effects.DividedDamageEffect
-import com.wingedsheep.sdk.scripting.effects.ModalEffect
-import com.wingedsheep.sdk.scripting.effects.Mode
 import com.wingedsheep.engine.mechanics.mana.spellPaymentContextFor
 import com.wingedsheep.engine.mechanics.mana.spellSubtypesOf
 import com.wingedsheep.sdk.model.CardLayout
@@ -277,7 +278,7 @@ class CastSpellEnumerator(
             // Two sources of the same cost are one choice.
             var coveringAltGrants = context.alternativeCastingCosts.filter { grant ->
                 context.costCalculator.alternativeCastingCostCovers(state, grant, cardDef)
-            }
+            }.distinctBy { it.copy(sourceId = null, spellFilter = GameObjectFilter.Any) }
             val flashAuraTarget = cardDef.script.flashAuraTarget.takeIf {
                 !isInstant && !grantedFlash && !context.canPlaySorcerySpeed
             }
@@ -379,7 +380,8 @@ class CastSpellEnumerator(
             // check below takes it, so eligible restricted floating mana (Ashling, Rimebound's
             // MV4+ mana) counts — including on the convoke/delve/waterbend tap-to-help paths.
             val spellContext = spellPaymentContextFor(
-                cardComponent, caster = context.playerId, colors = state.projectedState.colorSetOf(cardId),
+                cardComponent, caster = context.playerId, subtypes = spellSubtypesOf(state, playerId, cardComponent),
+                    colors = state.projectedState.colorSetOf(cardId),
                 hasGrantedAbility = { context.grantedKeywordResolver.findGrant(state, playerId, cardDef, null, cardId) != null },
                 isOwnCommander = state.getEntity(cardId)?.get<CommanderComponent>()?.ownerId == context.playerId,
             )
@@ -737,23 +739,7 @@ class CastSpellEnumerator(
             // The grants kept above are the affordable ones, so each one's non-mana half is payable too and
             // rides along as the client's picker payload — the same [SelfAltCostResult] shape the
             // card's own alternative cost uses, so the two paths emit one kind of cast action.
-            val altCostInfo = grantedAltCost?.let { priceGrantedAlternative(context, state, cardDef, cardId, it) }
-
-            // What the cast button reads. `manaCostString` stays a *parseable* mana cost — the
-            // client substitutes X into it, counts generic pips and drives the mana-source phase off
-            // it — so a purely non-mana grant can't borrow it for its label or it would show, and
-            // try to pay, "{0}". The human-facing half lives here instead, naming the non-mana cost
-            // ("collect evidence 10") the way the picker does.
-            val altCostLabel = grantedAltCost
-                ?.takeIf { grant ->
-                    (altCostInfo?.additionalCostInfo != null ||
-                        grant.additionalCosts.any { it is AdditionalCost.PayLifeEqualToManaValueOfSpell }) &&
-                        grant.manaCost.cmc == 0 && !grant.manaCost.hasX
-                }
-                ?.additionalCosts
-                ?.joinToString(", ") { it.description.replaceFirstChar { c -> c.lowercaseChar() } }
-                ?: if (grantedAltCost?.asEvokeFromHand == true) "evoke ${altCostInfo?.manaCostString}"
-                else altCostInfo?.manaCostString
+            val grantedAltOffers = priceGrantedOffers(context, state, cardDef, cardId, grantedAltCosts, costInfo)
 
             // Compute self-alternative cost info (e.g., Zahid)
             val selfAltCostResult = if (canAffordSelfAlternative && selfAltCost != null) {
@@ -1890,7 +1876,7 @@ class CastSpellEnumerator(
         val nonMana = grant.additionalCosts.map { it.description.replaceFirstChar { c -> c.lowercaseChar() } }
         val label = (listOf(info.manaCostString).filter { nonMana.isEmpty() || it != "{0}" } + nonMana)
             .joinToString(", ")
-        GrantedAltOffer(grant.sourceId, info, label)
+        GrantedAltOffer(grant.sourceId, info, if (grant.asEvokeFromHand) "evoke $label" else label)
     }
 
     private fun priceGrantedAlternative(
@@ -2343,7 +2329,8 @@ class CastSpellEnumerator(
                     precomputedSources = context.availableManaSources,
                     // Eligible conditional floating mana counts toward the paid variant too.
                     spellContext = state.getEntity(cs.cardId)?.get<CardComponent>()
-                        ?.let { spellPaymentContextFor(it, caster = context.playerId, colors = state.projectedState.colorSetOf(cs.cardId)) }
+                        ?.let { spellPaymentContextFor(it, caster = context.playerId, subtypes = spellSubtypesOf(state, cs.playerId, it),
+                            colors = state.projectedState.colorSetOf(cs.cardId)) }
                 )
                 if (!affordablePaid) continue
                 out.add(la.copy(
@@ -2423,7 +2410,8 @@ class CastSpellEnumerator(
             val baseCost = pricing.min
             val costByTargetCount = pricing.byCountStrings()
             val spellContext = spellPaymentContextFor(
-                cardComponent, caster = context.playerId, colors = state.projectedState.colorSetOf(cardId),
+                cardComponent, caster = context.playerId, subtypes = spellSubtypesOf(state, playerId, cardComponent),
+                    colors = state.projectedState.colorSetOf(cardId),
                 isOwnCommander = state.getEntity(cardId)?.get<CommanderComponent>()?.ownerId == context.playerId,
             )
             val canAfford = context.manaSolver.canPay(state, playerId, baseCost, spellContext = spellContext, precomputedSources = context.availableManaSources)
@@ -2534,7 +2522,8 @@ class CastSpellEnumerator(
             val baseCost = pricing.min
             val costByTargetCount = pricing.byCountStrings()
             val spellContext = spellPaymentContextFor(
-                cardComponent, caster = context.playerId, colors = state.projectedState.colorSetOf(cardId),
+                cardComponent, caster = context.playerId, subtypes = spellSubtypesOf(state, playerId, cardComponent),
+                    colors = state.projectedState.colorSetOf(cardId),
                 isOwnCommander = state.getEntity(cardId)?.get<CommanderComponent>()?.ownerId == context.playerId,
             )
             val canAfford = context.manaSolver.canPay(state, playerId, baseCost, spellContext = spellContext, precomputedSources = context.availableManaSources)
@@ -2662,7 +2651,8 @@ class CastSpellEnumerator(
             if (candidates.isEmpty()) continue
 
             val spellContext = spellPaymentContextFor(
-                cardComponent, caster = context.playerId, colors = state.projectedState.colorSetOf(cardId),
+                cardComponent, caster = context.playerId, subtypes = spellSubtypesOf(state, playerId, cardComponent),
+                    colors = state.projectedState.colorSetOf(cardId),
                 isOwnCommander = state.getEntity(cardId)?.get<CommanderComponent>()?.ownerId == context.playerId,
             )
 
@@ -2833,7 +2823,8 @@ class CastSpellEnumerator(
                     val targetReqs = kickedPricing.targetRequirements
                     val kickedCost = kickedPricing.cost
                     val kickedCostByTargetCount = kickedPricing.costByTargetCount
-                    val kickedSpellContext = spellPaymentContextFor(cardComponent, caster = context.playerId, colors = state.projectedState.colorSetOf(cardId), isKicked = declaredSlot == ChoiceSlot.KICKED)
+                    val kickedSpellContext = spellPaymentContextFor(cardComponent, caster = context.playerId, subtypes = spellSubtypesOf(state, playerId, cardComponent),
+                        colors = state.projectedState.colorSetOf(cardId), isKicked = declaredSlot == ChoiceSlot.KICKED)
                     val canAffordKickedMana = context.manaSolver.canPay(state, playerId, kickedCost, spellContext = kickedSpellContext, precomputedSources = context.availableManaSources)
                     val kickedCostString = kickedCost.toString()
                     val kickedAutoTapPreview = if (context.skipAutoTapPreview) null else {
@@ -3274,7 +3265,8 @@ class CastSpellEnumerator(
             // unchanged, so the resolving effect's `DynamicAmount.XValue` reads the chosen X.
             val variantHasX = altCost.hasX
             val variantMaxAffordableX: Int? = if (variantHasX) {
-                val spellContext = spellPaymentContextFor(cardComponent, caster = context.playerId, colors = state.projectedState.colorSetOf(cardId)).copy(hasXInCost = altCost.hasX, costSymbols = altCost.symbols.toSet())
+                val spellContext = spellPaymentContextFor(cardComponent, caster = context.playerId, subtypes = spellSubtypesOf(state, playerId, cardComponent),
+                    colors = state.projectedState.colorSetOf(cardId)).copy(hasXInCost = altCost.hasX, costSymbols = altCost.symbols.toSet())
                 val availableSources = context.manaSolver.getAvailableManaCount(
                     state, playerId, precomputedSources = context.availableManaSources, spellContext = spellContext
                 )
@@ -3946,7 +3938,8 @@ class CastSpellEnumerator(
         // conditional mana ("spend only to cast …") is judged identically on both sides and the
         // X ceiling below can never offer more than validation will accept.
         val spellContext = spellPaymentContextFor(
-                cardComponent, caster = context.playerId, colors = state.projectedState.colorSetOf(cardId),
+                cardComponent, caster = context.playerId, subtypes = spellSubtypesOf(state, playerId, cardComponent),
+                    colors = state.projectedState.colorSetOf(cardId),
                 isOwnCommander = state.getEntity(cardId)?.get<CommanderComponent>()?.ownerId == context.playerId,
             )
         val canAfford = costsPayable && context.manaSolver

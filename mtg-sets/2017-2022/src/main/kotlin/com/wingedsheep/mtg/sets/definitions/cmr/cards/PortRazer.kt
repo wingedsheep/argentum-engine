@@ -28,7 +28,7 @@ val PortRazer = card("Port Razer") {
 
     staticAbility {
         ability = CantAttackUnless(
-            condition = Conditions.Not(Conditions.SourceAttackedPlayerThisTurn(Player.DefendingPlayer)),
+            condition = Conditions.Not(Conditions.SourceAttackedPlayer(Player.DefendingPlayer)),
             coversPlaneswalkers = false,
         )
     }

@@ -1398,7 +1398,7 @@
                 "gating": {
                     "type": "OnlyIf",
                     "condition": {
-                        "type": "PlayerAttackedPlayerThisTurn",
+                        "type": "PlayerAttackedPlayer",
                         "attacker": "Any",
                         "lastOwnTurn": true
                     }
@@ -3481,7 +3481,7 @@
                     "type": "Gated",
                     "gate": "Gate.MayDecide",
                     "then": {
-                        "type": "MoveAllLastKnownCounters",
+                        "type": "PutSameCounters",
                         "target": "Self",
                         "fromPlacement": true
                     }
@@ -10161,7 +10161,7 @@
                                     }
                                 },
                                 "then": {
-                                    "type": "MoveAllLastKnownCounters",
+                                    "type": "PutSameCounters",
                                     "target": {
                                         "type": "BoundVariable",
                                         "name": "t1"

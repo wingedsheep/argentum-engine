@@ -209,10 +209,16 @@ class FrozenBaselineTest : FunSpec({
          * active player gets priority first (CR 509.2), so the two passes of every declare
          * blockers step swap. Seat 1 still wins on turn 20 at life -8 / 16.
          *
-         * Re-blessed 2026-12-24 for the second foretell price adding CastSpell.useOtherFixedCost.
-         * Removing only the 14 occurrences of ", useOtherFixedCost=false" from the recorded game
-         * reproduces 960509d9af202f90. Seat 1 still wins on turn 20 at life -8 / 16.
+         * Re-blessed 2026-12-24 for choosing between granted alternative costs adding
+         * `CastSpell.alternativeCostSource`. **`LEGACY_V0` did not move.** With
+         * `", alternativeCostSource=null"` stripped from the recorded action text, this branch
+         * reproduces the previous golden `960509d9af202f90` exactly. Seat 1 still wins on turn 20
+         * at life -8 / 16.
+         *
+         * Re-blessed 2026-12-24 for a second foretell price adding CastSpell.useOtherFixedCost.
+         * Removing only the 14 occurrences of ", useOtherFixedCost=false" reproduces the
+         * upstream hash d131a15f3535d0b5. Seat 1 still wins on turn 20 at life -8 / 16.
          */
-        private const val GOLDEN_HASH = "7dfbe7c803b76b20"
+        private const val GOLDEN_HASH = "d22304c425ac1700"
     }
 }

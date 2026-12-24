@@ -427,7 +427,7 @@ sealed interface Modification {
     data class AddChosenSubtype(
         val includeControlledSpells: Boolean = false,
         val includeOwnedCardsOutsideBattlefield: Boolean = false,
-        val replaceCreatureTypes: Boolean = false
+        val replacesCreatureTypes: Boolean = false
     ) : Modification {
         override val layer get() = Layer.TYPE
     }

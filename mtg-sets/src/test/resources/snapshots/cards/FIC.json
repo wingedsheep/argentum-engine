@@ -9030,7 +9030,7 @@
                     "type": "Composite",
                     "effects": [
                         {
-                            "type": "MoveAllLastKnownCounters",
+                            "type": "PutSameCounters",
                             "target": {
                                 "type": "BoundVariable",
                                 "name": "t0"
@@ -14387,7 +14387,10 @@
                             "rider": {
                                 "type": "EntersWithCountersWhenSpent",
                                 "spellFilter": {},
-                                "count": 2
+                                "count": {
+                                    "type": "Fixed",
+                                    "amount": 2
+                                }
                             },
                             "spellFilter": {
                                 "cardPredicates": [

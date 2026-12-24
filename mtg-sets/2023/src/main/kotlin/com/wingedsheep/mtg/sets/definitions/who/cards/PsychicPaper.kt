@@ -44,7 +44,7 @@ val PsychicPaper = card("Psychic Paper") {
     }
 
     staticAbility {
-        ability = GrantChosenSubtype(GroupFilter.attachedCreature(), replaceCreatureTypes = true)
+        ability = GrantChosenSubtype(GroupFilter.attachedCreature(), replacesCreatureTypes = true)
     }
 
     equipAbility("{2}")

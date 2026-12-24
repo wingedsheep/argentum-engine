@@ -26,6 +26,10 @@ class ManifestReadingAiTest : ScenarioTestBase() {
             }
         }
 
+        test("face-down artifact creatures taken from another library still add bodies") {
+            tagsOf("Cybership") shouldContain IntentTag.TOKEN_MAKER
+        }
+
         test("a Form still reads as what it grants the creature it enchants") {
             val tags = tagsOf("Cloudform")
             tags shouldContain IntentTag.EVASION_GRANT

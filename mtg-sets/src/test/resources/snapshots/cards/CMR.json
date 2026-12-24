@@ -9168,7 +9168,10 @@
                             "type": "ForEach",
                             "space": {
                                 "type": "IterationSpace.Players",
-                                "players": "EachOpponent"
+                                "players": "EachOpponent",
+                                "readsCollections": [
+                                    "collected1"
+                                ]
                             },
                             "body": {
                                 "type": "Gated",
@@ -9185,18 +9188,18 @@
                                 },
                                 "then": {
                                     "type": "StorePlayer",
-                                    "storeAs": "players1"
+                                    "storeAs": "players2"
                                 }
                             },
                             "collectCollections": {
-                                "players1": "collected2"
+                                "players2": "collected1"
                             }
                         },
                         {
                             "type": "ForEach",
                             "space": {
                                 "type": "IterationSpace.Collection",
-                                "collection": "collected2"
+                                "collection": "collected1"
                             },
                             "body": {
                                 "type": "DealDamage",
@@ -11824,7 +11827,7 @@
                 "effect": {
                     "type": "Gated",
                     "gate": "Gate.MayDecide",
-                    "then": "EndTheTurn",
+                    "then": "EndTurnOrPhase",
                     "decisionMaker": {
                         "type": "PlayerRef",
                         "player": "ActivePlayer"
@@ -12246,7 +12249,7 @@
                 "condition": {
                     "type": "Not",
                     "condition": {
-                        "type": "SourceAttackedPlayerThisTurn",
+                        "type": "SourceAttackedPlayer",
                         "player": "DefendingPlayer"
                     }
                 },

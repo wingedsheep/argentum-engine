@@ -28,6 +28,7 @@ import com.wingedsheep.engine.mechanics.mana.ManaSolver
 import com.wingedsheep.engine.mechanics.mana.ManaSourceRestrictedPayment
 import com.wingedsheep.engine.mechanics.mana.SpellPaymentContext
 import com.wingedsheep.engine.mechanics.mana.spellPaymentContextFor
+import com.wingedsheep.engine.mechanics.mana.spellSubtypesOf
 import com.wingedsheep.engine.mechanics.mana.withSpendingColors
 import com.wingedsheep.engine.registry.CardRegistry
 import com.wingedsheep.engine.state.GameState
@@ -483,7 +484,8 @@ internal class CastCostPayer(
         if (action.castFaceDown) {
             SpellPaymentContext.faceDownCast(isFromHand = isCastFrom(state, action.cardId, Zone.HAND))
         } else if (cardComponent != null) {
-            spellPaymentContextFor(cardComponent, caster = action.playerId, colors = state.projectedState.colorSetOf(action.cardId),
+            spellPaymentContextFor(cardComponent, caster = action.playerId, subtypes = spellSubtypesOf(state, action.playerId, cardComponent),
+                colors = state.projectedState.colorSetOf(action.cardId),
                 hasGrantedAbility = {
                     val definition = cardRegistry.getCard(cardComponent.cardDefinitionId)
                     definition != null && com.wingedsheep.engine.mechanics.mana.GrantedKeywordResolver(cardRegistry)

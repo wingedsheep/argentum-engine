@@ -30,7 +30,7 @@ val RamsesAssassinLord = card("Ramses, Assassin Lord") {
 
     triggeredAbility {
         trigger = Triggers.anyPlayer.losesGame()
-        interveningIf = Conditions.PlayerAttackedPlayerThisTurn(
+        interveningIf = Conditions.PlayerAttackedPlayer(
             Player.You, Player.TriggeringPlayer, GameObjectFilter.Creature.withSubtype("Assassin")
         )
         effect = Effects.WinGame()

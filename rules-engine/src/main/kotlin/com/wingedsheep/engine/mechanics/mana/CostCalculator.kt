@@ -241,7 +241,7 @@ class CostCalculator(
                 val affinity = grant.affinityFor
                 if (affinity == null && grant.genericCostReduction <= 0 && !grant.grantsUndaunted) continue
                 if (grant.controllerId == casterId && spellId in grant.cardIds &&
-                    grant.authorizesSpell(spellColors, cardDef.typeLine.cardTypes) &&
+                    grant.authorizesSpell(spell.colors, cardDef.typeLine.cardTypes) &&
                     grant.gateOpen(state, spellId, conditionEvaluator)
                 ) {
                     totalReduction += grant.genericCostReduction
@@ -278,7 +278,7 @@ class CostCalculator(
         for ((sourceId, ability) in modifiers) {
             if (ability.optionalLifePayment != null) continue
             if (!modifiesCastCost(ability, castUsing)) continue
-            if (!targetMatchesSpell(ability.target, cardDef, casterId, sourceId, state, chosenTargets, fromZone, manaValue, spellColors, spellId)) continue
+            if (!targetMatchesSpell(ability.target, cardDef, casterId, sourceId, state, chosenTargets, fromZone, manaValue, spell, spellId)) continue
             if (!gatingApplies(state, casterId, ability, declaredCostSlot, sourceId)) continue
             applyToSpellCast(
                 state, cardDef, casterId, ability.modification, chosenTargets, sourceId = sourceId,
@@ -531,7 +531,7 @@ class CostCalculator(
         chosenTargets: List<EntityId> = emptyList(),
         fromZone: Zone? = null,
         manaValue: Int = cardDef.manaCost.cmc,
-        spellColors: Set<Color> = cardDef.colors,
+        spell: SpellTraits = SpellTraits(cardDef.colors),
         spellId: EntityId? = null,
     ): Boolean {
         return when (target) {
@@ -546,7 +546,7 @@ class CostCalculator(
                         state, state.projectedState, spellId, GameObjectFilter(controllerPredicate = scope),
                         PredicateContext(controllerId = casterId, sourceId = sourceId)
                     )) &&
-                    matchesCardDefinition(cardDef, target.filter, sourceId, state, state.projectedState, manaValue, spellColors)
+                    matchesCardDefinition(cardDef, target.filter, sourceId, state, state.projectedState, manaValue, spell)
             }
             is SpellCostTarget.AnyCaster -> matchesCardDefinition(cardDef, target.filter, sourceId, state, state.projectedState, manaValue, spell)
             is SpellCostTarget.OpponentsCast -> opponentsCastMatches(target, cardDef, casterId, sourceId, state, manaValue, spell)
@@ -2596,7 +2596,7 @@ class CostCalculator(
         action: com.wingedsheep.engine.core.CastSpell,
         spellCardDef: CardDefinition
     ): AlternativeCastingCostGrant? =
-        findAlternativeCastingCosts(state, action.playerId, spellCardDef)
+        findAlternativeCastingCosts(state, action.playerId, spellCardDef, action.cardId)
             .firstOrNull { action.alternativeCostSource == null || it.sourceId == action.alternativeCostSource }
 
     /** The alternative casting costs that cover [spellCardDef] specifically. */

@@ -2278,7 +2278,7 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "MoveAllLastKnownCounters",
+                    "type": "PutSameCounters",
                     "target": "TriggeringEntity",
                     "copyFrom": "Self"
                 },
@@ -6785,7 +6785,7 @@
                 },
                 "binding": "ANY",
                 "effect": {
-                    "type": "MoveAllLastKnownCounters",
+                    "type": "PutSameCounters",
                     "target": {
                         "type": "BoundVariable",
                         "name": "t0"
@@ -9183,7 +9183,7 @@
                         "count": {
                             "type": "TurnTracking",
                             "player": "Each",
-                            "tracker": "PLAYERS_DEALT_COMBAT_DAMAGE"
+                            "tracker": "DEALT_COMBAT_DAMAGE"
                         }
                     },
                     "fireOnce": true,
@@ -9502,7 +9502,7 @@
             {
                 "type": "CanAttackDespiteDefender",
                 "condition": {
-                    "type": "PlayerAttackedPlayerThisTurn",
+                    "type": "PlayerAttackedPlayer",
                     "attacker": "DefendingPlayer",
                     "lastOwnTurn": true
                 }

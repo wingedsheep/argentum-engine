@@ -1062,7 +1062,6 @@ class CastPermissionUtils(
         chosenTargetIds: List<EntityId>? = emptyList(),
         abilityKeyword: com.wingedsheep.sdk.core.Keyword? = null,
         isLoyaltyAbility: Boolean = false,
-        isCycling: Boolean = false,
         payPrintedCost: Boolean = false,
     ): AbilityCost {
         if (sourceId == null) return cost

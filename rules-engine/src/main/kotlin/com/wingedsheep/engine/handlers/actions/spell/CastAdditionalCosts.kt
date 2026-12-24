@@ -123,8 +123,8 @@ class CastAdditionalCosts(
             // kinds — which is also what makes it validate and surface a picker like every other
             // selection cost.
             if (action.altAllows(AlternativeCostType.GRANTED)) {
-                costCalculator.findAlternativeCastingCosts(state, action.playerId, cardDef, action.cardId)
-                    .firstOrNull()?.let { addAll(it.additionalCosts) }
+                costCalculator.chosenAlternativeCastingCost(state, action, faceDefinition ?: cardDef)
+                    ?.let { addAll(it.additionalCosts) }
             }
             // Beam me up's non-mana half: return a creature. Which creatures qualify (the offer's
             // pool) is checked in CastValidator.validateAlternativeCostSelections.

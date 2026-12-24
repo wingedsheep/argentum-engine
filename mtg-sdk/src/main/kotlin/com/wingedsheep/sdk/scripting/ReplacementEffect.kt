@@ -736,11 +736,15 @@ data class RedirectZoneChange(
     val reveal: Boolean = false,
     val requiredCause: ZoneChangeCause = ZoneChangeCause.Any,
     override val optional: Boolean = false,
+    val counters: Map<CounterType, Int> = emptyMap(),
     @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     override val restrictions: List<Condition> = emptyList(),
 ) : ReplacementEffect {
     init {
+        require(counters.isEmpty() || (selfOnly && !optional && newDestination == Zone.BATTLEFIELD)) {
+            "RedirectZoneChange.counters needs a mandatory selfOnly redirect to Zone.BATTLEFIELD"
+        }
         require(restrictions.isEmpty() || (selfOnly && !optional && (appliesTo as? EventPattern.ZoneChangeEvent)?.to == Zone.BATTLEFIELD))
         require(!optional || (selfOnly && !linkToSource &&
             (appliesTo as? EventPattern.ZoneChangeEvent)?.from == Zone.BATTLEFIELD)) {

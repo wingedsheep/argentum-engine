@@ -8311,7 +8311,7 @@
                         "type": "Gated",
                         "gate": "Gate.MayDecide",
                         "then": {
-                            "type": "EndTheTurn",
+                            "type": "EndTurnOrPhase",
                             "scope": "COMBAT_PHASE"
                         }
                     }

@@ -41,6 +41,7 @@ class SubmitDecisionHandler(
     private fun answersSecretly(state: GameState): Boolean =
         when (val answer = (state.peekContinuation() as? Suspension)?.answer) {
             is SecretChoiceContinuation -> true
+            is VoteContinuation -> answer.secret
             is ChooseOpponentForSourceContinuation -> answer.secret
             is NoteCreatureTypePipelineContinuation -> answer.secret
             else -> false
@@ -56,9 +57,7 @@ class SubmitDecisionHandler(
             action.playerId,
             // A secret answer stays out of the shared log until it is revealed, and a private
             // question's answer never enters it: the line alone would say the question was asked.
-            description = if ((state.peekContinuation() as? Suspension)?.answer is SecretChoiceContinuation ||
-                ((state.peekContinuation() as? Suspension)?.answer as? VoteContinuation)?.secret == true ||
-                state.pendingQuestionIsPrivate) null
+            description = if (answersSecretly(state) || state.pendingQuestionIsPrivate) null
                 else buildDecisionDescription(state, pending, action.response, nameSource = !privateSource),
             privateSourceName = pending.context.sourceName?.takeIf { privateSource },
         )

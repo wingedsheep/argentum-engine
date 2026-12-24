@@ -2676,7 +2676,7 @@ object Effects {
 
     /** Put a copy of the counters on [source] onto [target], leaving [source] unchanged. */
     fun CopyCounters(source: EffectTarget, target: EffectTarget): Effect =
-        MoveAllLastKnownCountersEffect(target, copyFrom = source)
+        PutSameCountersEffect(target, copyFrom = source)
 
     fun RepeatCounterPlacement(target: EffectTarget): Effect =
         PutSameCountersEffect(target, fromPlacement = true)
