@@ -1,1 +1,1 @@
-- The AI recognizes effects that change X on the stack, distinguishes conjured cards in hand from those shuffled into a library, and pays single-permanent counter costs from one eligible source.
+- The AI now follows Commander abilities through votes, linked cards, and repeated effects. It can choose targets for gifts and transfers, time temporary permissions in combat, recognize changes to X on the stack, and pay counter costs from a single permanent.

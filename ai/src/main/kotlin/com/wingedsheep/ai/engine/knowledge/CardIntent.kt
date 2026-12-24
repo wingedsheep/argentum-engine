@@ -428,6 +428,15 @@ enum class IntentTag {
     /** Changes the announced X of a spell or ability on the stack, after payment. */
     CHANGE_X,
 
+    /** Claim the monarch's end-step draw. No card is drawn when the crown changes hands. */
+    BECOME_MONARCH,
+
+    /** Take the initiative and advance through the Undercity. */
+    TAKE_INITIATIVE,
+
+    /** The recipient is chosen or fixed by another effect. Do not credit us with the reward. */
+    GRANT_DESIGNATION,
+
     /** Creates an actual card in the named zone. Conjured cards persist through zone changes. */
     CONJURE,
 

@@ -56,6 +56,10 @@ import com.wingedsheep.sdk.scripting.effects.CantAttackGroupEffect
 import com.wingedsheep.sdk.scripting.effects.CantCastSpellsEffect
 import com.wingedsheep.sdk.scripting.effects.MarkMustAttackEffect
 import com.wingedsheep.sdk.scripting.effects.MarkMustBlockEffect
+import com.wingedsheep.sdk.scripting.effects.DealDamageEffect
+import com.wingedsheep.sdk.scripting.effects.MarkExileOnDeathEffect
+import com.wingedsheep.sdk.scripting.effects.RollDiceEffect
+import com.wingedsheep.sdk.scripting.effects.SacrificeTargetEffect
 import com.wingedsheep.sdk.scripting.effects.MustAttackWindow
 import com.wingedsheep.sdk.scripting.effects.CantBeBlockedGroupEffect
 import com.wingedsheep.sdk.scripting.effects.CantBlockGroupEffect
@@ -729,6 +733,16 @@ internal object ExpiringGrantWindow {
                 board.getController(it) != playerId && opposingCanStillBeBlockedOut(state, it)
             }
         }
+        if (effect is ForEachEffect) {
+            // A replacement attached to this very damage is spent as the burn resolves.
+            if (marksItsOwnDamage(effect)) return@all false
+            // An opponent's permanent needs a chance to damage us before the grant expires.
+            if (retaliatesAgainstDamage(effect)) {
+                return@all state.stack.isEmpty() && state.getBattlefield().none {
+                    state.getEntity(it)?.get<AttackingComponent>()?.defenderId == playerId
+                }
+            }
+        }
         if (readBorrows) {
             when (combatTransfer(effect)) {
                 // Borrow an army in our first main phase, or in time to declare our blockers.
@@ -1223,14 +1237,37 @@ internal object ExpiringGrantWindow {
 
     fun readsGroupActivationWindow(effect: Effect): Boolean = groupActivationWindow(effect) != null
 
+    private fun marksItsOwnDamage(effect: ForEachEffect): Boolean {
+        val body = EffectWalker.leaves(effect.body)
+        val mark = body.firstOrNull() as? MarkExileOnDeathEffect ?: return false
+        val damage = body.lastOrNull() as? DealDamageEffect ?: return false
+        return body.size == 2 && mark.duration == Duration.EndOfTurn && damage.target == mark.target
+    }
+
+    private fun retaliatesAgainstDamage(effect: ForEachEffect): Boolean {
+        if (effect.space !is IterationSpace.Group) return false
+        val grant = EffectWalker.leaves(effect.body).singleOrNull() as? GrantTriggeredAbilityEffect ?: return false
+        val trigger = grant.ability.trigger as? EventPattern.DealsDamageEvent ?: return false
+        return grant.duration == Duration.EndOfTurn &&
+            trigger.recipient == Recipient.Player(Player.ControllerOfGrantingSource) &&
+            EffectWalker.leaves(grant.ability.effect).any { it is SacrificeTargetEffect }
+    }
+
     private enum class Transfer { SWAP, FORCE_BLOCKS }
 
     // Individual iterations of the same exchange must share a timing decision.
     private fun combatTransfer(effect: Effect): Transfer? {
         if (effect !is CompositeEffect) return null
-        val groups = EffectWalker.leaves(effect).filterIsInstance<ForEachEffect>()
-        if (groups.size < 2) return null
+        val leaves = EffectWalker.leaves(effect)
+        val groups = leaves.filterIsInstance<ForEachEffect>()
+        if (groups.isEmpty()) return null
         val body = groups.flatMap { EffectWalker.leaves(it.body) }
+        // Both branches of a rolled choice between forcing and controlling blocks
+        // need attackers on the battlefield and blockers still undeclared.
+        if (leaves.any { it is RollDiceEffect } && leaves.any(::takesOverOpposingBlocks) &&
+            body.any { it is MarkMustBlockEffect && it.duration == Duration.EndOfTurn }
+        ) return Transfer.FORCE_BLOCKS
+        if (groups.size < 2) return null
         if (body.none { it is GiveControlToTargetPlayerEffect && it.duration == Duration.EndOfTurn }) return null
         return when {
             body.any { it is MarkMustBlockEffect && it.duration == Duration.EndOfTurn } -> Transfer.FORCE_BLOCKS
@@ -1256,6 +1293,9 @@ internal object ExpiringGrantWindow {
             isPlainBattlefieldGroup(effect.filter)
         ) return true
         if (!creatureGrants && combatTransfer(effect) != null) return true
+        if (!creatureGrants && effect is ForEachEffect &&
+            (marksItsOwnDamage(effect) || retaliatesAgainstDamage(effect))
+        ) return true
         if (creatureGrants && permitsTargetingSource(effect)) return true
         val payoffs = expiringPayoffs(effect, readShrinks = true, readBorrows = true, source = source) ?: return false
         // A spell's shield is not read either: [castBuysNothing] asks only about shrinks.
@@ -2560,6 +2600,8 @@ internal object ExpiringGrantWindow {
      * No window of its own to hold for. For the AI card-reading audit.
      */
     fun spentOnTheCastItGrants(effect: Effect): Boolean = when (effect) {
+        is ForEachEffect -> effect.space is IterationSpace.Collection &&
+            EffectWalker.leaves(effect.body).singleOrNull()?.let(::spentOnTheCastItGrants) == true
         is GrantFlashbackEffect -> effect.duration == Duration.EndOfTurn
         is com.wingedsheep.sdk.scripting.effects.GrantHarmonizeEffect -> effect.duration == Duration.EndOfTurn
         is com.wingedsheep.sdk.scripting.effects.GrantEscapeEffect -> effect.duration == Duration.EndOfTurn
