@@ -17,6 +17,8 @@ import com.wingedsheep.engine.view.Visibility
 import com.wingedsheep.mtg.sets.tokens.PredefinedTokens
 import com.wingedsheep.rules.coverage.Vocabulary
 import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.Costs
+import com.wingedsheep.sdk.dsl.Effects
 import com.wingedsheep.sdk.model.CardDefinition
 import com.wingedsheep.sdk.model.CardEntry
 import com.wingedsheep.sdk.model.Deck
@@ -97,14 +99,35 @@ class Game(
         check(decision == null || action is SubmitDecision) { "Answer the pending decision first: $decision" }
         val offers = move(action)?.takeUnless { action is CastSpell && action.targets.any(::isHiddenCard) }
             ?.let { wanted -> driver.legalActions(action.playerId).filter { it.affordable && move(it.action) == wanted } }
-        val automatic = withAutomaticPayment(action)?.let { automatic ->
-            val before = state
-            driver.submit(automatic).error.also { driver.replaceState(before) }
-        }
+        val automatic = withAutomaticPayment(action)
+        val refused = automatic?.let { refusal(it) }
+        val refusedFromLands = automatic?.let { tapping(it) }
         val result = driver.submit(action)
         result.error?.let { throw IllegalMove("${action::class.simpleName}: $it") }
         if (offers != null) checkOffered(action, offers)
-        if (automatic != null) throw AssertionError("Automatic payment fails where paying by hand works: $automatic for $action")
+        if (refused != null) throw AssertionError("Automatic payment fails where paying by hand works: $refused for $action")
+        if (refusedFromLands != null) throw AssertionError("Tapping lands fails where paying by hand works: $refusedFromLands for $action")
+    }
+
+    /** Why the engine refuses [action], leaving the game as it was. */
+    private fun refusal(action: GameAction): String? {
+        val before = state
+        return driver.submit(action).error.also { driver.replaceState(before) }
+    }
+
+    /** Why the engine doesn't offer or refuses [action] when the mana it's paid with is still in lands. */
+    private fun tapping(action: GameAction): String? {
+        val before = state
+        val seat = seat(action.playerId)
+        val pool = seat.pool
+        if (seat.floatingMana == 0 || pool != ManaPoolComponent(pool.white, pool.blue, pool.black, pool.red, pool.green, pool.colorless)) return null
+        manaLands.forEach(driver::registerCard)
+        driver.replaceState(state.updateEntity(seat.id) { it.with(ManaPoolComponent()) })
+        listOf(pool.white, pool.blue, pool.black, pool.red, pool.green, pool.colorless).zip(manaLands).forEach { (count, land) -> repeat(count) { driver.putPermanentOnBattlefield(seat.id, land.name) } }
+        val offered = move(action)?.let { wanted -> driver.legalActions(seat.id).any { it.affordable && move(it.action) == wanted } } != false
+        val refused = driver.submit(action).error
+        driver.replaceState(before)
+        return refused ?: "not offered".takeUnless { offered }
     }
 
     /** A move the engine accepts has to be one it offers, with the same targets: that is all a player gets to choose from. */
@@ -127,6 +150,15 @@ class Game(
         is CastSpell -> action.takeIf { it.paymentStrategy == PaymentStrategy.FromPool }?.copy(paymentStrategy = PaymentStrategy.AutoPay)
         is ActivateAbility -> action.takeIf { it.paymentStrategy == PaymentStrategy.FromPool }?.copy(paymentStrategy = PaymentStrategy.AutoPay)
         is CycleCard -> action.takeIf { it.paymentStrategy == PaymentStrategy.FromPool }?.copy(paymentStrategy = PaymentStrategy.AutoPay)
+        is TypecycleCard -> action.takeIf { it.paymentStrategy == PaymentStrategy.FromPool }?.copy(paymentStrategy = PaymentStrategy.AutoPay)
+        is PlotCard -> action.takeIf { it.paymentStrategy == PaymentStrategy.FromPool }?.copy(paymentStrategy = PaymentStrategy.AutoPay)
+        is ForetellCard -> action.takeIf { it.paymentStrategy == PaymentStrategy.FromPool }?.copy(paymentStrategy = PaymentStrategy.AutoPay)
+        is IgnoreStaticEffect -> action.takeIf { it.paymentStrategy == PaymentStrategy.FromPool }?.copy(paymentStrategy = PaymentStrategy.AutoPay)
+        is StopDelayedTrigger -> action.takeIf { it.paymentStrategy == PaymentStrategy.FromPool }?.copy(paymentStrategy = PaymentStrategy.AutoPay)
+        is PutCompanionIntoHand -> action.takeIf { it.paymentStrategy == PaymentStrategy.FromPool }?.copy(paymentStrategy = PaymentStrategy.AutoPay)
+        is SuspendCardFromHand -> action.takeIf { it.paymentStrategy == PaymentStrategy.FromPool }?.copy(paymentStrategy = PaymentStrategy.AutoPay)
+        is TurnFaceUp -> action.takeIf { it.paymentStrategy == PaymentStrategy.FromPool }?.copy(paymentStrategy = PaymentStrategy.AutoPay)
+        is UnlockRoomDoor -> action.takeIf { it.paymentStrategy == PaymentStrategy.FromPool }?.copy(paymentStrategy = PaymentStrategy.AutoPay)
         else -> null
     }
 
@@ -352,6 +384,10 @@ class Game(
     internal fun zoneOf(id: EntityId): ZoneKey? = state.zones.entries.firstOrNull { id in it.value }?.key
 
     companion object {
+        /** A land for each color in WUBRG order, and one for colorless mana. */
+        private val manaLands = listOf("Plains", "Island", "Swamp", "Mountain", "Forest").map { land("Basic Land — $it", name = "Mana $it") } +
+            land(name = "Mana Waste") { activatedAbility { cost = Costs.Tap; manaAbility = true; effect = Effects.AddColorlessMana(1) } }
+
         /** Every library is made of these: a land that does nothing, so no test depends on what is drawn. */
         val filler = land(name = "Blank Land")
 

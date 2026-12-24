@@ -40,7 +40,7 @@ class ActivationStaticsTest : RulesTest({
         fact("activated abilities cost more, whoever activates them or for opponents only") {
             val (mine, theirs) = you.controls(engine("{1}")) to opponent.controls(engine("{1}"))
             you.controls(static(IncreaseActivatedAbilityCost(Group(Filter.Artifact), Amount.Fixed(1))))
-            you.controls(static(IncreaseActivatedAbilityCost(Group(Filter.Any), Amount.Fixed(1), reach = ActivatedAbilityReach.ACTIVATED_BY_OPPONENTS)))
+            you.controls(static(IncreaseActivatedAbilityCost(Group(Filter.Artifact), Amount.Fixed(1), reach = ActivatedAbilityReach.ACTIVATED_BY_OPPONENTS)))
             you.activates(mine, paying = "{2}")
             opponent.activates(theirs, paying = "{3}")
         }
