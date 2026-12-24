@@ -50,6 +50,17 @@ class AttackAndBlockKeywordsTest : RulesTest({
             attacker.stats shouldBe (3 to 3)
             blocker.stats shouldBe (4 to 4)
         }
+        rule("702.45a", "or +X/+X, counted as the ability resolves") {
+            val samurai = you.controls(creature(2, 2) {
+                keywordAbility(KeywordAbility.bushido(DynamicAmounts.battlefield(Player.You, Filter.Artifact).count()))
+            })
+            val bear = opponent.controls(creature(2, 2))
+            repeat(3) { you.controls(artifact()) }
+            attack(samurai)
+            block(bear to samurai)
+            resolve()
+            samurai.stats shouldBe (5 to 5)
+        }
     }
 
     keyword(Keyword.RAMPAGE) {

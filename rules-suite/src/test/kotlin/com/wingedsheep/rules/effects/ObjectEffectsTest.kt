@@ -110,7 +110,7 @@ class ObjectEffectsTest : RulesTest({
             you.does(rats[0]) { Effects.ReturnSameNamedFromGraveyard(it) }
             rats.count { it.onBattlefield || it.zone == Zone.HAND } shouldBe 3
         }
-        rule("701.12a", "a creature is exiled and its owner may play it") {
+        rule("701.65a", "a creature is exiled and its owner may play it") {
             val bear = opponent.controls(creature(1, 1, cost = "{1}"))
             you.does(bear) { Effects.ExileAndGrantOwnerPlayPermission(it, opponentCostIncrease = 2) }
             advanceTo(Step.PRECOMBAT_MAIN, opponent)

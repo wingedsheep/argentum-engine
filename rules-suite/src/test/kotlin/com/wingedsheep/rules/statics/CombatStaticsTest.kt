@@ -139,7 +139,7 @@ class CombatStaticsTest : RulesTest({
             illegal { attack(loner, friend) }
             attack(loner)
         }
-        rule("508.1d", "not alone, but with a friend") {
+        rule("508.1c", "not alone, but with a friend") {
             val pack = you.controls(having(CantAttackUnlessCoAttacker(creatures)))
             attack(pack, you.controls(vanilla))
         }

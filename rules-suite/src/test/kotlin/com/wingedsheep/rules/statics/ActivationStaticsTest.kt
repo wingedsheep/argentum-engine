@@ -62,7 +62,7 @@ class ActivationStaticsTest : RulesTest({
         }
         rule("702.29a", "cycling, and nothing else, for less") {
             you.controls(static(ReduceActivatedAbilityCost(
-                Group(Filter.Any), DynamicAmounts.fixed(2), reach = ActivatedAbilityReach.ACTIVATED_BY_YOU, cyclingOnly = true,
+                Group(Filter.Any), DynamicAmounts.fixed(2), reach = ActivatedAbilityReach.ACTIVATED_BY_YOU, keyword = Keyword.CYCLING,
             )))
             val card = you.holds(creature(1, 1) { keywordAbility(KeywordAbility.cycling("{2}")) })
             you.takes { CycleCard(it, card.id) }
@@ -237,7 +237,7 @@ class ActivationStaticsTest : RulesTest({
             val morph = you.resolves(creature(5, 5, cost = "{5}") { morph = "{0}" }, paying = "{3}", with = { copy(castFaceDown = true) })
             illegal { you.takes { TurnFaceUp(it, morph.id) } }
         }
-        rule("508.1b", "an attached planeswalker that can't be attacked") {
+        rule("508.1c", "an attached planeswalker that can't be attacked") {
             val spark = opponent.controls(permanent("Artifact Planeswalker — Equipment") {
                 startingLoyalty = 4
                 staticAbility { ability = CantBeAttackedWhileAttached }

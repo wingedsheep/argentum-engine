@@ -1,0 +1,126 @@
+package com.wingedsheep.rules.permanents
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/** Where two keywords or rules about permanents and spells meet. Each on its own is tested in its home. */
+class PermanentCombinationsTest : RulesTest({
+
+    section("Persist and undying") {
+        rule("702.79a", "together they return a creature again and again, as each new counter cancels the other's ban") {
+            you.controls(creature(2, 2, Keyword.PERSIST, Keyword.UNDYING))
+            repeat(4) {
+                you.casts(destroySpell, you.creatures.single())
+                while (decision != null || stackSize > 0) if (decision != null) driver.autoResolveDecision() else resolveTop()
+            }
+            you.creatures.size shouldBe 1
+        }
+        rule("704.5q", "a +1/+1 counter lets a persist creature return again") {
+            you.controls(creature(2, 2, Keyword.PERSIST))
+            you.resolves(destroySpell, you.creatures.single())
+            you.creatures.single().stats shouldBe (1 to 1)
+            you.does(you.creatures.single()) { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 1, it) }
+            you.resolves(destroySpell, you.creatures.single())
+            you.creatures.single().stats shouldBe (1 to 1)
+        }
+        rule("111.8", "a token doesn't return") {
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf"), keywords = setOf(Keyword.UNDYING)))
+            you.resolves(destroySpell, you.tokens.single())
+            you.creatures shouldBe emptyList()
+        }
+    }
+
+    section("Indestructible") {
+        rule("702.12b", "is no help against sacrifice, exile or toughness 0") {
+            val (sacrificed, exiled) = List(2) { opponent.controls(creature(3, 3, Keyword.INDESTRUCTIBLE)) }
+            you.resolves(destroySpell, sacrificed)
+            sacrificed.onBattlefield shouldBe true
+            you.does(exiled) { Effects.Move(it, Zone.EXILE) }
+            opponent.resolves(instant { effect = Effects.SacrificeTarget(EffectTarget.ContextTarget(0)); target(TargetFilter.Creature) }, sacrificed)
+            opponent.creatures shouldBe emptyList()
+        }
+        rule("122.1c", "nor is a shield counter against exile") {
+            val troll = opponent.controls(creature(2, 2)).withCounters(CounterType.SHIELD, 1)
+            you.does(troll) { Effects.Move(it, Zone.EXILE) }
+            troll.zone shouldBe Zone.EXILE
+        }
+    }
+
+    section("Hexproof, shroud, ward and protection") {
+        rule("702.11b", "stop targeting, not effects that don't target") {
+            repeat(2) { opponent.controls(creature(1, 1, if (it == 0) Keyword.HEXPROOF else Keyword.SHROUD)) }
+            illegal { you.casts(destroySpell, opponent.creatures[0]) }
+            illegal { you.casts(destroySpell, opponent.creatures[1]) }
+            you.resolves(spell(Effects.DestroyAll(Filter.Creature)))
+            opponent.creatures shouldBe emptyList()
+        }
+        rule("702.21a", "ward asks for payment, but can't counter a spell that can't be countered") {
+            val turtle = opponent.controls(creature(1, 1) { keywordAbility(KeywordAbility.Ward(WardCost.Mana("{2}"))) })
+            you.casts(card("Sure Kill") {
+                manaCost = "{0}"; typeLine = "Instant"; cantBeCountered = true
+                spell { val t = target(TargetFilter.Creature); effect = Effects.Destroy(t) }
+            }, turtle)
+            resolveTop()
+            if (decision != null) declineToPay()
+            resolve()
+            turtle.inGraveyard shouldBe true
+        }
+        rule("702.16c", "protection removes an Aura of that color, but not a board wipe's reach") {
+            val bear = opponent.controls(creature(2, 2))
+            val curse = you.resolves(aura("{R}") { }, bear, paying = "{R}")
+            opponent.resolves(instant { val t = target(TargetFilter.Creature); effect = Effects.GrantProtectionFromColor(Color.RED, t) }, bear)
+            curse.inGraveyard shouldBe true
+            you.resolves(spell(Effects.DestroyAll(Filter.Creature), "{R}"), paying = "{R}")
+            bear.inGraveyard shouldBe true
+        }
+    }
+
+    section("Copies") {
+        rule("702.40a", "copies made by storm aren't cast, so they aren't counted and trigger nothing") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.you.casts(); effect = gainLife(100) } })
+            you.resolves(instant { effect = Effects.Composite(emptyList()) })
+            you.resolves(instant(text = { keywords(Keyword.STORM) }) { effect = gainLife() })
+            you.life shouldBe 222
+        }
+        rule("707.2", "a copy of a creature has none of its counters, but its enters abilities work") {
+            val bear = you.controls(creature(2, 2) { triggeredAbility { trigger = Triggers.self.enters(); effect = gainLife() } }).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 2)
+            you.does(bear) { Effects.CreateTokenCopyOfTarget(it) }
+            resolve()
+            (you.tokens.single().stats to you.life) shouldBe ((2 to 2) to 21)
+        }
+    }
+
+    section("Changing what a creature is") {
+        rule("702.73a", "changeling makes it every creature type in every zone") {
+            val shifter = you.hasInGraveyard(creature(1, 1, Keyword.CHANGELING))
+            matching(Filter.Creature.withSubtype("Goblin")) shouldContain shifter
+        }
+        rule("708.2", "a face-down creature has no abilities, so it doesn't trigger when it dies face down") {
+            val ghost = you.casts(creature(3, 3, cost = "{5}") {
+                keywordAbility(KeywordAbility.morph("{1}"))
+                triggeredAbility { trigger = Triggers.self.dies(); effect = gainLife() }
+            }, paying = "{3}") { copy(castFaceDown = true) }
+            resolve()
+            you.resolves(destroySpell, ghost)
+            (ghost.inGraveyard to you.life) shouldBe (true to 20)
+        }
+    }
+})

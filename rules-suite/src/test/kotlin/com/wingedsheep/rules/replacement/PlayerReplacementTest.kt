@@ -63,13 +63,13 @@ class PlayerReplacementTest : RulesTest({
             you.tokens.map { it.stats } shouldBe listOf(5 to 5, 5 to 5)
         }
         fact("copies of the enchanted creature instead") {
-            you.resolves(aura { replacementEffect(ReplaceTokenCreationWithAttachedCopy(optional = false)) }, you.controls(creature(7, 7)))
+            you.resolves(aura { replacementEffect(ReplaceTokenCreationWithCopy(optional = false)) }, you.controls(creature(7, 7)))
             you.does(twoTokens)
             you.tokens.map { it.stats } shouldBe listOf(7 to 7, 7 to 7)
         }
         fact("copies of a creature you choose instead") {
             val giant = you.controls(creature(7, 7))
-            you.controls(replacing(ReplaceTokenCreationWithAttachedCopy(optional = false, chooseCopy = Filter.Creature)))
+            you.controls(replacing(ReplaceTokenCreationWithCopy(optional = false, chooseCopy = Filter.Creature)))
             you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Bear")))
             if (decision != null) choose(giant)
             you.tokens.single().stats shouldBe (7 to 7)
@@ -112,7 +112,7 @@ class PlayerReplacementTest : RulesTest({
             you.activates(you.controls(artifact { activatedAbility { cost = Costs.PayLife(3); effect = Effects.DrawCards(0) } }))
             listOf(you.life, you.exile.size) shouldBe listOf(20, 3)
         }
-        rule("104.3a", "something else rather than lose the game") {
+        rule("614.1a", "something else rather than lose the game") {
             you.controls(enchantment {
                 replacementEffect(ReplaceGameLossWith(Effects.Exile(EffectTarget.Self) then Effects.SetLifeTotal(20)))
             })
@@ -197,7 +197,7 @@ class PlayerReplacementTest : RulesTest({
             opponent.resolves(destroySpell, troll)
             listOf(troll.onBattlefield, troll.isTapped) shouldBe listOf(true, true)
         }
-        rule("614.8", "a permanent that would be destroyed does something else") {
+        rule("614.1a", "a permanent that would be destroyed does something else") {
             you.controls(replacing(ReplaceDestructionWith(gainLife(), DestroyEvent(creatures.youControl()))))
             val bear = you.controls(bear)
             opponent.resolves(destroySpell, bear)

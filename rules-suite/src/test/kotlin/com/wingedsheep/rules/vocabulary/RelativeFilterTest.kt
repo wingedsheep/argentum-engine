@@ -235,7 +235,7 @@ class RelativeFilterTest : RulesTest({
             }
             you.exile shouldBe listOf(cards[1])
         }
-        rule("709.5a", "a name no Room you control has") {
+        rule("709.5", "a name no Room you control has") {
             fun room(left: String, right: String) = card("$left // $right") {
                 layout = CardLayout.SPLIT
                 face(left) { manaCost = "{1}"; typeLine = "Enchantment — Room" }

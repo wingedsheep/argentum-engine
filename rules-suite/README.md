@@ -18,10 +18,11 @@ Specs live in `src/test/kotlin/com/wingedsheep/rules/`, one package per rules ar
 
 | Package | About |
 |---|---|
+| `game/` | The turn, the stack, state-based actions, layers, and permanents such as Sagas and Classes |
 | `casting/` | Costs and permissions printed on spells, alternative ways to cast, targets |
 | `combat/` | Attacking, blocking, damage, and combinations of combat keywords |
-| `permanents/` | Keywords and mechanics of permanents on the battlefield |
-| `stack/` | Priority, resolution, countering, copying |
+| `permanents/` | Keywords of permanents on the battlefield, and combinations of them |
+| `stack/` | Keywords that work while the card is a spell |
 | `costs/`, `mana/` | Paying for abilities and spells; making and spending mana |
 | `effects/`, `statics/`, `replacement/`, `triggers/` | One spec per kind of effect, static ability, replacement and trigger |
 | `vocabulary/` | Filters, conditions, amounts, durations and references, each asked directly |

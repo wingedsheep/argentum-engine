@@ -82,7 +82,7 @@ class TransformationTest : RulesTest({
             you.does(Effects.GainLife(unlocked))
             you.life shouldBe 23
         }
-        rule("722.3b", "a creature becomes unprepared") {
+        rule("723.3b", "a creature becomes unprepared") {
             val scholar = you.resolves(creature(1, 1) {
                 prepare("Quick Study") { manaCost = "{1}"; typeLine = "Instant"; spell { effect = gainLife() } }
             })

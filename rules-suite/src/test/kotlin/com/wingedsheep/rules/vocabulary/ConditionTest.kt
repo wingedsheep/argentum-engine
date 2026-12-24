@@ -298,10 +298,10 @@ class ConditionTest : RulesTest({
             combatDamage()
             holds(PlayerAttackedWithCreaturesThisTurn(filter = creatureCard, atLeast = 1)) shouldBe true
             holds(PlayerAttackedWithCreaturesThisTurn(filter = creatureCard, atLeast = 2)) shouldBe false
-            holds(PlayerAttackedPlayerThisTurn(Player.TriggeringPlayer), by = opponent, knowing = about(player = you)) shouldBe true
-            holds(PlayerAttackedPlayerThisTurn(Player.TriggeringPlayer), knowing = about(player = opponent)) shouldBe false
-            holds(SourceAttackedPlayerThisTurn(Player.You), elf, by = opponent) shouldBe true
-            holds(SourceAttackedPlayerThisTurn(Player.You), elf) shouldBe false
+            holds(PlayerAttackedPlayer(Player.TriggeringPlayer), by = opponent, knowing = about(player = you)) shouldBe true
+            holds(PlayerAttackedPlayer(Player.TriggeringPlayer), knowing = about(player = opponent)) shouldBe false
+            holds(SourceAttackedPlayer(Player.You), elf, by = opponent) shouldBe true
+            holds(SourceAttackedPlayer(Player.You), elf) shouldBe false
             holds(SourceDealtDamageToPlayer(Player.You), elf, by = opponent) shouldBe false
         }
         fact("combat damage to a player") {
@@ -317,6 +317,15 @@ class ConditionTest : RulesTest({
             attack(you.controls(creature(1, 1)))
             resolve()
             opponent.life shouldBe 21
+        }
+        fact("who attacked whom on their last turn") {
+            val elf = you.controls(creature(2, 2))
+            attack(elf)
+            combatDamage()
+            advanceToNextTurn()
+            holds(PlayerAttackedPlayer(Player.TriggeringPlayer, Player.You, lastOwnTurn = true), by = opponent, knowing = about(player = you)) shouldBe true
+            holds(SourceAttackedPlayer(Player.You, lastCombatOf = Player.TriggeringPlayer), elf, by = opponent, knowing = about(player = you)) shouldBe true
+            holds(PlayerAttackedPlayer(Player.TriggeringPlayer, Player.You), by = opponent, knowing = about(player = you)) shouldBe false
         }
     }
 

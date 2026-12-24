@@ -332,11 +332,9 @@ Families:
 
 ## CastRestriction
 
-- `CastRestriction.All(restrictions: List<CastRestriction>)` — Composite restriction requiring multiple conditions.
 - `CastRestriction.OnlyDuringPhase(phase: Phase)` — Restrict casting to a specific phase.
 - `CastRestriction.OnlyDuringStep(step: Step)` — Restrict casting to a specific step.
 - `CastRestriction.OnlyIfCondition(condition: Condition)` — Restrict casting based on a game condition.
-- `CastRestriction.TimingRequirement(timing: TimingRule)` — Restrict casting based on timing rules (instant speed vs sorcery speed).
 
 ## CharacteristicValue
 

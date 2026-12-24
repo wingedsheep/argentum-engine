@@ -155,6 +155,27 @@ class GraveyardKeywordsTest : RulesTest({
         }
     }
 
+    keyword(Keyword.CYCLING) {
+        rule("702.29a", "discards the card from your hand to draw one, at instant speed, and triggers") {
+            you.controls(enchantment { triggeredAbility { trigger = Triggers.you.cycles(); effect = gainLife() } })
+            val card = you.holds(creature(1, 1) { keywordAbility(KeywordAbility.cycling("{2}")) })
+            val before = you.hand.size
+            advanceTo(Step.UPKEEP, opponent)
+            you.takes("{2}") { CycleCard(it, card.id, PaymentStrategy.FromPool) }
+            resolve()
+            (card.inGraveyard to you.hand.size) shouldBe (true to before)
+            you.life shouldBe 21
+        }
+        rule("702.29e", "typecycling finds a card of the type instead") {
+            val card = you.holds(creature(1, 1) { keywordAbility(KeywordAbility.typecycling("Forest", "{1}")) })
+            val forest = you.hasOnTopOfLibrary(land("Basic Land — Forest", name = "Forest"))
+            you.takes("{1}") { TypecycleCard(it, card.id, PaymentStrategy.FromPool) }
+            resolve()
+            choose(forest)
+            forest.zone shouldBe Zone.HAND
+        }
+    }
+
     keyword("Scavenge") {
         rule("702.97a", "exiles the card to put counters equal to its power on a creature") {
             val bear = you.controls(creature(1, 1))

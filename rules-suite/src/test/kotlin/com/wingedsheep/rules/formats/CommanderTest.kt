@@ -63,6 +63,14 @@ class CommanderTest : RulesTest({
             }
             (opponent.life to opponent.hasLost) shouldBe (19 to true)
         }
+        commander("903.9b", "and its owner may put it there instead of into a hand or library") {
+            val chief = commander()
+            you.resolves(chief, paying = "{1}{G}")
+            opponent.casts(instant { val t = target(TargetFilter.Creature); effect = Effects.ReturnToHand(t) }, chief)
+            resolve()
+            yes()
+            chief.zone shouldBe Zone.COMMAND
+        }
     }
 
     section("Your commander") {

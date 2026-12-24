@@ -40,7 +40,7 @@ class DeckBuildingTest : RulesTest({
         pair("partner with a named card", legend("One", KeywordAbility.partnerWith("Two")), legend("Two", KeywordAbility.partnerWith("One")))
         pair("choose a Background", legend("One", KeywordAbility.chooseABackground()), permanent("Legendary Enchantment — Background", name = "Two"))
         pair("Doctor's companion", legend("One", KeywordAbility.doctorsCompanion()), legend("Two", type = "Legendary Creature — Time Lord Doctor"))
-        rule("702.124b", "partner abilities of different kinds don't go together") {
+        rule("702.124f", "partner abilities of different kinds don't go together") {
             CommanderEligibility.canPair(legend("One", KeywordAbility.partner()), legend("Two", KeywordAbility.partnerNamed("Survivors"))) shouldBe false
         }
     }

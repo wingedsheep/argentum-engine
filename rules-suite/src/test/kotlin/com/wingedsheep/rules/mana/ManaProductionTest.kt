@@ -153,7 +153,7 @@ class ManaProductionTest : RulesTest({
             bear.onBattlefield shouldBe true
         }
         fact("it enters with counters") {
-            making(ManaSpellRider.EntersWithCountersWhenSpent(creatures, count = 2))
+            making(ManaSpellRider.EntersWithCountersWhenSpent(creatures, count = DynamicAmounts.fixed(2)))
             val bear = spendingItOn(creature(1, 1, cost = "{1}"))
             resolve()
             bear.stats shouldBe (3 to 3)

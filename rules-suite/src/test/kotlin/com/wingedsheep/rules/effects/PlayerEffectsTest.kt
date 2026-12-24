@@ -196,14 +196,14 @@ class PlayerEffectsTest : RulesTest({
             state.gameOver shouldBe true
             state.winnerId shouldBe null
         }
-        rule("727.1", "an effect can restart the game") {
+        rule("728.1", "an effect can restart the game") {
             you.life = 3
             you.controls(creature(1, 1))
             you.does(Effects.RestartGame())
             battlefield shouldBe emptyList()
             listOf(you.life, opponent.life) shouldBe listOf(20, 20)
         }
-        rule("729.1", "an effect can start a subgame with the libraries as decks") {
+        rule("730.1", "an effect can start a subgame with the libraries as decks") {
             you.controls(creature(1, 1))
             you.does(Effects.PlaySubgame())
             you.battlefield shouldBe emptyList()

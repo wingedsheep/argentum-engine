@@ -1,0 +1,130 @@
+package com.wingedsheep.rules.game
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/** What the game puts right by itself whenever a player would get priority, and how it ends. */
+class StateBasedActionsTest : RulesTest({
+
+    section("Losing the game") {
+        rule("704.5a", "at 0 life") {
+            you.resolves(damageSpell(20), opponent)
+            opponent.hasLost shouldBe true
+        }
+        rule("704.5b", "for drawing from an empty library, not for having one") {
+            opponent.resolves(instant { effect = Patterns.Library.mill(opponent.library.size) })
+            opponent.library shouldBe emptyList()
+            opponent.hasLost shouldBe false
+            opponent.resolves(instant { effect = Effects.DrawCards(1) })
+            opponent.hasLost shouldBe true
+        }
+        rule("704.5c", "with ten poison counters") {
+            you.does(opponent) { Effects.AddCounters(CounterType.POISON, 9, it) }
+            opponent.hasLost shouldBe false
+            you.does(opponent) { Effects.AddCounters(CounterType.POISON, 1, it) }
+            opponent.hasLost shouldBe true
+        }
+        rule("104.4a", "all at once is a draw") {
+            you.resolves(spell(Effects.LoseLife(20, EffectTarget.PlayerRef(Player.Each))))
+            state.gameOver shouldBe true
+            state.winnerId shouldBe null
+        }
+        rule("800.4a", "takes a player's permanents along, and gives back what they had borrowed", players = 3) {
+            val mine = you.controls(creature(1, 1))
+            val theirs = opponent.controls(creature(1, 1))
+            opponent.resolves(instant { val t = target(TargetFilter.Creature); effect = Effects.GainControl(t) }, mine)
+            thirdPlayer.resolves(damageSpell(20), opponent)
+            (mine.controller to theirs.onBattlefield) shouldBe (you to false)
+        }
+    }
+
+    section("Creatures") {
+        rule("704.5f", "with toughness 0 are put into the graveyard, indestructible or not") {
+            val god = you.controls(creature(2, 2, Keyword.INDESTRUCTIBLE))
+            you.does(god) { Effects.ModifyStats(-2, -2, it) }
+            god.inGraveyard shouldBe true
+        }
+        rule("704.5g", "with lethal damage are destroyed, however many times it was dealt") {
+            val giant = you.controls(creature(4, 4))
+            you.resolves(damageSpell(2), giant)
+            giant.onBattlefield shouldBe true
+            you.resolves(damageSpell(2), giant)
+            giant.inGraveyard shouldBe true
+        }
+        rule("704.3", "all at once, so creatures that die together see each other die") {
+            repeat(2) { you.controls(creature(1, 1) { triggeredAbility { trigger = Triggers.a(Filter.Creature).dies(); effect = gainLife() } }) }
+            you.resolves(spell(Effects.DestroyAll(Filter.Creature)))
+            you.life shouldBe 24
+        }
+        rule("704.3", "again until nothing is left to do") {
+            you.controls(creature(1, 1) { staticAbility { ability = ModifyStats(1, 1, Group(Filter.Creature.youControl(), excludeSelf = true)) } }).let { lord ->
+                val bear = you.controls(creature(1, 1))
+                you.does(bear) { Effects.ModifyStats(-1, -1, it) }
+                bear.stats shouldBe (1 to 1)
+                you.resolves(destroySpell, lord)
+                bear.inGraveyard shouldBe true
+            }
+        }
+    }
+
+    section("Other permanents") {
+        rule("704.5i", "a planeswalker without loyalty") {
+            val jace = opponent.controls(planeswalker(3))
+            you.resolves(damageSpell(3), jace)
+            jace.inGraveyard shouldBe true
+        }
+        rule("704.5j", "all but one of your legendary permanents with the same name") {
+            val urza = creature(1, 1, type = "Legendary Creature — Human", name = "Urza")
+            val theirs = opponent.controls(urza)
+            val old = you.controls(urza)
+            val new = you.resolves(urza)
+            choose(new)
+            listOf(theirs, old, new).map { it.onBattlefield } shouldBe listOf(true, false, true)
+        }
+        rule("704.5m", "an Aura attached to nothing, or to something it can't enchant") {
+            val bear = you.controls(creature(2, 2))
+            val (first, second) = List(2) { you.resolves(aura { }, bear) }
+            you.does(bear) { Effects.GrantProtectionFromColor(Color.BLUE, it) }
+            first.onBattlefield shouldBe true
+            you.resolves(destroySpell, bear)
+            listOf(first, second).map { it.inGraveyard } shouldBe listOf(true, true)
+        }
+        rule("704.5n", "Equipment only falls off") {
+            val bear = you.controls(creature(2, 2))
+            val sword = you.controls(equipment("{0}"))
+            you.activates(sword, bear)
+            resolve()
+            you.resolves(destroySpell, bear)
+            sword.onBattlefield shouldBe true
+        }
+        rule("704.5q", "+1/+1 and -1/-1 counters annihilate each other") {
+            val bear = you.controls(creature(5, 5)).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 3)
+            you.does(bear) { Effects.AddCounters(CounterType.MINUS_ONE_MINUS_ONE, 2, it) }
+            (bear.counters(CounterType.PLUS_ONE_PLUS_ONE) to bear.counters(CounterType.MINUS_ONE_MINUS_ONE)) shouldBe (1 to 0)
+        }
+        rule("704.5d", "a token anywhere but the battlefield ceases to exist") {
+            you.does(Effects.CreateToken(1, 1, creatureTypes = setOf("Elf")))
+            val token = you.tokens.single()
+            you.does(token) { Effects.ReturnToHand(it) }
+            you.hand.map { it.id } shouldNotContain token.id
+        }
+    }
+})

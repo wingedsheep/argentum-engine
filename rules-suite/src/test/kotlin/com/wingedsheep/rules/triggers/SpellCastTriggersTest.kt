@@ -94,10 +94,10 @@ class SpellCastTriggersTest : RulesTest({
         }, no = ordinary)
 
         val adventurer = creature(1, 1, cost = "{0}") { adventure("Quest") { manaCost = "{0}"; typeLine = "Sorcery — Adventure"; spell { effect = gainLife() } } }
-        casting("as an Adventure", SpellCastPredicate.CastAsAdventure, "715.3",
+        casting("as an Adventure", SpellCastPredicate.CastAsAdventure, "716.3",
             yes = { you.casts(adventurer) { copy(faceIndex = 0) } }, no = { you.casts(adventurer) })
         val student = creature(1, 1, Keyword.PREPARED) { prepare("Cantrip") { manaCost = "{0}"; typeLine = "Sorcery"; spell { effect = gainLife() } } }
-        casting("a prepared spell", SpellCastPredicate.CastAsPrepareSpell, "722.3c",
+        casting("a prepared spell", SpellCastPredicate.CastAsPrepareSpell, "723.3c",
             yes = {
                 you.controls(student).let { mage -> you.activates(you.controls(artifact {
                     activatedAbility { cost = Costs.Free; val t = target(TargetFilter.Creature); effect = Effects.BecomePrepared(t) }

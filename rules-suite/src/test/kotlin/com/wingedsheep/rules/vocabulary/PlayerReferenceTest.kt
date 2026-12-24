@@ -41,7 +41,7 @@ class PlayerReferenceTest : RulesTest({
         order("all, starting with you", Player.EachStartingWithYou, 0, 1, 2)
         order("all, starting with the next opponent", Player.EachStartingWithNextOpponent, 1, 2, 0)
         order("each other player", Player.EachOtherPlayer, 1, 2)
-        rule("805.2", "each teammate", players = 4, format = Format.TwoHeadedGiant()) {
+        rule("102.3", "each teammate", players = 4, format = Format.TwoHeadedGiant()) {
             val hands = seats.map { it.hand.size }
             you.does(Effects.ForEachPlayer(Player.EachTeammate, Effects.DrawCards(1)))
             seats.map { it.hand.size }.zip(hands) { now, before -> now - before } shouldBe listOf(0, 1, 0, 0)

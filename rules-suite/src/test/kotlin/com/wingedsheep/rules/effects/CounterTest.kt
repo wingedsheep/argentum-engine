@@ -122,6 +122,20 @@ class CounterTest : RulesTest({
             opponent.does(bear) { Effects.AddCounters(CounterType.PLUS_ONE_PLUS_ONE, 2, it) }
             (bear.stats to thief.stats) shouldBe ((4 to 4) to (3 to 3))
         }
+        fact("one for each keyword among some cards") {
+            you.hasInGraveyard(creature(1, 1, Keyword.FLYING, Keyword.TRAMPLE))
+            you.hasInGraveyard(creature(1, 1, Keyword.FLYING))
+            val bear = you.controls(creature(1, 1))
+            you.does(Effects.Pipeline {
+                collectForEachKeywordCounter(gather(Zone.GRAVEYARD), listOf(Keyword.FLYING, Keyword.HASTE, Keyword.TRAMPLE)) {
+                    val chosen = gather(Zone.BATTLEFIELD, filter = Filter.Creature)
+                    runStoringCollection { placed ->
+                        Effects.AddCountersOfChosenKind(target = chosen.asTarget, kindFrom = CounterKindSource.ITERATION, storePlacementsAs = placed)
+                    }
+                }
+            })
+            listOf(Keyword.FLYING, Keyword.HASTE, Keyword.TRAMPLE).map { bear has it } shouldBe listOf(true, false, true)
+        }
     }
 
     section("Moving and removing them") {

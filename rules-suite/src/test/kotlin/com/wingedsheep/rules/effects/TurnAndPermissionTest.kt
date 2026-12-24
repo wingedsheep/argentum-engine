@@ -72,7 +72,7 @@ class TurnAndPermissionTest : RulesTest({
     }
 
     section("Less of it") {
-        rule("724.1", "ending the turn exiles the stack and skips to cleanup") {
+        rule("725.1", "ending the turn exiles the stack and skips to cleanup") {
             val bear = you.controls(creature(2, 2))
             you.does(bear) { Effects.ModifyStats(2, 2, it) }
             val waiting = you.casts(spell(gainLife()))
@@ -99,7 +99,7 @@ class TurnAndPermissionTest : RulesTest({
             advanceTo(Step.PRECOMBAT_MAIN, opponent)
             bear.isTapped shouldBe true
         }
-        rule("723.1", "controlling another player's next turn") {
+        rule("724.1", "controlling another player's next turn") {
             you.does(opponent) { Effects.HijackNextTurn(it) }
             val bear = opponent.controls(creature(1, 1))
             advanceTo(Step.PRECOMBAT_MAIN, opponent)
@@ -107,7 +107,7 @@ class TurnAndPermissionTest : RulesTest({
             advanceTo(Step.BEGIN_COMBAT)
             bear.onBattlefield shouldBe true
         }
-        rule("724.2", "the combat phase ended, with everything on the stack exiled") {
+        rule("725.2", "the combat phase ended, with everything on the stack exiled") {
             val bear = you.controls(creature(2, 2))
             attack(bear)
             val bolt = opponent.casts(damageSpell(1), you)
@@ -281,7 +281,7 @@ class TurnAndPermissionTest : RulesTest({
             you.does(Effects.AddOneManaOfEachColorAmong(creatures))
             listOf(you.pool.red, you.pool.green) shouldBe listOf(1, 1)
         }
-        rule("605.4a", "a permanent's controller is made to activate its mana ability") {
+        rule("605.3b", "a permanent's controller is made to activate its mana ability") {
             val forest = opponent.controls(land("Basic Land — Forest"))
             you.does(forest) { Effects.ActivateManaAbility(it) }
             forest.isTapped shouldBe true

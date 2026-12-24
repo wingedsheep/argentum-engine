@@ -1,0 +1,80 @@
+package com.wingedsheep.rules.game
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/** The order in which continuous effects apply. Each effect on its own is tested in `statics/`. */
+class LayersTest : RulesTest({
+
+    fun lord(types: Filter, power: Int = 1) = enchantment { staticAbility { ability = ModifyStats(power, power, Group(types)) } }
+    fun base(p: Int, t: Int) = targeting(TargetFilter.Creature) { Effects.SetBasePowerAndToughness(p, t, it) }
+
+    section("Between layers") {
+        rule("613.1", "a type gained anywhere counts for an effect that asks for it") {
+            val land = you.controls(land())
+            you.controls(lord(Filter.Creature))
+            you.does(land) { Effects.BecomeCreature(it, 2, 2) }
+            land.stats shouldBe (3 to 3)
+        }
+        rule("613.1b", "so does a change of controller") {
+            val bear = opponent.controls(creature(2, 2))
+            you.controls(lord(Filter.Creature.youControl()))
+            you.does(bear) { Effects.GainControl(it) }
+            bear.stats shouldBe (3 to 3)
+        }
+        rule("613.6", "an effect that starts to apply in one layer keeps applying after its ability is gone") {
+            val bear = you.controls(creature(2, 2, Keyword.FLYING))
+            you.controls(static(LoseAllAbilities(Group(Filter.Creature))))
+            you.controls(static(GrantKeyword(Keyword.TRAMPLE, Group(Filter.Creature))))
+            ((bear has Keyword.FLYING) to (bear has Keyword.TRAMPLE)) shouldBe (false to true)
+        }
+    }
+
+    section("Power and toughness") {
+        rule("613.4", "set, then changed, then switched, in whatever order they came") {
+            val bear = you.controls(creature(2, 2)).withCounters(CounterType.PLUS_ONE_PLUS_ONE, 1)
+            you.does(bear) { Effects.SwitchPowerToughness(it) }
+            you.does(bear) { Effects.ModifyStats(3, 0, it) }
+            you.resolves(base(1, 5), bear)
+            bear.stats shouldBe (6 to 5)
+        }
+        rule("613.7a", "of two effects that set it, the later wins") {
+            val bear = you.controls(creature(2, 2))
+            you.resolves(base(0, 1), bear)
+            you.resolves(base(4, 4), bear)
+            bear.stats shouldBe (4 to 4)
+        }
+        rule("613.4c", "every copy of a lord adds its own bonus") {
+            val bear = you.controls(creature(2, 2))
+            repeat(2) { you.controls(lord(Filter.Creature)) }
+            bear.stats shouldBe (4 to 4)
+        }
+    }
+
+    section("Dependency") {
+        rule("613.8a", "an effect waits for one that changes what it applies to, however old it is") {
+            val swamp = you.controls(land("Basic Land — Swamp", name = "Swamp"))
+            you.controls(static(GrantKeyword(Keyword.INDESTRUCTIBLE, Group(Filter.Land.withSubtype("Forest")))))
+            you.controls(static(SetLandTypesForGroup(Group(Filter.Land), setOf("Forest"))))
+            (swamp has Keyword.INDESTRUCTIBLE) shouldBe true
+        }
+    }
+})

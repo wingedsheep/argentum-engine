@@ -1,0 +1,118 @@
+package com.wingedsheep.rules.game
+
+import com.wingedsheep.engine.core.*
+import com.wingedsheep.rules.support.*
+import com.wingedsheep.sdk.core.*
+import com.wingedsheep.sdk.dsl.*
+import com.wingedsheep.sdk.model.*
+import com.wingedsheep.sdk.scripting.*
+import com.wingedsheep.sdk.scripting.costs.*
+import com.wingedsheep.sdk.scripting.conditions.*
+import com.wingedsheep.sdk.scripting.effects.*
+import com.wingedsheep.sdk.scripting.events.*
+import com.wingedsheep.sdk.scripting.filters.unified.*
+import com.wingedsheep.sdk.scripting.references.*
+import com.wingedsheep.sdk.scripting.targets.*
+import com.wingedsheep.sdk.scripting.values.*
+import com.wingedsheep.sdk.dsl.Targets
+import io.kotest.matchers.*
+import io.kotest.matchers.collections.*
+import com.wingedsheep.sdk.scripting.GameObjectFilter as Filter
+import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter as Group
+import com.wingedsheep.sdk.scripting.values.DynamicAmount as Amount
+
+/** Permanents that change as the game goes on: Sagas, Classes, Cases, Sieges and planeswalkers. */
+class CardFramesTest : RulesTest({
+
+    section("Saga") {
+        rule("715.3c", "gains a lore counter as it enters and as each of your main phases begins, and is sacrificed after its last chapter") {
+            val saga = you.resolves(permanent("Enchantment — Saga") {
+                sagaChapter(1) { effect = gainLife(1) }
+                sagaChapter(2) { effect = gainLife(10) }
+            })
+            (you.life to saga.counters(CounterType.LORE)) shouldBe (21 to 1)
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            you.life shouldBe 21
+            advanceTo(Step.PRECOMBAT_MAIN, you)
+            saga.onBattlefield shouldBe true
+            resolve()
+            (you.life to saga.inGraveyard) shouldBe (31 to true)
+        }
+        rule("715.2b", "two counters at once trigger both chapters") {
+            val saga = you.resolves(permanent("Enchantment — Saga") {
+                (1..3).forEach { sagaChapter(it) { effect = gainLife() } }
+            })
+            you.does(saga) { Effects.AddCounters(CounterType.LORE, 2, it) }
+            resolve()
+            you.life shouldBe 23
+        }
+    }
+
+    section("Class") {
+        rule("717.2a", "gains levels one at a time, at sorcery speed, keeping earlier ones") {
+            val school = you.resolves(permanent("Enchantment — Class") {
+                staticAbility { ability = ModifyStats(1, 0, Group(Filter.Creature.youControl())) }
+                classLevel(2, "{1}") { staticAbility { ability = ModifyStats(0, 1, Group(Filter.Creature.youControl())) } }
+                classLevel(3, "{1}") { staticAbility { ability = GrantKeyword(Keyword.FLYING, Group(Filter.Creature.youControl())) } }
+            })
+            val bear = you.controls(creature(1, 1))
+            fun levelUp() {
+                val up = driver.legalActions(you.id).map { it.action }.filterIsInstance<ActivateAbility>().single { it.sourceId == school.id }
+                you.takes("{1}") { up.copy(paymentStrategy = PaymentStrategy.FromPool) }
+                resolve()
+            }
+            bear.stats shouldBe (2 to 1)
+            levelUp()
+            (bear.stats to (bear has Keyword.FLYING)) shouldBe ((2 to 2) to false)
+            levelUp()
+            (bear.stats to (bear has Keyword.FLYING)) shouldBe ((2 to 2) to true)
+        }
+    }
+
+    section("Case") {
+        rule("720.3a", "is solved at your end step if its condition is met, and stays solved") {
+            you.controls(permanent("Enchantment — Case") {
+                toSolve(Conditions.YouControl(Filter.Creature))
+                staticAbility { condition = Conditions.SourceIsSolved; ability = ModifyStats(1, 1, Group(Filter.Creature)) }
+            })
+            advanceToNextTurn()
+            advanceToNextTurn()
+            val bear = you.controls(creature(1, 1))
+            advanceTo(Step.END)
+            resolve()
+            bear.stats shouldBe (2 to 2)
+            you.resolves(destroySpell, bear)
+            opponent.controls(creature(1, 1)).stats shouldBe (2 to 2)
+        }
+    }
+
+    section("Siege") {
+        rule("310.12b", "is attacked by its controller, and cast transformed when its last defense counter goes") {
+            val siege = you.casts(CardDefinition.doubleFacedPermanent(
+                frontFace = permanent("Battle — Siege") { startingDefense = 3 },
+                backFace = creature(4, 4, cost = "", name = "Reward"),
+            ))
+            resolveTop()
+            if (decision != null) chooseOption(0)
+            attack(you.controls(creature(3, 3)), defender = siege)
+            advanceToDecision()
+            yes()
+            resolve()
+            you.creatures.map { it.name } shouldContain "Reward"
+        }
+    }
+
+    section("Planeswalker") {
+        rule("306.5b", "enters with its loyalty, pays with it, and can't go below 0") {
+            val jace = you.resolves(card("Jace") {
+                manaCost = "{0}"; typeLine = "Legendary Planeswalker — Jace"; startingLoyalty = 3
+                loyaltyAbility(+1) { effect = gainLife() }
+                loyaltyAbility(-5) { effect = gainLife(10) }
+            })
+            jace.counters(CounterType.LOYALTY) shouldBe 3
+            illegal { you.activates(jace, index = 1) }
+            you.activates(jace)
+            jace.counters(CounterType.LOYALTY) shouldBe 4
+        }
+    }
+})

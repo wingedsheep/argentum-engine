@@ -180,7 +180,7 @@ class CombatCombinationsTest : RulesTest({
             combatDamage()
             monk.onBattlefield shouldBe true
         }
-        rule("702.2e", "counts when the creature deals noncombat damage by fighting") {
+        rule("702.2b", "counts when the creature deals noncombat damage by fighting") {
             val snake = you.controls(creature(1, 1, Keyword.DEATHTOUCH))
             val giant = opponent.controls(creature(5, 5))
             you.resolves(instant {
