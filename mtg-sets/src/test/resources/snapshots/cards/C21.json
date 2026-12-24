@@ -2365,6 +2365,37 @@
         "triggeredAbilities": [
             {
                 "id": "Felisa, Fang of Silverquill:1",
+                "trigger": "AttackEvent",
+                "effect": {
+                    "type": "AddCounters",
+                    "counterType": "PLUS_ONE_PLUS_ONE",
+                    "count": 1,
+                    "target": {
+                        "type": "ContextTarget",
+                        "index": 0
+                    }
+                },
+                "targetRequirement": {
+                    "type": "TargetObject",
+                    "filter": {
+                        "baseFilter": {
+                            "cardPredicates": [
+                                "IsCreature",
+                                {
+                                    "type": "PowerLessThanEntity",
+                                    "reference": "Self"
+                                }
+                            ],
+                            "statePredicates": [
+                                "IsAttacking"
+                            ]
+                        }
+                    }
+                },
+                "descriptionOverride": "Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.)"
+            },
+            {
+                "id": "Felisa, Fang of Silverquill:2",
                 "trigger": {
                     "type": "ZoneChangeEvent",
                     "filter": "creature nontoken ctrl:you",
@@ -2782,16 +2813,29 @@
                     "atom": "AtomRevealChosenOpponent"
                 },
                 "effect": {
-                    "type": "GrantPlayerProtection",
-                    "duration": "EndOfTurn",
-                    "fromPlayer": {
-                        "type": "PlayerRef",
-                        "player": "ChosenOpponent"
-                    },
-                    "alsoProtectTarget": {
-                        "type": "BoundVariable",
-                        "name": "t0"
-                    }
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "GrantPlayerProtection",
+                            "duration": "EndOfTurn",
+                            "fromPlayer": {
+                                "type": "PlayerRef",
+                                "player": "ChosenOpponent"
+                            }
+                        },
+                        {
+                            "type": "GrantPlayerProtection",
+                            "target": {
+                                "type": "BoundVariable",
+                                "name": "t0"
+                            },
+                            "duration": "EndOfTurn",
+                            "fromPlayer": {
+                                "type": "PlayerRef",
+                                "player": "ChosenOpponent"
+                            }
+                        }
+                    ]
                 },
                 "targetRequirements": [
                     {

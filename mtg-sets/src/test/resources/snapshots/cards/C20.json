@@ -51,35 +51,49 @@
                                         },
                                         "storeSelected": "selected2",
                                         "prompt": "Put two +1/+1 counters on a creature and goad it?"
+                                    },
+                                    {
+                                        "type": "Gated",
+                                        "gate": {
+                                            "type": "Gate.DoAction",
+                                            "action": {
+                                                "type": "AddCounters",
+                                                "counterType": "PLUS_ONE_PLUS_ONE",
+                                                "count": 2,
+                                                "target": {
+                                                    "type": "PipelineTarget",
+                                                    "collectionName": "selected2"
+                                                }
+                                            },
+                                            "successCriterion": "SuccessCriterion.CountersAdded"
+                                        },
+                                        "then": {
+                                            "type": "GatherCards",
+                                            "source": {
+                                                "type": "Entity",
+                                                "entity": {
+                                                    "type": "PipelineTarget",
+                                                    "collectionName": "selected2"
+                                                }
+                                            },
+                                            "storeAs": "entities3"
+                                        }
                                     }
                                 ]
                             },
                             "collectCollections": {
-                                "selected2": "collected3"
+                                "entities3": "collected4"
                             }
                         },
                         {
                             "type": "ForEach",
                             "space": {
                                 "type": "IterationSpace.Collection",
-                                "collection": "collected3"
+                                "collection": "collected4"
                             },
                             "body": {
-                                "type": "Gated",
-                                "gate": {
-                                    "type": "Gate.DoAction",
-                                    "action": {
-                                        "type": "AddCounters",
-                                        "counterType": "PLUS_ONE_PLUS_ONE",
-                                        "count": 2,
-                                        "target": "IterationEntity"
-                                    },
-                                    "successCriterion": "SuccessCriterion.CountersAdded"
-                                },
-                                "then": {
-                                    "type": "Goad",
-                                    "target": "IterationEntity"
-                                }
+                                "type": "Goad",
+                                "target": "IterationEntity"
                             }
                         }
                     ]
@@ -1891,9 +1905,23 @@
                             "fromPlayer": {
                                 "type": "BoundVariable",
                                 "name": "t0"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Group",
+                                "filter": {
+                                    "baseFilter": "planeswalker ctrl:you"
+                                }
                             },
-                            "alsoProtect": {
-                                "baseFilter": "planeswalker ctrl:you"
+                            "body": {
+                                "type": "GrantPlayerProtection",
+                                "target": "IterationEntity",
+                                "fromPlayer": {
+                                    "type": "BoundVariable",
+                                    "name": "t0"
+                                }
                             }
                         }
                     ]
@@ -3188,68 +3216,67 @@
                     "type": "Composite",
                     "effects": [
                         {
-                            "type": "Gated",
-                            "gate": {
-                                "type": "Gate.MayDecide",
-                                "prompt": "Change the number of doom counters?"
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "TriggeringPlayer"
                             },
-                            "then": {
+                            "body": {
                                 "type": "Gated",
                                 "gate": {
-                                    "type": "Gate.WhenCondition",
-                                    "condition": {
-                                        "type": "EntityMatches",
-                                        "entity": "Self",
-                                        "filter": {
-                                            "statePredicates": [
-                                                {
-                                                    "type": "HasCounter",
-                                                    "counterType": "DOOM"
-                                                }
-                                            ]
-                                        }
-                                    }
+                                    "type": "Gate.MayDecide",
+                                    "prompt": "Change the number of doom counters?"
                                 },
                                 "then": {
-                                    "type": "ChooseAction",
-                                    "choices": [
-                                        {
-                                            "label": "Put a doom counter on it",
-                                            "effect": {
-                                                "type": "AddCounters",
-                                                "counterType": "DOOM",
-                                                "count": 1,
-                                                "target": "Self"
-                                            }
-                                        },
-                                        {
-                                            "label": "Remove a doom counter",
-                                            "effect": {
-                                                "type": "RemoveCounters",
-                                                "counterType": "DOOM",
-                                                "count": {
-                                                    "type": "Fixed",
-                                                    "amount": 1
-                                                },
-                                                "target": "Self"
+                                    "type": "Gated",
+                                    "gate": {
+                                        "type": "Gate.WhenCondition",
+                                        "condition": {
+                                            "type": "EntityMatches",
+                                            "entity": "Self",
+                                            "filter": {
+                                                "statePredicates": [
+                                                    {
+                                                        "type": "HasCounter",
+                                                        "counterType": "DOOM"
+                                                    }
+                                                ]
                                             }
                                         }
-                                    ],
-                                    "player": {
-                                        "type": "PlayerRef",
-                                        "player": "TriggeringPlayer"
+                                    },
+                                    "then": {
+                                        "type": "ChooseAction",
+                                        "choices": [
+                                            {
+                                                "label": "Put a doom counter on it",
+                                                "effect": {
+                                                    "type": "AddCounters",
+                                                    "counterType": "DOOM",
+                                                    "count": 1,
+                                                    "target": "Self"
+                                                }
+                                            },
+                                            {
+                                                "label": "Remove a doom counter",
+                                                "effect": {
+                                                    "type": "RemoveCounters",
+                                                    "counterType": "DOOM",
+                                                    "count": {
+                                                        "type": "Fixed",
+                                                        "amount": 1
+                                                    },
+                                                    "target": "Self"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    "otherwise": {
+                                        "type": "AddCounters",
+                                        "counterType": "DOOM",
+                                        "count": 1,
+                                        "target": "Self"
                                     }
-                                },
-                                "otherwise": {
-                                    "type": "AddCounters",
-                                    "counterType": "DOOM",
-                                    "count": 1,
-                                    "target": "Self"
                                 }
-                            },
-                            "decisionMaker": {
-                                "type": "PlayerRef",
-                                "player": "TriggeringPlayer"
                             }
                         },
                         {

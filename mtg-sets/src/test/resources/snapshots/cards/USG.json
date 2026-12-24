@@ -6876,8 +6876,12 @@
                             }
                         },
                         "dynamicMaxCount": {
-                            "type": "LastKnownSourceCounters",
-                            "counterType": "VERSE"
+                            "type": "EntityProperty",
+                            "entity": "Self",
+                            "numericProperty": {
+                                "type": "CounterCount",
+                                "counterType": "VERSE"
+                            }
                         }
                     }
                 ]

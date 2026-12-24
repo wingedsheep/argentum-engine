@@ -107,100 +107,163 @@
                     "to": "Battlefield"
                 },
                 "effect": {
-                    "type": "ForEach",
-                    "space": {
-                        "type": "IterationSpace.Players",
-                        "players": "Each"
-                    },
-                    "body": {
-                        "type": "Gated",
-                        "gate": "Gate.MayDecide",
-                        "then": {
-                            "type": "Gated",
-                            "gate": {
-                                "type": "Gate.DoAction",
-                                "action": {
-                                    "type": "Composite",
-                                    "effects": [
-                                        {
-                                            "type": "GatherCards",
-                                            "source": {
-                                                "type": "FromZone",
-                                                "zone": "Hand"
-                                            },
-                                            "storeAs": "hand"
+                    "type": "Composite",
+                    "effects": [
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": "ActivePlayerFirst"
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Hand"
                                         },
-                                        {
-                                            "type": "SelectFromCollection",
-                                            "from": "hand",
-                                            "selection": {
-                                                "type": "ChooseExactly",
-                                                "count": {
-                                                    "type": "Fixed",
-                                                    "amount": 1
-                                                }
-                                            },
-                                            "storeSelected": "discarded",
-                                            "prompt": "Choose 1 card to discard"
+                                        "storeAs": "gathered1"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered1",
+                                        "selection": {
+                                            "type": "ChooseUpTo",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
                                         },
-                                        {
-                                            "type": "MoveCollection",
-                                            "from": "discarded",
-                                            "destination": {
-                                                "type": "ToZone",
-                                                "zone": "Graveyard"
-                                            },
-                                            "moveType": "Discard"
+                                        "storeSelected": "selected2",
+                                        "prompt": "Discard a card to search for a basic land card?"
+                                    },
+                                    {
+                                        "type": "Gated",
+                                        "gate": {
+                                            "type": "Gate.WhenCondition",
+                                            "condition": {
+                                                "type": "CollectionContainsMatch",
+                                                "collection": "selected2"
+                                            }
+                                        },
+                                        "then": {
+                                            "type": "StorePlayer",
+                                            "storeAs": "players3"
                                         }
-                                    ]
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected2": "collected4",
+                                "players3": "collected5"
+                            }
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected4",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Graveyard"
+                            },
+                            "moveType": "Discard"
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": {
+                                    "type": "InCollection",
+                                    "collection": "collected5"
                                 }
                             },
-                            "then": {
+                            "body": {
                                 "type": "Gated",
-                                "gate": "Gate.MayDecide",
+                                "gate": {
+                                    "type": "Gate.MayDecide",
+                                    "prompt": "Search your library for a basic land card?"
+                                },
                                 "then": {
-                                    "type": "Composite",
-                                    "effects": [
-                                        {
-                                            "type": "GatherCards",
-                                            "source": {
-                                                "type": "FromZone",
-                                                "zone": "Library",
-                                                "filter": "basicland"
-                                            },
-                                            "storeAs": "searchable",
-                                            "search": true
-                                        },
-                                        {
-                                            "type": "SelectFromCollection",
-                                            "from": "searchable",
-                                            "selection": {
-                                                "type": "ChooseUpTo",
-                                                "count": {
-                                                    "type": "Fixed",
-                                                    "amount": 1
-                                                }
-                                            },
-                                            "storeSelected": "found",
-                                            "prompt": "Search your library for a basic land card to put into your hand",
-                                            "selectedLabel": "Put into your hand"
-                                        },
-                                        {
-                                            "type": "MoveCollection",
-                                            "from": "found",
-                                            "destination": {
-                                                "type": "ToZone",
-                                                "zone": "Hand"
-                                            },
-                                            "revealed": true
-                                        },
-                                        "ShuffleLibrary",
-                                        "EmitLibrarySearchedEvent"
-                                    ]
+                                    "type": "StorePlayer",
+                                    "storeAs": "players8"
                                 }
+                            },
+                            "collectCollections": {
+                                "players8": "collected9"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": {
+                                    "type": "InCollection",
+                                    "collection": "collected9"
+                                }
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Library"
+                                        },
+                                        "storeAs": "gathered11",
+                                        "search": true
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered11",
+                                        "selection": {
+                                            "type": "ChooseUpTo",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "filter": "basicland",
+                                        "storeSelected": "selected12",
+                                        "prompt": "Search your library for a basic land card"
+                                    }
+                                ]
+                            },
+                            "collectCollections": {
+                                "selected12": "collected13"
+                            }
+                        },
+                        {
+                            "type": "RevealCollection",
+                            "from": "collected13"
+                        },
+                        {
+                            "type": "MoveCollection",
+                            "from": "collected13",
+                            "destination": {
+                                "type": "ToZone",
+                                "zone": "Hand"
+                            }
+                        },
+                        {
+                            "type": "ForEach",
+                            "space": {
+                                "type": "IterationSpace.Players",
+                                "players": {
+                                    "type": "InCollection",
+                                    "collection": "collected9"
+                                }
+                            },
+                            "body": {
+                                "type": "Composite",
+                                "effects": [
+                                    "ShuffleLibrary",
+                                    "EmitLibrarySearchedEvent"
+                                ]
                             }
                         }
-                    }
+                    ]
                 }
             }
         ]

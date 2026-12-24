@@ -436,14 +436,10 @@ class TriggerDetector(
                 val triggeringZoneEvent = if (event is ZoneChangeEvent && pending.triggerContext.triggeringEntityId == event.entityId) event
                     else if (attachedDeparture) deathAndLeaveDetector.hostDeparture(event, battlefieldDepartures)
                     else null
-                val eventContext = (triggeringZoneEvent?.let(TriggerContext::fromEvent) ?: pending.triggerContext)
+                val eventContext = (triggeringZoneEvent
+                    ?.let { destructionContext(pending.ability.trigger, it, TriggerContext.fromEvent(it)) }
+                    ?: pending.triggerContext)
                     .let { ctx ->
-                        // A destruction watcher names the player who controlled the destroying
-                        // spell or ability. Bind that player after rebuilding the departure
-                        // context so simultaneous departures and ordinary ones agree.
-                        if (triggeringZoneEvent?.destroyedBy != null &&
-                            (pending.ability.trigger as? EventPattern.ZoneChangeEvent)?.destroyedByOpponent == true
-                        ) return@let ctx.copy(triggeringPlayerId = triggeringZoneEvent.destroyedBy)
                         // "When this enters, if it was kicked, …" — freeze the source's own
                         // optional-cost choices at trigger time. The durable cast-choices bag is
                         // stripped when the permanent leaves (CR 400.7), but the intervening "if"

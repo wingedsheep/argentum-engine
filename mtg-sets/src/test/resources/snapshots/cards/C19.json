@@ -4538,7 +4538,10 @@
                             "type": "ForEach",
                             "space": {
                                 "type": "IterationSpace.Players",
-                                "players": "ActivePlayerFirst"
+                                "players": "ActivePlayerFirst",
+                                "readsCollections": [
+                                    "collected1"
+                                ]
                             },
                             "body": {
                                 "type": "Gated",
@@ -4556,11 +4559,11 @@
                                 },
                                 "then": {
                                     "type": "StorePlayer",
-                                    "storeAs": "players1"
+                                    "storeAs": "players2"
                                 }
                             },
                             "collectCollections": {
-                                "players1": "collected2"
+                                "players2": "collected1"
                             }
                         },
                         {
@@ -4569,7 +4572,7 @@
                                 "type": "IterationSpace.Players",
                                 "players": {
                                     "type": "InCollection",
-                                    "collection": "collected2"
+                                    "collection": "collected1"
                                 }
                             },
                             "body": {
@@ -4698,7 +4701,7 @@
                     "type": "CostAtomWrapper",
                     "atom": {
                         "type": "AtomSacrifice",
-                        "filter": "creature Spirit"
+                        "filter": "permanent Spirit"
                     }
                 },
                 "effect": {
@@ -5333,13 +5336,27 @@
                             }
                         },
                         {
-                            "type": "CopyCollectionIntoCollection",
-                            "from": "collected8",
-                            "storeAs": "copies9"
-                        },
-                        {
-                            "type": "CastFromCollectionWithoutPayingCost",
-                            "from": "copies9"
+                            "type": "ConditionalOnCollection",
+                            "collection": "collected8",
+                            "ifNotEmpty": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "CopyCollectionIntoCollection",
+                                        "from": "collected8",
+                                        "storeAs": "copies10"
+                                    },
+                                    {
+                                        "type": "Gated",
+                                        "gate": "Gate.MayDecide",
+                                        "then": {
+                                            "type": "CastFromCollectionWithoutPayingCost",
+                                            "from": "copies10"
+                                        },
+                                        "descriptionOverride": "You may cast the copy without paying its mana cost."
+                                    }
+                                ]
+                            }
                         }
                     ]
                 }
@@ -5430,13 +5447,27 @@
                             }
                         },
                         {
-                            "type": "CopyCollectionIntoCollection",
-                            "from": "collected8",
-                            "storeAs": "copies9"
-                        },
-                        {
-                            "type": "CastFromCollectionWithoutPayingCost",
-                            "from": "copies9"
+                            "type": "ConditionalOnCollection",
+                            "collection": "collected8",
+                            "ifNotEmpty": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "CopyCollectionIntoCollection",
+                                        "from": "collected8",
+                                        "storeAs": "copies10"
+                                    },
+                                    {
+                                        "type": "Gated",
+                                        "gate": "Gate.MayDecide",
+                                        "then": {
+                                            "type": "CastFromCollectionWithoutPayingCost",
+                                            "from": "copies10"
+                                        },
+                                        "descriptionOverride": "You may cast the copy without paying its mana cost."
+                                    }
+                                ]
+                            }
                         }
                     ]
                 }

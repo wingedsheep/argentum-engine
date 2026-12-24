@@ -177,14 +177,28 @@
                             {
                                 "type": "ModifyStats",
                                 "powerModifier": {
-                                    "type": "EntityProperty",
-                                    "entity": "TriggeringEntity",
-                                    "numericProperty": "Power"
+                                    "type": "Max",
+                                    "left": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    },
+                                    "right": {
+                                        "type": "EntityProperty",
+                                        "entity": "TriggeringEntity",
+                                        "numericProperty": "Power"
+                                    }
                                 },
                                 "toughnessModifier": {
-                                    "type": "EntityProperty",
-                                    "entity": "TriggeringEntity",
-                                    "numericProperty": "Power"
+                                    "type": "Max",
+                                    "left": {
+                                        "type": "Fixed",
+                                        "amount": 0
+                                    },
+                                    "right": {
+                                        "type": "EntityProperty",
+                                        "entity": "TriggeringEntity",
+                                        "numericProperty": "Power"
+                                    }
                                 },
                                 "target": "TriggeringEntity"
                             }
@@ -1492,7 +1506,10 @@
                     "type": "ForEach",
                     "space": {
                         "type": "IterationSpace.Players",
-                        "players": "Each"
+                        "players": "Each",
+                        "readsCollections": [
+                            "collected1"
+                        ]
                     },
                     "body": {
                         "type": "Gated",
@@ -1516,11 +1533,11 @@
                         },
                         "then": {
                             "type": "StorePlayer",
-                            "storeAs": "players1"
+                            "storeAs": "players2"
                         }
                     },
                     "collectCollections": {
-                        "players1": "collected2"
+                        "players2": "collected1"
                     }
                 },
                 {
@@ -1537,7 +1554,7 @@
                         "type": "IterationSpace.Players",
                         "players": {
                             "type": "InCollection",
-                            "collection": "collected2"
+                            "collection": "collected1"
                         }
                     },
                     "body": {
@@ -4976,7 +4993,10 @@
                             "type": "ForEach",
                             "space": {
                                 "type": "IterationSpace.Players",
-                                "players": "EachOpponent"
+                                "players": "EachOpponent",
+                                "readsCollections": [
+                                    "collected1"
+                                ]
                             },
                             "body": {
                                 "type": "Gated",
@@ -4993,16 +5013,16 @@
                                 },
                                 "then": {
                                     "type": "StorePlayer",
-                                    "storeAs": "players1"
+                                    "storeAs": "players2"
                                 }
                             },
                             "collectCollections": {
-                                "players1": "collected2"
+                                "players2": "collected1"
                             }
                         },
                         {
                             "type": "SelectFromCollection",
-                            "from": "collected2",
+                            "from": "collected1",
                             "selection": {
                                 "type": "Random",
                                 "count": {

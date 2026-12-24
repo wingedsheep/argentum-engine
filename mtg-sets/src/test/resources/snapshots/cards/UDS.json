@@ -130,7 +130,8 @@
                             "target": {
                                 "type": "BoundVariable",
                                 "name": "t0"
-                            }
+                            },
+                            "duration": "Permanent"
                         },
                         {
                             "type": "CreateDelayedTrigger",

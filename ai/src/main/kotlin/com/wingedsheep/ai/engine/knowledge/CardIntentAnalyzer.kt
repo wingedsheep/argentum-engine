@@ -1063,7 +1063,8 @@ object CardIntentAnalyzer {
                 // Ultima's wrath — is how that payoff is delivered, not what the card is for: read the
                 // card by the payoff, so it keeps its own window. Alone, or beside only the delayed
                 // trigger it schedules (Glorious End), it is the card — see [tagsOf].
-                is EndTheTurnEffect -> if (payoff.any { it !is EndTheTurnEffect && it !is CreateDelayedTriggerEffect }) emptyList() else listOf(leaf)
+                // "End the combat phase" (Mandate of Peace) is a fog whatever stands beside it.
+                is EndTheTurnEffect -> if (leaf.scope != EndingScope.COMBAT_PHASE && payoff.any { it !is EndTheTurnEffect && it !is CreateDelayedTriggerEffect }) emptyList() else listOf(leaf)
                 is TapUntapEffect -> if (payoff.size == 1 && untapsATargetLand(leaf, requirements)) listOf(UNTAP_OUR_LANDS) else listOf(leaf)
                 // "Untap up to two target creatures and up to two target lands" (Nissa, Genesis Mage):
                 // the pipeline gathers every chosen target and untaps the lot. With a land slot among

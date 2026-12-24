@@ -694,24 +694,42 @@
                         "type": "BattlefieldMatching",
                         "group": {
                             "baseFilter": {
-                                "cardPredicates": [
-                                    "IsPermanent",
+                                "anyOf": [
                                     {
-                                        "type": "SharesNameWith",
-                                        "entity": {
-                                            "type": "BoundVariable",
-                                            "name": "t0"
-                                        }
+                                        "cardPredicates": [
+                                            "IsPermanent",
+                                            {
+                                                "type": "SharesNameWith",
+                                                "entity": {
+                                                    "type": "BoundVariable",
+                                                    "name": "t0"
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "cardPredicates": [
+                                            "IsPermanent"
+                                        ],
+                                        "statePredicates": [
+                                            {
+                                                "type": "IsEntity",
+                                                "reference": {
+                                                    "type": "BoundVariable",
+                                                    "name": "t0"
+                                                }
+                                            }
+                                        ]
                                     }
                                 ]
                             }
                         }
                     },
-                    "storeAs": "returnAllToHand_gathered"
+                    "storeAs": "gathered0"
                 },
                 {
                     "type": "MoveCollection",
-                    "from": "returnAllToHand_gathered",
+                    "from": "gathered0",
                     "destination": {
                         "type": "ToZone",
                         "zone": "Hand"

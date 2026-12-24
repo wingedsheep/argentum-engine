@@ -2411,15 +2411,15 @@
     "oracleText": "For each player, Incite Rebellion deals damage to that player and each creature that player controls equal to the number of creatures they control.",
     "script": {
         "spellEffect": {
-            "type": "ForEach",
-            "space": {
-                "type": "IterationSpace.Players",
-                "players": "Each"
-            },
-            "body": {
-                "type": "Composite",
-                "effects": [
-                    {
+            "type": "Composite",
+            "effects": [
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Players",
+                        "players": "Each"
+                    },
+                    "body": {
                         "type": "DealDamage",
                         "amount": {
                             "type": "AggregateBattlefield",
@@ -2428,27 +2428,27 @@
                         },
                         "target": "Controller",
                         "damageSource": "Self"
-                    },
-                    {
-                        "type": "ForEach",
-                        "space": {
-                            "type": "IterationSpace.Group",
-                            "filter": {
-                                "baseFilter": "creature ctrl:you"
-                            }
-                        },
-                        "body": {
-                            "type": "DealDamage",
-                            "amount": {
-                                "type": "AggregateBattlefield",
-                                "player": "You",
-                                "filter": "creature"
-                            },
-                            "target": "IterationEntity"
-                        }
                     }
-                ]
-            }
+                },
+                {
+                    "type": "ForEach",
+                    "space": {
+                        "type": "IterationSpace.Group",
+                        "filter": {
+                            "baseFilter": "creature"
+                        }
+                    },
+                    "body": {
+                        "type": "DealDamage",
+                        "amount": {
+                            "type": "AggregateBattlefield",
+                            "player": "ControllerOfIterationEntity",
+                            "filter": "creature"
+                        },
+                        "target": "IterationEntity"
+                    }
+                }
+            ]
         }
     },
     "metadata": {
@@ -2491,7 +2491,11 @@
                     "type": "ForEach",
                     "space": {
                         "type": "IterationSpace.Players",
-                        "players": "ActivePlayerFirst"
+                        "players": "ActivePlayerFirst",
+                        "readsCollections": [
+                            "players1",
+                            "collected3"
+                        ]
                     },
                     "body": {
                         "type": "Gated",
@@ -2518,11 +2522,11 @@
                         },
                         "then": {
                             "type": "StorePlayer",
-                            "storeAs": "players3"
+                            "storeAs": "players4"
                         }
                     },
                     "collectCollections": {
-                        "players3": "collected4"
+                        "players4": "collected3"
                     }
                 },
                 {
@@ -2531,7 +2535,7 @@
                         "type": "IterationSpace.Players",
                         "players": {
                             "type": "InCollection",
-                            "collection": "collected4"
+                            "collection": "collected3"
                         }
                     },
                     "body": {

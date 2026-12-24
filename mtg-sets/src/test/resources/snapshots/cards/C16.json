@@ -3152,18 +3152,24 @@
                                         },
                                         "storeSelected": "selected2",
                                         "prompt": "Choose a creature to receive two +1/+1 counters, or decline"
+                                    },
+                                    {
+                                        "type": "AddCountersToCollection",
+                                        "collectionName": "selected2",
+                                        "counterType": "PLUS_ONE_PLUS_ONE",
+                                        "count": 2
                                     }
                                 ]
                             },
                             "collectCollections": {
-                                "selected2": "collected3"
+                                "selected2": "collected4"
                             }
                         },
                         {
                             "type": "ForEach",
                             "space": {
                                 "type": "IterationSpace.Collection",
-                                "collection": "collected3"
+                                "collection": "collected4"
                             },
                             "body": {
                                 "type": "GrantStaticAbility",
@@ -3188,12 +3194,6 @@
                                 "target": "Controller",
                                 "duration": "UntilYourNextTurn"
                             }
-                        },
-                        {
-                            "type": "AddCountersToCollection",
-                            "collectionName": "collected3",
-                            "counterType": "PLUS_ONE_PLUS_ONE",
-                            "count": 2
                         }
                     ]
                 }
@@ -4679,7 +4679,7 @@
                             "amount": {
                                 "type": "TurnTracking",
                                 "player": "EachOpponent",
-                                "tracker": "PLAYERS_DEALT_COMBAT_DAMAGE"
+                                "tracker": "DEALT_COMBAT_DAMAGE"
                             }
                         },
                         {

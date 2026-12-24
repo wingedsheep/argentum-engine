@@ -797,9 +797,8 @@
     ],
     "keywordAbilities": [
         {
-            "type": "Emerge",
-            "cost": "{5}{B}{B}",
-            "offeringType": "Rat"
+            "type": "Offering",
+            "quality": "Rat"
         }
     ],
     "script": {

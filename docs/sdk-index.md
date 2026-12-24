@@ -971,7 +971,7 @@ Families:
 - `GrantPlayWithCostIncreaseEffect(from: String, amount: Int, unlessTargets: GameObjectFilter?)` — Add a generic-mana tax to every card in a named collection so that when the effect controller later casts one of them, the spell costs amount more to cast.
 - `GrantPlayWithoutPayingCostEffect(from: String, expiry: MayPlayExpiry, ownerControls: Boolean)` — Grant "play without paying mana cost" permission to all cards in a named collection.
 - `GrantPlayerActionEffect(cost: PayCost, effect: Effect, timing: PlayerActionTiming, target: EffectTarget, duration: Duration, actionDescription: String)` — Creates a repeatable special action, retaining the granting resolution's references and values.
-- `GrantPlayerProtectionEffect(target: EffectTarget, scope: ProtectionScope, duration: Duration, fromPlayer: EffectTarget?, alsoProtect: GroupFilter?, alsoProtectTarget: EffectTarget.SingleEntity?)` — Grant a **player** protection from scope (CR 702.16) for duration.
+- `GrantPlayerProtectionEffect(target: EffectTarget, scope: ProtectionScope, duration: Duration, fromPlayer: EffectTarget?)` — Grant a **player** protection from scope (CR 702.16) for duration.
 - `GrantProtectionFromChosenCardTypeEffect(target: EffectTarget, duration: Duration)` — Grant "protection from the card type of your choice" to a target (CR 702.16).
 - `GrantProtectionFromChosenColorEffect(target: EffectTarget, duration: Duration)` — Grant "protection from the chosen color" to a target.
 - `GrantProtectionFromColorlessOrChosenColorEffect(target: EffectTarget, duration: Duration)` — Grant "protection from colorless or from the color of your choice" to a target (CR 702.16).
@@ -1412,7 +1412,7 @@ Families:
 - `KeywordAbility.Disguise(disguiseCost: PayCost, faceUpEffect: Effect?, costReduction: CostReductionSource?)` — Disguise with a cost to turn face up (CR 702.168).
 - `KeywordAbility.Disturb(cost: ManaCost)` — Disturb cost (CR 702.146a).
 - `KeywordAbility.Dredge(amount: Int)` — Optional draw replacement from the graveyard (Comprehensive Rules 702.52).
-- `KeywordAbility.Emerge(cost: ManaCost, from: GameObjectFilter?, offeringType: String?)` — Emerge cost (CR 702.119, Eldritch Moon).
+- `KeywordAbility.Emerge(cost: ManaCost, from: GameObjectFilter?)` — Emerge cost (CR 702.119, Eldritch Moon).
 - `KeywordAbility.Escape(cost: ManaCost, additionalCost: AdditionalCost?)` — Escape (CR 702.138, Theros Beyond Death).
 - `KeywordAbility.Evoke(cost: ManaCost, additionalCost: AdditionalCost?)` — Evoke (CR 702.74).
 - `KeywordAbility.Flashback(cost: ManaCost, additionalCost: AdditionalCost?, condition: Condition?, minimumXValue: Int)` — Flashback with a mana cost and an optional additional cost.
@@ -1429,6 +1429,7 @@ Families:
 - `KeywordAbility.Mutate(cost: ManaCost)` — Mutate cost (CR 702.140).
 - `KeywordAbility.Ninjutsu(cost: ManaCost, commander: Boolean)` — Ninjutsu cost (CR 702.49).
 - `KeywordAbility.Numeric(keyword: Keyword, n: Int, onceEachTurn: Boolean)` — A keyword parameterized by a single integer.
+- `KeywordAbility.Offering(quality: String)` — quality offering (CR 702.48, Patron of the Nezumi's "Rat offering"): you may sacrifice a quality permanent as you cast this spell.
 - `KeywordAbility.OptionalAdditionalCost(manaCost: ManaCost?, additionalCost: AdditionalCost?, multi: Boolean, displayPrefix: String, keyword: Keyword?, branchesEffect: Boolean, grantsFlashTiming: Boolean, declaredSlot: ChoiceSlot, minimumXValue: Int)` — **Optional additional cost paid at cast time.** Generalises Kicker, Multikicker, Offspring, Squad, Bargain, Buyback, and the pre-kicker "pay {N} more to cast as though it had flash" pattern (Ghitu…
 - `KeywordAbility.Overload(cost: ManaCost)` — Overload cost (CR 702.96).
 - `KeywordAbility.Partner(kind: PartnerKind)` — A partner ability (CR 702.124) — a deck-construction keyword for the Commander variant that lets a deck designate **two** commanders instead of one.

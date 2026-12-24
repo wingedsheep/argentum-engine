@@ -46,7 +46,9 @@ class DiabolicServitudeScenarioTest : ScenarioTestBase() {
             if (game.hasPendingDecision()) game.keepLibraryOrder()
             game.resolveStack()
             game.isInExile(1, "Serra Angel") shouldBe true
-            game.isInHand(1, "Diabolic Servitude") shouldBe true
+            // Only the creature is the object whose move triggered the ability (CR 400.7e): the
+            // enchantment is a new object in the graveyard, which the return can't find.
+            game.isInGraveyard(1, "Diabolic Servitude") shouldBe true
         }
     }
 }

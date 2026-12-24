@@ -148,7 +148,12 @@ class EndTheTurnReadingAiTest : ScenarioTestBase() {
                 game.passPriority()
                 game.passPriority()
                 game.declareAttackers(mapOf("Craw Wurm" to 3 - attacker)).error shouldBe null
+                // Once blocks are in, only the damage is left: the last moment the fog is needed.
+                game.passPriority()
+                game.passPriority()
+                game.declareNoBlockers().error shouldBe null
                 if (game.state.priorityPlayerId != game.player1Id) game.passPriority()
+                game.state.step shouldBe Step.DECLARE_BLOCKERS
                 val choice = game.choice()
                 withClue("chose $choice") { (game.castName(choice) == "Mandate of Peace") shouldBe theirs }
             }

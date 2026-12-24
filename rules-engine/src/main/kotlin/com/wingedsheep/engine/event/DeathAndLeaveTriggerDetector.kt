@@ -171,7 +171,7 @@ class DeathAndLeaveTriggerDetector(
                                 sourceId = departedId,
                                 sourceName = info.name,
                                 controllerId = controllerId,
-                                triggerContext = TriggerContext.fromEvent(otherEvent)
+                                triggerContext = destructionContext(ability.trigger, otherEvent, TriggerContext.fromEvent(otherEvent))
                             )
                         )
                     }
@@ -700,4 +700,15 @@ class DeathAndLeaveTriggerDetector(
             }
         }
     }
+}
+
+/**
+ * [context] for a departure [trigger] matched. "Whenever a spell or ability an opponent controls
+ * destroys …" (Karmic Justice) names the destroying player, so "that opponent" is them rather than
+ * the player the permanent left from. Every departure path binds through here.
+ */
+internal fun destructionContext(trigger: EventPattern, event: ZoneChangeEvent, context: TriggerContext): TriggerContext {
+    val destroyer = event.destroyedBy ?: return context
+    if ((trigger as? EventPattern.ZoneChangeEvent)?.destroyedByOpponent != true) return context
+    return context.copy(triggeringPlayerId = destroyer)
 }

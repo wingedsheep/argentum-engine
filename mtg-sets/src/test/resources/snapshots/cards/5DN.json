@@ -1364,6 +1364,9 @@
         "power": 0,
         "toughness": 0
     },
+    "keywords": [
+        "SUNBURST"
+    ],
     "script": {
         "activatedAbilities": [
             {
@@ -1409,12 +1412,6 @@
                         "id": "t0"
                     }
                 ]
-            }
-        ],
-        "replacementEffects": [
-            {
-                "type": "EntersWithDynamicCounters",
-                "count": "DistinctColorsManaSpent"
             }
         ]
     },

@@ -3841,7 +3841,6 @@
                     "type": "ZoneChangeEvent",
                     "filter": "noncreature permanent ctrl:you",
                     "from": "Battlefield",
-                    "to": "Graveyard",
                     "destroyedByOpponent": true
                 },
                 "binding": "ANY",

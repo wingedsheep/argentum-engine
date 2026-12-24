@@ -762,6 +762,22 @@
                                     "ShuffleLibrary",
                                     "EmitLibrarySearchedEvent"
                                 ]
+                            },
+                            "ifEmpty": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromZone",
+                                            "zone": "Library"
+                                        },
+                                        "storeAs": "gathered10",
+                                        "search": true
+                                    },
+                                    "ShuffleLibrary",
+                                    "EmitLibrarySearchedEvent"
+                                ]
                             }
                         }
                     ]
@@ -2637,16 +2653,9 @@
                                 "collection": "selected1"
                             },
                             "body": {
-                                "type": "AttachToChosenHost",
-                                "attachment": "IterationEntity",
-                                "hostFilter": {
-                                    "cardPredicates": [
-                                        "IsPermanent"
-                                    ],
-                                    "statePredicates": [
-                                        "IsSource"
-                                    ]
-                                }
+                                "type": "AttachTargetEquipmentToCreature",
+                                "equipmentTarget": "IterationEntity",
+                                "creatureTarget": "Self"
                             }
                         }
                     ]

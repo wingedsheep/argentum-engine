@@ -968,7 +968,10 @@
                     "type": "ForEach",
                     "space": {
                         "type": "IterationSpace.Players",
-                        "players": "ActivePlayerFirst"
+                        "players": "ActivePlayerFirst",
+                        "readsCollections": [
+                            "collected1"
+                        ]
                     },
                     "body": {
                         "type": "Gated",
@@ -985,11 +988,11 @@
                         },
                         "then": {
                             "type": "StorePlayer",
-                            "storeAs": "players1"
+                            "storeAs": "players2"
                         }
                     },
                     "collectCollections": {
-                        "players1": "collected2"
+                        "players2": "collected1"
                     }
                 },
                 {
@@ -998,11 +1001,11 @@
                         "type": "IterationSpace.Players",
                         "players": {
                             "type": "InCollection",
-                            "collection": "collected2"
+                            "collection": "collected1"
                         },
                         "readsCollections": [
-                            "players1",
-                            "collected2"
+                            "collected1",
+                            "players2"
                         ]
                     },
                     "body": {
@@ -1522,7 +1525,10 @@
                             "type": "ForEach",
                             "space": {
                                 "type": "IterationSpace.Players",
-                                "players": "EachOpponent"
+                                "players": "EachOpponent",
+                                "readsCollections": [
+                                    "collected1"
+                                ]
                             },
                             "body": {
                                 "type": "Gated",
@@ -1538,11 +1544,11 @@
                                 },
                                 "then": {
                                     "type": "StorePlayer",
-                                    "storeAs": "players1"
+                                    "storeAs": "players2"
                                 }
                             },
                             "collectCollections": {
-                                "players1": "collected2"
+                                "players2": "collected1"
                             }
                         },
                         {
@@ -1551,11 +1557,11 @@
                                 "type": "IterationSpace.Players",
                                 "players": {
                                     "type": "InCollection",
-                                    "collection": "collected2"
+                                    "collection": "collected1"
                                 },
                                 "readsCollections": [
-                                    "players1",
-                                    "collected2"
+                                    "collected1",
+                                    "players2"
                                 ]
                             },
                             "body": {
