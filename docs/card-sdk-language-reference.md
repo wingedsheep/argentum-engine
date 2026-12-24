@@ -22375,7 +22375,7 @@ The priority groups are (CR 616.1a–f):
   GameObjectFilter.Land), ComparisonOperator.GTE, DynamicAmounts.count(Player.You, Zone.BATTLEFIELD,
   GameObjectFilter.Land))`). Distinct from the self-only `OnEnterRun` ("as this enters") and from
   `PermanentsEnterTapped`, which is consulted the same way but only taps.
-- `RedirectZoneChange(newDestination, appliesTo, linkToSource = false, selfOnly = false, placement = ZonePlacement.Default, reveal = false, requiredCause = ZoneChangeCause.Any, optional = false)`
+- `RedirectZoneChange(newDestination, appliesTo, linkToSource = false, selfOnly = false, placement = ZonePlacement.Default, reveal = false, requiredCause = ZoneChangeCause.Any, optional = false, counters = emptyMap())`
   — redirect a zone change to a different destination (Rest in Peace / Leyline of the Void: graveyard →
   exile). `appliesTo` is an `EventPattern.ZoneChangeEvent(filter, from?, to?)`; the `filter`'s
   `controllerPredicate` scopes it (e.g. `OwnedByOpponent` for Leyline). When `linkToSource = true` and
@@ -22439,7 +22439,9 @@ The priority groups are (CR 616.1a–f):
   ZoneChangeCause.DiscardedByOpponentEffect)`. Engine-side, the discard sites record the causing
   object's controller in the transient `GameState.pendingDiscardCauseControllers` marker (the same idiom
   as `pendingSacrificeIds`), which the redirect path reads and `moveToZone` consumes. The card still
-  counts as discarded either way — `CardsDiscardedEvent` fires regardless of where it lands.
+  counts as discarded either way — `CardsDiscardedEvent` fires regardless of where it lands. Dodecapod
+  adds `counters = mapOf(CounterType.PLUS_ONE_PLUS_ONE to 2)`: the card enters with them (only for a
+  mandatory `selfOnly` redirect to the battlefield).
   `ZoneChangeCause.NotCycled` is the inverse provenance — "…and it wasn't cycled": every move except
   the discard paid as a cycling or typecycling cost (CR 702.29c, 702.29f). Abandoned Sarcophagus:
   `RedirectZoneChange(newDestination = Zone.EXILE, appliesTo = ZoneChangeEvent(filter =
