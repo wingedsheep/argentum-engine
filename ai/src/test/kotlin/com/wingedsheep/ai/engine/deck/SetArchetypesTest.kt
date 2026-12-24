@@ -91,6 +91,27 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Weatherlight follows five allied draft strategies" {
+        val synergies = requireNotNull(SetArchetypes.getForSet("wth"))
+
+        synergies.setName shouldBe "Weatherlight"
+        synergies.archetypes.map { it.name } shouldContainExactly listOf(
+            "Air and Ground",
+            "Graveyard Fuel",
+            "Death Triggers",
+            "Land Trades",
+            "Combat Tricks",
+        )
+        synergies.archetypes.map { it.colors.toSet() } shouldContainExactly listOf(
+            setOf(Color.WHITE, Color.BLUE),
+            setOf(Color.BLUE, Color.BLACK),
+            setOf(Color.BLACK, Color.RED),
+            setOf(Color.RED, Color.GREEN),
+            setOf(Color.GREEN, Color.WHITE),
+        )
+        synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
+    }
+
     "Ice Age follows the five allied gold uncommons" {
         val synergies = requireNotNull(SetArchetypes.getForSet("ice"))
 

@@ -3169,7 +3169,12 @@ class CastFromZoneEnumerator(
             // The card keeps its owner, so it still returns to — or is exiled instead of going to —
             // that owner's graveyard.
             val graveyardCards = if (permission.fromAnyGraveyard) {
-                state.turnOrder.flatMap { state.getZone(ZoneKey(it, Zone.GRAVEYARD)) }
+                state.turnOrder.flatMap {
+                    val cards = state.getZone(ZoneKey(it, Zone.GRAVEYARD))
+                    if (permission.topOnly) cards.takeLast(1) else cards
+                }
+            } else if (permission.topOnly) {
+                graveyard.takeLast(1)
             } else {
                 graveyard
             }

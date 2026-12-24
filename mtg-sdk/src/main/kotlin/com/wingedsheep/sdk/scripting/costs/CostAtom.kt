@@ -462,8 +462,13 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
          * "unless you pay" rails report a non-exile destination unpayable.
          */
         val destination: Zone = Zone.EXILE,
+        /** Exile the uppermost [count] matching cards of your graveyard, without choosing among matches. */
+        val topOnly: Boolean = false,
     ) : CostAtom {
         init {
+            require(!topOnly || (zone == Zone.GRAVEYARD && count > 0 && !anyPlayersZone && !excludeSelf && !distinctNames)) {
+                "A top-only cost reads the top matching card of your own graveyard"
+            }
             require(destination == Zone.EXILE || destination == Zone.GRAVEYARD) {
                 "ExileFrom destination must be EXILE or GRAVEYARD, was $destination"
             }
@@ -486,6 +491,11 @@ sealed interface CostAtom : TextReplaceable<CostAtom> {
             // A colour-only filter describes itself as "green"; off the battlefield it's a card.
             val noun = filter.description.let {
                 if (zone != Zone.BATTLEFIELD && !CARD_NOUN.containsMatchIn(it)) "$it card" else it
+            }
+            if (topOnly) {
+                val card = if (filter == GameObjectFilter.Any) "card" else noun
+                val top = if (count == 1) card else quantify(count, card)
+                return "exile the top $top of your graveyard"
             }
             val what = when {
                 excludeSelf && count == 1 -> "another $noun"

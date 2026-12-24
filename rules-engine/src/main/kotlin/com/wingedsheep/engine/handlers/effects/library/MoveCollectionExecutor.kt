@@ -1357,7 +1357,9 @@ class MoveCollectionExecutor(
                 events.addAll(counterEvents)
             }
 
-            movedIds.add(cardId)
+            // A card barred from entering (Grafdigger's Cage) or sent elsewhere instead never reached
+            // the battlefield, so "if you do" and "that creature" must not see it.
+            if (destZone != Zone.BATTLEFIELD || transitionResult.actualDestination == Zone.BATTLEFIELD) movedIds.add(cardId)
             movedIds.addAll(transitionResult.events.filterIsInstance<ZoneChangeEvent>()
                 .filter { it.meldedPermanent?.entityId == cardId }.map { it.entityId })
             if (destZone == Zone.LIBRARY) {

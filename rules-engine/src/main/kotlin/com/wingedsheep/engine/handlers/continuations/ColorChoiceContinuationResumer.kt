@@ -252,7 +252,7 @@ class ColorChoiceContinuationResumer(
             com.wingedsheep.engine.state.tagManaObligationProduction(state, snowMarked, tapperId, sourceId)
             else snowMarked
         // Tap bonuses only follow a mana ability with {T} in its cost (see ActivatedManaAbilityResolver).
-        val costsTap = continuation.baseContext.activatedAbility?.cost?.hasTapCost() ?: true
+        val costsTap = continuation.baseContext.activatedAbility?.cost?.hasTapCost() ?: false
         if (!costsTap) return checkForMore(tracked, events)
         val finished = manaPipeline.finishTapBonuses(
             tracked,

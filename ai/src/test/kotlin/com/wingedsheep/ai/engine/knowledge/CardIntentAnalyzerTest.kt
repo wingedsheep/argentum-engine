@@ -41,6 +41,25 @@ class CardIntentAnalyzerTest : ScenarioTestBase() {
     )
 
     init {
+        test("sacrificing the unpaid picks from an each-player loop is removal") {
+            intentOf("Tariff").tags shouldContain IntentTag.REMOVAL
+        }
+
+        test("exiling the bottom card of a graveyard harms the player whose card it takes") {
+            val furnace = cardRegistry.requireCard("Phyrexian Furnace")
+            TargetPolarityAnalyzer.forAbility(furnace, furnace.activatedAbilities.first()) shouldBe
+                listOf(TargetPolarity.HARMFUL)
+        }
+
+        test("flanking helps the attacker, becoming blocked hurts it") {
+            val banner = cardRegistry.requireCard("Jabari's Banner")
+            TargetPolarityAnalyzer.forAbility(banner, banner.activatedAbilities.single()) shouldBe
+                listOf(TargetPolarity.BENEFICIAL)
+            intentOf(banner.name).tags shouldContain IntentTag.COMBAT_ENHANCEMENT
+            TargetPolarityAnalyzer.forSpell(cardRegistry.requireCard("Choking Vines")) shouldBe
+                listOf(TargetPolarity.HARMFUL)
+        }
+
         test("bouncing a permanent of our own is a save, not removal") {
             listOf("Vedalken Mastermind", "Tolarian Sentinel").forEach { name ->
                 withClue(name) {

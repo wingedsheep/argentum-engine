@@ -1841,6 +1841,11 @@ data class PermanentTappedForManaEvent(
     val permanentId: EntityId,
     val permanentName: String,
     /**
+     * The permanent as it last existed, when paying for or resolving its own mana ability took it off
+     * the battlefield (`{T}, Sacrifice this land`, Gemstone Mine's last counter). It was still tapped for mana.
+     */
+    val lastKnown: com.wingedsheep.engine.state.components.stack.EntitySnapshot? = null,
+    /**
      * The colors of the mana the permanent's mana ability produced — "the mana that land produced"
      * (C.A.M.P.). Empty for colorless mana, and on the few legacy auto-pay paths that tap a source
      * without knowing what it was credited with.

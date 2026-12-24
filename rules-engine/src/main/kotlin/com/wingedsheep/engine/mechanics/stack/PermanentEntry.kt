@@ -173,7 +173,27 @@ internal class PermanentEntry(
                         referencedObjects = floating.referencedObjects.map { if (it == spellRef) permanentRef else it }
                     )
                 }
-                val mod = floating.effect.modification as? SerializableModification.RedirectNextDamage
+                // A chosen permanent spell remains the chosen damage source as it resolves.
+                // Follow just this transition, never a later exit and return of the same card.
+                val change = floating.effect.modification
+                if (change is SerializableModification.AmplifyDamage && change.nextInstanceOf == spellRef) {
+                    return@map floating.copy(effect = floating.effect.copy(
+                        modification = change.copy(nextInstanceOf = permanentRef)
+                    ))
+                }
+                if (change is SerializableModification.PreventNextDamageFromSourceShield && change.chosenSourceRef == spellRef) {
+                    return@map floating.copy(
+                        effect = floating.effect.copy(modification = change.copy(chosenSourceRef = permanentRef)),
+                        referencedObjects = floating.referencedObjects.map { if (it == spellRef) permanentRef else it }
+                    )
+                }
+                if (change is SerializableModification.PreventNextDamageInstanceFromSource &&
+                    change.damageSourceId == spellId && spellRef in floating.referencedObjects) {
+                    return@map floating.copy(
+                        referencedObjects = floating.referencedObjects.map { if (it == spellRef) permanentRef else it }
+                    )
+                }
+                val mod = change as? SerializableModification.RedirectNextDamage
                 val chosen = mod?.chosenSource
                 if (chosen?.permanentSpell == true && chosen.reference == spellRef) {
                     floating.copy(effect = floating.effect.copy(modification = mod.copy(

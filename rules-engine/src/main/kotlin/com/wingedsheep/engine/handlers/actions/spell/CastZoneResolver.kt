@@ -597,7 +597,10 @@ class CastZoneResolver(
     ): Boolean {
         if (sa !is MayCastFromGraveyard) return false
         if (sa.duringYourTurnOnly && !state.isActiveTurnFor(playerId)) return false
-        if (!sa.fromAnyGraveyard && cardId !in state.getZone(ZoneKey(playerId, Zone.GRAVEYARD))) return false
+        if (sa.topOnly) {
+            val owners = if (sa.fromAnyGraveyard) state.turnOrder else listOf(playerId)
+            if (owners.none { state.getZone(ZoneKey(it, Zone.GRAVEYARD)).lastOrNull() == cardId }) return false
+        } else if (!sa.fromAnyGraveyard && cardId !in state.getZone(ZoneKey(playerId, Zone.GRAVEYARD))) return false
         // A `oncePerTurn` grant (Gisa and Geralf) stops authorizing casts once this specific
         // granter has been used this turn; the marker is cleared at cleanup.
         if (sa.oncePerTurn &&

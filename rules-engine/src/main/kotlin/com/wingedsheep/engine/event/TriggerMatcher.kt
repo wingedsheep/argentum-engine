@@ -426,7 +426,12 @@ class TriggerMatcher(
                 if (binding == TriggerBinding.SELF && event.permanentId != sourceId) return false
                 if (!matchesPlayer(state, trigger.player, event.tapperId, controllerId, sourceId)) return false
                 val filter = trigger.permanentFilter ?: return true
-                matchesPermanentFilter(state, filter, event.permanentId, sourceId, controllerId)
+                event.lastKnown?.let {
+                    predicateEvaluator.matchesSnapshot(
+                        state, it, filter,
+                        com.wingedsheep.engine.handlers.PredicateContext(controllerId = controllerId, sourceId = sourceId)
+                    )
+                } ?: matchesPermanentFilter(state, filter, event.permanentId, sourceId, controllerId)
             }
             // SELF only: "whenever a mana ability of this creature resolves", whoever activated it.
             is EventPattern.ManaAbilityResolved ->

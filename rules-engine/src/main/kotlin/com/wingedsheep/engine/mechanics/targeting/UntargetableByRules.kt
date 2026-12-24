@@ -61,6 +61,7 @@ object UntargetableByRules {
 
     /** The projected keyword a permanent carries for [quality]. */
     fun keyword(quality: UntargetableBy): String = when (quality) {
+        UntargetableBy.Spells -> "CANT_BE_TARGETED_BY_SPELLS"
         is UntargetableBy.SpellsWithSubtype ->
             "CANT_BE_TARGETED_BY_SUBTYPE_SPELLS_${quality.subtype.value.uppercase()}"
         is UntargetableBy.TargetingOnly ->
@@ -147,8 +148,9 @@ object UntargetableByRules {
             sourceId != null -> sourceSubtypes(state, sourceId)
             else -> emptySet()
         }
-        if (required.isEmpty() && subtypes.isEmpty()) return colorKeywords
-        return colorKeywords + subtypes.map { keyword(UntargetableBy.SpellsWithSubtype(Subtype(it))) } +
+        val general = if (isSpell) colorKeywords + keyword(UntargetableBy.Spells) else colorKeywords
+        if (required.isEmpty() && subtypes.isEmpty()) return general
+        return general + subtypes.map { keyword(UntargetableBy.SpellsWithSubtype(Subtype(it))) } +
             required.map { keyword(UntargetableBy.TargetingOnly(it)) }
     }
 

@@ -419,6 +419,14 @@ data class EntitySnapshot(
     @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
     val manaValue: Int? = null,
     /**
+     * The types of mana this land could produce as it left the battlefield, granted abilities and
+     * mana replacements included (Mana Web asks after a land that sacrificed itself). Null for a
+     * nonland and outside a battlefield exit.
+     */
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    val landManaTypes: com.wingedsheep.engine.mechanics.mana.LandManaTypes? = null,
+    /**
      * How many times the permanent had mutated (CR 702.140c) as it last existed on the battlefield,
      * so "the number of times this creature has mutated" still reads it once it has left (CR 608.2h)
      * Null when it never mutated.

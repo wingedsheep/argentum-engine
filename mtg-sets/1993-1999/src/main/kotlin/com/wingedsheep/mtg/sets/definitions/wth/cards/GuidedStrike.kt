@@ -33,7 +33,7 @@ val GuidedStrike = card("Guided Strike") {
         rarity = Rarity.COMMON
         collectorNumber = "16"
         artist = "Gary Leach"
-        flavorText = "\"If you can kill your enemy with the first stroke, you save yourself the labor of the second.\"\n—Gerrard of the Weatherlight"
+        flavorText = "\"If you can kill your enemy with the first stroke, you save yourself the labor of the second.\"\n—Gerrard of the *Weatherlight*"
         imageUri = "https://cards.scryfall.io/normal/front/c/6/c6e8ec37-abe8-45a9-a1a0-6d4e37c74c45.jpg"
     }
 }
