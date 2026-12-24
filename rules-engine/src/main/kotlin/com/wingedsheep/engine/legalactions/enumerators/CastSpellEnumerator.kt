@@ -748,18 +748,7 @@ class CastSpellEnumerator(
             // The grants kept above are the affordable ones, so each one's non-mana half is payable too and
             // rides along as the client's picker payload — the same [SelfAltCostResult] shape the
             // card's own alternative cost uses, so the two paths emit one kind of cast action.
-            val grantedAltOffers = grantedAltCosts.map { grant ->
-                val info = priceGrantedAlternative(context, state, cardDef, cardId, grant, costInfo)
-                // What the cast button reads. `manaCostString` stays a *parseable* mana cost — the
-                // client substitutes X into it, counts generic pips and drives the mana-source phase
-                // off it — so the grant's non-mana costs ("collect evidence 10", "pay {E}") are named
-                // here, after whatever mana is still owed.
-                val nonMana = grant.additionalCosts
-                    .map { it.description.replaceFirstChar { c -> c.lowercaseChar() } }
-                val label = (listOf(info.manaCostString).filter { nonMana.isEmpty() || it != "{0}" } + nonMana)
-                    .joinToString(", ")
-                GrantedAltOffer(grant.sourceId, info, label)
-            }
+            val grantedAltOffers = priceGrantedOffers(context, state, cardDef, cardId, grantedAltCosts, costInfo)
 
             // Compute self-alternative cost info (e.g., Zahid)
             val selfAltCostResult = if (canAffordSelfAlternative && selfAltCost != null) {
@@ -1833,6 +1822,26 @@ class CastSpellEnumerator(
             state, cardDef, playerId, cardId, xCount = xSymbolCount,
             payable = availableSources + delveAvailable + waterbendAvailable + convokeAvailable + improviseAvailable + xCredit - fixedCost,
         )
+    }
+
+    /** One offer per granted alternative cost, priced and labelled for its cast button. */
+    private fun priceGrantedOffers(
+        context: EnumerationContext,
+        state: GameState,
+        cardDef: CardDefinition,
+        cardId: EntityId,
+        grants: List<CostCalculator.AlternativeCastingCostGrant>,
+        costInfo: AdditionalCostData?,
+    ): List<GrantedAltOffer> = grants.map { grant ->
+        val info = priceGrantedAlternative(context, state, cardDef, cardId, grant, costInfo)
+        // What the cast button reads. `manaCostString` stays a *parseable* mana cost — the
+        // client substitutes X into it, counts generic pips and drives the mana-source phase
+        // off it — so the grant's non-mana costs ("collect evidence 10", "pay {E}") are named
+        // here, after whatever mana is still owed.
+        val nonMana = grant.additionalCosts.map { it.description.replaceFirstChar { c -> c.lowercaseChar() } }
+        val label = (listOf(info.manaCostString).filter { nonMana.isEmpty() || it != "{0}" } + nonMana)
+            .joinToString(", ")
+        GrantedAltOffer(grant.sourceId, info, label)
     }
 
     private fun priceGrantedAlternative(
