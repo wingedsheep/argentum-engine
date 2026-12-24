@@ -1738,14 +1738,6 @@ object PredefinedTokens {
         }
     }
 
-'    val ForestDryad = card("Forest Dryad") {
-        typeLine = "Land Creature — Forest Dryad"
-        colorIdentity = "G"
-        power = 1
-        toughness = 1
-        oracleText = "({T}: Add {G}.)"
-    }
-
     val Sanctum = card("Sanctum") {
         typeLine = "Land"
         oracleText = "{T}: Add one mana of any color."
@@ -1770,7 +1762,6 @@ object PredefinedTokens {
     }
 
     val allTokens: List<CardDefinition> = listOf(
-        ForestDryad,
         Sanctum,
         SeleniasCurse,
         Junk,
