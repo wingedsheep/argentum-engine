@@ -86,6 +86,7 @@ import com.wingedsheep.sdk.scripting.EntersWithDynamicCounters
 import com.wingedsheep.sdk.scripting.GrantDynamicStats
 import com.wingedsheep.sdk.scripting.GrantAdditionalTypesToGroup
 import com.wingedsheep.sdk.scripting.GrantKeyword
+import com.wingedsheep.sdk.scripting.KeywordGrantReach
 import com.wingedsheep.sdk.scripting.AdditionalCost
 import com.wingedsheep.sdk.scripting.AdditionalManaOnSourceTap
 import com.wingedsheep.sdk.scripting.GrantMayCastFromLinkedExile
@@ -6046,6 +6047,9 @@ object CardIntentAnalyzer {
             setOf(IntentTag.SPELL_TAX, IntentTag.SYMMETRIC_RULE)
         is ReplaceLandManaColor -> setOf(IntentTag.MANA_DENIAL, IntentTag.SYMMETRIC_RULE)
         is ConditionalStaticAbility -> tagsOf(static.ability)
+        // "As long as this card is in your graveyard and you control a Plains, creatures you control
+        // have first strike" (Valor, Anger, Brawn): the same plan, run from another zone.
+        is com.wingedsheep.sdk.scripting.ZoneScopedStaticAbility -> tagsOf(static.ability)
         // "You can't lose the game and your opponents can't win the game" (Platinum Angel, Gideon of
         // the Trials' emblem): a shield over its controller rather than any permanent — the game
         // can't be taken from them while it holds. Pointed the other way — Abyssal Persecutor's "you
@@ -6201,7 +6205,12 @@ object CardIntentAnalyzer {
         // A standing reach grant to other creatures (Geist Trappers' "both creatures have reach"
         // while soulbond-paired) opens fliers to them as blockers — more blocks, as Dragon Hunter's
         // [CanBlockAsThough] is; the one-shot "gains reach until end of turn" reads the same.
-        is GrantKeyword -> keywordTags(static.keyword).ifEmpty {
+        is GrantKeyword -> if (static.reach == KeywordGrantReach.OWNED_CARDS_OFF_BATTLEFIELD) {
+            // "Creature cards you own that aren't on the battlefield have flash" (Teferi, Mage of
+            // Zhalfir) is [GrantFlashToSpellType]'s plan; no other keyword does anything for a card
+            // that isn't on the battlefield yet.
+            if (static.keyword == Keyword.FLASH.name) setOf(IntentTag.OFF_TURN_PLAY) else emptySet()
+        } else keywordTags(static.keyword).ifEmpty {
             if (static.keyword == Keyword.REACH.name && static.filter.scope != Scope.Self) setOf(IntentTag.EXTRA_BLOCKING) else emptySet()
         }
         // "Dragons you control have ward {1}" (Dragon's Disciple), "enchanted creature has ward {2}":

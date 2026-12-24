@@ -1841,6 +1841,50 @@
     ]
 }
 
+// Chameleon Blur
+{
+    "name": "Chameleon Blur",
+    "manaCost": "{3}{G}",
+    "typeLine": "Instant",
+    "oracleText": "Prevent all damage that creatures would deal to players this turn.",
+    "script": {
+        "spellEffect": {
+            "type": "ForEach",
+            "space": {
+                "type": "IterationSpace.Players",
+                "players": "Each"
+            },
+            "body": {
+                "type": "PreventDamageShield",
+                "target": {
+                    "type": "PlayerRef",
+                    "player": "You"
+                },
+                "sourceFilter": {
+                    "type": "PreventFromMatching",
+                    "filter": {
+                        "cardPredicates": [
+                            "IsCreature"
+                        ],
+                        "statePredicates": [
+                            "IsOnBattlefield"
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    "metadata": {
+        "collectorNumber": "192",
+        "artist": "Anthony S. Waters",
+        "flavorText": "\"Sometimes the best plan is neither fighting nor running.\"\n—Freyalise",
+        "imageUri": "https://cards.scryfall.io/normal/front/6/d/6d506b1c-f329-4e07-8926-a87b4abf16a7.jpg?1783943213"
+    },
+    "colorIdentityOverride": [
+        "GREEN"
+    ]
+}
+
 // Children of Korlis
 {
     "name": "Children of Korlis",
@@ -5890,6 +5934,60 @@
     ]
 }
 
+// Gauntlet of Power
+{
+    "name": "Gauntlet of Power",
+    "manaCost": "{5}",
+    "typeLine": "Artifact",
+    "oracleText": "As this artifact enters, choose a color.\nCreatures of the chosen color get +1/+1.\nWhenever a basic land is tapped for mana of the chosen color, its controller adds an additional one mana of that color.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "ModifyStats",
+                "powerBonus": 1,
+                "toughnessBonus": 1,
+                "filter": {
+                    "baseFilter": {
+                        "cardPredicates": [
+                            "IsCreature",
+                            "HasChosenColor"
+                        ]
+                    }
+                }
+            },
+            {
+                "type": "AdditionalManaOnSourceTap",
+                "sourceFilter": "basicland",
+                "whenProducing": "CHOSEN_COLOR",
+                "recipient": "PERMANENT_CONTROLLER"
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "COLOR"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "255",
+        "rarity": "RARE",
+        "artist": "Greg Hildebrandt",
+        "imageUri": "https://cards.scryfall.io/normal/front/1/0/109f93ac-86e9-42f1-9fba-fec8bcd521b0.jpg?1783943199",
+        "rulings": [
+            {
+                "date": "2022-12-08",
+                "text": "If Gauntlet of Power is somehow on the battlefield with no color chosen for its first ability, no creatures get +1/+1 and its last ability never triggers. It still won't affect colorless creatures or basic lands tapped for colorless mana."
+            },
+            {
+                "date": "2022-12-08",
+                "text": "Because damage remains marked on a creature until the damage is removed as the turn ends, nonlethal damage dealt to a creature of the chosen color may become lethal if Gauntlet of Power leaves the battlefield during that turn."
+            }
+        ]
+    },
+    "colorIdentityOverride": []
+}
+
 // Gaze of Justice
 {
     "name": "Gaze of Justice",
@@ -9775,6 +9873,161 @@
     ]
 }
 
+// Mishra, Artificer Prodigy
+{
+    "name": "Mishra, Artificer Prodigy",
+    "manaCost": "{1}{U}{B}{R}",
+    "typeLine": "Legendary Creature — Human Artificer",
+    "oracleText": "Whenever you cast an artifact spell, you may search your graveyard, hand, and/or library for a card with the same name as that spell and put it onto the battlefield. If you search your library this way, shuffle.",
+    "creatureStats": {
+        "power": 4,
+        "toughness": 4
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Mishra, Artificer Prodigy:1",
+                "trigger": {
+                    "type": "SpellCastEvent",
+                    "spellFilter": {
+                        "cardPredicates": [
+                            "IsArtifact"
+                        ]
+                    }
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ChooseAction",
+                    "choices": [
+                        {
+                            "label": "Search your graveyard, hand, and library",
+                            "effect": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromMultipleZones",
+                                            "zones": [
+                                                "Graveyard",
+                                                "Hand",
+                                                "Library"
+                                            ],
+                                            "filter": {
+                                                "cardPredicates": [
+                                                    "IsPermanent",
+                                                    {
+                                                        "type": "SharesNameWith",
+                                                        "entity": "TriggeringEntity"
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        "storeAs": "gathered0",
+                                        "search": true
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered0",
+                                        "selection": {
+                                            "type": "ChooseUpTo",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected1",
+                                        "prompt": "Choose a card with the same name to put onto the battlefield"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "selected1",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Battlefield"
+                                        }
+                                    },
+                                    "ShuffleLibrary",
+                                    "EmitLibrarySearchedEvent"
+                                ]
+                            }
+                        },
+                        {
+                            "label": "Search your graveyard and hand",
+                            "effect": {
+                                "type": "Composite",
+                                "effects": [
+                                    {
+                                        "type": "GatherCards",
+                                        "source": {
+                                            "type": "FromMultipleZones",
+                                            "zones": [
+                                                "Graveyard",
+                                                "Hand"
+                                            ],
+                                            "filter": {
+                                                "cardPredicates": [
+                                                    "IsPermanent",
+                                                    {
+                                                        "type": "SharesNameWith",
+                                                        "entity": "TriggeringEntity"
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        "storeAs": "gathered0"
+                                    },
+                                    {
+                                        "type": "SelectFromCollection",
+                                        "from": "gathered0",
+                                        "selection": {
+                                            "type": "ChooseUpTo",
+                                            "count": {
+                                                "type": "Fixed",
+                                                "amount": 1
+                                            }
+                                        },
+                                        "storeSelected": "selected1",
+                                        "prompt": "Choose a card with the same name to put onto the battlefield"
+                                    },
+                                    {
+                                        "type": "MoveCollection",
+                                        "from": "selected1",
+                                        "destination": {
+                                            "type": "ToZone",
+                                            "zone": "Battlefield"
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        {
+                            "label": "Don't search",
+                            "effect": {
+                                "type": "Composite",
+                                "effects": []
+                            }
+                        }
+                    ]
+                },
+                "descriptionOverride": "Whenever you cast an artifact spell, you may search your graveyard, hand, and/or library for a card with the same name as that spell and put it onto the battlefield. If you search your library this way, shuffle."
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "243",
+        "rarity": "RARE",
+        "artist": "Scott M. Fischer",
+        "flavorText": "A sojourn through time gave dark inspiration to one gifted young mind.",
+        "imageUri": "https://cards.scryfall.io/normal/front/d/5/d5deaec5-499d-4e19-b879-8bcd1dc35f3e.jpg?1783943201"
+    },
+    "colorIdentityOverride": [
+        "BLUE",
+        "BLACK",
+        "RED"
+    ]
+}
+
 // Mogg War Marshal
 {
     "name": "Mogg War Marshal",
@@ -11563,6 +11816,102 @@
             {
                 "date": "2021-03-19",
                 "text": "If the target creature is an illegal target by the time Phthisis tries to resolve, the spell doesn't resolve. No player loses life. If the target is legal but not destroyed (most likely because it has indestructible), its controller does lose life."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
+// Phyrexian Totem
+{
+    "name": "Phyrexian Totem",
+    "manaCost": "{3}",
+    "typeLine": "Artifact",
+    "oracleText": "{T}: Add {B}.\n{2}{B}: This artifact becomes a 5/5 black Phyrexian Horror artifact creature with trample until end of turn.\nWhenever this permanent is dealt damage, if it's a creature, sacrifice that many permanents.",
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Phyrexian Totem:3",
+                "trigger": "DamageReceivedEvent",
+                "effect": {
+                    "type": "ForceSacrifice",
+                    "filter": "permanent",
+                    "target": "Controller",
+                    "dynamicCount": {
+                        "type": "ContextProperty",
+                        "key": "TRIGGER_DAMAGE_AMOUNT"
+                    }
+                },
+                "interveningIf": {
+                    "type": "EntityMatches",
+                    "entity": "Self",
+                    "filter": "creature"
+                },
+                "descriptionOverride": "Whenever this permanent is dealt damage, if it's a creature, sacrifice that many permanents."
+            }
+        ],
+        "activatedAbilities": [
+            {
+                "id": "Phyrexian Totem:1",
+                "cost": "CostTap",
+                "effect": {
+                    "type": "AddMana",
+                    "color": "BLACK"
+                },
+                "timing": "ManaAbility",
+                "isManaAbility": true
+            },
+            {
+                "id": "Phyrexian Totem:2",
+                "cost": {
+                    "type": "CostAtomWrapper",
+                    "atom": {
+                        "type": "AtomMana",
+                        "cost": "{2}{B}"
+                    }
+                },
+                "effect": {
+                    "type": "BecomeCreature",
+                    "power": {
+                        "type": "Fixed",
+                        "amount": 5
+                    },
+                    "toughness": {
+                        "type": "Fixed",
+                        "amount": 5
+                    },
+                    "keywords": [
+                        "TRAMPLE"
+                    ],
+                    "creatureTypes": [
+                        "Phyrexian",
+                        "Horror"
+                    ],
+                    "addTypes": [
+                        "ARTIFACT"
+                    ],
+                    "colors": [
+                        "BLACK"
+                    ]
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "261",
+        "rarity": "UNCOMMON",
+        "artist": "John Zeleznik",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/6/368b9fee-88ce-4725-82a5-335d8645aca2.jpg?1783943197",
+        "rulings": [
+            {
+                "date": "2008-08-01",
+                "text": "A noncreature permanent that turns into a creature can attack, and its {T} abilities can be activated, only if its controller has continuously controlled that permanent since the beginning of their most recent turn. It doesn't matter how long the permanent has been a creature."
+            },
+            {
+                "date": "2006-09-25",
+                "text": "When damage is dealt to Phyrexian Totem, its triggered ability will trigger. A number of permanents equal to the amount of damage dealt will be sacrificed when the ability resolves. It doesn't matter if Phyrexian Totem isn't on the battlefield when the ability resolves, as long as Phyrexian Totem was a creature as it left the battlefield. If one of the permanents sacrificed is Phyrexian Totem itself, the requisite number of other permanents must still be sacrificed."
             }
         ]
     },
@@ -16118,6 +16467,73 @@
     },
     "colorIdentityOverride": [
         "RED"
+    ]
+}
+
+// Teferi, Mage of Zhalfir
+{
+    "name": "Teferi, Mage of Zhalfir",
+    "manaCost": "{2}{U}{U}{U}",
+    "typeLine": "Legendary Creature — Human Wizard",
+    "oracleText": "Flash\nCreature cards you own that aren't on the battlefield have flash.\nEach opponent can cast spells only any time they could cast a sorcery.",
+    "creatureStats": {
+        "power": 3,
+        "toughness": 4
+    },
+    "keywords": [
+        "FLASH"
+    ],
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantKeyword",
+                "keyword": "FLASH",
+                "filter": {
+                    "baseFilter": "creature"
+                },
+                "reach": "OWNED_CARDS_OFF_BATTLEFIELD"
+            },
+            {
+                "type": "PlayersCantCastSpells",
+                "condition": {
+                    "type": "Not",
+                    "condition": "CouldCastSorcery"
+                },
+                "conditionFromCaster": true
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "83",
+        "rarity": "RARE",
+        "artist": "D. Alexander Gregory & Jeremy Jarvis",
+        "flavorText": "To save this plane, he must forsake all others.",
+        "imageUri": "https://cards.scryfall.io/normal/front/3/c/3c0145f6-4e27-49e7-9ef6-bac6fa3de26d.jpg?1783943239",
+        "rulings": [
+            {
+                "date": "2021-03-19",
+                "text": "While you control Teferi, you may exile creature cards in your hand with suspend any time you could cast an instant."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If a spell on the stack has split second while you control Teferi, you can't suspend creature cards since split second stops you from casting them, even though suspending them is a special action."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "Teferi's last ability means that in order for an opponent to cast a spell, it must be that opponent's turn, during a main phase, and the stack must be empty. This is true even if a rule or effect allows a sorcery to be cast at another time."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If a spell or ability lets an opponent cast a spell as part of its effect (such as suspend and rebound do), that opponent can't cast that spell since the resolving ability is still on the stack. This is true even if the spell is an instant."
+            },
+            {
+                "date": "2021-03-19",
+                "text": "If an effect allows an opponent to cast spells any time they could cast an instant (for example, if your opponent also controls Teferi), the restriction of Teferi's last ability takes precedence over that permission."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLUE"
     ]
 }
 

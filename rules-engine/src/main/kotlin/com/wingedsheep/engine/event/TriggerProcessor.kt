@@ -1245,9 +1245,15 @@ class TriggerProcessor(
                     ?: trigger.triggerContext.triggeringEntityId
                     ?: controller
             TargetChooser.ControllerOfTriggeringEntity ->
-                trigger.triggerContext.triggeringEntityId
-                    ?.let { state.projectedState.getController(it) }
-                    ?: controller
+                // One that is already gone (0 toughness, the legend rule) is asked for by its
+                // last-known controller (CR 608.2h).
+                trigger.triggerContext.triggeringEntityId?.let { id ->
+                    state.projectedState.getController(id)
+                        ?: trigger.triggerContext.triggeringLastKnownSnapshot?.takeIf { it.entityId == id }?.controllerId
+                        ?: state.getEntity(id)
+                            ?.get<com.wingedsheep.engine.state.components.battlefield.LastKnownPermanentComponent>()
+                            ?.snapshot?.controllerId
+                } ?: controller
         }
     }
 

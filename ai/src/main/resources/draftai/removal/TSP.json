@@ -1,0 +1,432 @@
+{
+  "Ancient Grudge": [
+    "removal",
+    "artifact-removal"
+  ],
+  "Arena": [
+    "removal",
+    "creature-removal"
+  ],
+  "Assassinate": [
+    "removal",
+    "creature-removal"
+  ],
+  "Assault // Battery": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Avalanche Riders": [
+    "removal",
+    "land-removal"
+  ],
+  "Avatar of Woe": [
+    "removal",
+    "creature-removal"
+  ],
+  "Bogardan Hellkite": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Cloudchaser Kestrel": [
+    "removal",
+    "enchantment-removal"
+  ],
+  "Conflagrate": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Curse of the Cabal": [
+    "removal",
+    "creature-removal"
+  ],
+  "D'Avenant Healer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Dark Withering": [
+    "removal",
+    "creature-removal"
+  ],
+  "Deathspore Thallid": [
+    "removal",
+    "creature-removal"
+  ],
+  "Desert": [
+    "removal",
+    "creature-removal"
+  ],
+  "Desolation Giant": [
+    "removal",
+    "creature-removal"
+  ],
+  "Disenchant": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Disintegrate": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Durkwood Tracker": [
+    "removal",
+    "creature-removal"
+  ],
+  "Eternity Snare": [
+    "removal",
+    "creature-removal"
+  ],
+  "Evangelize": [
+    "removal",
+    "creature-removal"
+  ],
+  "Faceless Butcher": [
+    "removal",
+    "creature-removal"
+  ],
+  "Faceless Devourer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Feebleness": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fiery Justice": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Fiery Temper": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Fire Whip": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Firemaw Kavu": [
+    "removal",
+    "creature-removal"
+  ],
+  "Fledgling Mawcor": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Flowstone Channeler": [
+    "removal",
+    "creature-removal"
+  ],
+  "Funeral Charm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Gaze of Justice": [
+    "removal",
+    "creature-removal"
+  ],
+  "Giant Oyster": [
+    "removal",
+    "creature-removal"
+  ],
+  "Goblin Skycutter": [
+    "removal",
+    "creature-removal"
+  ],
+  "Gorgon Recluse": [
+    "removal",
+    "creature-removal"
+  ],
+  "Grapeshot": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Hail Storm": [
+    "removal",
+    "creature-removal"
+  ],
+  "Harmonic Sliver": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Icatian Javelineers": [
+    "removal",
+    "creature-removal"
+  ],
+  "Jaya Ballard, Task Mage": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Kaervek the Merciless": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Krosan Grip": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Lightning Axe": [
+    "removal",
+    "creature-removal"
+  ],
+  "Living End": [
+    "removal",
+    "creature-removal"
+  ],
+  "Magus of the Disk": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Magus of the Scroll": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Mangara of Corondor": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "land-removal",
+    "planeswalker-removal"
+  ],
+  "Merfolk Assassin": [
+    "removal",
+    "creature-removal"
+  ],
+  "Merieke Ri Berit": [
+    "removal",
+    "creature-removal"
+  ],
+  "Molder": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Mwonvuli Acid-Moss": [
+    "removal",
+    "land-removal"
+  ],
+  "Nicol Bolas": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "land-removal",
+    "planeswalker-removal"
+  ],
+  "Nightshade Assassin": [
+    "removal",
+    "creature-removal"
+  ],
+  "Orcish Cannonade": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Ovinomancer": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pandemonium": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pentarch Paladin": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "land-removal",
+    "planeswalker-removal"
+  ],
+  "Phthisis": [
+    "removal",
+    "creature-removal"
+  ],
+  "Pirate Ship": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Plunder": [
+    "removal",
+    "artifact-removal",
+    "land-removal"
+  ],
+  "Premature Burial": [
+    "removal",
+    "creature-removal"
+  ],
+  "Prodigal Sorcerer": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Psionic Blast": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Psionic Sliver": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Quilled Sliver": [
+    "removal",
+    "creature-removal"
+  ],
+  "Restore Balance": [
+    "removal",
+    "creature-removal"
+  ],
+  "Return to Dust": [
+    "removal",
+    "artifact-removal",
+    "enchantment-removal"
+  ],
+  "Rift Bolt": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Riftwing Cloudskate": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "land-removal",
+    "planeswalker-removal"
+  ],
+  "Serrated Arrows": [
+    "removal",
+    "creature-removal"
+  ],
+  "Shadow Guildmage": [
+    "removal",
+    "creature-removal"
+  ],
+  "Smallpox": [
+    "removal",
+    "creature-removal"
+  ],
+  "Snapback": [
+    "removal",
+    "creature-removal"
+  ],
+  "Squall Line": [
+    "removal",
+    "creature-removal"
+  ],
+  "Stormbind": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Strangling Soot": [
+    "removal",
+    "creature-removal"
+  ],
+  "Stuffy Doll": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Subterranean Shambler": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sudden Death": [
+    "removal",
+    "creature-removal"
+  ],
+  "Sudden Shock": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Sulfurous Blast": [
+    "removal",
+    "creature-removal"
+  ],
+  "Temporal Eddy": [
+    "removal",
+    "creature-removal",
+    "land-removal"
+  ],
+  "Temporal Isolation": [
+    "removal",
+    "creature-removal"
+  ],
+  "Tendrils of Corruption": [
+    "removal",
+    "creature-removal"
+  ],
+  "Thornscape Battlemage": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Tivadar of Thorn": [
+    "removal",
+    "creature-removal"
+  ],
+  "Tribal Flames": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Unyaro Bees": [
+    "removal",
+    "creature-removal",
+    "planeswalker-removal"
+  ],
+  "Vhati il-Dal": [
+    "removal",
+    "creature-removal"
+  ],
+  "Void": [
+    "removal",
+    "creature-removal",
+    "artifact-removal"
+  ],
+  "Volcanic Awakening": [
+    "removal",
+    "land-removal"
+  ],
+  "Wipe Away": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "land-removal",
+    "planeswalker-removal"
+  ],
+  "Witch Hunter": [
+    "removal",
+    "creature-removal"
+  ],
+  "Word of Seizing": [
+    "removal",
+    "creature-removal",
+    "artifact-removal",
+    "enchantment-removal",
+    "land-removal",
+    "planeswalker-removal"
+  ]
+}

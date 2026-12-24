@@ -933,6 +933,21 @@ class SetArchetypesTest : StringSpec({
         synergies.archetypes.all { it.creatureTypes.isEmpty() } shouldBe true
     }
 
+    "Time Spiral's only gold uncommons are Slivers, so it models seven colour pairs from its mechanics" {
+        val synergies = SetArchetypes.getForSet("TSP")!!
+
+        synergies.setName shouldBe "Time Spiral"
+        synergies.archetypes.associate { it.name to it.colors.toSet() } shouldBe mapOf(
+            "Blink Skies" to setOf(Color.WHITE, Color.BLUE),
+            "Flash Control" to setOf(Color.BLUE, Color.BLACK),
+            "Madness" to setOf(Color.BLACK, Color.RED),
+            "Sliver Rush" to setOf(Color.RED, Color.GREEN),
+            "Thallids" to setOf(Color.BLACK, Color.GREEN),
+            "Flanking Knights" to setOf(Color.RED, Color.WHITE),
+            "Storm" to setOf(Color.BLUE, Color.RED),
+        )
+    }
+
     "Future Sight has no gold signposts, so it models six colour pairs from its mechanics" {
         val synergies = SetArchetypes.getForSet("FUT")!!
 

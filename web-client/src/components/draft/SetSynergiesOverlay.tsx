@@ -711,6 +711,57 @@ const SET_SYNERGIES: Record<string, SetSynergies> = {
       },
     ],
   },
+  TSP: {
+    setCode: 'TSP',
+    setName: 'Time Spiral',
+    archetypes: [
+      {
+        name: 'Blink Skies',
+        colors: ['W', 'U'],
+        keyCard: 'Momentary Blink',
+        description: 'Riftwing Cloudskate, Cloudchaser Kestrel and Crookclaw Transmuter do something as they enter and then attack in the air, and Momentary Blink uses each of them again, twice with its blue flashback. Castle Raptors holds the ground while the fliers win the race.',
+      },
+      {
+        name: 'Flash Control',
+        colors: ['U', 'B'],
+        keyCard: 'Mystical Teachings',
+        description: 'Pass the turn with your mana up: Mystical Teachings finds any instant or flash card, from Tendrils of Corruption and Sudden Death to Draining Whelk, and does it again from the graveyard. Looter il-Kor and Careful Consideration keep the answers coming.',
+      },
+      {
+        name: 'Madness',
+        colors: ['B', 'R'],
+        keyCard: 'Strangling Soot',
+        description: 'Trespasser il-Vec, Urborg Syphon-Mage, Flowstone Channeler and Lightning Axe turn discarding into an advantage, casting Dark Withering and Gorgon Recluse for one or two mana. Strangling Soot and its flashback clear the way for the attackers.',
+      },
+      {
+        name: 'Sliver Rush',
+        colors: ['R', 'G'],
+        creatureTypes: ['Sliver'],
+        keyCard: 'Firewake Sliver',
+        description: 'Every Sliver shares its ability with the rest: Bonesplitter Sliver and Might Sliver make them all bigger, Two-Headed Sliver makes them hard to block, and Firewake Sliver lets new arrivals attack at once. Gemhide Sliver fixes your mana for Slivers in other colours.',
+      },
+      {
+        name: 'Thallids',
+        colors: ['B', 'G'],
+        creatureTypes: ['Fungus', 'Saproling'],
+        keyCard: 'Deathspore Thallid',
+        description: 'Thallid Germinator, Deathspore Thallid and Savage Thallid grow spore counters into Saprolings, and Sporesower Thallid feeds every Fungus at once. Sacrifice the tokens to shrink blockers and grow attackers, or let Thelonite Hermit pump the whole team.',
+      },
+      {
+        name: 'Flanking Knights',
+        colors: ['R', 'W'],
+        creatureTypes: ['Knight'],
+        keyCard: 'Cavalry Master',
+        description: 'Benalish Cavalry, Blazing Blade Askari and Knight of the Holy Nimbus shrink whatever blocks them, and Cavalry Master gives them flanking a second time. Rift Bolt and Griffin Guide finish what the early Knights start.',
+      },
+      {
+        name: 'Storm',
+        colors: ['U', 'R'],
+        keyCard: 'Empty the Warrens',
+        description: 'Suspend Rift Bolt and Errant Ephemeron so they arrive on the turn you want, chain cheap spells like Think Twice and Snapback, then copy Empty the Warrens or Grapeshot for each one. Coal Stoker\'s mana makes the big turn bigger.',
+      },
+    ],
+  },
   FUT: {
     setCode: 'FUT',
     setName: 'Future Sight',

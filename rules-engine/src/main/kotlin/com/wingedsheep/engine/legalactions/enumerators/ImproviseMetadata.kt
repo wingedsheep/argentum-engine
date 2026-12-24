@@ -6,6 +6,7 @@ import com.wingedsheep.engine.legalactions.LegalAction
 import com.wingedsheep.engine.legalactions.TapForGenericPermanentData
 import com.wingedsheep.engine.mechanics.mana.TapForGeneric
 import com.wingedsheep.engine.mechanics.mana.spellPaymentContextFor
+import com.wingedsheep.engine.mechanics.mana.spellSubtypesOf
 import com.wingedsheep.engine.state.components.identity.CardComponent
 import com.wingedsheep.sdk.core.Keyword
 import com.wingedsheep.sdk.core.ManaCost
@@ -67,7 +68,9 @@ internal fun applyImproviseMetadata(
         val payableWithManaAlone = la.manaCostString?.let { costString ->
             context.manaSolver.canPay(
                 state, cs.playerId, ManaCost.parse(costString),
-                spellContext = spellPaymentContextFor(cardComponent, colors = state.projectedState.colorSetOf(cs.cardId)),
+                spellContext = spellPaymentContextFor(
+                    cardComponent, subtypes = spellSubtypesOf(state, cs.playerId, cardComponent),
+                    colors = state.projectedState.colorSetOf(cs.cardId)),
                 precomputedSources = context.availableManaSources
             )
         } ?: false
@@ -76,7 +79,9 @@ internal fun applyImproviseMetadata(
                 context.costUtils.canAffordWithTapForGeneric(
                     state, cs.playerId, ManaCost.parse(costString), artifacts,
                     precomputedSources = context.availableManaSources,
-                    spellContext = spellPaymentContextFor(cardComponent, colors = state.projectedState.colorSetOf(cs.cardId))
+                    spellContext = spellPaymentContextFor(
+                        cardComponent, subtypes = spellSubtypesOf(state, cs.playerId, cardComponent),
+                        colors = state.projectedState.colorSetOf(cs.cardId))
                 )
             } ?: false)
         la.copy(

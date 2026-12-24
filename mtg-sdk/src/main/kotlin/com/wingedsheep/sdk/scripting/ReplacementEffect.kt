@@ -704,6 +704,10 @@ data class CapCounterPlacementThisTurn(
  * `NotCycled` exempts the cycling-cost discard: Abandoned Sarcophagus's "if a card that has cycling
  * would be put into your graveyard from anywhere and it wasn't cycled, exile it instead".
  *
+ * [counters] are the counters the redirected card enters the battlefield with, for a card's own
+ * ([selfOnly]) replacement onto the battlefield — Dodecapod: "put it onto the battlefield with two
+ * +1/+1 counters on it instead of putting it into your graveyard".
+ *
  * ## "You may … instead"
  *
  * [optional] makes the redirect a choice: "If this permanent would be put into a graveyard, you may
@@ -724,9 +728,13 @@ data class RedirectZoneChange(
     val placement: ZonePlacement = ZonePlacement.Default,
     val reveal: Boolean = false,
     val requiredCause: ZoneChangeCause = ZoneChangeCause.Any,
-    override val optional: Boolean = false
+    override val optional: Boolean = false,
+    val counters: Map<CounterType, Int> = emptyMap()
 ) : ReplacementEffect {
     init {
+        require(counters.isEmpty() || (selfOnly && !optional && newDestination == Zone.BATTLEFIELD)) {
+            "RedirectZoneChange.counters needs a mandatory selfOnly redirect to Zone.BATTLEFIELD"
+        }
         require(!optional || (selfOnly && !linkToSource &&
             (appliesTo as? EventPattern.ZoneChangeEvent)?.from == Zone.BATTLEFIELD)) {
             "An optional RedirectZoneChange must be selfOnly, apply to a departure from the battlefield " +
@@ -754,7 +762,13 @@ data class RedirectZoneChange(
         } else if (placement == ZonePlacement.Bottom) {
             append("put it on the bottom of its owner's library instead")
         } else {
-            append("put it into ${newDestination.displayName} instead")
+            append("put it into ${newDestination.displayName} ")
+            if (counters.isNotEmpty()) {
+                append(counters.entries.joinToString(" and ", "with ", " on it ") { (type, count) ->
+                    "$count ${type.name.lowercase().replace('_', ' ')} counter${if (count == 1) "" else "s"}"
+                })
+            }
+            append("instead")
         }
     }
 

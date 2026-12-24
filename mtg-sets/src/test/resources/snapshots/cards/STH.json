@@ -1545,6 +1545,69 @@
     ]
 }
 
+// Spined Sliver
+{
+    "name": "Spined Sliver",
+    "manaCost": "{R}{G}",
+    "typeLine": "Creature — Sliver",
+    "oracleText": "Whenever a Sliver becomes blocked, that Sliver gets +1/+1 until end of turn for each creature blocking it.",
+    "creatureStats": {
+        "power": 2,
+        "toughness": 2
+    },
+    "script": {
+        "triggeredAbilities": [
+            {
+                "id": "Spined Sliver:1",
+                "trigger": {
+                    "type": "BecomesBlockedEvent",
+                    "filter": "permanent Sliver"
+                },
+                "binding": "ANY",
+                "effect": {
+                    "type": "ModifyStats",
+                    "powerModifier": {
+                        "type": "EntityProperty",
+                        "entity": "TriggeringEntity",
+                        "numericProperty": "BlockerCount"
+                    },
+                    "toughnessModifier": {
+                        "type": "EntityProperty",
+                        "entity": "TriggeringEntity",
+                        "numericProperty": "BlockerCount"
+                    },
+                    "target": "TriggeringEntity"
+                }
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "130",
+        "rarity": "UNCOMMON",
+        "artist": "Ron Spencer",
+        "flavorText": "\"Slivers are evil and slivers are sly; And if you get eaten, then no one will cry.\"\n—Mogg children's rhyme",
+        "imageUri": "https://cards.scryfall.io/normal/front/9/a/9a8a9442-7b08-4cc8-94ec-bddb8feab1a8.jpg?1783946542",
+        "rulings": [
+            {
+                "date": "2013-07-01",
+                "text": "Abilities that Slivers grant, as well as power/toughness boosts, are cumulative. However, for some abilities, like flying, having more than one instance of the ability doesn't provide any additional benefit."
+            },
+            {
+                "date": "2013-07-01",
+                "text": "If the creature type of a Sliver changes so it's no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "If two Spined Slivers are on the battlefield then each blocked sliver gets +2/+2 for each creature blocking it."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "RED",
+        "GREEN"
+    ]
+}
+
 // Stronghold Assassin
 {
     "name": "Stronghold Assassin",

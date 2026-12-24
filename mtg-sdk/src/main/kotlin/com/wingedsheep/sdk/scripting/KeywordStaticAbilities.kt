@@ -17,15 +17,32 @@ import kotlinx.serialization.Serializable
  * The [keyword] field stores the `Keyword`/`AbilityFlag` enum name (e.g., "FLYING", "DOESNT_UNTAP"),
  * or a parameterized keyword's projected string (`KeywordAbility.BandsWithOther.projectedKeyword`),
  * which the engine uses for string-based keyword checks in projected state.
+ *
+ * [reach] says where the objects it reaches are. The default is permanents;
+ * [KeywordGrantReach.OWNED_CARDS_OFF_BATTLEFIELD] is "Creature cards you own that aren't on the
+ * battlefield have flash" (Teferi, Mage of Zhalfir), where only [filter]'s card predicates count.
+ * The cards *have* the keyword, unlike [GrantFlashToSpellType]'s "as though they had flash", so
+ * "a spell with flash" sees it.
  */
 @SerialName("GrantKeyword")
 @Serializable
 data class GrantKeyword(
     val keyword: String,
-    val filter: GroupFilter = GroupFilter.attachedCreature()
+    val filter: GroupFilter = GroupFilter.attachedCreature(),
+    val reach: KeywordGrantReach = KeywordGrantReach.PERMANENTS
 ) : StaticAbility {
-    constructor(keyword: Keyword, filter: GroupFilter = GroupFilter.attachedCreature()) :
-        this(keyword.name, filter)
+    constructor(
+        keyword: Keyword,
+        filter: GroupFilter = GroupFilter.attachedCreature(),
+        reach: KeywordGrantReach = KeywordGrantReach.PERMANENTS
+    ) : this(keyword.name, filter, reach)
+
+    init {
+        require(
+            reach == KeywordGrantReach.PERMANENTS ||
+                filter == GroupFilter(GameObjectFilter(cardPredicates = filter.baseFilter.cardPredicates))
+        ) { "GrantKeyword off the battlefield reads only card predicates, was $filter" }
+    }
 
     /**
      * Grant a "bands with other [quality]" ability (CR 702.22b) — "White legendary creatures you
@@ -35,12 +52,33 @@ data class GrantKeyword(
     constructor(ability: KeywordAbility.BandsWithOther, filter: GroupFilter = GroupFilter.attachedCreature()) :
         this(ability.projectedKeyword, filter)
 
-    override val description: String =
-        "${filter.description} have ${com.wingedsheep.sdk.scripting.util.keywordDisplayText(keyword)}"
+    override val description: String = when (reach) {
+        KeywordGrantReach.PERMANENTS -> filter.description
+        KeywordGrantReach.OWNED_CARDS_OFF_BATTLEFIELD ->
+            "${filter.baseFilter.description} cards you own that aren't on the battlefield"
+    } + " have ${com.wingedsheep.sdk.scripting.util.keywordDisplayText(keyword)}"
+
     override fun applyTextReplacement(replacer: TextReplacer): StaticAbility {
         val newFilter = filter.applyTextReplacement(replacer)
         return if (newFilter !== filter) copy(filter = newFilter) else this
     }
+}
+
+/**
+ * Where the objects a [GrantKeyword] reaches are. Not `SetColors.offBattlefield`, which *extends* a
+ * battlefield effect to the spells a player controls: this *replaces* the battlefield, and follows
+ * the owner of a spell rather than its controller.
+ */
+@Serializable
+enum class KeywordGrantReach {
+    /** Permanents the filter matches. */
+    PERMANENTS,
+
+    /**
+     * Cards the source's controller owns in every zone but the battlefield: hand, library,
+     * graveyard, exile, command zone, and spells on the stack that are cards, whoever cast them.
+     */
+    OWNED_CARDS_OFF_BATTLEFIELD
 }
 
 /**

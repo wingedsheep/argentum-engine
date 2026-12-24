@@ -58,7 +58,7 @@ val TempestEfreet = card("Tempest Efreet") {
                 reveal(revealed)
                 ifNotEmpty(revealed) {
                     run(Effects.If(
-                        Conditions.SourceMatches(GameObjectFilter.Any),
+                        Conditions.SourceMatches(GameObjectFilter.Any.nontoken()),
                         Effects.ChangeOwnership(revealed.asTarget, EffectTarget.PlayerRef(Player.OwnerOfSource)) then
                             Effects.ChangeOwnership(EffectTarget.Self, opponent) then
                             Effects.If(

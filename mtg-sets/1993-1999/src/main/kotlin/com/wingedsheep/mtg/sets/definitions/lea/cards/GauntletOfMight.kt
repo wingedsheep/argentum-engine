@@ -5,6 +5,7 @@ import com.wingedsheep.sdk.core.Subtype
 import com.wingedsheep.sdk.dsl.card
 import com.wingedsheep.sdk.model.Rarity
 import com.wingedsheep.sdk.scripting.AdditionalManaOnSourceTap
+import com.wingedsheep.sdk.scripting.BonusManaRecipient
 import com.wingedsheep.sdk.scripting.GameObjectFilter
 import com.wingedsheep.sdk.scripting.ModifyStats
 import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
@@ -17,7 +18,7 @@ import com.wingedsheep.sdk.scripting.filters.unified.GroupFilter
  * Whenever a Mountain is tapped for mana, its controller adds an additional {R}.
  *
  * The mana half is the High Tide shape as a permanent static: [AdditionalManaOnSourceTap] over
- * every Mountain (no controller predicate), and the extra {R} goes to the player who tapped it.
+ * every Mountain (no controller predicate), and the extra {R} goes to the Mountain's controller.
  * The Mountain subtype is read from projected state, so dual lands with the Mountain type count.
  */
 val GauntletOfMight = card("Gauntlet of Might") {
@@ -37,6 +38,7 @@ val GauntletOfMight = card("Gauntlet of Might") {
         ability = AdditionalManaOnSourceTap(
             sourceFilter = GameObjectFilter.Land.withSubtype(Subtype.MOUNTAIN),
             color = Color.RED,
+            recipient = BonusManaRecipient.PERMANENT_CONTROLLER,
         )
     }
 

@@ -5103,7 +5103,8 @@
             {
                 "type": "AdditionalManaOnSourceTap",
                 "sourceFilter": "land Mountain",
-                "color": "RED"
+                "color": "RED",
+                "recipient": "PERMANENT_CONTROLLER"
             }
         ]
     },

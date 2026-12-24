@@ -25,6 +25,7 @@ import com.wingedsheep.engine.state.components.player.ManaPoolComponent
 import com.wingedsheep.sdk.core.Color
 import com.wingedsheep.sdk.model.EntityId
 import com.wingedsheep.sdk.scripting.AdditionalManaOnSourceTap
+import com.wingedsheep.sdk.scripting.BonusManaRecipient
 import com.wingedsheep.sdk.scripting.AdditionalManaOnTap
 import com.wingedsheep.sdk.scripting.DampLandManaProduction
 import com.wingedsheep.sdk.scripting.TappedForManaType
@@ -234,7 +235,7 @@ class ManaAbilityResolutionPipeline(
     /**
      * After a permanent's mana ability resolves, check for [AdditionalManaOnSourceTap]
      * statics anywhere on the battlefield whose `sourceFilter` matches the tapped source.
-     * Each match adds bonus mana to the tapping player's pool.
+     * Each match adds bonus mana to the pool of its [AdditionalManaOnSourceTap.recipient].
      *
      * Filter matching uses projected state so animated creature-lands and typeshifted
      * lands count under their projected types (Rule 613.1). The static-ability source's
@@ -312,6 +313,14 @@ class ManaAbilityResolutionPipeline(
                         currentState, currentState.projectedState, sourceId, onSourceTap.sourceFilter, filterContext
                     )) continue
 
+                // The land may be gone: a mana ability can sacrifice its own source.
+                val recipientId = when (onSourceTap.recipient) {
+                    BonusManaRecipient.TAPPING_PLAYER -> tappingPlayerId
+                    BonusManaRecipient.PERMANENT_CONTROLLER ->
+                        currentState.projectedState.getController(sourceId)
+                            ?: currentState.getEntity(sourceId)?.get<LastKnownPermanentComponent>()?.snapshot?.controllerId
+                            ?: tappingPlayerId
+                }
                 val effectContext = EffectContext(
                     programOrigin = com.wingedsheep.engine.handlers.effects.composite.EffectProgramInterpreter
                         .startedBy(ManaAbilityResolutionPipeline::class),
@@ -338,12 +347,12 @@ class ManaAbilityResolutionPipeline(
                 repeat(firings) {
                     if (onSourceTap.optional && bonusColor != null) {
                         choices += com.wingedsheep.engine.core.AnyColorTapBonus(
-                            entityId, tappingPlayerId, bonusAmount,
+                            entityId, recipientId, bonusAmount,
                             fixedColor = bonusColor, restriction = onSourceTap.restriction
                         )
                         return@repeat
                     }
-                    currentState = currentState.updateEntity(tappingPlayerId) { c ->
+                    currentState = currentState.updateEntity(recipientId) { c ->
                         val pool = c.get<ManaPoolComponent>() ?: ManaPoolComponent()
                         val newPool = if (bonusColor != null) pool.add(bonusColor, bonusAmount)
                                       else pool.addColorless(bonusAmount)
@@ -351,7 +360,7 @@ class ManaAbilityResolutionPipeline(
                     }
 
                     events.add(ManaAddedEvent(
-                        playerId = tappingPlayerId,
+                        playerId = recipientId,
                         sourceId = entityId,
                         sourceName = card?.name ?: "",
                         white = if (bonusColor == Color.WHITE) bonusAmount else 0,

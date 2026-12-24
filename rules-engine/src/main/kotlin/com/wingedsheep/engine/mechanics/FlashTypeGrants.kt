@@ -35,7 +35,7 @@ import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
  * They live in different packages and neither can see the other's private helpers, so the whole
  * decision lives here rather than being written twice. Both delegate; neither keeps a copy.
  *
- * Three sources are consulted, in order:
+ * Any one of four sources is enough:
  *
  * 1. **The card's own `conditionalFlash`** — "this spell has flash as long as …" printed on the
  *    card itself (ferocious and friends), evaluated in the caster's context. A condition over the
@@ -47,6 +47,9 @@ import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
  *    [FlashGrantsComponent] grants onto the caster (Borne Upon a Wind, Teferi, Time Raveler).
  * 3. **[GrantFlashToSpellType] statics on battlefield permanents** — Quick Sliver, Raff Capashen,
  *    Radagast of Rhosgobel, Captain Mar-Vell.
+ * 4. **A flash the card itself was given off the battlefield** — `GrantKeyword(FLASH)` over the
+ *    cards a player owns (Teferi, Mage of Zhalfir). The card really has flash (CR 702.8a), so this
+ *    follows its owner, not who casts it.
  *
  * ### Conditional grants ("as long as …" — the grant applies only while its condition holds)
  *
@@ -69,7 +72,9 @@ import com.wingedsheep.engine.state.components.identity.faceUpCardDefinition
  * A card cast face down is judged by its face-down characteristics (CR 708.4), so a grant over
  * creature spells covers any morph card and one over Sliver spells covers none; its own
  * `conditionalFlash` is not among them. A land is never cast, so only a grant over *cards played*
- * ([FlashGrantScope.CARDS_PLAYED], Scout's Warning) reaches it, through [hasLandPlayFlash].
+ * ([FlashGrantScope.CARDS_PLAYED], Scout's Warning) reaches it — or flash the card itself has, which
+ * covers playing it (CR 702.8a: Dryad Arbor under Teferi, Mage of Zhalfir). Both go through
+ * [hasLandPlayFlash].
  *
  * The condition is evaluated with the granting permanent as the source and its **controller** as
  * `you` (CR 109.5) — the same player the [GrantFlashToSpellType.controllerOnly] check uses, so both
@@ -121,7 +126,7 @@ object FlashTypeGrants {
         castAs: CardDefinition? = null,
         allowFlashSacrifice: Boolean = true,
     ): Boolean {
-        // 1. The card's own conditionalFlash (e.g. Ferocious), read off the face being cast.
+        // The card's own conditionalFlash (e.g. Ferocious), read off the face being cast.
         val printed = state.getEntity(spellCardId)?.get<CardComponent>()
             ?.let { cardRegistry.getCard(it.cardDefinitionId) }
         val script = if (castFaceDown) null else (castAs ?: printed)?.script
@@ -143,7 +148,10 @@ object FlashTypeGrants {
             }
         }
 
-        // 2. Duration-bounded grants on the caster (Borne Upon a Wind, Teferi, Time Raveler's +1,
+        // The card was given flash (Teferi, Mage of Zhalfir), judged as the object being cast.
+        if (anyCardGivenFlash(state) && wasGivenFlash(state, judged, spellCardId)) return true
+
+        // Duration-bounded grants on the caster (Borne Upon a Wind, Teferi, Time Raveler's +1,
         // via GrantFlashToSpellsEffect → FlashGrantsComponent).
         val turnGrants = state.getEntity(casterId)?.get<FlashGrantsComponent>()
         if (turnGrants != null) {
@@ -154,7 +162,7 @@ object FlashTypeGrants {
             }
         }
 
-        // 3. GrantFlashToSpellType statics on battlefield permanents (every player's battlefield).
+        // GrantFlashToSpellType statics on battlefield permanents (every player's battlefield).
         // Controlled view, not the ownership-keyed zone map: "you" in an ability is the object's
         // controller (CR 109.5), so a stolen granter must grant to its new controller, and
         // the projection also drops phased-out permanents (CR 702.26b — a phased-out
@@ -199,8 +207,16 @@ object FlashTypeGrants {
 
     /** Whether [playerId] holds any grant that could let a land be played at instant speed — the cheap pre-check. */
     fun anyLandPlayFlash(state: GameState, playerId: EntityId): Boolean =
-        state.getEntity(playerId)?.get<FlashGrantsComponent>()
+        anyCardGivenFlash(state) || state.getEntity(playerId)?.get<FlashGrantsComponent>()
             ?.grants?.any { it.scope == FlashGrantScope.CARDS_PLAYED } == true
+
+    /** Whether anything gives cards off the battlefield flash of their own (`GrantKeyword(FLASH)`). */
+    private fun anyCardGivenFlash(state: GameState): Boolean =
+        state.projectedState.offBattlefieldKeywordRules.any { it.keyword == Keyword.FLASH.name }
+
+    /** Whether [cardId], as [judged] describes it, was given flash off the battlefield. */
+    private fun wasGivenFlash(state: GameState, judged: GameState, cardId: EntityId): Boolean =
+        Keyword.FLASH.name in state.projectedState.offBattlefieldGrantedKeywords(judged, cardId)
 
     /**
      * Whether [playerId] may play the land [landCardId] as though it had flash: any time they could
@@ -216,6 +232,10 @@ object FlashTypeGrants {
         cardRegistry: CardRegistry,
         predicateEvaluator: PredicateEvaluator,
     ): Boolean {
+        if (anyCardGivenFlash(state)) {
+            val judged = judgedLand(state, landCardId, asBackFace, cardRegistry)
+            if (judged != null && wasGivenFlash(state, judged, landCardId)) return true
+        }
         val grants = state.getEntity(playerId)?.get<FlashGrantsComponent>()?.grants ?: return false
         return grants.any { landMatches(state, it, landCardId, playerId, asBackFace, cardRegistry, predicateEvaluator) }
     }
@@ -255,14 +275,23 @@ object FlashTypeGrants {
         predicateEvaluator: PredicateEvaluator,
     ): Boolean {
         if (grant.scope != FlashGrantScope.CARDS_PLAYED) return false
-        val card = state.getEntity(landCardId)?.get<CardComponent>() ?: return false
-        val judged = if (!asBackFace) state else {
-            val face = ModalDfcCasts.landFace(cardRegistry.getCard(card.cardDefinitionId)) ?: return false
-            state.updateEntity(landCardId) { it.with(buildCardComponentForDfcFace(card, face)) }
-        }
+        val judged = judgedLand(state, landCardId, asBackFace, cardRegistry) ?: return false
         return predicateEvaluator.matches(
             judged, state.projectedState, landCardId, grant.filter, PredicateContext(controllerId = playerId)
         )
+    }
+
+    /** [state] with the land carrying the face it is played as — for matching only; null when it has no such face. */
+    private fun judgedLand(
+        state: GameState,
+        landCardId: EntityId,
+        asBackFace: Boolean,
+        cardRegistry: CardRegistry,
+    ): GameState? {
+        val card = state.getEntity(landCardId)?.get<CardComponent>() ?: return null
+        if (!asBackFace) return state
+        val face = ModalDfcCasts.landFace(cardRegistry.getCard(card.cardDefinitionId)) ?: return null
+        return state.updateEntity(landCardId) { it.with(buildCardComponentForDfcFace(card, face)) }
     }
 
     /**

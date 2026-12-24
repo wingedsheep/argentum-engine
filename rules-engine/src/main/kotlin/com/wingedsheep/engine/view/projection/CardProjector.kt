@@ -358,7 +358,9 @@ internal class CardProjector(
                 it.startsWith("ABSORB_") -> Keyword.ABSORB
                 else -> KEYWORDS_BY_NAME[it]
             }
-        }?.toSet() ?: if (lostInGraveyard) emptySet() else cardComponent.baseKeywords
+        }?.toSet() ?: ((if (lostInGraveyard) emptySet() else cardComponent.baseKeywords) +
+            // Off the battlefield a card can still have been given one (Teferi, Mage of Zhalfir).
+            frame.projectedState.offBattlefieldGrantedKeywords(frame.state, frame.entityId).mapNotNull { KEYWORDS_BY_NAME[it] })
         val abilityFlags = projectedValues?.keywords?.let(::abilityFlagsOf)
             ?: if (lostInGraveyard) emptySet() else cardComponent.baseFlags.toSet()
 

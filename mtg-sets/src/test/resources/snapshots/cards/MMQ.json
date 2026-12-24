@@ -1740,6 +1740,68 @@
     ]
 }
 
+// Conspiracy
+{
+    "name": "Conspiracy",
+    "manaCost": "{3}{B}{B}",
+    "typeLine": "Enchantment",
+    "oracleText": "As this enchantment enters, choose a creature type.\nCreatures you control are the chosen type. The same is true for creature spells you control and creature cards you own that aren't on the battlefield.",
+    "script": {
+        "staticAbilities": [
+            {
+                "type": "GrantChosenSubtype",
+                "filter": {
+                    "baseFilter": "creature ctrl:you"
+                },
+                "includeControlledSpells": true,
+                "includeOwnedCardsOutsideBattlefield": true,
+                "replacesCreatureTypes": true
+            }
+        ],
+        "replacementEffects": [
+            {
+                "type": "EntersWithChoice",
+                "choiceType": "CREATURE_TYPE"
+            }
+        ]
+    },
+    "metadata": {
+        "collectorNumber": "127",
+        "rarity": "RARE",
+        "artist": "Jeff Easley",
+        "imageUri": "https://cards.scryfall.io/normal/front/4/1/411c9f22-2df0-4a63-b2be-fa02612a6ef8.jpg?1783945954",
+        "rulings": [
+            {
+                "date": "2017-09-29",
+                "text": "Replacement effects that modify creatures of a certain type as they enter the battlefield will apply (or not apply) after you apply this effect. For example, if Warrior is the chosen creature type and you control Bramblewood Paragon, a Runeclaw Bear would enter the battlefield with an additional +1/+1 counter."
+            },
+            {
+                "date": "2013-09-20",
+                "text": "Affected spells, cards, and creatures lose all of their other creature types."
+            },
+            {
+                "date": "2005-08-01",
+                "text": "\"Legend\" is no longer a creature type, and may not be chosen."
+            },
+            {
+                "date": "2005-08-01",
+                "text": "If you choose Wall, then your creatures can still attack because creature types don't confer abilities such as defender (any more than, say, choosing creature type Bird would confer flying)."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "It does not replace any use of creature types in card text."
+            },
+            {
+                "date": "2004-10-04",
+                "text": "This can grant a creature type to animated lands and artifacts that would otherwise have no creature type."
+            }
+        ]
+    },
+    "colorIdentityOverride": [
+        "BLACK"
+    ]
+}
+
 // Crenellated Wall
 {
     "name": "Crenellated Wall",
