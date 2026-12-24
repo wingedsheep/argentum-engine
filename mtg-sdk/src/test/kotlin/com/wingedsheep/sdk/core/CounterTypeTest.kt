@@ -53,6 +53,11 @@ class CounterTypeTest : DescribeSpec({
             CounterType.AGE.printed shouldBe "age"
             CounterType.DEATH.printed shouldBe "death"
             CounterType.RUST.printed shouldBe "rust"
+            CounterType.ELIXIR.printed shouldBe "elixir"
+            CounterType.PAIN.printed shouldBe "pain"
+            CounterType.TREASURE.printed shouldBe "treasure"
+            CounterType.MAGNET.printed shouldBe "magnet"
+            CounterType.DELAY.printed shouldBe "delay"
             CounterType.HEALING.printed shouldBe "healing"
             CounterType.PARALYZATION.printed shouldBe "paralyzation"
             CounterType.SLEIGHT.printed shouldBe "sleight"
@@ -168,6 +173,7 @@ class CounterTypeTest : DescribeSpec({
             CounterType.CRYSTAL, CounterType.MANIFESTATION, CounterType.BLAZE, CounterType.EON,
             CounterType.FILIBUSTER, CounterType.EYEBALL, CounterType.AWAKENING,
             CounterType.BRIBERY, CounterType.DEATH, CounterType.RUST,
+            CounterType.ELIXIR, CounterType.PAIN, CounterType.TREASURE, CounterType.MAGNET, CounterType.DELAY,
             CounterType.HEALING, CounterType.PARALYZATION, CounterType.SLEIGHT, CounterType.MUSIC,
             CounterType.SHELL, CounterType.MINING,
             CounterType.INFECTION, CounterType.WAGE, CounterType.MINUS_TWO_MINUS_ONE,

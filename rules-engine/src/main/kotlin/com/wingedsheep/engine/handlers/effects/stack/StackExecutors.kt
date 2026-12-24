@@ -25,7 +25,8 @@ class StackExecutors(
 ) : ExecutorModule {
     override fun executors(): List<EffectExecutor<*>> = listOf(
         CounterEffectExecutor(amountEvaluator, cardRegistry, counterer, executeEffect),
-        ExileTargetSpellExecutor(counterer),
+        ExileTargetSpellExecutor(counterer, amountEvaluator),
+        ResumeDelayedSpellExecutor(),
         ExileSpellsOnStackExecutor(counterer),
         CounterAllOnStackExecutor(counterer, zones.predicateEvaluator),
         WardCounterEffectExecutor(zones, cardRegistry, counterer),

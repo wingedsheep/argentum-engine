@@ -22,6 +22,7 @@ import com.wingedsheep.sdk.scripting.CastSpellTypesFromTopOfLibrary
 import com.wingedsheep.engine.state.components.battlefield.CastFromTopOfLibraryUsesThisTurnComponent
 import com.wingedsheep.sdk.scripting.StaticAbility
 import com.wingedsheep.sdk.scripting.effects.FlashGrantScope
+import com.wingedsheep.sdk.scripting.targets.TargetObject
 
 /**
  * The single source of truth for "may this card be cast as though it had flash?" — every source of
@@ -183,6 +184,8 @@ object FlashTypeGrants {
                     ?: continue
                 // If controllerOnly, only the permanent's controller benefits.
                 if (ability.controllerOnly && controllerId != casterId) continue
+                if (ability.enchantFilter != null &&
+                    (script?.auraTarget as? TargetObject)?.filter?.baseFilter != ability.enchantFilter) continue
                 // "The first [type] spell you cast each turn" — the grant covers only one
                 // spell per turn (Radagast of Rhosgobel).
                 if (!nthGateAllows(state, casterId, ability, predicateEvaluator)) continue

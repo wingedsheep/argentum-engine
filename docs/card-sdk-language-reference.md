@@ -1815,7 +1815,7 @@ serialized shape; the facade for each is:
 | `AttachEquipmentEffect` | `Effects.AttachEquipment` |
 | `AttachToChosenHostEffect` | `Effects.AttachToChosenHost`, `Effects.AttachAllToChosenHost` |
 | `BecomeArtifactEffect` | `Effects.BecomeArtifact` |
-| `BecomeAuraEffect` | `Effects.BecomeAura(enchant, attachTo)` |
+| `BecomeAuraEffect` | `Effects.BecomeAura(enchant, attachTo, endCost?)` |
 | `BecomeCreatureEffect` | `Effects.BecomeCreature` |
 | `BecomeCreatureTypeEffect` | `Effects.BecomeCreatureType` |
 | `BudgetModalEffect` | `Effects.BudgetModal` |
@@ -3201,7 +3201,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   Add a new one as a `CounterType` constant (listed in `CounterType.KNOWN`) plus the client's passive-counter
   wiring (`PASSIVE_COUNTER_TYPES`, `passiveCounterBadgeStyle`, `counterManaClass`, `CounterTypeDisplayNames`);
   keep it out of `StateProjector.KEYWORD_COUNTER_MAP` since it grants no keyword. Recent examples:
-  `CounterType.LANDMARK` (Treasure Map — three flip it into Treasure Cove), `CounterType.FUSE` (Pumpkin Bombs — damage equal to its fuse counters, which stay on as it changes hands), `CounterType.FORESHADOW` (Ominous Seas — one per card drawn; remove eight for an 8/8 Kraken), `CounterType.LUCK` (Gemstone Caverns — begins the game with one and taps for any color while it has it), `CounterType.DREAD` (Grasping Shadows —
+  `CounterType.MAGNET` (Magnetic Web), `CounterType.DELAY` (Ertai's Meddling), `CounterType.TREASURE` (Legacy's Allure), `CounterType.PAIN`, `CounterType.ELIXIR`, `CounterType.LANDMARK` (Treasure Map — three flip it into Treasure Cove), `CounterType.FUSE` (Pumpkin Bombs — damage equal to its fuse counters, which stay on as it changes hands), `CounterType.FORESHADOW` (Ominous Seas — one per card drawn; remove eight for an 8/8 Kraken), `CounterType.LUCK` (Gemstone Caverns — begins the game with one and taps for any color while it has it), `CounterType.DREAD` (Grasping Shadows —
   three flip it into Shadows' Lair), `CounterType.BORE` (Brass's Tunnel-Grinder — three flip it into Tecutlan),
   `CounterType.REVIVAL` (Nine-Lives Familiar — a "lives left" counter: it enters with eight if you cast it and its
   dies trigger reads the last-known count to come back with one fewer),
@@ -4117,7 +4117,10 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   `CantBlockSpecificAttacker(attackerId)` (the restriction mirror of provoke's
   `MustBlockSpecificAttacker`) and is enforced by `CantBlockSpecificAttackerRule` at block
   declaration, because a per-blocker projected flag can't express a pair.
-- `CantAttackGroupEffect(filter, condition?)` — group-scoped can't-attack.
+- `CantAttackGroupEffect(filter, duration = EndOfTurn, exceptCollection = null, duringTurnOf = null)` — facade
+  `Effects.CantAttackGroup(filter, duration, except, duringTurnOf)`; group-scoped can't-attack. `except` names a
+  pipeline collection whose creatures may still attack ("other creatures can't attack"), and `duringTurnOf` the
+  player whose turn `Duration.DuringAffectedPlayersNextTurn` waits for (**Oracle en-Vec**).
 - `CantBlockGroupEffect(filter, condition?)` — group-scoped can't-block.
 - `Effects.AttacksWithoutTappingGroup(filter, duration = EndOfCombat, condition = null)`
   (`AttacksWithoutTappingGroupEffect`) — "attacking doesn't cause [filter] to tap" (Johan:
@@ -4674,7 +4677,7 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   - `Effects.CounterSpellToBattlefield()` uses `CounterDestination.Battlefield` to counter one permanent spell directly onto the battlefield under your control. Gate the destination with `Conditions.TargetMatchesFilter` when the spell can also counter other card types (Desertion). The card enters without resolving, so entry choices apply and cast-only bonuses do not.
   - `condition = CounterCondition.UnlessPaysMana(cost, onPaid?)` / `UnlessPaysDynamic(amount, onPaid?)` — "unless its controller pays …" with an optional `onPaid: Effect` rider that fires **only** when the spell's controller pays (Divert Disaster's "If they do, you create a Lander token"). The rider executes with the counter's controller as `controllerId`, so "you" in the rider resolves to the caster of the counter. The rider does not fire when the spell is countered. Facade: `Effects.CounterUnlessPays(cost, onPaid, target, targetSource)` / `Effects.CounterUnlessDynamicPays(amount, exileOnCounter, onPaid, targetSource)`. Pass `targetSource = CounterTargetSource.TriggeringEntity` from a cast trigger to tax the spell that fired it rather than a chosen target — Nether Void's "Whenever a player casts a spell, counter it unless that player pays {3}", In the Eye of Chaos's "…unless that player pays {X}, where X is its mana value" (`DynamicAmount.EntityProperty(EffectTarget.TriggeringEntity, EntityNumericProperty.ManaValue)`, which counts the spell's announced X); the payer is the spell's controller either way. With `target = CounterTarget.SpellOrAbility` (Mirrorshell Crab's "counter target spell or ability unless its controller pays {3}", paired with `TargetFilter.SpellOrAbilityOnStack`) the payer is the stack object's controller — the caster of a spell, or the controller of an activated/triggered ability — and an unpaid ability is countered (removed from the stack). With `targetSource = CounterTargetSource.EachOnStack(controller = Player.EachOpponent)` the counter is **untargeted and stack-wide** — every object of the `target` kind on the stack whose controller is in `controller` (narrowed by `filter`; the resolving object itself never counts): Whirlwind Denial's "For each spell and ability your opponents control, counter it unless its controller pays {4}" is `Effects.CounterUnlessPays("{4}", target = CounterTarget.SpellOrAbility, targetSource = CounterTargetSource.EachOnStack())`. With an unless-pays condition each controller in APNAP order is asked object by object (top of the stack first; an object they can no longer afford is unpaid without a prompt), and nothing is countered until everyone has decided — then every unpaid object is countered together. It is the unless-pays shape only — an unconditional "counter all spells and abilities your opponents control" is `CounterAllOnStackEffect`. `onPaid` riders and a top-or-bottom `CounterDestination.Library` choice are rejected with this source.
 - `CounterAllOnStackEffect(spells = true, abilities = true, opponentsOnly = true, storeCountAs = null, filter = null)` — counter every spell and/or ability on the stack (opponents' only by default), unconditionally; `storeCountAs` records the objects it actually countered (a can't-be-countered spell is not among them), read back as `slot.count` — Glen Elendra's Answer. `filter: TargetFilter?` narrows it to the stack objects matching at resolution (the same axis as `CounterEffect.filter` on the unless-pays `EachOnStack` shape): Grimoire Thief's "Counter all spells with those names" is `Effects.CounterAllStackObjects(abilities = false, filter = TargetFilter.SpellOnStack.sharingNameWithLinkedExile())` — every same-named spell whoever controls it; a face-down spell has no name, so `SharesNameWithLinkedExile` never matches it.
-- `ExileTargetSpellEffect(makePlotted = false, fixedAlternativeManaCost = null, linkToSource = false, spell = CounterTargetSource.Chosen)` (facade `Effects.ExileTargetSpell(makePlotted, fixedAlternativeManaCost, linkToSource)`; `Effects.ExileTriggeringSpell(linkToSource)` sets `spell = CounterTargetSource.TriggeringEntity` to exile the spell that fired a cast trigger without targeting it — Eye of the Storm's "whenever a player casts an instant or sorcery card, exile it") — exile target spell (CR 718 "exile target spell"). **Not a counter:** it removes the spell from the stack and exiles the card even if the spell *can't be countered* (so it works where `CounterEffect(destination = Exile())` no-ops), and it fires no "whenever a spell is countered" trigger — but the spell still fails to resolve because it left the stack. With `makePlotted = true` the exiled card becomes *plotted* for its **owner** (gains `PlottedComponent` + a permanent free-cast-on-a-later-turn `MayPlayPermission` gated by `SourcePlottedOnPriorTurn`, granted to the owner per CR 718.2), emitting a `CardPlottedEvent`. With `fixedAlternativeManaCost = {2}` the exiled card's **owner** instead gets a permanent `MayPlayPermission` + `PlayWithFixedAlternativeManaCostComponent`, letting them recast it for that fixed cost rather than its printed cost — the spell-on-stack form of the **Airbend** keyword (Aang, Swift Savior). `makePlotted` and `fixedAlternativeManaCost` are mutually exclusive. With `linkToSource = true` the exiled card is appended to the effect *source's* `LinkedExileComponent` — the stack-side counterpart of `ExileLinkedToSource` / `MoveCollection(linkToSource = true)`. It grants nothing on its own; it is only a handle so a later ability of the same source can say "the exiled card", and it survives the source's own zone change so a leaves-the-battlefield trigger still finds it. **Spell Queller** pairs it with a `LeavesBattlefield` trigger of `ForEachPlayer(Player.OwnersOfLinkedExile, gather(FromLinkedExile()) → Effects.May(CastFromCollectionWithoutPayingCost(...)))` — note that Spell Queller's payoff is a cast *during resolution* (its ruling: "The player can't wait to cast it later in the turn"), not a lingering `GrantMayPlayFromExile` permission. Pair with `TargetObject(filter = TargetFilter.SpellOnStack)`. Used by **Aven Interrupter** ("…exile target spell. It becomes plotted."), **Spell Queller**, and the airbend stack branch.
+- `ExileTargetSpellEffect(makePlotted = false, fixedAlternativeManaCost = null, linkToSource = false, delayCounters = null, spell = CounterTargetSource.Chosen)` (facade `Effects.ExileTargetSpell(makePlotted, fixedAlternativeManaCost, linkToSource, delayCounters)`; `Effects.ExileTriggeringSpell(linkToSource)` sets `spell = CounterTargetSource.TriggeringEntity` to exile the spell that fired a cast trigger without targeting it — Eye of the Storm's "whenever a player casts an instant or sorcery card, exile it") — exile target spell (CR 718 "exile target spell"). **Not a counter:** it removes the spell from the stack and exiles the card even if the spell *can't be countered* (so it works where `CounterEffect(destination = Exile())` no-ops), and it fires no "whenever a spell is countered" trigger — but the spell still fails to resolve because it left the stack. With `makePlotted = true` the exiled card becomes *plotted* for its **owner** (gains `PlottedComponent` + a permanent free-cast-on-a-later-turn `MayPlayPermission` gated by `SourcePlottedOnPriorTurn`, granted to the owner per CR 718.2), emitting a `CardPlottedEvent`. With `fixedAlternativeManaCost = {2}` the exiled card's **owner** instead gets a permanent `MayPlayPermission` + `PlayWithFixedAlternativeManaCostComponent`, letting them recast it for that fixed cost rather than its printed cost — the spell-on-stack form of the **Airbend** keyword (Aang, Swift Savior). `makePlotted` and `fixedAlternativeManaCost` are mutually exclusive. With `linkToSource = true` the exiled card is appended to the effect *source's* `LinkedExileComponent` — the stack-side counterpart of `ExileLinkedToSource` / `MoveCollection(linkToSource = true)`. It grants nothing on its own; it is only a handle so a later ability of the same source can say "the exiled card", and it survives the source's own zone change so a leaves-the-battlefield trigger still finds it. **Spell Queller** pairs it with a `LeavesBattlefield` trigger of `ForEachPlayer(Player.OwnersOfLinkedExile, gather(FromLinkedExile()) → Effects.May(CastFromCollectionWithoutPayingCost(...)))` — note that Spell Queller's payoff is a cast *during resolution* (its ruling: "The player can't wait to cast it later in the turn"), not a lingering `GrantMayPlayFromExile` permission. Pair with `TargetObject(filter = TargetFilter.SpellOnStack)`. Used by **Aven Interrupter** ("…exile target spell. It becomes plotted."), **Spell Queller**, and the airbend stack branch. With `delayCounters = <amount>` the spell is exiled with that many delay counters; at the beginning of each of its controller's upkeeps one is removed, and with none left the card goes back onto the stack as a copy of the original spell, its targets, X and modes included (**Ertai's Meddling**). The engine schedules those upkeeps with `ResumeDelayedSpellEffect`; cards never author it.
 - `MarkSpellExileWithCountersEffect(target = TriggeringEntity, counterType, count = 1)` (facade `Effects.MarkSpellExileWithCounters(target, counterType, count)`) — mark a spell on the stack so that, **as it resolves**, it is exiled with `count` counters of `counterType` on it instead of being put into its owner's graveyard. Lets the spell resolve fully, then re-routes only its post-resolution destination via `ExileAfterResolveComponent(onlyIfResolved = true)` — so if the spell is countered or fizzles it goes to the graveyard normally. Used by **Goliath Daydreamer** ("exile that card with a dream counter on it instead of putting it into your graveyard as it resolves").
 - `MarkSpellExileOnResolveEffect(target = TriggeringEntity, then: ExiledSpellRider)` (facade `Effects.MarkSpellExileOnResolve(then, target)`) — the sibling of `MarkSpellExileWithCounters` for "exile that spell instead of putting it into your graveyard as it resolves. If you do, …": as the spell resolves it is exiled instead of going to the graveyard, then `then` happens to the exiled card. `onlyIfResolved` — a countered/fizzled spell goes to the graveyard and nothing follows. `ExiledSpellRider.BECOMES_PLOTTED` plots it for its owner (`PlottedComponent` + permanent free-cast-on-a-later-turn `MayPlayPermission` gated by `SourcePlottedOnPriorTurn`, emitting `CardPlottedEvent`) — **Lilah, Undefeated Slickshot** ("Whenever you cast a multicolored instant or sorcery spell from your hand, exile that spell … If you do, it becomes plotted."). `ExiledSpellRider.RETURN_TO_HAND_AT_NEXT_END_STEP` schedules a delayed trigger, controlled by the marking ability's controller, that returns the card from exile to its owner's hand at the beginning of the next end step (next turn's if this turn's end step has begun); it follows that exile object only, so a card that left exile in the meantime stays put — **Feather, the Redeemed** ("Whenever you cast an instant or sorcery spell that targets a creature you control, exile that card … If you do, return it to your hand at the beginning of the next end step."). Distinct from `ExileTargetSpell(makePlotted = true)`, which removes a *targeted* spell from the stack now (it never resolves); this one only changes a self-cast spell's destination after it resolves.
 - `spell { returnTransformedFromGraveyard(counters: List<CounterType>) }` — **not** an effect but a resolution-destination flag on the spell's `CardScript` (`returnTransformedFromGraveyardOnResolve: ReturnTransformedFromGraveyard?`). Marks a double-faced card so that, when it resolves **after being cast from a graveyard**, it is exiled and then put onto the battlefield **transformed** (its back face up) under its owner's control, entering with the given `counters`, instead of going to its owner's graveyard. Models **Esper Origins** ("If this spell was cast from a graveyard, exile it, then put it onto the battlefield transformed under its owner's control with a finality counter on it"): `spell { effect = …; returnTransformedFromGraveyard(listOf(CounterType.FINALITY)) }` on the sorcery front, joined to a Saga-creature back via `frontFace.copy(backFace = …)`. Like flashback's own graveyard-cast exile, the destination is derived from the spell's `castFromZone` at resolution time (in `StackResolver`), **not** from an effect run during resolution — so it survives a mid-resolution pause (e.g. an earlier Surveil in the same resolution) and is correctly inert when the spell is countered or fizzles. It **takes precedence over the flashback exile**: a graveyard-cast card that both has flashback and this flag returns transformed rather than exiling. Requires a permanent back face; a non-DFC or non-permanent back is a no-op (the card falls through to its normal graveyard/exile destination, per the official ruling on putting a non-double-faced card onto the battlefield transformed). The back-face flip + battlefield entry reuse the shared `returnDfcFaceFromExile` helper (a Saga back enters with a fresh lore counter, CR 714.2b; leaves/enters triggers fire, not transform triggers).
@@ -5139,6 +5142,10 @@ wrappers: Word of Command composes it inside `WithManaAbilitySources` and
   "Form" cycle): `triggeredAbility { trigger = Triggers.self.enters(); effect = Patterns.Library.manifest()
   then Effects.BecomeAura(GameObjectFilter.Creature, attachTo = EffectTarget.PipelineTarget("manifested")) }`
   + `staticAbility { GrantKeyword(Keyword.FLYING) }`.
+  `endCost` (a `ManaCost`) is the Licid form: the source also loses the ability that did this and stops
+  being a creature, and its controller may pay `endCost` any time they have priority to end the effect
+  ("You may pay {W} to end this effect", **Quickening Licid**). Paying is the `IgnoreStaticEffect` special
+  action (CR 116.2c, no stack): the Licid unattaches and is a creature with its ability again.
 - `UnattachEquipmentEffect(target = Self)` — facade `Effects.UnattachEquipment(target)`. The inverse of
   the attach effects: **unattach** an Aura/Equipment from its host *without moving zones* (CR 701.3d) —
   clears the attachment's `AttachedToComponent` and drops it from the host's attachment list, emitting
@@ -10345,6 +10352,8 @@ The shapes in this family, with their engine notes.
   `Triggers.<subject>.blocks(attackerFilter, minBlockedAttackers)` when only the blocking direction should fire. `binding = ATTACHED`
   fires off the equipped/enchanted creature's combat (Barrow-Blade — "Whenever equipped creature
   blocks or becomes blocked by a creature, …"); the partner is the `TriggeringEntity`.
+  `Triggers.a(filter)` watches every matching creature (`subjectFilter`), and a `by` filter comparing with
+  `EffectTarget.TriggeringEntity` compares the pair: **No Quarter**'s "becomes blocked by a creature with lesser power".
   Fires **once per matching partner** by default, which is the singular printed wording
   ("blocked by *a* creature", Corrosive Ooze). Pass `oncePerCombat = true` for the
   "blocked by **one or more** Orcs" wording (Dwarven Soldier): one trigger however many partners
@@ -10634,6 +10643,10 @@ in the repo today):
   it" (God-Eternal Kefnet): the draw pauses on a yes/no per optional source as that card is drawn, before any
   later card of the same instruction (and before a miracle reveal question). Declining means that source didn't
   reveal it, so its "this way" trigger doesn't fire even when another source's mandatory reveal showed the card.
+- `Triggers.chosenOpponent.revealsDraw(card?)` — "when the chosen player draws a [card] card", paired with the
+  `RevealChosenOpponentDraws` static ("The chosen player reveals each card they draw"): every draw of the opponent
+  chosen as the source entered (`EntersWithChoice(ChoiceType.OPPONENT)`), not only the first each turn. `Player.TriggeringPlayer`
+  is that player. **Booby Trap** passes `GameObjectFilter.Any.namedFromChosenComponent()`.
 - `Triggers.oneOrMore(filter).putIntoYourGraveyard()` — when matching cards enter your yard.
 - `Triggers.oneOrMore(GameObjectFilter.Permanent).putIntoYourGraveyard()` — only permanent cards.
 - `Triggers.oneOrMore(GameObjectFilter.Creature).putIntoGraveyards()` — "… are put into **graveyards** from anywhere":
@@ -12649,7 +12662,9 @@ staticAbility {
   payment record under `ChoiceSlot.DELVED_CARDS` (below), not a live pile: "was exiled" is history, so
   a delved card that later leaves exile still counts, and a permanent that wasn't cast, was cast
   without delving, or re-entered the battlefield since (CR 400.7) has an empty pool.
-  `families` (`KeywordFamily.LANDWALK` / `PROTECTION` / `HEXPROOF`) are printed words naming every
+  `OPPOSING_CREATURES_WITH_DIFFERENT_NAME` is the creatures opponents control not named like the source, read by
+  the keywords they have rather than the printed ones (**Escaped Shapeshifter**).
+  `families` (`KeywordFamily.LANDWALK` / `PROTECTION` / `COLOR_PROTECTION` (only "from [a color]") / `HEXPROOF`) are printed words naming every
   keyword of a family: each landwalk found (`*WALK`), each printed protection *with its quality*
   (`PROTECTION_FROM_<X>`), plain hexproof plus each hexproof-from quality (`HEXPROOF_FROM_<X>`) — per
   the rulings "It gains any landwalk abilities and any protection abilities" (Cairn Wanderer) and
@@ -13305,6 +13320,8 @@ staticAbility {
   (goaders included), and the attacked player must be named no more often than another opponent player
   the creature could legally attack (CR 508.1d). The durational group form is `Effects.MustAttackGroup`.
   `MustAttackDefender.Source` is rejected here; only the resolved group effect names its source.
+  `ifAnyAttack = true` binds the group only when one of its creatures attacks: "If a creature with a magnet counter
+  on it attacks, all creatures with magnet counters on them attack if able" (**Magnetic Web**).
   Grant it for a
   duration with `Effects.GrantStaticAbility(MustAttack(defender = MustAttackDefender.APlayer), creature, Duration.UntilYourNextTurn)`
   (Nahiri, the Unforgiving) — a granted static's `UntilYourNextTurn` ends at the start of the *granting*
@@ -14362,7 +14379,7 @@ staticAbility {
 - `PreventCycling` — "Players can't cycle cards." (Stabilizer)
 - Use `PreventActivatedAbilities(filter, tapSymbolOnly = true)` for Katabatic Winds. It restricts
   costs containing {T}, including mana abilities, while leaving other costs available.
-- `PreventActivatedAbilities(filter, abilities = ActivatedAbilityScope.ALL, anyZone = false)` — activated abilities of
+- `PreventActivatedAbilities(filter, abilities = ActivatedAbilityScope.ALL, anyZone = false, maySacrificeToIgnore = false)` — activated abilities of
   matching permanents can't be activated; loyalty abilities and animation costs that haven't yet
   produced a creature are unaffected. By default both mana and non-mana abilities are blocked
   (Cursed Totem → `GameObjectFilter.Creature`). `abilities` is the same `ActivatedAbilityScope` axis
@@ -14374,6 +14391,9 @@ staticAbility {
   matched against the card in its zone; crew and saddle are covered either way. That is the
   "sources with the chosen name" wording (Sorcerous Spyglass, Disruptor Flute, Petrified Hamlet:
   `PreventActivatedAbilities(GameObjectFilter.Any.namedFromChosenComponent(), abilities = NON_MANA, anyZone = true)`).
+  `maySacrificeToIgnore = true`, on an Aura, is "That creature's controller may sacrifice a permanent of their choice
+  for that player to ignore this effect until end of turn" (**Volrath's Curse**): an `IgnoreStaticEffect` special action
+  (CR 116.2d) with `sacrificeId`, which also lifts the Aura's `CantAttack` / `CantBlock` for the turn.
   Leave it off for a permanent-scoped filter — Cursed Totem's "activated abilities of creatures"
   doesn't stop a creature card cycling from hand.
   A lock that covers mana abilities holds on **every** path: the mana-ability enumerator drops the
@@ -15663,10 +15683,11 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   view. Not read by `ManaRestriction.SpellsWithKeywordOnly` or a zone-change trigger's keyword filter, nor
   by the rules of any keyword but flash (cascade, convoke, …): teach that reader before granting one. The
   default reach is `PERMANENTS`; wrap in a `ConditionalStaticAbility` as usual.
-- `GrantFlashToSpellType(filter, controllerOnly = false, nthOfTypePerTurn = null)` — a battlefield
+- `GrantFlashToSpellType(filter, controllerOnly = false, nthOfTypePerTurn = null, enchantFilter = null)` — a battlefield
   static letting matching spells be cast as though they had flash (CR 702.8). `controllerOnly = true`
   is the "**You** may cast …" wording (Raff Capashen, Valley Floodcaller); the default covers "**Any
-  player** may cast …" (Quick Sliver). `nthOfTypePerTurn = N` narrows the grant to the Nth matching
+  player** may cast …" (Quick Sliver). `enchantFilter` keeps only Auras whose enchant ability is exactly that filter —
+  "Aura spells with enchant creature" (**Rootwater Shaman**). `nthOfTypePerTurn = N` narrows the grant to the Nth matching
   spell a player casts each turn (1-indexed, counting the spell being cast) — **Radagast of
   Rhosgobel**'s "the first creature spell you cast each turn … can be cast as though it had flash" is
   `GrantFlashToSpellType(GameObjectFilter.Creature, controllerOnly = true, nthOfTypePerTurn = 1)`.
@@ -15703,7 +15724,8 @@ adds the extra/replacement *mana*, and `AdditionalManaOnSourceTap.rider` still r
   sites were collapsible into a single owner, `FlashTypeGrants`: with one implementation behind both,
   teaching *it* to unwrap fixes every gated flash grant at once and none of them can drift. Fold the
   gate into the type only where no such shared owner exists.
-- `GrantAlternativeCastingCost(cost, additionalCosts = emptyList(), spellFilter = Any, asThoughFlash = false)` — a battlefield permission to
+- `GrantAlternativeCastingCost(cost, additionalCosts = emptyList(), spellFilter = Any, asThoughFlash = false, controllerOnly = true)` —
+  (`controllerOnly = false` is "**Any player** may cast …", **Aluren**) a battlefield permission to
   substitute a different cost for a spell's mana cost (CR 118.9a): "You may pay {W}{U}{B}{R}{G}
   rather than pay the mana cost for spells you cast" (**Jodah, Archmage Eternal**; Leyline of
   Mutation). Scanned on demand by `CostCalculator.findAlternativeCastingCosts` over the caster's
@@ -19844,7 +19866,7 @@ forbids `DynamicAmount.X` in card definitions.
   excludeSelf).count() / sumPower() / sumToughness() / sumManaValue() / maxPower() / maxToughness() /
   maxManaValue() / minToughness() / distinctValues(p) / distinctNames() / largestSameNameGroup() / distinctColors() /
   distinctTypes() / totalCounters(type) / totalCounters()` (no type = every kind of counter,
-  `CardNumericProperty.COUNTERS` — Hydra Trainer's "the number of counters on permanents you control"), `zone(player, zone, filter).count() / distinctTypes() / distinctValues(p) / sumPower() / sumToughness() / …` (`distinctValues(MANA_VALUE)` over your graveyard — All-Seeing Arbiter's "the number of different mana values among cards in your graveyard"),
+  `CardNumericProperty.COUNTERS` — Hydra Trainer's "the number of counters on permanents you control"; `.within(slot)` before any of them reads only the permanents in a pipeline collection — Dracoplasm's "the total power of those creatures"), `zone(player, zone, filter).count() / distinctTypes() / distinctValues(p) / sumPower() / sumToughness() / …` (`distinctValues(MANA_VALUE)` over your graveyard — All-Seeing Arbiter's "the number of different mana values among cards in your graveyard"),
   `lifeTotal(player)` (use `Player.You` for your own life total), `startingLifeTotal(player)`, `playerCount(scope)`,
   `countPlayersWith(scope, condition)`, `greatestAmongPlayers(inner, players)`,
   `leastAmongPlayers(inner, players)`, `fewestControlledBySinglePlayer(filter, players)`, `totalManaSpent()`,

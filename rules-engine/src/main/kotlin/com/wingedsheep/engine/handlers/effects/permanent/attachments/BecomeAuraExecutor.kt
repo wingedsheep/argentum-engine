@@ -53,7 +53,7 @@ class BecomeAuraExecutor(
         }
         val controllerId = state.projectedState.getController(auraId) ?: context.controllerId
 
-        val becameAura = becomeAura(state, auraId, controllerId, effect)
+        val becameAura = becomeAura(state, auraId, controllerId, effect, context)
         val hostId = context.resolveTarget(effect.attachTo, becameAura)
             ?.takeIf { AttachmentMover.canAttach(becameAura, predicateEvaluator, cardRegistry, auraId, it) }
             ?: return EffectResult.success(becameAura)
@@ -61,19 +61,39 @@ class BecomeAuraExecutor(
         return EffectResult.success(attached, events)
     }
 
-    private fun becomeAura(state: GameState, auraId: EntityId, controllerId: EntityId, effect: BecomeAuraEffect): GameState {
+    private fun becomeAura(
+        state: GameState,
+        auraId: EntityId,
+        controllerId: EntityId,
+        effect: BecomeAuraEffect,
+        resolving: EffectContext
+    ): GameState {
         val context = EffectContext(sourceId = auraId, controllerId = controllerId)
-        var newState = state.updateEntity(auraId) { it.with(GainedEnchantRestrictionComponent(filter = effect.enchant)) }
+        var newState = state
         val otherEnchantmentTypes = state.projectedState.getSubtypes(auraId)
             .filter { it in Subtype.ALL_ENCHANTMENT_TYPES && it != AURA }
-        val modifications = otherEnchantmentTypes.map { SerializableModification.RemoveSubtype(it) } +
-            SerializableModification.AddSubtype(AURA)
+        val modifications = if (effect.endCost != null) {
+            // Unlike an enchantment gaining Aura, a reversible transformation replaces all types.
+            listOf(
+                SerializableModification.SetCardTypes(setOf("ENCHANTMENT")),
+                SerializableModification.SetAllSubtypes(setOf(AURA))
+            )
+        } else {
+            otherEnchantmentTypes.map { SerializableModification.RemoveSubtype(it) } +
+                SerializableModification.AddSubtype(AURA)
+        }
         val retype = modifications.map { modification ->
             val (id, withId) = newState.newEntity()
             newState = withId
             newState.createFloatingEffect(Layer.TYPE, modification, setOf(auraId), Duration.Permanent, context, id = id)
         }
-        return newState.addFloatingEffects(retype).tick()
+        val restriction = GainedEnchantRestrictionComponent(
+            filter = effect.enchant,
+            endCost = effect.endCost,
+            retypeEffects = if (effect.endCost == null) emptySet() else retype.mapTo(mutableSetOf()) { it.id },
+            lostAbility = resolving.activatedAbilityId.takeIf { effect.endCost != null }
+        )
+        return newState.updateEntity(auraId) { it.with(restriction) }.addFloatingEffects(retype).tick()
     }
 
     private companion object {

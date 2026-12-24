@@ -287,6 +287,14 @@ class CastingPermissionStaticsTest : RulesTest({
             illegal { opponent.casts(enchantment()) }
             opponent.casts(artifact())
         }
+        fact("only Auras that enchant creatures") {
+            you.controls(static(GrantFlashToSpellType(Filter.Enchantment.withSubtype("Aura"), controllerOnly = true, enchantFilter = creatures)))
+            val host = you.controls(bear)
+            val forest = you.controls(land())
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            illegal { you.casts(aura(enchants = TargetFilter.Land), forest) }
+            you.casts(aura(), host)
+        }
         fact("creature cards you own have flash, but creatures don't") {
             you.controls(static(GrantKeyword(Keyword.FLASH, Group(creatures), reach = KeywordGrantReach.OWNED_CARDS_OFF_BATTLEFIELD)))
             val bear = you.controls(creature(1, 1))

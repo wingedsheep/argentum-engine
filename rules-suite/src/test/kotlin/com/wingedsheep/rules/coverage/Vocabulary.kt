@@ -130,6 +130,7 @@ object Vocabulary {
         "Effect: EncodeOnCreatureEffect" to "cipher",
         "Effect: LevelUpClassEffect" to "Classes gaining a level",
         "Effect: MarkEnduringReturnEffect" to "enduring",
+        "Effect: ResumeDelayedSpellEffect" to "a spell exiled with delay counters",
         "Effect: StormCopyEffect" to "storm",
         "Effect: WardCounterEffect" to "ward",
         "Effect: WarpExileEffect" to "warp",

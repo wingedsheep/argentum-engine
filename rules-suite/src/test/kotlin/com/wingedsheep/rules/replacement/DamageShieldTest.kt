@@ -113,6 +113,21 @@ class DamageShieldTest : RulesTest({
                 before - you.life shouldBe 3
             }
         }
+        fact("the next time, whichever opponent it would be dealt to", players = 3) {
+            val wall = opponent.controls(creature(0, 9))
+            val shooter = you.controls(creature(1, 1) {
+                activatedAbility {
+                    cost = Costs.Free
+                    val t = target(TargetFilter.Creature)
+                    effect = Effects.RedirectNextDamage(listOf(EffectTarget.PlayerRef(Player.EachOpponent)), redirectTo = t, fromSource = EffectTarget.Self)
+                }
+                activatedAbility { cost = Costs.Free; val t = target(Targets.Any); effect = Effects.DealDamage(1, t) }
+            })
+            you.activates(shooter, wall)
+            resolve()
+            for (player in listOf(thirdPlayer, opponent)) { you.activates(shooter, player, index = 1); resolve() }
+            listOf(wall.damage, thirdPlayer.life, opponent.life) shouldBe listOf(1, 20, 19)
+        }
         rule("614.5", "each effect once, however they point at each other") {
             val (left, right) = you.controls(creature(0, 9)) to you.controls(creature(0, 9))
             for (it in listOf(left, right)) {

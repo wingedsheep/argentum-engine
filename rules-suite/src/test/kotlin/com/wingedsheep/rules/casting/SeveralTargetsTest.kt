@@ -146,6 +146,22 @@ class SeveralTargetsTest : RulesTest({
             resolve()
             (old.isTapped to new.isTapped) shouldBe (true to false)
         }
+        rule("601.2c", "as many as the player targeted first has permanents", players = 3) {
+            val reap = instant {
+                val player = target(Targets.Opponent)
+                val cards = targets(
+                    TargetFilter(Filter.Any.ownedByYou(), zone = Zone.GRAVEYARD), optional = true,
+                    dynamicMaxCount = DynamicAmounts.battlefield(player.asPlayer, Filter.Creature).count(),
+                )
+                effect = Effects.ForEachTargetOf(cards, Effects.Move(EffectTarget.IterationEntity, Zone.HAND))
+            }
+            opponent.controls(typed("Elf"))
+            repeat(2) { thirdPlayer.controls(typed("Elf")) }
+            val (one, other) = List(2) { you.hasInGraveyard(typed("Bear")) }
+            illegal { you.casts(reap, opponent, one, other) }
+            you.resolves(reap, thirdPlayer, one, other)
+            listOf(one, other).map { it.zone } shouldBe listOf(Zone.HAND, Zone.HAND)
+        }
         rule("115.7a", "for a spell that targets only one creature, however often: every target, or none") {
             val drubb = you.controls(creature(0, 9) {
                 activatedAbility { cost = Costs.Free; target(TargetFilter.SpellOnStack.targetsOnly(Filter.Creature)); effect = Effects.ChangeTarget(to = EffectTarget.Self, changes = ChangedTargets.ALL) }

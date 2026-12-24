@@ -391,6 +391,22 @@ object SetArchetypes {
                     "Suspend Rift Bolt and Errant Ephemeron so they arrive on the turn you want, chain cheap spells like Think Twice and Snapback, then copy Empty the Warrens or Grapeshot for each one. Coal Stoker's mana makes the big turn bigger."),
             )
         ),
+        "TMP" to SetSynergies(
+            setCode = "TMP",
+            setName = "Tempest",
+            archetypes = listOf(
+                Archetype("Sky Patrol", listOf(Color.WHITE, Color.BLUE),
+                    "Use first strike to hold the ground and race with Sky Spirit and Soltari Trooper. Keep mana open for Capsize."),
+                Archetype("Shadow and Discard", listOf(Color.BLUE, Color.BLACK),
+                    "Attack through blockers with Dauthi Horror and Thalakos Seer. Strip a key answer with Lobotomy before committing another threat."),
+                Archetype("Sacrifice and Burn", listOf(Color.BLACK, Color.RED),
+                    "Trade a small creature for a sweeper with Spontaneous Combustion. Use Kindle or Goblin Bombardment to finish the opponent."),
+                Archetype("Wurms and Burn", listOf(Color.RED, Color.GREEN),
+                    "Accelerate into Segmented Wurm with Harrow. Clear blockers with burn and save targeted pump spells for other attackers."),
+                Archetype("First Strike", listOf(Color.GREEN, Color.WHITE),
+                    "Force difficult blocks with Ranger en-Vec and Talon Sliver. Buy back Elvish Fury to keep winning combat."),
+            )
+        ),
         "FUT" to SetSynergies(
             setCode = "FUT",
             setName = "Future Sight",

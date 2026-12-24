@@ -1369,6 +1369,9 @@ class CastPermissionUtils(
             var context: PredicateContext? = null
             for (ability in cardDef.liveStaticAbilities(state, entityId)) {
                 val prevent = ability as? PreventActivatedAbilities ?: continue
+                if (prevent.maySacrificeToIgnore && com.wingedsheep.engine.mechanics.optout.StaticEffectOptOuts.ignored(
+                        state, projected.getController(sourceId), entityId
+                    )) continue
                 // "… can't be activated unless they're mana abilities" — exempt mana abilities.
                 if ((prevent.tapSymbolOnly && !hasTapSymbol) ||
                 !prevent.abilities.covers(abilityIsManaAbility, abilityIsLoyaltyAbility)) continue

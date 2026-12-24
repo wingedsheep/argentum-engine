@@ -548,14 +548,23 @@ data class MustAttackGroupEffect(
  *
  * @property filter Which creatures can't attack (e.g., GroupFilter.AllCreaturesOpponentsControl)
  * @property duration How long the restriction lasts
+ * @property exceptCollection A pipeline collection whose creatures may still attack ("other creatures
+ *   can't attack", Oracle en-Vec)
+ * @property duringTurnOf The player whose turn a [Duration.DuringAffectedPlayersNextTurn] waits for
  */
 @SerialName("CantAttackGroup")
 @Serializable
 data class CantAttackGroupEffect(
     val filter: GroupFilter,
-    val duration: Duration = Duration.EndOfTurn
+    val duration: Duration = Duration.EndOfTurn,
+    val exceptCollection: String? = null,
+    val duringTurnOf: EffectTarget? = null
 ) : Effect {
-    override val description: String = "${filter.description} can't attack ${duration.asWindow()}"
+    override val description: String = buildString {
+        append(filter.description)
+        if (exceptCollection != null) append(" other than the chosen ones")
+        append(" can't attack ${duration.asWindow()}")
+    }
 
     override fun applyTextReplacement(replacer: TextReplacer): Effect {
         val newFilter = filter.applyTextReplacement(replacer)

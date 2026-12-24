@@ -1612,8 +1612,10 @@ class DynamicAmountEvaluator(
                 // In a granted effect "other" excludes the affected object, not the Aura.
                 val self = if (amount.excludeSelf) context.affectedEntityId ?: context.sourceId else null
                 val triggering = if (amount.excludeTriggeringEntity) context.triggeringEntityId else null
+                val selected = amount.withinCollection?.let { context.pipeline.storedCollections[it].orEmpty().toSet() }
                 state.getBattlefield().asSequence().filter { id ->
-                    id != self && id != triggering && controllerOf(state, projection, id) in players
+                    id != self && id != triggering && (selected == null || id in selected) &&
+                        controllerOf(state, projection, id) in players
                 }
             }
             is DynamicAmount.AggregateZone -> players.asSequence().flatMap { player ->
