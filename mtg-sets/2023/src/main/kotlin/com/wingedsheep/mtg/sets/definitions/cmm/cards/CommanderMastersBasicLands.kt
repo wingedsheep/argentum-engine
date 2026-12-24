@@ -31,3 +31,9 @@ val CommanderMastersPlains = basicLand("Plains") {
     artist = "Alayna Danner"
     imageUri = "https://cards.scryfall.io/normal/front/6/1/614c9269-77c6-4cef-a987-8ef4c14fcebc.jpg"
 }
+
+val CommanderMastersWastes1055 = basicLand("Wastes") {
+    collectorNumber = "1055"
+    artist = "Jason Felix"
+    imageUri = "https://cards.scryfall.io/normal/front/8/d/8d479a83-16f7-425c-9873-b900f39ed620.jpg"
+}
