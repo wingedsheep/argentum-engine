@@ -34,8 +34,10 @@ object GameStateSerializer : JsonTransformingSerializer<GameState>(GameState.gen
         val renamed = state["pendingUncounterableSpells"]?.let { old ->
             JsonObject(state - "pendingUncounterableSpells" + ("pendingNextSpellRiders" to old))
         } ?: state
+        // Answers to optional damage redirections are part of the damage event's own choices now.
+        val current = JsonObject(renamed - "optionalDamageRedirectChoices")
         // Trigger facts used to be flat fields on each carrier; move them into the nested record
         // before permissive decoding (ignoreUnknownKeys) can discard them.
-        return ExtraTurnsPendingLift.lift(PendingTriggersFrameLift.lift(RetiredSdkTypeLift.lift(LegacyEffectContinuationLift.lift(LegacyTriggerContextLift.lift(renamed)))))
+        return ExtraTurnsPendingLift.lift(PendingTriggersFrameLift.lift(RetiredSdkTypeLift.lift(LegacyEffectContinuationLift.lift(LegacyTriggerContextLift.lift(current)))))
     }
 }

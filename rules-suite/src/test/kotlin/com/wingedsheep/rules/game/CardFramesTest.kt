@@ -100,6 +100,14 @@ class CardFramesTest : RulesTest({
             resolve()
             you.creatures.map { it.name } shouldContain "Reward"
         }
+        rule("120.3h", "loses a defense counter for each damage dealt to it") {
+            val siege = you.resolves(permanent("Battle — Siege") { startingDefense = 5 })
+            you.does(siege) { Effects.DealDamage(2, it) }
+            siege.counters(CounterType.DEFENSE) shouldBe 3
+            attack(you.controls(creature(2, 2)), defender = siege)
+            combatDamage()
+            siege.counters(CounterType.DEFENSE) shouldBe 1
+        }
     }
 
     section("Planeswalker") {

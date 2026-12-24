@@ -68,26 +68,6 @@ class MulliganHandler(
     }
 
     /**
-     * Get the next player who needs to make a mulligan decision.
-     */
-    fun getNextMulliganPlayer(state: GameState): EntityId? {
-        return state.turnOrder.firstOrNull { playerId ->
-            val mullState = getMulliganState(state, playerId)
-            !mullState.hasKept
-        }
-    }
-
-    /**
-     * Get the next player who needs to bottom cards.
-     */
-    fun getNextBottomCardsPlayer(state: GameState): EntityId? {
-        return state.turnOrder.firstOrNull { playerId ->
-            val mullState = getMulliganState(state, playerId)
-            mullState.hasKept && mullState.cardsToBottom > 0
-        }
-    }
-
-    /**
      * Handle a TakeMulligan action.
      */
     fun handleTakeMulligan(
@@ -265,50 +245,6 @@ class MulliganHandler(
         return ExecutionResult.success(newState, events)
     }
 
-    /**
-     * Create a pending decision for mulligan.
-     */
-    fun createMulliganDecision(state: GameState, playerId: EntityId): SelectCardsDecision {
-        val mullState = getMulliganState(state, playerId)
-        val hand = state.getHand(playerId)
-        // Cards bottomed if the player keeps this hand now. Honors the free first mulligan
-        // (CR 800.6) via MulliganStateComponent.cardsToBottom.
-        val bottomCount = mullState.cardsToBottom
-
-        return SelectCardsDecision(
-            id = "mulligan-${playerId.value}",
-            playerId = playerId,
-            prompt = if (bottomCount == 0) {
-                "Keep hand or mulligan?"
-            } else {
-                "Keep hand (bottom $bottomCount) or mulligan?"
-            },
-            context = DecisionContext(phase = DecisionPhase.CASTING),
-            options = hand,
-            minSelections = 0,  // 0 = keep, hand.size = mulligan
-            maxSelections = hand.size
-        )
-    }
-
-    /**
-     * Create a pending decision for bottoming cards.
-     */
-    fun createBottomCardsDecision(state: GameState, playerId: EntityId): SelectCardsDecision {
-        val mullState = getMulliganState(state, playerId)
-        val hand = state.getHand(playerId)
-
-        return SelectCardsDecision(
-            id = "bottom-${playerId.value}",
-            playerId = playerId,
-            prompt = "Put ${mullState.cardsToBottom} card(s) on the bottom of your library",
-            context = DecisionContext(phase = DecisionPhase.CASTING),
-            options = hand,
-            minSelections = mullState.cardsToBottom,
-            maxSelections = mullState.cardsToBottom,
-            ordered = true  // Order matters for bottom of library
-        )
-    }
-
     private fun getMulliganState(state: GameState, playerId: EntityId): MulliganStateComponent {
         return state.getEntity(playerId)
             ?.get<MulliganStateComponent>()
@@ -318,19 +254,6 @@ class MulliganHandler(
     // =========================================================================
     // Leyline phase
     // =========================================================================
-
-    /**
-     * Whether any player still has pending leyline yes/no decisions, OR the leyline phase
-     * hasn't been initiated yet for at least one player (but mulligans are complete). This
-     * blocks the transition to turn 1 — see [com.wingedsheep.engine.handlers.actions.mulligan.KeepHandHandler]
-     * and `BottomCardsHandler.checkMulliganCompletion`.
-     */
-    fun isInLeylinePhase(state: GameState): Boolean {
-        return state.turnOrder.any { playerId ->
-            val mullState = getMulliganState(state, playerId)
-            mullState.hasPendingLeylineChoices
-        }
-    }
 
     /**
      * Populate each player's [MulliganStateComponent.pendingLeylineCardIds] by scanning

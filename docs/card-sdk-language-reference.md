@@ -17607,7 +17607,7 @@ MacCready, Lamplight Mayor (granted).
   `GrantCantBeCountered` gained an `includesAbilities` flag (default false) so "spells **and abilities** can't be
   countered" (Spider-Punk) also makes matching abilities uncounterable (e.g. Stifle fizzles); `DamageCantBePrevented`
   is a battlefield replacement scoped by its own `appliesTo` pattern — while one is on the battlefield (or the "damage
-  can't be prevented this turn" one-shot is active) `DamageUtils.applyDamagePreventionShields` applies no prevention
+  can't be prevented this turn" one-shot is active) `DamageReplacementChain` applies no prevention
   shields to the damage instances that pattern names (CR 615.12).
 - `Champion an [object]` — "Champion a Goblin (When this enters, sacrifice it unless you exile another
   Goblin you control. When this leaves the battlefield, that card returns to the battlefield.)"
@@ -22263,7 +22263,7 @@ The priority groups are (CR 616.1a–f):
   redirection. If prevention consumes the damage first, healing does not apply. A deathtouch source
   still kills, and wither still allows healing because it changes the form of damage.
   Players, planeswalkers and battles have no marked damage, so it is a no-op on them. The threading
-  that enforces once-per-event and the engine entry points (`DamageUtils.applyHealOtherDamage`,
+  that enforces once-per-event and the engine entry points (`DamageReplacementChain`,
   `DamageUtils.healMarkedDamage`) are documented on the `HealOtherDamage` KDoc and
   `CombatDamageManager.applyCombatDamage`.
 - **DamageEvent filters (gap #7):** `EventPattern.DamageEvent(recipient, source, damageType, amount)`.

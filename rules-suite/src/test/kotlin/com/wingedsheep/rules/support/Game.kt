@@ -96,7 +96,7 @@ class Game(
 
     fun submit(action: GameAction) {
         Vocabulary.record(action)
-        check(decision == null || action is SubmitDecision) { "Answer the pending decision first: $decision" }
+        check(decision == null || action is SubmitDecision || decision is SelectManaSourcesDecision) { "Answer the pending decision first: $decision" }
         val offers = move(action)?.takeUnless { action is CastSpell && action.targets.any(::isHiddenCard) }
             ?.let { wanted -> driver.legalActions(action.playerId).filter { it.affordable && move(it.action) == wanted } }
         val automatic = withAutomaticPayment(action)
@@ -369,6 +369,10 @@ class Game(
     fun pay(tapping: List<Obj> = emptyList()) =
         answer(ManaSourcesSelectedResponse(pending<SelectManaSourcesDecision>().id, autoPay = tapping.isEmpty(), waterbendPermanents = tapping.map { it.id }.toSet()))
 
+    /** Answers a "pay this?" prompt by tapping exactly [sources] for mana. */
+    fun payWith(vararg sources: Obj) =
+        answer(ManaSourcesSelectedResponse(pending<SelectManaSourcesDecision>().id, selectedSources = sources.map { it.id }))
+
     fun declineToPay() = answer(ManaSourcesSelectedResponse(pending<SelectManaSourcesDecision>().id, declined = true))
 
     // ── Shared by Seat and Obj ────────────────────────────────────────────
@@ -523,7 +527,7 @@ class Seat(val game: Game, override val id: EntityId) : Target {
         paying: String = "",
         with: ActivateAbility.() -> ActivateAbility = { this },
     ) {
-        game.givePriorityTo(this)
+        if (game.decision !is SelectManaSourcesDecision) game.givePriorityTo(this)
         val before = floatingMana
         addMana(paying, x ?: 0)
         val granted = driver.legalActions(id).map { it.action }.filterIsInstance<ActivateAbility>()

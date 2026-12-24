@@ -2904,17 +2904,5 @@ class CostCalculator(
         /** The X [minPossibleXCredit] prices at — far above any reduction a board can supply. */
         private const val X_CREDIT_PROBE = 1000
 
-        /**
-         * Check if a card has any cost reduction abilities.
-         */
-        fun hasCostReduction(cardDef: CardDefinition): Boolean {
-            val hasSelfReduction = cardDef.script.staticAbilities.any { ability ->
-                ability is ModifySpellCost && ability.target == SpellCostTarget.SelfCast
-            }
-            val hasAffinity = cardDef.keywordAbilities.any {
-                it is KeywordAbility.Affinity || it is KeywordAbility.AffinityForSubtype
-            }
-            return hasSelfReduction || hasAffinity
-        }
     }
 }

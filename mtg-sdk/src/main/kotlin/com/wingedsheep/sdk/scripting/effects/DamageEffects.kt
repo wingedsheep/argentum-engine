@@ -191,7 +191,7 @@ data class AmplifyDamageThisTurnEffect(
  * replacement because it (a) is created by a resolving ability and outlives its source, (b) is
  * duration-bounded, and (c) is scoped to a *specific* player captured at resolution — not "you" / "an
  * opponent" relative to a battlefield host. Read directly during damage resolution by
- * `DamageUtils.applyStaticDamageAmplification`, which runs for both combat (per already-assigned
+ * `DamageReplacementChain`, which runs for both combat (per already-assigned
  * recipient, so trample/assignment happens before doubling) and noncombat damage.
  */
 @SerialName("DoubleDamageToPlayer")

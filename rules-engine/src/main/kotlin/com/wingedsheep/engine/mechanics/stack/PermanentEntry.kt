@@ -187,8 +187,13 @@ internal class PermanentEntry(
                         referencedObjects = floating.referencedObjects.map { if (it == spellRef) permanentRef else it }
                     )
                 }
-                if (change is SerializableModification.PreventNextDamageInstanceFromSource &&
-                    change.damageSourceId == spellId && spellRef in floating.referencedObjects) {
+                val shieldedAgainst = when (change) {
+                    is SerializableModification.PreventNextDamageInstanceFromSource -> change.damageSourceId
+                    is SerializableModification.PreventAllDamageFromSource -> change.damageSourceId
+                    is SerializableModification.PreventNextDamage -> change.onlyFromSource
+                    else -> null
+                }
+                if (shieldedAgainst == spellId && spellRef in floating.referencedObjects) {
                     return@map floating.copy(
                         referencedObjects = floating.referencedObjects.map { if (it == spellRef) permanentRef else it }
                     )

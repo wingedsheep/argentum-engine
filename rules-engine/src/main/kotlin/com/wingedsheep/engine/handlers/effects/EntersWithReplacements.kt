@@ -206,6 +206,27 @@ object EntersWithReplacements {
     }
 
     /**
+     * The entrant's own [EntersWithCounters] that depend on an as-enters choice it has only now made:
+     * those whose condition holds, but didn't before anything was chosen.
+     */
+    fun applyChosenCounters(
+        state: GameState,
+        entityId: EntityId,
+        cardDef: CardDefinition,
+        controllerId: EntityId,
+        predicateEvaluator: PredicateEvaluator,
+    ): Pair<GameState, List<GameEvent>> {
+        val unchosen = state.updateEntity(entityId) {
+            it.without<com.wingedsheep.engine.state.components.battlefield.CastChoicesComponent>()
+        }
+        val context = EffectContext(sourceId = entityId, controllerId = controllerId)
+        return applyFromDefinition(state, entityId, cardDef, controllerId, predicateEvaluator = predicateEvaluator, only = { effect ->
+            effect is EntersWithCounters && effect.condition != null &&
+                !predicateEvaluator.conditions.evaluate(unchosen, effect.condition!!, context)
+        })
+    }
+
+    /**
      * Apply the entering entity's *own* enters-with replacement effects from [cardDef].
      * Shared by [applyOnEntry] and the stack-resolution path (which has the resolving
      * spell's definition and cast context — [xValue] / [totalManaSpent] — at hand).
@@ -221,7 +242,8 @@ object EntersWithReplacements {
         predicateEvaluator: PredicateEvaluator,
         preEntryZone: ZoneKey? = null,
         counterTotals: MutableMap<CounterType, Int>? = null,
-        grantedReplacements: List<com.wingedsheep.sdk.scripting.ReplacementEffect> = emptyList()
+        grantedReplacements: List<com.wingedsheep.sdk.scripting.ReplacementEffect> = emptyList(),
+        only: (com.wingedsheep.sdk.scripting.ReplacementEffect) -> Boolean = { true },
     ): Pair<GameState, List<GameEvent>> {
         var newState = state
         val events = mutableListOf<GameEvent>()
@@ -243,7 +265,7 @@ object EntersWithReplacements {
             // graveyard-scoped grant, CR 113.6) is not live as its own card enters the battlefield —
             // entering *is* leaving the zone it works from. Guarded here as well as in the
             // [applyGlobal] sweeps so no entry path can fire it against the source itself.
-            if (Zone.BATTLEFIELD !in effect.activeZones) continue
+            if (Zone.BATTLEFIELD !in effect.activeZones || !only(effect)) continue
             when (effect) {
                 // "Choose a number at random" (Haktos the Unscarred): no player decides, so no entry
                 // path prompts for it — the number is drawn here, on the path every entry shares,

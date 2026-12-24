@@ -164,7 +164,8 @@ class ChainSpellContinuationResumer(
             if (!floated.paid) return checkForMore(floated.state, floated.events)
             return payManaAndPresentTargets(
                 floated.state, floated.events, continuation.copyControllerId, manaCost,
-                continuation.effect, continuation.sourceId, checkForMore
+                continuation.effect, continuation.sourceId, checkForMore,
+                handPicked = ManaPaymentWindow.isHandPicked(response),
             )
         }
         if (response !is CardsSelectedResponse) {
@@ -422,9 +423,11 @@ class ChainSpellContinuationResumer(
         manaCost: ManaCost,
         effect: ChainCopyEffect,
         sourceId: EntityId?,
-        checkForMore: CheckForMore
+        checkForMore: CheckForMore,
+        handPicked: Boolean = false,
     ): ExecutionResult {
         val paid = payManaCostFromPool(state, controllerId, manaCost, services.cardRegistry, services.predicateEvaluator, services.effectExecutorRegistry::execute)
+        if (paid.error != null && handPicked) return ExecutionResult.error(state, "Selected sources cannot pay the cost")
         if (paid.error != null) return checkForMore(state, priorEvents)
         return presentTargetSelection(
             paid.state, priorEvents + paid.events, controllerId, effect, sourceId, checkForMore

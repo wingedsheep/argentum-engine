@@ -482,8 +482,8 @@ class LegacySuspensionMigrationTest : ScenarioTestBase() {
     companion object {
         private const val CORE = "com.wingedsheep.engine.core."
 
-        /** Saved fields renamed since these captures (GameStateSerializer moves them); all captured empty. */
-        private val RENAMED_FIELDS = setOf("pendingUncounterableSpells")
+        /** Saved fields renamed or dropped since these captures (by GameStateSerializer); all captured empty. */
+        private val RENAMED_FIELDS = setOf("pendingUncounterableSpells", "optionalDamageRedirectChoices")
 
         /** Fields introduced after these captures; decoding supplies their defaults. */
         private val POST_CAPTURE_FIELDS = setOf(

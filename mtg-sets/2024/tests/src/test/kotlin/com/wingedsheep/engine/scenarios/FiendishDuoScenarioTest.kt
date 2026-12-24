@@ -1,8 +1,7 @@
 package com.wingedsheep.engine.scenarios
 
-import com.wingedsheep.engine.handlers.PredicateEvaluator
+import com.wingedsheep.engine.support.damageDealt
 import com.wingedsheep.engine.handlers.continuations.entityIdToChosenTarget
-import com.wingedsheep.engine.handlers.effects.DamageUtils
 import com.wingedsheep.engine.support.GameTestDriver
 import com.wingedsheep.engine.support.TestCards
 import com.wingedsheep.mtg.sets.definitions.mkc.cards.FiendishDuo
@@ -93,11 +92,7 @@ class FiendishDuoScenarioTest : FunSpec({
         val theirCreature = driver.putCreatureOnBattlefield(opponent, "Centaur Courser")
 
         fun amplified(targetId: EntityId, sourceId: EntityId) =
-            DamageUtils.applyStaticDamageAmplification(
-                driver.zones.cardRegistry,
-                driver.state, targetId = targetId, amount = 3, sourceId = sourceId,
-                predicateEvaluator = PredicateEvaluator(cardRegistry = null)
-            )
+            driver.damageDealt(targetId, 3, source = sourceId)
 
         withClue("your source dealing 3 to an opponent → 6") {
             amplified(opponent, myCreature) shouldBe 6

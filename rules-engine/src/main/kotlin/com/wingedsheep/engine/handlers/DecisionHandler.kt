@@ -133,37 +133,6 @@ class DecisionHandler {
     }
 
     /**
-     * Creates a mode selection decision (for modal spells).
-     */
-    fun createModeDecision(
-        state: GameState,
-        playerId: EntityId,
-        sourceId: EntityId,
-        sourceName: String,
-        modes: List<ModeOption>,
-        minModes: Int = 1,
-        maxModes: Int = 1,
-        answer: AnswerContinuation,
-    ): ExecutionResult {
-        return state.suspendForDecision(
-            question = { decisionId -> ChooseModeDecision(
-                id = decisionId,
-                playerId = playerId,
-                prompt = "Choose ${if (minModes == maxModes) minModes else "$minModes-$maxModes"} mode(s) for $sourceName",
-                context = DecisionContext(
-                    sourceId = sourceId,
-                    sourceName = sourceName,
-                    phase = DecisionPhase.CASTING
-                ),
-                modes = modes,
-                minModes = minModes,
-                maxModes = maxModes
-            ) },
-            answer = answer,
-        )
-    }
-
-    /**
      * Creates a color choice decision.
      */
     fun createColorDecision(
@@ -191,98 +160,6 @@ class DecisionHandler {
                 availableColors = availableColors,
                 maxColors = maxColors.coerceAtMost(availableColors.size).coerceAtLeast(1),
                 minColors = minColors.coerceAtMost(availableColors.size).coerceAtLeast(1)
-            ) },
-            answer = answer,
-        )
-    }
-
-    /**
-     * Creates a distribution decision (for dividing damage, etc.).
-     */
-    fun createDistributeDecision(
-        state: GameState,
-        playerId: EntityId,
-        sourceId: EntityId,
-        sourceName: String,
-        prompt: String,
-        totalAmount: Int,
-        targets: List<EntityId>,
-        minPerTarget: Int = 0,
-        answer: AnswerContinuation,
-    ): ExecutionResult {
-        return state.suspendForDecision(
-            question = { decisionId -> DistributeDecision(
-                id = decisionId,
-                playerId = playerId,
-                prompt = prompt,
-                context = DecisionContext(
-                    sourceId = sourceId,
-                    sourceName = sourceName,
-                    phase = DecisionPhase.RESOLUTION
-                ),
-                totalAmount = totalAmount,
-                targets = targets,
-                minPerTarget = minPerTarget
-            ) },
-            answer = answer,
-        )
-    }
-
-    /**
-     * Creates an ordering decision (for scry, damage assignment, etc.).
-     */
-    fun createOrderDecision(
-        state: GameState,
-        playerId: EntityId,
-        sourceId: EntityId?,
-        sourceName: String?,
-        prompt: String,
-        objects: List<EntityId>,
-        phase: DecisionPhase = DecisionPhase.RESOLUTION,
-        answer: AnswerContinuation,
-    ): ExecutionResult {
-        return state.suspendForDecision(
-            question = { decisionId -> OrderObjectsDecision(
-                id = decisionId,
-                playerId = playerId,
-                prompt = prompt,
-                context = DecisionContext(
-                    sourceId = sourceId,
-                    sourceName = sourceName,
-                    phase = phase
-                ),
-                objects = objects
-            ) },
-            answer = answer,
-        )
-    }
-
-    /**
-     * Creates a pile split decision (for Fact or Fiction, etc.).
-     */
-    fun createPileSplitDecision(
-        state: GameState,
-        playerId: EntityId,
-        sourceId: EntityId,
-        sourceName: String,
-        cards: List<EntityId>,
-        numberOfPiles: Int = 2,
-        pileLabels: List<String> = emptyList(),
-        answer: AnswerContinuation,
-    ): ExecutionResult {
-        return state.suspendForDecision(
-            question = { decisionId -> SplitPilesDecision(
-                id = decisionId,
-                playerId = playerId,
-                prompt = "Separate cards into $numberOfPiles piles",
-                context = DecisionContext(
-                    sourceId = sourceId,
-                    sourceName = sourceName,
-                    phase = DecisionPhase.RESOLUTION
-                ),
-                cards = cards,
-                numberOfPiles = numberOfPiles,
-                pileLabels = pileLabels
             ) },
             answer = answer,
         )

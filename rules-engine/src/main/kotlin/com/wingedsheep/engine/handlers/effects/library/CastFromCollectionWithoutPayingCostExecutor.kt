@@ -619,19 +619,5 @@ class CastFromCollectionWithoutPayingCostExecutor(
             return TargetPrep.NeedsTargets(question, continuation)
         }
 
-        /**
-         * Shared `state + targets → ExecutionResult` shim used by both the inline
-         * (no-targets) path and the targets-continuation resumer.
-         */
-        fun castWithTargets(
-            state: GameState,
-            casterId: EntityId,
-            cardId: EntityId,
-            targets: List<com.wingedsheep.engine.state.components.stack.ChosenTarget>,
-            castSpellHandler: CastSpellHandler,
-        ): com.wingedsheep.engine.core.ExecutionResult {
-            val stateForCast = state.copy(priorityPlayerId = casterId)
-            return castSpellHandler.execute(stateForCast, CastSpell(casterId, cardId, targets))
-        }
     }
 }

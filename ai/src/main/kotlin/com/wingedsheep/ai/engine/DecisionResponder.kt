@@ -1499,6 +1499,9 @@ class DecisionResponder(
         playerId: EntityId
     ): DecisionResponse {
         if (decision.options.size == 1) return OptionChosenResponse(decision.id, 0)
+        (state.peekContinuation() as? Suspension)?.takeIf { it.question.id == decision.id }?.answer
+            ?.let { DamageSourceChoice.chooseOption(state, it, playerId) }
+            ?.let { return OptionChosenResponse(decision.id, it) }
         if (topOrBottomWeighsTheDraw && castabilityAwareCardSelection) {
             topOrBottomByDraw(state, decision)?.let { return it }
         }

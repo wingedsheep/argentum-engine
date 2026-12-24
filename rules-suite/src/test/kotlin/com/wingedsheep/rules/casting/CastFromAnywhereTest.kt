@@ -142,6 +142,35 @@ class CastFromAnywhereTest : RulesTest({
         }
     }
 
+    section("By a keyword it has") {
+        /** [shape] with [keyword] at the price it normally has. */
+        fun Section.castWith(name: String, way: AlternativeCostType, from: Seat.(CardDefinition) -> Obj, only: (Shape) -> Boolean, keyword: (String) -> KeywordAbility) {
+            for (shape in shapes.filter { "kicked" !in it.name && it.face == null && only(it) }) fact("$name: ${shape.name}") {
+                val aim = opponent.controls(creature(0, 9))
+                val card = you.from(shape.card.copy(keywordAbilities = shape.card.keywordAbilities + keyword(shape.paying)))
+                val targets = if (shape.targets) arrayOf<Aim>(aim) else emptyArray()
+                you.canCast(card) shouldBe false
+                you.resolves(card, *targets, x = if ("{X}" in shape.paying) 2 else null, paying = shape.paying, with = both(shape.with, via(way)))
+                you.life shouldBe 21
+            }
+        }
+        val instants = { it: Shape -> it.name != "an Aura" }
+        castWith("flashback", AlternativeCostType.FLASHBACK, Seat::hasInGraveyard, instants, KeywordAbility::flashback)
+        castWith("harmonize", AlternativeCostType.HARMONIZE, Seat::hasInGraveyard, instants, KeywordAbility::harmonize)
+        castWith("escape", AlternativeCostType.ESCAPE, Seat::hasInGraveyard, { true }) { KeywordAbility.escape(it) }
+        castWith("warp", AlternativeCostType.WARP, Seat::holds, { !instants(it) }, KeywordAbility::warp)
+        rule("702.146a", "disturb: an Aura on the back") {
+            val aim = opponent.controls(creature(0, 9))
+            val card = you.hasInGraveyard(CardDefinition.doubleFacedPermanent(
+                creature(1, 1, cost = "{5}") { disturb("{1}") },
+                aura("") { triggeredAbility { trigger = Triggers.self.enters(); effect = gainLife() } },
+            ))
+            you.canCast(card) shouldBe false
+            you.resolves(card, aim, paying = "{1}", with = via(AlternativeCostType.DISTURB))
+            you.life shouldBe 21
+        }
+    }
+
     section("As an effect resolves") {
         fun Section.castBy(effect: String, except: (Shape) -> Boolean = { false }, cast: Game.() -> Unit) {
             for (shape in shapes.filterNot { "kicked" in it.name || except(it) }) fact("$effect: ${shape.name}") {

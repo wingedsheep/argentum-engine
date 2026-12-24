@@ -30,11 +30,21 @@ class DamageReplacementTest : RulesTest({
     val toYou = DamageEvent(recipient = Recipient.You)
     val toIt = DamageEvent(recipient = Recipient.Self)
 
-    /** Three damage dealt to you while you control [effects] leaves you at [life]. */
-    fun Section.shotFor3(words: String, vararg effects: ReplacementEffect, life: Int) = fact(words) {
-        effects.forEach { you.controls(replacing(it)) }
-        opponent.resolves(damageSpell(3), you)
-        you.life shouldBe life
+    /** Three damage dealt to you while you control [effects] leaves you at [life], in combat or out of it. */
+    fun Section.shotFor3(words: String, vararg effects: ReplacementEffect, life: Int) {
+        fact(words) {
+            effects.forEach { you.controls(replacing(it)) }
+            opponent.resolves(damageSpell(3), you)
+            you.life shouldBe life
+        }
+        fact("$words, in combat") {
+            effects.forEach { you.controls(replacing(it)) }
+            val attacker = opponent.controls(creature(3, 3))
+            advanceTo(Step.PRECOMBAT_MAIN, opponent)
+            attack(attacker)
+            combatDamage()
+            you.life shouldBe life
+        }
     }
 
     section("A different amount") {

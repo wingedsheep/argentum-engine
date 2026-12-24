@@ -305,6 +305,7 @@ class CoreAutoResumerModule(
                         predicateEvaluator = services.predicateEvaluator
                     ).createTokens(
                         state, e, continuation.context, continuation.controllerId, continuation.remaining,
+                        firstIndex = continuation.firstIndex,
                     )
                 else -> com.wingedsheep.engine.core.EffectResult.success(state)
             }

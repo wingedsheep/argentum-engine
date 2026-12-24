@@ -661,21 +661,6 @@ data class GameState(
      */
     val pendingReplacementRiders: List<com.wingedsheep.engine.replacement.PendingReplacementRider> = emptyList(),
 
-    /**
-     * Answers to the "**you may** have that damage dealt to you instead" prompts of an optional
-     * damage-redirection shield (Blood of the Martyr), for the damage event currently being applied.
-     *
-     * Keyed by shield + damage source + recipient (see
-     * [com.wingedsheep.engine.handlers.effects.damage.OptionalDamageRedirect.choiceKey]) so each
-     * damage instance in a simultaneous batch is answered on its own. Entries are written by the
-     * choice pre-pass that runs *before* any of that damage is dealt, consumed by
-     * [com.wingedsheep.engine.handlers.effects.DamageUtils.checkDamageRedirection] as each instance
-     * is applied, and pruned when the next pre-pass finds them stale (the recipient died first, a
-     * shield counter ate the damage). A missing entry means "declined" — the shield never redirects
-     * on its controller's behalf without having asked.
-     */
-    val optionalDamageRedirectChoices: Map<String, Boolean> = emptyMap(),
-
     /** Choices replayed while resolving one simultaneous damage event, cleared when it completes. */
     val damageReplacementChoices: List<String> = emptyList(),
 
@@ -777,12 +762,6 @@ data class GameState(
         val map = entities
         return if (map is EntityMap) map.find(id) else map[id]
     }
-
-    /**
-     * Get an entity's components, throwing if entity doesn't exist.
-     */
-    fun requireEntity(id: EntityId): ComponentContainer =
-        entities[id] ?: throw IllegalArgumentException("Entity not found: $id")
 
     /**
      * Check if an entity exists.
@@ -1196,13 +1175,6 @@ data class GameState(
         return entities.mapNotNull { (id, container) ->
             container.get<T>()?.let { id to it }
         }
-    }
-
-    /**
-     * Find all entities matching a predicate.
-     */
-    fun findEntities(predicate: (EntityId, ComponentContainer) -> Boolean): List<EntityId> {
-        return entities.filter { (id, container) -> predicate(id, container) }.keys.toList()
     }
 
     /**

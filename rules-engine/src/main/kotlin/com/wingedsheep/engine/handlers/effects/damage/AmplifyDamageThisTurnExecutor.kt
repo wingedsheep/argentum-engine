@@ -19,7 +19,7 @@ import kotlin.reflect.KClass
  * Resolves the bonus amount once (e.g. the `{X}` paid for the activating ability, read via
  * `DynamicAmount.XValue` → [EffectContext.xValue]) and installs an until-end-of-turn
  * [SerializableModification.AmplifyDamage] floating effect controlled by the resolver, carrying the
- * effect's `appliesTo` pattern. `DamageUtils.applyStaticDamageAmplification` reads it for every
+ * effect's `appliesTo` pattern. `DamageReplacementChain` reads it for every
  * damage instance, matching the pattern with that controller as "you" (CR 616). The floating effect
  * is cleared automatically by the cleanup step ([Duration.EndOfTurn]).
  *

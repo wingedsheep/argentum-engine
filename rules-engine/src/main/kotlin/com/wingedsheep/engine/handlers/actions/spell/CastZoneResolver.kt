@@ -769,30 +769,6 @@ class CastZoneResolver(
     }
 
     /**
-     * Get the mayhem cost for a card, or null if it doesn't have mayhem.
-     */
-    fun getMayhemCost(cardId: EntityId, state: GameState): com.wingedsheep.sdk.core.ManaCost? {
-        val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return null
-        val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId)
-        return com.wingedsheep.engine.mechanics.MayhemGrants.effectiveMayhem(
-            state, cardId, cardDef, cardComponent.ownerId, cardRegistry, predicateEvaluator
-        )?.cost
-    }
-
-    /**
-     * Get the flashback cost for a card, or null if it doesn't have flashback.
-     */
-    fun getFlashbackCost(cardId: EntityId, state: GameState): com.wingedsheep.sdk.core.ManaCost? {
-        val cardComponent = state.getEntity(cardId)?.get<CardComponent>() ?: return null
-        val cardDef = cardRegistry.getCard(cardComponent.cardDefinitionId)
-        // A graveyard card's controller is its owner — enough to resolve a whole-graveyard
-        // group grant (Iroh, Grand Lotus) in addition to printed / per-entity flashback.
-        return FlashbackGrants.effectiveFlashback(
-            state, cardId, cardDef, cardComponent.ownerId, cardRegistry, predicateEvaluator
-        )?.cost
-    }
-
-    /**
      * Check if a card has an active Warp keyword ability that can be used from
      * its current zone. By default warp is hand-only (CR 702.185a); a Warp whose
      * `fromGraveyard` flag is set (e.g., Timeline Culler) also lets the card be

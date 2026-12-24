@@ -137,15 +137,6 @@ class LegalityKernel(
         activationRestrictionFailure(state, playerId, sourceId, it, ability)
     }
 
-    /** Boolean spelling of [activationRestrictionFailure]. */
-    fun activationRestrictionMet(
-        state: GameState,
-        playerId: EntityId,
-        sourceId: EntityId,
-        restriction: ActivationRestriction,
-        ability: ActivatedAbility,
-    ): Boolean = activationRestrictionFailure(state, playerId, sourceId, restriction, ability) == null
-
     /** Boolean spelling of [activationRestrictionsFailure]. */
     fun activationRestrictionsMet(
         state: GameState,

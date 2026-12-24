@@ -747,8 +747,10 @@ class SacrificeAndPayContinuationResumer(
 
         // Settle directly rather than re-entering the yes-branch: that would notice a short
         // submission and raise the window a second time, which is a loop with a stubborn client.
-        // Coming up short here is simply a failure to pay, so the consequence runs.
-        return settleManaPayment(floated.state, inner, continuation.manaCost, floated.events, checkForMore)
+        return settleManaPayment(
+            floated.state, inner, continuation.manaCost, floated.events, checkForMore,
+            handPicked = ManaPaymentWindow.isHandPicked(response),
+        )
     }
 
     /**
@@ -793,7 +795,8 @@ class SacrificeAndPayContinuationResumer(
         continuation: PayOrSufferContinuation,
         manaCost: ManaCost,
         priorEvents: List<GameEvent>,
-        checkForMore: CheckForMore
+        checkForMore: CheckForMore,
+        handPicked: Boolean = false,
     ): ExecutionResult {
         val playerId = continuation.playerId
         val playerEntity = state.getEntity(playerId)
@@ -823,7 +826,8 @@ class SacrificeAndPayContinuationResumer(
         // either they had the mana floating, or the source window put it there. Auto-tapping the
         // shortfall would silently overrule what they picked.
         val newPool = currentPool.pay(manaCost)
-            ?: return executePayOrSufferConsequence(state, continuation, checkForMore)
+            ?: return if (handPicked) ExecutionResult.error(state, "Selected sources cannot pay the cost")
+            else executePayOrSufferConsequence(state, continuation, checkForMore)
 
         currentState = currentState.updateEntity(playerId) { container ->
             container.with(
