@@ -1100,8 +1100,8 @@ internal class AffectsFilterResolver(
         CardPredicate.IsMulticolored -> colors.size > 1
         CardPredicate.IsMonocolored -> colors.size == 1
         is CardPredicate.HasExactlyColors -> colors.size == predicate.count
-        is CardPredicate.HasKeyword -> keywords.containsKeyword(predicate.keyword)
-        is CardPredicate.NotKeyword -> !keywords.containsKeyword(predicate.keyword)
+        is CardPredicate.HasKeyword -> keywords.matchesKeywordPredicate(predicate.keyword)
+        is CardPredicate.NotKeyword -> !keywords.matchesKeywordPredicate(predicate.keyword)
         is CardPredicate.PowerAtMost -> (projected?.power ?: card.baseStats?.basePower ?: 0) <= predicate.max
         is CardPredicate.PowerAtLeast -> (projected?.power ?: card.baseStats?.basePower ?: 0) >= predicate.min
         is CardPredicate.PowerEquals -> (projected?.power ?: card.baseStats?.basePower) == predicate.value

@@ -2,13 +2,14 @@ package com.wingedsheep.engine.event
 
 import com.wingedsheep.engine.handlers.predicates.matchesFilterTree
 import com.wingedsheep.engine.mechanics.ManaValues
-import com.wingedsheep.engine.mechanics.layers.containsKeyword
+import com.wingedsheep.engine.mechanics.layers.matchesKeywordPredicate
 import com.wingedsheep.engine.state.components.stack.ActivatedAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.stack.TriggeredAbilityOnStackComponent
 import com.wingedsheep.engine.state.components.battlefield.AttachmentsComponent
 import com.wingedsheep.engine.handlers.predicates.isModified
 
 import com.wingedsheep.engine.core.*
+import com.wingedsheep.engine.handlers.actions.ability.sacrificesSource
 import com.wingedsheep.engine.handlers.ConditionEvaluator
 import com.wingedsheep.engine.handlers.EffectContext
 import com.wingedsheep.engine.handlers.ManaSpentReader
@@ -71,21 +72,15 @@ class TriggerMatcher(
         if (trigger.requireLoyalty && !event.isLoyalty) return false
         if (event.loyaltyCountersRemoved < trigger.minLoyaltyRemoved) return false
         if (trigger.requireXInCost && !event.hasXInCost) return false
-        if (trigger.requireSacrificeInCost) {
-            // Sacrifices are recorded on the activation they paid for, not on an outer
-            // activation that spent mana produced by sacrificing a permanent.
-            val id = event.abilityEntityId ?: return false
-            if (state.getEntity(id)?.get<ActivatedAbilityOnStackComponent>()?.sacrificedPermanents.isNullOrEmpty()) return false
-        }
-        if (trigger.minimumManaSpent > 0) {
+        if (trigger.requireSacrificeInCost || trigger.minimumManaSpent > 0) {
             val ability = event.abilityEntityId?.let { state.getEntity(it)?.get<ActivatedAbilityOnStackComponent>() }
-            if ((ability?.manaSpent?.total ?: 0) < trigger.minimumManaSpent) return false
-        }
-        if (trigger.requireSacrificeInCost) {
-            // Sacrifices are recorded on the activation they paid for, not on an outer
-            // activation that spent mana produced by sacrificing a permanent.
-            val id = event.abilityEntityId ?: return false
-            if (state.getEntity(id)?.get<ActivatedAbilityOnStackComponent>()?.sacrificedPermanents.isNullOrEmpty()) return false
+                ?: return false
+            if (ability.manaSpent.total < trigger.minimumManaSpent) return false
+            // Only sacrifices paying for this activation count. A self-sacrifice is
+            // recorded separately from the permanents chosen to pay other cost atoms.
+            if (trigger.requireSacrificeInCost && ability.sacrificedPermanents.isEmpty()) {
+                if (ability.lastKnownSourceSnapshot == null || ability.activatedAbility?.cost?.sacrificesSource() != true) return false
+            }
         }
         when (trigger.tapInCost) {
             TapSymbolInCost.WITH -> if (!event.costsTap) return false
@@ -2023,9 +2018,9 @@ class TriggerMatcher(
                         // have its keywords (e.g., Jackdaw Savior: "whenever a creature you control
                         // with flying dies").
                         if (event.isBattlefieldDeparture && event.lastKnown?.keywords?.isNotEmpty() == true) {
-                            event.lastKnown.keywords.containsKeyword(predicate.keyword)
+                            event.lastKnown.keywords.matchesKeywordPredicate(predicate.keyword)
                         } else {
-                            projected.hasKeyword(event.entityId, predicate.keyword)
+                            projected.getKeywords(event.entityId).matchesKeywordPredicate(predicate.keyword)
                         }
                     }
                     is com.wingedsheep.sdk.scripting.predicates.CardPredicate.NotKeyword -> {
@@ -2034,9 +2029,9 @@ class TriggerMatcher(
                         // path below reads post-death projected state, where every keyword is gone,
                         // so a dying flyer would match.
                         if (event.isBattlefieldDeparture && event.lastKnown?.keywords?.isNotEmpty() == true) {
-                            !event.lastKnown.keywords.containsKeyword(predicate.keyword)
+                            !event.lastKnown.keywords.matchesKeywordPredicate(predicate.keyword)
                         } else {
-                            !projected.hasKeyword(event.entityId, predicate.keyword)
+                            !projected.getKeywords(event.entityId).matchesKeywordPredicate(predicate.keyword)
                         }
                     }
                     is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasChosenSubtype -> {
@@ -2344,9 +2339,9 @@ class TriggerMatcher(
                 }
             }
             is com.wingedsheep.sdk.scripting.predicates.CardPredicate.HasKeyword ->
-                projected.hasKeyword(entityId, predicate.keyword)
+                projected.getKeywords(entityId).matchesKeywordPredicate(predicate.keyword)
             is com.wingedsheep.sdk.scripting.predicates.CardPredicate.NotKeyword ->
-                !projected.hasKeyword(entityId, predicate.keyword)
+                !projected.getKeywords(entityId).matchesKeywordPredicate(predicate.keyword)
             is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsToken -> isToken()
             is com.wingedsheep.sdk.scripting.predicates.CardPredicate.IsNontoken -> !isToken()
             // Face-down permanents are colorless (CR 708.2).
@@ -2641,7 +2636,9 @@ class TriggerMatcher(
         if (abilitySourceId in state.getBattlefield()) {
             return predicateEvaluator.matches(state, state.projectedState, abilitySourceId, sourceFilter, context)
         }
-        val lastKnown = activated?.sacrificedPermanents?.firstOrNull { it.entityId == abilitySourceId } ?: return false
+        val lastKnown = activated?.lastKnownSourceSnapshot
+            ?: activated?.sacrificedPermanents?.firstOrNull { it.entityId == abilitySourceId }
+            ?: return false
         return predicateEvaluator.matchesSnapshot(state, lastKnown, sourceFilter, context, zone = com.wingedsheep.sdk.core.Zone.BATTLEFIELD)
     }
 

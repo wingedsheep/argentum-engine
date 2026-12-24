@@ -1006,10 +1006,18 @@ fun Set<String>.containsKeyword(keyword: Keyword): Boolean {
     val name = keyword.name
     if (name in this) return true
     if (isEmpty()) return false
-    if (keyword == Keyword.PROTECTION || keyword == Keyword.HEXPROOF) {
-        return any { it.startsWith("${name}_FROM_") }
-    }
     return any { it.isNumericInstanceOf(name) }
+}
+
+/**
+ * A filter such as "a creature with hexproof" includes every variant of the keyword (CR 702.11).
+ * Targeting checks [containsKeyword] for unconditional hexproof and tests each quality against
+ * the source separately. Protection variants likewise count once for a filter such as Akroma's.
+ */
+internal fun Set<String>.matchesKeywordPredicate(keyword: Keyword): Boolean = when (keyword) {
+    Keyword.HEXPROOF -> keyword.name in this || any { it.startsWith("HEXPROOF_FROM_") }
+    Keyword.PROTECTION -> keyword.name in this || any { it.startsWith("PROTECTION_FROM_") }
+    else -> containsKeyword(keyword)
 }
 
 /** Whether this projected keyword string is [keywordName]'s numeric `<KEYWORD>_<n>` form. */

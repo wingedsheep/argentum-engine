@@ -4,7 +4,7 @@ import com.wingedsheep.engine.state.components.battlefield.chosenOpponent
 import com.wingedsheep.engine.handlers.predicates.matchesFilterTree
 import com.wingedsheep.engine.event.entityId
 import com.wingedsheep.engine.mechanics.ManaValues
-import com.wingedsheep.engine.mechanics.layers.containsKeyword
+import com.wingedsheep.engine.mechanics.layers.matchesKeywordPredicate
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureType
 import com.wingedsheep.engine.state.components.battlefield.chosenSubtype
 import com.wingedsheep.engine.state.components.battlefield.chosenCreatureOf
@@ -561,7 +561,7 @@ class PredicateEvaluator(
                     else -> snapshot.name?.let { ObjectNames.share(it, chosen) }
                 }
             }
-            is CardPredicate.HasKeyword -> snapshot.keywords.containsKeyword(predicate.keyword)
+            is CardPredicate.HasKeyword -> snapshot.keywords.matchesKeywordPredicate(predicate.keyword)
             CardPredicate.PowerGreaterThanBase -> {
                 val power = snapshot.power
                 val basePower = snapshot.basePower
@@ -931,14 +931,14 @@ class PredicateEvaluator(
         // A graveyard card under "Cards in graveyards lose all abilities" (Yixlid Jailer) has none.
         fun lostInGraveyard() = projectedValues == null && projected.hasLostAbilitiesInGraveyard(entityId)
         fun hasKeyword(keyword: Keyword): Boolean {
-            if (projectedValues != null) return projectedValues.keywords.containsKeyword(keyword)
+            if (projectedValues != null) return projectedValues.keywords.matchesKeywordPredicate(keyword)
             if (lostInGraveyard()) return false
             val printed = (card.baseKeywords.map { it.name } + card.baseFlags.map { it.name }).toSet()
-            if (printed.containsKeyword(keyword)) return true
+            if (printed.matchesKeywordPredicate(keyword)) return true
             val spell = container.get<SpellOnStackComponent>() ?: return false
             if (keyword in spell.castKeywordGrants) return true
             val granted = container.get<com.wingedsheep.engine.state.components.stack.SpellGrantedKeywordsComponent>()
-            if (granted?.keywords?.containsKeyword(keyword) == true) return true
+            if (granted?.keywords?.matchesKeywordPredicate(keyword) == true) return true
             val registry = cardRegistry ?: return false
             val definition = registry.getCard(card.cardDefinitionId) ?: return false
             // A still-pending "next spell" grant belongs to a future cast, not a spell already
